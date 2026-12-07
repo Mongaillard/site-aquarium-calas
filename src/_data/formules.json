@@ -1,0 +1,80 @@
+{
+  "aValider": true,
+  "liste": [
+    {
+      "id": "essentiel",
+      "nom": "Essentiel",
+      "accroche": "L’expérience photobooth élégante et complète.",
+      "pourQui": "Le choix simple pour une fête réussie.",
+      "prix": 669,
+      "recommandee": false,
+      "actif": true,
+      "particulier": true,
+      "entreprise": false,
+      "duree": "Jusqu’à 5 h de prestation",
+      "impressions": "Impressions illimitées pendant la prestation",
+      "inclus": [
+        "Location du photobooth",
+        "Impressions photo illimitées",
+        "Design d’impression personnalisé (prénoms, date)",
+        "Galerie en ligne privée",
+        "Livraison, installation et reprise jusqu’à 20 km",
+        "Un décor au choix"
+      ],
+      "inclusEntreprise": [],
+      "nonInclus": ["Accessoires premium", "Hôte ou hôtesse sur place"]
+    },
+    {
+      "id": "signature",
+      "nom": "Signature",
+      "accroche": "Une expérience enrichie pour marquer les esprits.",
+      "pourQui": "Le juste équilibre entre élégance et petites attentions.",
+      "prix": 869,
+      "recommandee": true,
+      "actif": true,
+      "particulier": true,
+      "entreprise": true,
+      "duree": "Jusqu’à 6 h de prestation",
+      "impressions": "Impressions illimitées pendant la prestation",
+      "inclus": [
+        "Tout ce qui est compris dans Essentiel",
+        "Accessoires premium",
+        "Écran d’accueil personnalisé",
+        "Galerie en ligne privée et partage par QR code",
+        "Assistance par téléphone pendant l’événement"
+      ],
+      "inclusEntreprise": [
+        "Cadre photo à vos couleurs (logo, visuels)",
+        "Collecte d’e-mails encadrée, avec consentement"
+      ],
+      "nonInclus": ["Hôte ou hôtesse sur place"]
+    },
+    {
+      "id": "prestige",
+      "nom": "Prestige",
+      "accroche": "L’expérience L’INSTANT avec une personne dédiée sur place.",
+      "pourQui": "Pour les événements d’exception.",
+      "prix": null,
+      "base": "signature",
+      "tarifHoraire": 70,
+      "heuresParDefaut": 5,
+      "recommandee": false,
+      "actif": true,
+      "particulier": true,
+      "entreprise": true,
+      "duree": "Durée selon votre événement",
+      "impressions": "Impressions illimitées pendant la prestation",
+      "inclus": [
+        "Tout ce qui est compris dans Signature",
+        "Hôte ou hôtesse dédié(e) pendant toute la prestation",
+        "Animation et accompagnement des invités",
+        "Options sur mesure étudiées avec vous"
+      ],
+      "inclusEntreprise": [
+        "Personnalisation complète de l’habillage",
+        "Suivi de projet par un interlocuteur unique"
+      ],
+      "nonInclus": []
+    }
+  ]
+}

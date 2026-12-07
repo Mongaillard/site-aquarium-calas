@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Gestion | L’INSTANT</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/admin/admin.css">
+</head>
+<body>
+  <div class="connexion" id="ecran-connexion" hidden>
+    <form id="form-connexion" class="connexion__boite">
+      <p class="marque">L’INSTANT<small>Gestion</small></p>
+      <label for="mdp">Mot de passe</label>
+      <input type="password" id="mdp" name="motDePasse" autocomplete="current-password" required>
+      <p class="erreur" id="erreur-connexion" role="alert" hidden></p>
+      <button class="b b--plein" type="submit">Se connecter</button>
+      <p class="petit">En local, le mot de passe est « demo ». En ligne, il se règle dans Netlify (variable ADMIN_MOT_DE_PASSE).</p>
+    </form>
+  </div>
+
+  <div class="app" id="app" hidden>
+    <aside class="barre">
+      <p class="marque">L’INSTANT<small>Gestion</small></p>
+      <nav aria-label="Gestion">
+        <a href="#tableau" data-vue="tableau">Tableau de bord</a>
+        <a href="#calendrier" data-vue="calendrier">Calendrier</a>
+        <a href="#demandes" data-vue="demandes">Demandes et dossiers <span class="pastille" id="compteur-nouvelles" hidden></span></a>
+        <a href="#nouveau" data-vue="nouveau">Nouveau dossier</a>
+        <a href="/admin/contenu/" target="_blank" rel="noopener">Contenu du site (prix, décors…)</a>
+        <a href="/" target="_blank" rel="noopener">Voir le site</a>
+      </nav>
+      <button class="b b--lien" id="deconnexion" type="button">Se déconnecter</button>
+    </aside>
+    <main class="principal" id="vue" tabindex="-1" aria-live="polite"></main>
+  </div>
+  <div class="toast" id="toast" role="status" hidden></div>
+  <script type="module" src="/admin/admin.js"></script>
+</body>
+</html>

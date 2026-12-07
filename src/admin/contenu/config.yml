@@ -1,0 +1,211 @@
+# Administration du contenu (Decap CMS) — chaque enregistrement met le site à jour en 1 à 2 minutes.
+backend:
+  name: github
+  repo: mongaillard/site-aquarium-calas
+  branch: main
+  commit_messages:
+    update: "Contenu : mise à jour de {{slug}}"
+local_backend: true
+locale: fr
+media_folder: src/assets/img/photos
+public_folder: /assets/img/photos
+site_url: https://www.linstant-events.ch
+display_url: https://www.linstant-events.ch
+
+collections:
+  - name: reglages
+    label: "Réglages"
+    editor: { preview: false }
+    files:
+      - name: site
+        label: "Coordonnées, zone et facturation"
+        file: src/_data/site.json
+        fields:
+          - { name: modeChantier, label: "Mode démonstration (affiche les étiquettes « À fournir »)", widget: boolean }
+          - { name: telephone, label: "Téléphone (affiché)", widget: string }
+          - { name: telephoneLien, label: "Téléphone (format international sans espace, ex. +41780000000)", widget: string }
+          - { name: telephoneAFournir, label: "Le numéro est provisoire", widget: boolean }
+          - { name: email, label: "E-mail de contact", widget: string }
+          - { name: horaires, label: "Horaires", widget: string }
+          - { name: delaiReponse, label: "Délai de réponse", widget: string }
+          - name: instagram
+            label: "Instagram"
+            widget: object
+            fields:
+              - { name: pseudo, label: "Pseudo", widget: string }
+              - { name: url, label: "Lien", widget: string }
+          - { name: facebook, label: "Lien Facebook (vide = masqué)", widget: string, required: false }
+          - { name: linkedin, label: "Lien LinkedIn (vide = masqué)", widget: string, required: false }
+          - { name: zone, label: "Zone desservie", widget: string }
+          - { name: kmInclus, label: "Kilomètres inclus", widget: number, value_type: int }
+          - name: supplementKm
+            label: "Supplément kilométrique"
+            widget: object
+            fields:
+              - { name: actif, label: "Appliquer un supplément au-delà de la zone incluse", widget: boolean }
+              - { name: prixParKm, label: "Prix par km (CHF)", widget: number, value_type: float }
+              - { name: explication, label: "Explication affichée", widget: string }
+              - { name: aValider, label: "Règle encore à valider", widget: boolean }
+          - { name: mentionTva, label: "Mention TVA", widget: string }
+          - name: legal
+            label: "Informations légales"
+            widget: object
+            fields:
+              - { name: raisonSociale, label: "Nom de l’entreprise", widget: string }
+              - { name: formeJuridique, label: "Forme juridique", widget: string, required: false }
+              - { name: responsable, label: "Responsable", widget: string, required: false }
+              - { name: adresse, label: "Adresse", widget: string, required: false }
+              - { name: ide, label: "Numéro IDE", widget: string, required: false }
+              - { name: dateMiseAJour, label: "Mise à jour des mentions", widget: string }
+          - name: gestion
+            label: "Devis et facturation"
+            widget: object
+            fields:
+              - { name: envoiAutomatiqueDevis, label: "Envoyer automatiquement le devis au client", widget: boolean }
+              - { name: validiteDevisJours, label: "Validité d’un devis (jours)", widget: number, value_type: int }
+              - { name: delaiPaiementJours, label: "Délai de paiement (jours)", widget: number, value_type: int }
+              - { name: capaciteParJour, label: "Nombre de photobooths disponibles par jour", widget: number, value_type: int }
+              - { name: emailsEquipe, label: "Adresses qui reçoivent les demandes", widget: list, field: { name: email, label: E-mail, widget: string } }
+              - { name: conditionsDevis, label: "Conditions sur le devis", widget: text }
+              - { name: conditionsPaiement, label: "Conditions de paiement", widget: text }
+          - name: facturation
+            label: "Coordonnées bancaires (factures)"
+            widget: object
+            fields:
+              - { name: titulaire, label: "Titulaire du compte", widget: string }
+              - { name: rue, label: "Rue", widget: string }
+              - { name: numero, label: "Numéro", widget: string }
+              - { name: npa, label: "NPA", widget: string }
+              - { name: ville, label: "Localité", widget: string }
+              - { name: pays, label: "Pays (code)", widget: string }
+              - { name: iban, label: "IBAN (sans espaces)", widget: string }
+              - { name: ibanAFournir, label: "IBAN provisoire", widget: boolean }
+          - name: statistiques
+            label: "Statistiques"
+            widget: object
+            fields:
+              - { name: goatcounter, label: "Code GoatCounter (vide = désactivé)", widget: string, required: false }
+      - name: pages
+        label: "Pages actives"
+        file: src/_data/pages.json
+        fields:
+          - { name: options, label: "Page Options (particuliers)", widget: boolean }
+          - { name: personnalisation, label: "Page Personnalisation (entreprises)", widget: boolean }
+          - { name: pagesLocales, label: "Pages Photobooth Genève et Vaud", widget: boolean }
+
+  - name: offres
+    label: "Offres"
+    editor: { preview: false }
+    files:
+      - name: formules
+        label: "Formules"
+        file: src/_data/formules.json
+        fields:
+          - { name: aValider, label: "Contenus encore à valider", widget: boolean }
+          - name: liste
+            label: "Formules"
+            widget: list
+            summary: "{{fields.nom}} — {{fields.prix}} CHF"
+            fields:
+              - { name: id, label: "Identifiant (ne pas modifier)", widget: string }
+              - { name: nom, label: "Nom", widget: string }
+              - { name: actif, label: "Active", widget: boolean }
+              - { name: recommandee, label: "Mise en avant « Notre recommandation »", widget: boolean }
+              - { name: particulier, label: "Proposée aux particuliers", widget: boolean }
+              - { name: entreprise, label: "Proposée aux entreprises", widget: boolean }
+              - { name: prix, label: "Prix (CHF, vide pour Prestige)", widget: number, value_type: int, required: false }
+              - { name: base, label: "Formule de base (Prestige)", widget: string, required: false }
+              - { name: tarifHoraire, label: "Tarif horaire hôte (CHF)", widget: number, required: false }
+              - { name: heuresParDefaut, label: "Heures par défaut", widget: number, required: false }
+              - { name: accroche, label: "Accroche", widget: string }
+              - { name: pourQui, label: "Pour qui", widget: string }
+              - { name: duree, label: "Durée", widget: string }
+              - { name: impressions, label: "Impressions", widget: string }
+              - { name: inclus, label: "Inclus", widget: list, field: { name: ligne, label: Ligne, widget: string } }
+              - { name: inclusEntreprise, label: "Inclus en plus pour les entreprises", widget: list, field: { name: ligne, label: Ligne, widget: string } }
+              - { name: nonInclus, label: "Non inclus", widget: list, field: { name: ligne, label: Ligne, widget: string } }
+      - name: options
+        label: "Options et personnalisation"
+        file: src/_data/options.json
+        fields:
+          - name: liste
+            label: "Options"
+            widget: list
+            summary: "{{fields.nom}}"
+            fields:
+              - { name: id, label: "Identifiant (ne pas modifier)", widget: string }
+              - { name: nom, label: "Nom", widget: string }
+              - { name: actif, label: "Disponible (sinon invisible partout)", widget: boolean }
+              - { name: particulier, label: "Proposée aux particuliers", widget: boolean }
+              - { name: entreprise, label: "Proposée aux entreprises", widget: boolean }
+              - { name: dansSimulateur, label: "Sélectionnable dans le simulateur", widget: boolean }
+              - { name: description, label: "Description", widget: string }
+              - { name: prix, label: "Prix (CHF, vide si inclus ou sur devis)", widget: number, required: false }
+              - { name: prixAvecPhotobooth, label: "Prix avec le photobooth", widget: number, required: false }
+              - { name: aPartirDe, label: "Prix « à partir de »", widget: boolean, required: false }
+              - { name: prixTexte, label: "Texte si pas de prix (Inclus, Sur devis…)", widget: string, required: false }
+              - { name: unite, label: "Unité", widget: select, options: [forfait, heure] }
+              - { name: inclusDans, label: "Incluse dans les formules", widget: select, multiple: true, options: [essentiel, signature, prestige], required: false }
+              - { name: icone, label: "Icône", widget: string }
+              - { name: photo, label: "Description de la photo à fournir", widget: string }
+              - { name: lien, label: "Lien vers une formule", widget: string, required: false }
+      - name: decors
+        label: "Décors"
+        file: src/_data/decors.json
+        fields:
+          - name: liste
+            label: "Décors"
+            widget: list
+            summary: "{{fields.nom}}"
+            fields:
+              - { name: id, label: "Identifiant (ne pas modifier)", widget: string }
+              - { name: nom, label: "Nom", widget: string }
+              - { name: actif, label: "Affiché sur le site", widget: boolean }
+              - { name: disponible, label: "Disponible (sinon « momentanément indisponible »)", widget: boolean }
+              - { name: particulier, label: "Univers Particulier", widget: boolean }
+              - { name: entreprise, label: "Univers Entreprise", widget: boolean }
+              - { name: ambiance, label: "Ambiance (filtre)", widget: string }
+              - { name: mots, label: "Trois mots", widget: list, field: { name: mot, label: Mot, widget: string } }
+              - { name: texture, label: "Aperçu de couleur (si pas de photo)", widget: select, options: [ivoire, terracotta, olive, vieux-rose, noir-or, marbre, roses, champagne, bleu-nuit, bois, beton] }
+              - { name: photo, label: "Photo réelle", widget: image, required: false }
+
+  - name: textes
+    label: "Équipe, avis, FAQ"
+    editor: { preview: false }
+    files:
+      - name: equipe
+        label: "Équipe"
+        file: src/_data/equipe.json
+        fields:
+          - name: liste
+            label: "Membres"
+            widget: list
+            fields:
+              - { name: prenom, label: "Prénom", widget: string, required: false }
+              - { name: role, label: "Rôle", widget: string }
+              - { name: texte, label: "Phrase", widget: string }
+              - { name: photo, label: "Photo", widget: image, required: false }
+      - name: avis
+        label: "Avis clients (réels et autorisés uniquement)"
+        file: src/_data/avis.json
+        fields:
+          - name: liste
+            label: "Avis"
+            widget: list
+            fields:
+              - { name: texte, label: "Avis", widget: text }
+              - { name: auteur, label: "Prénom", widget: string }
+              - { name: evenement, label: "Événement", widget: string }
+      - name: faq
+        label: "Questions fréquentes"
+        file: src/_data/faq.json
+        fields:
+          - { name: aValider, label: "Réponses encore à valider", widget: boolean }
+          - name: liste
+            label: "Questions"
+            widget: list
+            summary: "{{fields.q}}"
+            fields:
+              - { name: q, label: "Question", widget: string }
+              - { name: r, label: "Réponse", widget: text }
+              - { name: pro, label: "Aussi sur les pages Entreprise", widget: boolean }

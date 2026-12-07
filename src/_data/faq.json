@@ -1,0 +1,15 @@
+{
+  "aValider": true,
+  "liste": [
+    { "q": "Comment réserver ?", "r": "Remplissez le simulateur de devis ou le formulaire de contact. Nous vous répondons sous 24 h avec un devis détaillé. La date est bloquée dès que le devis est accepté.", "pro": true },
+    { "q": "Combien de temps à l’avance faut-il réserver ?", "r": "Le plus tôt possible, surtout de mai à septembre. Pour une date proche, contactez-nous : nous faisons notre possible selon nos disponibilités.", "pro": true },
+    { "q": "Jusqu’où vous déplacez-vous ?", "r": "Partout à Genève et dans le canton de Vaud. La livraison, l’installation et la reprise sont incluses jusqu’à 20 km. Au-delà, un supplément kilométrique est indiqué dans le devis.", "pro": true },
+    { "q": "De combien d’espace avez-vous besoin ?", "r": "Prévoyez environ 3 m × 3 m pour le photobooth, le fond et vos invités.", "pro": true },
+    { "q": "Faut-il une prise électrique ?", "r": "Oui, une prise standard 230 V à moins de 5 m de l’emplacement suffit.", "pro": true },
+    { "q": "Combien de temps dure l’installation ?", "r": "Environ une heure. Nous arrivons avant vos invités et nous reprenons le matériel à la fin de la prestation, sans rien vous demander.", "pro": true },
+    { "q": "Que se passe-t-il en cas de casse ?", "r": "Le matériel est manipulé par notre équipe. Une casse causée volontairement par un invité peut être facturée, selon nos conditions générales.", "pro": false },
+    { "q": "Peut-on annuler ?", "r": "Oui, selon les conditions prévues dans nos conditions générales. Les détails figurent dans votre devis.", "pro": true },
+    { "q": "Quand recevons-nous les photos ?", "r": "Vos invités repartent avec leurs impressions. Toutes les photos sont ensuite disponibles dans une galerie en ligne privée, sous 48 h.", "pro": true },
+    { "q": "Proposez-vous des prestations sur mesure ?", "r": "Oui. Décor, habillage, design des impressions, accueil des invités : dites-nous ce que vous imaginez et nous étudions la meilleure solution.", "pro": true }
+  ]
+}

@@ -1,0 +1,135 @@
+{% from "macros.njk" import icone, bouton, afournir, avalider %}
+{% from "hero.njk" import hero %}
+{% set pro = univers == "entreprise" %}
+{% set liste = formules.liste | pourUnivers(univers) %}
+{% set opts = [] %}{% for o in options.liste | pourUnivers(univers) %}{% if o.dansSimulateur %}{% set opts = (opts.push(o), opts) %}{% endif %}{% endfor %}
+{% if pro %}
+{{ hero({ fil: [["Accueil","/entreprises/"],["Devis"]], titre: "Votre devis", sousTitre: "Entreprises", script: "Transformez vos événements en expériences mémorables.",
+  reassurance: [["horloge","Réponse sous 24 h"],["reglages","Une offre selon vos besoins"],["bouclier","Sans engagement"]], compact: true }, univers, site.modeChantier) }}
+{% else %}
+{{ hero({ fil: [["Accueil","/particuliers/"],["Devis"]], titre: "Votre devis", script: "En quelques clics, imaginez votre Instant.",
+  reassurance: [["horloge","Rapide et simple"],["reglages","100 % personnalisé"],["mail","Devis immédiat par e-mail"]], compact: true }, univers, site.modeChantier) }}
+{% endif %}
+
+<ol class="etapes-nav" aria-label="Étapes du devis">
+  <li><button type="button" data-aller="1" aria-current="step"><span class="num">1</span><span><strong>Votre événement</strong><small>Date, lieu, invités</small></span></button></li>
+  <li><button type="button" data-aller="2" disabled><span class="num">2</span><span><strong>{{ "Votre expérience" if pro else "Votre formule" }}</strong><small>Formule et décor</small></span></button></li>
+  <li><button type="button" data-aller="3" disabled><span class="num">3</span><span><strong>{{ "Personnalisation" if pro else "Options" }}</strong><small>{{ "Vos besoins" if pro else "Personnalisez" }}</small></span></button></li>
+  <li><button type="button" data-aller="4" disabled><span class="num">4</span><span><strong>Récapitulatif</strong><small>Vos coordonnées</small></span></button></li>
+</ol>
+
+<section class="band page-devis">
+<form class="simulateur" id="simulateur" method="POST" action="/api/demande" data-univers="{{ univers }}" data-email="{{ site.email }}" novalidate>
+  <p class="pot-de-miel" aria-hidden="true"><label>Ne pas remplir <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+
+  <div class="simulateur__etapes">
+    <fieldset class="etape" data-etape="1">
+      <legend>1. Votre événement</legend>
+      <p class="intro">Parlez-nous de votre projet, nous nous occupons du reste.</p>
+      <div class="champs champs--2">
+        {% if pro %}
+        <div class="champ"><label for="societe">Entreprise <span class="oblig">*</span></label><input type="text" id="societe" name="societe" required autocomplete="organization"></div>
+        {% endif %}
+        <div class="champ{% if not pro %} large{% endif %}"><label for="type">Type d’événement <span class="oblig">*</span></label>
+          <select id="type" name="type_evenement" required>
+            <option value="">Choisir…</option>
+            {% for t in (["Soirée d’entreprise","Séminaire","Lancement de produit","Salon ou stand","Inauguration","Événement interne","Autre"] if pro else ["Mariage","Anniversaire","Baptême","Soirée privée","Fête de famille","Autre"]) %}<option>{{ t }}</option>{% endfor %}
+          </select></div>
+        <div class="champ"><label for="date">Date <span class="oblig">*</span></label><input type="date" id="date" name="date" required></div>
+        <div class="champ"><label for="invites">Nombre d’invités (estimation){% if pro %} <span class="oblig">*</span>{% endif %}</label><input type="number" id="invites" name="invites" min="1" max="5000" inputmode="numeric"{% if pro %} required{% endif %}></div>
+        <div class="champ"><label for="debut">Heure de début <span class="oblig">*</span></label><input type="time" id="debut" name="heure_debut" required></div>
+        <div class="champ"><label for="fin">Heure de fin <span class="oblig">*</span></label><input type="time" id="fin" name="heure_fin" required></div>
+        <div class="champ large"><label for="lieu">Lieu précis <span class="oblig">*</span></label><input type="text" id="lieu" name="lieu" required placeholder="Nom de la salle, adresse, commune" autocomplete="street-address"></div>
+        <div class="champ large"><label for="km">Distance approximative depuis Genève, en km</label><input type="number" id="km" name="distance_km" min="0" max="500" inputmode="numeric" aria-describedby="km-aide"><span class="aide" id="km-aide">Livraison et installation incluses jusqu’à {{ site.kmInclus }} km. Laissez vide si vous ne savez pas : nous la calculerons.</span>{% if site.supplementKm.aValider %}{{ avalider("règle du supplément au-delà de 20 km (" + site.supplementKm.explication + ")", site.modeChantier) }}{% endif %}</div>
+      </div>
+      <div class="etape__actions"><span></span><button class="btn btn--plein" type="button" data-suivant>Choisir ma formule{{ icone("fleche") }}</button></div>
+    </fieldset>
+
+    <fieldset class="etape" data-etape="2" hidden>
+      <legend>2. {{ "Votre expérience" if pro else "Votre formule" }}</legend>
+      <p class="intro">{{ "Des formules pensées pour vos événements d’entreprise." if pro else "Des expériences adaptées à tous vos événements." }}</p>
+      <div class="choix-grille" role="radiogroup" aria-label="Formules">
+        {% for f in liste %}
+        <label class="choix{% if f.recommandee %} choix--reco{% endif %}">
+          <input type="radio" name="formule" value="{{ f.id }}" required>
+          <span class="choix__boite">
+            <span class="choix__marque">{{ icone("check") }}</span>
+            <span class="choix__corps"><strong>{{ f.nom }}</strong><span>{{ f.accroche }}</span>
+              <span class="prix">{% if f.prix %}{{ f.prix | chf }}{% else %}{{ (formules.liste | trouver(f.base)).prix | chf }} + {{ f.tarifHoraire }} CHF / h{% endif %}</span></span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      {% set prest = liste | trouver("prestige") %}
+      {% if prest %}
+      <div class="champ prestige-heures" id="bloc-heures"><label for="heures">Présence de l’hôte ou hôtesse, en heures</label><input type="number" id="heures" name="heures_hote" min="1" max="16" value="{{ prest.heuresParDefaut }}" inputmode="numeric"><span class="aide">{{ prest.tarifHoraire }} CHF par heure. {{ avalider("tarif horaire de 70 CHF", site.modeChantier) }}</span></div>
+      {% endif %}
+      <p class="sous-titre">Votre décor</p>
+      <div class="choix-grille">
+        {% for d in decors.liste | pourUnivers(univers) %}{% if d.disponible %}
+        <label class="choix"><input type="radio" name="decor" value="{{ d.nom }}" required>
+          <span class="choix__boite"><span class="choix__marque">{{ icone("check") }}</span><span class="tx tx--{{ d.texture }}" style="display:block"></span><span class="choix__corps"><strong>{{ d.nom }}</strong><span>{{ d.mots | join(", ") }}</span></span></span>
+        </label>
+        {% endif %}{% endfor %}
+        <label class="choix"><input type="radio" name="decor" value="À définir ensemble" required>
+          <span class="choix__boite"><span class="choix__marque">{{ icone("check") }}</span><span class="choix__corps"><strong>{{ "Fond sur mesure" if pro else "Je ne sais pas encore" }}</strong><span>{{ "À vos couleurs, sur devis." if pro else "Nous vous conseillerons." }}</span></span></span>
+        </label>
+      </div>
+      <div class="etape__actions"><button class="btn btn--lien" type="button" data-precedent>{{ icone("retour") }}Retour</button><button class="btn btn--plein" type="button" data-suivant>{{ "Personnaliser" if pro else "Ajouter des options" }}{{ icone("fleche") }}</button></div>
+    </fieldset>
+
+    <fieldset class="etape" data-etape="3" hidden>
+      <legend>3. {{ "Personnalisez votre événement" if pro else "Ajoutez des options" }}</legend>
+      <p class="intro">{{ "Valorisez votre marque avec des éléments sur mesure." if pro else "Rendez votre événement encore plus unique. Les options déjà comprises dans votre formule sont indiquées." }}</p>
+      {% if opts.length %}
+      <div class="choix-grille">
+        {% for o in opts %}
+        <label class="choix" data-option="{{ o.id }}" data-inclus="{{ o.inclusDans | join(' ') }}"><input type="checkbox" name="options" value="{{ o.nom }}" data-id="{{ o.id }}">
+          <span class="choix__boite"><span class="choix__marque">{{ icone("check") }}</span><span class="choix__corps"><strong style="font-size:1rem">{{ o.nom }}</strong><span>{{ o.description }}</span>
+            <span class="prix">{% if o.prix %}{% if o.aPartirDe %}Dès {% endif %}{{ (o.prixAvecPhotobooth or o.prix) | chf }}{% else %}{{ o.prixTexte }}{% endif %}</span><span class="choix__inclus">Inclus dans votre formule</span></span></span>
+        </label>
+        {% endfor %}
+      </div>
+      {% else %}<p class="recap__vide">Aucune option supplémentaire n’est proposée pour le moment.</p>{% endif %}
+      {% if pro %}
+      <div class="champs champs--2" style="margin-top:24px">
+        <div class="champ"><label for="branding">Éléments de marque</label><select id="branding" name="branding"><option value="">Choisir…</option><option>Logo et charte graphique disponibles</option><option>Visuels à créer avec vous</option><option>Pas de personnalisation de marque</option></select></div>
+        <div class="champ"><label for="collecte">Collecte d’e-mails des participants</label><select id="collecte" name="collecte_donnees"><option value="">Choisir…</option><option>Oui, avec consentement</option><option>Non</option><option>À discuter</option></select></div>
+        <div class="champ large"><label for="objectifs">Objectifs et contraintes</label><textarea id="objectifs" name="objectifs" rows="4" placeholder="Public, message à faire passer, contraintes du lieu, horaires de montage…"></textarea></div>
+      </div>
+      {% endif %}
+      <div class="etape__actions"><button class="btn btn--lien" type="button" data-precedent>{{ icone("retour") }}Retour</button><button class="btn btn--plein" type="button" data-suivant>Voir le récapitulatif{{ icone("fleche") }}</button></div>
+    </fieldset>
+
+    <fieldset class="etape" data-etape="4" hidden>
+      <legend>4. Vos coordonnées</legend>
+      <p class="intro">Nous vous envoyons un devis détaillé par e-mail et confirmons la disponibilité de votre date.</p>
+      <div class="champs champs--2">
+        <div class="champ"><label for="prenom">Prénom <span class="oblig">*</span></label><input type="text" id="prenom" name="prenom" required autocomplete="given-name"></div>
+        <div class="champ"><label for="nom">Nom <span class="oblig">*</span></label><input type="text" id="nom" name="nom" required autocomplete="family-name"></div>
+        {% if pro %}<div class="champ large"><label for="fonction">Fonction</label><input type="text" id="fonction" name="fonction" autocomplete="organization-title"></div>{% endif %}
+        <div class="champ"><label for="email">E-mail <span class="oblig">*</span></label><input type="email" id="email" name="email" required autocomplete="email"></div>
+        <div class="champ"><label for="tel">Téléphone <span class="oblig">*</span></label><input type="tel" id="tel" name="telephone" required autocomplete="tel"></div>
+        <div class="champ large"><label for="message">Besoins particuliers</label><textarea id="message" name="message" rows="4" placeholder="Thème, contraintes, questions…"></textarea></div>
+        <label class="case large"><input type="checkbox" name="consentement" value="oui" required><span>J’accepte que L’INSTANT utilise ces informations pour traiter ma demande, conformément à la <a href="/confidentialite/">politique de confidentialité</a>. <span class="oblig">*</span></span></label>
+        <label class="case large"><input type="checkbox" name="newsletter" value="oui"><span>J’accepte de recevoir occasionnellement des nouvelles de L’INSTANT (facultatif).</span></label>
+      </div>
+      <p class="form-erreur" id="erreur-envoi" role="alert" hidden></p>
+      <div class="etape__actions"><button class="btn btn--lien" type="button" data-precedent>{{ icone("retour") }}Retour</button><button class="btn btn--{{ 'or' if pro else 'plein' }}" type="submit">Envoyer ma demande{{ icone("fleche") }}</button></div>
+    </fieldset>
+  </div>
+
+  <aside class="recap" id="recap" aria-labelledby="recap-titre">
+    <h2 id="recap-titre">{{ icone("cadre") }}Votre estimation</h2>
+    <div aria-live="polite">
+      <ul class="recap__lignes" id="recap-lignes"><li class="recap__vide">Choisissez une formule pour voir votre estimation.</li></ul>
+      <div class="recap__total"><span id="recap-total-label">Total estimé</span><strong id="recap-total">—</strong></div>
+      <p class="recap__aconfirmer" id="recap-aconfirmer" hidden></p>
+    </div>
+    <p class="recap__note">Estimation indicative, pas une réservation. Le prix et la date sont confirmés dans le devis que nous vous envoyons. Prix finaux en CHF. {{ site.mentionTva }}</p>
+  </aside>
+</form>
+</section>
+<div class="recap-mobile" aria-hidden="true"><span>Estimation <strong id="recap-mobile-total">—</strong></span><a href="#recap">Voir le détail</a></div>
+
+<script type="application/json" id="catalogue">{{ formules.liste | catalogue(options.liste, site) | jsonScript | safe }}</script>

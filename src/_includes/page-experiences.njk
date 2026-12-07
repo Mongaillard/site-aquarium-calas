@@ -1,0 +1,37 @@
+{% from "macros.njk" import icone, bouton, titreSection, carteFormule, reassurance, bandeauCta, avalider, photo %}
+{% from "hero.njk" import hero %}
+{% set liste = formules.liste | pourUnivers(univers) %}
+{% set devis = navigation.devis[univers] %}
+{% if univers == "entreprise" %}
+{{ hero({ fil: [["Accueil","/entreprises/"],["Nos expériences"]], titre: "Nos expériences", sousTitre: "Entreprises",
+  texte: "Des expériences sur mesure pour valoriser votre marque, renforcer vos relations et faire de chaque événement un moment marquant." }, univers, site.modeChantier) }}
+{% else %}
+{{ hero({ fil: [["Accueil","/particuliers/"],["Nos expériences"]], titre: "Nos expériences", script: "Trois façons de créer des souvenirs",
+  texte: "Des formules pensées pour tous vos événements, du plus intime au plus grand. Toujours avec la même exigence : l’élégance, la qualité et l’émotion." }, univers, site.modeChantier) }}
+{% endif %}
+
+<section class="band">
+  <div class="formules{% if liste.length == 2 %} formules--2{% endif %}">
+    {% for f in liste %}{{ carteFormule(f, univers, formules.liste, site, devis, true) }}{% endfor %}
+  </div>
+  <p class="mention-prix">Prix finaux en CHF. {{ site.mentionTva }} Livraison, installation et reprise incluses jusqu’à {{ site.kmInclus }} km{% if site.supplementKm.actif %}, au-delà {{ site.supplementKm.explication | lower }}{% endif %}<br>{{ avalider("durées, impressions et contenu exact de chaque formule", site.modeChantier) }}</p>
+</section>
+
+<section class="band band--lin band--serre band--reassurance">
+  {{ reassurance([["diamant","Un matériel haut de gamme"],["coeur","Des souvenirs authentiques"],["feuille","Des décors élégants"],["groupe","Une équipe à votre écoute"]]) }}
+</section>
+
+<section class="band">
+  <div class="duo">
+    {{ photo("Impressions photo posées sur une table, carte « Merci d’être là »", "image", "ph--large", site.modeChantier) }}
+    <div>
+      <p class="duo__sur">Des souvenirs qui traversent le temps</p>
+      <h2>Bien plus qu’une photo</h2>
+      <p>Avec L’INSTANT, chaque sourire devient un souvenir à emporter. Vos invités impriment leurs photos sur place, et vous retrouvez toutes les images dans une galerie privée après l’événement.</p>
+      <p>Une question sur une formule ? Le simulateur vous donne une estimation immédiate, sans engagement.</p>
+      {{ bouton("Simuler mon expérience" if univers != "entreprise" else "Demander un devis", devis, "plein") }}
+    </div>
+  </div>
+</section>
+
+{{ bandeauCta(univers, devis) }}

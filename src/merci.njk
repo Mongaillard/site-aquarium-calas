@@ -1,0 +1,14 @@
+---
+layout: layouts/texte.njk
+univers: particulier
+titre: "Merci pour votre demande"
+robots: "noindex"
+---
+{% from "macros.njk" import icone, bouton %}
+<div class="envoi-ok">
+  {{ icone("check") }}
+  <h1>Merci !</h1>
+  <p>Votre demande est bien partie. Nous vous répondons sous 24 h avec un devis détaillé.</p>
+  <p>Ce que vous avez reçu est une estimation : votre date est confirmée lorsque vous acceptez le devis.</p>
+  <p style="margin-top:2em">{{ bouton("Retour à l’accueil", "/", "plein") }}</p>
+</div>

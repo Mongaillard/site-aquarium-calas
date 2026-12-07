@@ -1,0 +1,11 @@
+---
+layout: layouts/texte.njk
+univers: particulier
+permalink: /404.html
+titre: "Page introuvable"
+robots: "noindex"
+---
+{% from "macros.njk" import bouton %}
+<h1>Cette page n’existe pas</h1>
+<p>Le lien est peut-être ancien, ou la page a été retirée. Vous pouvez repartir de l’accueil ou nous écrire directement.</p>
+<p>{{ bouton("Retour à l’accueil", "/", "plein") }}</p>

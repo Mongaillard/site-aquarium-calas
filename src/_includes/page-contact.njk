@@ -1,0 +1,56 @@
+{% from "macros.njk" import icone, bouton, titreSection, bandeauCta, afournir, avalider %}
+{% from "hero.njk" import hero %}
+{% set pro = univers == "entreprise" %}
+{{ hero({ fil: [["Accueil", "/entreprises/" if pro else "/particuliers/"],["Contact"]], titre: "Contactez-nous", surtitre: "Entreprises" if pro else "", script: "Parlons de votre événement !" if pro else "Parlons de votre projet !",
+  texte: "Une question, une demande de devis ou un projet sur mesure ? Notre équipe vous répond rapidement et vous accompagne à chaque étape." if pro else "Une question, une demande de devis ou simplement envie d’en savoir plus ? Nous vous répondons rapidement.",
+  reassurance: [["bulle","Réponse sous 24 h"],["coeur","Conseils personnalisés"],["calendrier","Disponibles 7 j / 7"]] }, univers, site.modeChantier) }}
+
+<section class="band">
+  <div class="contact">
+    <form class="panneau" method="POST" action="/api/contact" data-envoi-api="/api/contact" data-email="{{ site.email }}">
+      <input type="hidden" name="univers" value="{{ univers }}">
+      <p class="pot-de-miel" aria-hidden="true"><label>Ne pas remplir <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <h2>{{ "Envoyez-nous votre demande" if pro else "Envoyez-nous un message" }}</h2>
+      <p>Nous revenons vers vous dans les plus brefs délais.</p>
+      <div class="champs champs--2">
+        <div class="champ large"><label for="c-nom">Nom et prénom <span class="oblig">*</span></label><input type="text" id="c-nom" name="nom" required autocomplete="name"></div>
+        {% if pro %}<div class="champ"><label for="c-societe">Entreprise <span class="oblig">*</span></label><input type="text" id="c-societe" name="societe" required autocomplete="organization"></div>
+        <div class="champ"><label for="c-fonction">Fonction</label><input type="text" id="c-fonction" name="fonction" autocomplete="organization-title"></div>{% endif %}
+        <div class="champ"><label for="c-email">E-mail <span class="oblig">*</span></label><input type="email" id="c-email" name="email" required autocomplete="email"></div>
+        <div class="champ"><label for="c-tel">Téléphone{% if pro %} <span class="oblig">*</span>{% endif %}</label><input type="tel" id="c-tel" name="telephone" autocomplete="tel"{% if pro %} required{% endif %}></div>
+        <div class="champ"><label for="c-type">Type d’événement</label><select id="c-type" name="type_evenement"><option value="">Choisir…</option>{% for t in (["Soirée d’entreprise","Séminaire","Lancement de produit","Salon ou stand","Inauguration","Autre"] if pro else ["Mariage","Anniversaire","Baptême","Soirée privée","Autre"]) %}<option>{{ t }}</option>{% endfor %}</select></div>
+        <div class="champ"><label for="c-date">Date de l’événement</label><input type="date" id="c-date" name="date"></div>
+        <div class="champ large"><label for="c-lieu">Lieu de l’événement</label><input type="text" id="c-lieu" name="lieu"></div>
+        <div class="champ large"><label for="c-msg">Votre message <span class="oblig">*</span></label><textarea id="c-msg" name="message" required rows="5"></textarea></div>
+        <label class="case large"><input type="checkbox" name="consentement" value="oui" required><span>J’accepte que L’INSTANT utilise ces informations pour répondre à ma demande, conformément à la <a href="/confidentialite/">politique de confidentialité</a>. <span class="oblig">*</span></span></label>
+        <label class="case large"><input type="checkbox" name="rappel" value="oui"><span>Je souhaite être rappelé(e) par téléphone.</span></label>
+      </div>
+      <p class="form-erreur" role="alert" hidden></p>
+      <button class="btn btn--{{ 'or' if pro else 'plein' }}" type="submit" style="width:100%;margin-top:20px">Envoyer ma demande{{ icone("fleche") }}</button>
+    </form>
+
+    <div>
+      <h2>Nos coordonnées</h2>
+      <p style="color:var(--gris)">Une équipe à votre écoute.</p>
+      <ul class="coordonnees">
+        <li><span class="rond">{{ icone("tel") }}</span><span><strong><a href="tel:{{ site.telephoneLien }}" data-suivi="clic-telephone">{{ site.telephone }}</a></strong><span>{{ site.horaires }}</span>{% if site.telephoneAFournir %}<br>{{ afournir("vrai numéro de téléphone", site.modeChantier) }}{% endif %}</span></li>
+        <li><span class="rond">{{ icone("mail") }}</span><span><strong><a href="mailto:{{ site.email }}" data-suivi="clic-email">{{ site.email }}</a></strong><span>{{ site.delaiReponse }}</span></span></li>
+        <li><span class="rond">{{ icone("lieu") }}</span><span><strong>Genève et canton de Vaud</strong><span>Déplacements dans toute la région{% if pro %} et, sur demande, en Suisse romande{% endif %}</span></span></li>
+        <li><span class="rond">{{ icone("instagram") }}</span><span><strong><a href="{{ site.instagram.url }}" rel="noopener">{{ site.instagram.pseudo }}</a></strong><span>Nos actualités et nos réalisations</span></span></li>
+      </ul>
+      <h2 style="font-size:1.2rem">Notre zone d’intervention</h2>
+      <p style="color:var(--gris)">{{ site.zone }}.</p>
+      {% include "carte-zone.njk" %}
+    </div>
+  </div>
+</section>
+
+<section class="band band--lin">
+  {{ titreSection("Questions fréquentes", "Les réponses aux questions les plus courantes.") }}
+  <div class="faq">
+    {% for q in faq.liste %}{% if not pro or q.pro %}<details><summary>{{ q.q }}</summary><p>{{ q.r }}</p></details>{% endif %}{% endfor %}
+  </div>
+  {% if faq.aValider and site.modeChantier %}<p class="faq__note">{{ avalider("réponses de la FAQ (espace, électricité, délais, casse, annulation)", site.modeChantier) }}</p>{% endif %}
+</section>
+
+{{ bandeauCta(univers, navigation.devis[univers], "Chaque entreprise a une histoire." if pro else "Chaque événement mérite son instant.", "Et si on créait la vôtre ensemble ?" if pro else "Contactez-nous dès aujourd’hui et créons ensemble des souvenirs inoubliables.") }}

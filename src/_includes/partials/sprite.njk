@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="g-bois" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c89566"/><stop offset=".55" stop-color="#a36f45"/><stop offset="1" stop-color="#7c5131"/></linearGradient>
+    <linearGradient id="g-pied" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a87448"/><stop offset="1" stop-color="#7a4f30"/></linearGradient>
+    <linearGradient id="g-ecran" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3a3c3f"/><stop offset=".5" stop-color="#1c1d1f"/><stop offset="1" stop-color="#2b2c2e"/></linearGradient>
+    <radialGradient id="g-parapluie" cx=".5" cy=".9" r=".8"><stop offset="0" stop-color="#fbf6ec"/><stop offset=".6" stop-color="#d9d2c6"/><stop offset="1" stop-color="#a9a297"/></radialGradient>
+  </defs>
+  <symbol id="booth" viewBox="0 0 400 520">
+    <ellipse cx="205" cy="508" rx="120" ry="10" fill="#000" opacity=".16"/>
+    <g transform="rotate(-10 205 120)">
+      <path d="M78 128 C110 40 300 40 332 128 Z" fill="#1d1b19"/>
+      <path d="M86 126 C130 104 280 104 324 126 C280 142 130 142 86 126 Z" fill="url(#g-parapluie)"/>
+      <path d="M205 150 L92 127 M205 150 L140 113 M205 150 L205 108 M205 150 L270 113 M205 150 L318 127" stroke="#8d877c" stroke-width="1.4" fill="none"/>
+      <path d="M205 150 V120" stroke="#1d1b19" stroke-width="4"/>
+    </g>
+    <circle cx="205" cy="162" r="12" fill="#232120"/>
+    <rect x="199" y="166" width="12" height="14" fill="#232120"/>
+    <path d="M205 350 L148 504 M205 350 L262 504" stroke="url(#g-pied)" stroke-width="10" stroke-linecap="round"/>
+    <path d="M205 350 L205 498" stroke="#6d4529" stroke-width="8" stroke-linecap="round"/>
+    <rect x="190" y="340" width="30" height="16" rx="3" fill="#2a2725"/>
+    <rect x="132" y="178" width="146" height="172" rx="26" fill="url(#g-bois)"/>
+    <rect x="132" y="178" width="146" height="172" rx="26" fill="none" stroke="#e7c399" stroke-opacity=".45" stroke-width="2"/>
+    <rect x="145" y="191" width="120" height="146" rx="15" fill="#141312"/>
+    <circle cx="205" cy="214" r="10" fill="#2b2a29" stroke="#4b4946" stroke-width="2"/>
+    <circle cx="205" cy="214" r="4" fill="#0b0b0b"/><circle cx="202" cy="211" r="1.6" fill="#9aa3ad"/>
+    <rect x="166" y="236" width="78" height="64" rx="4" fill="url(#g-ecran)"/>
+    <path d="M170 240 L204 240 L176 296 L170 296 Z" fill="#fff" opacity=".05"/>
+  </symbol>
+  <symbol id="branche" viewBox="0 0 120 260">
+    <path d="M40 255 C30 230 34 214 46 206 C58 214 62 230 52 255 Z" fill="#cfc2ad" stroke="#a99a83"/>
+    <g fill="none" stroke="#5d6447" stroke-width="2"><path d="M46 208 C44 150 30 100 14 40"/><path d="M47 190 C60 140 80 100 104 60"/><path d="M45 150 C40 130 50 110 62 92"/></g>
+    <g fill="#6d7552">
+      <ellipse cx="14" cy="42" rx="5" ry="13" transform="rotate(-20 14 42)"/><ellipse cx="24" cy="70" rx="5" ry="13" transform="rotate(40 24 70)"/><ellipse cx="20" cy="96" rx="5" ry="13" transform="rotate(-40 20 96)"/>
+      <ellipse cx="34" cy="120" rx="5" ry="13" transform="rotate(35 34 120)"/><ellipse cx="102" cy="62" rx="5" ry="13" transform="rotate(30 102 62)"/><ellipse cx="88" cy="88" rx="5" ry="13" transform="rotate(-30 88 88)"/>
+      <ellipse cx="76" cy="108" rx="5" ry="13" transform="rotate(55 76 108)"/><ellipse cx="62" cy="94" rx="5" ry="12" transform="rotate(-10 62 94)"/><ellipse cx="64" cy="140" rx="5" ry="13" transform="rotate(-50 64 140)"/>
+    </g>
+    <g fill="#4f5639"><ellipse cx="30" cy="54" rx="4" ry="11" transform="rotate(-60 30 54)"/><ellipse cx="36" cy="150" rx="4" ry="11" transform="rotate(-40 36 150)"/><ellipse cx="94" cy="72" rx="4" ry="11" transform="rotate(70 94 72)"/></g>
+  </symbol>
+  <g id="icones" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="i-diamant" viewBox="0 0 24 24"><path d="M3 9l3.5-4.5h11L21 9l-9 11z"/><path d="M3 9h18M9 4.5L7.5 9 12 20l4.5-11L15 4.5"/></symbol>
+    <symbol id="i-groupe" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 13.6c2.9 0 5 1.9 5 4.9"/></symbol>
+    <symbol id="i-lieu" viewBox="0 0 24 24"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+    <symbol id="i-tel" viewBox="0 0 24 24"><path d="M6.5 3.5h3l1.5 4-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2 4 1.5v3a2 2 0 0 1-2 2A15.5 15.5 0 0 1 4.5 5.5a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="1.5"/><path d="M4 6.5l8 6 8-6"/></symbol>
+    <symbol id="i-instagram" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.6" cy="7.4" r=".6"/></symbol>
+    <symbol id="i-facebook" viewBox="0 0 24 24"><path d="M14.5 8.5H16V5.5h-2a3.5 3.5 0 0 0-3.5 3.5v2H8.5v3h2V20h3v-6h2.2l.5-3h-2.7V9.3c0-.5.4-.8 1-.8z"/></symbol>
+    <symbol id="i-linkedin" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 10.5V16M8 7.8v.1M11.5 16v-5.5M11.5 13c0-1.6 1-2.6 2.3-2.6S16 11.3 16 13v3"/></symbol>
+    <symbol id="i-calendrier" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 9.5h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+    <symbol id="i-horloge" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></symbol>
+    <symbol id="i-coeur" viewBox="0 0 24 24"><path d="M12 19.5s-7.5-4.4-7.5-9.7A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5c0 5.3-7.5 9.7-7.5 9.7z"/></symbol>
+    <symbol id="i-feuille" viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14z"/><path d="M5 19l8-8"/></symbol>
+    <symbol id="i-camion" viewBox="0 0 24 24"><path d="M3 6.5h11v9H3zM14 9.5h3.5L20.5 13v2.5H14z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></symbol>
+    <symbol id="i-personne" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="1.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></symbol>
+    <symbol id="i-livre" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.8 4 5.5v13c3-.7 6-.5 8 1 2-1.5 5-1.7 8-1v-13c-3-.7-6-.5-8 1zM12 6.5v13"/></symbol>
+    <symbol id="i-etincelle" viewBox="0 0 24 24"><path d="M12 3.5l1.6 4.9 4.9 1.6-4.9 1.6L12 16.5l-1.6-4.9L5.5 10l4.9-1.6z"/><path d="M18.5 15.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></symbol>
+    <symbol id="i-etoile" viewBox="0 0 24 24"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-moins" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-fleche" viewBox="0 0 24 24"><path d="M4 12h15M14 7l5 5-5 5"/></symbol>
+    <symbol id="i-retour" viewBox="0 0 24 24"><path d="M20 12H5M10 7l-5 5 5 5"/></symbol>
+    <symbol id="i-bulle" viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z"/></symbol>
+    <symbol id="i-bouclier" viewBox="0 0 24 24"><path d="M12 3.5l7 2.5v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.2-1.6-1.2-2.8 0-1 .8-1.6 1.8-1.6h2.2a3.9 3.9 0 0 0 3.9-3.9c0-4-3.8-7-8.5-7z"/><circle cx="8" cy="11" r=".9"/><circle cx="10.5" cy="7.5" r=".9"/><circle cx="15" cy="8" r=".9"/></symbol>
+    <symbol id="i-immeuble" viewBox="0 0 24 24"><path d="M5 20.5v-15h9v15M14 9.5h5v11M3.5 20.5h17M8 9h3M8 12.5h3M8 16h3"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.1"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><path d="M14 14h2v2h-2zM18 14h2M14 18v2M17 17h3v3h-3z"/></symbol>
+    <symbol id="i-ecran" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="12" rx="1.5"/><path d="M9 20h6M12 16.5V20"/></symbol>
+    <symbol id="i-cadre" viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="1"/><rect x="7.5" y="6" width="9" height="6"/><path d="M8 15h8M8 17.5h5"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="12" height="11" rx="1.5"/><path d="M15.5 10.5l5-3v9l-5-3"/></symbol>
+    <symbol id="i-fleur" viewBox="0 0 24 24"><circle cx="12" cy="10" r="2.5"/><path d="M12 7.5c0-3 3-4 3-1.5 0 1.5-1.5 2.3-3 4M12 7.5c0-3-3-4-3-1.5 0 1.5 1.5 2.3 3 4M14.5 10c3 0 4 3 1.5 3-1.5 0-2.3-1.5-4-3M9.5 10c-3 0-4 3-1.5 3 1.5 0 2.3-1.5 4-3M12 12.5V21M12 18c-2-2-4-2-5-1"/></symbol>
+    <symbol id="i-lunettes" viewBox="0 0 24 24"><circle cx="7" cy="14" r="3.5"/><circle cx="17" cy="14" r="3.5"/><path d="M10.5 14h3M3.5 13l1.5-5M20.5 13l-1.5-5"/></symbol>
+  </g>
+</svg>

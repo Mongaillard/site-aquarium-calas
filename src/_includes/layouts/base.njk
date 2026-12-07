@@ -1,0 +1,42 @@
+{%- from "macros.njk" import icone, afournir, bouton -%}
+{%- set univers = univers or "particulier" -%}
+{%- set devisUrl = navigation.devis[univers] if univers != "neutre" else navigation.devis.particulier -%}
+{%- set chantier = site.modeChantier -%}
+<!DOCTYPE html>
+<html lang="fr-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ titre }}{% if not titreSeul %} | {{ site.nom }} Photobooth Genève &amp; Vaud{% endif %}</title>
+  <meta name="description" content="{{ description or site.description }}">
+  <link rel="canonical" href="{{ site.url }}{{ page.url }}">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="fr_CH">
+  <meta property="og:site_name" content="{{ site.nom }}">
+  <meta property="og:title" content="{{ titre }}">
+  <meta property="og:description" content="{{ description or site.description }}">
+  <meta name="theme-color" content="{{ '#141210' if univers == 'entreprise' else '#f4eee5' }}">
+  {% if robots %}<meta name="robots" content="{{ robots }}">{% endif %}
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/main.css">
+  {% block head %}{% endblock %}
+</head>
+<body class="u-{{ univers }}{% if chantier %} chantier{% endif %}">
+  <a class="sauter" href="#contenu">Aller au contenu</a>
+  {% include "partials/sprite.njk" %}
+  {% if chantier %}<p class="ruban">Version de démonstration : les étiquettes en pointillés signalent un contenu à fournir ou à valider.</p>{% endif %}
+  {% include "partials/entete.njk" %}
+  <main id="contenu">
+    {{ content | safe }}
+  </main>
+  {% include "partials/pied.njk" %}
+  {% if univers != "neutre" and not pageDevis %}
+  <a class="cta-mobile" href="{{ devisUrl }}" data-suivi="cta-mobile">{{ "Créer mon devis" if univers != "entreprise" else "Demander un devis" }}{{ icone("fleche") }}</a>
+  {% endif %}
+  <script src="/assets/js/main.js" defer></script>
+  {% if site.statistiques.goatcounter %}<script data-goatcounter="https://{{ site.statistiques.goatcounter }}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>{% endif %}
+  {% if pageDevis %}<script type="module" src="/assets/js/devis.js"></script>{% endif %}
+</body>
+</html>
