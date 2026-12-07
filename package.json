@@ -9,14 +9,16 @@
     "dev": "eleventy && node scripts/serveur-local.mjs",
     "watch": "eleventy --watch",
     "test": "node --test tests/*.test.js",
-    "apercu": "APERCU=1 eleventy"
+    "apercu": "APERCU=1 eleventy",
+    "demo": "node scripts/construire-demo.mjs"
   },
   "license": "UNLICENSED",
   "devDependencies": {
     "@11ty/eleventy": "^3.1.8",
     "@fontsource/allura": "^5.3.1",
     "@fontsource/jost": "^5.3.1",
-    "@fontsource/playfair-display": "^5.3.1"
+    "@fontsource/playfair-display": "^5.3.1",
+    "esbuild": "^0.24.2"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.12",
