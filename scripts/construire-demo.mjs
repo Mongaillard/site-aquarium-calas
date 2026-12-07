@@ -15,15 +15,16 @@ await rm(SORTIE, { recursive: true, force: true });
 await cp(join(RACINE, '_apercu'), SORTIE, { recursive: true });
 await rm(join(SORTIE, 'admin/contenu'), { recursive: true, force: true });
 
-// Polices intégrées à la feuille de style (aucun fichier de police à charger)
-const cssChemin = join(SORTIE, 'assets/css/main.css');
-let css = await readFile(cssChemin, 'utf8');
-css = css.replace(/url\("\.\.\/fonts\/([^"]+\.woff2)"\)/g, (m, nom) => `url("data:font/woff2;base64,${''}` + '__' + nom + '__")');
-for (const nom of [...css.matchAll(/__([^_"]+\.woff2)__/g)].map((x) => x[1])) {
-  const b64 = (await readFile(join(SORTIE, 'assets/fonts', nom))).toString('base64');
-  css = css.replace(`__${nom}__`, b64);
+// Polices intégrées aux feuilles de style (aucun fichier de police à charger)
+for (const cssChemin of [join(SORTIE, 'assets/css/main.css'), join(SORTIE, 'admin/admin.css')]) {
+  let css = await readFile(cssChemin, 'utf8');
+  const noms = [...new Set([...css.matchAll(/url\(["']?(?:\.\.\/fonts\/|\/assets\/fonts\/)([\w.-]+\.woff2)["']?\)/g)].map((x) => x[1]))];
+  for (const nom of noms) {
+    const b64 = (await readFile(join(SORTIE, 'assets/fonts', nom))).toString('base64');
+    css = css.replace(new RegExp(`url\\(["']?(?:\\.\\./fonts/|/assets/fonts/)${nom.replace(/\./g, '\\.')}["']?\\)`, 'g'), `url("data:font/woff2;base64,${b64}")`);
+  }
+  await writeFile(cssChemin, css);
 }
-await writeFile(cssChemin, css);
 await rm(join(SORTIE, 'assets/fonts'), { recursive: true, force: true });
 
 // API dans le navigateur

@@ -25,7 +25,7 @@ export default function (config) {
     config.addTransform('liens-relatifs', function (contenu) {
       const sortie = this.page.outputPath || '';
       if (!sortie.endsWith('.html')) return contenu;
-      const profondeur = sortie.replace(/^_apercu\//, '').split('/').length - 1;
+      const profondeur = sortie.replace(/^(\.\/)?_apercu\//, '').split('/').length - 1;
       const prefixe = profondeur ? '../'.repeat(profondeur) : './';
       return contenu.replace(/(href|src|action)="\/(?!\/)([^"#?]*)([^"]*)"/g, (m, attr, chemin, suite) => {
         let p = chemin;

@@ -103,7 +103,7 @@ const css = `
 .demo-boite__tete button{background:#e9c46a;border:0;border-radius:8px;padding:8px 12px;font:600 14px system-ui,sans-serif;cursor:pointer}
 .demo-boite__corps{padding:18px;font:15px/1.55 system-ui,sans-serif;color:#1d1b18;background:#fbf8f2}
 .demo-boite__corps img{display:block;width:100%;height:auto;border:1px solid #ddd;margin-bottom:12px;background:#fff}
-@media (max-width:860px){.demo-bandeau{bottom:88px;right:auto;left:10px}.demo-bandeau a{min-height:32px;padding:6px 12px;font-size:12px}}
+@media (max-width:860px){.demo-bandeau{bottom:calc(10px + env(safe-area-inset-bottom));right:10px}.demo-bandeau a{min-height:32px;padding:6px 12px;font-size:12px}body:has(.recap-mobile) .demo-bandeau{bottom:calc(64px + env(safe-area-inset-bottom))}}
 `;
 
 function boite(titre, contenu) {
