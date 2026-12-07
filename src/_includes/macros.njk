@@ -2,7 +2,7 @@
 
 {% macro icone(nom, classe="") %}<svg class="ic {{ classe }}" aria-hidden="true" focusable="false"><use href="#i-{{ nom }}"/></svg>{% endmacro %}
 
-{# Étiquette « à fournir » : visible tant que site.modeChantier est activé dans l'administration #}
+{# Étiquette « à fournir » : visible tant que chantier est activé dans l'administration #}
 {% macro afournir(texte, chantier=true) %}{% if chantier %}<span class="afournir">{{ icone("info") }}À fournir : {{ texte }}</span>{% endif %}{% endmacro %}
 {% macro avalider(texte, chantier=true) %}{% if chantier %}<span class="afournir afournir--valider">{{ icone("info") }}À valider : {{ texte }}</span>{% endif %}{% endmacro %}
 
@@ -16,7 +16,7 @@
 
 {# Mise en scène d'un décor : texture + photobooth miniature #}
 {% macro scene(decor, taille="", chantier=true) %}
-<div class="scene-decor tx tx--{{ decor.texture }} {{ taille }}">
+<div class="scene-decor tx tx--{{ decor.texture }} {{ taille }}{% if decor.photo %} scene-decor--photo{% endif %}">
   {% if decor.photo %}<img src="{{ decor.photo }}" alt="Décor {{ decor.nom }} avec le photobooth" loading="lazy">{% else %}
   <svg class="scene-decor__booth" viewBox="0 0 400 520" aria-hidden="true"><use href="#booth"/></svg>
   <svg class="scene-decor__plante" viewBox="0 0 120 260" aria-hidden="true"><use href="#branche"/></svg>
@@ -31,6 +31,8 @@
 {% macro carteFormule(f, univers, formules, site, devisUrl, detail=false) %}
 {% set base = formules | trouver(f.base) if f.base else null %}
 <article class="formule{% if f.recommandee %} formule--reco{% endif %}" id="formule-{{ f.id }}">
+  {% set img = f.imageEntreprise if (univers == "entreprise" and f.imageEntreprise) else f.image %}
+  {% if img %}<img class="formule__image" src="{{ img }}" alt="" loading="lazy">{% endif %}
   {% if f.recommandee %}<p class="formule__badge">Notre recommandation</p>{% endif %}
   <p class="formule__sur">Formule</p>
   <h3>{{ f.nom }}</h3>

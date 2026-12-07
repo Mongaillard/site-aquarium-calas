@@ -1,7 +1,7 @@
 {%- from "macros.njk" import icone, afournir, bouton -%}
 {%- set univers = univers or "particulier" -%}
 {%- set devisUrl = navigation.devis[univers] if univers != "neutre" else navigation.devis.particulier -%}
-{%- set chantier = site.modeChantier -%}
+
 <!DOCTYPE html>
 <html lang="fr-CH">
 <head>

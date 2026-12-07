@@ -8,7 +8,7 @@ equivalentParticulier: /particuliers/
 {% from "macros.njk" import icone, bouton, titreSection, carteFormule, reassurance, bandeauCta, avalider, photo %}
 {% from "hero.njk" import hero %}
 {% set formules = formules.liste | pourUnivers("entreprise") %}
-{{ hero({
+{{ hero({ photo: visuels.heros.entreprise.accueil,
   surtitre: "Entreprises",
   titre: "Votre marque<br>en lumière.",
   script: "Des souvenirs à votre image.",
@@ -16,7 +16,7 @@ equivalentParticulier: /particuliers/
   cta: ["Demander un devis", navigation.devis.entreprise],
   cta2: ["Voir la personnalisation", "/entreprises/personnalisation/"],
   grand: true
-}, "entreprise", site.modeChantier) }}
+}, "entreprise", chantier) }}
 
 <section class="band band--reassurance band--serre">
   {{ reassurance([["diamant","Un matériel haut de gamme"],["palette","Une personnalisation complète"],["bouclier","Un service fiable"],["groupe","Un interlocuteur dédié"]]) }}
@@ -36,7 +36,7 @@ equivalentParticulier: /particuliers/
       </ul>
       {{ bouton("Découvrir la personnalisation", "/entreprises/personnalisation/", "plein") }}
     </div>
-    {{ photo("Photobooth habillé d’un logo lors d’une soirée d’entreprise", "immeuble", "ph--large", site.modeChantier) }}
+    {{ photo("Photobooth habillé d’un logo lors d’une soirée d’entreprise", "immeuble", "ph--large", chantier, visuels.ambiances.logo) }}
   </div>
 </section>
 
@@ -45,7 +45,7 @@ equivalentParticulier: /particuliers/
   <div class="formules formules--2">
     {% for f in formules %}{{ carteFormule(f, "entreprise", formules, site, navigation.devis.entreprise) }}{% endfor %}
   </div>
-  <p class="mention-prix">{{ site.mentionTva }} {{ avalider("prix et contenu des formules", site.modeChantier) }}</p>
+  <p class="mention-prix">{{ site.mentionTva }} {{ avalider("prix et contenu des formules", chantier) }}</p>
 </section>
 
 <section class="band">

@@ -3,6 +3,7 @@
 Tout ce qui manquait a été remplacé par un contenu provisoire, signalé sur le site par une **étiquette jaune en pointillés** (mode démonstration). Une fois tout fourni, désactiver le mode démonstration dans `/admin/contenu/` → Réglages.
 
 ## Identité et visuels
+- [ ] **Photos haute définition** : les visuels actuels sont découpés et agrandis à partir des maquettes (`scripts/visuels/extraire.py`, liste dans `src/_data/visuels.json`) ; les remplacer par les vraies photos
 - [ ] **Logo** en SVG ou PNG haute définition (le logo actuel est une composition typographique provisoire)
 - [ ] **Photos du photobooth** en situation, univers clair (Particulier) et univers soirée (Entreprise) pour les bandeaux d’en-tête
 - [ ] **Photo réelle de chaque décor** : ivoire, terracotta, olive, vieux rose, noir et or, marbre blanc, mur de roses, champagne pailleté, bleu nuit, bois naturel, béton (aperçus de couleur en attendant)

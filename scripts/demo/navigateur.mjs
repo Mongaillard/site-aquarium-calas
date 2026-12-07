@@ -94,9 +94,8 @@ window.fetch = async (entree, init = {}) => {
 
 // ——— Interface de la démonstration ———
 const css = `
-.demo-bandeau{position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 24px);padding:10px 14px;border-radius:12px;background:#1d1b18;color:#f4ecdc;font:14px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.25)}
-.demo-bandeau a,.demo-bandeau button{color:#1d1b18;background:#e9c46a;border:0;border-radius:8px;padding:8px 12px;font:600 14px system-ui,sans-serif;text-decoration:none;cursor:pointer;min-height:36px}
-.demo-bandeau button.demo-fermer{background:transparent;color:#f4ecdc;padding:8px}
+.demo-bandeau{position:fixed;right:14px;bottom:14px;z-index:9999;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.demo-bandeau a{display:inline-flex;align-items:center;min-height:40px;color:#f4ecdc;background:rgba(29,27,24,.88);border:1px solid rgba(199,167,107,.6);border-radius:999px;padding:8px 16px;font:500 13px/1 system-ui,sans-serif;letter-spacing:.04em;text-decoration:none;backdrop-filter:blur(6px)}
 .demo-bandeau a:focus-visible,.demo-bandeau button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .demo-boite{border:0;border-radius:14px;padding:0;max-width:min(860px,94vw);max-height:92vh;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .demo-boite::backdrop{background:rgba(20,18,15,.6)}
@@ -104,8 +103,7 @@ const css = `
 .demo-boite__tete button{background:#e9c46a;border:0;border-radius:8px;padding:8px 12px;font:600 14px system-ui,sans-serif;cursor:pointer}
 .demo-boite__corps{padding:18px;font:15px/1.55 system-ui,sans-serif;color:#1d1b18;background:#fbf8f2}
 .demo-boite__corps img{display:block;width:100%;height:auto;border:1px solid #ddd;margin-bottom:12px;background:#fff}
-@media (max-width:600px){.demo-bandeau{left:8px;right:8px;bottom:76px;padding:8px 10px;font-size:13px}.demo-bandeau .demo-long{display:none}}
-@media (min-width:601px){.demo-bandeau .demo-court{display:none}}
+@media (max-width:860px){.demo-bandeau{bottom:88px;right:auto;left:10px}.demo-bandeau a{min-height:32px;padding:6px 12px;font-size:12px}}
 `;
 
 function boite(titre, contenu) {
@@ -146,28 +144,14 @@ function bandeau() {
   style.textContent = css;
   document.head.append(style);
   document.addEventListener('click', interceptions, true);
-  let ferme = false;
-  try { ferme = sessionStorage.getItem('demo-bandeau') === 'ferme'; } catch (e) { /* rien */ }
-  if (ferme) return;
   const estAdmin = /\/admin\//.test(location.pathname);
   const b = document.createElement('div');
   b.className = 'demo-bandeau';
-  b.setAttribute('role', 'note');
-  const t = document.createElement('span');
-  const long = document.createElement('span'); long.className = 'demo-long';
-  const court = document.createElement('span'); court.className = 'demo-court';
-  long.textContent = estAdmin
-    ? 'Démonstration : mot de passe « demo ». Les dossiers sont fictifs et restent dans votre navigateur.'
-    : 'Démonstration : les demandes envoyées arrivent dans l’espace de gestion, aucun e-mail n’est envoyé.';
-  court.textContent = estAdmin ? 'Démo : mot de passe « demo »' : 'Démo : aucun e-mail envoyé';
-  t.append(long, court);
   const lien = document.createElement('a');
   lien.href = estAdmin ? BASE + 'index.html' : BASE + 'admin/index.html';
   lien.textContent = estAdmin ? 'Voir le site' : 'Espace de gestion';
-  const x = document.createElement('button');
-  x.type = 'button'; x.className = 'demo-fermer'; x.setAttribute('aria-label', 'Masquer ce bandeau'); x.textContent = '✕';
-  x.addEventListener('click', () => { b.remove(); try { sessionStorage.setItem('demo-bandeau', 'ferme'); } catch (e) { /* rien */ } });
-  b.append(t, lien, x);
+  lien.title = estAdmin ? 'Revenir au site' : 'Ouvrir l’espace de gestion (mot de passe : demo)';
+  b.append(lien);
   document.body.append(b);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bandeau); else bandeau();

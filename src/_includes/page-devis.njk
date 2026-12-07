@@ -4,11 +4,11 @@
 {% set liste = formules.liste | pourUnivers(univers) %}
 {% set opts = [] %}{% for o in options.liste | pourUnivers(univers) %}{% if o.dansSimulateur %}{% set opts = (opts.push(o), opts) %}{% endif %}{% endfor %}
 {% if pro %}
-{{ hero({ fil: [["Accueil","/entreprises/"],["Devis"]], titre: "Votre devis", sousTitre: "Entreprises", script: "Transformez vos événements en expériences mémorables.",
-  reassurance: [["horloge","Réponse sous 24 h"],["reglages","Une offre selon vos besoins"],["bouclier","Sans engagement"]], compact: true }, univers, site.modeChantier) }}
+{{ hero({ photo: visuels.heros[univers].devis, fil: [["Accueil","/entreprises/"],["Devis"]], titre: "Votre devis", sousTitre: "Entreprises", script: "Transformez vos événements en expériences mémorables.",
+  reassurance: [["horloge","Réponse sous 24 h"],["reglages","Une offre selon vos besoins"],["bouclier","Sans engagement"]], compact: true }, univers, chantier) }}
 {% else %}
-{{ hero({ fil: [["Accueil","/particuliers/"],["Devis"]], titre: "Votre devis", script: "En quelques clics, imaginez votre Instant.",
-  reassurance: [["horloge","Rapide et simple"],["reglages","100 % personnalisé"],["mail","Devis immédiat par e-mail"]], compact: true }, univers, site.modeChantier) }}
+{{ hero({ photo: visuels.heros[univers].devis, fil: [["Accueil","/particuliers/"],["Devis"]], titre: "Votre devis", script: "En quelques clics, imaginez votre Instant.",
+  reassurance: [["horloge","Rapide et simple"],["reglages","100 % personnalisé"],["mail","Devis immédiat par e-mail"]], compact: true }, univers, chantier) }}
 {% endif %}
 
 <ol class="etapes-nav" aria-label="Étapes du devis">
@@ -40,7 +40,7 @@
         <div class="champ"><label for="debut">Heure de début <span class="oblig">*</span></label><input type="time" id="debut" name="heure_debut" required></div>
         <div class="champ"><label for="fin">Heure de fin <span class="oblig">*</span></label><input type="time" id="fin" name="heure_fin" required></div>
         <div class="champ large"><label for="lieu">Lieu précis <span class="oblig">*</span></label><input type="text" id="lieu" name="lieu" required placeholder="Nom de la salle, adresse, commune" autocomplete="street-address"></div>
-        <div class="champ large"><label for="km">Distance approximative depuis Genève, en km</label><input type="number" id="km" name="distance_km" min="0" max="500" inputmode="numeric" aria-describedby="km-aide"><span class="aide" id="km-aide">Livraison et installation incluses jusqu’à {{ site.kmInclus }} km. Laissez vide si vous ne savez pas : nous la calculerons.</span>{% if site.supplementKm.aValider %}{{ avalider("règle du supplément au-delà de 20 km (" + site.supplementKm.explication + ")", site.modeChantier) }}{% endif %}</div>
+        <div class="champ large"><label for="km">Distance approximative depuis Genève, en km</label><input type="number" id="km" name="distance_km" min="0" max="500" inputmode="numeric" aria-describedby="km-aide"><span class="aide" id="km-aide">Livraison et installation incluses jusqu’à {{ site.kmInclus }} km. Laissez vide si vous ne savez pas : nous la calculerons.</span>{% if site.supplementKm.aValider %}{{ avalider("règle du supplément au-delà de 20 km (" + site.supplementKm.explication + ")", chantier) }}{% endif %}</div>
       </div>
       <div class="etape__actions"><span></span><button class="btn btn--plein" type="button" data-suivant>Choisir ma formule{{ icone("fleche") }}</button></div>
     </fieldset>
@@ -62,7 +62,7 @@
       </div>
       {% set prest = liste | trouver("prestige") %}
       {% if prest %}
-      <div class="champ prestige-heures" id="bloc-heures"><label for="heures">Présence de l’hôte ou hôtesse, en heures</label><input type="number" id="heures" name="heures_hote" min="1" max="16" value="{{ prest.heuresParDefaut }}" inputmode="numeric"><span class="aide">{{ prest.tarifHoraire }} CHF par heure. {{ avalider("tarif horaire de 70 CHF", site.modeChantier) }}</span></div>
+      <div class="champ prestige-heures" id="bloc-heures"><label for="heures">Présence de l’hôte ou hôtesse, en heures</label><input type="number" id="heures" name="heures_hote" min="1" max="16" value="{{ prest.heuresParDefaut }}" inputmode="numeric"><span class="aide">{{ prest.tarifHoraire }} CHF par heure. {{ avalider("tarif horaire de 70 CHF", chantier) }}</span></div>
       {% endif %}
       <p class="sous-titre">Votre décor</p>
       <div class="choix-grille">

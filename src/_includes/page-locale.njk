@@ -1,7 +1,7 @@
 {% from "macros.njk" import icone, bouton, titreSection, carteFormule, bandeauCta %}
 {% from "hero.njk" import hero %}
-{{ hero({ fil: [["Accueil","/particuliers/"],[titreCourt]], titre: titreCourt, script: accroche, texte: intro,
-  cta: ["Simuler mon expérience", navigation.devis.particulier], cta2: ["Demande entreprise", navigation.devis.entreprise] }, "particulier", site.modeChantier) }}
+{{ hero({ photo: visuels.heros.particulier.locale, fil: [["Accueil","/particuliers/"],[titreCourt]], titre: titreCourt, script: accroche, texte: intro,
+  cta: ["Simuler mon expérience", navigation.devis.particulier], cta2: ["Demande entreprise", navigation.devis.entreprise] }, "particulier", chantier) }}
 <section class="band">
   <div class="prose">
     {% for b in blocs %}<h2>{{ b[0] }}</h2><p>{{ b[1] | safe }}</p>{% endfor %}

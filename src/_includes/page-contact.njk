@@ -1,9 +1,9 @@
 {% from "macros.njk" import icone, bouton, titreSection, bandeauCta, afournir, avalider %}
 {% from "hero.njk" import hero %}
 {% set pro = univers == "entreprise" %}
-{{ hero({ fil: [["Accueil", "/entreprises/" if pro else "/particuliers/"],["Contact"]], titre: "Contactez-nous", surtitre: "Entreprises" if pro else "", script: "Parlons de votre événement !" if pro else "Parlons de votre projet !",
+{{ hero({ photo: visuels.heros[univers].contact, fil: [["Accueil", "/entreprises/" if pro else "/particuliers/"],["Contact"]], titre: "Contactez-nous", surtitre: "Entreprises" if pro else "", script: "Parlons de votre événement !" if pro else "Parlons de votre projet !",
   texte: "Une question, une demande de devis ou un projet sur mesure ? Notre équipe vous répond rapidement et vous accompagne à chaque étape." if pro else "Une question, une demande de devis ou simplement envie d’en savoir plus ? Nous vous répondons rapidement.",
-  reassurance: [["bulle","Réponse sous 24 h"],["coeur","Conseils personnalisés"],["calendrier","Disponibles 7 j / 7"]] }, univers, site.modeChantier) }}
+  reassurance: [["bulle","Réponse sous 24 h"],["coeur","Conseils personnalisés"],["calendrier","Disponibles 7 j / 7"]] }, univers, chantier) }}
 
 <section class="band">
   <div class="contact">
@@ -33,7 +33,7 @@
       <h2>Nos coordonnées</h2>
       <p style="color:var(--gris)">Une équipe à votre écoute.</p>
       <ul class="coordonnees">
-        <li><span class="rond">{{ icone("tel") }}</span><span><strong><a href="tel:{{ site.telephoneLien }}" data-suivi="clic-telephone">{{ site.telephone }}</a></strong><span>{{ site.horaires }}</span>{% if site.telephoneAFournir %}<br>{{ afournir("vrai numéro de téléphone", site.modeChantier) }}{% endif %}</span></li>
+        <li><span class="rond">{{ icone("tel") }}</span><span><strong><a href="tel:{{ site.telephoneLien }}" data-suivi="clic-telephone">{{ site.telephone }}</a></strong><span>{{ site.horaires }}</span>{% if site.telephoneAFournir %}<br>{{ afournir("vrai numéro de téléphone", chantier) }}{% endif %}</span></li>
         <li><span class="rond">{{ icone("mail") }}</span><span><strong><a href="mailto:{{ site.email }}" data-suivi="clic-email">{{ site.email }}</a></strong><span>{{ site.delaiReponse }}</span></span></li>
         <li><span class="rond">{{ icone("lieu") }}</span><span><strong>Genève et canton de Vaud</strong><span>Déplacements dans toute la région{% if pro %} et, sur demande, en Suisse romande{% endif %}</span></span></li>
         <li><span class="rond">{{ icone("instagram") }}</span><span><strong><a href="{{ site.instagram.url }}" rel="noopener">{{ site.instagram.pseudo }}</a></strong><span>Nos actualités et nos réalisations</span></span></li>
@@ -50,7 +50,7 @@
   <div class="faq">
     {% for q in faq.liste %}{% if not pro or q.pro %}<details><summary>{{ q.q }}</summary><p>{{ q.r }}</p></details>{% endif %}{% endfor %}
   </div>
-  {% if faq.aValider and site.modeChantier %}<p class="faq__note">{{ avalider("réponses de la FAQ (espace, électricité, délais, casse, annulation)", site.modeChantier) }}</p>{% endif %}
+  {% if faq.aValider and chantier %}<p class="faq__note">{{ avalider("réponses de la FAQ (espace, électricité, délais, casse, annulation)", chantier) }}</p>{% endif %}
 </section>
 
 {{ bandeauCta(univers, navigation.devis[univers], "Chaque entreprise a une histoire." if pro else "Chaque événement mérite son instant.", "Et si on créait la vôtre ensemble ?" if pro else "Contactez-nous dès aujourd’hui et créons ensemble des souvenirs inoubliables.") }}

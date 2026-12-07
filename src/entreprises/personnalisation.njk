@@ -8,8 +8,8 @@ permalink: "{{ '/entreprises/personnalisation/' if pages.personnalisation else f
 ---
 {% from "macros.njk" import icone, bouton, titreSection, reassurance, bandeauCta, photo %}
 {% from "hero.njk" import hero %}
-{{ hero({ fil: [["Accueil","/entreprises/"],["Personnalisation"]], titre: "Une expérience à votre image.", script: "Votre marque, notre savoir-faire.",
-  texte: "Personnalisez chaque détail du photobooth pour créer une expérience fidèle à votre identité et à vos objectifs.", cta: ["Demander un devis personnalisé", navigation.devis.entreprise] }, "entreprise", site.modeChantier) }}
+{{ hero({ photo: visuels.heros.entreprise.personnalisation, fil: [["Accueil","/entreprises/"],["Personnalisation"]], titre: "Une expérience à votre image.", script: "Votre marque, notre savoir-faire.",
+  texte: "Personnalisez chaque détail du photobooth pour créer une expérience fidèle à votre identité et à vos objectifs.", cta: ["Demander un devis personnalisé", navigation.devis.entreprise] }, "entreprise", chantier) }}
 
 <section class="band band--reassurance band--serre">
   {{ reassurance([["etincelle","Une personnalisation complète"],["diamant","Un rendu élégant"],["etoile","Une expérience mémorable"],["groupe","Un accompagnement sur mesure"]]) }}
@@ -20,7 +20,7 @@ permalink: "{{ '/entreprises/personnalisation/' if pages.personnalisation else f
   <div class="grille-cartes">
     {% for o in options.liste | pourUnivers("entreprise") %}
     <article class="carte" id="option-{{ o.id }}">
-      {{ photo(o.photo, o.icone, "", site.modeChantier) }}
+      {{ photo(o.photo, o.icone, "", chantier, o.image) }}
       <div class="carte__corps">
         <h3>{{ o.nom }}</h3>
         <p>{{ o.description }}</p>

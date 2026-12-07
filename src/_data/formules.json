@@ -22,7 +22,11 @@
         "Un décor au choix"
       ],
       "inclusEntreprise": [],
-      "nonInclus": ["Accessoires premium", "Hôte ou hôtesse sur place"]
+      "nonInclus": [
+        "Accessoires premium",
+        "Hôte ou hôtesse sur place"
+      ],
+      "image": "/assets/img/visuels/formule-essentiel.jpg"
     },
     {
       "id": "signature",
@@ -47,7 +51,11 @@
         "Cadre photo à vos couleurs (logo, visuels)",
         "Collecte d’e-mails encadrée, avec consentement"
       ],
-      "nonInclus": ["Hôte ou hôtesse sur place"]
+      "nonInclus": [
+        "Hôte ou hôtesse sur place"
+      ],
+      "image": "/assets/img/visuels/formule-signature.jpg",
+      "imageEntreprise": "/assets/img/visuels/formule-e-signature.jpg"
     },
     {
       "id": "prestige",
@@ -74,7 +82,9 @@
         "Personnalisation complète de l’habillage",
         "Suivi de projet par un interlocuteur unique"
       ],
-      "nonInclus": []
+      "nonInclus": [],
+      "image": "/assets/img/visuels/formule-prestige.jpg",
+      "imageEntreprise": "/assets/img/visuels/formule-e-prestige.jpg"
     }
   ]
 }

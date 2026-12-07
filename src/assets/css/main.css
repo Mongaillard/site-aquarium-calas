@@ -567,3 +567,29 @@ input:user-invalid, select:user-invalid, textarea:user-invalid { border-color: #
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* ——— En-têtes avec photo ——— */
+.hero--photo { --hero-fond: var(--lin); }
+.hero--sombre.hero--photo { --hero-fond: var(--nuit); }
+.hero__photo { position: absolute; inset: 0 0 0 auto; width: 60%; z-index: -1; }
+.hero__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero__photo::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--hero-fond) 0, color-mix(in srgb, var(--hero-fond) 70%, transparent) 10%, transparent 38%); }
+.hero--clair.hero--photo { background: radial-gradient(ellipse at 15% 30%, #f6efe4, transparent 60%), var(--lin); }
+.hero--photo .hero__valeurs { display: none; }
+@media (max-width: 860px) {
+  .hero__photo { position: relative; inset: auto; width: 100%; height: clamp(240px, 56vw, 380px); order: -1; z-index: 0; }
+  .hero__photo::before { background: linear-gradient(transparent 60%, var(--hero-fond)); }
+}
+/* Portes de l’accueil */
+.porte__decor--photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.porte__decor--photo::after { content: ""; position: absolute; inset: 0; }
+.porte--particulier .porte__decor--photo::after { background: linear-gradient(rgba(235,226,213,0) 30%, rgba(235,226,213,.9) 62%, #ebe2d5 80%); }
+.porte--entreprise .porte__decor--photo::after { background: linear-gradient(rgba(21,19,15,0) 30%, rgba(21,19,15,.88) 62%, #15130f 80%); }
+/* Photos des formules, options et portraits */
+.formule__image { display: block; max-width: none; width: calc(100% + 2 * clamp(20px, 2.4vw, 32px)); margin: -34px calc(-1 * clamp(20px, 2.4vw, 32px)) 22px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: var(--rayon) var(--rayon) 0 0; }
+.carte > .photo { aspect-ratio: 4 / 3; border-radius: 0; }
+.photo.ph--rond { width: 92px; height: 92px; border-radius: 50%; margin: 0 auto; }
+.photo.ph--portrait { border-radius: 160px 160px 8px 8px; }
+.photo.ph--large, .photo.ph--carre { border-radius: 8px; }
+.scene-decor--photo::after { display: none; }
+.pastille__img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 64% 40%; border-radius: 8px; }

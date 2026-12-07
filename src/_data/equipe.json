@@ -1,7 +1,22 @@
 {
   "liste": [
-    { "prenom": "Mario", "role": "Commercial et relation clients", "texte": "À votre écoute pour concrétiser vos projets.", "photo": "" },
-    { "prenom": "Constantin", "role": "Installation et logistique", "texte": "Pour une mise en place toujours parfaite.", "photo": "" },
-    { "prenom": "", "role": "Communication et réseaux sociaux", "texte": "Pour partager vos plus beaux instants.", "photo": "" }
+    {
+      "prenom": "Mario",
+      "role": "Commercial et relation clients",
+      "texte": "À votre écoute pour concrétiser vos projets.",
+      "photo": "/assets/img/visuels/equipe-mario.jpg"
+    },
+    {
+      "prenom": "Constantin",
+      "role": "Installation et logistique",
+      "texte": "Pour une mise en place toujours parfaite.",
+      "photo": "/assets/img/visuels/equipe-constantin.jpg"
+    },
+    {
+      "prenom": "",
+      "role": "Communication et réseaux sociaux",
+      "texte": "Pour partager vos plus beaux instants.",
+      "photo": "/assets/img/visuels/equipe-soeur.jpg"
+    }
   ]
 }

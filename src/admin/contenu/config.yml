@@ -124,6 +124,8 @@ collections:
               - { name: inclus, label: "Inclus", widget: list, field: { name: ligne, label: Ligne, widget: string } }
               - { name: inclusEntreprise, label: "Inclus en plus pour les entreprises", widget: list, field: { name: ligne, label: Ligne, widget: string } }
               - { name: nonInclus, label: "Non inclus", widget: list, field: { name: ligne, label: Ligne, widget: string } }
+              - { name: image, label: "Photo de la formule", widget: image, required: false }
+              - { name: imageEntreprise, label: "Photo de la formule (univers Entreprise)", widget: image, required: false }
       - name: options
         label: "Options et personnalisation"
         file: src/_data/options.json
@@ -148,6 +150,7 @@ collections:
               - { name: inclusDans, label: "Incluse dans les formules", widget: select, multiple: true, options: [essentiel, signature, prestige], required: false }
               - { name: icone, label: "Icône", widget: string }
               - { name: photo, label: "Description de la photo à fournir", widget: string }
+              - { name: image, label: "Photo", widget: image, required: false }
               - { name: lien, label: "Lien vers une formule", widget: string, required: false }
       - name: decors
         label: "Décors"

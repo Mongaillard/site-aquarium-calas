@@ -1,8 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { construireCatalogue, formaterChf } from './src/assets/js/devis-calc.js';
 
 const APERCU = !!process.env.APERCU; // build « aperçu » : liens relatifs, consultable sans serveur
 
 export default function (config) {
+  // Étiquettes « à fournir » : selon le réglage du site, sauf pour le rendu final (RENDU_FINAL=1)
+  config.addGlobalData('chantier', () => !process.env.RENDU_FINAL && JSON.parse(readFileSync('src/_data/site.json', 'utf8')).modeChantier);
   config.addPassthroughCopy({ 'src/assets': 'assets' });
   config.addPassthroughCopy({ 'src/admin': 'admin' });
   config.addPassthroughCopy({ 'src/favicon.svg': 'favicon.svg' });

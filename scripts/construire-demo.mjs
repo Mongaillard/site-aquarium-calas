@@ -10,10 +10,21 @@ const RACINE = process.cwd();
 const SORTIE = join(RACINE, '_demo');
 const REMPL = join(RACINE, 'scripts/demo/remplacements.mjs');
 
-execSync('npx eleventy', { stdio: 'inherit', env: { ...process.env, APERCU: '1' } });
+execSync('npx eleventy', { stdio: 'inherit', env: { ...process.env, APERCU: '1', RENDU_FINAL: '1' } });
 await rm(SORTIE, { recursive: true, force: true });
 await cp(join(RACINE, '_apercu'), SORTIE, { recursive: true });
 await rm(join(SORTIE, 'admin/contenu'), { recursive: true, force: true });
+
+// Polices intégrées à la feuille de style (aucun fichier de police à charger)
+const cssChemin = join(SORTIE, 'assets/css/main.css');
+let css = await readFile(cssChemin, 'utf8');
+css = css.replace(/url\("\.\.\/fonts\/([^"]+\.woff2)"\)/g, (m, nom) => `url("data:font/woff2;base64,${''}` + '__' + nom + '__")');
+for (const nom of [...css.matchAll(/__([^_"]+\.woff2)__/g)].map((x) => x[1])) {
+  const b64 = (await readFile(join(SORTIE, 'assets/fonts', nom))).toString('base64');
+  css = css.replace(`__${nom}__`, b64);
+}
+await writeFile(cssChemin, css);
+await rm(join(SORTIE, 'assets/fonts'), { recursive: true, force: true });
 
 // API dans le navigateur
 await build({
@@ -46,6 +57,8 @@ const relatif = (fichier, html) => {
     if (attr !== 'src' && (c === '' || c.endsWith('/'))) c += 'index.html';
     return `${attr}="${pre}${c}${suite}"`;
   });
+  html = html.replace('En local, le mot de passe est « demo ». En ligne, il se règle dans Netlify (variable ADMIN_MOT_DE_PASSE).', 'Démonstration : le mot de passe est « demo ».');
+  html = html.replace(/<link rel="preload"[^>]*font[^>]*>\s*/g, '');
   return html.replace(/(<meta charset="utf-8">)/i, `$1\n  <script src="${pre}assets/js/demo-api.js"></script>`);
 };
 async function* pages(d) {

@@ -6,15 +6,15 @@ description: "L’INSTANT, une entreprise familiale genevoise : trois frères et
 ---
 {% from "macros.njk" import icone, bouton, titreSection, bandeauCta, afournir, avalider, photo %}
 {% from "hero.njk" import hero %}
-{{ hero({ surtitre: "Plus qu’une entreprise", titre: "L’Instant", script: "Une histoire de famille, une passion pour vos émotions.",
-  texte: "Nous créons bien plus que des photos : nous créons des souvenirs qui traversent le temps." }, "particulier", site.modeChantier) }}
+{{ hero({ photo: visuels.heros.particulier.instant, surtitre: "Plus qu’une entreprise", titre: "L’Instant", script: "Une histoire de famille, une passion pour vos émotions.",
+  texte: "Nous créons bien plus que des photos : nous créons des souvenirs qui traversent le temps." }, "particulier", chantier) }}
 
 <section class="band">
   <div class="duo">
     <div class="mosaique">
-      {{ photo("Bandelettes photo posées sur une table", "image", "ph--carre", site.modeChantier) }}
-      {{ photo("Carte manuscrite et fleurs", "coeur", "ph--carre", site.modeChantier) }}
-      {{ photo("Photobooth et néon « Good vibes only »", "camera", "ph--large", site.modeChantier) }}
+      {{ photo("Bandelettes photo posées sur une table", "image", "ph--carre", chantier, visuels.ambiances.bandelettes) }}
+      {{ photo("Carte manuscrite et fleurs", "coeur", "ph--carre", chantier, visuels.ambiances.carte) }}
+      {{ photo("Photobooth et néon « Good vibes only »", "camera", "ph--large", chantier, visuels.ambiances.neon) }}
     </div>
     <div>
       <p class="duo__sur">Notre histoire</p>
@@ -23,7 +23,7 @@ description: "L’INSTANT, une entreprise familiale genevoise : trois frères et
       <p>Passionnés par l’événementiel, la technologie et les belles rencontres, nous avons créé L’INSTANT pour offrir une expérience unique, élégante et accessible, qui laisse une trace bien plus durable qu’une simple photo.</p>
       <p>Aujourd’hui, nous mettons notre énergie et notre complémentarité au service de vos plus beaux moments, à Genève et dans le canton de Vaud.</p>
       <p class="script">{{ site.signature }}</p>
-      {{ avalider("texte de présentation", site.modeChantier) }}
+      {{ avalider("texte de présentation", chantier) }}
     </div>
   </div>
 </section>
@@ -43,9 +43,9 @@ description: "L’INSTANT, une entreprise familiale genevoise : trois frères et
   <div class="equipe">
     {% for p in equipe.liste %}
     <div>
-      {{ photo("Portrait de " + (p.prenom or "notre sœur"), "personne", "ph--portrait", site.modeChantier, p.photo) }}
+      {{ photo("Portrait de " + (p.prenom or "notre sœur"), "personne", "ph--portrait", chantier, p.photo) }}
       <h3>{{ p.prenom or "Notre sœur" }}</h3>
-      {% if not p.prenom %}{{ afournir("prénom", site.modeChantier) }}{% endif %}
+      {% if not p.prenom %}{{ afournir("prénom", chantier) }}{% endif %}
       <p class="role">{{ p.role }}</p>
       <p>{{ p.texte }}</p>
     </div>

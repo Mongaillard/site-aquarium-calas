@@ -8,14 +8,14 @@ equivalentEntreprise: /entreprises/
 {% from "macros.njk" import icone, bouton, titreSection, carteFormule, reassurance, bandeauCta, afournir, avalider, photo %}
 {% from "hero.njk" import hero %}
 {% set formules = formules.liste | pourUnivers("particulier") %}
-{{ hero({
+{{ hero({ photo: visuels.heros.particulier.accueil,
   surtitre: "Plus qu’une photo,",
   titre: "Créez<br>un instant.",
   texte: "Photobooth et expériences événementielles à Genève et dans le canton de Vaud.",
   cta: ["Simuler mon expérience", navigation.devis.particulier],
   cta2: ["Découvrir les formules", "/particuliers/experiences/"],
   grand: true
-}, "particulier", site.modeChantier) }}
+}, "particulier", chantier) }}
 
 <section class="band band--lin band--serre">
   {{ reassurance([["camera","Des souvenirs à emporter"],["diamant","Une expérience premium"],["groupe","Pour tous vos événements"],["lieu","Genève, Vaud et alentours"]]) }}
@@ -26,14 +26,14 @@ equivalentEntreprise: /entreprises/
   <div class="formules">
     {% for f in formules %}{{ carteFormule(f, "particulier", formules, site, navigation.devis.particulier) }}{% endfor %}
   </div>
-  <p class="mention-prix">{{ site.mentionTva }} {{ avalider("prix et contenu des formules", site.modeChantier) }}</p>
+  <p class="mention-prix">{{ site.mentionTva }} {{ avalider("prix et contenu des formules", chantier) }}</p>
 </section>
 
 <section class="band band--lin">
   {{ titreSection("Un décor pour chaque histoire", "Des toiles élégantes pour donner le ton de vos photos.") }}
   <div class="decors-defile" tabindex="0" aria-label="Aperçu des décors">
     {% for d in decors.liste | pourUnivers("particulier") %}{% if d.disponible %}
-    <a class="pastille" href="/particuliers/decors/#decor-{{ d.id }}"><div class="tx tx--{{ d.texture }}"></div><strong>{{ d.nom }}</strong><span>{{ d.ambiance }}</span></a>
+    <a class="pastille" href="/particuliers/decors/#decor-{{ d.id }}">{% if d.photo %}<img class="pastille__img" src="{{ d.photo }}" alt="" loading="lazy">{% else %}<div class="tx tx--{{ d.texture }}"></div>{% endif %}<strong>{{ d.nom }}</strong><span>{{ d.ambiance }}</span></a>
     {% endif %}{% endfor %}
   </div>
   <div class="lien-suite">{{ bouton("Voir tous les décors", "/particuliers/decors/", "contour") }}</div>
@@ -45,7 +45,7 @@ equivalentEntreprise: /entreprises/
   {{ titreSection("Prolongez l’expérience", "Des options pour rendre votre événement encore plus personnel.") }}
   <div class="options-rondes">
     {% for o in optsVisibles %}
-    <a href="/particuliers/options/#option-{{ o.id }}" style="text-decoration:none">{{ photo(o.photo, o.icone, "ph--rond", false) }}<strong>{{ o.nom }}</strong><span>{% if o.prix %}{% if o.aPartirDe %}Dès {% endif %}{{ o.prix | chf }}{% if o.unite == "heure" %} / h{% endif %}{% else %}{{ o.prixTexte }}{% endif %}</span></a>
+    <a href="/particuliers/options/#option-{{ o.id }}" style="text-decoration:none">{{ photo(o.photo, o.icone, "ph--rond", false, o.image) }}<strong>{{ o.nom }}</strong><span>{% if o.prix %}{% if o.aPartirDe %}Dès {% endif %}{{ o.prix | chf }}{% if o.unite == "heure" %} / h{% endif %}{% else %}{{ o.prixTexte }}{% endif %}</span></a>
     {% endfor %}
   </div>
 </section>
@@ -62,7 +62,7 @@ equivalentEntreprise: /entreprises/
   </ol>
 </section>
 
-{% if avis.liste.length or site.modeChantier %}
+{% if avis.liste.length or chantier %}
 <section class="band">
   {{ titreSection("Ils nous ont fait confiance") }}
   {% if avis.liste.length %}

@@ -3,11 +3,11 @@
 {% set liste = decors.liste | pourUnivers(univers) %}
 {% set devis = navigation.devis[univers] %}
 {% if univers == "entreprise" %}
-{{ hero({ fil: [["Accueil","/entreprises/"],["Décors"]], titre: "Nos décors", sousTitre: "Entreprises", script: "Des ambiances qui valorisent votre image.",
-  texte: "Des toiles élégantes et sobres pour vos événements professionnels, ou un fond à vos couleurs.", cta: ["Découvrir la collection", "#collection"] }, univers, site.modeChantier) }}
+{{ hero({ photo: visuels.heros[univers].decors, fil: [["Accueil","/entreprises/"],["Décors"]], titre: "Nos décors", sousTitre: "Entreprises", script: "Des ambiances qui valorisent votre image.",
+  texte: "Des toiles élégantes et sobres pour vos événements professionnels, ou un fond à vos couleurs.", cta: ["Découvrir la collection", "#collection"] }, univers, chantier) }}
 {% else %}
-{{ hero({ fil: [["Accueil","/particuliers/"],["Décors"]], titre: "Nos décors", script: "Des ambiances pour toutes vos histoires",
-  texte: "Des toiles élégantes et tendance pour sublimer vos photos et donner le ton de votre événement.", cta: ["Découvrir nos expériences", "/particuliers/experiences/"] }, univers, site.modeChantier) }}
+{{ hero({ photo: visuels.heros[univers].decors, fil: [["Accueil","/particuliers/"],["Décors"]], titre: "Nos décors", script: "Des ambiances pour toutes vos histoires",
+  texte: "Des toiles élégantes et tendance pour sublimer vos photos et donner le ton de votre événement.", cta: ["Découvrir nos expériences", "/particuliers/experiences/"] }, univers, chantier) }}
 {% endif %}
 
 <section class="band band--lin band--serre band--reassurance">
@@ -24,7 +24,7 @@
     {% for d in liste %}
     <article class="carte-decor{% if not d.disponible %} carte-decor--indispo{% endif %}" id="decor-{{ d.id }}" data-ambiance="{{ d.ambiance }}">
       <button type="button" data-decor="{{ d.id }}" aria-label="Agrandir le décor {{ d.nom }}">
-        {{ scene(d, "", site.modeChantier) }}
+        {{ scene(d, "", chantier) }}
         <div class="carte-decor__txt">
           <div><h3>{{ loop.index }}. {{ d.nom }}</h3><p>{{ d.mots | join(" · ") }}</p>{% if not d.disponible %}<span class="indispo">Momentanément indisponible</span>{% endif %}</div>
           <span class="carte-decor__ouvrir">{{ icone("chevron") }}</span>
@@ -52,7 +52,7 @@
       <p>{{ "Nous créons des fonds aux couleurs de votre entreprise, avec votre logo, vos visuels ou un thème spécifique." if univers == "entreprise" else "Nous pouvons vous proposer un décor personnalisé selon vos envies, votre thème ou vos couleurs." }}</p>
       {{ bouton("Demander un décor personnalisé", ("/entreprises" if univers == "entreprise" else "/particuliers") + "/contact/", "contour") }}
     </div>
-    {{ photo("Échantillons de toiles et carte L’INSTANT sur une table", "palette", "ph--large", site.modeChantier) }}
+    {{ photo("Échantillons de toiles et carte L’INSTANT sur une table", "palette", "ph--large", chantier, visuels.ambiances.echantillonsEntreprise if univers == "entreprise" else visuels.ambiances.echantillons) }}
   </div>
 </section>
 
