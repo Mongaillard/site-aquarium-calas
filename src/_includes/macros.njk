@@ -1,0 +1,73 @@
+{# ——— Petits composants réutilisables ——— #}
+
+{% macro icone(nom, classe="") %}<svg class="ic {{ classe }}" aria-hidden="true" focusable="false"><use href="#i-{{ nom }}"/></svg>{% endmacro %}
+
+{# Étiquette « à fournir » : visible tant que chantier est activé dans l'administration #}
+{% macro afournir(texte, chantier=true) %}{% if chantier %}<span class="afournir">{{ icone("info") }}À fournir : {{ texte }}</span>{% endif %}{% endmacro %}
+{% macro avalider(texte, chantier=true) %}{% if chantier %}<span class="afournir afournir--valider">{{ icone("info") }}À valider : {{ texte }}</span>{% endif %}{% endmacro %}
+
+{% macro bouton(texte, url, style="plein", attrs="") %}<a class="btn btn--{{ style }}" href="{{ url }}" {{ attrs | safe }}>{{ texte }}{{ icone("fleche") }}</a>{% endmacro %}
+
+{# Visuel provisoire pour une photo : un aplat dans l'esprit du sujet + une étiquette #}
+{% macro photo(description, icon="camera", forme="", chantier=true, src="") %}
+{% if src %}<img class="photo {{ forme }}" src="{{ src }}" alt="{{ description }}" loading="lazy">
+{% else %}<div class="ph {{ forme }}" role="img" aria-label="{{ description }}">{{ icone(icon, "ph__ic") }}{% if chantier %}<span class="ph__txt">Photo à fournir<br><small>{{ description }}</small></span>{% endif %}</div>{% endif %}
+{% endmacro %}
+
+{# Mise en scène d'un décor : texture + photobooth miniature #}
+{% macro scene(decor, taille="", chantier=true) %}
+<div class="scene-decor tx tx--{{ decor.texture }} {{ taille }}{% if decor.photo %} scene-decor--photo{% endif %}">
+  {% if decor.photo %}<img src="{{ decor.photo }}" alt="Décor {{ decor.nom }} avec le photobooth" loading="lazy">{% else %}
+  <svg class="scene-decor__booth" viewBox="0 0 400 520" aria-hidden="true"><use href="#booth"/></svg>
+  <svg class="scene-decor__plante" viewBox="0 0 120 260" aria-hidden="true"><use href="#branche"/></svg>
+  {% if chantier %}<span class="scene-decor__tag">Photo réelle à fournir</span>{% endif %}{% endif %}
+</div>
+{% endmacro %}
+
+{% macro titreSection(titre, sous="", id="") %}
+<header class="titre-section"{% if id %} id="{{ id }}"{% endif %}><h2>{{ titre }}</h2>{% if sous %}<p>{{ sous }}</p>{% endif %}</header>
+{% endmacro %}
+
+{% macro carteFormule(f, univers, formules, site, devisUrl, detail=false) %}
+{% set base = formules | trouver(f.base) if f.base else null %}
+<article class="formule{% if f.recommandee %} formule--reco{% endif %}" id="formule-{{ f.id }}">
+  {% set img = f.imageEntreprise if (univers == "entreprise" and f.imageEntreprise) else f.image %}
+  {% if img %}<img class="formule__image" src="{{ img }}" alt="" loading="lazy">{% endif %}
+  {% if f.recommandee %}<p class="formule__badge">Notre recommandation</p>{% endif %}
+  <p class="formule__sur">Formule</p>
+  <h3>{{ f.nom }}</h3>
+  <p class="formule__accroche">{{ f.accroche }}</p>
+  <p class="formule__prix">{% if f.prix %}{{ f.prix | chf }}{% elif base %}<span>dès</span> {{ base.prix | chf }} <small>+ {{ f.tarifHoraire }} CHF / h d’hôte</small>{% else %}Sur devis{% endif %}</p>
+  {% if detail %}
+  <ul class="liste-check">
+    {% for l in f.inclus %}<li>{{ icone("check") }}{{ l }}</li>{% endfor %}
+    {% if univers == "entreprise" %}{% for l in f.inclusEntreprise %}<li>{{ icone("check") }}{{ l }}</li>{% endfor %}{% endif %}
+    {% for l in f.nonInclus %}<li class="non">{{ icone("moins") }}{{ l }}</li>{% endfor %}
+  </ul>
+  <dl class="formule__infos"><div><dt>Durée</dt><dd>{{ f.duree }}</dd></div><div><dt>Impressions</dt><dd>{{ f.impressions }}</dd></div><div><dt>Déplacement</dt><dd>Inclus jusqu’à {{ site.kmInclus }} km</dd></div></dl>
+  {% endif %}
+  <div class="formule__pied">
+    {% if detail %}{{ bouton("Choisir " + f.nom, devisUrl + "?formule=" + f.id, "reco" if f.recommandee else "plein") }}
+    {% else %}{{ bouton("Voir les détails", ("/entreprises" if univers == "entreprise" else "/particuliers") + "/experiences/#formule-" + f.id, "contour") }}{% endif %}
+    <p class="formule__pourqui">{{ f.pourQui }}</p>
+  </div>
+</article>
+{% endmacro %}
+
+{% macro reassurance(items) %}
+<ul class="reassurance">{% for it in items %}<li>{{ icone(it[0]) }}<span>{{ it[1] }}</span></li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro bandeauCta(univers, devisUrl, phrase="Votre événement mérite son Instant.", texte="Configurez votre expérience en quelques clics et recevez votre estimation.") %}
+<section class="bandeau-cta">
+  <div class="bandeau-cta__in">
+    <p class="script">{{ phrase }}</p>
+    <p>{{ texte }}</p>
+    {{ bouton("Créer mon devis" if univers != "entreprise" else "Demander un devis", devisUrl, "clair") }}
+  </div>
+  <ul class="bandeau-cta__liste">
+    {% if univers == "entreprise" %}<li>Séminaires</li><li>Soirées d’entreprise</li><li>Lancements de produits</li><li>Inaugurations</li><li>Salons et stands</li>
+    {% else %}<li>Mariages</li><li>Anniversaires</li><li>Baptêmes</li><li>Soirées privées</li><li>Et bien plus</li>{% endif %}
+  </ul>
+</section>
+{% endmacro %}

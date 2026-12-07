@@ -1,0 +1,60 @@
+{% from "macros.njk" import icone, bouton, titreSection, reassurance, bandeauCta, scene, photo %}
+{% from "hero.njk" import hero %}
+{% set liste = decors.liste | pourUnivers(univers) %}
+{% set devis = navigation.devis[univers] %}
+{% if univers == "entreprise" %}
+{{ hero({ photo: visuels.heros[univers].decors, fil: [["Accueil","/entreprises/"],["Décors"]], titre: "Nos décors", sousTitre: "Entreprises", script: "Des ambiances qui valorisent votre image.",
+  texte: "Des toiles élégantes et sobres pour vos événements professionnels, ou un fond à vos couleurs.", cta: ["Découvrir la collection", "#collection"] }, univers, chantier) }}
+{% else %}
+{{ hero({ photo: visuels.heros[univers].decors, fil: [["Accueil","/particuliers/"],["Décors"]], titre: "Nos décors", script: "Des ambiances pour toutes vos histoires",
+  texte: "Des toiles élégantes et tendance pour sublimer vos photos et donner le ton de votre événement.", cta: ["Découvrir nos expériences", "/particuliers/experiences/"] }, univers, chantier) }}
+{% endif %}
+
+<section class="band band--lin band--serre band--reassurance">
+  {{ reassurance([["palette","Une large collection"],["diamant","Des ambiances pour tous les styles"],["feuille","Des toiles de qualité"],["camera","Un rendu photo soigné"]]) }}
+</section>
+
+<section class="band">
+  {{ titreSection("Notre collection", liste.length + " univers, à choisir au moment du devis.", "collection") }}
+  <div class="filtres" role="group" aria-label="Filtrer par ambiance">
+    <button type="button" aria-pressed="true" data-filtre="tous">Tous les décors</button>
+    {% for a in liste | ambiances %}<button type="button" aria-pressed="false" data-filtre="{{ a }}">{{ a }}</button>{% endfor %}
+  </div>
+  <div class="grille-decors">
+    {% for d in liste %}
+    <article class="carte-decor{% if not d.disponible %} carte-decor--indispo{% endif %}" id="decor-{{ d.id }}" data-ambiance="{{ d.ambiance }}">
+      <button type="button" data-decor="{{ d.id }}" aria-label="Agrandir le décor {{ d.nom }}">
+        {{ scene(d, "", chantier) }}
+        <div class="carte-decor__txt">
+          <div><h3>{{ loop.index }}. {{ d.nom }}</h3><p>{{ d.mots | join(" · ") }}</p>{% if not d.disponible %}<span class="indispo">Momentanément indisponible</span>{% endif %}</div>
+          <span class="carte-decor__ouvrir">{{ icone("chevron") }}</span>
+        </div>
+      </button>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<dialog class="visionneuse" aria-labelledby="visionneuse-titre">
+  <button class="visionneuse__fermer" type="button" aria-label="Fermer">{{ icone("fermer") }}</button>
+  <div class="visionneuse__img"></div>
+  <div class="visionneuse__bas">
+    <div><h3 id="visionneuse-titre"></h3><p class="visionneuse__mots" style="margin:.3em 0 0;color:var(--gris)"></p></div>
+    <a class="btn btn--plein visionneuse__cta" href="{{ devis }}">Choisir ce décor{{ icone("fleche") }}</a>
+  </div>
+</dialog>
+
+<section class="band band--lin">
+  <div class="duo">
+    <div>
+      <h2>Un décor sur mesure ?</h2>
+      <p class="script">{{ "Affirmez votre identité." if univers == "entreprise" else "Vous avez une idée particulière ?" }}</p>
+      <p>{{ "Nous créons des fonds aux couleurs de votre entreprise, avec votre logo, vos visuels ou un thème spécifique." if univers == "entreprise" else "Nous pouvons vous proposer un décor personnalisé selon vos envies, votre thème ou vos couleurs." }}</p>
+      {{ bouton("Demander un décor personnalisé", ("/entreprises" if univers == "entreprise" else "/particuliers") + "/contact/", "contour") }}
+    </div>
+    {{ photo("Échantillons de toiles et carte L’INSTANT sur une table", "palette", "ph--large", chantier, visuels.ambiances.echantillonsEntreprise if univers == "entreprise" else visuels.ambiances.echantillons) }}
+  </div>
+</section>
+
+{{ bandeauCta(univers, devis, "Votre événement mérite son Instant.", "Choisissez votre décor et créez une ambiance qui vous ressemble.") }}
+<script type="application/json" id="donnees-decors">{{ liste | jsonScript | safe }}</script>

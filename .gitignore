@@ -1,0 +1,9 @@
+node_modules/
+_site/
+_apercu/
+.netlify/
+.DS_Store
+.donnees/
+_demo/
+video/sortie/
+video/captures/

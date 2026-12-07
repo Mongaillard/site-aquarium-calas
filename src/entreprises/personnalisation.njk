@@ -1,0 +1,51 @@
+---
+layout: layouts/base.njk
+univers: entreprise
+titre: "Photobooth personnalisé à votre marque"
+description: "Écran d’accueil, cadre photo, fond, habillage du photobooth, accessoires et partage digital à vos couleurs. Collecte de données encadrée. Genève et Vaud."
+equivalentParticulier: /particuliers/options/
+permalink: "{{ '/entreprises/personnalisation/' if pages.personnalisation else false }}"
+---
+{% from "macros.njk" import icone, bouton, titreSection, reassurance, bandeauCta, photo %}
+{% from "hero.njk" import hero %}
+{{ hero({ photo: visuels.heros.entreprise.personnalisation, fil: [["Accueil","/entreprises/"],["Personnalisation"]], titre: "Une expérience à votre image.", script: "Votre marque, notre savoir-faire.",
+  texte: "Personnalisez chaque détail du photobooth pour créer une expérience fidèle à votre identité et à vos objectifs.", cta: ["Demander un devis personnalisé", navigation.devis.entreprise] }, "entreprise", chantier) }}
+
+<section class="band band--reassurance band--serre">
+  {{ reassurance([["etincelle","Une personnalisation complète"],["diamant","Un rendu élégant"],["etoile","Une expérience mémorable"],["groupe","Un accompagnement sur mesure"]]) }}
+</section>
+
+<section class="band">
+  {{ titreSection("Les éléments personnalisables", "Les détails qui font la différence.") }}
+  <div class="grille-cartes">
+    {% for o in options.liste | pourUnivers("entreprise") %}
+    <article class="carte" id="option-{{ o.id }}">
+      {{ photo(o.photo, o.icone, "", chantier, o.image) }}
+      <div class="carte__corps">
+        <h3>{{ o.nom }}</h3>
+        <p>{{ o.description }}</p>
+        <p class="carte__prix">{% if o.prix %}{{ o.prix | chf }}{% if o.unite == "heure" %} / heure{% endif %}{% else %}{{ o.prixTexte }}{% endif %}</p>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="band band--lin">
+  <div class="duo">
+    <div>
+      <p class="duo__sur">Données des participants</p>
+      <h2>Une collecte encadrée</h2>
+      <p>Le photobooth peut proposer aux participants de recevoir leur photo par e-mail. L’inscription est facultative, la case de consentement n’est jamais pré-cochée, et l’usage des adresses est défini avec vous avant l’événement, dans le respect de la loi suisse sur la protection des données.</p>
+      <p>Nous vous transmettons les données selon le cadre convenu, puis nous les supprimons.</p>
+    </div>
+    <div>
+      <h2 style="font-size:1.5rem">Besoin d’une personnalisation spécifique ?</h2>
+      <p class="script">Nous étudions toutes vos idées.</p>
+      <p>Notre équipe vous accompagne pour créer une expérience entièrement sur mesure, adaptée à vos objectifs, à votre image et à votre événement.</p>
+      {{ bouton("Échanger avec notre équipe", "/entreprises/contact/", "plein") }}
+    </div>
+  </div>
+</section>
+
+{{ bandeauCta("entreprise", navigation.devis.entreprise, "Des souvenirs qui renforcent votre image.", "Décrivez-nous votre événement : nous revenons vers vous avec une proposition personnalisée.") }}

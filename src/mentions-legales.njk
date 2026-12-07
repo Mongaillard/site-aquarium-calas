@@ -1,0 +1,27 @@
+---
+layout: layouts/texte.njk
+univers: particulier
+titre: "Mentions légales"
+robots: "noindex"
+---
+{% from "macros.njk" import afournir %}
+{% set l = site.legal %}
+<h1>Mentions légales</h1>
+<h2>Exploitant du site</h2>
+<dl>
+  <dt>Nom</dt><dd>{{ l.raisonSociale }}</dd>
+  <dt>Forme juridique</dt><dd>{{ l.formeJuridique or afournir("forme juridique (raison individuelle, Sàrl…)", true) | safe }}</dd>
+  <dt>Responsable</dt><dd>{{ l.responsable or afournir("nom de la personne responsable", true) | safe }}</dd>
+  <dt>Adresse</dt><dd>{{ l.adresse or afournir("adresse professionnelle", true) | safe }}</dd>
+  <dt>Numéro IDE</dt><dd>{{ l.ide or afournir("numéro IDE (CHE-…), si inscrit au registre du commerce", true) | safe }}</dd>
+  <dt>E-mail</dt><dd><a href="mailto:{{ site.email }}">{{ site.email }}</a></dd>
+  <dt>Téléphone</dt><dd>{{ site.telephone }}{% if site.telephoneAFournir %} {{ afournir("vrai numéro", true) }}{% endif %}</dd>
+  <dt>TVA</dt><dd>{{ site.mentionTva }}</dd>
+</dl>
+<h2>Hébergement</h2>
+<p>Netlify, Inc., 512 2nd Street, Suite 200, San Francisco, CA 94107, États-Unis.</p>
+<h2>Propriété intellectuelle</h2>
+<p>Les textes, photographies, logos et éléments graphiques de ce site appartiennent à {{ l.raisonSociale }} ou sont utilisés avec l’autorisation de leurs auteurs. Toute reproduction sans accord écrit est interdite.</p>
+<h2>Responsabilité</h2>
+<p>Les prix et informations publiés sont donnés à titre indicatif et peuvent être modifiés. Seul le devis accepté fait foi.</p>
+<p>Dernière mise à jour : {{ l.dateMiseAJour }}.</p>

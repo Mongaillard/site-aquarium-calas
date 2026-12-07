@@ -1,0 +1,71 @@
+---
+layout: layouts/base.njk
+univers: entreprise
+titre: "Photobooth pour événements d’entreprise"
+description: "Photobooth personnalisé à votre marque pour soirées d’entreprise, lancements, salons et séminaires à Genève et dans le canton de Vaud. Habillage, cadres photo, collecte de données encadrée."
+equivalentParticulier: /particuliers/
+---
+{% from "macros.njk" import icone, bouton, titreSection, carteFormule, reassurance, bandeauCta, avalider, photo %}
+{% from "hero.njk" import hero %}
+{% set formules = formules.liste | pourUnivers("entreprise") %}
+{{ hero({ photo: visuels.heros.entreprise.accueil,
+  surtitre: "Entreprises",
+  titre: "Votre marque<br>en lumière.",
+  script: "Des souvenirs à votre image.",
+  texte: "Soirées d’entreprise, lancements, salons, séminaires : une animation photobooth à vos couleurs, installée et suivie par notre équipe à Genève et dans le canton de Vaud.",
+  cta: ["Demander un devis", navigation.devis.entreprise],
+  cta2: ["Voir la personnalisation", "/entreprises/personnalisation/"],
+  grand: true
+}, "entreprise", chantier) }}
+
+<section class="band band--reassurance band--serre">
+  {{ reassurance([["diamant","Un matériel haut de gamme"],["palette","Une personnalisation complète"],["bouclier","Un service fiable"],["groupe","Un interlocuteur dédié"]]) }}
+</section>
+
+<section class="band">
+  <div class="duo">
+    <div>
+      <p class="duo__sur">Pourquoi un photobooth</p>
+      <h2>Une animation qui travaille pour votre image</h2>
+      <p>Vos invités repartent avec une impression à vos couleurs, partagent leurs photos et gardent un souvenir positif de votre événement.</p>
+      <ul class="liste-check">
+        <li>{{ icone("check") }}Écran d’accueil, cadre photo et fond à votre identité</li>
+        <li>{{ icone("check") }}Galerie en ligne et partage par QR code</li>
+        <li>{{ icone("check") }}Collecte d’e-mails encadrée, avec le consentement des participants</li>
+        <li>{{ icone("check") }}Installation discrète, en autonomie, avant l’arrivée des invités</li>
+      </ul>
+      {{ bouton("Découvrir la personnalisation", "/entreprises/personnalisation/", "plein") }}
+    </div>
+    {{ photo("Photobooth habillé d’un logo lors d’une soirée d’entreprise", "immeuble", "ph--large", chantier, visuels.ambiances.logo) }}
+  </div>
+</section>
+
+<section class="band band--lin">
+  {{ titreSection("Nos expériences entreprises", "Deux formules pensées pour les événements professionnels, ou une offre sur mesure.") }}
+  <div class="formules formules--2">
+    {% for f in formules %}{{ carteFormule(f, "entreprise", formules, site, navigation.devis.entreprise) }}{% endfor %}
+  </div>
+  <p class="mention-prix">{{ site.mentionTva }} {{ avalider("prix et contenu des formules", chantier) }}</p>
+</section>
+
+<section class="band">
+  {{ titreSection("Pour quels événements ?") }}
+  <div class="grille-cartes">
+    {% for e in [["Soirées d’entreprise","Fêtes de fin d’année, anniversaires d’entreprise, afterworks.","etoile"],["Lancements et inaugurations","Un moment fort, des photos à votre marque, partagées le soir même.","etincelle"],["Salons et stands","Attirez du monde sur votre stand et collectez des contacts, avec consentement.","immeuble"],["Séminaires et événements internes","Une animation fédératrice pour vos équipes.","groupe"]] %}
+    <article class="carte"><div class="carte__corps">{{ icone(e[2], "ph__ic") }}<h3>{{ e[0] }}</h3><p>{{ e[1] }}</p></div></article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="band band--lin">
+  {{ titreSection("Notre méthode", "Un seul interlocuteur du brief jusqu’à la reprise du matériel.") }}
+  <ol class="etapes">
+    <li><h3>Brief</h3><p>Vos objectifs, votre public, vos contraintes de lieu et d’horaires.</p></li>
+    <li><h3>Proposition</h3><p>Un devis détaillé et des maquettes de personnalisation.</p></li>
+    <li><h3>Préparation</h3><p>Habillage, cadre photo, écran d’accueil et réglages validés avec vous.</p></li>
+    <li><h3>Jour J</h3><p>Installation en autonomie, assistance ou hôte sur place selon la formule.</p></li>
+    <li><h3>Après</h3><p>Galerie en ligne, fichiers et données transmis selon le cadre convenu.</p></li>
+  </ol>
+</section>
+
+{{ bandeauCta("entreprise", navigation.devis.entreprise, "Chaque entreprise a une histoire.", "Parlons de votre prochain événement et créons ensemble une expérience à votre image.") }}

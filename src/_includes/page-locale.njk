@@ -1,0 +1,15 @@
+{% from "macros.njk" import icone, bouton, titreSection, carteFormule, bandeauCta %}
+{% from "hero.njk" import hero %}
+{{ hero({ photo: visuels.heros.particulier.locale, fil: [["Accueil","/particuliers/"],[titreCourt]], titre: titreCourt, script: accroche, texte: intro,
+  cta: ["Simuler mon expérience", navigation.devis.particulier], cta2: ["Demande entreprise", navigation.devis.entreprise] }, "particulier", chantier) }}
+<section class="band">
+  <div class="prose">
+    {% for b in blocs %}<h2>{{ b[0] }}</h2><p>{{ b[1] | safe }}</p>{% endfor %}
+  </div>
+</section>
+<section class="band band--lin">
+  {{ titreSection("Nos formules", "Prix finaux en CHF. " + site.mentionTva) }}
+  {% set liste = formules.liste | pourUnivers("particulier") %}
+  <div class="formules">{% for f in liste %}{{ carteFormule(f, "particulier", formules.liste, site, navigation.devis.particulier) }}{% endfor %}</div>
+</section>
+{{ bandeauCta("particulier", navigation.devis.particulier) }}

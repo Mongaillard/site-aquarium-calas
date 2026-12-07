@@ -1,0 +1,24 @@
+{%- from "macros.njk" import icone, bouton -%}
+{# o = { fil, surtitre, titre, sousTitre, script, texte, cta: [texte, url], reassurance: [[icone, texte]], grand } #}
+{% macro hero(o, univers, chantier) %}
+<section class="hero hero--{{ 'sombre' if univers == 'entreprise' else 'clair' }}{% if o.grand %} hero--grand{% endif %}{% if o.compact %} hero--compact{% endif %}{% if o.photo %} hero--photo{% endif %}">
+  {% if o.photo %}<div class="hero__photo" aria-hidden="true"><img src="{{ o.photo }}" alt="" fetchpriority="high"></div>{% else %}
+  <div class="hero__decor" aria-hidden="true">
+    <div class="hero__voile"></div>
+    <svg class="hero__booth" viewBox="0 0 400 520"><use href="#booth"/></svg>
+    {% if univers != 'entreprise' %}<svg class="hero__plante" viewBox="0 0 120 260"><use href="#branche"/></svg>{% else %}<div class="hero__bougies"><i></i><i></i><i></i></div><div class="hero__panneau"><span>Good people<br>great moments</span><small>L’INSTANT</small></div>{% endif %}
+  </div>{% endif %}
+  {% if chantier and not o.photo %}<span class="hero__tag">Visuel provisoire : photo du photobooth en situation à fournir</span>{% endif %}
+  <div class="hero__texte">
+    {% if o.fil %}<nav class="fil" aria-label="Fil d’Ariane"><ol>{% for f in o.fil %}<li>{% if f[1] %}<a href="{{ f[1] }}">{{ f[0] }}</a>{% else %}<span aria-current="page">{{ f[0] }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}
+    {% if o.surtitre %}<p class="hero__sur">{{ o.surtitre }}</p>{% endif %}
+    <h1>{{ o.titre | safe }}</h1>
+    {% if o.sousTitre %}<p class="hero__sous">{{ o.sousTitre }}</p>{% endif %}
+    {% if o.script %}<p class="script hero__script">{{ o.script }}</p>{% endif %}
+    {% if o.texte %}<p class="hero__p">{{ o.texte | safe }}</p>{% endif %}
+    {% if o.cta %}<div class="hero__actions">{{ bouton(o.cta[0], o.cta[1], "or" if univers == "entreprise" else "plein") }}{% if o.cta2 %}{{ bouton(o.cta2[0], o.cta2[1], "lien") }}{% endif %}</div>{% endif %}
+    {% if o.reassurance %}<ul class="hero__reassurance">{% for it in o.reassurance %}<li>{{ icone(it[0]) }}<span>{{ it[1] }}</span></li>{% endfor %}</ul>{% endif %}
+  </div>
+  <ul class="hero__valeurs" aria-label="Nos valeurs"><li>Élégance</li><li>Partage</li><li>Souvenirs</li><li>Pour tous vos événements</li></ul>
+</section>
+{% endmacro %}

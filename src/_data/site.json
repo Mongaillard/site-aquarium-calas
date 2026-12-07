@@ -1,0 +1,63 @@
+{
+  "nom": "L’INSTANT",
+  "sousTitre": "Photobooth",
+  "signature": "Créateur d’émotions",
+  "url": "https://www.linstant-events.ch",
+  "description": "Location de photobooth élégant pour mariages, anniversaires et événements d’entreprise à Genève et dans le canton de Vaud. Livraison et installation incluses jusqu’à 20 km.",
+  "modeChantier": true,
+  "telephone": "+41 78 000 00 00",
+  "telephoneLien": "+41780000000",
+  "telephoneAFournir": true,
+  "email": "contact@linstant-events.ch",
+  "emailAFournir": false,
+  "horaires": "Lundi – dimanche : 9 h – 20 h",
+  "delaiReponse": "Réponse sous 24 h",
+  "instagram": {
+    "pseudo": "@linstant.events",
+    "url": "https://www.instagram.com/linstant.events/"
+  },
+  "facebook": "",
+  "linkedin": "",
+  "zone": "Genève, canton de Vaud et alentours",
+  "kmInclus": 20,
+  "supplementKm": {
+    "actif": true,
+    "prixParKm": 1.5,
+    "explication": "1.50 CHF par km au-delà des 20 km inclus (distance aller depuis Genève).",
+    "aValider": true
+  },
+  "mentionTva": "L’INSTANT n’est actuellement pas assujetti à la TVA.",
+  "devise": "CHF",
+  "legal": {
+    "raisonSociale": "L’INSTANT",
+    "formeJuridique": "",
+    "responsable": "",
+    "adresse": "",
+    "ide": "",
+    "dateMiseAJour": "décembre 2026"
+  },
+  "statistiques": {
+    "goatcounter": ""
+  },
+  "gestion": {
+    "envoiAutomatiqueDevis": true,
+    "validiteDevisJours": 30,
+    "delaiPaiementJours": 30,
+    "capaciteParJour": 1,
+    "emailsEquipe": [
+      "contact@linstant-events.ch"
+    ],
+    "conditionsDevis": "Ce devis est établi sur la base des informations transmises. La date est réservée à réception de votre acceptation écrite. Prix finaux en CHF.",
+    "conditionsPaiement": "Payable à 30 jours, par virement ou avec la section de paiement QR ci-dessous."
+  },
+  "facturation": {
+    "titulaire": "L’INSTANT",
+    "rue": "Rue à fournir",
+    "numero": "1",
+    "npa": "1200",
+    "ville": "Genève",
+    "pays": "CH",
+    "iban": "CH9300762011623852957",
+    "ibanAFournir": true
+  }
+}

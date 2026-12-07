@@ -1,0 +1,24 @@
+{%- set nav = navigation[univers] if univers != "neutre" else [] -%}
+<header class="entete">
+  <div class="entete__in">
+    <a class="logo" href="{{ '/entreprises/' if univers == 'entreprise' else ('/particuliers/' if univers == 'particulier' else '/') }}" aria-label="{{ site.nom }}, accueil">
+      <span class="logo__nom">L’INSTANT</span>
+      <span class="logo__sous">Photobooth</span>
+      <span class="logo__script">{{ site.signature }}</span>
+    </a>
+    {% if chantier %}<span class="afournir afournir--logo">Logo provisoire</span>{% endif %}
+    {% if nav.length %}
+    <nav class="nav" id="nav" aria-label="Navigation principale">
+      <ul>
+        {% for l in nav %}<li><a href="{{ l.url }}"{% if l.url == page.url %} aria-current="page"{% endif %}>{{ l.titre }}</a></li>{% endfor %}
+      </ul>
+      <div class="bascule" role="group" aria-label="Choisir votre univers">
+        <a href="{{ equivalentParticulier or '/particuliers/' }}" {% if univers == 'particulier' %}aria-current="true"{% endif %} data-suivi="univers-particulier">Particulier</a>
+        <a href="{{ equivalentEntreprise or '/entreprises/' }}" {% if univers == 'entreprise' %}aria-current="true"{% endif %} data-suivi="univers-entreprise">Entreprise</a>
+      </div>
+    </nav>
+    <a class="btn btn--plein entete__cta" href="{{ devisUrl }}" data-suivi="cta-entete">{{ "Créer mon devis" if univers != "entreprise" else "Demander un devis" }}{{ icone("fleche") }}</a>
+    <button class="burger" type="button" aria-controls="nav" aria-expanded="false" aria-label="Ouvrir le menu">{{ icone("menu", "burger__ouvrir") }}{{ icone("fermer", "burger__fermer") }}</button>
+    {% endif %}
+  </div>
+</header>

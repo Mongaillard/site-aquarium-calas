@@ -1,0 +1,76 @@
+---
+layout: layouts/base.njk
+univers: particulier
+titre: "Location de photobooth pour mariages et fêtes"
+description: "Photobooth élégant pour mariage, anniversaire, baptême ou soirée à Genève et dans le canton de Vaud. Trois formules dès 669 CHF, livraison et installation incluses jusqu’à 20 km."
+equivalentEntreprise: /entreprises/
+---
+{% from "macros.njk" import icone, bouton, titreSection, carteFormule, reassurance, bandeauCta, afournir, avalider, photo %}
+{% from "hero.njk" import hero %}
+{% set formules = formules.liste | pourUnivers("particulier") %}
+{{ hero({ photo: visuels.heros.particulier.accueil,
+  surtitre: "Plus qu’une photo,",
+  titre: "Créez<br>un instant.",
+  texte: "Photobooth et expériences événementielles à Genève et dans le canton de Vaud.",
+  cta: ["Simuler mon expérience", navigation.devis.particulier],
+  cta2: ["Découvrir les formules", "/particuliers/experiences/"],
+  grand: true
+}, "particulier", chantier) }}
+
+<section class="band band--lin band--serre">
+  {{ reassurance([["camera","Des souvenirs à emporter"],["diamant","Une expérience premium"],["groupe","Pour tous vos événements"],["lieu","Genève, Vaud et alentours"]]) }}
+</section>
+
+<section class="band">
+  {{ titreSection("Nos expériences", "Trois formules claires. Prix finaux en CHF, livraison et installation incluses jusqu’à " + site.kmInclus + " km.") }}
+  <div class="formules">
+    {% for f in formules %}{{ carteFormule(f, "particulier", formules, site, navigation.devis.particulier) }}{% endfor %}
+  </div>
+  <p class="mention-prix">{{ site.mentionTva }} {{ avalider("prix et contenu des formules", chantier) }}</p>
+</section>
+
+<section class="band band--lin">
+  {{ titreSection("Un décor pour chaque histoire", "Des toiles élégantes pour donner le ton de vos photos.") }}
+  <div class="decors-defile" tabindex="0" aria-label="Aperçu des décors">
+    {% for d in decors.liste | pourUnivers("particulier") %}{% if d.disponible %}
+    <a class="pastille" href="/particuliers/decors/#decor-{{ d.id }}">{% if d.photo %}<img class="pastille__img" src="{{ d.photo }}" alt="" loading="lazy">{% else %}<div class="tx tx--{{ d.texture }}"></div>{% endif %}<strong>{{ d.nom }}</strong><span>{{ d.ambiance }}</span></a>
+    {% endif %}{% endfor %}
+  </div>
+  <div class="lien-suite">{{ bouton("Voir tous les décors", "/particuliers/decors/", "contour") }}</div>
+</section>
+
+{% set optsVisibles = options.liste | pourUnivers("particulier") %}
+{% if pages.options and optsVisibles.length %}
+<section class="band">
+  {{ titreSection("Prolongez l’expérience", "Des options pour rendre votre événement encore plus personnel.") }}
+  <div class="options-rondes">
+    {% for o in optsVisibles %}
+    <a href="/particuliers/options/#option-{{ o.id }}" style="text-decoration:none">{{ photo(o.photo, o.icone, "ph--rond", false, o.image) }}<strong>{{ o.nom }}</strong><span>{% if o.prix %}{% if o.aPartirDe %}Dès {% endif %}{{ o.prix | chf }}{% if o.unite == "heure" %} / h{% endif %}{% else %}{{ o.prixTexte }}{% endif %}</span></a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="band band--lin">
+  {{ titreSection("Comment ça se passe", "De la demande de devis à la reprise du matériel, on s’occupe de tout.") }}
+  <ol class="etapes">
+    <li><h3>Réservation</h3><p>Vous recevez votre devis sous 24 h. La date est bloquée dès votre accord.</p></li>
+    <li><h3>Personnalisation</h3><p>Décor, design des impressions, message d’accueil : on prépare tout avec vous.</p></li>
+    <li><h3>Installation</h3><p>Nous livrons et installons le photobooth avant l’arrivée de vos invités.</p></li>
+    <li><h3>Événement</h3><p>Vos invités posent, impriment et repartent avec leurs souvenirs.</p></li>
+    <li><h3>Reprise</h3><p>Nous reprenons le matériel. Vos photos vous attendent en ligne.</p></li>
+  </ol>
+</section>
+
+{% if avis.liste.length or chantier %}
+<section class="band">
+  {{ titreSection("Ils nous ont fait confiance") }}
+  {% if avis.liste.length %}
+  <div class="avis">{% for a in avis.liste %}<blockquote><p>« {{ a.texte }} »</p><footer>{{ a.auteur }}, {{ a.evenement }}</footer></blockquote>{% endfor %}</div>
+  {% else %}
+  <div class="bloc-afournir texte-court"><h3>À fournir : avis clients authentiques</h3><p>Ajoutez ici 3 à 6 avis réels, avec l’accord des clients (prénom, type d’événement). Rien n’est inventé : cette section reste vide tant qu’aucun avis n’est saisi dans l’administration.</p></div>
+  {% endif %}
+</section>
+{% endif %}
+
+{{ bandeauCta("particulier", navigation.devis.particulier) }}

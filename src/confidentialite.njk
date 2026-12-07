@@ -1,0 +1,29 @@
+---
+layout: layouts/texte.njk
+univers: particulier
+titre: "Politique de confidentialité"
+robots: "noindex"
+---
+{% from "macros.njk" import avalider %}
+<h1>Politique de confidentialité</h1>
+<p>Cette politique explique quelles données nous collectons sur ce site, pourquoi et pendant combien de temps, conformément à la loi fédérale sur la protection des données (nLPD) et, lorsqu’il s’applique, au RGPD. {{ avalider("relecture par L’INSTANT ; durées de conservation", chantier) }}</p>
+<h2>Responsable du traitement</h2>
+<p>{{ site.legal.raisonSociale }}, {{ site.email }}. Les coordonnées complètes figurent dans les <a href="/mentions-legales/">mentions légales</a>.</p>
+<h2>Données collectées</h2>
+<ul>
+  <li><strong>Formulaires de contact et de devis</strong> : nom, prénom, e-mail, téléphone, entreprise et fonction (pour les entreprises), informations sur l’événement et votre message.</li>
+  <li><strong>Mesure d’audience</strong> : statistiques anonymes de fréquentation, sans cookie et sans profil individuel.</li>
+</ul>
+<h2>Finalités</h2>
+<p>Répondre à votre demande, établir et suivre votre devis, organiser la prestation. Si vous l’avez accepté séparément, vous envoyer occasionnellement des nouvelles de L’INSTANT ; vous pouvez vous désinscrire à tout moment.</p>
+<h2>Durée de conservation</h2>
+<p>Les demandes qui n’aboutissent pas à une prestation sont supprimées 12 mois après le dernier échange. Les données liées à une prestation sont conservées le temps nécessaire à la gestion du contrat et aux obligations comptables (10 ans pour les pièces comptables).</p>
+<h2>Destinataires et sous-traitants</h2>
+<p>Vos données ne sont ni vendues ni cédées. Elles sont traitées par nos prestataires techniques : Netlify (hébergement du site et réception des formulaires, États-Unis) et le service d’envoi d’e-mails utilisé pour la confirmation de votre demande. Ces transferts sont encadrés par des clauses contractuelles types.</p>
+<h2>Photos prises lors des événements</h2>
+<p>Les photos du photobooth sont remises à l’organisateur de l’événement. Pour les événements d’entreprise, la collecte d’adresses e-mail des participants n’a lieu qu’avec leur consentement explicite et selon un cadre défini avec l’organisateur.</p>
+<h2>Cookies</h2>
+<p>Ce site n’utilise pas de cookie publicitaire ni de traceur. Aucune bannière de consentement n’est donc nécessaire.</p>
+<h2>Vos droits</h2>
+<p>Vous pouvez demander l’accès, la rectification ou la suppression de vos données, ou vous opposer à leur traitement, en écrivant à <a href="mailto:{{ site.email }}">{{ site.email }}</a>. Vous pouvez aussi vous adresser au Préposé fédéral à la protection des données et à la transparence (PFPDT).</p>
+<p>Dernière mise à jour : {{ site.legal.dateMiseAJour }}.</p>

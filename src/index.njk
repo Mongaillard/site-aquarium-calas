@@ -1,0 +1,37 @@
+---
+layout: layouts/base.njk
+univers: neutre
+titre: "L’INSTANT Photobooth | Location de photobooth à Genève et Vaud"
+titreSeul: true
+description: "L’INSTANT : location de photobooth élégant pour mariages, fêtes et événements d’entreprise à Genève et dans le canton de Vaud. Livraison et installation incluses jusqu’à 20 km."
+---
+{% from "macros.njk" import icone, bouton, afournir %}
+<h1 class="visuellement-cache">L’INSTANT, location de photobooth à Genève et dans le canton de Vaud</h1>
+<div class="portes" style="position:relative">
+  <div class="portes__centre">
+    <span class="logo"><span class="logo__nom">L’INSTANT</span><span class="logo__sous">Photobooth</span><span class="logo__script">{{ site.signature }}</span></span>
+  </div>
+  <a class="porte porte--particulier" href="/particuliers/" data-suivi="univers-particulier">
+    <div class="porte__decor porte__decor--photo"><img src="{{ visuels.portes.particulier }}" alt=""></div>
+    <p class="porte__sur">Particuliers</p>
+    <h2>Votre fête,<br>vos souvenirs</h2>
+    <p>Mariage, anniversaire, baptême ou soirée entre amis : un photobooth élégant, des décors choisis et des impressions à emporter.</p>
+    <span class="faux-btn">Découvrir l’univers Particulier{{ icone("fleche") }}</span>
+  </a>
+  <a class="porte porte--entreprise" href="/entreprises/" data-suivi="univers-entreprise">
+    <div class="porte__decor porte__decor--photo"><img src="{{ visuels.portes.entreprise }}" alt=""></div>
+    <p class="porte__sur">Entreprises</p>
+    <h2>Votre marque<br>en lumière</h2>
+    <p>Soirées, lancements, salons et séminaires : une animation à vos couleurs, un service soigné et des souvenirs qui portent votre image.</p>
+    <span class="faux-btn">Découvrir l’univers Entreprise{{ icone("fleche") }}</span>
+  </a>
+</div>
+<section class="band band--serre">
+  <div class="accueil-intro">
+    <p>L’INSTANT propose des expériences photobooth pour les événements privés et professionnels à Genève et dans le canton de Vaud. Livraison, installation et reprise sont incluses jusqu’à {{ site.kmInclus }} km.</p>
+    <div class="accueil-liens">
+      {{ bouton("Demander un devis", "/particuliers/devis/", "plein") }}
+      <a class="btn btn--lien" href="/particuliers/contact/">Nous contacter</a>
+    </div>
+  </div>
+</section>

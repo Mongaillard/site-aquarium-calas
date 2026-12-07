@@ -1,0 +1,39 @@
+<footer class="pied">
+  <div class="pied__in">
+    <div class="pied__marque">
+      <a class="logo logo--clair" href="/"><span class="logo__nom">L’INSTANT</span><span class="logo__sous">Photobooth</span><span class="logo__script">{{ site.signature }}</span></a>
+      <p>Photobooth et expériences événementielles à Genève et dans le canton de Vaud.</p>
+    </div>
+    <nav class="pied__col" aria-label="Particuliers">
+      <h2>Particuliers</h2>
+      <ul>{% for l in navigation.particulier %}{% if l.url != "/particuliers/" %}<li><a href="{{ l.url }}">{{ l.titre }}</a></li>{% endif %}{% endfor %}<li><a href="{{ navigation.devis.particulier }}">Créer mon devis</a></li></ul>
+    </nav>
+    <nav class="pied__col" aria-label="Entreprises">
+      <h2>Entreprises</h2>
+      <ul>{% for l in navigation.entreprise %}{% if l.url != "/entreprises/" %}<li><a href="{{ l.url }}">{{ l.titre }}</a></li>{% endif %}{% endfor %}<li><a href="{{ navigation.devis.entreprise }}">Demander un devis</a></li></ul>
+    </nav>
+    <div class="pied__col">
+      <h2>Contact</h2>
+      <ul class="pied__contact">
+        <li><a href="tel:{{ site.telephoneLien }}" data-suivi="clic-telephone">{{ site.telephone }}</a>{% if site.telephoneAFournir %} {{ afournir("vrai numéro", chantier) }}{% endif %}</li>
+        <li><a href="mailto:{{ site.email }}" data-suivi="clic-email">{{ site.email }}</a></li>
+        <li>{{ site.zone }}</li>
+      </ul>
+      <ul class="reseaux">
+        <li><a href="{{ site.instagram.url }}" aria-label="Instagram {{ site.instagram.pseudo }}" rel="noopener">{{ icone("instagram") }}</a></li>
+        {% if site.facebook %}<li><a href="{{ site.facebook }}" aria-label="Facebook" rel="noopener">{{ icone("facebook") }}</a></li>{% endif %}
+        {% if site.linkedin %}<li><a href="{{ site.linkedin }}" aria-label="LinkedIn" rel="noopener">{{ icone("linkedin") }}</a></li>{% endif %}
+      </ul>
+      {% if not site.facebook or not site.linkedin %}{{ afournir("liens Facebook et LinkedIn", chantier) }}{% endif %}
+    </div>
+  </div>
+  <div class="pied__bas">
+    <p>© 2026 {{ site.legal.raisonSociale }}. Prix en CHF, prix finaux. {{ site.mentionTva }}</p>
+    <ul>
+      <li><a href="/mentions-legales/">Mentions légales</a></li>
+      <li><a href="/confidentialite/">Confidentialité</a></li>
+      <li><a href="/conditions-generales/">Conditions générales</a></li>
+      {% if pages.pagesLocales %}<li><a href="/photobooth-geneve/">Photobooth Genève</a></li><li><a href="/photobooth-vaud/">Photobooth Vaud</a></li>{% endif %}
+    </ul>
+  </div>
+</footer>

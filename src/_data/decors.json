@@ -1,0 +1,180 @@
+{
+  "liste": [
+    {
+      "id": "ivoire",
+      "nom": "Ivoire",
+      "mots": [
+        "Lumineux",
+        "Intemporel",
+        "Élégant"
+      ],
+      "ambiance": "Intemporel",
+      "texture": "ivoire",
+      "particulier": true,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-ivoire.jpg"
+    },
+    {
+      "id": "terracotta",
+      "nom": "Terracotta",
+      "mots": [
+        "Chaleureux",
+        "Authentique",
+        "Audacieux"
+      ],
+      "ambiance": "Chaleureux",
+      "texture": "terracotta",
+      "particulier": true,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-terracotta.jpg"
+    },
+    {
+      "id": "olive",
+      "nom": "Olive",
+      "mots": [
+        "Naturel",
+        "Élégant",
+        "Intemporel"
+      ],
+      "ambiance": "Naturel",
+      "texture": "olive",
+      "particulier": true,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-olive.jpg"
+    },
+    {
+      "id": "vieux-rose",
+      "nom": "Vieux rose",
+      "mots": [
+        "Tendance",
+        "Raffiné",
+        "Original"
+      ],
+      "ambiance": "Romantique",
+      "texture": "vieux-rose",
+      "particulier": true,
+      "entreprise": false,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-vieux-rose.jpg"
+    },
+    {
+      "id": "noir-or",
+      "nom": "Noir et or",
+      "mots": [
+        "Prestigieux",
+        "Sophistiqué",
+        "Festif"
+      ],
+      "ambiance": "Festif",
+      "texture": "noir-or",
+      "particulier": true,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-noir-or.jpg"
+    },
+    {
+      "id": "marbre",
+      "nom": "Marbre blanc",
+      "mots": [
+        "Intemporel",
+        "Raffiné",
+        "Élégant"
+      ],
+      "ambiance": "Intemporel",
+      "texture": "marbre",
+      "particulier": true,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-marbre.jpg"
+    },
+    {
+      "id": "roses",
+      "nom": "Mur de roses",
+      "mots": [
+        "Romantique",
+        "Délicat",
+        "Poétique"
+      ],
+      "ambiance": "Romantique",
+      "texture": "roses",
+      "particulier": true,
+      "entreprise": false,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-roses.jpg"
+    },
+    {
+      "id": "champagne",
+      "nom": "Champagne pailleté",
+      "mots": [
+        "Festif",
+        "Lumineux",
+        "Glamour"
+      ],
+      "ambiance": "Festif",
+      "texture": "champagne",
+      "particulier": true,
+      "entreprise": false,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-champagne.jpg"
+    },
+    {
+      "id": "bleu-nuit",
+      "nom": "Bleu nuit",
+      "mots": [
+        "Élégant",
+        "Raffiné",
+        "Institutionnel"
+      ],
+      "ambiance": "Sobre",
+      "texture": "bleu-nuit",
+      "particulier": false,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-bleu-nuit.jpg"
+    },
+    {
+      "id": "bois",
+      "nom": "Bois naturel",
+      "mots": [
+        "Authentique",
+        "Moderne",
+        "Chaleureux"
+      ],
+      "ambiance": "Naturel",
+      "texture": "bois",
+      "particulier": false,
+      "entreprise": true,
+      "actif": true,
+      "disponible": true,
+      "photo": "/assets/img/visuels/decor-bois.jpg"
+    },
+    {
+      "id": "beton",
+      "nom": "Béton",
+      "mots": [
+        "Industriel",
+        "Tendance",
+        "Urbain"
+      ],
+      "ambiance": "Sobre",
+      "texture": "beton",
+      "particulier": false,
+      "entreprise": true,
+      "actif": true,
+      "disponible": false,
+      "photo": "/assets/img/visuels/decor-beton.jpg"
+    }
+  ]
+}

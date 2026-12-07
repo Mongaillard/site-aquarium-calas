@@ -1,0 +1,38 @@
+{
+  "_note": "Visuels extraits des maquettes (scripts/visuels/extraire.py). À remplacer par les photos haute définition.",
+  "heros": {
+    "particulier": {
+      "accueil": "/assets/img/visuels/hero-p-accueil.jpg",
+      "experiences": "/assets/img/visuels/hero-p-experiences.jpg",
+      "decors": "/assets/img/visuels/hero-p-decors.jpg",
+      "options": "/assets/img/visuels/hero-p-options.jpg",
+      "devis": "/assets/img/visuels/hero-p-devis.jpg",
+      "contact": "/assets/img/visuels/hero-p-contact.jpg",
+      "instant": "/assets/img/visuels/hero-instant.jpg",
+      "locale": "/assets/img/visuels/hero-p-accueil.jpg"
+    },
+    "entreprise": {
+      "accueil": "/assets/img/visuels/hero-e-accueil.jpg",
+      "experiences": "/assets/img/visuels/hero-e-experiences.jpg",
+      "decors": "/assets/img/visuels/hero-e-decors.jpg",
+      "personnalisation": "/assets/img/visuels/hero-e-accueil.jpg",
+      "devis": "/assets/img/visuels/hero-e-devis.jpg",
+      "contact": "/assets/img/visuels/hero-e-contact.jpg"
+    }
+  },
+  "portes": {
+    "particulier": "/assets/img/visuels/hero-p-devis.jpg",
+    "entreprise": "/assets/img/visuels/hero-e-contact.jpg"
+  },
+  "ambiances": {
+    "merci": "/assets/img/visuels/ambiance-merci.jpg",
+    "echantillons": "/assets/img/visuels/ambiance-echantillons.jpg",
+    "boite": "/assets/img/visuels/ambiance-boite.jpg",
+    "logo": "/assets/img/visuels/ambiance-logo.jpg",
+    "carnet": "/assets/img/visuels/ambiance-carnet.jpg",
+    "echantillonsEntreprise": "/assets/img/visuels/ambiance-echantillons-e.jpg",
+    "bandelettes": "/assets/img/visuels/instant-bandelettes.jpg",
+    "carte": "/assets/img/visuels/instant-carte.jpg",
+    "neon": "/assets/img/visuels/instant-neon.jpg"
+  }
+}

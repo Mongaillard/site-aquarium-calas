@@ -1,0 +1,17 @@
+<figure class="carte-zone" style="margin:0">
+  <svg viewBox="0 0 600 300" role="img" aria-label="Carte schématique : Genève, le lac Léman, Lausanne et la zone de 20 km autour de Genève">
+    <rect width="600" height="300" fill="#e4dfcd"/>
+    <path d="M0 0H600V300H0z" fill="url(#relief)" opacity=".5"/>
+    <defs><pattern id="relief" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M0 30 Q10 22 20 30 T40 30" fill="none" stroke="#cfc6ad" stroke-width="1"/></pattern></defs>
+    <circle cx="118" cy="252" r="120" fill="#a3a58a" fill-opacity=".28" stroke="#6b7155" stroke-dasharray="5 5"/>
+    <path d="M108 268 C150 222 190 194 240 172 C300 144 360 112 420 102 C470 96 522 110 548 142 C522 154 482 146 442 156 C382 170 322 190 272 210 C212 236 160 258 124 280 Z" fill="#9fc0cf" stroke="#86a9ba"/>
+    <g font-family="Jost, sans-serif" font-size="15" fill="#26231e">
+      <circle cx="118" cy="262" r="6" fill="#26231e"/><text x="132" y="267" font-weight="500">Genève</text>
+      <circle cx="412" cy="94" r="6" fill="#26231e"/><text x="380" y="80" font-weight="500">Lausanne</text>
+      <text x="250" y="60" font-size="13" fill="#5e5649" letter-spacing="2">CANTON DE VAUD</text>
+      <text x="320" y="230" font-size="13" fill="#5e5649" letter-spacing="2">LAC LÉMAN</text>
+      <text x="40" y="150" font-size="12" fill="#4f5639">20 km</text>
+    </g>
+  </svg>
+  <figcaption class="carte-zone__info">{{ icone("camion") }}<span>Livraison, installation et reprise incluses jusqu’à {{ site.kmInclus }} km</span><small>Au-delà, sur devis.</small></figcaption>
+</figure>

@@ -1,0 +1,51 @@
+---
+layout: layouts/base.njk
+univers: particulier
+titre: "Options photobooth : accessoires, hôte, design"
+description: "Accessoires premium, hôte ou hôtesse, design personnalisé : les options pour rendre votre photobooth encore plus personnel. Genève et canton de Vaud."
+equivalentEntreprise: /entreprises/personnalisation/
+permalink: "{{ '/particuliers/options/' if pages.options else false }}"
+---
+{% from "macros.njk" import icone, bouton, titreSection, reassurance, bandeauCta, photo, afournir %}
+{% from "hero.njk" import hero %}
+{{ hero({ photo: visuels.heros.particulier.options, fil: [["Accueil","/particuliers/"],["Options"]], titre: "Nos options", script: "Pour une expérience encore plus personnelle",
+  texte: "Ajoutez la touche qui vous ressemble. Seules les options disponibles aujourd’hui sont affichées ; d’autres arrivent bientôt.",
+  reassurance: [["diamant","Des options pour tous les styles"],["coeur","Des souvenirs encore plus forts"],["etoile","Une expérience personnalisable"]] }, "particulier", chantier) }}
+
+<section class="band">
+  {{ titreSection("Nos options", "Ajoutez une touche unique à votre événement.") }}
+  <div class="grille-cartes">
+    {% for o in options.liste | pourUnivers("particulier") %}
+    <article class="carte" id="option-{{ o.id }}">
+      {{ photo(o.photo, o.icone, "", chantier, o.image) }}
+      <div class="carte__corps">
+        <h3>{{ o.nom }}</h3>
+        <p>{{ o.description }}</p>
+        <p class="carte__prix">{% if o.prix %}{% if o.aPartirDe %}Dès {% endif %}{{ o.prix | chf }}{% if o.unite == "heure" %} / heure{% endif %}{% if o.prixAvecPhotobooth %}<br><small>{{ o.prixAvecPhotobooth | chf }} avec le photobooth</small>{% endif %}{% else %}{{ o.prixTexte }}{% endif %}</p>
+        {% if o.inclusDans.length %}<p style="font-size:.8rem">Inclus dans : {% for f in o.inclusDans %}{{ (formules.liste | trouver(f)).nom }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+        {% if o.lien %}{{ bouton("Voir la formule Prestige", "/particuliers/experiences/#formule-prestige", "contour") }}{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% if chantier %}
+  <div class="bloc-afournir" style="margin-top:28px">
+    <h3>Préparées mais masquées</h3>
+    <p>Ces prestations sont prêtes dans l’administration et s’affichent dès qu’on les active : {% for o in options.liste %}{% if not o.actif %}{{ o.nom }}{% if o.prix %} ({{ o.prix | chf }}){% endif %}{% if not loop.last %}, {% endif %}{% endif %}{% endfor %}. Ce bloc n’est visible qu’en mode démonstration.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="band band--lin">
+  <div class="duo">
+    <div>
+      <h2>Une option en tête ?</h2>
+      <p class="script">Parlons de votre projet !</p>
+      <p>Nous vous conseillons et créons une expérience sur mesure selon vos envies et votre événement.</p>
+      {{ bouton("Créer mon devis", navigation.devis.particulier, "plein") }}
+    </div>
+    {{ photo("Boîte en bois remplie d’impressions photo", "image", "ph--large", chantier, visuels.ambiances.boite) }}
+  </div>
+</section>
+
+{{ bandeauCta("particulier", navigation.devis.particulier) }}
