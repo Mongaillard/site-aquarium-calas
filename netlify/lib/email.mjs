@@ -10,7 +10,7 @@ const chf = (n) => n == null ? 'à confirmer' : n.toFixed(2).replace(/\B(?=(\d{3
 export async function envoyerEmail({ a, sujet, html, piecesJointes = [], repondreA }) {
   const cle = process.env.RESEND_API_KEY;
   const de = process.env.EMAIL_EXPEDITEUR;
-  if (process.env.LINSTANT_STOCKAGE === 'fichiers' && !cle) {
+  if (process.env.LINSTANT_STOCKAGE === 'fichiers' && !process.env.LINSTANT_PRODUCTION && !cle) {
     const dossier = join(process.cwd(), '.donnees', 'emails');
     await mkdir(dossier, { recursive: true });
     const nom = `${Date.now()}-${sujet.replace(/[^\w-]+/g, '_').slice(0, 50)}`;

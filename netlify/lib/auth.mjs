@@ -3,7 +3,8 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const COOKIE = 'linstant_admin';
 const DUREE = 12 * 3600 * 1000;
-const enLocal = () => process.env.LINSTANT_STOCKAGE === 'fichiers';
+// En local (npm run dev) : mot de passe « demo » et cookie sans Secure. Jamais en production (LINSTANT_PRODUCTION=1).
+const enLocal = () => process.env.LINSTANT_STOCKAGE === 'fichiers' && !process.env.LINSTANT_PRODUCTION;
 const motDePasseAttendu = () => process.env.ADMIN_MOT_DE_PASSE || (enLocal() ? 'demo' : '');
 const secret = () => process.env.SECRET_SESSION || motDePasseAttendu() + ':linstant';
 const signer = (texte) => createHmac('sha256', secret()).update(texte).digest('base64url');
