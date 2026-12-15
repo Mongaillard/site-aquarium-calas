@@ -40,6 +40,17 @@ export const BANQUE = {
 /** Le chemin d'un échantillon. */
 export const cheminDuSon = (nom) => `assets/sons/${nom}.mp4`;
 
+/**
+ * Une réponse dont on peut lire les octets. Dans l'application iOS, Capacitor
+ * sert les fichiers .mp4 (sons, musique, voix) par une réponse qui n'est pas
+ * HTTP : WebKit la rend avec le statut 0, `ok` faux, alors qu'elle porte bien
+ * le fichier. Une réponse opaque (statut 0 aussi) reste refusée.
+ */
+export const reponseLisible = (r) => !!r && (r.ok || (r.status === 0 && r.type !== 'opaque' && r.type !== 'opaqueredirect' && r.type !== 'error'));
+
+/** `resume()` et `suspend()` rendent une promesse : son refus ne doit pas remonter en erreur. */
+const sansRefus = (p) => { if (p && typeof p.catch === 'function') p.catch(() => { /* le prochain geste réessaiera */ }); };
+
 /** Tous les échantillons que la banque demande, une fois chacun. */
 export function fichiersDeLaBanque() {
   return [...new Set(Object.values(BANQUE).flatMap((s) => [...s.fichiers, ...(s.avec || [])]))];
@@ -79,14 +90,14 @@ export class AudioEngine {
       this.master.connect(this.sortie);
     }
     // (« interrupted » : l'iPhone, au retour d'un appel ou d'une autre application.)
-    if (this.ctx.state !== 'running') { try { this.ctx.resume(); } catch { /* le prochain geste réessaiera */ } }
+    if (this.ctx.state !== 'running') { try { sansRefus(this.ctx.resume()); } catch { /* le prochain geste réessaiera */ } }
     this.charger();
     if (this.apresReprise) this.apresReprise();   // la musique s'accorde (js/musique.js)
   }
 
   /** La page passe à l'arrière-plan : plus un son, musique comprise, jusqu'au retour. */
   suspendre() {
-    if (this.ctx && this.ctx.state === 'running') { try { this.ctx.suspend(); } catch { /* sans gravité */ } }
+    if (this.ctx && this.ctx.state === 'running') { try { sansRefus(this.ctx.suspend()); } catch { /* sans gravité */ } }
   }
 
   setEnabled(on) {
@@ -104,7 +115,7 @@ export class AudioEngine {
     this.demandes = true;
     for (const nom of fichiersDeLaBanque()) {
       fetch(cheminDuSon(nom))
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((r) => (reponseLisible(r) ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
         // (Forme à rappels : les Safari d'avant 14.5 ne rendent pas de promesse.)
         .then((octets) => new Promise((oui, non) => { this.ctx.decodeAudioData(octets, oui, non); }))
         .then((tampon) => { this.tampons.set(nom, tampon); })
@@ -188,7 +199,7 @@ export class AudioEngine {
     if (!this.ctx || typeof fetch !== 'function') return;
     const tour = this.tourDeParole;
     const prete = this.phrases.get(chemin) || fetch(chemin)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((r) => (reponseLisible(r) ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       .then((octets) => new Promise((oui, non) => { this.ctx.decodeAudioData(octets, oui, non); }));
     this.phrases.set(chemin, prete);
     prete.then((tampon) => {

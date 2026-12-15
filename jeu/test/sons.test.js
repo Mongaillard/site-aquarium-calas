@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AudioEngine, BANQUE, cheminDuSon, fichiersDeLaBanque } from '../js/audio.js';
+import { AudioEngine, BANQUE, cheminDuSon, fichiersDeLaBanque, reponseLisible } from '../js/audio.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
@@ -106,6 +106,34 @@ moteur.play('click'); moteur.play('melee');
 check('son coupé : plus rien ne part', joues.length === 0 && moteur.sortie.gain.value === 0);
 moteur.setEnabled(true); moteur.play('click');
 check('son rétabli : il repart', joues.length === 1 && moteur.sortie.gain.value === 1);
+console.log('\n--- L’application iOS : les .mp4 servis avec le statut 0 ---');
+{
+  // Capacitor sert les fichiers .mp4 de l'application par une réponse qui n'est pas HTTP : WebKit la rend en statut 0, ok faux.
+  check('une réponse en statut 0 d’un fichier de l’application est lisible', reponseLisible({ ok: false, status: 0, type: 'basic' }));
+  check('… une réponse ordinaire aussi ; ni une 404, ni une réponse opaque (statut 0 elle aussi), ni rien',
+    reponseLisible({ ok: true, status: 200, type: 'basic' }) && !reponseLisible({ ok: false, status: 404, type: 'basic' })
+    && !reponseLisible({ ok: false, status: 0, type: 'opaque' }) && !reponseLisible(undefined));
+  const avant = globalThis.fetch;
+  globalThis.fetch = (url) => Promise.resolve({ ok: false, status: 0, type: 'basic', arrayBuffer: () => Promise.resolve({ nom: url.replace('assets/sons/', '').replace('.mp4', '') }) });
+  const iphone = new AudioEngine();
+  iphone.resume(); await attendre();
+  check('… et le moteur en décode toute la banque', iphone.tampons.size === demandes.length, `${iphone.tampons.size}/${demandes.length}`);
+  // resume() et suspend() rendent une promesse ; refusée (« interrupted »), elle ne doit pas remonter en erreur.
+  let nonRattrapees = 0;
+  const compter = () => { nonRattrapees++; };
+  process.on('unhandledRejection', compter);
+  iphone.ctx.state = 'interrupted';
+  iphone.ctx.resume = () => Promise.reject(new Error('interrupted'));
+  iphone.resume();
+  iphone.ctx.state = 'running';
+  iphone.ctx.suspend = () => Promise.reject(new Error('refus'));
+  iphone.suspendre();
+  await attendre();
+  process.off('unhandledRejection', compter);
+  check('une reprise ou une suspension refusée ne laisse pas d’erreur non rattrapée', nonRattrapees === 0, String(nonRattrapees));
+  globalThis.fetch = avant;
+}
+
 const sansFichiers = new AudioEngine();
 globalThis.fetch = () => Promise.reject(new Error('hors ligne'));
 sansFichiers.resume(); await attendre(); joues.length = 0;

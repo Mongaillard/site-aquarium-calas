@@ -90,6 +90,8 @@ jobs:
           (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/App-non-signee.ipa" Payload)
           ls -l "$RUNNER_TEMP/App-non-signee.ipa"
           /usr/libexec/PlistBuddy -c Print "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Info.plist" | head -60
+          echo "--- Déclarations de confidentialité embarquées ---"
+          (cd "$RUNNER_TEMP/App.xcarchive/Products/Applications" && find App.app -name PrivacyInfo.xcprivacy) || true
 
       - name: Compiler pour le simulateur, avec l'essai de fumée
         working-directory: jeu/magasin/ios/App
@@ -124,14 +126,46 @@ jobs:
           sleep 20
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2-partie.png"
           sleep 2
+          # À l'arrière-plan (les Réglages passent devant), puis de retour : la partie
+          # doit s'être écrite et mise en pause (lignes visibilite, pause, resume).
+          xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
+          sleep 6
+          xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null
+          sleep 6
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/3-retour.png"
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          sleep 1
+          # Un iPhone réglé en français : le jeu doit parler français.
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "(fr)" -AppleLocale fr_FR > "$RUNNER_TEMP/essai/journal-francais.txt" 2>&1 &
+          sleep 14
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/4-accueil-francais.png"
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
           echo "--- Ce que l'essai a vu ---"
           grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-application.txt" || echo "(aucune ligne ESSAI-CI)"
+          echo "--- En français ---"
+          grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-francais.txt" || echo "(aucune ligne ESSAI-CI)"
           echo "--- Erreurs JavaScript recopiées par Capacitor ---"
           grep -a -i -E "\[error\]|error:" "$RUNNER_TEMP/essai/journal-application.txt" | head -40 || true
           grep -a -q 'ESSAI-CI partie .*"lancee":true' "$RUNNER_TEMP/essai/journal-application.txt" \
             || { echo "::error::La partie ne s'est pas lancée dans le simulateur (voir journal-application.txt et les captures)"; exit 1; }
+
+      # Les captures aussi dans le journal, réduites, pour qui lit le journal par
+      # l'API sans pouvoir télécharger les artefacts. Entre « CAPTURE-DEBUT nom »
+      # et « CAPTURE-FIN », du base64 d'un JPEG de 700 px de haut.
+      - name: Captures dans le journal (base64)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/essai/*.png; do
+            [ -f "$f" ] || continue
+            nom=$(basename "$f" .png)
+            sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/$nom.jpg" > /dev/null
+            echo "::group::$nom.jpg ($(wc -c < "$RUNNER_TEMP/$nom.jpg") octets)"
+            echo "CAPTURE-DEBUT $nom"
+            base64 -b 2000 -i "$RUNNER_TEMP/$nom.jpg"
+            echo "CAPTURE-FIN"
+            echo "::endgroup::"
+          done
 
       - name: Garder captures, journaux et .ipa
         if: always()

@@ -392,6 +392,15 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
 // L'empreinte retenue : le modèle n'est plus relu à chaque lancement.
 // (Chaque « lancement » est une instance neuve du module, le stockage local reste.)
 // ---------------------------------------------------------------------------
+console.log('\n--- Les clés du cache des atlas, sur le web et dans l’application iOS ---');
+{
+  const { baseDuCache } = await import('../js/modele3d.js');
+  const dansLApplication = baseDuCache({ href: 'capacitor://localhost/index.html' });
+  check('sur le web, les clés partent de l’adresse de la page (les caches déjà remplis restent bons)',
+    baseDuCache({ href: 'https://site.test/jeu/index.html?x=1' }) === 'https://site.test/jeu/index.html?x=1' && baseDuCache({ href: 'http://localhost:8080/' }) === 'http://localhost:8080/');
+  check('dans l’application (capacitor://, que le cache refuse), elles partent d’une base https', new URL('assets/modeles/cavalier.json', dansLApplication).protocol === 'https:', dansLApplication);
+}
+
 console.log('\n--- Empreinte des modèles retenue d’un lancement à l’autre ---');
 {
   const { marqueFichier } = await import('../js/modele3d.js');

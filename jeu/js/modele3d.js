@@ -529,7 +529,7 @@ export async function modeleCuit(cle, vitessePxS, equipe = null) {
   // n'est pas retenue, puis pour cuire quand le cache n'a pas ses atlas.
   let octets = null, h = await empreinteRetenue(m.src);
   if (!h) ({ octets, h } = await lireModele(m));
-  const url = new URL(m.src, location.href);
+  const url = new URL(m.src, baseDuCache());
   // (Un réglage ou une retouche propre au modèle entre dans la clé : le retoucher recuit ce modèle-là, pas les autres.)
   const reglage = `${Object.values(reglageDe(m)).join('_')}${m.retouches ? `-r${signature(JSON.stringify(m.retouches))}` : ''}`;
   const cleDe = (e) => {
@@ -578,6 +578,17 @@ function aTourDeRole(tache) {
   return tour;
 }
 
+/**
+ * L'adresse sur laquelle bâtir les clés du cache des atlas. Le cache n'accepte
+ * que des clés http(s) : l'application iOS est servie en capacitor://, où il
+ * refuserait tout rangement — chaque troupe serait recuite à chaque lancement
+ * et jamais déchargeable (sprites.js, `relisible`). Hors http(s), une base
+ * https qui n'existe pas : une clé n'est qu'un nom, jamais demandée au réseau.
+ */
+export function baseDuCache(lieu = location) {
+  return /^https?:$/.test(new URL(lieu.href).protocol) ? lieu.href : 'https://application.invalid/';
+}
+
 async function lireCache(cle) {
   if (typeof caches === 'undefined') return null;
   const cache = await caches.open(CACHE);
@@ -604,7 +615,7 @@ async function rangerCache(cle, src, cuit) {
   const cache = await caches.open(CACHE);
   // Les cuissons d'un ancien modèle de la même unité ne servent plus.
   for (const r of await cache.keys()) {
-    if (r.url.startsWith(new URL(src, location.href).href) && !r.url.startsWith(cle)) await cache.delete(r);
+    if (r.url.startsWith(new URL(src, baseDuCache()).href) && !r.url.startsWith(cle)) await cache.delete(r);
   }
   const meta = { cycle: cuit.cycle, clips: {} };
   for (const [etat, c] of Object.entries(cuit.clips)) {

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IDENTIFIANT, NOMS_DU_JEU } from '../js/edition.js';
+import { LANGUES } from '../js/langue.js';
 import { configDeLApplication, PAQUETS } from '../outils/magasin.mjs';
 import { NOMS_PAR_LANGUE, VERSION, CLES_INFO_PLIST, DECLARATION_DE_CONFIDENTIALITE, reglerPbxproj } from '../outils/ios/projet.mjs';
 import { svgDeLIcone, svgPlein } from '../outils/ios/images.mjs';
@@ -58,6 +59,11 @@ for (const [langue, nom] of Object.entries(NOMS_PAR_LANGUE)) {
   const chaines = lire(APP, `${langue}.lproj`, 'InfoPlist.strings');
   check(`le nom sous l’icône en ${langue} : « ${nom} »`, chaines.includes(`"CFBundleDisplayName" = "${nom}";`));
 }
+check('les langues déclarées à iOS sont celles que le jeu parle en entier (js/langue.js)',
+  JSON.stringify(cle(info, 'CFBundleLocalizations')) === JSON.stringify(LANGUES.filter((l) => l.prete).map((l) => l.id))
+  && JSON.stringify(Object.keys(NOMS_PAR_LANGUE)) === JSON.stringify(LANGUES.filter((l) => l.prete).map((l) => l.id)), JSON.stringify(cle(info, 'CFBundleLocalizations')));
+check('écran de lancement et cycle de vie par scènes gardés (exigés avec le SDK iOS 27)',
+  cle(info, 'UILaunchStoryboardName') === 'LaunchScreen' && /<key>UIApplicationSceneManifest<\/key>/.test(info) && fs.existsSync(path.join(APP, 'SceneDelegate.swift')));
 check('aucun chiffrement propre déclaré : pas de question d’export à chaque envoi', cle(info, 'ITSAppUsesNonExemptEncryption') === false);
 check('processeur arm64 seulement (plus d’armv7)', JSON.stringify(cle(info, 'UIRequiredDeviceCapabilities')) === '["arm64"]', JSON.stringify(cle(info, 'UIRequiredDeviceCapabilities')));
 check('barre d’état masquée, catégorie « jeux de stratégie »', cle(info, 'UIStatusBarHidden') === true && cle(info, 'LSApplicationCategoryType') === CLES_INFO_PLIST.LSApplicationCategoryType);

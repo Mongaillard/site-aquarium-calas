@@ -178,6 +178,14 @@ const cible = (m, nom) => (m.voies.get(nom) ? m.voies.get(nom).cible : null);
   check('un morceau qui arrive après un changement de scène n’est ni gardé ni joué', !m.tampons.has('partie') && !m.tampons.has('bataille') && !m.voies.has('partie'));
 }
 
+{
+  // L'application iOS : Capacitor sert les .mp4 en statut 0 (voir reponseLisible, js/audio.js).
+  const { audio, m } = nouveau();
+  globalThis.fetch = (url) => Promise.resolve({ ok: false, status: 0, type: 'basic', arrayBuffer: () => Promise.resolve({ nom: url }) });
+  m.mettre('menu'); audio.resume(); await attendre();
+  check('dans l’application iOS (réponse en statut 0), la musique de l’accueil se charge et joue', musicales(m) === 'menu' && m.tampons.has('menu'));
+}
+
 // --- Le branchement dans le jeu ---------------------------------------------------
 console.log('--- Dans le jeu ---');
 const main = lire('js/main.js'), game = lire('js/game.js'), ui = lire('js/ui.js');
@@ -189,6 +197,7 @@ check('les coups portés et reçus par le joueur sont comptés — pas la chasse
   && /if \(event\.combat\) this\.musique\.coup\(\)/.test(main) && /const combat = !attacker\.isAnimal && !target\.isAnimal;/.test(game)
   && /type: 'underAttack', x: entity\.x, y: entity\.y, entity, combat: !!source && !source\.isAnimal && !entity\.isAnimal/.test(game));
 check('le premier geste, où qu’il tombe, lance le son ; la page à l’arrière-plan se tait', /premierGeste/.test(main) && /audio\.suspendre\(\)/.test(main));
+check('… l’application iOS aussi, à son « pause », et le son reprend à son « resume »', /addEventListener\('pause', \(\) => audio\.suspendre\(\)\)/.test(main) && /addEventListener\('resume', \(\) => \{ if \(audio\.ctx\) audio\.resume\(\); \}\)/.test(main));
 check('le menu de pause permet de couper la musique seule, et les crédits la citent', /data-musique=/.test(ui) && /musique\.vouloir\(/.test(ui) && /Minstrel Dance/.test(ui) && /Harvest Season/.test(ui) && /Determined Pursuit/.test(ui));
 
 console.log(`\n${failures === 0 ? 'Tous les tests passent' : failures + ' test(s) en échec'}`);

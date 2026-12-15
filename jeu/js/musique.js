@@ -12,6 +12,8 @@
 // par minute) : ceux qui ne servent pas à la scène en cours sont rendus.
 // ---------------------------------------------------------------------------
 
+import { reponseLisible } from './audio.js';
+
 /** Les morceaux. `gain` met les trois au même niveau d'écoute, sous les bruitages. */
 export const MORCEAUX = {
   menu: { gain: 0.3 },
@@ -165,7 +167,7 @@ export class Musique {
     this.demandes.add(nom);
     const ctx = this.audio.ctx;
     fetch(cheminDeLaMusique(nom))
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((r) => (reponseLisible(r) ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
       // (Forme à rappels : les Safari d'avant 14.5 ne rendent pas de promesse.)
       .then((octets) => new Promise((oui, non) => { ctx.decodeAudioData(octets, oui, non); }))
       .then((tampon) => {

@@ -31,6 +31,12 @@
     cadre.textContent += `${ligne}\n`;
   };
   const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+  // La partie enregistrée (son heure), pour voir l'arrière-plan l'écrire.
+  const sauvee = () => { try { return (JSON.parse(localStorage.getItem('aem.partie') || 'null') || {}).savedAt || null; } catch { return 'illisible'; } };
+  const etatDuJeu = () => { const g = window.__jeu; return g && g.world ? { enPause: !!g.paused, sauvee: sauvee() } : { sauvee: sauvee() }; };
+  // L'arrière-plan et le retour : ce que WebKit dit (visibilitychange) et ce que Capacitor dit (pause, resume).
+  document.addEventListener('visibilitychange', () => dire('visibilite', { etat: document.visibilityState, ...etatDuJeu() }));
+  for (const n of ['pause', 'resume']) document.addEventListener(n, () => dire(n, { etat: document.visibilityState, ...etatDuJeu() }));
   const imagesParSeconde = () => new Promise((r) => {
     let n = 0;
     const t0 = performance.now();
@@ -48,7 +54,8 @@
     dire('accueil', {
       capacitor: !!cap, plateforme: cap && cap.getPlatform ? cap.getPlatform() : null, natif: !!(cap && cap.isNativePlatform && cap.isNativePlatform()),
       extensions: cap && cap.Plugins ? Object.keys(cap.Plugins).sort() : [], edition: window.__EDITION || null,
-      ecran: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, webgl, son: typeof AudioContext, stockage, erreurs: erreurs.slice(),
+      ecran: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, webgl, son: typeof AudioContext, stockage,
+      langues: navigator.languages, langue: document.documentElement.lang, erreurs: erreurs.slice(),
     });
     document.documentElement.dataset.essaiCi = 'accueil';
     await attendre(6000);   // la compilation automatique capture l'accueil pendant ce temps
@@ -61,5 +68,26 @@
       canevas: g && g.renderer ? g.renderer.canvas.width : 0, ips: await imagesParSeconde(), erreurs: erreurs.slice(),
     });
     document.documentElement.dataset.essaiCi = 'partie';
+
+    // Le son : ce que WebKit rend pour un .mp4 servi par l'application, et ce que le jeu en a décodé.
+    let brut = null;
+    try { const r = await fetch('assets/sons/clic-1.mp4'); brut = { statut: r.status, ok: r.ok, type: r.type, octets: (await r.arrayBuffer()).byteLength }; } catch (e) { brut = { erreur: String(e && e.message) }; }
+    dire('son', {
+      brut, contexte: g && g.audio && g.audio.ctx ? g.audio.ctx.state : null,
+      echantillons: g && g.audio ? g.audio.tampons.size : 0, musique: g && g.musique ? g.musique.tampons.size : 0, erreurs: erreurs.slice(),
+    });
+    // Le cache des atlas 3D : sous capacitor://, une clé tirée de l'adresse de la page est-elle acceptée ? et une clé https ?
+    const essaiDeCle = async (cache, cle) => { try { await cache.put(cle, new Response('1')); return 'ok'; } catch (e) { return String((e && e.message) || e); } };
+    let cache = { type: typeof caches, sur: window.isSecureContext, protocole: location.protocol };
+    if (typeof caches !== 'undefined') {
+      try {
+        const c = await caches.open('essai-ci');
+        cache.cleDeLaPage = await essaiDeCle(c, new URL('x', location.href).href);
+        cache.cleHttps = await essaiDeCle(c, 'https://application.invalid/x');
+        await caches.delete('essai-ci');
+        cache.atlasRanges = (await (await caches.open('aem-modeles-3d')).keys()).length;
+      } catch (e) { cache.erreur = String((e && e.message) || e); }
+    }
+    dire('cache', cache);
   });
 })();

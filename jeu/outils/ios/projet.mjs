@@ -42,6 +42,8 @@ export const VERSION = JSON.parse(fs.readFileSync(path.join(RACINE, 'package.jso
 export const CLES_INFO_PLIST = Object.freeze({
   CFBundleDisplayName: NOMS_DU_JEU.ailleurs,
   CFBundleDevelopmentRegion: 'en',
+  // (Les langues que l'application parle : iOS choisit parmi elles celle de la vue web, donc du jeu.)
+  CFBundleLocalizations: Object.keys(NOMS_PAR_LANGUE),
   ITSAppUsesNonExemptEncryption: false,
   LSApplicationCategoryType: 'public.app-category.strategy-games',
   UIRequiredDeviceCapabilities: ['arm64'],

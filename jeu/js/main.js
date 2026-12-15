@@ -238,6 +238,14 @@ class Game {
     this.onLeave = () => { this.saveNow(); this.fermerMarque('quittee'); };
     document.addEventListener('visibilitychange', this.onHide);
     window.addEventListener('pagehide', this.onLeave);
+    // L'application iOS (Capacitor) dit aussi « pause » en passant à l'arrière-plan,
+    // parfois avant que la page ne se sache cachée : on écrit et on met en pause
+    // sans attendre (sans toucher au reste d'onHide, qui suit la visibilité).
+    document.addEventListener('pause', () => {
+      this.saveNow();
+      this.fermerMarque('masquee');
+      if (!this.paused && !this.world.gameOver) this.togglePause();
+    }, { signal: this.ecouteurs.signal });
     // Le conseil de départ, pour une partie neuve seulement : à la reprise,
     // les villageois travaillent déjà.
     if (!repris && !this.tutoriel && !this.scenario) this.ui.toast(txt`Affectez vos ${this.ouvrier(2)} : touchez-les, puis touchez un arbre, un buisson ou un filon.`);
@@ -2279,6 +2287,9 @@ installerLesRappels();
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') audio.suspendre(); else if (audio.ctx) audio.resume();
 });
+// (Les mêmes, dits par l'application iOS : « pause » et « resume » de Capacitor.)
+document.addEventListener('pause', () => audio.suspendre());
+document.addEventListener('resume', () => { if (audio.ctx) audio.resume(); });
 // Le nom du jeu vient d'un seul endroit (js/edition.js) : le titre de la page et celui du couvercle le suivent.
 {
   const titre = document.querySelector('#start-screen h1');
