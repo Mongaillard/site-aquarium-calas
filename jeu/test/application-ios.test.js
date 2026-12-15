@@ -107,7 +107,7 @@ check('… et seulement dans la copie du simulateur : l’application livrée es
   flux.indexOf('Compiler pour iPhone') < flux.indexOf('essai-ci.js App/public') && !/outils/.test(lire(RACINE, 'outils', 'magasin.mjs').match(/for \(const dossier of \[([^\]]*)\]/)[1]));
 check('elle échoue si la partie ne se lance pas dans le simulateur', flux.includes('"lancee":true'));
 check('… ou si aucun son n’est décodé (les .mp4 servis en statut 0)', flux.includes('"echantillons":[1-9]'));
-check('… ou si, passée à l’arrière-plan, la partie ne s’enregistre ni ne se met en pause', flux.includes('ESSAI-CI visibilite {"etat":"hidden","enPause":true,"sauvee":[0-9]'));
+check('… ou si, passée à l’arrière-plan, la partie ne s’enregistre ni ne se met en pause', flux.includes('ESSAI-CI resume {"etat":"visible","enPause":true,"sauvee":[0-9]*,"ecriteALaPause":true}'));
 check('TestFlight se demande d’une étiquette « ios-v… » (posée sur un commit qui contient ce flux) ou à la main',
   /tags: \['ios-v\*'\]/.test(flux) && /branches: \['\*\*'\]/.test(flux) && /github\.ref_type == 'tag'/.test(flux) && /inputs\.testflight/.test(flux));
 check('… et un nouvel envoi sur la branche ne remplace jamais un envoi à TestFlight, en cours ou en attente (groupe propre à chaque exécution hors branche)',

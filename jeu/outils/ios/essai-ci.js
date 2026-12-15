@@ -38,7 +38,15 @@
   // (visibilitychange remonte du document à la fenêtre : écouté sur la fenêtre, il passe après
   // le jeu, qui écoute le document — on lit donc ce que le jeu en a fait.)
   addEventListener('visibilitychange', () => dire('visibilite', { etat: document.visibilityState, ...etatDuJeu() }));
-  for (const n of ['pause', 'resume']) document.addEventListener(n, () => dire(n, { etat: document.visibilityState, ...etatDuJeu() }));
+  // WebKit peut ne livrer visibilitychange qu'au retour, la page se disant alors déjà visible :
+  // ce qui compte, c'est que la partie s'écrive à la « pause » de Capacitor et soit en pause au retour.
+  // (L'essai écoute « pause » avant le jeu, qui s'abonne plus tard : l'heure notée ici précède son écriture.)
+  let heureDeLaPause = null;
+  document.addEventListener('pause', () => { heureDeLaPause = Date.now(); dire('pause', { etat: document.visibilityState, ...etatDuJeu() }); });
+  document.addEventListener('resume', () => {
+    const s = sauvee();
+    dire('resume', { etat: document.visibilityState, ...etatDuJeu(), ecriteALaPause: typeof s === 'number' && heureDeLaPause !== null && s >= heureDeLaPause });
+  });
   const imagesParSeconde = () => new Promise((r) => {
     let n = 0;
     const t0 = performance.now();
