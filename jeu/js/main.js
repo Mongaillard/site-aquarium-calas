@@ -2289,7 +2289,8 @@ document.addEventListener('visibilitychange', () => {
 });
 // (Les mêmes, dits par l'application iOS : « pause » et « resume » de Capacitor.)
 document.addEventListener('pause', () => audio.suspendre());
-document.addEventListener('resume', () => { if (audio.ctx) audio.resume(); });
+// (Chrome dit aussi « resume » en dégelant un onglet resté caché : pas de son pour une page qu'on ne voit pas.)
+document.addEventListener('resume', () => { if (audio.ctx && document.visibilityState !== 'hidden') audio.resume(); });
 // Le nom du jeu vient d'un seul endroit (js/edition.js) : le titre de la page et celui du couvercle le suivent.
 {
   const titre = document.querySelector('#start-screen h1');

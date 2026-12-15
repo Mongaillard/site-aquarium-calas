@@ -35,7 +35,9 @@
   const sauvee = () => { try { return (JSON.parse(localStorage.getItem('aem.partie') || 'null') || {}).savedAt || null; } catch { return 'illisible'; } };
   const etatDuJeu = () => { const g = window.__jeu; return g && g.world ? { enPause: !!g.paused, sauvee: sauvee() } : { sauvee: sauvee() }; };
   // L'arrière-plan et le retour : ce que WebKit dit (visibilitychange) et ce que Capacitor dit (pause, resume).
-  document.addEventListener('visibilitychange', () => dire('visibilite', { etat: document.visibilityState, ...etatDuJeu() }));
+  // (visibilitychange remonte du document à la fenêtre : écouté sur la fenêtre, il passe après
+  // le jeu, qui écoute le document — on lit donc ce que le jeu en a fait.)
+  addEventListener('visibilitychange', () => dire('visibilite', { etat: document.visibilityState, ...etatDuJeu() }));
   for (const n of ['pause', 'resume']) document.addEventListener(n, () => dire(n, { etat: document.visibilityState, ...etatDuJeu() }));
   const imagesParSeconde = () => new Promise((r) => {
     let n = 0;
@@ -68,6 +70,10 @@
       canevas: g && g.renderer ? g.renderer.canvas.width : 0, ips: await imagesParSeconde(), erreurs: erreurs.slice(),
     });
     document.documentElement.dataset.essaiCi = 'partie';
+    // Les adversaires ne décident plus rien : la compilation automatique est lente
+    // (simulateur sans carte graphique), et une partie perdue pendant qu'elle
+    // attend ne s'enregistrerait plus à l'arrière-plan — l'essai qui suit le vérifie.
+    if (g && g.world && g.world.ais) for (const ia of g.world.ais) ia.update = () => {};
 
     // Le son : ce que WebKit rend pour un .mp4 servi par l'application, et ce que le jeu en a décodé.
     let brut = null;

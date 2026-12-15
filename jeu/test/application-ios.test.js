@@ -107,9 +107,18 @@ check('… et seulement dans la copie du simulateur : l’application livrée es
   flux.indexOf('Compiler pour iPhone') < flux.indexOf('essai-ci.js App/public') && !/outils/.test(lire(RACINE, 'outils', 'magasin.mjs').match(/for \(const dossier of \[([^\]]*)\]/)[1]));
 check('elle échoue si la partie ne se lance pas dans le simulateur', flux.includes('"lancee":true'));
 check('… ou si aucun son n’est décodé (les .mp4 servis en statut 0)', flux.includes('"echantillons":[1-9]'));
-check('TestFlight se demande d’une étiquette « ios-v… » (depuis n’importe quelle branche) ou à la main',
+check('… ou si, passée à l’arrière-plan, la partie ne s’enregistre ni ne se met en pause', flux.includes('ESSAI-CI visibilite {"etat":"hidden","enPause":true,"sauvee":[0-9]'));
+check('TestFlight se demande d’une étiquette « ios-v… » (posée sur un commit qui contient ce flux) ou à la main',
   /tags: \['ios-v\*'\]/.test(flux) && /branches: \['\*\*'\]/.test(flux) && /github\.ref_type == 'tag'/.test(flux) && /inputs\.testflight/.test(flux));
-check('… et un nouvel envoi sur la branche n’interrompt jamais un envoi à TestFlight', /cancel-in-progress: \$\{\{ github\.event_name == 'push' && github\.ref_type == 'branch' \}\}/.test(flux) && /group: application-ios-\$\{\{ github\.ref \}\}-\$\{\{ github\.event_name \}\}/.test(flux));
+check('… et un nouvel envoi sur la branche ne remplace jamais un envoi à TestFlight, en cours ou en attente (groupe propre à chaque exécution hors branche)',
+  flux.includes("group: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && format('application-ios-{0}', github.ref) || format('application-ios-{0}', github.run_id) }}"));
+{
+  // Le dossier de travail par défaut (jeu/) n'existe qu'après la copie du dépôt : un pas `run` placé avant échoue toujours.
+  const envoi = flux.slice(flux.indexOf('\n  testflight:'));
+  const pas = envoi.slice(envoi.indexOf('    steps:'));
+  check('l’envoi à TestFlight copie le dépôt avant tout pas qui s’exécute dans jeu/', pas.indexOf('actions/checkout') > 0 && pas.indexOf('actions/checkout') < pas.indexOf('run: |'));
+}
+check('un grep qui ne trouve rien n’arrête pas le pas de l’envoi avant la reprise sans signature (bash -eo pipefail)', /erreurs\(\) \{ grep [^}]*\| head -40 \|\| true;/.test(flux));
 check('sans iPhone enregistré, l’archive se fait sans signature et l’export signe ; les journaux sont gardés',
   /CODE_SIGN_STYLE=Automatic "\$\{AUTH\[@\]\}" archive/.test(flux) && /CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive/.test(flux)
   && /name: testflight-\$\{\{ github\.run_number \}\}/.test(flux) && /trap 'rm -f "\$CLE"' EXIT/.test(flux));

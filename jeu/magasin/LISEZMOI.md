@@ -84,42 +84,72 @@ D-U-N-S). Puis, une seule fois :
    - `ASC_KEY_ID` : l'identifiant de la clé ;
    - `ASC_ISSUER_ID` : l'*Issuer ID* ;
    - `ASC_KEY_P8_BASE64` : le fichier `.p8` en base64, sur une ligne —
-     Windows (PowerShell) : `[Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXXX.p8"))`,
-     Linux : `base64 -w0 AuthKey_XXXX.p8`, Mac : `base64 -i AuthKey_XXXX.p8` ;
+     Windows (PowerShell), dans le dossier du fichier (`cd $HOME\Downloads`) :
+     `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\AuthKey_XXXX.p8")) | Set-Clipboard`
+     — le texte est alors dans le presse-papiers, à coller tel quel ; Linux :
+     `base64 -w0 AuthKey_XXXX.p8` ; Mac : `base64 -i AuthKey_XXXX.p8` ;
    - `APPLE_TEAM_ID` : l'identifiant d'équipe (developer.apple.com › *Membership*).
 
 Ensuite, **pour chaque version à essayer** : sur la page GitHub du dépôt,
 *Releases › Draft a new release* › *Choose a tag* : taper un nom qui commence
 par **`ios-v`** (par exemple `ios-v1.0.0-1`, un nouveau à chaque envoi) ›
-*Create new tag* › *Target* : la branche voulue › *Publish release*. L'action
-compile, essaie dans le simulateur, puis signe (signature gérée par Apple) et
-envoie. Une fois l'action sur la branche principale, *Actions › Application
-iOS › Run workflow*, case **testflight**, fait de même.
+*Create new tag* › **Target : la branche qui porte l'application iOS** —
+aujourd'hui `claude/age-of-empires-mobile-game-idn9lc`, tant qu'elle n'est pas
+fusionnée : **pas `main`**, proposée d'office, qui n'a pas cette action (une
+étiquette posée là ne déclencherait rien) › cocher *Set as a pre-release* ›
+*Publish release*. L'action compile, essaie dans le simulateur, puis signe
+(signature gérée par Apple) et envoie. Une fois l'action sur la branche
+principale, *Actions › Application iOS › Run workflow*, case **testflight**,
+fait de même.
 
 La version arrive dans App Store Connect › *TestFlight* après le traitement
-d'Apple (10 à 30 minutes). S'y ajouter comme testeur interne, puis installer
-l'app **TestFlight** sur l'iPhone : l'invitation reçue par courriel installe
-le jeu. Le numéro de compilation est celui de l'exécution, il croît tout seul ;
-le numéro de version (`1.0.0`) se change dans `jeu/package.json`, puis
-`node outils/ios/projet.mjs`.
+d'Apple (10 à 30 minutes). La première fois : *TestFlight › Tests internes* ›
+**+**, créer un groupe en cochant la distribution automatique, puis s'y
+ajouter comme testeur (si la compilation n'apparaît pas dans l'onglet *Builds*
+du groupe, l'y ajouter). Installer l'app **TestFlight** sur l'iPhone, puis
+ouvrir **sur l'iPhone** le lien *View in TestFlight* du courriel (lu sur le
+PC, il donne un code à saisir dans TestFlight › *Redeem*).
+
+Le numéro de compilation est celui de l'exécution, il croît tout seul. Le
+numéro de version (`1.0.0`) se change dans `jeu/package.json` **et**, à
+l'identique, aux deux lignes `MARKETING_VERSION` de
+`jeu/magasin/ios/App/App.xcodeproj/project.pbxproj` — à la main, ou avec
+Node 22 : `cd jeu/magasin && npm ci && cd .. && node outils/ios/projet.mjs`.
+Envoyer les deux fichiers ensemble, sinon l'action échoue (elle vérifie que
+le projet est à jour). Une nouvelle version n'est utile qu'après la
+publication de la précédente sur l'App Store.
 
 Si l'envoi échoue, ses journaux sont dans les *Artifacts* de l'exécution
 (`testflight-…`). Une équipe neuve n'a aucun iPhone enregistré : l'archive se
 fait alors sans signature et c'est l'export qui signe (un avertissement le
-dit). Si cela ne suffit pas, enregistrer son iPhone (*Certificates,
-Identifiers & Profiles › Devices*, avec son UDID) et relancer.
+dit). Si cela ne suffit pas, enregistrer son iPhone : sur le PC, app **Apple
+Devices** (Microsoft Store) ou iTunes, iPhone branché par câble, cliquer sur
+le numéro de série jusqu'à voir l'UDID et le copier ; puis *Certificates,
+Identifiers & Profiles › Devices* › **+** › iOS, un nom, l'UDID. Relancer
+ensuite l'exécution (*Re-run failed jobs*) ou publier une nouvelle étiquette.
 
 Avec un Mac, *Product › Archive* puis *Distribute App* fait la même chose.
 
 ### Avant la publication sur l'App Store
 
-- **iPhone et iPad** : l'app est déclarée pour les deux (`TARGETED_DEVICE_FAMILY
-  = 1,2`). Il faudra alors des captures d'iPad aussi. Pour l'iPhone seul,
-  le changer avant le premier envoi : Apple ne laisse pas retirer l'iPad
-  ensuite.
-- **Confidentialité** : publier `confidentialite.html` à une adresse stable et
-  la donner à App Store Connect ; à la question des données collectées,
-  répondre « aucune » (tout reste sur l'appareil).
+- **iPhone et iPad** : l'app est déclarée pour les deux
+  (`TARGETED_DEVICE_FAMILY = "1,2"`, deux lignes de
+  `jeu/magasin/ios/App/App.xcodeproj/project.pbxproj`). Il faudra alors des
+  captures d'iPad 13 pouces, que l'action ne fait pas. Pour l'iPhone seul, y
+  mettre `"1"` **avant la première publication sur l'App Store** : une fois
+  une version publiée, Apple ne laisse plus retirer l'iPad. Les envois à
+  TestFlight d'avant n'engagent à rien.
+- **Statut de commerçant (Union européenne, DSA)** : App Store Connect ›
+  *Entreprise* › déclarer le statut du compte ; sans lui, l'app n'est pas
+  distribuée dans l'UE, France comprise. « Commerçant » publie une adresse,
+  un téléphone et un courriel vérifiés sur la fiche ; un particulier dont le
+  jeu ne vend rien peut se déclarer non-commerçant, et revoir ce choix le jour
+  où les achats s'ouvrent.
+- **Confidentialité** : la page est `jeu/magasin/www/confidentialite.html`,
+  fabriquée par `node outils/magasin.mjs` (Node seul suffit, sous Windows
+  aussi ; `www/` n'est pas versionné). La publier à une adresse stable (par
+  exemple avec GitHub Pages) et la donner à App Store Connect ; à la question
+  des données collectées, répondre « aucune » (tout reste sur l'appareil).
 - **Achats** : les ventes sont fermées dans cette version (`argentReel: false`).
   Ne créer aucun achat intégré dans App Store Connect pour elle.
 - **Notes pour l'examen** : dire que c'est un jeu de stratégie complet,
