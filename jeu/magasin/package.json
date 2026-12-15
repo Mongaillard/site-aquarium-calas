@@ -1,0 +1,14 @@
+{
+  "name": "application-du-jeu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "L’enveloppe native du jeu (Capacitor) : App Store et Google Play.",
+  "dependencies": {
+    "@capacitor/core": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/ios": "8.7.1",
+    "@capacitor/android": "8.7.1",
+    "@capacitor/preferences": "8.0.1",
+    "@capgo/native-purchases": "8.9.2"
+  }
+}

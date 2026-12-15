@@ -101,7 +101,7 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 
 /** Les paquets de l'enveloppe native, versions fixées (Capacitor 8 : Node 22, Xcode 26, Android API 36). */
 export const PAQUETS = Object.freeze({
-  '@capacitor/core': '8.5.3', '@capacitor/cli': '8.5.3', '@capacitor/ios': '8.5.3', '@capacitor/android': '8.5.3',
+  '@capacitor/core': '8.7.1', '@capacitor/cli': '8.7.1', '@capacitor/ios': '8.7.1', '@capacitor/android': '8.7.1',
   '@capacitor/preferences': '8.0.1', '@capgo/native-purchases': '8.9.2',
 });
 

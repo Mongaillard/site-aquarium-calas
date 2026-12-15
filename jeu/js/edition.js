@@ -25,8 +25,9 @@
 // officiel existe sur les deux magasins : Apple 4.1(c) et 5.2.1 ; Google,
 // « Impersonation ») : `manquesAvantMagasin` refuse toujours un tel nom.
 //
-// AVANT DE SOUMETTRE : remplir IDENTIFIANT. `npm run magasin` refuse de
-// préparer l'application tant que ce n'est pas fait.
+// L'IDENTIFIANT est rempli depuis le 15 décembre 2026 (projet iOS, voir
+// magasin/LISEZMOI.md) ; vide, `npm run magasin` refuserait de préparer
+// l'application.
 // ---------------------------------------------------------------------------
 
 import { LANGUE } from './langue.js';
@@ -68,9 +69,12 @@ export const EDITEUR = Object.freeze({ nom: 'Vincent Mongaillard', courriel: 'v.
  * L'identifiant de l'application dans les deux magasins, du type
  * « fr.exemple.nomdujeu » : des mots en minuscules séparés par des points.
  * Définitif une fois le jeu publié, et visible dans l'adresse de sa fiche
- * Google Play. VIDE tant que le nom du jeu n'est pas choisi.
+ * Google Play. Tiré du nom international (« Rule of Thumb ») ; il peut encore
+ * changer tant qu'aucune version n'a été envoyée à App Store Connect — il faut
+ * alors le changer aussi dans le projet Xcode (magasin/ios, PRODUCT_BUNDLE_IDENTIFIER),
+ * ce que test/application-ios.test.js vérifie.
  */
-export const IDENTIFIANT = '';
+export const IDENTIFIANT = 'fr.mongaillard.ruleofthumb';
 
 /** Ce qui manque encore pour soumettre aux magasins : une liste de phrases, vide quand tout y est. */
 export function manquesAvantMagasin(nom = NOM_DU_JEU, editeur = EDITEUR, identifiant = IDENTIFIANT) {

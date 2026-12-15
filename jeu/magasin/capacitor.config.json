@@ -1,0 +1,10 @@
+{
+  "appId": "fr.mongaillard.ruleofthumb",
+  "appName": "Au doigt et à l’œil",
+  "webDir": "www",
+  "plugins": {
+    "NativePurchases": {
+      "autoFinishTransactions": false
+    }
+  }
+}
