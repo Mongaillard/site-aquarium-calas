@@ -1038,6 +1038,17 @@ commande refuse de continuer** tant que le nom du jeu reprend une marque
 
 Tests : `node test/magasin.test.js`.
 
+**L'application iOS** est faite (décembre 2026) : `magasin/ios`, un projet
+Xcode créé par Capacitor 8 et versionné avec ses réglages — identifiant
+`fr.mongaillard.ruleofthumb`, nom sous l'icône par langue, déclaration de
+confidentialité (`PrivacyInfo.xcprivacy`), icône et écran de lancement tirés
+du château de la page. Sur un Mac : `npm run ios` ouvre Xcode. Sans Mac :
+l'action GitHub **Application iOS** (`.github/workflows/application-ios.yml`)
+la compile à chaque envoi, la lance dans le simulateur (captures, journal,
+partie qui doit démarrer), fournit une `.ipa` non signée et l'envoie à
+TestFlight sur demande. Le mode d'emploi complet est dans
+`magasin/LISEZMOI.md`. Tests : `node test/application-ios.test.js`.
+
 ## Les sons
 
 Le jeu joue de vrais sons, des échantillons courts rangés dans `assets/sons/`
@@ -1171,6 +1182,8 @@ jeu/
 │   └── vendor/           three.js réduit au nécessaire (chargé à la demande)
 ├── assets/               illustrations et textures (voir assets/SOURCES.md)
 ├── outils/3d/            chaîne des essais de 3D : rendu Blender sans écran, atlas, modèle allégé
+├── outils/ios/           l'application iOS : réglages du projet Xcode, icône et écran de lancement, essai de fumée
+├── magasin/              l'application des magasins (Capacitor 8) : projet Xcode versionné (ios/), contenu web refait (voir magasin/LISEZMOI.md)
 ├── icons/                icônes de l'application
 ├── test/                 tests (voir plus bas)
 ├── package.json          scripts, Playwright en dépendance de développement

@@ -19,7 +19,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ACTIFS = path.join(RACINE, 'magasin', 'ios', 'App', 'App', 'Assets.xcassets');
@@ -48,6 +47,7 @@ async function rendre(page, corps, cote, chemin) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const svg = svgDeLIcone();
+  const { chromium } = await import('playwright');   // seulement pour fabriquer les images : les tests lisent ce module sans navigateur
   const navigateur = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   const page = await navigateur.newPage();
   const icone = path.join(ACTIFS, 'AppIcon.appiconset', 'AppIcon-512@2x.png');
