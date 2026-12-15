@@ -1,0 +1,298 @@
+# L'application iOS du jeu (jeu/), compilée sur un Mac de GitHub à chaque envoi.
+#
+#   1. prépare le contenu web de l'édition « magasin » et synchronise le projet
+#      Xcode (jeu/magasin/ios) — ce que `npm run ios` fait sur un Mac ;
+#   2. compile l'application pour iPhone, sans signature : App-non-signee.ipa,
+#      à signer soi-même (Sideloadly, AltStore) ou simple preuve que tout compile ;
+#   3. compile pour le simulateur, y lance le jeu avec un essai de fumée
+#      (jeu/outils/ios/essai-ci.js : accueil, puis une partie) et en garde les
+#      captures et le journal ;
+#   4. sur demande seulement : signe et envoie la version à TestFlight, si les
+#      quatre secrets d'App Store Connect existent (voir jeu/magasin/LISEZMOI.md).
+#      La demande : une étiquette « ios-v… » (une « release » créée sur GitHub,
+#      posée sur une branche qui porte ce fichier), ou Actions › Application iOS › Run
+#      workflow, case « testflight » (GitHub n'offre ce bouton que pour une
+#      action présente sur la branche principale).
+#
+# Les artefacts (captures, journaux, .ipa) se téléchargent depuis la page de
+# l'exécution, onglet « Summary ».
+
+name: Application iOS
+
+on:
+  push:
+    branches: ['**']
+    # (Les chemins ne filtrent que les branches : une étiquette déclenche toujours.)
+    paths: ['jeu/**', '.github/workflows/application-ios.yml']
+    tags: ['ios-v*']
+  workflow_dispatch:
+    inputs:
+      testflight:
+        description: 'Signer et envoyer la version à TestFlight'
+        type: boolean
+        default: false
+
+# Un nouvel envoi sur une branche remplace la compilation en cours (ou en
+# attente) de cette branche. Le reste — étiquette ios-v…, demande à la main —
+# a son groupe à lui : jamais remplacé, ni en cours ni en attente.
+concurrency:
+  group: ${{ (github.event_name == 'push' && github.ref_type == 'branch') && format('application-ios-{0}', github.ref) || format('application-ios-{0}', github.run_id) }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  compiler:
+    name: Compiler et essayer l'application iOS
+    runs-on: macos-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: jeu
+    env:
+      BUILD: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jeu/magasin/package-lock.json
+
+      - name: Choisir Xcode 26 ou plus récent
+        run: |
+          sw_vers
+          ls -d /Applications/Xcode*.app || true
+          XCODE=$( (ls -d /Applications/Xcode_*.app 2>/dev/null || true) | grep -E '/Xcode_(2[6-9]|[3-9][0-9])[0-9.]*\.app$' | sort -V | tail -1 || true)
+          if [ -z "$XCODE" ]; then echo "::error::Aucun Xcode 26 ou plus récent sur ce runner (Capacitor 8 l'exige)"; exit 1; fi
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Contenu web de l'édition « magasin »
+        run: node outils/magasin.mjs
+
+      - name: Capacitor et projet iOS synchronisé
+        working-directory: jeu/magasin
+        run: |
+          npm ci --no-audit --no-fund
+          npx cap sync ios
+          # Le projet versionné doit déjà porter les réglages : les rejouer ne change rien.
+          node ../outils/ios/projet.mjs
+          git diff --exit-code -- ios || { echo "::error::Le projet Xcode versionné n'est pas à jour : lancer node outils/ios/projet.mjs et versionner le résultat."; exit 1; }
+
+      - name: Compiler pour iPhone (sans signature)
+        working-directory: jeu/magasin/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -derivedDataPath "$RUNNER_TEMP/dd-iphone" CURRENT_PROJECT_VERSION="$BUILD" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive > "$RUNNER_TEMP/xcodebuild-iphone.log" 2>&1 \
+            || { grep -E "error:|BUILD FAILED|ARCHIVE FAILED" "$RUNNER_TEMP/xcodebuild-iphone.log" | head -50 || true; tail -80 "$RUNNER_TEMP/xcodebuild-iphone.log"; exit 1; }
+          grep -E "warning:" "$RUNNER_TEMP/xcodebuild-iphone.log" | sort -u | head -40 || true
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/App-non-signee.ipa" Payload)
+          ls -l "$RUNNER_TEMP/App-non-signee.ipa"
+          /usr/libexec/PlistBuddy -c Print "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Info.plist" | head -60
+          echo "--- Déclarations de confidentialité embarquées ---"
+          (cd "$RUNNER_TEMP/App.xcarchive/Products/Applications" && find App.app -name PrivacyInfo.xcprivacy) || true
+          echo "--- Signature des cadres binaires (Capacitor, Cordova : SDK listés par Apple) ---"
+          find "$RUNNER_TEMP/dd-iphone/SourcePackages/artifacts" -maxdepth 4 -name '*.xcframework' 2>/dev/null | while read -r x; do
+            echo "$(basename "$x") : $(codesign -dv --verbose=2 "$x" 2>&1 | grep -E '^(Authority|TeamIdentifier)=' | head -2 | tr '\n' ' ')"
+          done || true
+
+      - name: Compiler pour le simulateur, avec l'essai de fumée
+        working-directory: jeu/magasin/ios/App
+        run: |
+          # L'essai n'entre que dans la copie de la page du simulateur, jamais dans l'application livrée.
+          cp ../../../outils/ios/essai-ci.js App/public/essai-ci.js
+          perl -0pi -e 's#<script type="module" src="js/main.js"></script>#<script src="essai-ci.js"></script>\n<script type="module" src="js/main.js"></script>#' App/public/index.html
+          grep -c 'essai-ci.js' App/public/index.html
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd-sim" \
+            CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcodebuild-simulateur.log" 2>&1 \
+            || { grep -E "error:|BUILD FAILED" "$RUNNER_TEMP/xcodebuild-simulateur.log" | head -50 || true; tail -80 "$RUNNER_TEMP/xcodebuild-simulateur.log"; exit 1; }
+
+      - name: Lancer le jeu dans le simulateur
+        run: |
+          mkdir -p "$RUNNER_TEMP/essai"
+          APP="$RUNNER_TEMP/dd-sim/Build/Products/Debug-iphonesimulator/App.app"
+          BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[-1].split("-")])
+          tels = [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]] \
+              or [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")]
+          print(tels[0]["udid"]); print(tels[0]["name"], file=sys.stderr)')
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          # Attend qu'une étape de l'essai soit écrite au journal (au plus $3 secondes).
+          attendre() { for _ in $(seq "$3"); do grep -a -q "ESSAI-CI $2 " "$1" 2>/dev/null && return 0; sleep 1; done; echo "(pas de ligne ESSAI-CI $2 après $3 s)"; }
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$RUNNER_TEMP/essai/journal-application.txt" 2>&1 &
+          # L'accueil : la capture se prend dès que l'essai l'a vu, avant qu'il ne touche « Jouer ».
+          attendre "$RUNNER_TEMP/essai/journal-application.txt" accueil 120
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/1-accueil.png"
+          attendre "$RUNNER_TEMP/essai/journal-application.txt" son 90
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2-partie.png"
+          sleep 2
+          # À l'arrière-plan (les Réglages passent devant), puis de retour : la partie
+          # doit s'être écrite et mise en pause (lignes visibilite, pause, resume).
+          xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
+          sleep 6
+          xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null
+          sleep 6
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/3-retour.png"
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          sleep 1
+          # Un iPhone réglé en français : le jeu doit parler français.
+          xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "(fr)" -AppleLocale fr_FR > "$RUNNER_TEMP/essai/journal-francais.txt" 2>&1 &
+          attendre "$RUNNER_TEMP/essai/journal-francais.txt" accueil 120
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/4-accueil-francais.png"
+          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          sleep 1
+          echo "--- Ce que l'essai a vu ---"
+          grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-application.txt" || echo "(aucune ligne ESSAI-CI)"
+          echo "--- En français ---"
+          grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-francais.txt" || echo "(aucune ligne ESSAI-CI)"
+          echo "--- Erreurs JavaScript recopiées par Capacitor ---"
+          grep -a -i -E "\[error\]|error:" "$RUNNER_TEMP/essai/journal-application.txt" | head -40 || true
+          grep -a -q 'ESSAI-CI partie .*"lancee":true' "$RUNNER_TEMP/essai/journal-application.txt" \
+            || { echo "::error::La partie ne s'est pas lancée dans le simulateur (voir journal-application.txt et les captures)"; exit 1; }
+          # À l'arrière-plan, la partie s'écrit (à la « pause » de Capacitor) et se met en pause ; on le lit au retour,
+          # car WebKit peut ne livrer visibilitychange qu'à ce moment-là.
+          grep -a -q 'ESSAI-CI resume {"etat":"visible","enPause":true,"sauvee":[0-9]*,"ecriteALaPause":true}' "$RUNNER_TEMP/essai/journal-application.txt" \
+            || { echo "::error::Passée à l'arrière-plan, la partie ne s'est pas enregistrée ni mise en pause (voir js/main.js, onHide et « pause »)"; exit 1; }
+          # Les sons, la musique et la voix sont des .mp4, que Capacitor sert en statut 0 : le jeu doit les décoder quand même.
+          grep -a 'ESSAI-CI son ' "$RUNNER_TEMP/essai/journal-application.txt" | grep -q '"echantillons":[1-9]' \
+            || { echo "::error::Aucun son décodé dans l'application (réponses .mp4 refusées ? voir js/audio.js, reponseLisible)"; exit 1; }
+
+      # Les captures aussi dans le journal, réduites, pour qui lit le journal par
+      # l'API sans pouvoir télécharger les artefacts. Entre « CAPTURE-DEBUT nom »
+      # et « CAPTURE-FIN », du base64 d'un JPEG de 700 px de haut.
+      - name: Captures dans le journal (base64)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/essai/*.png; do
+            [ -f "$f" ] || continue
+            nom=$(basename "$f" .png)
+            sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/$nom.jpg" > /dev/null
+            echo "::group::$nom.jpg ($(wc -c < "$RUNNER_TEMP/$nom.jpg") octets)"
+            echo "CAPTURE-DEBUT $nom"
+            base64 -b 2000 -i "$RUNNER_TEMP/$nom.jpg"
+            echo "CAPTURE-FIN"
+            echo "::endgroup::"
+          done
+
+      - name: Garder captures, journaux et .ipa
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: application-ios-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/essai/
+            ${{ runner.temp }}/xcodebuild-*.log
+            ${{ runner.temp }}/App-non-signee.ipa
+
+  testflight:
+    name: Envoyer à TestFlight
+    needs: compiler
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.testflight) || (github.event_name == 'push' && github.ref_type == 'tag') }}
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: jeu
+    env:
+      BUILD: ${{ github.run_number }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      # (D'abord le dépôt : le dossier de travail par défaut, jeu/, n'existe qu'après.)
+      - uses: actions/checkout@v5
+
+      - name: Secrets présents ?
+        run: |
+          for s in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8_BASE64 APPLE_TEAM_ID; do
+            [ -n "${!s}" ] || { echo "::error::Secret $s absent (Settings › Secrets and variables › Actions) : voir jeu/magasin/LISEZMOI.md"; exit 1; }
+          done
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jeu/magasin/package-lock.json
+
+      - name: Choisir Xcode 26 ou plus récent
+        run: |
+          XCODE=$( (ls -d /Applications/Xcode_*.app 2>/dev/null || true) | grep -E '/Xcode_(2[6-9]|[3-9][0-9])[0-9.]*\.app$' | sort -V | tail -1 || true)
+          [ -n "$XCODE" ] || { echo "::error::Aucun Xcode 26 ou plus récent"; exit 1; }
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Contenu web et projet iOS
+        run: |
+          node outils/magasin.mjs
+          cd magasin && npm ci --no-audit --no-fund && npx cap sync ios
+
+      - name: Signer (signature gérée par Apple) et envoyer
+        working-directory: jeu/magasin/ios/App
+        run: |
+          CLE="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$CLE"
+          trap 'rm -f "$CLE"' EXIT
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$CLE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          COMMUN=(-project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS'
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD")
+          # (Sous « bash -eo pipefail », un grep qui ne trouve rien arrêterait le pas : d'où le || true.)
+          erreurs() { grep -E "error:|BUILD FAILED|ARCHIVE FAILED|EXPORT FAILED" "$1" | head -40 || true; tail -40 "$1"; }
+          # L'archive se signe d'ordinaire pour le développement (certificat et profil
+          # créés par la clé). Une équipe neuve sans aucun iPhone enregistré ne peut
+          # pas avoir de profil de développement : l'archive se fait alors sans
+          # signature, et c'est l'export qui signe, avec le certificat de
+          # distribution géré par Apple.
+          if ! xcodebuild "${COMMUN[@]}" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive > "$RUNNER_TEMP/xcodebuild-archive.log" 2>&1; then
+            echo "::warning::Archive signée impossible (aucun appareil enregistré ?) : archive sans signature, signée à l'export."
+            erreurs "$RUNNER_TEMP/xcodebuild-archive.log"
+            rm -rf "$RUNNER_TEMP/App.xcarchive"
+            xcodebuild "${COMMUN[@]}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive \
+              > "$RUNNER_TEMP/xcodebuild-archive-sans-signature.log" 2>&1 \
+              || { erreurs "$RUNNER_TEMP/xcodebuild-archive-sans-signature.log"; exit 1; }
+          fi
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}" \
+            > "$RUNNER_TEMP/xcodebuild-export.log" 2>&1 \
+            || { erreurs "$RUNNER_TEMP/xcodebuild-export.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/xcodebuild-export.log"
+          echo "Version $BUILD envoyée : elle apparaît dans App Store Connect › TestFlight après le traitement d'Apple (10 à 30 min)."
+
+      - name: Garder les journaux de l'envoi
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: testflight-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/xcodebuild-*.log

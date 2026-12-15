@@ -1,0 +1,107 @@
+// ---------------------------------------------------------------------------
+// Essai de fumée de l'application iOS, joué dans le simulateur par la
+// compilation automatique (.github/workflows/application-ios.yml) — et
+// seulement là : le script est glissé dans la copie de la page qui sert au
+// simulateur, jamais dans l'application livrée.
+//
+// Il note ce que l'iPhone sait faire (pont natif, extensions, WebGL, son,
+// stockage), touche « Jouer », puis mesure la partie lancée. Chaque étape est
+// écrite deux fois : dans le journal (lignes « ESSAI-CI … », que Capacitor
+// recopie dans la sortie de l'application en compilation Debug) et dans un
+// cadre en bas de l'écran, que la capture du simulateur montre.
+// ---------------------------------------------------------------------------
+(() => {
+  const erreurs = [];
+  addEventListener('error', (e) => erreurs.push(String((e.error && e.error.message) || e.message)));
+  addEventListener('unhandledrejection', (e) => erreurs.push(`promesse : ${String((e.reason && e.reason.message) || e.reason)}`));
+  const consoleErreur = console.error.bind(console);
+  console.error = (...a) => { erreurs.push(a.map(String).join(' ')); consoleErreur(...a); };
+
+  const dire = (etape, info) => {
+    const ligne = `ESSAI-CI ${etape} ${JSON.stringify(info)}`;
+    console.log(ligne);
+    let cadre = document.getElementById('essai-ci');
+    if (!cadre) {
+      cadre = document.createElement('pre');
+      cadre.id = 'essai-ci';
+      cadre.style.cssText = 'position:fixed;left:4px;right:4px;bottom:calc(4px + env(safe-area-inset-bottom));z-index:2147483647;margin:0;'
+        + 'white-space:pre-wrap;word-break:break-all;font:10px/1.3 ui-monospace,monospace;background:rgba(0,0,0,.78);color:#9f9;padding:4px;pointer-events:none';
+      document.body.appendChild(cadre);
+    }
+    cadre.textContent += `${ligne}\n`;
+  };
+  const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+  // La partie enregistrée (son heure), pour voir l'arrière-plan l'écrire.
+  const sauvee = () => { try { return (JSON.parse(localStorage.getItem('aem.partie') || 'null') || {}).savedAt || null; } catch { return 'illisible'; } };
+  const etatDuJeu = () => { const g = window.__jeu; return g && g.world ? { enPause: !!g.paused, sauvee: sauvee() } : { sauvee: sauvee() }; };
+  // L'arrière-plan et le retour : ce que WebKit dit (visibilitychange) et ce que Capacitor dit (pause, resume).
+  // (visibilitychange remonte du document à la fenêtre : écouté sur la fenêtre, il passe après
+  // le jeu, qui écoute le document — on lit donc ce que le jeu en a fait.)
+  addEventListener('visibilitychange', () => dire('visibilite', { etat: document.visibilityState, ...etatDuJeu() }));
+  // WebKit peut ne livrer visibilitychange qu'au retour, la page se disant alors déjà visible :
+  // ce qui compte, c'est que la partie s'écrive à la « pause » de Capacitor et soit en pause au retour.
+  // (L'essai écoute « pause » avant le jeu, qui s'abonne plus tard : l'heure notée ici précède son écriture.)
+  let heureDeLaPause = null;
+  document.addEventListener('pause', () => { heureDeLaPause = Date.now(); dire('pause', { etat: document.visibilityState, ...etatDuJeu() }); });
+  document.addEventListener('resume', () => {
+    const s = sauvee();
+    dire('resume', { etat: document.visibilityState, ...etatDuJeu(), ecriteALaPause: typeof s === 'number' && heureDeLaPause !== null && s >= heureDeLaPause });
+  });
+  const imagesParSeconde = () => new Promise((r) => {
+    let n = 0;
+    const t0 = performance.now();
+    const image = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(image); else r(Math.round((n * 1000) / (performance.now() - t0))); };
+    requestAnimationFrame(image);
+  });
+
+  addEventListener('load', async () => {
+    await attendre(5000);
+    const cap = window.Capacitor;
+    let stockage = false;
+    try { localStorage.setItem('essai-ci', '1'); stockage = localStorage.getItem('essai-ci') === '1'; localStorage.removeItem('essai-ci'); } catch { /* refusé */ }
+    let webgl = false;
+    try { webgl = !!document.createElement('canvas').getContext('webgl2'); } catch { /* absent */ }
+    dire('accueil', {
+      capacitor: !!cap, plateforme: cap && cap.getPlatform ? cap.getPlatform() : null, natif: !!(cap && cap.isNativePlatform && cap.isNativePlatform()),
+      extensions: cap && cap.Plugins ? Object.keys(cap.Plugins).sort() : [], edition: window.__EDITION || null,
+      ecran: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, webgl, son: typeof AudioContext, stockage,
+      langues: navigator.languages, langue: document.documentElement.lang, erreurs: erreurs.slice(),
+    });
+    document.documentElement.dataset.essaiCi = 'accueil';
+    await attendre(6000);   // la compilation automatique capture l'accueil pendant ce temps
+    const jouer = document.getElementById('btn-play');
+    if (jouer) jouer.click();
+    await attendre(9000);
+    const g = window.__jeu;
+    dire('partie', {
+      bouton: !!jouer, lancee: !!(g && g.world), unites: g && g.world ? g.world.units.length : 0, batiments: g && g.world ? g.world.buildings.length : 0,
+      canevas: g && g.renderer ? g.renderer.canvas.width : 0, ips: await imagesParSeconde(), erreurs: erreurs.slice(),
+    });
+    document.documentElement.dataset.essaiCi = 'partie';
+    // Les adversaires ne décident plus rien : la compilation automatique est lente
+    // (simulateur sans carte graphique), et une partie perdue pendant qu'elle
+    // attend ne s'enregistrerait plus à l'arrière-plan — l'essai qui suit le vérifie.
+    if (g && g.world && g.world.ais) for (const ia of g.world.ais) ia.update = () => {};
+
+    // Le son : ce que WebKit rend pour un .mp4 servi par l'application, et ce que le jeu en a décodé.
+    let brut = null;
+    try { const r = await fetch('assets/sons/clic-1.mp4'); brut = { statut: r.status, ok: r.ok, type: r.type, octets: (await r.arrayBuffer()).byteLength }; } catch (e) { brut = { erreur: String(e && e.message) }; }
+    dire('son', {
+      brut, contexte: g && g.audio && g.audio.ctx ? g.audio.ctx.state : null,
+      echantillons: g && g.audio ? g.audio.tampons.size : 0, musique: g && g.musique ? g.musique.tampons.size : 0, erreurs: erreurs.slice(),
+    });
+    // Le cache des atlas 3D : sous capacitor://, une clé tirée de l'adresse de la page est-elle acceptée ? et une clé https ?
+    const essaiDeCle = async (cache, cle) => { try { await cache.put(cle, new Response('1')); return 'ok'; } catch (e) { return String((e && e.message) || e); } };
+    let cache = { type: typeof caches, sur: window.isSecureContext, protocole: location.protocol };
+    if (typeof caches !== 'undefined') {
+      try {
+        const c = await caches.open('essai-ci');
+        cache.cleDeLaPage = await essaiDeCle(c, new URL('x', location.href).href);
+        cache.cleHttps = await essaiDeCle(c, 'https://application.invalid/x');
+        await caches.delete('essai-ci');
+        cache.atlasRanges = (await (await caches.open('aem-modeles-3d')).keys()).length;
+      } catch (e) { cache.erreur = String((e && e.message) || e); }
+    }
+    dire('cache', cache);
+  });
+})();

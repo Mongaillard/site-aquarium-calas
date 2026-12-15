@@ -1,0 +1,6 @@
+node_modules/
+.DS_Store
+# Application des magasins : le contenu web et les paquets se refont (npm run magasin, npm ci) ;
+# le projet Xcode (jeu/magasin/ios), les réglages et le verrou des paquets sont versionnés.
+jeu/magasin/www/
+jeu/magasin/node_modules/
