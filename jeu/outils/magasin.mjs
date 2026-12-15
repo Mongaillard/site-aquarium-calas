@@ -79,7 +79,7 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 <p>Dans le jeu : écran d’accueil, « Confidentialité et données », puis « Effacer toutes mes données ». Désinstaller l’application efface aussi tout ce qu’elle a enregistré.</p>
 
 <h2>Achats</h2>
-<p>Si le jeu propose des achats intégrés, ils sont traités par le magasin d’applications (Apple ou Google), selon sa propre politique de confidentialité. L’éditeur ne reçoit aucune donnée de paiement.</p>
+<p>Si le jeu propose des achats intégrés, ils sont traités par le magasin d’applications d’où vient le jeu, selon sa propre politique de confidentialité. L’éditeur ne reçoit aucune donnée de paiement.</p>
 
 <h2>Enfants</h2>
 <p>Le jeu ne s’adresse pas spécifiquement aux enfants et ne collecte aucune donnée, quel que soit l’âge du joueur.</p>
@@ -92,7 +92,7 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 <p>${echapper(nomAnglais)} does not collect any personal data. The game works offline, with no account, no advertising and no tracking.</p>
 <p>Your progress, your current game and your settings are stored on your device only. They are never sent to the publisher or to any third party. The game uses no advertising identifier and no analytics tool.</p>
 <p>To erase your data: in the game, open “Confidentialité et données” on the home screen, then “Effacer toutes mes données”. Uninstalling the app also removes everything it stored.</p>
-<p>In-app purchases, if any, are processed by the app store (Apple or Google) under its own privacy policy; the publisher receives no payment data.</p>
+<p>In-app purchases, if any, are processed by the app store you got the game from, under its own privacy policy; the publisher receives no payment data.</p>
 <p>Publisher: ${echapper(qui)}. Contact: ${echapper(ou)}.</p>
 </body>
 </html>
@@ -114,6 +114,10 @@ export const PAQUETS = Object.freeze({
 export function configDeLApplication(nom = nomDuJeuEn('fr'), identifiant = IDENTIFIANT, manques = manquesAvantMagasin()) {
   const essai = manques.length > 0;
   return {
+    // (Après la première publication, ne plus changer appId, ni server.hostname ou
+    // server.iosScheme s'ils venaient à être posés : l'adresse de la page changerait,
+    // et chaque joueur perdrait ce que la page garde sur l'appareil — partie en cours,
+    // réglages ; seul son profil est recopié dans les préférences natives.)
     appId: essai ? 'fr.mongaillard.essai' : identifiant,
     appName: essai ? 'Essai du jeu' : nom,
     webDir: 'www',

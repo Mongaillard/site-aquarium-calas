@@ -194,6 +194,7 @@ console.log('\n--- Le dossier de l’application ---');
   check('… elle nomme l’éditeur et son adresse quand ils sont renseignés, sans laisser passer de balise',
     /Éditeur : Jeux &lt;Dupont&gt;\. Pour toute question : contact@exemple\.fr\./.test(exemple) && /SAS au capital/.test(exemple) && /Dernière mise à jour : 2026-10-09/.test(exemple) && !/à renseigner/.test(exemple));
   check('… et dit clairement ce qui manque quand ils ne le sont pas', EDITEUR.nom ? true : /\[éditeur à renseigner\]/.test(politique));
+  check('… sans nommer d’autre plateforme (la même page est embarquée dans l’app iOS et dans celle d’Android)', !/Google|Apple|Android|iPhone/.test(politique), (politique.match(/[^.]*(Google|Apple|Android|iPhone)[^.]*/) || [''])[0]);
   fs.rmSync(sortie, { recursive: true, force: true });
   check('la commande existe : npm run magasin', JSON.parse(lire('package.json')).scripts.magasin === 'node outils/magasin.mjs' && JSON.parse(lire('package.json')).scripts.test.includes('test/magasin.test.js'));
 }

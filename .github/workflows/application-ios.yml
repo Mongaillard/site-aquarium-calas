@@ -7,9 +7,12 @@
 #   3. compile pour le simulateur, y lance le jeu avec un essai de fumée
 #      (jeu/outils/ios/essai-ci.js : accueil, puis une partie) et en garde les
 #      captures et le journal ;
-#   4. sur demande seulement (Actions › Application iOS › Run workflow, case
-#      « testflight ») : signe et envoie la version à TestFlight, si les quatre
-#      secrets d'App Store Connect existent (voir jeu/magasin/LISEZMOI.md).
+#   4. sur demande seulement : signe et envoie la version à TestFlight, si les
+#      quatre secrets d'App Store Connect existent (voir jeu/magasin/LISEZMOI.md).
+#      La demande : une étiquette « ios-v… » (une « release » créée sur GitHub,
+#      depuis n'importe quelle branche), ou Actions › Application iOS › Run
+#      workflow, case « testflight » (GitHub n'offre ce bouton que pour une
+#      action présente sur la branche principale).
 #
 # Les artefacts (captures, journaux, .ipa) se téléchargent depuis la page de
 # l'exécution, onglet « Summary ».
@@ -18,7 +21,10 @@ name: Application iOS
 
 on:
   push:
+    branches: ['**']
+    # (Les chemins ne filtrent que les branches : une étiquette déclenche toujours.)
     paths: ['jeu/**', '.github/workflows/application-ios.yml']
+    tags: ['ios-v*']
   workflow_dispatch:
     inputs:
       testflight:
@@ -26,9 +32,11 @@ on:
         type: boolean
         default: false
 
+# Un nouvel envoi sur une branche remplace la compilation en cours de cette
+# branche ; jamais un envoi à TestFlight (étiquette ou demande à la main).
 concurrency:
-  group: application-ios-${{ github.ref }}
-  cancel-in-progress: true
+  group: application-ios-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' && github.ref_type == 'branch' }}
 
 permissions:
   contents: read
@@ -92,6 +100,10 @@ jobs:
           /usr/libexec/PlistBuddy -c Print "$RUNNER_TEMP/App.xcarchive/Products/Applications/App.app/Info.plist" | head -60
           echo "--- Déclarations de confidentialité embarquées ---"
           (cd "$RUNNER_TEMP/App.xcarchive/Products/Applications" && find App.app -name PrivacyInfo.xcprivacy) || true
+          echo "--- Signature des cadres binaires (Capacitor, Cordova : SDK listés par Apple) ---"
+          find "$RUNNER_TEMP/dd-iphone/SourcePackages/artifacts" -maxdepth 4 -name '*.xcframework' 2>/dev/null | while read -r x; do
+            echo "$(basename "$x") : $(codesign -dv --verbose=2 "$x" 2>&1 | grep -E '^(Authority|TeamIdentifier)=' | head -2 | tr '\n' ' ')"
+          done || true
 
       - name: Compiler pour le simulateur, avec l'essai de fumée
         working-directory: jeu/magasin/ios/App
@@ -188,7 +200,7 @@ jobs:
   testflight:
     name: Envoyer à TestFlight
     needs: compiler
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.testflight }}
+    if: ${{ (github.event_name == 'workflow_dispatch' && inputs.testflight) || (github.event_name == 'push' && github.ref_type == 'tag') }}
     runs-on: macos-latest
     timeout-minutes: 60
     defaults:
@@ -233,11 +245,24 @@ jobs:
         run: |
           CLE="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
           echo "$ASC_KEY_P8_BASE64" | base64 --decode > "$CLE"
+          trap 'rm -f "$CLE"' EXIT
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$CLE" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
-          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$BUILD" \
-            "${AUTH[@]}" archive
+          COMMUN=(-project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS'
+            -archivePath "$RUNNER_TEMP/App.xcarchive" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$BUILD")
+          erreurs() { grep -E "error:|BUILD FAILED|ARCHIVE FAILED|EXPORT FAILED" "$1" | head -40; tail -40 "$1"; }
+          # L'archive se signe d'ordinaire pour le développement (certificat et profil
+          # créés par la clé). Une équipe neuve sans aucun iPhone enregistré ne peut
+          # pas avoir de profil de développement : l'archive se fait alors sans
+          # signature, et c'est l'export qui signe, avec le certificat de
+          # distribution géré par Apple.
+          if ! xcodebuild "${COMMUN[@]}" CODE_SIGN_STYLE=Automatic "${AUTH[@]}" archive > "$RUNNER_TEMP/xcodebuild-archive.log" 2>&1; then
+            echo "::warning::Archive signée impossible (aucun appareil enregistré ?) : archive sans signature, signée à l'export."
+            erreurs "$RUNNER_TEMP/xcodebuild-archive.log"
+            rm -rf "$RUNNER_TEMP/App.xcarchive"
+            xcodebuild "${COMMUN[@]}" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive \
+              > "$RUNNER_TEMP/xcodebuild-archive-sans-signature.log" 2>&1 \
+              || { erreurs "$RUNNER_TEMP/xcodebuild-archive-sans-signature.log"; exit 1; }
+          fi
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -250,5 +275,17 @@ jobs:
           </dict></plist>
           EOF
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}"
-          rm -f "$CLE"
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}" \
+            > "$RUNNER_TEMP/xcodebuild-export.log" 2>&1 \
+            || { erreurs "$RUNNER_TEMP/xcodebuild-export.log"; exit 1; }
+          tail -5 "$RUNNER_TEMP/xcodebuild-export.log"
+          echo "Version $BUILD envoyée : elle apparaît dans App Store Connect › TestFlight après le traitement d'Apple (10 à 30 min)."
+
+      - name: Garder les journaux de l'envoi
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: testflight-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: ignore
+          path: ${{ runner.temp }}/xcodebuild-*.log
