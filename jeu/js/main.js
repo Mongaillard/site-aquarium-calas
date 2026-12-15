@@ -2318,7 +2318,7 @@ window.addEventListener('modeles3d', (ev) => {
   const e = etatModeles3d();
   if (e.etat === 'pret' && e.alleges && e.alleges.length) currentGame.ui.toast(txt`Personnages 3D allégés faute de mémoire (${e.alleges.join(', ')})`, 'warn');
   else if (e.etat === 'pret') currentGame.ui.toast(txt('Tes personnages 3D sont prêts'));
-  else if (e.etat === 'absent') currentGame.ui.toast(txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
+  else if (e.etat === 'absent') currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
 });
 
 // Mode hors ligne : uniquement là où le jeu est déployé en entier (le

@@ -76,6 +76,8 @@ check('la déclaration de confidentialité : aucun suivi, aucune donnée collect
 console.log('\n--- Réglages et paquets de Capacitor ---');
 const config = JSON.parse(lire(MAGASIN, 'capacitor.config.json'));
 check('capacitor.config.json versionné = ce que npm run magasin écrit', JSON.stringify(config) === JSON.stringify({ ...configDeLApplication(), webDir: 'www' }), config.appId);
+check('plein écran : SystemBars de Capacitor masque la barre d’état (sinon il la réaffiche malgré Info.plist)', config.plugins && config.plugins.SystemBars && config.plugins.SystemBars.hidden === true);
+check('le papier sous la vue web (pas d’éclair au lancement), et pas d’aperçu de site sous le doigt', config.backgroundColor === '#fff4dc' && config.ios && config.ios.allowsLinkPreview === false);
 const paquet = JSON.parse(lire(MAGASIN, 'package.json'));
 check('magasin/package.json fixe les versions de outils/magasin.mjs', JSON.stringify(paquet.dependencies) === JSON.stringify(PAQUETS));
 const verrou = JSON.parse(lire(MAGASIN, 'package-lock.json'));

@@ -117,7 +117,16 @@ export function configDeLApplication(nom = nomDuJeuEn('fr'), identifiant = IDENT
     appId: essai ? 'fr.mongaillard.essai' : identifiant,
     appName: essai ? 'Essai du jeu' : nom,
     webDir: 'www',
-    plugins: { NativePurchases: { autoFinishTransactions: false } },
+    // La couleur du papier sous la vue web : pas d'éclair blanc ou noir entre l'écran de lancement et l'accueil.
+    backgroundColor: '#fff4dc',
+    // (Un doigt qui reste sur un lien n'ouvre pas l'aperçu du site.)
+    ios: { allowsLinkPreview: false },
+    plugins: {
+      NativePurchases: { autoFinishTransactions: false },
+      // Un jeu plein écran : sans cela, l'extension SystemBars de Capacitor 8 réaffiche la barre
+      // d'état au lancement, malgré UIStatusBarHidden. Le trait du bas s'efface de lui-même.
+      SystemBars: { hidden: true },
+    },
   };
 }
 

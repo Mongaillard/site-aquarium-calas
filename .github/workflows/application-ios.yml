@@ -120,10 +120,13 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl install "$UDID" "$APP"
+          # Attend qu'une étape de l'essai soit écrite au journal (au plus $3 secondes).
+          attendre() { for _ in $(seq "$3"); do grep -a -q "ESSAI-CI $2 " "$1" 2>/dev/null && return 0; sleep 1; done; echo "(pas de ligne ESSAI-CI $2 après $3 s)"; }
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$RUNNER_TEMP/essai/journal-application.txt" 2>&1 &
-          sleep 14
+          # L'accueil : la capture se prend dès que l'essai l'a vu, avant qu'il ne touche « Jouer ».
+          attendre "$RUNNER_TEMP/essai/journal-application.txt" accueil 120
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/1-accueil.png"
-          sleep 20
+          attendre "$RUNNER_TEMP/essai/journal-application.txt" cache 90
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2-partie.png"
           sleep 2
           # À l'arrière-plan (les Réglages passent devant), puis de retour : la partie
@@ -137,7 +140,7 @@ jobs:
           sleep 1
           # Un iPhone réglé en français : le jeu doit parler français.
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "(fr)" -AppleLocale fr_FR > "$RUNNER_TEMP/essai/journal-francais.txt" 2>&1 &
-          sleep 14
+          attendre "$RUNNER_TEMP/essai/journal-francais.txt" accueil 120
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/4-accueil-francais.png"
           xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
@@ -149,6 +152,9 @@ jobs:
           grep -a -i -E "\[error\]|error:" "$RUNNER_TEMP/essai/journal-application.txt" | head -40 || true
           grep -a -q 'ESSAI-CI partie .*"lancee":true' "$RUNNER_TEMP/essai/journal-application.txt" \
             || { echo "::error::La partie ne s'est pas lancée dans le simulateur (voir journal-application.txt et les captures)"; exit 1; }
+          # Les sons, la musique et la voix sont des .mp4, que Capacitor sert en statut 0 : le jeu doit les décoder quand même.
+          grep -a 'ESSAI-CI son ' "$RUNNER_TEMP/essai/journal-application.txt" | grep -q '"echantillons":[1-9]' \
+            || { echo "::error::Aucun son décodé dans l'application (réponses .mp4 refusées ? voir js/audio.js, reponseLisible)"; exit 1; }
 
       # Les captures aussi dans le journal, réduites, pour qui lit le journal par
       # l'API sans pouvoir télécharger les artefacts. Entre « CAPTURE-DEBUT nom »

@@ -105,6 +105,7 @@ export default {
   "Personnages 3D allégés faute de mémoire ({0})": "3D characters scaled down for lack of memory ({0})",
   "Tes personnages 3D sont prêts": "Your 3D characters are ready",
   "Personnages 3D indisponibles ici ({0}) : dessins à la place": "3D characters unavailable here ({0}): drawings instead",
+  "Personnages 3D indisponibles ici : dessins à la place": "3D characters unavailable here: drawings instead",
 
   // --- js/main.js : l'accueil (le palmarès ; le reste est aussi dans le cahier « accueil ») ---
   "{0}, {1} : {2}": "{0}, {1}: {2}",

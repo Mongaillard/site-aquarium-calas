@@ -338,6 +338,15 @@ export class UI {
       this.renderWorkerRows();
     }, opts);
 
+    // La barre du bas change de hauteur sans que la sélection change : l'écran
+    // qui tourne, la fenêtre redimensionnée (iPad), une police qui arrive. La
+    // barre des ouvriers suit.
+    if (typeof ResizeObserver === 'function') {
+      const veille = new ResizeObserver(() => this.measureBottomBar());
+      veille.observe(this.nodes.bottombar);
+      if (opts.signal) opts.signal.addEventListener('abort', () => veille.disconnect());
+    }
+
     const minimap = this.nodes.minimap;
     const handleMinimap = (e) => {
       const rect = minimap.getBoundingClientRect();
@@ -997,9 +1006,15 @@ export class UI {
     const texte = {
       cuisson: txt('Tes personnages 3D se préparent (au premier lancement seulement) : les dessins servent en attendant.'),
       pret: e.alleges && e.alleges.length
-        ? txt`Tes personnages 3D sont prêts, mais allégés faute de mémoire (${e.alleges.join(', ')}) : ils paraissent plus flous. Ferme les autres onglets puis relance le jeu.`
+        // (L'application n'a pas d'onglets : on y ferme d'autres applications.)
+        ? (EN_MAGASIN
+          ? txt`Tes personnages 3D sont prêts, mais allégés faute de mémoire (${e.alleges.join(', ')}) : ils paraissent plus flous. Ferme d’autres applications puis relance le jeu.`
+          : txt`Tes personnages 3D sont prêts, mais allégés faute de mémoire (${e.alleges.join(', ')}) : ils paraissent plus flous. Ferme les autres onglets puis relance le jeu.`)
         : txt('Tes personnages 3D sont prêts, à pleine finesse.'),
-      absent: txt`Tes personnages 3D n’ont pas pu se préparer sur cet appareil (${e.raison}) : les dessins les remplacent.`,
+      // (Dans l'application, pas de chemin de fichier ni de code d'erreur sous les yeux du joueur : la console les garde.)
+      absent: EN_MAGASIN
+        ? txt('Tes personnages 3D n’ont pas pu se préparer sur cet appareil : les dessins les remplacent.')
+        : txt`Tes personnages 3D n’ont pas pu se préparer sur cet appareil (${e.raison}) : les dessins les remplacent.`,
     }[e.etat];
     return texte ? `<p class="hint">${texte}</p>` : '';
   }
@@ -1139,7 +1154,7 @@ export class UI {
     const modal = this.showModal(`
       <h2>${txt('Partie en pause')}</h2>
       ${this.world.scenario ? `<p class="hint pause-buts"><b>${this.world.mode.name}</b> ${butsDe(this.world.scenario.def, this.world.players[this.world.humanIndex].civ).map((but) => `<span>${iconeSVG('etoile', 13, 'inline')} ${but}</span>`).join('')}</p>` : ''}
-      <p class="hint">${txt`La partie est sauvegardée : vous pouvez fermer l'onglet et la reprendre plus tard.`}</p>
+      <p class="hint">${EN_MAGASIN ? txt('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard.') : txt`La partie est sauvegardée : vous pouvez fermer l'onglet et la reprendre plus tard.`}</p>
       <h3 class="modal-sub">${txt('Vitesse de jeu')}</h3>
       <div class="options row">${vitesses}</div>
       ${EN_MAGASIN ? '' : `<h3 class="modal-sub">${txt('Style des personnages')}</h3>
@@ -1217,7 +1232,9 @@ export class UI {
         <li>${txt`Passez les <b>âges</b> depuis le ${nomDe('towncenter', this.game.civ)} pour débloquer de nouvelles unités`}</li>
         <li>${txt`<b>${peuple.name}</b> : ${peuple.devise} ${peuple.traits.join(' ')}`}</li>
         <li>${txt`<b>Vitesse de jeu</b> : réglable ici même (Tranquille à Blitz ×2) — et depuis l'écran d'accueil`}</li>
-        <li>${txt`<b>La partie se sauvegarde toute seule</b> toutes les 30 s et dès que vous quittez l'onglet : vous la retrouverez sur l'écran d'accueil, bouton <b>Reprendre</b>`}</li>
+        ${EN_MAGASIN
+          ? `<li>${txt`<b>La partie se sauvegarde toute seule</b> toutes les 30 s et dès que vous quittez le jeu : vous la retrouverez sur l'écran d'accueil, bouton <b>Reprendre</b>`}</li>`
+          : `<li>${txt`<b>La partie se sauvegarde toute seule</b> toutes les 30 s et dès que vous quittez l'onglet : vous la retrouverez sur l'écran d'accueil, bouton <b>Reprendre</b>`}</li>`}
         <li>${txt`<b>Objectif</b> : ne laisser à l'adversaire ni ${nomDe('towncenter', civAdverse)} ni bâtiment militaire (${militaires}), achevé ou en chantier — inutile de raser la dernière ferme. En ${ic('barracks')} Escarmouche, en ${ic('modeExpress')} Express et en ${ic('ralliement')} Prise de positions, son dernier ${nomDe('towncenter', civAdverse)} suffit ; sinon, au bout du temps, le meilleur score l'emporte`}</li>
         ${this.world.positions.length ? `<li>${txt`<b>${ic('ralliement')} Positions</b> : ${this.world.positions.length} monuments sur la ligne du milieu, chacun dans son cercle. Tenez des <b>soldats</b> dans le cercle pendant ${this.world.mode.positions.prise} secondes, sans soldat adverse dedans, et la position est à vous — elle le reste même si vous partez, jusqu'à ce que l'adversaire la reprenne. Chaque position tenue rapporte <b>1 point toutes les ${this.world.mode.positions.pas} secondes</b> ; le premier à <b>${this.world.mode.positions.but} points</b> gagne. Les losanges en haut de l'écran et sur la mini-carte disent à qui elles sont`}</li>` : ''}
         ${this.world.mode.timeLimit && !this.world.positions.length ? `<li>${txt`<b>Score</b> ${ic('score')} : la moitié de ce que vous récoltez, le prix de vos troupes et bâtiments encore debout, et deux fois le prix de ce que vous abattez. Il s'affiche en haut, à côté du chrono : le vôtre, puis celui de l'adversaire`}</li>` : ''}

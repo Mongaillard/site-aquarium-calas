@@ -84,7 +84,11 @@ html, body {
   font-family: var(--b-texte);
   user-select: none;
   -webkit-user-select: none;
+  /* iPhone : un doigt qui reste sur une image ou un lien n'ouvre pas le menu
+     du système (copier, enregistrer, aperçu du site). */
+  -webkit-touch-callout: none;
 }
+img, a { -webkit-user-drag: none; }
 
 .hidden { display: none !important; }
 
@@ -444,7 +448,8 @@ ul.help a { color: var(--gold); }
   left: 50%;
   /* Au-dessus de la barre des ouvriers : en haut, la bulle recouvrait les
      notifications (« Emplacement impossible ici ») et la minimap. */
-  bottom: calc(var(--bottom-height, 126px) + 44px + var(--safe-bottom));
+  /* (--bottom-height, mesurée sur la barre du bas, compte déjà sa marge du bas d'écran.) */
+  bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 44px);
   transform: translateX(-50%);
   width: max-content;   /* sinon `left: 50%` la bride à une demi-largeur d'écran */
   pointer-events: none;   /* simple consigne : le doigt doit atteindre la carte dessous */
@@ -465,7 +470,7 @@ ul.help a { color: var(--gold); }
   /* Aussi large que ses pastilles, pas plus : étendue de bord à bord, sa
      partie vide, transparente, avalait les appuis destinés à la carte. */
   max-width: calc(100% - 16px - var(--safe-left) - var(--safe-right));
-  bottom: calc(var(--bottom-height, 126px) + var(--safe-bottom));
+  bottom: var(--bottom-height, calc(126px + var(--safe-bottom)));
   display: flex;
   gap: 5px;
   overflow-x: auto;
@@ -509,7 +514,7 @@ ul.help a { color: var(--gold); }
    téléphone couché, où tout reste bas pour laisser la carte visible. */
 @media (orientation: portrait), (min-height: 481px) {
   #btn-armee { min-height: 44px; }
-  #build-hint { bottom: calc(var(--bottom-height, 126px) + 54px + var(--safe-bottom)); }
+  #build-hint { bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 54px); }
   .toast.touchable { padding-top: 13px; padding-bottom: 13px; }
 }
 

@@ -2,9 +2,16 @@
   "appId": "fr.mongaillard.ruleofthumb",
   "appName": "Au doigt et à l’œil",
   "webDir": "www",
+  "backgroundColor": "#fff4dc",
+  "ios": {
+    "allowsLinkPreview": false
+  },
   "plugins": {
     "NativePurchases": {
       "autoFinishTransactions": false
+    },
+    "SystemBars": {
+      "hidden": true
     }
   }
 }

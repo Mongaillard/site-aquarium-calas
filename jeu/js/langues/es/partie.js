@@ -105,6 +105,7 @@ export default {
   "Personnages 3D allégés faute de mémoire ({0})": "Personajes 3D aligerados por falta de memoria ({0})",
   "Tes personnages 3D sont prêts": "Tus personajes 3D están listos",
   "Personnages 3D indisponibles ici ({0}) : dessins à la place": "Personajes 3D no disponibles aquí ({0}): se usan dibujos",
+  "Personnages 3D indisponibles ici : dessins à la place": "Personajes 3D no disponibles aquí: se usan dibujos",
 
   // --- js/main.js : l'accueil (le palmarès ; le reste est aussi dans le cahier « accueil ») ---
   "{0}, {1} : {2}": "{0}, {1}: {2}",
