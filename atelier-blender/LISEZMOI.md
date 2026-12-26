@@ -22,11 +22,18 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe (le Centre-Ville et la caserne sont décrits là) |
 | `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
 | `scripts/solariens.py` | les treize bâtiments des Solariens et leur champ : `batiments.py solariens/<nom>` |
-| `scripts/modeles.py`, `vivant.py` | les personnages et les bêtes du jeu (`jeu/assets/modeles`) figés dans une pose, pour en faire des chevaux, des dromadaires ou des statues ; l'eau, les fontaines, le feu |
+| `scripts/modeles.py`, `vivant.py` | les personnages et les bêtes du jeu (`jeu/assets/modeles`) figés dans une pose, pour en faire des dromadaires ou des statues ; l'eau, les fontaines, le feu |
+| `scripts/chevaux.py` | le cheval des cavaliers, sans son cavalier, figé pour les écuries : debout, qui boit, qui broute, cabré |
 | `scripts/humain.py` | le corps des personnages (projet MakeHuman, domaine public) : proportions, squelette, peau, vêtements posés dessus |
 | `scripts/tenues.py` | les tenues et les outils : villageois, milicien |
 | `scripts/gestes.py`, `mouvements.py` | la pose d'un corps (pieds tenus au sol, mains fermées sur le manche) et tous les gestes, image par image |
 | `scripts/troupe.py <nom> essai\|rendu` | une planche de contrôle, ou les images finales d'une troupe (reprend où il s'est arrêté) |
+| `scripts/cheval_corps.py` | la forme du cheval : os, muscles et peau d'une seule pièce, sculptés par calcul à partir des mesures d'un vrai cheval |
+| `scripts/allures.py` | son squelette et ses allures : pas, trot, galop ; chaque sabot reste posé le temps de son appui |
+| `scripts/cheval.py` | le cheval fini : robes (bai, noir, gris pommelé), crinière, queue, yeux, sabots ferrés |
+| `scripts/harnais.py` | selle, étriers, tapis, caparaçon, sangles, bride, rênes, chanfrein d'acier |
+| `scripts/cavaliers.py`, `mouvements3.py` | l'éclaireur, le cavalier lourd, l'archer monté et leurs gestes en selle |
+| `scripts/arbaletrier.py`, `mouvements4.py` | l'arbalétrier, son arbalète et ses gestes, rechargement compris |
 | `scripts/champion.py essai\|rendu` | la même chose pour le Champion, qui a son propre modèle (`perso2.py`) |
 | `scripts/tenues.py`, `tenues2.py` | les matières (étoffe, cuir, bronze, acier, bois, peau) et les tenues des troupes |
 | `scripts/mouvements.py`, `mouvements2.py` | leurs gestes, pose par pose ; `fab_mort.py` : la chute du Champion |
@@ -35,7 +42,7 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/planches_troupes.py <nom>` puis `planches_ombres.py <nom>` | assemblent images et ombres dans `jeu/assets/troupes/`, sans perte ; bords fondus, étoffe du camp marquée par une opacité paire |
 | `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |
 | `scripts/troupes.mjs` | filme dans le jeu une scène de vie : tous les métiers et une mêlée |
-| `anciens-modeles/` | le villageois et le milicien d'origine, faits par l'auteur dans son Atelier 3D |
+| `anciens-modeles/` | les troupes d'origine refaites depuis, faites par l'auteur dans son Atelier 3D |
 | `scripts/chantier.py` | les trois étapes d'un bâtiment en travaux |
 | `scripts/monte_bat.py` | range les bâtiments dans `jeu/assets/` et donne leurs mesures pour `js/sprites.js` |
 | `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |

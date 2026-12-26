@@ -35,7 +35,7 @@ try {
       const U = (t, i, j, c) => w.spawnUnit(c, t, X(i), Y(j)), n = types.length;
       types.forEach((t, k) => {
         const x = 1 + (k + .5) * 10 / n; U(t, x - .7, 1, 0); U(t, x + .7, 1, 1); U(t, x - .8, 3.2, 0).moveTo(X(x + 1.2), Y(3.2)); U(t, x + .9, 5, 0).moveTo(X(x - 1.2), Y(6.5));
-        const loin = { archer: 3 }[t] || 1.3, a = U(t, x - .5, 8.4, 0), b = U('militia', x + .2, 8.4 + loin, 1); a.attackEntity(b); b.attackEntity(a); b.hp = 400; b.maxHp = 400; b.speed = 0; const v = U(t, x + 1, 12.5, 0); v.hp = 3; U('militia', x + 1.6, 12.2, 1).attackEntity(v);
+        const loin = { archer: 3, crossbowman: 3, horseArcher: 3 }[t] || 1.3, a = U(t, x - .5, 8.4, 0), b = U('militia', x + .2, 8.4 + loin, 1); a.attackEntity(b); b.attackEntity(a); b.hp = 400; b.maxHp = 400; b.speed = 0; const v = U(t, x + 1, 12.5, 0); v.hp = 3; U('militia', x + 1.6, 12.2, 1).attackEntity(v);
       });
       g.camera.zoom *= large ? .8 : 1; g.camera.centerOn((q.x + W / 2) * T, (q.y + 6.6) * T); return;
     }

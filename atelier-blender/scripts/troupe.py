@@ -2,12 +2,12 @@
 #   troupe.py <nom> essai <geste>[,<geste>] <sortie.png>      planche de contrôle d'un geste
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
-from tenues2 import *; import gestes as G, mouvements2 as MV
+from arbaletrier import *; import gestes as G, mouvements4 as MV
 SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
-CADRES={'lancier':(600,440,300,270)}   # sa lance dépasse largement
+CADRES={'lancier':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
 def monte(nom):
-    vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; A=globals()[T_['corps']](X); C=G.Corps(A); O=outils(X) if T_.get('outils',1) else {}
+    vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; A=globals()[T_['corps']](X); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
@@ -17,6 +17,7 @@ def mat4(o,x,y,z): return M([[x[i],y[i],z[i],o[i]] for i in range(3)]+[[0,0,0,1]
 def tient(O,C,p,D,ph):
     """place les outils du geste, cache les autres"""
     P=C.place(D,ph); vus=p.get('montre',())
+    if 'cheval' in p: H=C.monture; Dh,ph_=CH.pose_cheval(H,p['cheval']); H['renes'].tend(Dh,H['sq'].place(Dh,ph_),p['renes'])
     for n,o in O.items():
         o.hide_render=n not in vus
         if n not in vus: continue
@@ -38,12 +39,12 @@ def geste(C,T_,nom):
     g=T_['gestes'][nom]; n=g['n']; b=g.get('boucle',True); t=[i/n if b else i/(n-1) for i in range(n)]; F=[g['f'](C,x) for x in t]; return g,F
 if __name__=='__main__':
     nom,mode=sys.argv[1:3]; X,A,C,O,T_=monte(nom); arm=A['arm']
-    piv=bpy.data.objects.new('pivot',None); bpy.context.scene.collection.objects.link(piv); arm.parent=piv
+    piv=bpy.data.objects.new('pivot',None); piv.scale=(T_.get('echelle',1),)*3; bpy.context.scene.collection.objects.link(piv); arm.parent=piv
     for o in A['O']+list(O.values()): o.parent=piv
     def met(p,D,ph,k):
         piv.rotation_euler=(0,0,0); bpy.context.view_layer.update(); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); piv.rotation_euler=(0,0,k*pi/4); bpy.context.view_layer.update()
     if mode=='essai':
-        from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); sc.cycles.use_denoising=bool(int(os.environ.get('NET','1'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),260; global_px=PX; cam=camera_(sc,W,H,W//2,int(H*.82)); L_=[]
+        from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); sc.cycles.use_denoising=bool(int(os.environ.get('NET','1'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),int(os.environ.get('HT','260')); global_px=PX; cam=camera_(sc,W,H,W//2,int(H*.82)); L_=[]
         for g_ in sys.argv[3].split(','):
             g_,*dd=g_.split(':'); g,F=geste(C,T_,g_); print(g_,'écart pieds/mains (mm)',[round(G.verifie(C,p,D,ph)) for p,D,ph in F] if 'pied_l' in F[0][0] else '-',flush=True); pas=int(os.environ.get('PAS','1'))
             for k in map(int,(dd[0] if dd else '1').split('.')):

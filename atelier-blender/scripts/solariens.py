@@ -365,7 +365,7 @@ def ecurie():
     for i,(q,b) in enumerate((('d',0),('c',1),(None,0),('c',0),('d',0))):   # les bêtes passent la tête dehors
         x=x0+.75+i*1.15
         if q=='d': O+=dromadaire((x,y0+.38,.08),-G+.06,1.18)
-        elif q=='c': O+=cheval((x,y0+.42,.08),-G+.06,1.22,b)
+        elif q=='c': O+=cheval((x,y0+.74,.08),-G+.06,1.22,b)
     for x in(x0-.05,x1+.05): O+=tour_angle_b(x,y1-.75,.84,h+.95)
     O+=[o for i in range(1,5) for o in ici(fanion(.24,.62),(x0+.18+i*1.15,y0-.13,h-.38))]
     # l'enclos : le bassin, un dromadaire qui boit, un cheval qui broute

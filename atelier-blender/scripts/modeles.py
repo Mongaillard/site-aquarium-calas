@@ -1,14 +1,12 @@
 # modeles.py [noms] : les modèles 3D du jeu (jeu/assets/modeles) figés dans une pose, sans leur cavalier s'il le faut,
-# pour peupler les bâtiments de bêtes et de statues ; rangés dans perso/m-<nom>.blend
+# pour peupler les bâtiments de bêtes et de statues (les chevaux viennent de chevaux.py) ; rangés dans perso/m-<nom>.blend
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from commun import *
 import numpy as np
 from mathutils import Matrix, Vector as V
 CAVALIER=('torse_cavalier','tete_cavalier','Right','Left')
 # nom : modèle, animation, instant, réglages (os tournés en degrés autour de l'axe de tangage, 'nu' : sans cavalier)
-FIGES={'cheval-bai':('eclaireur','repos',.2,dict(nu=1,os={'Head':-6})),'cheval-blanc':('archer-monte','repos',.6,dict(nu=1)),
- 'cheval-boit':('archer-monte','repos',.4,dict(nu=1,os={'Neck':78,'Head':10})),'cheval-broute':('eclaireur','repos',.5,dict(nu=1,os={'Neck':92,'Head':6})),
- 'cabre':('archer-monte','repos',.6,dict(nu=1,selle=0,os={'Hips':-46,'cuisse_ar_g':30,'cuisse_ar_d':40,'bras_av_g':-34,'avant_bras_av_g':78,'bras_av_d':-8,'avant_bras_av_d':70,'Neck':10,'Head':22})),
+FIGES={
  'dromadaire':('sol-mehariste','repos',.3,dict(nu=1)),'dromadaire-boit':('sol-mehariste','repos',.6,dict(nu=1,os={'Neck':42,'Head':6})),
  'equestre':('cavalier','attaque_cavalier',.30,{}),'eclaireur':('eclaireur','course',.35,{}),'hydre':('hydre','repos',.35,{}),
  'triton':('atlante','garde_trident',.3,{}),'hoplite':('lancier','garde_lance',.3,{}),'champion':('champion','garde',.3,{}),'armure':('champion','garde',.3,dict(garde=('Hips','Spine','Chest','UpperChest','Neck','Head','LeftShoulder','RightShoulder','LeftUpperArm','RightUpperArm'))),

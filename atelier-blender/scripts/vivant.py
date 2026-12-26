@@ -20,7 +20,7 @@ def modele(nom,p,a=0,s=1.0,mat=None):
     """une bête ou un personnage du jeu, figé (modeles.py), tourné vers -Y ; mat : marbre, bronze, or, granit, grès"""
     if nom not in MOD:
         f=f'{S}/perso/m-{nom}.blend'
-        if not os.path.exists(f): import subprocess; subprocess.run([sys.executable,f'{S}/scripts/modeles.py',nom],check=True,stdout=subprocess.DEVNULL)
+        if not os.path.exists(f): import subprocess; subprocess.run([sys.executable,f"{S}/scripts/{'chevaux' if nom.startswith(('cheval','cabre')) else 'modeles'}.py",nom],check=True,stdout=subprocess.DEVNULL)
         with bpy.data.libraries.load(f) as (de,vers): vers.collections=de.collections
         MOD[nom]=list(vers.collections[0].objects)
         for o in MOD[nom]:
@@ -28,10 +28,8 @@ def modele(nom,p,a=0,s=1.0,mat=None):
                 b=m.name.split('.')[0]
                 if b in('tapis','galon','cuir'): o.data.materials[k]={'tapis':X.drap,'galon':X.dore,'cuir':X.cuir}[b]
                 elif b.startswith('poil'): c=tuple(m.diffuse_color[:3]); o.data.materials[k]=m_uni('pelage-'+nom,c,.62,0,.12,6)
-                elif not m.name.startswith('mod-'):
-                    m.name='mod-'+nom; t=m.node_tree; i=[q for q in t.nodes if q.type=='TEX_IMAGE']
-                    if nom.startswith('cheval') and i:   # l'ancien tapis, peint sur la croupe, redevient du poil
-                        c=[w.diffuse_color[:3] for u in MOD[nom] for w in u.data.materials if w and w.name.startswith('poil')]; c=c[0] if c else (.3,.2,.12); hsv=t.nodes.new('ShaderNodeSeparateColor'); hsv.mode='HSV'; L(t,i[0].outputs[0],hsv.inputs[0]); h=t.nodes.new('ShaderNodeMath'); h.operation='MULTIPLY'; L(t,plage(t,hsv.outputs[0],.50,.56,0,1),h.inputs[0]); L(t,plage(t,hsv.outputs[1],.18,.32,0,1),h.inputs[1]); b_=t.nodes.get('Principled BSDF'); L(t,mixc(t,h.outputs[0],i[0].outputs[0],tuple(c)),b_.inputs['Base Color'])
+                elif not m.name.startswith(('mod-','vif-')):   # vif- : les matières calculées du nouveau cheval, gardées telles quelles
+                    m.name='mod-'+nom
                     q=m.node_tree.nodes.get('Principled BSDF')
                     if q: q.inputs['Roughness'].default_value=max(.42,q.inputs['Roughness'].default_value) if not q.inputs['Roughness'].links else .5
     O=[]
@@ -46,7 +44,7 @@ def modele(nom,p,a=0,s=1.0,mat=None):
     return ici(O,p,a,s)
 # ---- les bêtes
 def cheval(p,a=0,s=1.15,robe=0,selle=True,pose=None): return modele(pose or ('cheval-bai','cheval-blanc','cheval-bai')[robe],p,a+pi/2,s*1.10)
-def tete_cheval(p,a=0,robe=0): return modele(('cheval-bai','cheval-blanc','cheval-bai')[robe],(p[0],p[1]+.62,p[2]),a,1.20)
+def tete_cheval(p,a=0,robe=0): return modele(('cheval-bai','cheval-blanc','cheval-bai')[robe],(p[0],p[1]+.76,p[2]),a,1.20)
 # ---- les statues
 def socle_statue(l,h,mat=None,bande=True): return [boite('gs',-l,l,-l,l,0,h,mat or X.mur,.03),boite('gsb',-l-.06,l+.06,-l-.06,l+.06,0,.10,X.mur2,.02),boite('gt',-l-.05,l+.05,-l-.05,l+.05,h-.03,h+.07,X.blanc,.02)]+([boite('gf',-l-.012,l+.012,-l-.012,l+.012,h-.16,h-.07,X.drap,0)] if bande else [])
 def garde(p,a=0,h=1.25,qui='hoplite',mat='marbre'): k=h/1.25; return ici(socle_statue(.30,.38)+modele(qui,(0,0,.45),0,.66,mat),p,a,k)

@@ -2,7 +2,7 @@
 #   planches_troupes.py <nom>  ->  jeu/assets/troupes/<nom>-<geste>.webp et <nom>.json
 # Une colonne par direction (sud, sud-est, est, nord-est, nord), une rangée par image ; une opacité paire dit la couleur d'équipe (`fondu`).
 import sys,os,json,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image
-R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JEU=os.environ.get('JEU') or os.path.join(os.path.dirname(R),'jeu'); K=5; MARGE=2; ANCRES={200:(100,125),300:(150,135)}; PXM=25.65; CONTOUR=.16; BORD=int(os.environ.get('BORD','96')); FINESSE=int(os.environ.get('FINESSE','12'))   # le liseré : une ombre légère d'un pixel, pas un trait d'encre ; FINESSE : les degrés du fondu
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JEU=os.environ.get('JEU') or os.path.join(os.path.dirname(R),'jeu'); K=5; MARGE=2; ANCRES={200:(100,125),300:(150,135),320:(160,190),400:(200,195)}; PXM=25.65; CONTOUR=.16; BORD=int(os.environ.get('BORD','96')); FINESSE=int(os.environ.get('FINESSE','12'))   # le liseré : une ombre légère d'un pixel, pas un trait d'encre ; FINESSE : les degrés du fondu
 def lit(f):
     """moyenne de quatre points par pixel, en lumière ; couleur non prémultipliée"""
     a=np.asarray(Image.open(f).convert('RGBA'),dtype=float)/255; h,w=a.shape[0]//2,a.shape[1]//2; al=a[...,3:]; c=np.where(a[...,:3]<=.04045,a[...,:3]/12.92,((a[...,:3]+.055)/1.055)**2.4)*al; m=lambda x:x.reshape(h,2,w,2,-1).mean((1,3)); c,al=m(c),m(al); c=c/np.maximum(al,1e-6); return np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055),al[...,0]
@@ -48,7 +48,7 @@ def planche(nom,geste,infos):
     return {**infos,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':K},os.path.getsize(f)
 def fait(a): nom,g,d=a; q,t=planche(nom,g,d); print(g,q['cellW'],q['cellH'],t//1024,'ko',flush=True); return g,q,t
 if __name__=='__main__':
-    from multiprocessing import Pool; from mouvements2 import TROUPES; nom=sys.argv[1]; L=[]
+    from multiprocessing import Pool; from mouvements4 import TROUPES; nom=sys.argv[1]; L=[]
     for g,q in TROUPES[nom]['gestes'].items():
         d=dict(images=q['n'],duree=q['duree'],boucle=q.get('boucle',True))
         d.update({k:q[k] for k in('lacher','garde') if k in q})
