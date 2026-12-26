@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v93';
+const CACHE = 'age-empires-mobile-v94';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -168,6 +168,13 @@ const ASSETS = [
   './assets/troupes/champion-attaque.webp',
   './assets/troupes/champion-touche.webp',
   './assets/troupes/champion-mort.webp',
+  './assets/troupes/eclaireur.json',
+  './assets/troupes/eclaireur-ombre.webp',
+  './assets/troupes/eclaireur-marche.webp',
+  './assets/troupes/eclaireur-repos.webp',
+  './assets/troupes/eclaireur-attaque.webp',
+  './assets/troupes/eclaireur-touche.webp',
+  './assets/troupes/eclaireur-mort.webp',
   './assets/troupes/cavalier.json',
   './assets/troupes/cavalier-ombre.webp',
   './assets/troupes/cavalier-marche.webp',
@@ -175,6 +182,20 @@ const ASSETS = [
   './assets/troupes/cavalier-attaque.webp',
   './assets/troupes/cavalier-touche.webp',
   './assets/troupes/cavalier-mort.webp',
+  './assets/troupes/archer-monte.json',
+  './assets/troupes/archer-monte-ombre.webp',
+  './assets/troupes/archer-monte-marche.webp',
+  './assets/troupes/archer-monte-repos.webp',
+  './assets/troupes/archer-monte-attaque.webp',
+  './assets/troupes/archer-monte-touche.webp',
+  './assets/troupes/archer-monte-mort.webp',
+  './assets/troupes/arbaletrier.json',
+  './assets/troupes/arbaletrier-ombre.webp',
+  './assets/troupes/arbaletrier-marche.webp',
+  './assets/troupes/arbaletrier-repos.webp',
+  './assets/troupes/arbaletrier-attaque.webp',
+  './assets/troupes/arbaletrier-touche.webp',
+  './assets/troupes/arbaletrier-mort.webp',
   // Les autres troupes en 3D : leurs modèles, et three.js qui les cuit au
   // premier lancement.
   './js/modele3d.js',
