@@ -8,7 +8,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [sortie, mo = '55', nb = '240'] = process.argv.slice(2);
+const [sortie, mo = '55', nb = '250'] = process.argv.slice(2);
 if (!sortie) { console.error('Dossier de sortie ?'); process.exit(1); }
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
 const caches = [...lire('sw.js').matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);

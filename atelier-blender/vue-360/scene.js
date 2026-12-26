@@ -149,20 +149,25 @@ async function ombre(nom, force) {
 const decalque = (m, k = 1) => { m.transparent = true; m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -k; m.polygonOffsetUnits = -4 * k; return m; };
 async function batiment([nom, x, z, k]) {
   const f = await forme(nom), e = BATI * k, m = new T.Mesh(f.g, matiereDe(f));
-  m.scale.setScalar(e); m.position.set(x, 0.045, z); m.frustumCulled = false; scene.add(m);
+  m.scale.setScalar(e); m.position.set(x, 0.045, z); m.frustumCulled = false; scene.add(m); masses.push({ m, r: Math.hypot(...f.r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(f.r.min[i])))) * e });
   if (!f.ombre) f.ombre = ombre(nom, '.62').then((o) => { o.transparent = true; o.depthWrite = false; return o; });
   const o = new T.Mesh(plan, await f.ombre); o.scale.set(26 * e, 1, 26 * e); o.position.set(x + 3 * e, 0.018, z); o.renderOrder = 1; scene.add(o);
 }
-const bois = [], vp = new T.Matrix4();
+const bois = [], vp = new T.Matrix4(), masses = [];   // masses : ce qui pèse lourd (bâtiments, navires), sauté hors du cadre
+let finesse = 19;                      // jusqu'à cette distance, les arbres en feuilles fines
 /** Les arbres qu'on voit seulement : en feuilles fines tout près, allégés plus loin, rien hors du cadre ni dans la brume. */
 function trie() {
   camera.updateMatrixWorld(); vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); const V = vp.elements, c = camera.position, but_ = commun.cible.value, mx = 5 * camera.projectionMatrix.elements[0], my = 5 * camera.projectionMatrix.elements[5];
+  for (const q of masses) {
+    const { x, y, z } = q.m.position, w = V[3] * x + V[7] * y + V[11] * z + V[15], a = q.r * camera.projectionMatrix.elements[0], b = q.r * camera.projectionMatrix.elements[5];
+    q.m.visible = w > -q.r && Math.abs(V[0] * x + V[4] * y + V[8] * z + V[12]) < w + a + q.r && Math.abs(V[1] * x + V[5] * y + V[9] * z + V[13]) < w + b + q.r;
+  }
   for (const f of bois) {
     let i = 0, j = 0; const A = f.a.instanceMatrix.array, B = f.b.instanceMatrix.array;
     for (let k = 0; k < f.n; k++) {
       const o = k * 16, x = f.poses[o + 12], y = f.poses[o + 13], z = f.poses[o + 14]; if (Math.hypot(x - but_.x, z - but_.z) > 45) continue;
       const h = y + 2.5, w = V[3] * x + V[7] * h + V[11] * z + V[15]; if (w < -5 || Math.abs(V[0] * x + V[4] * h + V[8] * z + V[12]) > w + mx + 1 || Math.abs(V[1] * x + V[5] * h + V[9] * z + V[13]) > w + my + 1) continue;
-      const pres = Math.hypot(x - c.x, y + 2 - c.y, z - c.z) < 19, t = pres ? A : B, r = (pres ? i++ : j++) * 16; for (let e = 0; e < 16; e++) t[r + e] = f.poses[o + e];
+      const pres = Math.hypot(x - c.x, y + 2 - c.y, z - c.z) < finesse, t = pres ? A : B, r = (pres ? i++ : j++) * 16; for (let e = 0; e < 16; e++) t[r + e] = f.poses[o + e];
     }
     f.a.count = i; f.b.count = j; f.a.visible = i > 0; f.b.visible = j > 0; f.a.instanceMatrix.needsUpdate = f.b.instanceMatrix.needsUpdate = true;
   }
@@ -209,12 +214,12 @@ async function troupes() {
   await Promise.all(Object.keys(fiches).map(async (nom) => {
     const L = TROUPES.filter((t) => t[0] === nom); if (!L.length) return;
     const f = fiches[nom], im = await image(`t/${nom}-marche.webp`), g = new T.InstancedBufferGeometry(), carre = new T.PlaneGeometry(1, 1);
-    g.index = carre.index; g.setAttribute('position', carre.attributes.position); g.setAttribute('uv', carre.attributes.uv); g.instanceCount = L.length;
-    const pied = new T.InstancedBufferAttribute(new Float32Array(L.length * 3), 3), cadre = new T.InstancedBufferAttribute(new Float32Array(L.length * 4), 4), pose = new T.InstancedBufferAttribute(new Float32Array(L.length * 4), 4);
+    g.index = carre.index; g.setAttribute('position', carre.attributes.position); g.setAttribute('uv', carre.attributes.uv); g.instanceCount = 2 * L.length;   // deux images par personnage : la vue d'avant et celle d'après
+    const [pied, cadre, pose] = [4, 4, 4].map((k) => new T.InstancedBufferAttribute(new Float32Array(2 * L.length * k), k));   // pied : la place au sol, et la force de l'image
     g.setAttribute('pied', pied); g.setAttribute('cadre', cadre); g.setAttribute('pose', pose);
-    const m = new T.Mesh(g, matiere({ uniforms: { planche: { value: im } }, vertexShader: `attribute vec3 pied; attribute vec4 cadre, pose; varying vec2 t; varying vec3 p;
-        void main(){ vec2 c = vec2(uv.x, 1. - uv.y); t = cadre.xy + c * cadre.zw; p = pied; vec4 v = viewMatrix * vec4(pied, 1.); v.xy += vec2(pose.x + c.x * pose.z, pose.y - c.y * pose.w); v.z += .25; gl_Position = projectionMatrix * v; }`,
-      fragmentShader: `${BRUME} uniform sampler2D planche; varying vec2 t; varying vec3 p; void main(){ vec4 c = texture2D(planche, t); if (c.a < .3) discard; gl_FragColor = vec4(brume(c.rgb, p), c.a); }` }));
+    const m = new T.Mesh(g, matiere({ uniforms: { planche: { value: im } }, vertexShader: `attribute vec4 pied, cadre, pose; varying vec2 t; varying vec3 p; varying float force;
+        void main(){ vec2 c = vec2(uv.x, 1. - uv.y); t = cadre.xy + c * cadre.zw; p = pied.xyz; force = abs(pied.w); vec4 v = viewMatrix * vec4(p, 1.); v.xy += vec2(pose.x + c.x * pose.z, pose.y - c.y * pose.w); v.z += pied.w < 0. ? .26 : .25; gl_Position = projectionMatrix * v; }`,
+      fragmentShader: `${BRUME} uniform sampler2D planche; varying vec2 t; varying vec3 p; varying float force; void main(){ vec4 c = texture2D(planche, t); if (c.a < .3 || force < .01) discard; gl_FragColor = vec4(brume(c.rgb, p), c.a * force); }` }));
     m.material.transparent = true; m.frustumCulled = false; m.renderOrder = 3; scene.add(m);
     const o = new T.InstancedMesh(plan, decalque(matiere({ uniforms: {}, vertexShader: 'varying vec2 t; void main(){ t = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.); }', fragmentShader: 'varying vec2 t; void main(){ gl_FragColor = vec4(.04, .06, .09, .46 * (1. - smoothstep(.25, 1., length(t)))); }' }), 2), L.length); o.frustumCulled = false; o.renderOrder = 2; scene.add(o);
     bataillons.push({ nom, L, f, pied, cadre, pose, o, gros: nom === 'cavalier' });
@@ -226,11 +231,17 @@ function marche(t, az) {
     b.L.forEach(([, chemin, depart, cote, vitesse], i) => {
       const d = depart + t * vitesse, [x0, z0, dx, dz] = CHEMINS[chemin].en(d), x = x0 - dz * cote, z = z0 + dx * cote, h = hauteur(x, z);
       const angle = Math.atan2(dx * Math.cos(az) - dz * Math.sin(az), dx * Math.sin(az) + dz * Math.cos(az));   // 0 : il vient vers nous ; positif : vers la droite
-      let k = Math.round(angle / (Math.PI / 4)); const miroir = k < 0; k = Math.abs(k); if (k > 4) k = 4;
-      const [X, l, anc] = b.f.cols[k], n = Math.floor((((d + i * 0.37) * 32) / b.f.cycle) * b.f.images) % b.f.images, [W, H] = b.f.taille;
-      b.pied.setXYZ(i, x, h + 0.02, z);
-      if (miroir) { b.cadre.setXYZW(i, (X + l) / W, (n * b.f.H) / H, -l / W, b.f.H / H); b.pose.setXYZW(i, -(l - anc) / D, b.f.ay / D, l / D, b.f.H / D); }
-      else { b.cadre.setXYZW(i, X / W, (n * b.f.H) / H, l / W, b.f.H / H); b.pose.setXYZW(i, -anc / D, b.f.ay / D, l / D, b.f.H / D); }
+      // Entre deux vues, l'une se fond dans l'autre à mesure qu'on tourne. La nouvelle se pose d'abord sur l'ancienne, puis
+      // l'ancienne s'en va dessous : on ne voit jamais au travers du personnage.
+      const N = b.f.cols.length - 1, a = (angle / Math.PI) * N, bas = Math.floor(a), f = Math.max(0, Math.min(1, (a - bas - 0.2) / 0.6)), w = f * f * (3 - 2 * f);
+      const n = Math.floor((((d + i * 0.37) * 32) / b.f.cycle) * b.f.images) % b.f.images, [W, H] = b.f.taille;
+      for (let e = 0; e < 2; e++) {
+        let k = bas + e, miroir = k < 0; k = Math.abs(k); if (k > N) { k = 2 * N - k; miroir = !miroir; }
+        const [X, l, anc] = b.f.cols[k], o = 2 * i + e;
+        b.pied.setXYZW(o, x, h + 0.02, z, e ? -Math.min(1, 2 * w) : Math.min(1, 2 - 2 * w));
+        if (miroir) { b.cadre.setXYZW(o, (X + l) / W, (n * b.f.H) / H, -l / W, b.f.H / H); b.pose.setXYZW(o, -(l - anc) / D, b.f.ay / D, l / D, b.f.H / D); }
+        else { b.cadre.setXYZW(o, X / W, (n * b.f.H) / H, l / W, b.f.H / H); b.pose.setXYZW(o, -anc / D, b.f.ay / D, l / D, b.f.H / D); }
+      }
       q.setFromAxisAngle(haut, Math.atan2(dx, dz)); b.o.setMatrixAt(i, M.compose(v.set(x + 0.12, h + 0.02, z), q, s.set(b.gros ? 0.85 : 0.72, 1, b.gros ? 1.9 : 0.72)));
     });
     b.pied.needsUpdate = b.cadre.needsUpdate = b.pose.needsUpdate = b.o.instanceMatrix.needsUpdate = true;
@@ -239,7 +250,7 @@ function marche(t, az) {
 const flotte = [];
 async function navire([nom, chemin, depart, vitesse], vagues) {
   if (!registre[nom]) return;
-  const f = await forme(nom), g = new T.Group(), coque = new T.Mesh(f.g, matiereDe(f, { mobile: true })); coque.scale.setScalar(METRE); coque.frustumCulled = false; g.add(coque); scene.add(g);
+  const f = await forme(nom), g = new T.Group(), coque = new T.Mesh(f.g, matiereDe(f, { mobile: true })); coque.scale.setScalar(METRE); coque.frustumCulled = false; g.add(coque); scene.add(g); masses.push({ m: g, r: Math.hypot(...f.r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(f.r.min[i])))) * METRE * 1.6 });
   const l = (f.r.max[2] - f.r.min[2]) * METRE, w = Math.min(l * 0.42, (f.r.max[0] - f.r.min[0]) * METRE);
   const e = new T.Mesh(plan, decalque(matiere({ uniforms: { vagues: { value: vagues } }, vertexShader: 'varying vec2 t; varying vec3 p; void main(){ t = vec2(uv.x * 2. - 1., 1. - uv.y); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: `${BRUME} uniform sampler2D vagues; varying vec2 t; varying vec3 p; void main(){
@@ -291,10 +302,12 @@ function boucle(t) {
   const dt = Math.min(0.1, (t - dernier) / 1000 || 0); dernier = t; temps += dt; commun.temps.value = temps;
   if (auto) but.az += dt * 0.13;
   const k = 1 - Math.exp(-dt * 9); for (const c of ['x', 'z', 'az', 'el', 'd']) vue[c] += (but[c] - vue[c]) * k;
-  cadre(); if (tours++ % 5 === 0) trie(); marche(temps, vue.az); navigue(temps); rendu.render(scene, camera);
-  images_++; if (t - depuis > 1000) {
+  cadre(); if (tours++ % 3 === 0) trie(); marche(temps, vue.az); navigue(temps); rendu.render(scene, camera);
+  images_++; if (t - depuis > 700) {
     const f = Math.round((images_ * 1000) / (t - depuis)); $('fluide').textContent = `${f} images/s`; images_ = 0; depuis = t;
-    lentes = f < 38 ? lentes + 1 : 0; if (lentes >= 3 && densite > 1.2) { densite = Math.max(1.2, densite - 0.35); lentes = 0; taille(); }   // un téléphone à la peine : une image un peu moins fine, mais fluide
+    // Un téléphone à la peine : une image un peu moins fine, puis des arbres plus simples, mais des mouvements fluides.
+    lentes = f < 45 ? lentes + (f < 28 ? 2 : 1) : 0;
+    if (lentes >= 2 && tours > 30) { lentes = 0; if (densite > 1.05) { densite = Math.max(1, densite - 0.35); taille(); } else if (finesse > 6) finesse -= 4; }
   }
   requestAnimationFrame(boucle);
 }
