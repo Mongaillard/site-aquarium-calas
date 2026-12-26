@@ -21,6 +21,8 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/batis.py` | la boîte à outils des bâtiments : pierre de taille, arches, colonnes, tuiles, coupoles, étals, armes, jardins |
 | `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe (le Centre-Ville et la caserne sont décrits là) |
 | `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
+| `scripts/solariens.py` | les treize bâtiments des Solariens et leur champ : `batiments.py solariens/<nom>` |
+| `scripts/modeles.py`, `vivant.py` | les personnages et les bêtes du jeu (`jeu/assets/modeles`) figés dans une pose, pour en faire des chevaux, des dromadaires ou des statues ; l'eau, les fontaines, le feu |
 | `scripts/chantier.py` | les trois étapes d'un bâtiment en travaux |
 | `scripts/monte_bat.py` | range les bâtiments dans `jeu/assets/` et donne leurs mesures pour `js/sprites.js` |
 | `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |

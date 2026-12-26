@@ -29,7 +29,7 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
 // de l'image qui tombe au centre de l'emprise ; monte_bat.py donne ces nombres.
 const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
-import { TILE, UNIT_TYPES, BUILDING_TYPES, nomDe } from './config.js';
+import { TILE, UNIT_TYPES, nomDe } from './config.js';
 import { MODELES, modeleCuit, ALPHA_EQUIPE } from './modele3d.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
@@ -60,13 +60,14 @@ export function cadreBatiment(def, b) {
  * Ce que montre un bâtiment en ce moment : { sprite, u } — l'image et l'abscisse
  * de sa case. Achevé, la sienne ; en travaux, le chantier de sa taille, une case
  * par tiers de l'ouvrage : fondations, murs et échafaudages, charpente. La ferme
- * n'a pas de murs, son champ pousse : labours, jeunes pousses, blé en herbe. Une
- * ferme encore peinte (les Solariens) se révèle, comme le reste si l'image manque.
+ * n'a pas de murs, son champ pousse : labours, jeunes pousses, blé en herbe — à
+ * chaque peuple le sien. Si l'image manque, le bâtiment se révèle peu à peu.
  */
 export function dessinBatiment(b) {
   if (!b.complete) {
-    const c = b.type !== 'farm' ? charges.get(b.size >= 3 ? 'chantierGrand' : 'chantierPetit')
-      : ficheCiv('farm', b.player.civ) ? null : charges.get('champ');
+    const cle = b.type === 'farm' ? 'champ' : b.size >= 3 ? 'chantierGrand' : 'chantierPetit';
+    const propre = charges.get(CLES_CIV[b.player.civ]?.[cle]);
+    const c = propre?.pret ? propre : charges.get(cle);   // en route ou manquante : les travaux communs
     if (c && c.pret) return { sprite: c, u: Math.min(2, Math.floor(b.progressRatio * 3)) * c.def.cellW, chantier: true };
   }
   const sprite = spriteDe(b.type, b.player.civ);
@@ -126,9 +127,9 @@ const ATLAS = {
   // marchent dessus. Le Centre-Ville reste le plus grand. Dômes, toits et
   // bannières sont bleu franc ; la pierre est claire, l'eau et les cristaux sont
   // cyan (teinte < 190°) : seule la fenêtre du bleu bascule.
-  towncenter: bati('assets/centre-ville.webp', 659, 457, 232, 284, 279),
-  barracks: bati('assets/caserne.webp', 644, 528, 198, 277, 353),
-  archery: bati('assets/archerie.webp', 561, 458, 177.7, 258, 300),
+  towncenter: bati('assets/centre-ville.webp', 658, 462, 231.8, 283, 280),
+  barracks: bati('assets/caserne.webp', 644, 528, 197.5, 277, 353),
+  archery: bati('assets/archerie.webp', 566, 459, 179.3, 263, 300),
   stable: bati('assets/ecurie.webp', 496, 424, 163.6, 242, 261),
   siege: bati('assets/atelier-siege.webp', 549, 467, 175.7, 252, 307),
   blacksmith: bati('assets/forge.webp', 519, 411, 164.3, 257, 253),
@@ -138,8 +139,8 @@ const ATLAS = {
   lumbercamp: bati('assets/camp-bucherons.webp', 348, 275, 110.2, 176, 164),
   miningcamp: bati('assets/camp-mineurs.webp', 338, 283, 109.3, 170, 170),
   farm: bati('assets/ferme.webp', 388, 279, 117.7, 179, 164),
-  tower: bati('assets/tour-guet.webp', 412, 366, 140.0, 162, 264),
-  // Les travaux, pour tous les peuples : trois cases chacun (voir dessinBatiment).
+  tower: bati('assets/tour-guet.webp', 419, 366, 142.5, 171, 264),
+  // Les travaux : trois cases chacun (voir dessinBatiment) ; ceux des Solariens, en grès, sont dans IMAGES_CIV.
   chantierGrand: { ...bati('assets/chantier-grand.webp', 526, 382, 175.3, 265, 213), cases: 3 },
   chantierPetit: { ...bati('assets/chantier-petit.webp', 374, 270, 124.7, 177, 158), cases: 3 },
   // Le champ d'une ferme qui se bâtit, même place et même échelle que la ferme.
@@ -440,25 +441,29 @@ const EN_3D = {
  * Ce qu'une civilisation a en propre ; tout type absent garde l'image des
  * Atlantes. Bâtiments : même emprise, même ligne de sol et même règle de
  * couleur d'équipe que le bâtiment atlante du même rôle — seule l'image change
- * (chemins en toutes lettres : le test hors ligne les lit). Unités : type →
+ * (chemins en toutes lettres : le test hors ligne les lit) ; `champ` et
+ * `chantier…` : les travaux, trois cases chacun. Unités : type →
  * clé de MODELES (mêmes animations que le modèle atlante du même rôle).
  */
 const IMAGES_CIV = {
   solarien: {
     batiments: {
-      towncenter: 'assets/solariens/centre-ville.webp',
-      barracks: 'assets/solariens/caserne.webp',
-      archery: 'assets/solariens/archerie.webp',
-      stable: 'assets/solariens/ecurie.webp',
-      siege: 'assets/solariens/atelier-siege.webp',
-      blacksmith: 'assets/solariens/forge.webp',
-      temple: 'assets/solariens/temple.webp',
-      house: 'assets/solariens/maison.webp',
-      mill: 'assets/solariens/moulin.webp',
-      lumbercamp: 'assets/solariens/camp-bucherons.webp',
-      miningcamp: 'assets/solariens/camp-mineurs.webp',
-      farm: 'assets/solariens/ferme.webp',
-      tower: 'assets/solariens/tour-guet.webp',
+      towncenter: bati('assets/solariens/centre-ville.webp', 644, 488, 227.6, 279, 312),
+      barracks: bati('assets/solariens/caserne.webp', 581, 455, 193.7, 254, 291),
+      archery: bati('assets/solariens/archerie.webp', 575, 432, 187.9, 262, 274),
+      stable: bati('assets/solariens/ecurie.webp', 579, 445, 193.0, 252, 286),
+      siege: bati('assets/solariens/atelier-siege.webp', 577, 435, 192.3, 248, 271),
+      blacksmith: bati('assets/solariens/forge.webp', 617, 440, 197.5, 270, 280),
+      temple: bati('assets/solariens/temple.webp', 571, 439, 190.3, 247, 288),
+      house: bati('assets/solariens/maison.webp', 384, 327, 128.0, 176, 213),
+      mill: bati('assets/solariens/moulin.webp', 390, 303, 130.0, 178, 194),
+      lumbercamp: bati('assets/solariens/camp-bucherons.webp', 383, 313, 127.7, 179, 205),
+      miningcamp: bati('assets/solariens/camp-mineurs.webp', 338, 324, 112.7, 170, 211),
+      farm: bati('assets/solariens/ferme.webp', 368, 310, 122.7, 180, 197),
+      tower: bati('assets/solariens/tour-guet.webp', 388, 388, 133.2, 162, 285),
+      champ: { ...bati('assets/solariens/champ.webp', 370, 325, 123.3, 181, 211), cases: 3 },
+      chantierGrand: { ...bati('assets/solariens/chantier-grand.webp', 526, 381, 175.3, 265, 213), cases: 3 },
+      chantierPetit: { ...bati('assets/solariens/chantier-petit.webp', 372, 270, 124.0, 176, 158), cases: 3 },
     },
     unites: {
       villager: 'solVillager', militia: 'solMilitia', spearman: 'solSpearman', archer: 'solArcher',
@@ -469,17 +474,13 @@ const IMAGES_CIV = {
     },
   },
 };
-/** La largeur des illustrations encore peintes ; celles de l'atelier Blender (tout le peuple atlante) ont chacune la leur. */
-const largeurPeinte = (type) => (type === 'towncenter' ? 172 : BUILDING_TYPES[type].size >= 3 ? 158 : 108);
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
 for (const [civ, c] of Object.entries(IMAGES_CIV)) {
   const cles = CLES_CIV[civ] = {};
-  for (const [type, src] of Object.entries(c.batiments)) {
+  for (const [type, def] of Object.entries(c.batiments)) {
     cles[type] = `${type}@${civ}`;
-    // La taille de case est lue sur l'image à son chargement (une seule case : l'image entière).
-    ATLAS[cles[type]] = batiment(src, 0, 0, largeurPeinte(type));
-    ATLAS[cles[type]].civ = civ;
+    ATLAS[cles[type]] = { ...def, civ };
   }
   for (const [type, modele] of Object.entries(c.unites)) {
     if (!MODELES[modele]) continue;   // modèle pas encore livré : la troupe garde le modèle atlante
@@ -1105,7 +1106,6 @@ function chargerAtlas(cle) {
   image.decoding = 'async';
   image.onload = () => {
     const l = image.width, h = image.height;
-    if (!def.cellW) { def.cellW = l; def.cellH = h; }   // bâtiment d'une civilisation : une seule case, l'image entière
     const source = def.etalonnage ? etalonner(image, l, h, def.etalonnage) : image;
     const autre = recolorer(def, source, l, h);
     entree.variantes = def.natif === 'bleu'

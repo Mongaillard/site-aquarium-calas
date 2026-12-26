@@ -695,20 +695,25 @@ for (const [type, nom] of Object.entries(NOMS)) {
 
 // En travaux, un bâtiment montre le chantier de sa taille, une case par tiers
 // de l'ouvrage ; achevé, son image, l'ancre au centre de l'emprise. Le champ d'une ferme
-// pousse ; celle des Solariens, encore peinte, se révèle.
+// pousse. Les travaux des Solariens sont à eux : le même ouvrage, en grès.
 const travaux = await page.evaluate(async () => {
-  const { dessinBatiment, cadreBatiment } = await import('./js/sprites.js');
+  const { dessinBatiment, cadreBatiment, chargerCivilisation } = await import('./js/sprites.js');
   const b = (type, size, part, complete = false, civ = 'atlante') => ({ type, size, tx: 10, ty: 10, x: (10 + size / 2) * 32, y: (10 + size / 2) * 32, complete, progressRatio: part, player: { civ } });
-  const voir = (o) => { const d = dessinBatiment(o); return d && [d.sprite.def.src.split('/').pop(), d.u / d.sprite.def.cellW, d.chantier]; };
+  const voir = (o) => { const d = dessinBatiment(o); return d && [d.sprite.def.src.replace('assets/', ''), d.u / d.sprite.def.cellW, d.chantier]; };
+  const temple = b('temple', 3, 0.7, false, 'solarien'), avant = voir(temple);
+  chargerCivilisation('solarien');
+  for (let i = 0; i < 100 && ![temple, b('farm', 2, 0.4, false, 'solarien'), b('temple', 3, 1, true, 'solarien')].every((o) => voir(o)[0].startsWith('solariens/')); i++) await new Promise((r) => setTimeout(r, 100));
   const palais = b('towncenter', 3, 1, true), def = dessinBatiment(palais).sprite.def, c = cadreBatiment(def, palais);
   return {
-    vues: [voir(b('barracks', 3, 0)), voir(b('barracks', 3, 0.5)), voir(b('barracks', 3, 1)), voir(b('house', 2, 0.4)), voir(b('farm', 2, 0.4)), voir(b('farm', 2, 0.4, true)), voir(b('farm', 2, 0.4, false, 'solarien')), voir(palais)],
+    vues: [voir(b('barracks', 3, 0)), voir(b('barracks', 3, 0.5)), voir(b('barracks', 3, 1)), voir(b('house', 2, 0.4)), voir(b('farm', 2, 0.4)), voir(b('farm', 2, 0.4, true)), voir(b('farm', 2, 0.4, false, 'solarien')), voir(temple), voir(b('temple', 3, 1, true, 'solarien')), voir(palais)],
+    avant,
     ancre: Math.hypot(c.x + (def.ancreX / def.cellW) * c.l - palais.x, c.y + (def.ancreY / def.cellH) * c.h - palais.y),
   };
 });
 check('un bâtiment en travaux montre le chantier de sa taille, étape par étape',
-  JSON.stringify(travaux.vues) === JSON.stringify([['chantier-grand.webp', 0, true], ['chantier-grand.webp', 1, true], ['chantier-grand.webp', 2, true], ['chantier-petit.webp', 1, true], ['champ.webp', 1, true], ['ferme.webp', 0, false], ['ferme.webp', 0, false], ['centre-ville.webp', 0, false]]),
+  JSON.stringify(travaux.vues) === JSON.stringify([['chantier-grand.webp', 0, true], ['chantier-grand.webp', 1, true], ['chantier-grand.webp', 2, true], ['chantier-petit.webp', 1, true], ['champ.webp', 1, true], ['ferme.webp', 0, false], ['solariens/champ.webp', 1, true], ['solariens/chantier-grand.webp', 2, true], ['solariens/temple.webp', 0, false], ['centre-ville.webp', 0, false]]),
   JSON.stringify(travaux.vues));
+check('le chantier d’un peuple pas encore chargé : celui de tous', JSON.stringify(travaux.avant) === JSON.stringify(['chantier-grand.webp', 2, true]), JSON.stringify(travaux.avant));
 check('l’image du palais tombe par son ancre au centre de l’emprise', travaux.ancre < 0.01, `écart ${travaux.ancre}`);
 
 // Deux tronçons voisins se recouvrent de 8 px monde sur les MÊMES texels :

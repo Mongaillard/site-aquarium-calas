@@ -227,7 +227,7 @@ console.log('\n--- Les cours ---');
     lus++;
     if (frange < 0 || frange > 8) accord = false;
   }
-  check('les marges du décor sont celles du dessin des bâtiments (sprites.js)', accord && lus === 13, lus + ' bâtiments relus');
+  check('les marges du décor sont celles du dessin des bâtiments (sprites.js)', accord && lus === 26, lus + ' bâtiments relus');
   const z = zoneImage({ type: 'house', tx: 10, ty: 10, size: 2 });
   check('la zone d’une image : l’emprise, 22 px de chaque côté, 12 px au sud', z.x0 === 298 && z.x1 === 406 && z.y0 === 320 && z.y1 === 396);
 }

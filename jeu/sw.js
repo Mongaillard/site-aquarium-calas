@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v89';
+const CACHE = 'age-empires-mobile-v90';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -288,6 +288,9 @@ const ASSETS = [
   './assets/solariens/camp-bucherons.webp',
   './assets/solariens/camp-mineurs.webp',
   './assets/solariens/ferme.webp',
+  './assets/solariens/champ.webp',
+  './assets/solariens/chantier-grand.webp',
+  './assets/solariens/chantier-petit.webp',
   './assets/solariens/tour-guet.webp',
   './assets/milicien-marche.webp',
   './assets/villageois.webp',

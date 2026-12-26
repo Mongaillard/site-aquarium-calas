@@ -194,6 +194,8 @@ def fanion(l,h):
     for q in o.data.polygons:
         i,j=q.index%10,q.index//10
         if i in(0,9) or j in(0,13): q.material_index=1
+    if getattr(X,'soleil',False):   # chez les Solariens, le soleil d'or remplace le trident
+        R=min(l*.20,.115); q=(0,-.13,-h*.36); return [o,tube('barre',[(-l*.62,-.09,.02),(l*.62,-.09,.02)],.035,X.dore,res=3)]+penche([rond('sol',(0,0,0),[(R,0),(R,.02),(.001,.045)],X.dore,14)],q,'X',pi/2)+[tube('ray',[(q[0]+R*1.25*cos(a),q[1]+.01,q[2]+R*1.25*sin(a)),(q[0]+R*(2.0 if i%2 else 1.7)*cos(a),q[1]+.01,q[2]+R*(2.0 if i%2 else 1.7)*sin(a))],lambda t:R*.17*(1-t)+.006,X.dore,res=1) for i,a in enumerate(tau*i/10 for i in range(10))]+[tube('tige',[(0,-.125,-h*.60),(0,-.125,-h*.80)],.014,X.dore,res=1)]
     y=-.135; c=-h*.46; e=min(l*.045,.030); s_=h*.20; O=[o,tube('ft',[(0,y,c-s_),(0,y,c+s_*1.15)],e,X.dore,res=2),tube('barre',[(-l*.62,-.09,.02),(l*.62,-.09,.02)],.035,X.dore,res=3)]
     return O+[tube('fd',[(0,y,c),(s*l*.20,y,c+.03),(s*l*.24,y,c+s_*.95)],e*.85,X.dore,res=2) for s in(-1,1)]
 def drapeau(p,h,l=1.15,H=.52,a=0):
@@ -225,16 +227,18 @@ def table(l,p_,a=0,goods=0):
     for i in range(int(l/.30)): x=-l/2+.18+i*.30; O+=[rond('bol',(x,U(-.05,.05),.51),[(.07,0),(.12,.07),(.11,.07)],X.terre2 if i%2 else X.boisc2,12)]+spheres([(x+U(-.05,.05),U(-.05,.05),.60+U(0,.03)) for _ in range(5)],.050,X.fruit[(i+goods)%4])
     return ici(O,p_,a)
 def cristal(p,s=.3,socle=True):
+    if getattr(X,'soleil',False): return pointe(p,s*.62)
     p=V(p); O=[]
     if socle: O=[boite('scl',p.x-s*.42,p.x+s*.42,p.y-s*.42,p.y+s*.42,p.z,p.z+s*.25,X.blanc,.02)]; p=p+V((0,0,s*.25))
     return O+[prisme('cr',p,s*.16,s*.42,s*.42,X.cristal,4,.012,0),prisme('cr',p+V((0,0,s*.42)),s*.42,.01,s*.95,X.cristal,4,.010,0)]
+def pointe(p,l): p=V(p); return [prisme('ptb',p,l*.78,l*.72,l*.30,X.creme,4,.012,pi/4),prisme('pte',p+V((0,0,l*.30)),l*.66,.012,l*1.25,X.dore,4,.008,pi/4)]   # petite pyramide dorée
 def pilier(p,h,l=.42,crist=True): return ici([boite('pil',-l/2,l/2,-l/2,l/2,0,h,X.mur,.035),boite('pib',-l/2-.07,l/2+.07,-l/2-.07,l/2+.07,0,.16,X.mur2,.03),boite('pit',-l/2-.08,l/2+.08,-l/2-.08,l/2+.08,h-.05,h+.08,X.blanc,.03),boite('pif',-l/2-.02,l/2+.02,-l/2-.02,l/2+.02,h-.22,h-.12,X.drap,0)]+(cristal((0,0,h+.08),.34,False) if crist else []),p)
 def fontaine(p,r=.85):
     """bassin rond, vasque et jet d'eau"""
     O=[rond('mar',(0,0,0),[(r*1.12,0),(r*1.12,.10),(r,.12),(r*.98,.30),(r*1.05,.33),(r*1.05,.42),(r*.86,.42),(r*.84,.20)],X.blanc,32),rond('eau',(0,0,.30),[(r*.87,0),(.001,.012)],X.eau,32),rond('pied',(0,0,.2),[(.16,0),(.10,.2),(.11,.45),(.34,.62),(.38,.68),(.33,.68)],X.blanc,20),rond('eau2',(0,0,.86),[(.33,0),(.001,.01)],X.eau,20)]+cristal((0,0,.86),.42,False)
     for i in range(10): a=tau*i/10; O.append(tube('jet',[(.33*cos(a),.33*sin(a),.88),(.46*cos(a),.46*sin(a),.82),(.55*cos(a),.55*sin(a),.55),(.58*cos(a),.58*sin(a),.31)],.022,X.ecume,res=2))
     return ici(O+[rond('rem',(.58*cos(tau*i/10),.58*sin(tau*i/10),.312),[(.09,0),(.06,.008)],X.ecume,8) for i in range(10)],p)
-def bouclier_mur(p,r=.24,a=0): return ici([penche([rond('bou',(0,0,0),[(r,0),(r*.96,.03),(r*.5,.07),(.001,.09)],X.drap,20),rond('boo',(0,0,0),[(r*1.08,0),(r*1.08,.04),(r*.95,.045)],X.dore,20),rond('bom',(0,0,.07),[(r*.28,0),(r*.24,.05),(.001,.07)],X.dore,12)],(0,0,0),'X',pi/2)[i] for i in range(3)],p,a)
+def bouclier_mur(p,r=.24,a=0): return ici(penche([rond('bou',(0,0,0),[(r,0),(r*.96,.03),(r*.5,.07),(.001,.09)],X.drap,20),rond('boo',(0,0,0),[(r*1.08,0),(r*1.08,.04),(r*.95,.045)],X.dore,20),rond('bom',(0,0,.07),[(r*.28,0),(r*.24,.05),(.001,.07)],X.dore,12)],(0,0,0),'X',pi/2),p,a)
 def lance(p,h=1.5,pen=.0,a=0): 
     d=V((sin(pen)*cos(a),sin(pen)*sin(a),cos(pen))); p=V(p); return [tube('lan',[p,p+d*h],.020,X.boisc2,res=2),tube('fer',[p+d*h,p+d*(h+.07),p+d*(h+.26)],lambda s:.040*(1-s) if s else .018,X.fer,res=2)]
 def ratelier(l=1.3,p=(0,0,0),a=0,n=6,boucl=True):

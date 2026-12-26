@@ -1,5 +1,6 @@
 # atlantes.py : les onze autres bâtiments du peuple de la mer (le Centre-Ville et la caserne sont dans batiments.py)
 from batis import *
+from vivant import *
 G=pi/2   # pour les pièces accrochées au flanc +X
 def jardin(P): return [o for x,y,l,f in P for o in buisson_((x,y,0),l,f)]
 def bois(P): return [o for x,y,h in P for o in cypres_((x,y,0),h,.25)]
@@ -185,8 +186,8 @@ def ecurie():
     O+=flanc(fenetre(0,2.45,.46,.66,0)+porte(-.0,.0,.86,1.45,0),xb+.01,yc)+ici(auvent(2.4,1.05,1.15,1.60,9),(xb+.02,yc+.0,0),G); O+=[o for x,y,z in((3.62,3.05,0),(3.62,3.05,.34),(4.05,2.95,0)) for o in botte((x,y,z),.1)]
     z=h+f; O+=[boite('lant',x0-.42,x0+.42,yc-.42,yc+.42,z-.35,z+.42,X.mur,.03),boite('lantc',x0-.54,x0+.54,yc-.54,yc+.54,z+.40,z+.52,X.blanc,.02),boite('lantn',x0-.26,x0+.26,yc-.435,yc-.42,z+.10,z+.36,X.noir,0),boite('lantn',x0+.42,x0+.435,yc-.26,yc+.26,z+.10,z+.36,X.noir,0)]+coupole((x0,yc,z+.54),.50,.52,14,5,8,.75)
     # l'enclos : chevaux, abreuvoir, foin
-    O+=[boite('encl',-4.35,.15,-3.65,ya-.35,0,.04,X.sable,0)]+cloture([(-4.45,ya-.05),(-4.45,-3.75),(.25,-3.75),(.25,-.70)],.66)+cheval((-2.85,-1.45,.04),.25,1.32,0)+cheval((-1.75,-2.75,.04),pi+.45,1.28,1)
-    O+=[boite('auge',-4.2,-2.95,-3.45,-3.0,0,.42,X.mur2,.03),boite('augee',-4.12,-3.03,-3.37,-3.08,.36,.43,X.eau,0)]+meule((-3.95,-.35,0),.50,.75)+botte((-.35,-1.15,0),.3)+botte((-.45,-1.15,.34),.1)
+    O+=[boite('encl',-4.35,.15,-3.65,ya-.35,0,.04,X.sable,0)]+cloture([(-4.45,ya-.05),(-4.45,-3.75),(.25,-3.75),(.25,-.70)],.66)+cheval((-2.35,-1.55,.04),-.10,1.30,0)+cheval((-2.55,-3.0,.04),pi+.10,1.24,1,True,'cheval-boit')
+    O+=[boite('auge',-4.2,-2.95,-3.45,-3.0,0,.42,X.mur2,.03),boite('augee',-4.12,-3.03,-3.37,-3.08,.36,.425,X.eau,0)]+meule((-3.95,-.35,0),.50,.75)+botte((-.35,-1.15,0),.3)+botte((-.45,-1.15,.34),.1)
     for x,y in((-4.45,-3.75),(.25,-3.75)): O+=pilier((x,y,0),.95,.38)
     # la cour, la statue du cheval cabré sur son socle
     O+=[boite('soc',2.95,4.05,-3.25,-2.45,0,.55,X.mur,.04),boite('soc2',2.87,4.13,-3.33,-2.37,.52,.64,X.blanc,.025),boite('soc3',2.94,4.06,-3.265,-2.44,.36,.47,X.drap,0)]+statue_cheval((3.52,-2.85,.64),pi+.35)
@@ -195,11 +196,8 @@ def ecurie():
     O+=bois([(-4.35,1.25,2.4),(-4.45,2.45,3.0),(-3.2,3.95,3.3),(-1.4,4.05,3.4),(.6,4.05,3.4),(2.4,3.95,3.1)])+jardin([(-4.9,-1.6,.46,'blanc'),(-2.0,-4.35,.48,'bleu'),(.75,-3.55,.40,'blanc'),(3.65,-4.05,.48,'bleu'),(4.75,-1.95,.46,'blanc'),(4.95,1.85,.42,'bleu'),(-4.9,.35,.42,None),(2.75,-1.75,.30,'bleu')])
     O+=lierre(1.1,1.2,(-3.15,ya-.05,h-.1))+flanc(lierre(.8,1.3),xb+.03,yc-1.05,h-.1)+rocaille([(-5.05,-.55,.34),(-4.95,3.2,.34),(-3.4,-4.45,.28),(4.55,-3.35,.28),(5.25,-.65,.26),(4.9,3.4,.36),(.55,-4.55,.18)],12); return O+herbes3(12,lambda x,y:.9<x<2.8 and y<-3)
 def statue_cheval(p,a=0):
-    """un cheval doré sur son socle, un antérieur levé"""
-    av=(X.robe,X.crin); X.robe=[X.dore]*3; X.crin=X.dore; O=cheval((0,0,0),0,.92,0,False); X.robe,X.crin=av
-    T_=M.Scale(.92,4)@M.Translation(V((.33,0,.84)))@M.Rotation(-.85,4,'Y')@M.Translation(V((-.33,0,-.84)))@M.Scale(1/.92,4)
-    for o in O[7:9]: o.matrix_basis=T_@o.matrix_basis
-    return ici(O,p,a)
+    """le cheval cabré, doré, sur son socle"""
+    return modele('cabre',p,a+pi/2,.86,'or')
 def atelier_siege():
     graine(113); O=sol3(5.75,13); w,d,h,f=3.9,4.6,2.75,1.55; xc,yc=.85,1.15; ya=yc-d/2; xb=xc+w/2; toit=lambda x:h+.03+f*(1-abs(x-xc)/(w/2))
     O+=corps(w,d,h,f,(xc,yc,0),0,.22,.22)+tour8((-2.25,2.35,0),.92,3.95,1.10,1.05,False,(6,5),.9)
@@ -239,21 +237,21 @@ def forge_():
     O+=ici(fanion(.42,1.25),(cx-.0,cy-.44,4.25))
     # devant le feu : enclume, trempe, épées, soufflet
     O+=enclume((1.15,-1.05,0),-.4)+enclume((2.55,-.95,0),.3)+cuve((1.95,-1.55,0))+ratelier_epees((3.35,-1.35,0),.1)+ici(auvent(1.8,1.0,1.10,1.55,7),(x1+.05,.35,0),G)+flanc(ratelier(1.4,(0,-.45,0),0,6),x1+.05,.35)
-    O+=armure((.25,-1.35,0),.1)+armure((-.25,-1.65,0),.25)+tas_charbon((3.05,2.10,.10),.42)+tas_charbon((4.45,1.85,0),.46)+caisse((4.55,-.85,0),.42,.2)+tonneau((4.35,-1.45,0),.21,.54)+brouette_((2.75,-2.75,0),.5)+[boite('ling',2.0+.02*i,2.5+.02*i,.25+.13*j,.36+.13*j,.1+.07*i,.16+.07*i,X.fer,.008) for i in range(2) for j in range(3-i)]
+    O+=armure((.55,-1.20,0),.1)+armure((-.62,-1.62,0),.25)+tas_charbon((3.05,2.10,.10),.42)+tas_charbon((4.45,1.85,0),.46)+caisse((4.55,-.85,0),.42,.2)+tonneau((4.35,-1.45,0),.21,.54)+brouette_((2.75,-2.75,0),.5)+[boite('ling',2.0+.02*i,2.5+.02*i,.25+.13*j,.36+.13*j,.1+.07*i,.16+.07*i,X.fer,.008) for i in range(2) for j in range(3-i)]
     for x in(-2.95,-.35): O+=pilier((x,-2.95,0),.92,.38)
     O+=muret((-4.25,-2.95),(-3.15,-2.95),.5)+muret((-4.35,-2.90),(-4.35,-.6),.5)+cloture([(-.10,-2.95),(1.45,-3.35)],.52)+brasero((-2.95,-1.15,0),.75)+drapeau((-2.75,2.95,h+.3),2.3,1.10,.50,VENT)+etendard((-3.65,-2.05,0),.1)+etendard((3.95,-2.45,0),-.1)
     O+=dallage(lambda x,y:.95 if abs(x-xc+.12*sin(y*3))<.72 and y<ya-.4 else (.88 if -.4<x<4.2 and -2.3<y<-.6 else (.6 if 3.75<x<4.9 and -.6<y<2.4 else 0)),-3.0,5.0,-4.9,2.5,.42,X.pave)
     O+=bois([(-3.75,.85,2.4),(-3.95,2.05,2.9),(-3.1,3.65,3.3),(-1.3,3.95,3.4),(.2,3.75,3.0),(3.4,3.65,2.7),(4.4,3.0,2.2)])+jardin([(-3.65,-.25,.46,'blanc'),(-3.85,-3.55,.44,'bleu'),(-.05,-3.65,.46,'blanc'),(1.95,-3.85,.42,'bleu'),(4.75,-2.25,.44,'blanc'),(5.15,.55,.40,None),(-4.9,.45,.46,'bleu')])
     O+=rocaille([(-5.0,-1.6,.34),(-4.75,3.0,.36),(-2.3,-4.35,.22),(3.5,-3.65,.28),(5.25,-.65,.26),(5.05,2.75,.34),(.9,-4.15,.20)],14); return O+herbes3(14,lambda x,y:-2.5<x<-.8 and y<-3)
 def foyer(p):
-    """l'âtre : table de pierre, braises, hotte"""
-    O=[boite('fo',-.75,.75,-.55,.75,0,.78,X.mur2,.04),boite('fo2',-.82,.82,-.62,.75,.74,.86,X.blanc,.025),boite('fon',-.42,.42,-.565,-.5,.12,.62,X.noir,0),boite('foe',-.36,.36,-.575,-.55,.14,.34,X.braise,0)]+spheres([(U(-.56,.56),U(-.46,.35),.90+U(0,.08)) for _ in range(60)],.10,X.braise)+spheres([(U(-.60,.60),U(-.48,.40),.88+U(0,.04)) for _ in range(26)],.07,X.noir)
-    O+=[tube('fl',[(x,y,.95),(x+U(-.05,.05),y,1.22),(x+U(-.04,.04),y,1.55+U(-.1,.15))],lambda s:.13*(1-s)+.004,X.braise,res=3) for x,y in((-.34,-.15),(-.08,-.05),(.20,-.18),(.38,-.02),(-.18,-.32),(.06,-.34))]
+    """l'âtre : table de pierre, lit de braises, vraies flammes, hotte"""
+    O=[boite('fo',-.75,.75,-.55,.75,0,.78,X.mur2,.04),boite('fo2',-.82,.82,-.62,.75,.74,.84,X.blanc,.025),boite('fo3',-.66,.66,-.48,.60,.83,.86,X.noir,0),boite('fon',-.42,.42,-.565,-.5,.12,.62,X.noir,0)]
+    O+=[o for x in(-.42,-.14,.14,.42) for y in(-.28,.10) for o in braises((x+U(-.05,.05),y,.90),.17,9,.075)]+braises((0,-.50,.20),.26,14,.055)
+    O+=flammes((-.34,-.12,.88),.20,.62,10)+flammes((.08,-.20,.88),.24,.80,12)+flammes((.42,-.06,.88),.17,.55,9)+ici(flammes((0,0,0),.13,.30,7),(0,-.52,.18))
     return ici(O+[prisme('hot',(0,.75,1.45),.95,.42,.95,X.mur,4,.03,pi/4)],p)
 def cuve(p): return tonneau(p,.32,.50)+[cyl('eauc',(p[0],p[1],p[2]+.42),.27,.27,.02,X.eau,16)]
 def ratelier_epees(p,a=0,l=1.25): return ici([boite('rm',x-.045,x+.045,0,.12,0,1.05,X.poutre,.012) for x in(-l/2,l/2)]+[boite('rb',-l/2,l/2,.02,.10,z,z+.08,X.poutre,.012) for z in(.30,.86)]+[o for i in range(4) for o in epee((-l/2+.18+i*(l-.36)/3,-.06,.12))]+bouclier_mur((0,-.10,.55),.22),p,a)
 def epee(p,h=.95): x,y,z=p; return [boite('lam',x-.035,x+.035,y-.012,y+.012,z,z+h*.72,X.fer,.008),boite('gar',x-.12,x+.12,y-.028,y+.028,z+h*.72,z+h*.77,X.dore,.008),tube('poi',[(x,y,z+h*.77),(x,y,z+h*.94)],.024,X.poutre,res=2),*spheres([(x,y,z+h*.97)],.038,X.dore)]
-def armure(p,a=0): return ici([tube('ap',[(0,0,0),(0,0,.70)],.045,X.poutre,res=2),boite('aq',-.20,.20,-.20,.20,0,.05,X.poutre,.01),rond('at',(0,0,.48),[(.15,0),(.14,.10),(.21,.34),(.19,.44),(.07,.50)],X.fer,16),rond('ac',(0,0,.62),[(.205,0),(.215,.05),(.205,.10)],X.drap,16),*spheres([(k*.23,0,.88) for k in(-1,1)],.095,X.fer),rond('ah',(0,0,1.0),[(.10,0),(.125,.08),(.115,.18),(.05,.25),(.001,.26)],X.fer,14),tube('cim',[(0,-.10,1.24),(0,0,1.32),(0,.14,1.18)],.036,X.drap,res=2)],p,a)
 def tas_charbon(p,r=.4): return ici([roc((U(-r,r)*.75,U(-r,r)*.65,U(.02,.22)),(.13,.12,.11),1400+i,X.noir) for i in range(16)],p)
 def brouette_(p,a=0):
     from chantier import brouette
@@ -287,19 +285,13 @@ def temple():
     O+=bois([(-4.05,.85,2.4),(-4.15,2.0,2.9),(-3.9,3.25,3.3),(-2.2,4.45,3.6),(2.2,4.45,3.4),(3.95,3.55,2.5),(4.35,1.75,2.0),(4.35,2.65,2.2)])+jardin([(-3.65,-3.05,.46,'blanc'),(3.65,-3.05,.46,'bleu'),(-4.95,-1.6,.46,'bleu'),(-4.95,1.35,.46,'blanc'),(5.0,-2.2,.42,'blanc'),(-2.65,-4.55,.44,'bleu'),(2.65,-4.55,.44,'blanc'),(5.05,1.35,.42,None),(3.45,-.6,.30,'blanc')])
     O+=rocaille([(-5.15,-.3,.32),(-5.0,2.7,.36),(-3.75,-4.35,.26),(3.85,-4.25,.26),(5.35,.35,.24),(5.15,3.2,.34)],15); return O+herbes3(15,lambda x,y:abs(x)<1.6 and y<-3)
 def vasque(p):
-    fl=m_cristal('flammeb',(.03,.75,.80),1.9) if 'flammeb' not in bpy.data.materials else bpy.data.materials['flammeb']
-    return ici([rond('va',(0,0,0),[(.16,0),(.10,.08),(.30,.22),(.36,.34),(.28,.34)],X.dore,20)]+[tube('fb',[(.12*cos(i*1.3),.12*sin(i*1.3),.28),(.09*cos(i*1.3+.6),.09*sin(i*1.3+.6),.50),(.02,0,.70+.09*(i%3))],lambda s:.10*(1-s)+.004,fl,res=3) for i in range(6)],p)
+    """coupe de bronze où brûle le feu bleu des Atlantes"""
+    return ici([rond('vp',(0,0,0),[(.17,0),(.17,.05),(.09,.10),(.08,.20),(.13,.26)],X.bronze,18),rond('vc',(0,0,.24),[(.10,0),(.27,.08),(.36,.20),(.39,.21),(.39,.25),(.33,.25),(.25,.14)],X.bronze,26)]+flammes((0,0,.42),.24,.62,11,X.feu2),p)
 def bassin_hydre(p):
-    """trois serpents de bronze qui sortent de l'eau et crachent un jet"""
-    r=1.25; O=[rond('bas',(0,0,0),[(r*1.10,0),(r*1.10,.12),(r,.14),(r*.98,.38),(r*1.06,.42),(r*1.06,.52),(r*.88,.52),(r*.86,.25)],X.blanc,40),rond('eab',(0,0,.40),[(r*.90,0),(.001,.012)],X.eau,40),roc((0,.1,.42),(.50,.42,.28),1500,X.roche)]+[boite('bm',-.055+r*1.075*cos(tau*i/16)-.05,.055+r*1.075*cos(tau*i/16)-.05,r*1.075*sin(tau*i/16)-.05,r*1.075*sin(tau*i/16)+.05,.16,.34,X.mosa,.01) for i in range(16)]
-    for a,h in((-2.62,1.75),(-.95,2.45),(.42,1.95)):
-        u=V((cos(a),sin(a),0)); C=[(.02,-.05),(.10,0),(.46,.34),(.34,.68),(.44,.98),(.78,1.02),(1.0,.93)]; P=[]
-        for n in range(1,len(C)-2):   # une courbe lisse par les points de passage
-            for t in np.linspace(0,1,8,endpoint=False): c=[.5*((2*C[n][q])+(C[n+1][q]-C[n-1][q])*t+(2*C[n-1][q]-5*C[n][q]+4*C[n+1][q]-C[n+2][q])*t*t+(3*C[n][q]-C[n-1][q]-3*C[n+1][q]+C[n+2][q])*t**3) for q in(0,1)]; P.append(u*c[0]*.92+V((0,0,.44+h*c[1])))
-        w=V((-u.y,u.x,0)); O.append(tube('hyd',P,lambda s:.185-.085*s,X.dore,res=5)); q=P[-1]; dd=(u+V((0,0,-.28))).normalized()
-        O+=[tube('gue',[q-dd*.12,q+dd*.06,q+dd*.24,q+dd*.42],lambda s:(.115,.165,.125,.070)[min(3,int(s*3.01))],X.dore,res=4),tube('gub',[q-V((0,0,.08)),q+dd*.30-V((0,0,.17))],lambda s:.075-.03*s,X.dore,res=3)]
-        O+=[tube('cre',[q+w*s_*.07+V((0,0,.08)),q-dd*.24+w*s_*.15+V((0,0,.36))],lambda s:.055*(1-s)+.008,X.cristal,res=2) for s_ in(-1,0,1)]+[tube('ep',[P[m]+V((0,0,.05)),P[m]-(P[min(m+1,len(P)-1)]-P[m-1]).cross(w).normalized()*-.20],lambda s:.060*(1-s)+.006,X.cristal,res=2) for m in range(5,len(P)-3,4)]
-        O.append(tube('jeh',[q+dd*.44,q+u*.52+V((0,0,-.30)),V((u.x*1.04,u.y*1.04,.42))],.022,X.ecume,res=2)); O.append(rond('rem',(u.x*1.02,u.y*1.02,.414),[(.13,0),(.08,.01)],X.ecume,10))
+    """l'Hydre du Temple, en bronze sur son rocher, crache l'eau dans le grand bassin"""
+    r=1.28; O=bassin_rond(r,.46,48)+[roc((x*.9,y*.9,.12),(q,q*.9,q*.62),1600+i,X.nue) for i,(x,y,q) in enumerate(((0,0,.52),(.55,.50,.40),(-.55,.52,.40),(.50,-.62,.40),(-.50,-.62,.40)))]
+    H=modele('hydre',(0,0,0),0,1.02,'bronze'); z=.42; ici(H,(0,.05,z),0); O+=H; k=1.02
+    for x,y,h in((0,-.86,1.12),(-.42,-.62,1.10),(.42,-.62,1.10),(.13,-.92,.86)): O+=jet((x*k,y*k+.05,z+h*k),(x*1.35,-1.17+.35*abs(x),.375),.10,.026,20,1.1)
     return ici(O,p)
 P2=(12.2,10.6,5.2,6.7); P3=(17.0,14.6,7.2,9.3)
 PLANS_ATLANTES={'maison':(maison,*P2),'moulin':(moulin,12.2,11.4,5.2,7.5),'camp-bucherons':(camp_bucherons,*P2),'camp-mineurs':(camp_mineurs,*P2),'ferme':(ferme,*P2),'tour-guet':(tour_guet,13.6,14.2,5.2,10.3),**{f'champ-{e}':(lambda e=e:ferme(e),*P2) for e in range(3)},
