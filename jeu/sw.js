@@ -169,6 +169,7 @@ const ASSETS = [
   './assets/troupes/champion-touche.webp',
   './assets/troupes/champion-mort.webp',
   './assets/troupes/cavalier.json',
+  './assets/troupes/cavalier-ombre.webp',
   './assets/troupes/cavalier-marche.webp',
   './assets/troupes/cavalier-repos.webp',
   './assets/troupes/cavalier-attaque.webp',
