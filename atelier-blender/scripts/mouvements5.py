@@ -95,11 +95,11 @@ def garde_trident(C,t):
     s=sin(2*pi*t); c=cos(2*pi*t); return _tri(lance(C,dict(bassin=(.012*sin(2*pi*t+.6),.02,-.085-.007*s),bassin_r=(10,.8*s,-12),dos=(15+2.4*s,-.8*s,-4),regard=(1+1.6*c,0,6*sin(2*pi*t+1)),pied_l=(.07,-.15,0,20,0),pied_r=(-.07,.14,0,-34,0),main=(-.42,-.25,1.10+.004*s),hampe=(86,-30),prise_r=1.10,main_l=('va',Vv(.36,-.24,.90+.010*s),(.05,-.80,-.60),(-.9,.1,-.4),(20+6*s,32+8*s,24)),coude_l=(.95,.45,-.35),epaule=.16)))
 def marche_trident(C,t):
     p=marche(C,t,1.32,.95); c=cos(2*pi*t); s2=sin(4*pi*t); z=p['bassin'][2]-.030; p['bassin']=(p['bassin'][0],0,z); p['dos']=(12,p['dos'][1],p['dos'][2]); p['bassin_r']=(7,p['bassin_r'][1],p['bassin_r'][2]); p['regard']=(4,0,p['regard'][2]); p.update(main=(-.33,-.27+.060*c,1.12+z+.012*s2),hampe=(70-4*c,2),prise_r=.96,epaule=.14); p.pop('main_r'); p['doigts_l']=(20,30,22); return _tri(lance(C,p))
-ESTOC_T=[(0,dict(bassin=(0,.03,-.12),bassin_r=(8,0,-34),dos=(12,0,-10),main=(-.25,.02,1.02),hampe=(9,4),prise_r=.58,prise_l=1.08)),
- (.24,dict(bassin=(0,.11,-.14),bassin_r=(5,0,-46),dos=(6,0,-20),main=(-.29,.24,1.12),hampe=(6,3),prise_r=.58,prise_l=1.13)),
- (.40,dict(bassin=(0,-.13,-.19),bassin_r=(16,0,-4),dos=(24,0,8),main=(-.13,-.47,1.16),hampe=(4,2),prise_r=.58,prise_l=.84)),
- (.52,dict(bassin=(0,-.145,-.20),bassin_r=(17,0,-2),dos=(26,0,10),main=(-.12,-.50,1.17),hampe=(7,2),prise_r=.58,prise_l=.82)),
- (.78,dict(bassin=(0,.0,-.14),bassin_r=(10,0,-26),dos=(15,0,-6),main=(-.23,-.06,1.04),hampe=(8,4),prise_r=.58,prise_l=1.00))]
+ESTOC_T=[(0,dict(bassin=(0,.03,-.12),bassin_r=(8,0,-34),dos=(12,0,-10),main=(-.25,.02,1.02),hampe=(9,4),prise_r=.92,prise_l=1.42)),
+ (.24,dict(bassin=(0,.11,-.14),bassin_r=(5,0,-46),dos=(6,0,-20),main=(-.29,.24,1.12),hampe=(6,3),prise_r=.92,prise_l=1.47)),
+ (.40,dict(bassin=(0,-.13,-.19),bassin_r=(16,0,-4),dos=(24,0,8),main=(-.13,-.47,1.16),hampe=(4,2),prise_r=.92,prise_l=1.18)),
+ (.52,dict(bassin=(0,-.145,-.20),bassin_r=(17,0,-2),dos=(26,0,10),main=(-.12,-.50,1.17),hampe=(7,2),prise_r=.92,prise_l=1.16)),
+ (.78,dict(bassin=(0,.0,-.14),bassin_r=(10,0,-26),dos=(15,0,-6),main=(-.23,-.06,1.04),hampe=(8,4),prise_r=.92,prise_l=1.34))]
 def estoc_trident(C,t,f=courbe([(a,{**APLOMB,'regard':(6,0,0),'pied_l':(.03,-.34,0,6,0),'pied_r':(-.06,.28,0,-52,10),'tranchant':(1,0,.15),**p}) for a,p in ESTOC_T])): return _tri(lance(C,f(t)))
 _GT=dict(main=(-.41,-.25,1.10),hampe=(85,-20),prise_r=1.10)
 def touche_trident(C,t,arme='trident',f=courbe([(0,{**APLOMB,**_GT,'bassin':(0,.02,-.08),'bassin_r':(8,0,-10),'dos':(12,0,-3),'pied_l':(.06,-.14,0,18,0),'pied_r':(-.06,.13,0,-32,0)}),(.28,dict(bassin=(.02,.11,-.13),bassin_r=(-7,3,0),dos=(-13,5,8),regard=(-9,6,20),main=(-.46,-.12,1.08),hampe=(72,-60))),(.6,dict(bassin=(.01,.06,-.11),bassin_r=(9,1,-8),dos=(16,2,0),regard=(14,2,8),main=(-.41,-.23,1.06),hampe=(82,-26))),(1,{**APLOMB,**_GT,'bassin':(0,.02,-.08),'bassin_r':(8,0,-10),'dos':(12,0,-3),'pied_l':(.06,-.14,0,18,0),'pied_r':(-.06,.13,0,-32,0)})],False)):

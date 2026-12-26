@@ -66,15 +66,10 @@ export const MODELES = {
     src: 'assets/troupes/villageois.json', planches: 'assets/troupes/villageois',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande'],
   },
-  // L'homme-poisson atlante : son trident reste en main partout, comme l'épée.
+  // L'homme-poisson atlante : écailles, crête et nageoires, un trident tenu à deux mains quand il frappe.
   triton: {
-    src: 'assets/modeles/atlante.json',
-    taille: 43,
-    clips: { marche: 'marche_trident', repos: 'garde_trident', attaque: 'attaque_trident', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde_trident',
+    src: 'assets/troupes/triton.json', planches: 'assets/troupes/triton',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'archer : arc en main (gauche), flèche encochée seulement pendant le tir.
   archer: {
@@ -154,15 +149,10 @@ export const MODELES = {
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // La Prêtresse : son bâton est un trident ; son « attaque » est le geste du soin
-  // (les bras levés), joué à chaque soin rendu.
+  // (bâton et main levés, puis la paume tendue), joué à chaque soin rendu.
   priest: {
-    src: 'assets/modeles/pretresse.json',
-    taille: 40,
-    clips: { marche: 'marche_trident', repos: 'garde_trident', attaque: 'celebrer', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 14, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde_trident',
+    src: 'assets/troupes/pretresse.json', planches: 'assets/troupes/pretresse',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le lancier atlante : casque à cimier, cuirasse d'écailles, la lance au poing.
   spearman: {
@@ -173,39 +163,21 @@ export const MODELES = {
     src: 'assets/troupes/milicien.json', planches: 'assets/troupes/milicien',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // Les trois troupes des ligues 6 à 8 : les gestes du milicien, l'accessoire
-  // change. Le Pavoisier porte un pavois (grand bouclier debout) à la place du
-  // bouclier rond.
+  // Les trois troupes des ligues 6 à 8. Le Pavoisier : à l'arrêt, son grand bouclier est planté dans l'herbe ; il frappe
+  // d'estoc par le côté.
   pavoisier: {
-    src: 'assets/modeles/pavoisier.json',
-    taille: 45,
-    clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde',
+    src: 'assets/troupes/pavoisier.json', planches: 'assets/troupes/pavoisier',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // Le Frondeur : une fronde au poing, pas de bouclier ; la pierre part au bout
-  // du geste (`lacher` : l'instant où le coup d'épée porterait).
+  // Le Frondeur : la fronde fait deux tours au-dessus de sa tête ; la pierre part avec le tir du jeu (`lacher`, dans sa fiche).
   frondeur: {
-    src: 'assets/modeles/frondeur.json',
-    taille: 40,
-    clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde',
-    lacher: 0.42,
+    src: 'assets/troupes/frondeur.json', planches: 'assets/troupes/frondeur',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // Le Sapeur : une pioche au poing, pas de bouclier.
+  // Le Sapeur : la pioche sur l'épaule en marche, à deux mains pour frapper.
   sapeur: {
-    src: 'assets/modeles/sapeur.json',
-    taille: 41,
-    clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde',
+    src: 'assets/troupes/sapeur.json', planches: 'assets/troupes/sapeur',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
 };
 
@@ -290,16 +262,34 @@ MODELES.solKnight = {
 };
 // Le Garde masqué (l'élite) : les gestes du Champion sous un masque de chacal.
 MODELES.solChampion = { ...MODELES.solMilitia, src: 'assets/modeles/sol-elite.json', taille: 46 };
-// Le Prêtre du Soleil : les gestes de la Prêtresse, un sceptre solaire à la place du trident.
-MODELES.solPriest = { ...MODELES.priest, src: 'assets/modeles/sol-pretre.json', retouches: PEAU_SOLARIENNE };
+// Le Prêtre du Soleil : un sceptre solaire en main ; son « attaque » est le geste du soin, les bras levés.
+MODELES.solPriest = {
+  src: 'assets/modeles/sol-pretre.json',
+  taille: 40,
+  clips: { marche: 'marche_trident', repos: 'garde_trident', attaque: 'celebrer', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 14, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: 'garde_trident',
+  retouches: PEAU_SOLARIENNE,
+};
 // Les engins : ceux des Atlantes, en bois de cèdre (mêmes formes, mêmes animations).
 MODELES.solRam = { ...MODELES.ram, src: 'assets/modeles/sol-belier.json', retouches: BOIS_CEDRE };
 MODELES.solCatapult = { ...MODELES.catapult, src: 'assets/modeles/sol-catapulte.json', retouches: BOIS_CEDRE };
-// Pavoisier, Frondeur et Sapeur solariens : mêmes gestes, mêmes accessoires.
-// (42 et non 45 : sans cimier, le Pavoisier solarien remplit toute sa hauteur — à 45 son corps était 8 % plus grand que celui de l'atlante.)
-MODELES.solPavoisier = { ...MODELES.pavoisier, src: 'assets/modeles/sol-pavoisier.json', taille: 42, retouches: PEAU_SOLARIENNE };
-MODELES.solFrondeur = { ...MODELES.frondeur, src: 'assets/modeles/sol-frondeur.json', retouches: PEAU_SOLARIENNE };
-MODELES.solSapeur = { ...MODELES.sapeur, src: 'assets/modeles/sol-sapeur.json', retouches: PEAU_SOLARIENNE };
+// Pavoisier, Frondeur et Sapeur solariens : les gestes du Garde, l'accessoire change (pavois, fronde, pioche).
+// Le Frondeur lâche sa pierre au bout du geste (`lacher` : l'instant où le coup d'épée porterait).
+// (42 et non 45 : sans cimier, le Pavoisier solarien remplit toute sa hauteur — à 45 son corps était 8 % trop grand.)
+const FANTASSIN_SOLARIEN = {
+  clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: 'garde',
+  retouches: PEAU_SOLARIENNE,
+};
+MODELES.solPavoisier = { ...FANTASSIN_SOLARIEN, src: 'assets/modeles/sol-pavoisier.json', taille: 42 };
+MODELES.solFrondeur = { ...FANTASSIN_SOLARIEN, src: 'assets/modeles/sol-frondeur.json', taille: 40, lacher: 0.42 };
+MODELES.solSapeur = { ...FANTASSIN_SOLARIEN, src: 'assets/modeles/sol-sapeur.json', taille: 41 };
 // L'Arbalétrier solarien : crâne rasé sous un bandeau bleu, grand collier, pagne de
 // lin — les gestes de l'archer, une arbalète à la place de l'arc. (38 : il n'a pas de
 // plumet, toute sa hauteur est son corps.)

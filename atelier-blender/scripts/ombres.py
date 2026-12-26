@@ -17,7 +17,7 @@ def ombre(P,k):
         i=np.round(AX*D*F/2+x*e).astype(int); j=np.round(AY*D*F/2-y*np.sin(EL)*e).astype(int); g=np.zeros((H*D*F//2,W*D*F//2)); ok=(i>=0)&(j>=0)&(i<g.shape[1])&(j<g.shape[0]); assert not len(ok) or ok.mean()>.999,'case trop petite'; np.maximum.at(g,(j[ok],i[ok]),1 if p is None else p[ok]); return g
     f=F//2; red=lambda g:g.reshape(H*D,f,W*D,f).mean((1,3)); s=red(pose(x+SOL[0]*z,y+SOL[1]*z)); b=z<.22; c=red(pose(x[b],y[b],(1-z[b]/.22)**1.5)); return flou(s,.55),flou(c,1.7*D/2)
 if __name__=='__main__':
-    import bpy; nom=sys.argv[1]; W,H,AX,AY=GRANDE if nom in('eclaireur','cavalier','archer-monte') else (W,H,AX,AY); qui=sys.argv[2].split(',') if len(sys.argv)>2 else None; os.makedirs(f'{R}/sortie/ombres',exist_ok=True)
+    import bpy; nom=sys.argv[1]; W,H,AX,AY=GRANDE if nom in('eclaireur','cavalier','archer-monte','triton','pretresse') else (W,H,AX,AY); qui=sys.argv[2].split(',') if len(sys.argv)>2 else None; os.makedirs(f'{R}/sortie/ombres',exist_ok=True)
     if nom=='champion':
         from champion import *; arm,co=construire2(2500); arm.scale=(TAILLE,)*3; GG={g:images(g) for g in IM}; poser_=lambda f:(poser(arm,*f))
     else:

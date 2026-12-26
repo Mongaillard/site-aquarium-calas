@@ -51,7 +51,12 @@ def pretresse(X):
     n,m=22,25; ht=ep+.030; bs=.20; g=[]
     for i in range(n+1): s=i/n; w=.150+.115*s**.7; g.append([(u*w,.062+.150*s**.5-.085*(abs(u)**2.6)*(1-.6*s)+.026*(.2+s)*math.sin(u*10+s*1.3)+.010*s*math.sin(u*21),ht-(ht-bs)*s-.030*(1-s)*abs(u)**2-.010*s*math.cos(u*10)) for u in np.linspace(-1,1,m)])
     bv=[arbre(o) for o in O if o.name.split('.')[0] in('corsage','robe')]; g=[[(x,max([y]+[h[0].y+.045 for h in(b.ray_cast(V((x,.8,z)),V((0,-1,0)),.8) for b in bv) if h[0]]),z) for x,y,z in l] for l in g]   # jamais dans la robe
-    pc=lambda p:(lambda k:{'spine_03':1-float(st(k,.08,.36)),'spine_01':float(st(k,.08,.36))*(1-float(st(k,.34,.56))),'pelvis':float(st(k,.34,.56))})(ht-p[2]); o=drape(A,'chale',g,X.bleu,pc,.008); from cavaliers import borde; borde(o,n+1,m,[X.or_],lambda i,j:int(i>=n-1 or j<1 or j>=m-2)); O.append(o)
+    pc=lambda p:(lambda k:{'spine_03':1-float(st(k,.08,.36)),'spine_01':float(st(k,.08,.36))*(1-float(st(k,.34,.56))),'pelvis':float(st(k,.34,.56))})(ht-p[2])
+    def suit(p):   # sous les hanches, le châle accompagne la robe : une jambe en arrière le pousse au lieu de le percer
+        b=pc(p); k=float(st(.98-p[2],0,.30)); w={x:v*(.65 if x[:5] in('calf_','foot_','ball_') else 1) for x,v in pw(np.array([p[0]*.9,p[1],p[2]])).items()}; w['pelvis']=w.get('pelvis',0)+max(0,1-sum(w.values()))*.5; e=sum(w.values()); r={x:v*(1-k) for x,v in b.items()}
+        for x,v in w.items(): r[x]=r.get(x,0)+k*v/e
+        return r
+    o=drape(A,'chale',g,X.bleu,suit,.008); from cavaliers import borde; borde(o,n+1,m,[X.or_],lambda i,j:int(i>=n-1 or j<1 or j>=m-2)); O.append(o)
     # cheveux noirs : raie au milieu, longue chute dans le dos, deux mèches devant ; diadème
     y,cy,zt=q['yeux'],q['cy'],q['zt']; fin=bool(os.environ.get('PORTRAIT')); f=4 if fin else 1; z_=lambda C:(C[:,2]>y+.050)|((C[:,1]>cy-.030)&(C[:,2]>y-.055))|((C[:,1]>cy+.030)&(C[:,2]>y-.110)); O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.cheveux,.007,lisse=2)); O[-1].data.attributes.new('teinte','FLOAT','POINT').data.foreach_set('value',np.full(len(O[-1].data.vertices),.30,dtype='f4'))
     p,nn=crane(A,900*f,z_,2); s=np.sign(p[:,0])+(p[:,0]==0); hx=np.abs(p[:,0])/q['x']; d=np.stack([s*(.95-.55*hx),.42+.35*(p[:,1]>cy),-.25-1.05*hx],1); d-=nn*(d*nn).sum(1,keepdims=True); d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6); O.append(meches(A,'cheveux',p+nn*.006,d+nn*.16,X.cheveux,.092,.0085/f**.45,gravite=.62,fou=.030,racine=.25))

@@ -6,12 +6,22 @@ from troupes_ligues import *; import gestes as G, mouvements5 as MV
 SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
 CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
+def pose_au_sol(o):
+    """une étoffe ne s'enfonce pas dans l'herbe : passé le sol, elle s'y étale"""
+    t=bpy.data.node_groups.get('au sol')
+    if not t:
+        t=bpy.data.node_groups.new('au sol','GeometryNodeTree'); t.interface.new_socket('Geometry',in_out='INPUT',socket_type='NodeSocketGeometry'); t.interface.new_socket('Geometry',in_out='OUTPUT',socket_type='NodeSocketGeometry'); N=lambda k,**v:(lambda n:([setattr(n,a,b) for a,b in v.items()],n)[1])(t.nodes.new(k)); l=t.links.new
+        e,s,p,x,c,m,k=N('NodeGroupInput'),N('NodeGroupOutput'),N('GeometryNodeInputPosition'),N('ShaderNodeSeparateXYZ'),N('ShaderNodeCombineXYZ'),N('ShaderNodeMapRange',clamp=False),N('ShaderNodeMath',operation='MAXIMUM'); q=N('GeometryNodeSetPosition')
+        for n,v in(('From Min',-.4),('From Max',.022),('To Min',.002),('To Max',.022)): m.inputs[n].default_value=v
+        l(p.outputs[0],x.inputs[0]); l(x.outputs[2],m.inputs['Value']); l(x.outputs[2],k.inputs[0]); l(m.outputs[0],k.inputs[1]); l(x.outputs[0],c.inputs[0]); l(x.outputs[1],c.inputs[1]); l(k.outputs[0],c.inputs[2]); l(e.outputs[0],q.inputs['Geometry']); l(c.outputs[0],q.inputs['Position']); l(q.outputs[0],s.inputs[0])
+    o.modifiers.new('au sol','NODES').node_group=t
 def monte(nom):
     vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; A=globals()[T_['corps']](X); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
         if 'repos' not in o.data.attributes: o.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel())
+    if nom in('triton','pretresse'): [pose_au_sol(o) for o in A['O'] if o.name.split('.')[0] in('pan','chale','robe','volant')]
     return X,A,C,O if nom=='villageois' else A.get('outils',{}),T_
 def mat4(o,x,y,z): return M([[x[i],y[i],z[i],o[i]] for i in range(3)]+[[0,0,0,1]])
 def tient(O,C,p,D,ph):

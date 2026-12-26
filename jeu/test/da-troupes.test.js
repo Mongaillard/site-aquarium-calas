@@ -66,8 +66,8 @@ console.log('--- Réglages de cuisson ---');
     hydre.saturation === 1 && hydre.saturation < REGLAGE.saturation && hydre.contour === REGLAGE.contour && hydre.directe === REGLAGE.directe);
   check('les troupes refaites dans l’atelier Blender ont leur lumière dans l’image : aucun réglage de cuisson, aucune retouche',
     Object.values(MODELES).filter((m) => m.planches).every((m) => !m.reglage && !m.retouches && !m.clips));
-  check('les Solariens à pied, à cheval et le chacal gardent l’étalonnage de tous, comme la prêtresse et l’homme-poisson',
-    ['solMilitia', 'solKnight', 'solScout', 'solSpearman', 'solCrossbowman', 'solHorseArcher', 'solChampion', 'priest', 'triton'].every((c) => reglageDe(MODELES[c]) === REGLAGE));
+  check('les Solariens à pied, à cheval et le chacal gardent l’étalonnage de tous',
+    ['solMilitia', 'solKnight', 'solScout', 'solSpearman', 'solCrossbowman', 'solHorseArcher', 'solChampion', 'solPriest', 'solSapeur'].every((c) => reglageDe(MODELES[c]) === REGLAGE));
   check('bélier et catapulte des deux peuples : saturation retenue',
     ['ram', 'catapult', 'solRam', 'solCatapult'].every((c) => reglageDe(MODELES[c]).saturation < REGLAGE.saturation));
   const version = Number((lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1]);
@@ -88,11 +88,11 @@ console.log('--- Réglages de cuisson ---');
   };
   const { modeleCuit } = await import('../js/modele3d.js?cles');
   const cle = async (modele) => { cles.length = 0; await modeleCuit(modele, 32, null); return decodeURIComponent(new URL(cles[0]).searchParams.get('cuisson')); };
-  const champion = await cle('priest'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), garde = await cle('solMilitia');
+  const commun = await cle('solScout'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), garde = await cle('solMilitia');
   const version = (lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1];
-  check('la clé de cache porte la version et les réglages du modèle', champion.startsWith(`${version}-`) && champion.includes(Object.values(REGLAGE).join('_')), champion);
+  check('la clé de cache porte la version et les réglages du modèle', commun.startsWith(`${version}-`) && commun.includes(Object.values(REGLAGE).join('_')), commun);
   check('un réglage propre change la clé (l’Hydre)', !hydre.includes(Object.values(REGLAGE).join('_')) && hydre.includes(Object.values(reglageDe(MODELES.hydra)).join('_')));
-  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(belier) && /-r[0-9a-f]+-/.test(garde) && !/-r[0-9a-f]+-/.test(champion));
+  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(belier) && /-r[0-9a-f]+-/.test(garde) && !/-r[0-9a-f]+-/.test(commun));
   const signe = (c) => (c.match(/-r([0-9a-f]+)-/) || [])[1];
   check('deux retouches différentes, deux clés (bois brun, cèdre, peau)', signe(belier) !== signe(cedre) && signe(belier) !== signe(garde));
   delete globalThis.fetch; delete globalThis.caches; delete globalThis.localStorage; delete globalThis.location;
@@ -141,7 +141,7 @@ console.log('\n--- Aucune retouche ne passe d’un peuple à l’autre ---');
   check('le Garde solarien n’a que la retouche de sa peau (ni aucun modèle solarien une retouche atlante)',
     !MODELES.solMilitia.retouches.some((r) => r.vers !== undefined) && MODELES.solRam.retouches !== MODELES.ram.retouches
     && MODELES.solCatapult.retouches !== MODELES.catapult.retouches);
-  check('les troupes atlantes ne sont pas retouchées', ['villager', 'militia', 'spearman', 'archer', 'champion', 'priest', 'knight', 'scout', 'crossbowman', 'horseArcher'].every((k) => !MODELES[k].retouches));
+  check('les troupes atlantes ne sont pas retouchées', ['villager', 'militia', 'spearman', 'archer', 'champion', 'priest', 'knight', 'scout', 'crossbowman', 'horseArcher', 'triton', 'pavoisier', 'frondeur', 'sapeur'].every((k) => !MODELES[k].retouches));
 }
 
 console.log('\n--- La peau des Solariens se détache de l’or ---');

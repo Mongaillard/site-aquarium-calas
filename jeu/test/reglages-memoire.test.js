@@ -310,12 +310,12 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   const mo = () => Math.round(memoireTroupes().mo * 10) / 10;
 
   check('rien en mémoire avant la première troupe', memoireTroupes().troupes === 0 && memoireTroupes().octets === 0);
-  entretenirMemoire(10, [['priest', 'atlante']]);
+  entretenirMemoire(10, [['priest', 'solarien']]);
   check('le ménage ne fait rien cuire : une troupe jamais vue attend son premier dessin', requetes.length === 0 && memoireTroupes().troupes === 0);
-  check('au premier dessin elle est demandée ; en attendant, pas d’image', spriteDe('priest', 'atlante') === null);
-  await attendre(() => spriteDe('priest', 'atlante'));
-  check('son modèle n’est lu qu’une fois', requetes.join() === 'GET assets/modeles/pretresse.json', requetes.join(', '));
-  const pretresse = spriteDe('priest', 'atlante');
+  check('au premier dessin elle est demandée ; en attendant, pas d’image', spriteDe('priest', 'solarien') === null);
+  await attendre(() => spriteDe('priest', 'solarien'));
+  check('son modèle n’est lu qu’une fois', requetes.join() === 'GET assets/modeles/sol-pretre.json', requetes.join(', '));
+  const pretresse = spriteDe('priest', 'solarien');
   check('une troupe relue du cache est prête, et comptée', !!pretresse && pretresse.def.cuit3d && memoireTroupes().troupes === 1 && Math.abs(memoireTroupes().mo - MO_TROUPE) < 0.01,
     `${mo()} Mo`);
   const origine = pretresse.def.clips.marche.canvas;
@@ -325,13 +325,13 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
     `${mo()} Mo`);
 
   // (a) La copie de l'autre camp : rendue après trente secondes sans dessin.
-  entretenirMemoire(20, [['priest', 'atlante']]);
+  entretenirMemoire(20, [['priest', 'solarien']]);
   imagePourJoueur(pretresse, 1);                       // dessinée à la seconde 20
-  entretenirMemoire(49, [['priest', 'atlante']]);
+  entretenirMemoire(49, [['priest', 'solarien']]);
   check('dessinée il y a moins de trente secondes : la copie reste', rouge.width === 4000 && imagePourJoueur(pretresse, 1) === rouge);
-  entretenirMemoire(60, [['priest', 'atlante']]);     // dessinée pour la dernière fois à la seconde 49
+  entretenirMemoire(60, [['priest', 'solarien']]);     // dessinée pour la dernière fois à la seconde 49
   check('… onze secondes plus tard aussi', rouge.width === 4000);
-  entretenirMemoire(79.5, [['priest', 'atlante']]);
+  entretenirMemoire(79.5, [['priest', 'solarien']]);
   check('sans dessin depuis trente secondes : la copie est rendue, la toile d’origine jamais',
     rouge.width === 0 && rouge.height === 0 && origine.width === 4000 && Math.abs(memoireTroupes().mo - MO_TROUPE) < 0.01, `${mo()} Mo`);
   const refaite = imagePourJoueur(pretresse, 1);
@@ -346,26 +346,26 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   const toilesHydre = Object.values(hydre.def.clips).map((c) => c.canvas);
   const copieHydre = imagePourJoueur(hydre, 1);
   check('deux troupes : le double en mémoire, bien au-dessus du budget', memoireTroupes().troupes === 2 && memoireTroupes().mo > 300, `${mo()} Mo`);
-  entretenirMemoire(100, [['priest', 'atlante'], ['hydra', 'atlante']]);
+  entretenirMemoire(100, [['priest', 'solarien'], ['hydra', 'atlante']]);
   check('tant que leurs unités sont en jeu, rien ne sort — même au-dessus du budget', memoireTroupes().troupes === 2);
-  entretenirMemoire(215, [['priest', 'atlante']]);
+  entretenirMemoire(215, [['priest', 'solarien']]);
   check('plus d’Hydre depuis moins de deux minutes : elle reste', memoireTroupes().troupes === 2 && toilesHydre.every((c) => c.width === 4000));
   const avant = evenements.length;
-  entretenirMemoire(221, [['priest', 'atlante']]);
+  entretenirMemoire(221, [['priest', 'solarien']]);
   check('plus d’Hydre depuis deux minutes : elle est déchargée, toiles vidées, copie comprise',
     memoireTroupes().troupes === 1 && toilesHydre.every((c) => c.width === 0 && c.height === 0) && copieHydre.width === 0, `${mo()} Mo`);
-  check('la troupe en jeu, elle, garde toutes ses toiles', Object.values(pretresse.def.clips).every((c) => c.canvas.width === 4000) && spriteDe('priest', 'atlante') === pretresse);
+  check('la troupe en jeu, elle, garde toutes ses toiles', Object.values(pretresse.def.clips).every((c) => c.canvas.width === 4000) && spriteDe('priest', 'solarien') === pretresse);
   // Ouvrier et milicien atlantes servent de repli : jamais déchargés, même sans unité.
   spriteDe('villager', 'atlante'); sprites.setStyleUnites('3d');
   await attendre(() => { const s = spriteDe('villager', 'atlante'); return s && s.def.cuit3d; });
-  entretenirMemoire(230, [['priest', 'atlante']]);
-  entretenirMemoire(900, [['priest', 'atlante']]);
+  entretenirMemoire(230, [['priest', 'solarien']]);
+  entretenirMemoire(900, [['priest', 'solarien']]);
   check('l’ouvrier et le milicien atlantes, cuits au lancement, ne sont jamais déchargés',
     !!spriteDe('villager', 'atlante').def.cuit3d && !!spriteDe('militia', 'atlante').def.cuit3d, `${memoireTroupes().troupes} troupes`);
 
   // Le retour : une Hydre en formation suffit à la faire relire, sans rien annoncer au joueur.
   const troupesAvant = memoireTroupes().troupes;
-  entretenirMemoire(901, [['priest', 'atlante'], ['hydra', 'atlante'], ['wheelbarrow', 'atlante']]);   // (une technologie en file : ignorée)
+  entretenirMemoire(901, [['priest', 'solarien'], ['hydra', 'atlante'], ['wheelbarrow', 'atlante']]);   // (une technologie en file : ignorée)
   await attendre(() => memoireTroupes().troupes === troupesAvant + 1);
   check('une Hydre en formation : la troupe est relue sans attendre son premier dessin', memoireTroupes().troupes === troupesAvant + 1);
   const revenue = spriteDe('hydra', 'atlante');
@@ -375,20 +375,20 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
     annonces.length >= 1 && annonces[annonces.length - 1].detail && annonces[annonces.length - 1].detail.retour === true,
     JSON.stringify(annonces.map((e) => e.detail)));
   check('la première venue d’une troupe, elle, s’annonce', evenements[0].detail.retour === false);
-  entretenirMemoire(902, [['priest', 'atlante'], ['hydra', 'atlante']]);
-  entretenirMemoire(1100, [['priest', 'atlante'], ['hydra', 'atlante']]);
+  entretenirMemoire(902, [['priest', 'solarien'], ['hydra', 'atlante']]);
+  entretenirMemoire(1100, [['priest', 'solarien'], ['hydra', 'atlante']]);
   check('revenue et de nouveau en jeu, elle n’est plus déchargée', spriteDe('hydra', 'atlante') === revenue && revenue.def.clips.marche.canvas.width === 4000);
 
   // Un budget large : plus rien ne sort.
   entretenirMemoire(2000, [], 4000);
-  check('sous un budget large, aucune troupe ne sort, même sans unité', !!spriteDe('hydra', 'atlante') && !!spriteDe('priest', 'atlante'));
+  check('sous un budget large, aucune troupe ne sort, même sans unité', !!spriteDe('hydra', 'atlante') && !!spriteDe('priest', 'solarien'));
   // Les Solariens : leurs troupes aussi se déchargent et reviennent.
   spriteDe('spearman', 'solarien');
   await attendre(() => { const s = spriteDe('spearman', 'solarien'); return s && s.def.src && s.def.src.includes('sol-lancier'); });
   const lancierSol = spriteDe('spearman', 'solarien');
   check('une troupe solarienne est cuite sous sa propre clé', !!lancierSol && lancierSol.def.src.includes('sol-lancier'));
-  entretenirMemoire(2010, [['spearman', 'solarien'], ['priest', 'atlante'], ['hydra', 'atlante']]);
-  entretenirMemoire(2200, [['priest', 'atlante'], ['hydra', 'atlante']]);
+  entretenirMemoire(2010, [['spearman', 'solarien'], ['priest', 'solarien'], ['hydra', 'atlante']]);
+  entretenirMemoire(2200, [['priest', 'solarien'], ['hydra', 'atlante']]);
   check('sans lancier solarien depuis deux minutes : déchargé à son tour', lancierSol.def.clips.marche.canvas.width === 0);
 }
 
@@ -402,7 +402,7 @@ console.log('\n--- Les clés du cache des atlas, sur le web et dans l’applicat
   const dansLApplication = baseDuCache({ href: 'capacitor://localhost/index.html' });
   check('sur le web, les clés partent de l’adresse de la page (les caches déjà remplis restent bons)',
     baseDuCache({ href: 'https://site.test/jeu/index.html?x=1' }) === 'https://site.test/jeu/index.html?x=1' && baseDuCache({ href: 'http://localhost:8080/' }) === 'http://localhost:8080/');
-  check('dans l’application (capacitor://, que le cache refuse), elles partent d’une base https', new URL('assets/modeles/pretresse.json', dansLApplication).protocol === 'https:', dansLApplication);
+  check('dans l’application (capacitor://, que le cache refuse), elles partent d’une base https', new URL('assets/modeles/sol-pretre.json', dansLApplication).protocol === 'https:', dansLApplication);
 }
 
 console.log('\n--- Empreinte des modèles retenue d’un lancement à l’autre ---');
@@ -413,7 +413,7 @@ console.log('\n--- Empreinte des modèles retenue d’un lancement à l’autre 
     && marqueFichier(new Headers({ etag: '"abc"' })) !== marqueFichier(new Headers({ etag: '"abd"' }))
     && marqueFichier(new Headers({ 'last-modified': 'hier' })) !== '' && marqueFichier(new Headers({ 'content-length': '12' })) === '');
 
-  const SRC = 'assets/modeles/pretresse.json';
+  const SRC = 'assets/modeles/sol-pretre.json';
   const stockage = fauxStockage();
   globalThis.localStorage = stockage;
   let serveur = { etag: '"v1"', corps: 'modele un '.repeat(40), entetes: true, head: 'ok' };
@@ -442,7 +442,7 @@ console.log('\n--- Empreinte des modèles retenue d’un lancement à l’autre 
   };
   let n = 0;
   const lancement = async () => (await import(`../js/modele3d.js?lancement=${++n}`)).modeleCuit;
-  const essai = async (modeleCuit) => { requetes = []; cles = []; return modeleCuit('priest', 32, null); };
+  const essai = async (modeleCuit) => { requetes = []; cles = []; return modeleCuit('solPriest', 32, null); };
 
   let modeleCuit = await lancement();
   let cuit = await essai(modeleCuit);

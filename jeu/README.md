@@ -1188,7 +1188,7 @@ jeu/
 │   ├── musique.js        musique de fond : accueil, partie, bataille qui prend le relais
 │   ├── ordres.js         les ordres des joueurs sous une forme qui se transmet (jeu à plusieurs : la couture du réseau)
 │   ├── fiches-troupes.js les fiches écrites des troupes (rôle, bat, craint, conseil)
-│   ├── modele3d.js       unités 3D (milicien, villageois, archer, Arbalétrier, Archer monté, lancier, Atlante, Champion, Éclaireur, Cavalier, Bélier, Catapulte, Prêtresse, Hydre) : planches toutes faites (`planches`) ou modèles de l'Atelier cuits en atlas
+│   ├── modele3d.js       unités 3D (milicien, villageois, archer, Arbalétrier, Archer monté, lancier, Atlante, Champion, Éclaireur, Cavalier, Bélier, Catapulte, Prêtresse, Pavoisier, Frondeur, Sapeur, Hydre) : planches toutes faites (`planches`) ou modèles de l'Atelier cuits en atlas
 │   ├── rendu3d.js        essai « 3D en direct » : un modèle 3D rendu case par case
 │   ├── main.js           écrans et boucle de jeu
 │   └── vendor/           three.js réduit au nécessaire (chargé à la demande)
@@ -1345,7 +1345,7 @@ premiers), au choix dans le menu de pause :
 
 | Style | Sprite du milicien | Ce qu'on y gagne |
 | --- | --- | --- |
-| **3D** (par défaut) | `troupes/*.webp` (villageois, milicien, lancier, archer, arbalétrier, éclaireur, Cavalier, archer monté, Champion) : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir ; chaque pose a sa vraie ombre au sol (`*-ombre.webp`). Les autres troupes viennent encore de l'Atelier 3D de l'auteur (`modeles/*.json`), cuites par le jeu au premier lancement, puis gardées en cache | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
+| **3D** (par défaut) | `troupes/*.webp` (villageois, milicien, lancier, archer, arbalétrier, éclaireur, Cavalier, archer monté, Champion, Atlante, Prêtresse, Pavoisier, Frondeur, Sapeur) : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir ; chaque pose a sa vraie ombre au sol (`*-ombre.webp`). Les autres troupes viennent encore de l'Atelier 3D de l'auteur (`modeles/*.json`), cuites par le jeu au premier lancement, puis gardées en cache | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
 | **Animé** | `milicien-marche.webp`, 8 images par direction | Le mouvement se lit : on voit qui avance, qui est bloqué |
 | **Peint** | `chevalier.webp`, une pose par direction | Le détail de l'armure, au prix d'une silhouette figée |
 | **3D précalculée** (essai) | `chevalier-3d.webp` : un modèle 3D rendu à l'avance par Blender, 8 directions × course, repos, coup d'épée | Des directions et des pas parfaitement cohérents, sans rien coûter au téléphone |
