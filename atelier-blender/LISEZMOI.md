@@ -48,6 +48,9 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/planches_troupes.py <nom>` puis `planches_ombres.py <nom>` | assemblent images et ombres dans `jeu/assets/troupes/`, sans perte ; bords fondus, étoffe du camp marquée par une opacité paire |
 | `scripts/navires.py <nom> rendu\|reflet\|ombre` | la flotte : coque bordée virure par virure, voiles, rames, équipage (`equipage.py` le fige d'avance) ; `<nom>` : bateau-peche, trireme, grand-navire |
 | `scripts/planches_navires.py <nom>` puis `planches_ombres.py <nom>` | assemblent un navire : son reflet qui ondule, l'écume à la flottaison, à l'étrave, à la poupe et sous les rames ; `portraits_navires.py` en tire les portraits |
+| `scripts/engins.py <belier\|catapulte> rendu\|ombre` | les engins de siège, pièce par pièce ; détruits, ils s'effondrent (`effondre`). Gestes dans `engins_gestes.py`, puis `planches_troupes.py` et `planches_ombres.py` comme une troupe |
+| `scripts/hydre.py rendu\|ombre` | l'Hydre : un volume fondu remis en facettes à chaque pose, écailles et plastron par calcul, sept têtes sculptées une fois |
+| `vue-360/` | la scène d'essai en vraie 3D (voir son LISEZMOI) ; `scripts/maquette.py` lui prépare ses modèles |
 | `scripts/poissons.py` puis `monte_poissons.py` | les poissons des bancs : seize caps, quatre battements de queue, deux espèces |
 | `scripts/vue_mer.mjs` | photos et films d'une rive : pêche, bataille, naufrage |
 | `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |

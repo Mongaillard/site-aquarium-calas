@@ -1,6 +1,7 @@
-# portraits_navires.py : le portrait des trois navires (jeu/assets/portrait-….webp), pris de trois quarts dans leurs propres images.
+# portraits_navires.py : le portrait des navires, des engins et de l'Hydre (jeu/assets/portrait-….webp), pris de trois quarts dans leurs propres images.
 import os,sys; import numpy as np; from PIL import Image,ImageFilter; from couleurs import vif; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W,H=90,108
-P={'bateau-peche':('repos_1_00',.50,.47,1.0),'trireme':('repos_1_00',.52,.46,.90),'grand-navire':('repos_1_00',.52,.46,.88)}   # image, centre x et y dans le cadre du navire, part de sa largeur montrée
+P={'bateau-peche':('repos_1_00',.50,.47,1.0),'trireme':('repos_1_00',.52,.46,.90),'grand-navire':('repos_1_00',.52,.46,.88),
+ 'belier':('repos_1_00',.54,.50,.84),'catapulte':('repos_1_00',.50,.47,.98),'hydre':('repos_1_00',.66,.34,.60)}   # image, centre x et y dans le cadre du navire, part de sa largeur montrée
 for n,(f,cx,cy,k) in P.items():
     q=f'{S}/sortie/troupes/{n}/{f}.png'
     if not os.path.exists(q): print(n,'pas encore'); continue
