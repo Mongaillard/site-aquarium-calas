@@ -18,6 +18,10 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/sols.py` | les cinq nappes de sol, raccordées bord à bord |
 | `scripts/nature.py` | les arbres, le décor, les baies et l'or, une image par pièce avec son ombre |
 | `scripts/monte.py` | range les images dans `jeu/assets/` et écrit la table du décor |
+| `scripts/batis.py` | la boîte à outils des bâtiments : pierre de taille, arches, colonnes, tuiles, coupoles, étals, armes, jardins |
+| `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe |
+| `scripts/chantier.py` | les trois étapes d'un bâtiment en travaux |
+| `scripts/monte_bat.py` | range les bâtiments dans `jeu/assets/` et donne leurs mesures pour `js/sprites.js` |
 | `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |
 | `scripts/planche_pieces.py`, `planche_sols.py`, `vue.mjs` | planches de contrôle, et photos du jeu à six endroits fixes |
 | `scripts/os2.py`, `perso2.py`, `mouv.py`, `fab_*.py` | nouveau squelette du Champion et ses mouvements |

@@ -11,7 +11,7 @@ try {
   await p.route('**/js/main.js', async (r) => { const t = fs.readFileSync(dir + '/js/main.js', 'utf8').replaceAll('Math.floor(Math.random() * 1e9)', '(34)'); await r.fulfill({ body: t, contentType: 'text/javascript' }); });
   await p.goto(`http://127.0.0.1:${port}/index.html`);
   const clic = (t) => p.evaluate((t) => { const x = [...document.querySelectorAll('button')].filter((x) => new RegExp('^\\s*' + t).test(x.textContent)).pop(); x.click(); }, t);
-  await p.waitForSelector('#btn-play'); await p.waitForTimeout(600); await clic('Small'); if (civ) await clic('Solarians');
+  await p.waitForSelector('#btn-play'); await p.waitForTimeout(600); await clic('Small'); if (civ) await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => /^\s*Solarians/.test(x.textContent)).click());
   await p.click('#btn-play'); await p.waitForFunction(() => window.__jeu);
   const vues = await p.evaluate(async () => {
     const g = window.__jeu, w = g.world, T = 32, m = w.map; w.updateFog = () => { w.fog.visible.fill(1); w.fog.explored.fill(1); w.fog.dirty = true; }; w.updateFog(); g.ui.toast = () => {};
@@ -24,8 +24,16 @@ try {
   });
   console.log(JSON.stringify(vues)); fs.mkdirSync(out, { recursive: true }); await p.waitForTimeout(2500); await p.evaluate(() => { window.__jeu.paused = true; });
   const L = filtre ? filtre.split(',') : ['base', 'lac', 'mare', 'foret', 'or', 'loin'];
+  // « bourg » : le même hameau dans les deux couleurs, pour juger les bâtiments (types : BATIS=towncenter,barracks…)
+  if (L.includes('bourg')) await p.evaluate(([types, chantier]) => {
+    const g = window.__jeu, w = g.world, m = w.map, W = types.length * 6 + 2; let q = null;
+    for (let y = 3; y < m.h - 15; y++) for (let x = 2; x < m.w - W; x++) { let n = 0; for (let j = -2; j < 13; j++) for (let i = -1; i < W; i++) { const k = (y + j) * m.w + x + i; if (m.terrain[k] === 4 || m.resources.get(k)) n++; } if (!q || n < q.n) q = { n, x, y }; }
+    for (let j = -2; j < 13; j++) for (let i = -1; i < W; i++) { const k = (q.y + j) * m.w + q.x + i; m.resources.delete(k); }
+    types.forEach((t, i) => { for (const j of [0, 1]) { const b = w.spawnBuilding(j, t, q.x + 1 + i * 6, q.y + 1 + j * 6, true); if (b && chantier) { b.complete = false; b.buildProgress = b.def.buildTime * chantier; b.hp = b.maxHp * chantier; } } });
+    window.__vues.bourg = { x: (q.x + W / 2 - 1) * 32, y: (q.y + 5) * 32 };
+  }, [(process.env.BATIS || 'towncenter,barracks').split(','), +(process.env.CHANTIER || 0)]);
   for (const n of L) {
-    await p.evaluate((n) => { const g = window.__jeu, v = window.__vues[n] || window.__vues.lac; g.__z ||= g.camera.zoom; g.camera.zoom = n === 'loin' ? g.__z * .55 : g.__z; g.camera.centerOn(v.x, v.y); g.vueDessinee = ''; }, n);
+    await p.evaluate(([n, Z]) => { const g = window.__jeu, v = window.__vues[n] || window.__vues.lac; g.__z ||= g.camera.zoom; g.camera.zoom = n === 'loin' ? g.__z * .55 : g.__z * (n === 'bourg' ? Z : 1); g.camera.centerOn(v.x, v.y); g.vueDessinee = ''; }, [n, +(process.env.ZOOM || 1)]);
     await p.waitForTimeout(900); await p.evaluate(() => { window.__jeu.vueDessinee = ''; }); await p.waitForTimeout(300);
     const u = await p.evaluate(() => window.__jeu.renderer.canvas.toDataURL('image/png')); fs.writeFileSync(`${out}/${n}.png`, Buffer.from(u.split(',')[1], 'base64'));
   }

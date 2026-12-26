@@ -9,7 +9,7 @@
 import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES } from './config.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
-  chargerSprites, chargerTextures, textureSol, spriteDe, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
+  chargerSprites, chargerTextures, textureSol, spriteDe, cadreBatiment, dessinBatiment, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
   rendu3dDirect, etatModeles3d, recolorer,
 } from './sprites.js';
 import { Rendu3D } from './rendu3d.js';
@@ -1983,9 +1983,9 @@ export class Renderer {
     const x = b.tx * TILE, y = b.ty * TILE;
     const height = b.size === 3 ? 26 : 18;
 
-    const sprite = spriteDe(b.type, b.player.civ);
-    if (sprite) {
-      const haut = this.dessinerBatimentSprite(b, sprite, w, x, y);
+    const dessin = dessinBatiment(b);
+    if (dessin) {
+      const haut = this.dessinerBatimentSprite(b, dessin);
       this.decorerBatiment(b, w, x, y, color, haut);
       return;
     }
@@ -2067,18 +2067,17 @@ export class Renderer {
   /**
    * Bâtiment illustré : l'image, dessinée sur `largeurMonde` pixels, est posée
    * sur l'emprise par sa ligne de sol — le bas du parvis sur le bord sud — et
-   * monte au-dessus ; le tri du peintre fait le reste. En chantier, elle sort
-   * de terre : on ne la révèle que jusqu'à la hauteur atteinte.
+   * monte au-dessus ; le tri du peintre fait le reste. En travaux, c'est le
+   * chantier de sa taille qu'on voit ; une ferme, elle, se révèle peu à peu.
    */
-  dessinerBatimentSprite(b, sprite, w, x, y) {
+  dessinerBatimentSprite(b, { sprite, u, chantier }) {
     const ctx = this.ctx;
-    const { cellW, cellH, largeurMonde, sol } = sprite.def;
+    const { cellW, cellH } = sprite.def;
     const source = imagePourJoueur(sprite, this.world.bordDe(b.playerIndex));
-    const dw = largeurMonde;
-    const dh = (cellH / cellW) * dw;
-    const dx = this.calerX(b.x - dw / 2);
-    const dy = this.calerY(y + w - dh * (sol ?? 1));
-    if (!b.complete) {
+    const cadre = cadreBatiment(sprite.def, b);
+    const dw = cadre.l, dh = cadre.h;
+    const dx = this.calerX(cadre.x), dy = this.calerY(cadre.y);
+    if (!b.complete && !chantier) {
       const part = Math.max(0.12, b.progressRatio);
       ctx.save();
       ctx.beginPath();
@@ -2090,7 +2089,7 @@ export class Renderer {
       ctx.globalAlpha = 1;
       return dy + dh * (1 - part);
     }
-    ctx.drawImage(source, 0, 0, cellW, cellH, dx, dy, dw, dh);
+    ctx.drawImage(source, u, 0, cellW, cellH, dx, dy, dw, dh);
     return dy;   // le haut de l'image : la barre de vie se pose au-dessus des toits
   }
 

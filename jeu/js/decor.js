@@ -367,11 +367,11 @@ export function largeurTerre(a, phases) {
 
 /**
  * Ce dont l'image d'un bâtiment déborde de son emprise à l'est et à l'ouest,
- * en pixels monde : elle est dessinée sur 172 px pour le Centre-Ville, 158
- * pour les 3×3 et 108 pour les 2×2 (sprites.js, `largeurMonde`).
+ * en pixels monde : son parvis fait 192 px pour le Centre-Ville, l'image
+ * 158 pour les 3×3 et 108 pour les 2×2 (sprites.js, `largeurMonde`).
  */
 export function debordImage(type, size) {
-  return type === 'towncenter' ? 38 : size >= 3 ? 31 : 22;
+  return type === 'towncenter' ? 48 : size >= 3 ? 31 : 22;
 }
 
 /** Le rectangle monde que couvre l'image d'un bâtiment posé (ou de son chantier), toits exceptés. */

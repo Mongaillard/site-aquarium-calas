@@ -220,6 +220,13 @@ console.log('\n--- Les cours ---');
     lus++;
     if ((Number(largeur) - size * TILE) / 2 !== debordImage(type, size)) accord = false;
   }
+  // Les bâtiments de l'atelier Blender sont posés par leur ancre : à gauche (pas d'ombre de
+  // ce côté), seule la frange de terre et d'herbe du parvis passe la marge, de 8 px au plus.
+  for (const [, type, l, largeur, ax] of source.matchAll(/^\s*(\w+): bati\('[^']+', (\d+), \d+, ([\d.]+), (\d+), \d+\)/gm)) {
+    const size = BUILDING_TYPES[type].size, frange = (ax / l) * largeur - (size * TILE) / 2 - debordImage(type, size);
+    lus++;
+    if (frange < 0 || frange > 8) accord = false;
+  }
   check('les marges du décor sont celles du dessin des bâtiments (sprites.js)', accord && lus === 13, lus + ' bâtiments relus');
   const z = zoneImage({ type: 'house', tx: 10, ty: 10, size: 2 });
   check('la zone d’une image : l’emprise, 22 px de chaque côté, 12 px au sud', z.x0 === 298 && z.x1 === 406 && z.y0 === 320 && z.y1 === 396);

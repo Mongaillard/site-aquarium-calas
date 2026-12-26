@@ -35,7 +35,7 @@ import { Musique } from './musique.js';
 import { villagerTask } from './entities.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
-import { setStyleUnites, styleUnites, spriteDe, chargerSprites, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
+import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv } from './sprites.js';
 import { webglDisponible } from './rendu3d.js';
 import { DENSITE } from './modele3d.js';
@@ -127,6 +127,7 @@ export function speedDef(id) {
  * Le pixel (u, v) de l'atlas est-il opaque ? L'illustration d'origine est une
  * <img>, illisible pixel à pixel ; sa variante recolorée est un canvas au même
  * alpha : c'est elle qu'on interroge. Sans canvas du tout, on dit oui.
+ * L'ombre portée est à demi transparente : la toucher n'est pas toucher les murs.
  */
 function pixelOpaque(sprite, u, v) {
   // (Sans déstructurer : l'autre camp d'un modèle cuit se fabrique à la lecture.)
@@ -136,7 +137,7 @@ function pixelOpaque(sprite, u, v) {
   // Un canvas verrouillé (image d'une autre origine) refuse la lecture : on
   // retombe alors sur le rectangle entier, comme avant.
   try {
-    return image.getContext('2d').getImageData(u | 0, v | 0, 1, 1).data[3] > 40;
+    return image.getContext('2d').getImageData(u | 0, v | 0, 1, 1).data[3] > 128;
   } catch {
     return true;
   }
@@ -862,14 +863,14 @@ class Game {
     for (const b of this.world.buildings) {
       if (b.dead || (playerIndex !== null && b.playerIndex !== playerIndex)) continue;
       if (meilleur && b.ty < meilleur.ty) continue;   // peint avant : recouvert
-      const s = spriteDe(b.type, b.player.civ);
-      if (!s) continue;
-      const { cellW, cellH, largeurMonde, sol } = s.def;
-      const dw = largeurMonde, dh = (cellH / cellW) * dw;
-      const dx = b.x - dw / 2, sud = (b.ty + b.size) * TILE, dy = sud - dh * (sol ?? 1);
+      const dessin = dessinBatiment(b);
+      if (!dessin) continue;
+      const s = dessin.sprite;
+      const { cellW, cellH } = s.def;
+      const { x: dx, y: dy, l: dw, h: dh } = cadreBatiment(s.def, b), sud = (b.ty + b.size) * TILE;
       if (x < dx || x >= dx + dw || y < dy || y >= sud) continue;
-      if (!b.complete && y < dy + dh * (1 - Math.max(0.12, b.progressRatio))) continue;
-      if (!pixelOpaque(s, ((x - dx) / dw) * cellW, ((y - dy) / dh) * cellH)) continue;
+      if (!b.complete && !dessin.chantier && y < dy + dh * (1 - Math.max(0.12, b.progressRatio))) continue;
+      if (!pixelOpaque(s, dessin.u + ((x - dx) / dw) * cellW, ((y - dy) / dh) * cellH)) continue;
       meilleur = b;   // à bord nord égal, le plus récent est peint en dernier
     }
     return meilleur;

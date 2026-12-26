@@ -12,8 +12,9 @@
 | `decor.webp` | Le **décor de la carte** : 75 pièces — amas de rochers, rochers, roseaux, touffes sèches, pampas, touffes d'herbe, buissons, buissons fleuris, fougères, couvre-sol, agaves, nénuphars, fleurs en quatre couleurs, galets — de tailles diverses dans un atlas à 2×, ombre comprise, table dans `js/decor-pieces.js` | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `villageois.webp` | Le **villageois** : marche en quatre orientations dessinées (sud, nord, ouest, est ; en diagonale, la cardinale la plus proche), repos, cueillir, construire, porter, bûcheron, mineur, boucher ; 99×87 par case, pas intermédiaires interpolés | Marche et poses de la planche de l'auteur du dépôt (ChatGPT), outils d'une planche Gemini ; fond retiré par rembg (voir plus bas) |
 | `eclaireur.webp` | L'**éclaireur** : cavalier à la lance, huit orientations × quatre foulées, 106×111 par case | Planche générée par l'auteur du dépôt, livrée avec sa transparence |
-| `centre-ville.webp` | Le **Centre-Ville** : palais à dômes bleus sur son parvis, 344×343, dessiné sur 172 px pour une emprise de 96 | Illustration générée par l'auteur du dépôt, fond plat retiré |
-| `caserne.webp` | La **caserne** : enceinte crénelée, cour d'entraînement, deux tours à dôme, 316×315, dessinée sur 158 px | Illustration générée par l'auteur du dépôt, même chaîne que le Centre-Ville |
+| `centre-ville.webp` | Le **Centre-Ville** : palais à grande coupole de tuiles bleues, portique, clocher, marché, fontaine et cascades, 659×457 avec son ombre, trois pixels par pixel monde | Modélisé et rendu dans Blender par `atelier-blender/scripts/batiments.py`, sans image ni modèle extérieur |
+| `caserne.webp` | La **caserne** : enceinte crénelée, châtelet gardé de deux hoplites de pierre, trois tours à coupole, cour d’entraînement, 644×528 avec son ombre | Modélisée et rendue dans Blender par `atelier-blender/scripts/batiments.py` |
+| `chantier-grand.webp`, `chantier-petit.webp` | Le **chantier** des bâtiments 3×3 et 2×2, pour tous les peuples : fondations, murs et échafaudages, charpente (trois cases de 526×382 et de 374×270) | Modélisé et rendu dans Blender par `atelier-blender/scripts/chantier.py` |
 | `sol-eau.webp` | La **nappe d'eau**, 1024×1024, raccordée bord à bord | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `sol-herbe.webp`, `sol-herbe-sombre.webp`, `sol-terre.webp`, `sol-sable.webp` | Les quatre **nappes de sol** : l'herbe en 1024×1024, les trois autres en 768×768, raccordées bord à bord | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `arbres.webp` | Six **arbres** (cyprès, sapin, olivier, pin parasol, saule, chêne) en deux silhouettes, 266×275 par case, ombre comprise | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
@@ -364,6 +365,17 @@ posée au bas de sa case, centrée, avec le peps commun. Une carcasse est le
 profil couché sur le flanc, qui rapetisse à mesure qu'on la dépèce.
 
 ## Les bâtiments
+
+Le Centre-Ville et la caserne des Atlantes, et les chantiers de tous les
+peuples, sortent de l'atelier Blender (`atelier-blender/scripts/batiments.py`),
+avec la caméra et la lumière du sol et des arbres : 40° de hauteur, soleil à
+gauche, ombre dans l'image. Une unité du modèle vaut 13 pixels monde, l'image
+en compte trois par pixel monde, et son **ancre** tombe au centre de l'emprise
+(`cadreBatiment`, sprites.js) — l'ombre peut donc déborder à droite sans décaler
+les murs. Chaque rendu s'accompagne d'un masque des tuiles, étoffes et
+mosaïques : `monte_bat.py` s'en sert pour qu'une pierre bleuie par le ciel ne
+passe jamais au rouge chez l'adversaire. Les autres bâtiments sont encore des
+illustrations peintes, décrites ci-dessous.
 
 L'illustration est en vue de trois quarts sur une carte vue de dessus — c'est
 exactement le compromis d'Age of Empires, où bâtiments et unités sont dessinés

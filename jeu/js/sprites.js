@@ -24,6 +24,10 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
   src, cellW, cellH, cases: 1, images: 1, largeurMonde, sol: 0.93, natif: 'bleu',
   recolorage: { teinte: [190, 255], vers: 0, satMin: 0.32 },
 });
+// Un bâtiment sorti de l'atelier Blender (atelier-blender/scripts/batiments.py) :
+// trois pixels d'image par pixel monde, son ombre avec lui. L'ancre est le point
+// de l'image qui tombe au centre de l'emprise ; monte_bat.py donne ces nombres.
+const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
 import { TILE, UNIT_TYPES, nomDe } from './config.js';
 import { MODELES, modeleCuit, ALPHA_EQUIPE } from './modele3d.js';
@@ -40,6 +44,32 @@ import { txt, LANGUE } from './langue.js';
 export const BUDGET_TROUPES_MO = 120;
 const REPOS_VARIANTE = 30;   // secondes sans être dessinée : la copie de l'autre camp est rendue
 const REPOS_TROUPE = 120;    // secondes sans unité en jeu : la troupe peut être déchargée
+
+/**
+ * Où l'image d'un bâtiment se pose, en pixels monde : { x, y, l, h }. Par son
+ * ancre s'il en a une ; sinon centrée, la ligne de sol sur le bord sud. Le
+ * dessin et le doigt (main.js) lisent le même cadre.
+ */
+export function cadreBatiment(def, b) {
+  const l = def.largeurMonde, h = (def.cellH / def.cellW) * l;
+  if (def.ancreY === undefined) return { x: b.x - l / 2, y: (b.ty + b.size) * TILE - h * (def.sol ?? 1), l, h };
+  return { x: b.x - (def.ancreX / def.cellW) * l, y: b.y - (def.ancreY / def.cellH) * h, l, h };
+}
+
+/**
+ * Ce que montre un bâtiment en ce moment : { sprite, u } — l'image et l'abscisse
+ * de sa case. Achevé, la sienne ; en travaux, le chantier de sa taille, une case
+ * par tiers de l'ouvrage : fondations, murs et échafaudages, charpente. La ferme
+ * n'a pas de murs : son champ se révèle, comme le reste si le chantier manque.
+ */
+export function dessinBatiment(b) {
+  if (!b.complete && b.type !== 'farm') {
+    const c = charges.get(b.size >= 3 ? 'chantierGrand' : 'chantierPetit');
+    if (c && c.pret) return { sprite: c, u: Math.min(2, Math.floor(b.progressRatio * 3)) * c.def.cellW, chantier: true };
+  }
+  const sprite = spriteDe(b.type, b.player.civ);
+  return sprite ? { sprite, u: 0, chantier: false } : null;
+}
 
 /** Les images 0..n-1 dans l'ordre : une rangée déjà remontée et interpolée. */
 function suite(n) { return Array.from({ length: n }, (_, i) => i); }
@@ -95,8 +125,8 @@ const ATLAS = {
   // reste le plus grand ; les 3×3 sont dessinés sur 158 px, les 2×2 sur 108.
   // Dômes, toits et bannières sont bleu franc ; la pierre est blanche, l'eau
   // et les cristaux sont cyan (teinte < 200°) : seule la fenêtre du bleu bascule.
-  towncenter: batiment('assets/centre-ville.webp', 344, 343, 172),
-  barracks: batiment('assets/caserne.webp', 316, 315, 158),
+  towncenter: bati('assets/centre-ville.webp', 659, 457, 232, 284, 279),
+  barracks: bati('assets/caserne.webp', 644, 528, 198, 277, 353),
   archery: batiment('assets/archerie.webp', 316, 313, 158),
   stable: batiment('assets/ecurie.webp', 316, 282, 158),
   siege: batiment('assets/atelier-siege.webp', 316, 309, 158),
@@ -108,6 +138,9 @@ const ATLAS = {
   miningcamp: batiment('assets/camp-mineurs.webp', 216, 187, 108),
   farm: batiment('assets/ferme.webp', 216, 176, 108),
   tower: batiment('assets/tour-guet.webp', 216, 313, 108),
+  // Les travaux, pour tous les peuples : trois cases chacun (voir dessinBatiment).
+  chantierGrand: { ...bati('assets/chantier-grand.webp', 526, 382, 175.3, 265, 213), cases: 3 },
+  chantierPetit: { ...bati('assets/chantier-petit.webp', 374, 270, 124.7, 177, 158), cases: 3 },
   // La nature sort de l'atelier Blender (atelier-blender/scripts/nature.py), à
   // 2 px par pixel monde, sans couleur d'équipe, l'ombre portée dans l'image.
   // `ancreX`, `ancreY` : le pied dans la case — pas au milieu, l'ombre tombe à
@@ -433,6 +466,8 @@ const IMAGES_CIV = {
     },
   },
 };
+/** La largeur des illustrations peintes, là où l'image atlante est déjà passée à l'atelier Blender (elle a la sienne). */
+const LARGEUR_PEINTE = { towncenter: 172, barracks: 158 };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
 for (const [civ, c] of Object.entries(IMAGES_CIV)) {
@@ -440,7 +475,8 @@ for (const [civ, c] of Object.entries(IMAGES_CIV)) {
   for (const [type, src] of Object.entries(c.batiments)) {
     cles[type] = `${type}@${civ}`;
     // La taille de case est lue sur l'image à son chargement (une seule case : l'image entière).
-    ATLAS[cles[type]] = { ...ATLAS[type], src, civ, cellW: 0, cellH: 0 };
+    ATLAS[cles[type]] = batiment(src, 0, 0, LARGEUR_PEINTE[type] ?? ATLAS[type].largeurMonde);
+    ATLAS[cles[type]].civ = civ;
   }
   for (const [type, modele] of Object.entries(c.unites)) {
     if (!MODELES[modele]) continue;   // modèle pas encore livré : la troupe garde le modèle atlante
