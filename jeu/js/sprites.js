@@ -30,7 +30,7 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
 const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
 import { TILE, UNIT_TYPES, nomDe } from './config.js';
-import { MODELES, modeleCuit, ALPHA_EQUIPE } from './modele3d.js';
+import { MODELES, modeleCuit, estDuCamp } from './modele3d.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
 import { txt, LANGUE } from './langue.js';
@@ -743,7 +743,7 @@ export function regleEquipeDe(type) {
  * (ALPHA_EQUIPE) changent de teinte. L'étalonnage a pu raviver un acier
  * bleuté voisin : il n'était pas marqué, il ne bouge pas.
  */
-function teinterEquipe(d, canvas) {
+function teinterEquipe(d, canvas, fondu) {
   const regle = d.recolorage;
   const l = canvas.width, h = canvas.height;
   let toile = null;
@@ -755,7 +755,7 @@ function teinterEquipe(d, canvas) {
     const data = c.ctx.getImageData(0, 0, l, h);
     const p = data.data;
     for (let i = 0; i < p.length; i += 4) {
-      if (p[i + 3] !== ALPHA_EQUIPE) continue;
+      if (!estDuCamp(p[i + 3], fondu)) continue;
       if (regle === 'echange') {
         const bleu = p[i + 2];
         p[i] = Math.min(255, bleu + 30);
@@ -784,7 +784,7 @@ function teinterEquipe(d, canvas) {
  * d'origine quand la copie est refusée (mémoire) — la troupe reste alors
  * comme elle est, sans erreur.
  */
-function teindre(d, canvas, teinture) {
+function teindre(d, canvas, teinture, fondu) {
   const regles = reglesDeTeinture(teinture, d.modele), acier = acierDeTeinture(teinture, d.modele);
   if (!regles.length && !acier) return null;
   const l = canvas.width, h = canvas.height;
@@ -793,7 +793,7 @@ function teindre(d, canvas, teinture) {
     const c = copie(canvas, l, h);
     toile = c.canvas;
     const data = c.ctx.getImageData(0, 0, l, h);
-    teindrePixels(data.data, regles, acier);
+    teindrePixels(data.data, regles, acier, fondu);
     c.ctx.putImageData(data, 0, 0);
     return toile;
   } catch {
@@ -809,7 +809,7 @@ function teindre(d, canvas, teinture) {
  * personne ne verra. `teinte(id)` : la copie teinte des troupes du joueur,
  * fabriquée et rendue de la même façon (une seule teinture à la fois).
  */
-function variantesEquipe(d, canvas) {
+function variantesEquipe(d, canvas, fondu = false) {
   let autre = null, vu = 0;
   // La copie teinte : `teintAMoi` dit si c'est une toile à nous (à vider en la rendant) ou, faute de
   // teinture pour ce modèle ou de mémoire pour la copie, l'atlas du camp lui-même.
@@ -820,7 +820,7 @@ function variantesEquipe(d, canvas) {
   const faire = () => {
     vu = horloge;
     if (!autre) {
-      try { autre = teinterEquipe(d, canvas); } catch { autre = canvas; }
+      try { autre = teinterEquipe(d, canvas, fondu); } catch { autre = canvas; }
     }
     return autre;
   };
@@ -837,7 +837,7 @@ function variantesEquipe(d, canvas) {
     vuTeint = horloge;
     if (!teint) {
       let copieTeinte = null;
-      try { copieTeinte = teindre(d, base, id); } catch { copieTeinte = null; }
+      try { copieTeinte = teindre(d, base, id, fondu); } catch { copieTeinte = null; }
       teintAMoi = !!copieTeinte && copieTeinte !== base;
       teint = copieTeinte || base;
     }
@@ -882,7 +882,7 @@ function chargerModele(cle) {
       const { cycle, clips, allege } = cuit;
       entree.cuit = cuit;   // `cuit.enCache` : ses atlas sont rangés dans le cache
       entree.allege = allege || 0;
-      for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas);
+      for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas, cuit.fondu);
       const { marche } = clips;
       // `poses` : les gestes de travail sous les noms de Renderer.poseDe.
       const poses = {};
@@ -891,6 +891,7 @@ function chargerModele(cle) {
         cuit3d: true, src: MODELES[d.modele].src, cellW: marche.cellW, cellH: marche.cellH, cases: 8, images: marche.images, cycle,
         ancreY: marche.ancreY, hauteurMonde: marche.hauteurMonde, natif: d.natif, clips,
         poses: Object.keys(poses).length > 1 ? poses : null,
+        ombre: cuit.ombre || null,   // les ombres portées d'une troupe de l'atelier (voir Renderer.dessinerOmbre)
       };
       entree.variantes = marche.variantes;
       entree.pret = true;
@@ -979,7 +980,7 @@ function octetsDe(toile) { return toile ? toile.width * toile.height * 4 : 0; }
 
 /** Une troupe cuite en mémoire : ses atlas, et les copies de l'autre camp déjà fabriquées. */
 function poidsTroupe(entree) {
-  let octets = 0;
+  let octets = entree.def.ombre ? octetsDe(entree.def.ombre.canvas) : 0;
   for (const c of Object.values(entree.def.clips)) octets += octetsDe(c.canvas) + (c.variantes.poids ? c.variantes.poids() : 0);
   return octets;
 }
@@ -1057,6 +1058,7 @@ function decharger(cle) {
     if (c.variantes.rendre) c.variantes.rendre();
     c.canvas.width = c.canvas.height = 0;
   }
+  if (e.def.ombre) e.def.ombre.canvas.width = e.def.ombre.canvas.height = 0;
 }
 
 /**

@@ -17,6 +17,7 @@ import { TERRAIN } from './map.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
 import { clamp, dist, bruitPeriodique } from './utils.js';
+import { Lumiere } from './lumiere.js';
 
 /** Prise de positions : la couleur d'une position que personne ne tient. */
 /** Un monstre-chef est dessiné une fois et demie plus grand que sa troupe (voir Renderer.enGrand). */
@@ -286,6 +287,12 @@ export class Camera {
   }
 }
 
+/** L'image entière à montrer pour une position dans un geste : la plus proche ; une boucle se referme, un geste s'arrête sur la dernière. */
+function rangImage(clip, image) {
+  const i = Math.round(image), n = clip.images;
+  return clip.boucle ? ((i % n) + n) % n : clamp(i, 0, n - 1);
+}
+
 /**
  * Position dans une animation cuite au temps `t` (secondes), en images et
  * fraction d'image. Une boucle répartit ses images sur un tour et recommence ;
@@ -347,7 +354,7 @@ function libererTroncon(toile) {
   toile.vagues = null;
 }
 
-/** La teinte lente du sol : une petite nappe translucide, jaune paille ou vert sombre, raccordée bord à bord. */
+/** La teinte lente du sol : une petite nappe translucide, herbe dorée par le soleil ou vert sombre, raccordée bord à bord. */
 function teinteDuSol() {
   const n = TEINTE_N, m = 1;
   const bruit = bruitPeriodique(n, [{ cellules: 6, poids: 0.55 }, { cellules: 12, poids: 0.3 }, { cellules: 24, poids: 0.15 }], 23);
@@ -356,8 +363,8 @@ function teinteDuSol() {
   const g = c.getContext('2d'), img = g.createImageData(n + 2 * m, n + 2 * m);
   for (let y = 0; y < n + 2 * m; y++) {
     for (let x = 0; x < n + 2 * m; x++) {
-      const v = bruit[((y - m + n) % n) * n + ((x - m + n) % n)] * 1.7, o = (y * (n + 2 * m) + x) * 4;
-      const [r, vert, b, a] = v > 0 ? [214, 190, 92, 0.20] : [18, 48, 14, 0.24];
+      const v = bruit[((y - m + n) % n) * n + ((x - m + n) % n)] * 1.7 + 0.22, o = (y * (n + 2 * m) + x) * 4;
+      const [r, vert, b, a] = v > 0 ? [224, 166, 80, 0.38] : [34, 42, 18, 0.26];
       img.data[o] = r; img.data[o + 1] = vert; img.data[o + 2] = b;
       img.data[o + 3] = Math.min(1, Math.abs(v)) * a * 255;
     }
@@ -774,6 +781,7 @@ export class Renderer {
     this.drawGhost();
     ctx.restore();
 
+    this.eclairer(view);   // sous le brouillard : une case oubliée n'a pas de soleil
     this.drawFog();
     this.drawSelectionBox();
   }
@@ -2188,14 +2196,24 @@ export class Renderer {
     }
   }
 
+  /**
+   * L'état d'animation d'une unité pour l'image en cours. unitAnim fait avancer
+   * la foulée : il ne doit être appelé qu'une fois par image, que ce soit pour
+   * l'ombre, pour le corps ou pour le rendu 3D en direct (preparer3d).
+   */
+  animDe(u) {
+    if (!u._anim3d || u._anim3d.image !== this.frame) u._anim3d = { image: this.frame, anim: this.unitAnim(u) };
+    return u._anim3d.anim;
+  }
+
   drawUnit(u) {
     if (this.enGrand(u, 'drawUnit')) return;   // un monstre-chef : la même image, plus grande
     const ctx = this.ctx;
     const color = u.player.color;
     const r = u.radius;
     // Le corps monte à chaque appui et se balance ; l'ombre, elle, reste au sol (voir dessinerOmbre).
-    // (Une unité rendue en 3D a déjà son état pour cette image : voir preparer3d.)
-    const anim = u._anim3d && u._anim3d.image === this.frame ? u._anim3d.anim : this.unitAnim(u);
+    // (Son état pour cette image est déjà connu si son ombre l'a demandé : voir animDe.)
+    const anim = this.animDe(u);
     const x = u.x + anim.marche * r * 0.09;
     const y = u.y - Math.abs(anim.marche) * r * 0.18;
 
@@ -2473,10 +2491,17 @@ export class Renderer {
   /**
    * L'ombre portée d'une troupe ou d'un animal, du même côté que celle des
    * bâtiments dessinés : en bas à droite. Elle reste au sol, sous l'unité, et
-   * déborde un peu de l'empreinte — son bord fondu compris.
+   * déborde un peu de l'empreinte — son bord fondu compris. Une troupe de
+   * l'atelier a la sienne, à la forme exacte de sa pose, arme comprise.
    */
   dessinerOmbre(u) {
     if (this.enGrand(u, 'dessinerOmbre')) return;
+    const sprite = spriteDe(u.type, u.player.civ);
+    if (sprite && sprite.def.ombre) {
+      const { clip, image, angle } = this.poseModele3D(u, sprite, this.animDe(u));
+      this.poserOmbre3D(sprite.def.ombre, clip, this.vueDe(u, angle), image, u.x, u.y + u.radius * 0.45);
+      return;
+    }
     const image = this.imageOmbre();
     if (!image) return;
     const rx = this.empreinte(u), ry = rx * APLAT;
@@ -2522,6 +2547,12 @@ export class Renderer {
    * fente simulée ni traînée.
    */
   dessinerModele3D(u, sprite, x, y, anim) {
+    const { clip, image, angle } = this.poseModele3D(u, sprite, anim);
+    this.poserImage3D(clip, u.playerIndex, this.vueDe(u, angle), image, x, y + u.radius * 0.45);
+  }
+
+  /** Le geste d'une troupe cuite à cet instant : `{ clip, image, angle }` (son ombre et son corps montrent le même). */
+  poseModele3D(u, sprite, anim) {
     const { clips } = sprite.def;
     // `image` est une position dans l'animation, fraction d'image comprise :
     // poserImage3D en dessine l'image la plus proche.
@@ -2568,13 +2599,17 @@ export class Renderer {
       if (recu >= 0 && recu < clips.touche.duree) {
         clip = clips.touche;
         image = positionImage(clip, recu);
+      } else if (clips.attaque.garde && u.state === STATE.ATTACK && cible && anim.depuisCoup >= 0 && anim.depuisCoup < (u.def.attackSpeed || 2) * 1.2) {
+        // Entre deux coups, la lance reste pointée : la première image du geste.
+        clip = clips.attaque;
+        image = 0;
       } else {
         // Décalé par unité : dix soldats au repos ne respirent pas en chœur.
         clip = clips.repos;
         image = parHorloge(clip);
       }
     }
-    this.poserImage3D(clip, u.playerIndex, this.vueDe(u, angle), image, x, y + u.radius * 0.45);
+    return { clip, image, angle };
   }
 
   /**
@@ -2653,15 +2688,27 @@ export class Renderer {
     const col = colonnes[k];
     const axe = this.calerX(x);
     const dx = axe - col.ancre * e, dy = this.calerY(sol - h * (ancreY / cellH));
-    let i = Math.round(image);
-    if (clip.boucle) i = ((i % images) + images) % images;
-    else i = clamp(i, 0, images - 1);
+    const i = rangImage(clip, image);
     if (miroir) {
       ctx.save();
       ctx.translate(axe, 0); ctx.scale(-1, 1); ctx.translate(-axe, 0);
     }
     ctx.drawImage(source, col.x, i * cellH, col.l, cellH, dx, dy, col.l * e, h);
     if (miroir) ctx.restore();
+  }
+
+  /**
+   * L'ombre portée d'une image d'un geste, calculée dans l'atelier sur la vraie
+   * forme du corps et de l'arme (atelier-blender/scripts/ombres.py). Le soleil
+   * ne tourne pas avec la troupe : il y a donc huit vues, jamais retournées.
+   * Posée par la même ancre que le corps, au même pixel : elle part des pieds.
+   */
+  poserOmbre3D(ombre, clip, k, image, x, sol) {
+    const o = clip.ombre;
+    if (!o) return;
+    const e = 1 / ombre.densite, col = o.colonnes[k], h = clip.hauteurMonde * (clip.ancreY / clip.cellH);
+    this.ctx.drawImage(ombre.canvas, col.x, o.y + rangImage(clip, image) * o.h, col.l, o.h,
+      this.calerX(x) - col.ancre * e, this.calerY(sol - h) + h - o.ancreY * e, col.l * e, o.h * e);
   }
 
   /**
@@ -2679,7 +2726,9 @@ export class Renderer {
       const image = positionImage(clip, ecoule);
       ctx.globalAlpha = Math.min(1, fx.life / 1.5);
       // Le corps tombe dans la vue où la troupe était montrée (voir vueDe), pas un quart de tour à côté.
-      this.poserImage3D(clip, fx.joueur, fx.vue >= 0 ? fx.vue : caseDirection(fx.facing, 8), image, fx.x, fx.y + (UNIT_TYPES[fx.type]?.radius || 9) * 0.45);
+      const vue = fx.vue >= 0 ? fx.vue : caseDirection(fx.facing, 8), sol = fx.y + (UNIT_TYPES[fx.type]?.radius || 9) * 0.45;
+      if (sprite.def.ombre) this.poserOmbre3D(sprite.def.ombre, clip, vue, image, fx.x, sol);
+      this.poserImage3D(clip, fx.joueur, vue, image, fx.x, sol);
       ctx.globalAlpha = 1;
     }
   }
@@ -3038,6 +3087,14 @@ export class Renderer {
     const refait = repeindreBrouillard(masque, this.fogImage.data, this.fogPeint ? FOG_BLOCS_PAR_IMAGE : Infinity, vue);
     this.fogPeint = true;
     if (refait) this.fogCtx.putImageData(this.fogImage, 0, 0, refait.x, refait.y, refait.w, refait.h);
+  }
+
+  /** Le soleil et l'ombre des nuages (js/lumiere.js), sur tout ce qui vient d'être dessiné ; pas en finesse « Légère ». */
+  eclairer(view) {
+    if (!this.eauVive) return;
+    if (!this.lumiere) this.lumiere = new Lumiere();
+    this.lumiere.poser(this.ctx, this.ctx.canvas.width, this.ctx.canvas.height, view, this.horloge || 0,
+      { w: this.world.map.pixelWidth, h: this.world.map.pixelHeight });
   }
 
   drawFog() {

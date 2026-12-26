@@ -3,7 +3,7 @@ import json,base64,numpy as np
 from PIL import Image
 from scipy import ndimage as nd
 S=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); N=2048
-d=json.load(open(f'{S}/../jeu/assets/modeles/champion.json'))
+d=json.load(open(f'{S}/anciens-modeles/champion.json'))
 buf=[base64.b64decode(b['uri'].split(',',1)[1]) for b in d['buffers']]
 def acc(i):
     a=d['accessors'][i]; bv=d['bufferViews'][a['bufferView']]

@@ -21,7 +21,7 @@
 // le turquoise des camps alliés) et les rouges et orangés (les camps adverses).
 // ---------------------------------------------------------------------------
 
-import { retoucher, ALPHA_EQUIPE } from './modele3d.js';
+import { retoucher, estDuCamp } from './modele3d.js';
 
 /**
  * Où est l'or sur un modèle cuit — mesuré sur les trente-quatre modèles :
@@ -117,11 +117,11 @@ function versRVB(teinte, sat, lum) {
 /**
  * Teint les pixels d'un atlas cuit, en place (`p` : quatre octets par pixel) :
  * l'or selon `regles` (celles de reglesDeTeinture), puis l'acier selon `acier`
- * (acierDeTeinture) s'il y en a. Le tissu du camp (alpha ALPHA_EQUIPE) et les
- * pixels vides ne bougent pas. Rend le nombre de pixels changés. Pure : sert
+ * (acierDeTeinture) s'il y en a. Le tissu du camp (voir estDuCamp ; `fondu` :
+ * une planche à bords fondus) et les pixels vides ne bougent pas. Rend le nombre de pixels changés. Pure : sert
  * aux tests.
  */
-export function teindrePixels(p, regles, acier = null) {
+export function teindrePixels(p, regles, acier = null, fondu = false) {
   if ((!regles || !regles.length) && !acier) return 0;
   const avant = p.slice();
   if (regles && regles.length) retoucher(p, regles);
@@ -129,7 +129,7 @@ export function teindrePixels(p, regles, acier = null) {
   for (let i = 0; i < p.length; i += 4) {
     const a = avant[i + 3];
     const r = avant[i], g = avant[i + 1], b = avant[i + 2];
-    if (a === ALPHA_EQUIPE || a === 0) {
+    if (a === 0 || estDuCamp(a, fondu)) {
       p[i] = r; p[i + 1] = g; p[i + 2] = b;
       continue;
     }

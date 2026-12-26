@@ -2,13 +2,16 @@
 #   troupe.py <nom> essai <geste>[,<geste>] <sortie.png>      planche de contrôle d'un geste
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
-from tenues import *; import gestes as G, mouvements as MV
+from tenues2 import *; import gestes as G, mouvements2 as MV
 SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
+CADRES={'lancier':(600,440,300,270)}   # sa lance dépasse largement
 def monte(nom):
     vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; A=globals()[T_['corps']](X); C=G.Corps(A); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
+    for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
+        if 'repos' not in o.data.attributes: o.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel())
     return X,A,C,O if nom=='villageois' else A.get('outils',{}),T_
 def mat4(o,x,y,z): return M([[x[i],y[i],z[i],o[i]] for i in range(3)]+[[0,0,0,1]])
 def tient(O,C,p,D,ph):
@@ -19,12 +22,15 @@ def tient(O,C,p,D,ph):
         if n not in vus: continue
         if n in('panier',):   # pend à la main gauche, droit
             m=C.main['l']; g=P['hand_l']+D['hand_l']@(m['f']*m['L']*.86+m['n']*.035); y=D['spine_03']@np.array([1.,0,0]); y[2]=0; y=G.nz(y); o.matrix_world=mat4(g,y,G.nz(np.cross((0,0,1),y)),(0,0,1))
+        elif n in p.get('pose_outils',{}):   # arc, corde, flèche : le geste donne tout le repère
+            o.matrix_world=mat4(*(np.array(q,float) for q in p['pose_outils'][n]))
+            if o.data.shape_keys: o.data.shape_keys.key_blocks['bande'].value=p.get('bande',0)
         elif n=='bouclier': c_,z,x=(np.array(q,float) for q in p['ecu']); z=G.nz(z); x=G.nz(x-z*(x@z)); o.matrix_world=mat4(c_,x,np.cross(z,x),z)
         elif n=='fagot': u=G.nz(np.array(p['charge_a'],float)); x=G.nz(np.cross(u,(0,0,1))); o.matrix_world=mat4(np.array(p['charge_p']),x,u,np.cross(x,u))
         elif 'outil' in p:
             g,h=p['outil']; h=G.nz(np.array(h,float)); t=np.array(p.get('tranchant',(0,-1,-.2)),float); x=G.nz(t-h*(t@h)); o.matrix_world=mat4(g,x,np.cross(h,x),h)
 def eclairage(ech):
-    sc=eclaire(ech,1); appoint(); sc.render.use_persistent_data=True; sc.render.film_transparent=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3
+    sc=eclaire(ech,1); appoint(); reflets(sc); sol_rebond(sc); sc.render.use_persistent_data=True; sc.render.film_transparent=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3
     ga=bpy.data.objects.new('regie',None); sc.collection.objects.link(ga); return sc,ga
 def camera_(sc,l,h,cx,cy):   # cadre l x h pixels ; le point au sol (0,0,0) au pixel (cx, cy)
     return camera_jeu(sc,l,h,cx,cy,PX)
@@ -37,9 +43,9 @@ if __name__=='__main__':
     def met(p,D,ph,k):
         piv.rotation_euler=(0,0,0); bpy.context.view_layer.update(); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); piv.rotation_euler=(0,0,k*pi/4); bpy.context.view_layer.update()
     if mode=='essai':
-        from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),260; global_px=PX; cam=camera_(sc,W,H,W//2,int(H*.82)); L_=[]
+        from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); sc.cycles.use_denoising=bool(int(os.environ.get('NET','1'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),260; global_px=PX; cam=camera_(sc,W,H,W//2,int(H*.82)); L_=[]
         for g_ in sys.argv[3].split(','):
-            g_,*dd=g_.split(':'); g,F=geste(C,T_,g_); print(g_,'écart pieds/mains (mm)',[round(G.verifie(C,p,D,ph)) for p,D,ph in F] if 'pied_l' in F[0][0] else '-'); pas=int(os.environ.get('PAS','1'))
+            g_,*dd=g_.split(':'); g,F=geste(C,T_,g_); print(g_,'écart pieds/mains (mm)',[round(G.verifie(C,p,D,ph)) for p,D,ph in F] if 'pied_l' in F[0][0] else '-',flush=True); pas=int(os.environ.get('PAS','1'))
             for k in map(int,(dd[0] if dd else '1').split('.')):
                 r=[]
                 for i,(p,D,ph) in list(enumerate(F))[::pas]: met(p,D,ph,k); sc.render.filepath=f'{out}_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(f'{out}_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(100,128,58,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy())
@@ -49,7 +55,7 @@ if __name__=='__main__':
         S_.save(out); os.remove(f'{out}_t.png'); print('FINI',S_.size)
     if mode=='rendu':
         # une image à la fois, cadrée large ; planches_troupes.py les assemble. Reprise : une image déjà faite n'est pas refaite.
-        import time; sc,_=eclairage(int(os.environ.get('ECH','14'))); D_=f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/sortie/troupes/{nom}"; os.makedirs(D_,exist_ok=True); camera_(sc,CADRE[0],CADRE[1],CADRE[2],CADRE[3]); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0; sc.cycles.use_denoising=False
+        import time; sc,_=eclairage(int(os.environ.get('ECH','14'))); D_=f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/sortie/troupes/{nom}"; os.makedirs(D_,exist_ok=True); camera_(sc,*CADRES.get(nom,CADRE)); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0; sc.cycles.use_denoising=bool(int(os.environ.get('NET','1')))
         for b in sys.argv[3].split(';'):
             g_,ks=b.split(':'); g,F=geste(C,T_,g_)
             for k in map(int,ks.split('.')):

@@ -65,8 +65,8 @@ console.log('--- Réglages de cuisson ---');
   check('l’Hydre n’est pas ravivée comme les autres ; le reste de ses réglages est commun',
     hydre.saturation === 1 && hydre.saturation < REGLAGE.saturation && hydre.contour === REGLAGE.contour && hydre.directe === REGLAGE.directe);
   const gamma = (c) => reglageDe(MODELES[c]).gamma;
-  check('les troupes sombres ont leurs tons sombres relevés : le lancier et les chevaux',
-    ['knight', 'scout', 'spearman'].every((c) => gamma(c) < REGLAGE.gamma - 0.1 && gamma(c) >= 0.7),
+  check('les troupes sombres ont leurs tons sombres relevés : les chevaux',
+    ['knight', 'scout'].every((c) => gamma(c) < REGLAGE.gamma - 0.1 && gamma(c) >= 0.7),
     `gamma ${REGLAGE.gamma} pour tous, ${gamma('knight')} pour elles`);
   check('… pas leurs homologues solariens, plus clairs : ils gardent l’étalonnage de tous',
     ['solMilitia', 'solKnight', 'solScout', 'solSpearman'].every((c) => reglageDe(MODELES[c]) === REGLAGE));
@@ -92,7 +92,7 @@ console.log('--- Réglages de cuisson ---');
   };
   const { modeleCuit } = await import('../js/modele3d.js?cles');
   const cle = async (modele) => { cles.length = 0; await modeleCuit(modele, 32, null); return decodeURIComponent(new URL(cles[0]).searchParams.get('cuisson')); };
-  const champion = await cle('champion'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), garde = await cle('solMilitia');
+  const champion = await cle('crossbowman'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), garde = await cle('solMilitia');
   const version = (lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1];
   check('la clé de cache porte la version et les réglages du modèle', champion.startsWith(`${version}-`) && champion.includes(Object.values(REGLAGE).join('_')), champion);
   check('un réglage propre change la clé (l’Hydre)', !hydre.includes(Object.values(REGLAGE).join('_')) && hydre.includes(Object.values(reglageDe(MODELES.hydra)).join('_')));

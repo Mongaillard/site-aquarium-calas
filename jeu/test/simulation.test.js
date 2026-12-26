@@ -1536,10 +1536,23 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (c.hauteurMonde * 2 !== c.cellH || !(c.ancreY > 20 && c.ancreY <= c.cellH)) dit('finesse ou ancre');
       if (c.images < 5 || (c.boucle ? c.images : c.images - 1) / c.duree < 4.6) dit(`${c.images} images en ${c.duree} s`);
       if (c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
+      if (geste === 'attaque' && c.lacher !== undefined && !(c.lacher > 0 && c.lacher < c.duree)) dit(`coup porté à ${c.lacher} s`);
+    }
+    // Bords fondus : la couleur du camp se lit à la parité de l'opacité (estDuCamp).
+    if (fiche.fondu !== true) fautes.push(`${cle} : planches à bords francs`);
+    // L'ombre au sol : une image par pose, dans les huit directions (le soleil ne tourne pas avec l'unité).
+    const fo = `${m.planches}-ombre.webp`, oo = readFileSync(new URL(`../${fo}`, import.meta.url));
+    if (!sw.includes(`'./${fo}'`)) fautes.push(`${fo} hors du cache`);
+    const bo = oo.readUInt32LE(21), lo = 1 + (bo & 0x3fff), ho = 1 + ((bo >>> 14) & 0x3fff);
+    for (const [geste, c] of Object.entries(fiche.clips)) {
+      const om = c.ombre, dit = (quoi) => fautes.push(`${cle}.${geste}, ombre : ${quoi}`);
+      if (!om) { dit('absente'); continue; }
+      if (om.colonnes.length !== 8) dit(`${om.colonnes.length} directions`);
+      if (om.colonnes.some((k) => k.x < 0 || k.x + k.l > lo) || om.y < 0 || om.y + om.cellH * c.images > ho) dit('hors de la planche');
     }
   }
-  check('troupes livrées toutes faites (villageois, milicien) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 2 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+  check('troupes livrées toutes faites (villageois, milicien, lancier, archer, Champion) : fiches et planches concordent, gardées hors ligne',
+    faites.length === 5 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })

@@ -86,7 +86,7 @@ def echant(o,n,cyc=True,temps=None):
     m=o.n; t=np.arange(n)*m/n if temps is None else np.asarray(temps,float); r=Clip(); r.n=n; r.s=o.s; ext=lambda X:np.concatenate([X,X[:1]]) if cyc else X; k=np.arange(m+1 if cyc else m)
     t=np.clip(t,0,k[-1]); r.D={b:Slerp(k,Ro.from_matrix(ext(X)))(t).as_matrix() for b,X in o.D.items()}; g=lambda X:np.stack([np.interp(t,k,ext(X)[:,i]) for i in range(3)],1); r.mh=g(o.mh); r.ch={c:g(X) for c,X in o.ch.items()}; r.vit=getattr(o,'vit',np.zeros(3))*m/n; return r
 # ---- tissus : chaînes de points, gravité, vent, collisions avec les jambes
-def tissus(D,ph,fps,vent=(0,0,0),cyc=True,tours=4,ss=8):
+def tissus(D,ph,fps,vent=(0,0,0),cyc=True,tours=4,ss=8,sol=None):
     n=len(ph); P=fk(D,ph); ch={}
     for c in('d','m','g'): ch['Cape_'+c]=(4,'Chest')
     ch['TabF']=(3,'Hips'); ch['TabB']=(3,'Hips')
@@ -123,6 +123,8 @@ def tissus(D,ph,fps,vent=(0,0,0),cyc=True,tours=4,ss=8):
                                 Cr=atR(D['Chest'],t); Cp=at(P['Chest'],t); l=Cr.T@(nx[i]-Cp); 
                                 if l[2]>-.25: l[1]=max(l[1],.15); nx[i]=Cr@l+Cp
                             d=nx[i]-nx[i-1]; nx[i]=nx[i-1]+d/np.linalg.norm(d)*L[i-1]
+                            if sol is not None and nx[i][2]<sol:   # posé par terre : il s'étale, il ne traverse pas
+                                h=nx[i-1][2]-sol; d=(nx[i]-nx[i-1])*[1,1,0]; nx[i]=nx[i-1]+nz(d)*max(L[i-1]**2-h*h,1e-6)**.5+[0,0,-h] if np.linalg.norm(d)>1e-6 else nx[i]*[1,1,0]+[0,0,sol]
                     et[K]=[nx,x]
                     if q==0:
                         for i in range(m): res[K+str(i+1)][fr]=minrot(Rp@nz(R0[K][i+1]-R0[K][i]),nx[i+1]-nx[i])@Rp

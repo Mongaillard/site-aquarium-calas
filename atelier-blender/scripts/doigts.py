@@ -1,5 +1,5 @@
 import json,base64,numpy as np
-S=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); d=json.load(open(f'{S}/../jeu/assets/modeles/champion.json'))
+S=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__))); d=json.load(open(f'{S}/anciens-modeles/champion.json'))
 buf=[base64.b64decode(b['uri'].split(',',1)[1]) for b in d['buffers']]
 def acc(i):
     a=d['accessors'][i]; bv=d['bufferViews'][a['bufferView']]; n={'SCALAR':1,'VEC3':3,'VEC4':4}[a['type']]; T={5126:np.float32,5123:np.uint16,5121:np.uint8}[a['componentType']]; o=bv.get('byteOffset',0)+a.get('byteOffset',0)

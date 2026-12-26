@@ -1,10 +1,13 @@
 import bpy, json, base64, math, mathutils, os
 S=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 for _d in('src','perso','atl','film','rendus'): os.makedirs(f'{S}/{_d}',exist_ok=True)
+def modele(m):
+    """le fichier 3D d'une troupe : dans le jeu, ou gardé dans anciens-modeles quand le jeu ne s'en sert plus"""
+    f=f'{S}/../jeu/assets/modeles/{m}.json'; return f if os.path.exists(f) else f'{S}/anciens-modeles/{m}.json'
 def vide():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 def charge(m, action, frame_t):
-    src=f'{S}/../jeu/assets/modeles/{m}.json'
+    src=modele(m)
     dst=f'{S}/src/{m}.gltf'
     if not os.path.exists(dst): open(dst,'wb').write(open(src,'rb').read())
     bpy.ops.import_scene.gltf(filepath=dst)

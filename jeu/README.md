@@ -928,6 +928,17 @@ qui les voit, sur son écran : rien n'en passe par les règles. Tests :
 | L'atelier | Les quatre teintures des troupes, une à une : 300, 600, 600 ou 900 Éclats |
 | L'offre de bienvenue | Le Cadre du Pionnier et le titre « Pionnier » (collection « Le Pionnier », `source: 'offre'`) : ils viennent avec l'offre, et de nulle part ailleurs — ni Éclats, ni Couronnes, ni coffre, ni palier. La collection ne se montre dans l'Album qu'à qui l'a |
 
+**La lumière du jour** (`js/lumiere.js`) : le soleil vient de la gauche, bas et
+doré, le même pour le sol, les arbres, les bâtiments et les troupes. De grandes
+ombres de nuages, molles, glissent avec le vent ; entre elles l'herbe tire vers
+l'or (`teinteDuSol`, `js/render.js`). C'est une toile de quarante points de large,
+recalculée à chaque image et étirée sur l'écran en un seul dessin, attachée à la
+carte et non à la caméra. L'ombre d'un nuage reste bien plus claire que le
+brouillard d'une case explorée, elle s'arrête au bord de la carte, et la finesse
+« Légère » s'en passe. Un appareil réglé sur « moins d'animations » la garde, sans
+le vent. Les troupes refaites dans l'atelier ont en plus leur vraie ombre au sol,
+pose par pose (`poserOmbre3D`).
+
 **Les teintures** (`js/teintures.js`) habillent les troupes du joueur d'une
 autre matière : argent, jade, obsidienne, améthyste à l'atelier, et une par
 saison — feu follet (octobre), pourpre (novembre), neige (décembre) —, qui ne
@@ -1162,6 +1173,7 @@ jeu/
 │   ├── collections-config.js  le catalogue des pièces de collection : autocollants, cadres, bannières, mots de titre
 │   ├── collections-ecrans.js  l'Album, une collection, le blason, la route de la saison et le Passe
 │   ├── blason.js           le dessin des pièces : un autocollant est une case de sa planche, cadres et bannières sont tracés
+│   ├── lumiere.js          la lumière du jour : ombres de nuages qui glissent sur la carte, soleil doré entre elles
 │   ├── teintures.js        les teintures des troupes : où est l'or sur un modèle, et ce que chaque matière en fait
 │   ├── edition.js          l'édition (web ou magasin), le nom du jeu, l'éditeur
 │   ├── rangement-durable.js   second rangement du profil, là où la page en offre un
@@ -1333,7 +1345,7 @@ premiers), au choix dans le menu de pause :
 
 | Style | Sprite du milicien | Ce qu'on y gagne |
 | --- | --- | --- |
-| **3D** (par défaut) | `troupes/milicien-*.webp` et `troupes/villageois-*.webp` : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir. Les autres troupes viennent encore de l'Atelier 3D de l'auteur (`modeles/*.json`), cuites par le jeu au premier lancement, puis gardées en cache | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
+| **3D** (par défaut) | `troupes/*.webp` (villageois, milicien, lancier, archer, Champion) : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir ; chaque pose a sa vraie ombre au sol (`*-ombre.webp`). Les autres troupes viennent encore de l'Atelier 3D de l'auteur (`modeles/*.json`), cuites par le jeu au premier lancement, puis gardées en cache | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
 | **Animé** | `milicien-marche.webp`, 8 images par direction | Le mouvement se lit : on voit qui avance, qui est bloqué |
 | **Peint** | `chevalier.webp`, une pose par direction | Le détail de l'armure, au prix d'une silhouette figée |
 | **3D précalculée** (essai) | `chevalier-3d.webp` : un modèle 3D rendu à l'avance par Blender, 8 directions × course, repos, coup d'épée | Des directions et des pas parfaitement cohérents, sans rien coûter au téléphone |

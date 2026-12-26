@@ -44,3 +44,9 @@ def m_filon(nom,c):
 def appoint(force=.75):
     """le ciel de droite : une lueur douce qui débouche les façades à l'ombre"""
     l=bpy.data.lights.new('appoint','SUN'); l.energy=force; l.angle=1.2; l.color=(1.0,.93,.84); l.use_shadow=False; o=bpy.data.objects.new('appoint',l); bpy.context.scene.collection.objects.link(o); o.rotation_euler=V((-.75,.75,-.55)).to_track_quat('-Z','Y').to_euler(); return o
+def reflets(sc,bas=(.17,.165,.14),clair=1.15):
+    """les plaques d'armure reflètent un ciel clair et une terre sombre : sans quoi l'acier est plat"""
+    t=sc.world.node_tree; bg=t.nodes['Background']; out=[n for n in t.nodes if n.type=='OUTPUT_WORLD'][0]; tc=t.nodes.new('ShaderNodeTexCoord'); se=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,tc.outputs['Generated'],se.inputs[0]); r=t.nodes.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].position=.36; r.color_ramp.elements[0].color=(*bas,1); r.color_ramp.elements[1].position=.70; r.color_ramp.elements[1].color=(.86,.92,1.0,1); mr=t.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-1; L(t,se.outputs[2],mr.inputs[0]); L(t,mr.outputs[0],r.inputs[0]); b2=t.nodes.new('ShaderNodeBackground'); L(t,r.outputs[0],b2.inputs[0]); b2.inputs[1].default_value=clair; lp=t.nodes.new('ShaderNodeLightPath'); mx=t.nodes.new('ShaderNodeMixShader'); L(t,lp.outputs['Is Glossy Ray'],mx.inputs[0]); L(t,bg.outputs[0],mx.inputs[1]); L(t,b2.outputs[0],mx.inputs[2]); L(t,mx.outputs[0],out.inputs[0])
+def sol_rebond(sc,c=(.115,.150,.040)):
+    """le pré sous les pieds, invisible à l'image : il renvoie un peu de vert et assombrit tout ce qui regarde le sol ; sans lui, le corps semble flotter"""
+    o=objet('pre',[(-4,-4,-.004),(4,-4,-.004),(4,4,-.004),(-4,4,-.004)],[(0,1,2,3)],m_uni('pre',c,.95),False); o.visible_camera=False; o.visible_glossy=False; return o

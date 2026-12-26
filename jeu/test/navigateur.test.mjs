@@ -618,7 +618,8 @@ const recolor = await page.evaluate(async () => {
     // Acier : bleuté mais peu saturé — c'est lui qu'une règle trop large mange.
     if (sb <= 0.32) { acier++; if (memes) acierIntact++; }
     const [hr, sr] = hsl(rouge[i], rouge[i + 1], rouge[i + 2]);
-    if (hr >= 200 && hr <= 255 && sr > 0.32) bleusRestants++;
+    // (Bords fondus : sous 40 % d'opacité, une toile relue arrondit la couleur — un gris y devient « bleu » sans l'être.)
+    if (bleu[i + 3] >= 100 && hr >= 200 && hr <= 255 && sr > 0.32) bleusRestants++;
     void hb;
   }
   return { opaques, changes, acier, acierIntact, bleusRestants };

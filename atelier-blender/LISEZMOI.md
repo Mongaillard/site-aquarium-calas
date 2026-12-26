@@ -27,7 +27,12 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/tenues.py` | les tenues et les outils : villageois, milicien |
 | `scripts/gestes.py`, `mouvements.py` | la pose d'un corps (pieds tenus au sol, mains fermées sur le manche) et tous les gestes, image par image |
 | `scripts/troupe.py <nom> essai\|rendu` | une planche de contrôle, ou les images finales d'une troupe (reprend où il s'est arrêté) |
-| `scripts/planches_troupes.py <nom>` | assemble ces images en planches dans `jeu/assets/troupes/`, sans perte, couleurs d'équipe marquées |
+| `scripts/champion.py essai\|rendu` | la même chose pour le Champion, qui a son propre modèle (`perso2.py`) |
+| `scripts/tenues.py`, `tenues2.py` | les matières (étoffe, cuir, bronze, acier, bois, peau) et les tenues des troupes |
+| `scripts/mouvements.py`, `mouvements2.py` | leurs gestes, pose par pose ; `fab_mort.py` : la chute du Champion |
+| `scripts/rendu_troupes.sh [noms]` | toutes les images définitives, quatre calculs à la fois |
+| `scripts/ombres.py <nom>` | l'ombre au sol de chaque pose, dans les huit directions, calculée sur la vraie forme |
+| `scripts/planches_troupes.py <nom>` puis `planches_ombres.py <nom>` | assemblent images et ombres dans `jeu/assets/troupes/`, sans perte ; bords fondus, étoffe du camp marquée par une opacité paire |
 | `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |
 | `scripts/troupes.mjs` | filme dans le jeu une scène de vie : tous les métiers et une mêlée |
 | `anciens-modeles/` | le villageois et le milicien d'origine, faits par l'auteur dans son Atelier 3D |
@@ -40,8 +45,6 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/cartes2.py`, `forge.py`, `tex/` | matières de l'armure |
 | `scripts/atlas2.py`, `atl_tout.sh`, `planches.py` | rendu des 245 images du Champion, puis planches |
 | `champion/` | les planches obtenues, et la version d'essai de `modele3d.js` qui les affiche |
-
-**À refaire sur le Champion** : la mort (encore l'ancienne animation) et l'angle de vue commun.
 
 **Le corps** : maillage de base de MakeHuman (CC0), lu dans `src/mpfb2` (paquet Python `anny`), à télécharger pour refaire une troupe.
 

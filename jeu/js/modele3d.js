@@ -83,17 +83,8 @@ export const MODELES = {
   },
   // L'archer : arc en main (gauche), flèche encochée seulement pendant le tir.
   archer: {
-    src: 'assets/modeles/archer.json',
-    taille: 40,
-    clips: { marche: 'marche_arc', repos: 'garde_arc', attaque: 'tir_arc', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 16, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde_arc',
-    accessoiresFiges: ['touche', 'mort'],
-    // Secondes : la flèche quitte l'arc à cet instant de « tir_arc » (évènement
-    // « tir » du pack Archer de l'Atelier). Le rendu y cale le tir du jeu.
-    lacher: 0.95,
+    src: 'assets/troupes/archer.json', planches: 'assets/troupes/archer',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'Arbalétrier : les gestes de l'archer, l'arbalète à la place de l'arc — il
   // arme pendant la fin de sa recharge, le carreau part avec le tir du jeu.
@@ -183,15 +174,10 @@ export const MODELES = {
     reglage: { saturation: 1.05, gamma: 0.84 },
     retouches: BOIS_BRUN,
   },
-  // Le Champion : armure de plates, épée et bouclier — les animations du milicien.
+  // Le Champion : armure de plates, épée et bouclier. Son coup porte avec celui du jeu (`lacher`, dans sa fiche).
   champion: {
-    src: 'assets/modeles/champion.json',
-    taille: 46,
-    clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde',
+    src: 'assets/troupes/champion.json', planches: 'assets/troupes/champion',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'Éclaireur : cheval léger, lance couchée ; il va au galop.
   scout: {
@@ -217,14 +203,8 @@ export const MODELES = {
   },
   // Le lancier atlante : casque à cimier, cuirasse d'écailles, la lance au poing.
   spearman: {
-    src: 'assets/modeles/lancier.json',
-    taille: 43,
-    clips: { marche: 'marche_lance', repos: 'garde_lance', attaque: 'attaque_lance', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde_lance',
-    reglage: TRES_SOMBRE,
+    src: 'assets/troupes/lancier.json', planches: 'assets/troupes/lancier',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   militia: {
     src: 'assets/troupes/milicien.json', planches: 'assets/troupes/milicien',
@@ -300,8 +280,31 @@ MODELES.solMilitia = {
   accessoires: 'garde',
   retouches: PEAU_SOLARIENNE,
 };
-MODELES.solSpearman = { ...MODELES.spearman, src: 'assets/modeles/sol-lancier.json', reglage: null, retouches: PEAU_SOLARIENNE };
-MODELES.solArcher = { ...MODELES.archer, src: 'assets/modeles/sol-archer.json', retouches: PEAU_SOLARIENNE };
+MODELES.solSpearman = {
+  src: 'assets/modeles/sol-lancier.json',
+  taille: 43,
+  clips: { marche: 'marche_lance', repos: 'garde_lance', attaque: 'attaque_lance', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: 'garde_lance',
+  reglage: null,
+  retouches: PEAU_SOLARIENNE,
+};
+MODELES.solArcher = {
+  src: 'assets/modeles/sol-archer.json',
+  taille: 40,
+  clips: { marche: 'marche_arc', repos: 'garde_arc', attaque: 'tir_arc', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 16, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: 'garde_arc',
+  accessoiresFiges: ['touche', 'mort'],
+  // Secondes : la flèche quitte l'arc à cet instant de « tir_arc » (évènement
+  // « tir » du pack Archer de l'Atelier). Le rendu y cale le tir du jeu.
+  lacher: 0.95,
+  retouches: PEAU_SOLARIENNE,
+};
 // Le Chacal dressé tient le rôle de l'éclaireur : un animal seul (pack « Loup » de
 // l'Atelier), qui court et mord. `taille` compte sa longueur vue de face, comme
 // pour une monture : à 22, de profil, il est long de 36 px et arrive à la
@@ -314,7 +317,7 @@ MODELES.solScout = {
 // (48 et non 52 : le cavalier est assis plus haut que sur un cheval.)
 MODELES.solKnight = { ...MODELES.knight, src: 'assets/modeles/sol-mehariste.json', taille: 48, reglage: null };
 // Le Garde masqué (l'élite) : les gestes du Champion sous un masque de chacal.
-MODELES.solChampion = { ...MODELES.champion, src: 'assets/modeles/sol-elite.json', retouches: PEAU_SOLARIENNE };
+MODELES.solChampion = { ...MODELES.solMilitia, src: 'assets/modeles/sol-elite.json', taille: 46 };
 // Le Prêtre du Soleil : les gestes de la Prêtresse, un sceptre solaire à la place du trident.
 MODELES.solPriest = { ...MODELES.priest, src: 'assets/modeles/sol-pretre.json', retouches: PEAU_SOLARIENNE };
 // Les engins : ceux des Atlantes, en bois de cèdre (mêmes formes, mêmes animations).
@@ -425,6 +428,15 @@ export const reglageDe = (m) => (m.reglage ? { ...REGLAGE, ...m.reglage } : REGL
  * l'autre camp se teinte plus tard en ne touchant qu'eux (sprites.js).
  */
 export const ALPHA_EQUIPE = 254;
+
+/**
+ * Ce pixel est-il de l'étoffe du camp ? Une cuisson n'a que des pixels pleins :
+ * 254, et rien d'autre. Les planches de l'atelier ont des bords fondus
+ * (`fondu`) : toute opacité paire est au camp, toute opacité impaire au reste.
+ */
+export function estDuCamp(alpha, fondu = false) {
+  return fondu ? alpha > 0 && alpha % 2 === 0 : alpha === ALPHA_EQUIPE;
+}
 
 // Rendre la main entre deux directions, sans minuterie : un onglet en arrière-
 // plan bride setTimeout à une fois par seconde, pas les messages.
@@ -596,6 +608,18 @@ async function lirePlanches(m) {
     ctx.drawImage(bmp, 0, 0);
     bmp.close?.();
   }));
+  // Les ombres portées : une seule image pour tous les gestes, chaque clip y a
+  // sa place (`ombre`). Sans elles la troupe garde l'ovale des autres.
+  if (cuit.ombre) {
+    try {
+      const bmp = await createImageBitmap(await (await lire(`${m.planches}-ombre.webp`)).blob());
+      const c = document.createElement('canvas');
+      c.width = bmp.width; c.height = bmp.height;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      bmp.close?.();
+      cuit.ombre.canvas = c;
+    } catch { cuit.ombre = null; }
+  }
   cuit.enCache = true;
   return cuit;
 }

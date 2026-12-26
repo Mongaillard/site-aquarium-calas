@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v91';
+const CACHE = 'age-empires-mobile-v92';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -114,6 +114,7 @@ const ASSETS = [
   './assets/polices/lilita-one.woff2',
   './assets/polices/nunito.woff2',
   './js/render.js',
+  './js/lumiere.js',
   // Importés par render.js et sprites.js : sans eux, le graphe de modules
   // échoue hors ligne et le jeu ne démarre pas.
   './js/decor.js',
@@ -127,6 +128,7 @@ const ASSETS = [
   './assets/chevalier-3d.webp',
   // L'ouvrier et le milicien, refaits dans l'atelier Blender : leurs planches toutes faites.
   './assets/troupes/villageois.json',
+  './assets/troupes/villageois-ombre.webp',
   './assets/troupes/villageois-marche.webp',
   './assets/troupes/villageois-repos.webp',
   './assets/troupes/villageois-attaque.webp',
@@ -139,23 +141,42 @@ const ASSETS = [
   './assets/troupes/villageois-or.webp',
   './assets/troupes/villageois-viande.webp',
   './assets/troupes/milicien.json',
+  './assets/troupes/milicien-ombre.webp',
   './assets/troupes/milicien-marche.webp',
   './assets/troupes/milicien-repos.webp',
   './assets/troupes/milicien-attaque.webp',
   './assets/troupes/milicien-touche.webp',
   './assets/troupes/milicien-mort.webp',
+  './assets/troupes/lancier.json',
+  './assets/troupes/lancier-ombre.webp',
+  './assets/troupes/lancier-marche.webp',
+  './assets/troupes/lancier-repos.webp',
+  './assets/troupes/lancier-attaque.webp',
+  './assets/troupes/lancier-touche.webp',
+  './assets/troupes/lancier-mort.webp',
+  './assets/troupes/archer.json',
+  './assets/troupes/archer-ombre.webp',
+  './assets/troupes/archer-marche.webp',
+  './assets/troupes/archer-repos.webp',
+  './assets/troupes/archer-attaque.webp',
+  './assets/troupes/archer-touche.webp',
+  './assets/troupes/archer-mort.webp',
+  './assets/troupes/champion.json',
+  './assets/troupes/champion-ombre.webp',
+  './assets/troupes/champion-marche.webp',
+  './assets/troupes/champion-repos.webp',
+  './assets/troupes/champion-attaque.webp',
+  './assets/troupes/champion-touche.webp',
+  './assets/troupes/champion-mort.webp',
   // Les autres troupes en 3D : leurs modèles, et three.js qui les cuit au
   // premier lancement.
   './js/modele3d.js',
   './js/vendor/three-jeu.min.js',
   './assets/modeles/atlante.json',
-  './assets/modeles/archer.json',
   './assets/modeles/hydre.json',
-  './assets/modeles/lancier.json',
   './assets/modeles/pretresse.json',
   './assets/modeles/cavalier.json',
   './assets/modeles/eclaireur.json',
-  './assets/modeles/champion.json',
   './assets/modeles/belier.json',
   './assets/modeles/catapulte.json',
   './assets/modeles/arbaletrier.json',
