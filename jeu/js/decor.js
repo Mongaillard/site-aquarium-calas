@@ -68,24 +68,6 @@ const FLEURS = ['fleurBleu', 'fleurJaune', 'fleurRose', 'fleurBlanc'];
 
 const PAR_CLASSE = {};
 for (const p of PIECES_DECOR) (PAR_CLASSE[p.classe] ||= []).push(p);
-/**
- * Les fleurs de l'atlas (« eau-mare-59 » et ses reteintes) sont des amas de
- * quelques pixels purs, magenta, cyan, jaune : à côté d'un monde dessiné, on
- * les prend pour des défauts d'affichage. On sème à leur place les massifs
- * fleuris de la planche des ornements, de la même main que les buissons et
- * les arbres, en petit (voir ECHELLE_FLEUR) et cuits dans le sol.
- */
-const MASSIFS = {
-  fleurBleu: ['ornement-03', 'ornement-10', 'ornement-18'],
-  fleurJaune: ['ornement-06', 'ornement-19'],
-  fleurRose: ['ornement-09', 'buissons-3'],
-  fleurBlanc: ['ornement-02', 'ornement-08', 'ornement-17'],
-};
-for (const [classe, noms] of Object.entries(MASSIFS)) {
-  const massifs = noms.map((nom) => PIECES_DECOR.find((p) => p.nom === nom)).filter(Boolean);
-  if (massifs.length) PAR_CLASSE[classe] = massifs.map((p) => ({ ...p, classe }));
-}
-const ECHELLE_FLEUR = 0.64;          // un massif de 36 px monde devient une touffe de fleurs de 23
 /** Les classes des prés : rien de tout cela ne pousse sur le sable d'une cour. */
 const VERTES = new Set([...FLEURS, 'herbe', 'couvre', 'buisson', 'fougere']);
 
@@ -215,7 +197,7 @@ export function planterRivage(map, corps = plansDEau(map), sol = map.terrain) {
       // Des fleurs dans l'herbe, autour des mares (pas dans le désert).
       if (mare && !desert && r(23) < 0.25) {
         const a = -(8 + r(24) * 8), b = r(25) * 20 - 10;
-        poser(decor, h, tx, ty, FLEURS[Math.floor(r(27) * FLEURS.length) % FLEURS.length], r(26), cx + nx * a + tx_ * b, cy + ny * a + ty_ * b, false, ECHELLE_FLEUR);
+        poser(decor, h, tx, ty, FLEURS[Math.floor(r(27) * FLEURS.length) % FLEURS.length], r(26), cx + nx * a + tx_ * b, cy + ny * a + ty_ * b, false, 0.9 + r(83) * 0.2);
       }
     }
   }
@@ -288,7 +270,7 @@ export function planterCampagne(map, sol = map.terrain) {
         const nb = r(23) < 0.34 ? 2 : 1, ox = dans(24) * 0.6, oy = dans(25) * 0.6;
         for (let k = 0; k < nb; k++) {
           const ang = r(80 + k) * Math.PI * 2, ray = k ? 9 + r(90 + k) * 4 : 0;
-          poser(decor, h, tx, ty, couleur, r(100 + k), cx + ox + Math.cos(ang) * ray, cy + oy + 4 + Math.sin(ang) * ray * 0.7, r(110 + k) < 0.5, ECHELLE_FLEUR * (k ? 0.8 : 0.9 + r(120 + k) * 0.2));
+          poser(decor, h, tx, ty, couleur, r(100 + k), cx + ox + Math.cos(ang) * ray, cy + oy + 4 + Math.sin(ang) * ray * 0.7, r(110 + k) < 0.5, k ? 0.8 : 0.9 + r(120 + k) * 0.2);
         }
       }
     }
@@ -524,19 +506,60 @@ export function releverBatiments(connus, batiments, humain, voit, debout, mainte
 }
 
 /**
- * Planche des arbres : cyprès, sapin, olivier, pin parasol, saule, arbre
- * noueux. Dans le désert, trois seulement : le sapin devient cyprès, le saule
- * olivier, et le pin parasol (une ombrelle bleu-vert) arbre noueux.
+ * Planche des arbres : cyprès, sapin, olivier, pin parasol, saule, chêne — six
+ * essences, puis les six mêmes dans une seconde silhouette. Dans le désert,
+ * trois seulement : le sapin devient cyprès, le saule olivier, et le pin
+ * parasol chêne.
  */
+const ESSENCES = 6;
 const ARBRES_DU_DESERT = [0, 0, 2, 5, 2, 5];
 /**
  * La case de la planche des arbres pour cette variante. Près d'un départ du
- * désert (zone non nulle) : cyprès, olivier ou arbre noueux. La ressource,
- * elle, ne change pas — seule l'image.
+ * désert (zone non nulle) : cyprès, olivier ou chêne, dans la même silhouette.
+ * La ressource, elle, ne change pas — seule l'image.
  */
-export function caseArbre(variante, zone, cases = 6) {
+export function caseArbre(variante, zone, cases = ESSENCES) {
   const c = variante % cases;
-  return zone && cases === ARBRES_DU_DESERT.length ? ARBRES_DU_DESERT[c] : c;
+  if (!zone || cases % ESSENCES) return c;
+  return c - (c % ESSENCES) + ARBRES_DU_DESERT[c % ESSENCES];
+}
+
+/**
+ * L'arbre de chaque case, s'il y en pousse un : une essence tirée au sort par
+ * case faisait un catalogue, pas une forêt. Chaque bosquet (BOSQUET cases de
+ * côté environ, aux limites brouillées) a la sienne, mêlée d'une compagne ; au
+ * bord de l'eau, des saules. Rien qu'une image : la simulation n'en sait rien.
+ */
+const BOSQUET = 5;
+const COMPAGNES = [2, 5, 0, 5, 5, 3];   // cyprès-olivier, sapin-chêne, parasol-chêne, saule-chêne, chêne-parasol
+export function essencesArbres(map, cases = ESSENCES) {
+  const { w, h, terrain } = map, graine = (map.seed | 0) ^ 0x3c6ef372;
+  const out = new Uint8Array(w * h);
+  const eau = (tx, ty) => {
+    for (let y = Math.max(0, ty - 1); y <= Math.min(h - 1, ty + 1); y++) for (let x = Math.max(0, tx - 1); x <= Math.min(w - 1, tx + 1); x++) if (terrain[y * w + x] === TERRAIN.WATER) return true;
+    return false;
+  };
+  for (let ty = 0; ty < h; ty++) {
+    for (let tx = 0; tx < w; tx++) {
+      const r = (k) => hacher(tx, ty, graine, k);
+      // Le bosquet le plus proche : un point par carreau de BOSQUET cases, tiré au sort dedans.
+      const gx = Math.floor(tx / BOSQUET), gy = Math.floor(ty / BOSQUET);
+      let essence = 0, proche = Infinity;
+      for (let y = gy - 1; y <= gy + 1; y++) {
+        for (let x = gx - 1; x <= gx + 1; x++) {
+          const d = Math.hypot((x + hacher(x, y, graine, 1)) * BOSQUET - tx, (y + hacher(x, y, graine, 2)) * BOSQUET - ty);
+          if (d < proche) { proche = d; essence = Math.floor(hacher(x, y, graine, 3) * ESSENCES) % ESSENCES; }
+        }
+      }
+      if (essence === 4) essence = 5;                              // pas de saules loin de l'eau
+      const u = r(4);
+      if (u < 0.42 && eau(tx, ty)) essence = 4;
+      else if (u > 0.90) essence = Math.floor(r(5) * 4) % 4;       // un arbre venu d'ailleurs
+      else if (u > 0.66) essence = COMPAGNES[essence];
+      out[ty * w + tx] = (essence + ESSENCES * Math.floor(r(6) * Math.max(1, Math.floor(cases / ESSENCES)))) % cases;
+    }
+  }
+  return out;
 }
 
 /**
@@ -576,7 +599,7 @@ export function filtrerDecor(decor, batiments, departs, sol = null) {
       for (const d of lignes[ty]) {
         // Le corps de la pièce : les trois quarts de sa largeur, le bas de sa
         // hauteur — les coins et le sommet d'une case d'atlas sont vides.
-        const l = d.piece.w * ECHELLE_DECOR * d.echelle * 0.36, ht = d.piece.h * ECHELLE_DECOR * d.echelle * 0.7;
+        const e = ECHELLE_DECOR * d.echelle, l = Math.min(d.piece.ax, d.piece.w - d.piece.ax) * e * 0.72, ht = d.piece.ay * e * 0.7;
         let cache = d.verte && sol !== null && surSable(d);
         if (debout && !cache) for (const p of places) if (Math.hypot(d.x - p.x, d.y - p.y) <= rayon) { cache = true; break; }
         for (let ly = Math.max(0, Math.floor((d.y - ht) / TILE)); ly <= ty && !cache; ly++) {

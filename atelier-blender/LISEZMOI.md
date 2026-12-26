@@ -14,6 +14,12 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/pieces.py` | matières et éléments communs : pierre, tuiles, bois, arbres, rochers, murs, maisons, champs |
 | `scripts/scene.py` | monte la scène de référence |
 | `scripts/fige.py` | fige un personnage du jeu dans une pose, pour la scène |
+| `scripts/studio.py` | la caméra et la lumière communes à toutes les images du jeu |
+| `scripts/sols.py` | les cinq nappes de sol, raccordées bord à bord |
+| `scripts/nature.py` | les arbres, le décor, les baies et l'or, une image par pièce avec son ombre |
+| `scripts/monte.py` | range les images dans `jeu/assets/` et écrit la table du décor |
+| `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |
+| `scripts/planche_pieces.py`, `planche_sols.py`, `vue.mjs` | planches de contrôle, et photos du jeu à six endroits fixes |
 | `scripts/os2.py`, `perso2.py`, `mouv.py`, `fab_*.py` | nouveau squelette du Champion et ses mouvements |
 | `mouvements/` | mouvements calculés du Champion (marche, garde, attaque, coup reçu) |
 | `scripts/cartes2.py`, `forge.py`, `tex/` | matières de l'armure |

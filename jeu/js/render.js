@@ -14,7 +14,7 @@ import {
 } from './sprites.js';
 import { Rendu3D } from './rendu3d.js';
 import { TERRAIN } from './map.js';
-import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre } from './decor.js';
+import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
 import { clamp, dist, bruitPeriodique } from './utils.js';
 
@@ -92,11 +92,11 @@ const EMPREINTE_VITESSE = 30;      // px monde par seconde : l'empreinte rejoint
 // Couleurs moyennes des nappes de sol (assets/sol-*.webp) : la tuile de
 // secours, affichée le temps du chargement, et la minimap leur ressemblent.
 const TERRAIN_COLORS = {
-  [TERRAIN.GRASS]: ['#4a6217', '#4c6419', '#486015'],
-  [TERRAIN.GRASS_DARK]: ['#5c6123', '#5e6325', '#5a5f21'],
-  [TERRAIN.DIRT]: ['#805a3a', '#835d3d', '#7d5737'],
-  [TERRAIN.SAND]: ['#a17954', '#a47c57', '#9e7651'],
-  [TERRAIN.WATER]: ['#0f6584', '#116886', '#0d6282'],
+  [TERRAIN.GRASS]: ['#74862b', '#76882d', '#728429'],
+  [TERRAIN.GRASS_DARK]: ['#5a731e', '#5c7520', '#58711c'],
+  [TERRAIN.DIRT]: ['#b28e6b', '#b4906d', '#b08c69'],
+  [TERRAIN.SAND]: ['#cdb59a', '#cfb79c', '#cbb398'],
+  [TERRAIN.WATER]: ['#167cb0', '#187eb2', '#147aae'],
   [SOL_SABLE_OR]: ['#d2a557', '#d4a759', '#d0a355'],
 };
 
@@ -121,21 +121,48 @@ const TERRAIN_PAR_PRIORITE = {
 // Les lisières entre terrains : la frontière n'est pas le bord des cases mais
 // une courbe qui passe entre leurs centres, ondulée par un bruit et fondue sur
 // FONDU pixels monde (voir couverturesTroncon).
-const FONDU = 10;                  // largeur du fondu, en pixels monde
-const ONDULATION = 0.28;           // amplitude de l'ondulation, en cases
+const FONDU = 11;                  // largeur du fondu, en pixels monde
+const ONDULATION = 0.26;           // amplitude de l'ondulation, en cases
+const ANSES = 0.22;                // une ondulation plus ample (une à deux cases) : des anses et des caps, pas des pans coupés
+const FRANGE = 0.17;               // un second bruit, plus fin : la lisière s'effiloche en touffes
+// Au-delà, le bruit ferait naître des îlots loin de toute lisière.
+const ECART_MAX = 0.5 - FONDU / TILE / 2;
 const RES_MASQUE = 2;              // pixels monde par texel de masque
 const BRUIT_N = 80;                // côté du bruit d'ondulation, en texels (160 px monde)
 // Les bords de l'eau, en cases depuis la ligne de rivage (négatif : côté terre),
-// modelés par la même ondulation que la lisière : une frange de sable côté
-// terre, un haut-fond clair et une ligne d'écume côté eau. Chaque bande monte
-// entre ses deux premières bornes et redescend entre les deux dernières.
+// modelés par la même ondulation que la lisière. La plage monte entre ses deux
+// premières bornes, passe SOUS l'eau et s'y efface entre les deux dernières :
+// près du bord, l'eau est claire et laisse voir le sable (voir EAU_CLAIRE).
 const RIVAGE = {
-  plage: [-0.55, -0.3, 0.05, 0.15],
-  hautFond: [-0.2, 0, 0.1, 0.45],
-  ecume: [0, 0.06, 0.12, 0.2],
+  plage: [-1.15, -0.55, 0.85, 1.2],
+  mouille: [-0.42, -0.06],         // le sable mouillé, de plus en plus sombre vers l'eau
+  ecume: [-0.03, 0.05, 0.07, 0.2],
 };
-const TEINTE_HAUT_FOND = 'rgba(150, 225, 225, 0.42)';
-const TEINTE_ECUME = 'rgba(240, 252, 255, 0.9)';
+const EAU_CLAIRE = 0.42;           // opacité de l'eau au ras du bord ; pleine à PROFOND cases
+const PROFOND = 0.9;
+const MARGE_RIVAGE = 28;           // texels lus autour du tronçon pour voir les rivages voisins (1,75 case)
+// La couleur de l'eau suit la profondeur, c'est-à-dire la distance à la terre
+// en cases : turquoise au bord, la nappe telle quelle, puis un bleu soutenu.
+// (Paliers : [profondeur, rouge, vert, bleu, opacité] ; on interpole entre.)
+const FONDS = [
+  [0, 116, 226, 206, 0.50], [0.7, 82, 212, 204, 0.52], [1.7, 40, 176, 194, 0.34],
+  [3.0, 14, 120, 176, 0.08], [4.2, 8, 74, 142, 0.16], [7.5, 5, 48, 112, 0.46],
+];
+const FONDS_MAX = 7.5;
+const FOND_PAS = 2;                // points par case de la carte des profondeurs
+const SABLE_MOUILLE = [104, 74, 44, 0.42];
+const COULEUR_ECUME = [244, 253, 252, 0.88];
+// Le ressac : VAGUES images par tronçon riverain, qui se fondent l'une dans
+// l'autre au fil de VAGUES_PERIODE secondes de jeu. Dans chacune, des rouleaux
+// d'écume à des distances qui varient le long du bord : ils semblent courir
+// vers la plage, sans que toute la rive respire d'un bloc.
+const VAGUES = 6;
+const VAGUES_PERIODE = 5.2;
+const RESSAC_PAS = 16;             // côté des carreaux d'écume, en texels (une case)
+const VAGUES_LARGE = 0.95;         // d'où part un rouleau, en cases du bord
+// Une teinte très lente, à l'échelle de l'écran, qui jaunit ou assombrit
+// l'herbe et la terre par grandes plages : sans elle, on voit la nappe se répéter.
+const TEINTE_N = 96, TEINTE_TEXEL = 14;
 const TRONCON = 8;                 // cases de côté d'un tronçon de sol pré-rendu
 const TRONCONS_MAX = 40;           // tronçons gardés en cache (≈ 1,1 Mo chacun en fin)
 // Tronçons PÉRIMÉS (le sol a changé dessous) refaits dans une même image :
@@ -312,6 +339,33 @@ function distances(marque, w, h, out) {
 }
 
 /** Élargit le rectangle e au texel (u, v). */
+/** Rend la mémoire d'un tronçon de sol et des images de son ressac (Safari compte les toiles tant qu'elles ne sont pas vidées). */
+function libererTroncon(toile) {
+  if (!toile) return;
+  toile.width = toile.height = 0;
+  if (toile.vagues) for (const c of toile.vagues.toiles) c.width = c.height = 0;
+  toile.vagues = null;
+}
+
+/** La teinte lente du sol : une petite nappe translucide, jaune paille ou vert sombre, raccordée bord à bord. */
+function teinteDuSol() {
+  const n = TEINTE_N, m = 1;
+  const bruit = bruitPeriodique(n, [{ cellules: 6, poids: 0.55 }, { cellules: 12, poids: 0.3 }, { cellules: 24, poids: 0.15 }], 23);
+  const c = document.createElement('canvas');
+  c.width = c.height = n + 2 * m;
+  const g = c.getContext('2d'), img = g.createImageData(n + 2 * m, n + 2 * m);
+  for (let y = 0; y < n + 2 * m; y++) {
+    for (let x = 0; x < n + 2 * m; x++) {
+      const v = bruit[((y - m + n) % n) * n + ((x - m + n) % n)] * 1.7, o = (y * (n + 2 * m) + x) * 4;
+      const [r, vert, b, a] = v > 0 ? [214, 190, 92, 0.20] : [18, 48, 14, 0.24];
+      img.data[o] = r; img.data[o + 1] = vert; img.data[o + 2] = b;
+      img.data[o + 3] = Math.min(1, Math.abs(v)) * a * 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return { canvas: c, n, marge: m, texel: TEINTE_TEXEL };
+}
+
 function etendre(e, u, v) {
   if (u < e.u0) e.u0 = u;
   if (u > e.u1) e.u1 = u;
@@ -534,6 +588,10 @@ export class Renderer {
     this.buildTileAtlas();
     this.bruitLisiere = bruitPeriodique(BRUIT_N, [{ cellules: 8, poids: 0.65 }, { cellules: 16, poids: 0.35 }], 3);
     this.bruitEcume = bruitPeriodique(BRUIT_N, [{ cellules: 20, poids: 0.6 }, { cellules: 40, poids: 0.4 }], 5);   // strie l'écume
+    this.bruitFrange = bruitPeriodique(BRUIT_N, [{ cellules: 27, poids: 0.55 }, { cellules: 40, poids: 0.45 }], 11);
+    this.bruitVague = bruitPeriodique(BRUIT_N * 4, [{ cellules: 10, poids: 0.7 }, { cellules: 20, poids: 0.3 }], 7);
+    this.nappeTeinte = teinteDuSol();
+    this.eauVive = true;               // le ressac et les reflets (reglerFinesse les coupe en « Légère »)
     this.initFogCanvas();
     this.resize();
   }
@@ -607,6 +665,8 @@ export class Renderer {
    * rien à surveiller.
    */
   reglerFinesse(plafond) {
+    const vive = plafond >= 3;
+    if (vive !== this.eauVive) { this.eauVive = vive; this.viderTroncons('0:'); }   // les tronçons portent les images du ressac
     const voulu = this.dprForce || Math.min(window.devicePixelRatio || 1, plafond);
     this.cadence = { n: 0, duree: 0, suite: 0, temoin: 0, haut: 0, attente: 0, echecs: 0, souillee: false, fige: this.dprForce > 0 || plafond < 3 };
     if (voulu !== this.dpr) { this.dpr = voulu; this.resize(); }
@@ -785,13 +845,16 @@ export class Renderer {
     this.ctx.rect(0, 0, this.world.map.pixelWidth, this.world.map.pixelHeight);
     this.ctx.clip();
     let manque = false;
+    const vus = [];
     for (let cy = cy0; cy <= cy1 && !manque; cy++) {
       for (let cx = cx0; cx <= cx1; cx++) {
         const t = this.troncon(cx, cy, niveau, nappes);
         if (!t) { manque = true; break; }
         this.ctx.drawImage(t, cx * taille - r, cy * taille - r, taille + 2 * r, taille + 2 * r);
+        vus.push({ t, x: cx * taille - r, y: cy * taille - r });
       }
     }
+    if (!manque && niveau === 0 && this.eauVive) this.animerEau(view, vus);
     this.ctx.restore();
     // Une toile refusée (mémoire graphique pleine) : le niveau fin est
     // abandonné pour la partie ; si même le grossier manque, des tuiles de
@@ -911,7 +974,7 @@ export class Renderer {
     if (!this.troncons) return;
     for (const [cle, toile] of [...this.troncons]) {
       if (!cle.startsWith(prefixe)) continue;
-      if (toile) toile.width = toile.height = 0;
+      libererTroncon(toile);
       this.troncons.delete(cle);
     }
   }
@@ -929,7 +992,7 @@ export class Renderer {
       this.cuissons++;
       try { c = this.rendreTroncon(cx, cy, niveau === 0 ? 2 : 1, nappes); } catch { return null; }
       cache.delete(cle); cache.set(cle, c);
-      vieux.width = vieux.height = 0;
+      libererTroncon(vieux);
       return c;
     }
     if (c) { cache.delete(cle); cache.set(cle, c); return c; }   // le plus récent en dernier
@@ -939,7 +1002,7 @@ export class Renderer {
       const cleVieux = cache.keys().next().value;
       const vieux = cache.get(cleVieux);
       cache.delete(cleVieux);
-      if (vieux) vieux.width = vieux.height = 0;
+      libererTroncon(vieux);
     }
     try { c = this.rendreTroncon(cx, cy, niveau === 0 ? 2 : 1, nappes); } catch { return null; }
     this.cuissons++;
@@ -958,7 +1021,7 @@ export class Renderer {
     try {
       return this.peindreTroncon(cx, cy, echelle, nappes, toile);
     } catch (erreur) {
-      if (toile.c) toile.c.width = toile.c.height = 0;   // à moitié peinte : sa mémoire tout de suite
+      libererTroncon(toile.c);   // à moitié peinte : sa mémoire tout de suite
       throw erreur;
     }
   }
@@ -973,9 +1036,14 @@ export class Renderer {
     if (!ctx) throw new Error('mémoire graphique saturée (tronçon de sol refusé)');
     ctx.setTransform(echelle, 0, 0, echelle, -X0 * echelle, -Y0 * echelle);
 
-    const { presents, masques, etendues, rivage } = this.couverturesTroncon(X0, Y0, cote);
+    const { presents, masques, etendues, rivage, fonds } = this.couverturesTroncon(X0, Y0, cote, echelle > 1 && this.eauVive);
     this.dessinerNappe(ctx, nappes[TERRAIN_PAR_PRIORITE[presents[0]]], X0, Y0, cote, cote);
-    if (presents.length === 1) { this.cuireDecor(ctx, X0, Y0, cote); return canvas; }
+    const teinter = () => this.dessinerNappe(ctx, this.nappeTeinte, X0, Y0, cote, cote);
+    if (presents.length === 1) {
+      if (fonds) this.poserCalque(ctx, fonds, X0, Y0); else teinter();
+      this.cuireDecor(ctx, X0, Y0, cote);
+      return canvas;
+    }
 
     // Chaque couche, sur le rectangle où son masque n'est pas nul : son contenu
     // sur un tampon, passé par le masque (agrandi avec lissage : 2 px monde par
@@ -1005,19 +1073,94 @@ export class Renderer {
       ctx.setTransform(echelle, 0, 0, echelle, -X0 * echelle, -Y0 * echelle);
     };
     const nappe = (cle) => (x, y, w, h) => this.dessinerNappe(g, nappes[cle], x, y, w, h);
-    const teinte = (couleur) => (x, y, w, h) => { g.fillStyle = couleur; g.fillRect(x, y, w, h); };
+    let teinte = false;
     for (let l = 1; l < presents.length; l++) {
       const terrain = TERRAIN_PAR_PRIORITE[presents[l]];
-      // Sous l'eau, sa plage ; sur l'eau, son haut-fond et son écume.
-      if (terrain === TERRAIN.WATER) composer(rivage.plage.img, rivage.plage.e, nappe(TERRAIN.SAND));
+      if (terrain === TERRAIN.WATER) {
+        teinter(); teinte = true;                                              // la terre est finie
+        composer(rivage.plage.img, rivage.plage.e, nappe(TERRAIN.SAND));      // sa plage, qui descend sous l'eau
+      }
       composer(masques[l], etendues[l], nappe(terrain));
       if (terrain === TERRAIN.WATER) {
-        composer(rivage.hautFond.img, rivage.hautFond.e, teinte(TEINTE_HAUT_FOND));
-        composer(rivage.ecume.img, rivage.ecume.e, teinte(TEINTE_ECUME));
+        this.poserCalque(ctx, fonds, X0, Y0);
+        this.poserCalque(ctx, rivage.ecume, X0, Y0);
+        canvas.vagues = rivage.vagues;
       }
     }
+    if (!teinte) teinter();
     this.cuireDecor(ctx, X0, Y0, cote);
     return canvas;
+  }
+
+  /** Un calque en couleur (une ImageData de RES_MASQUE pixels monde par texel), posé sur un tronçon. */
+  poserCalque(ctx, calque, X0, Y0) {
+    const { u0, v0, u1, v1 } = calque.e;
+    if (u1 < u0) return;
+    const c = document.createElement('canvas'), R = RES_MASQUE;   // (neuf à chaque fois : voir composer)
+    c.width = calque.img.width; c.height = calque.img.height;
+    c.getContext('2d').putImageData(calque.img, 0, 0);
+    ctx.drawImage(c, u0, v0, u1 - u0 + 1, v1 - v0 + 1, X0 + u0 * R, Y0 + v0 * R, (u1 - u0 + 1) * R, (v1 - v0 + 1) * R);
+  }
+
+  /**
+   * La profondeur de l'eau en tout point de la carte : la distance à la terre
+   * la plus proche, en cases, sur FOND_PAS points par case. L'eau ne bouge pas
+   * d'une partie : calculée une fois par carte.
+   */
+  profondeurs() {
+    const map = this.world.map;
+    if (this.fondsCarte && this.fondsCarte.carte === map) return this.fondsCarte;
+    const w = map.w * FOND_PAS, h = map.h * FOND_PAS;
+    const terre = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) terre[y * w + x] = map.terrain[((y / FOND_PAS) | 0) * map.w + ((x / FOND_PAS) | 0)] === TERRAIN.WATER ? 0 : 1;
+    let d = distances(terre, w, h, new Float32Array(w * h));
+    for (let i = 0; i < d.length; i++) d[i] = Math.min(FONDS_MAX + 1, Math.max(0, d[i] - 0.5) / FOND_PAS);
+    // Trois passes de lissage : la distance fait des arêtes au milieu d'un lac.
+    for (let k = 0; k < 3; k++) {
+      const e = new Float32Array(w * h);
+      for (let y = 0; y < h; y++) {
+        const a = Math.max(0, y - 1) * w, b = y * w, c = Math.min(h - 1, y + 1) * w;
+        for (let x = 0; x < w; x++) {
+          const g = Math.max(0, x - 1), r = Math.min(w - 1, x + 1);
+          e[b + x] = (d[a + g] + d[a + r] + d[c + g] + d[c + r] + 2 * (d[a + x] + d[c + x] + d[b + g] + d[b + r]) + 4 * d[b + x]) / 16;
+        }
+      }
+      d = e;
+    }
+    this.fondsCarte = { carte: map, d, w, h };
+    return this.fondsCarte;
+  }
+
+  /**
+   * La couleur de l'eau selon sa profondeur, en un seul calque : du turquoise
+   * au bord, un bleu soutenu au large. `eau` : la part d'eau de chaque texel
+   * (rien ne déteint sur la terre) ; absente, le tronçon n'est que de l'eau.
+   */
+  calqueFonds(X0, Y0, n, eau) {
+    const { d, w, h } = this.profondeurs();
+    const img = new ImageData(n, n), e = { u0: n, v0: n, u1: -1, v1: -1 }, px = img.data;
+    const pas = TILE / FOND_PAS, bruit = this.bruitVague, nb = BRUIT_N * 4;
+    const uu = X0 / RES_MASQUE, vv = Y0 / RES_MASQUE;
+    for (let v = 0; v < n; v++) {
+      const fy = clamp((Y0 + (v + 0.5) * RES_MASQUE) / pas - 0.5, 0, h - 1.001), y = fy | 0, sy = fy - y;
+      const by = ((((vv + v) % nb) + nb) % nb) * nb;
+      for (let u = 0; u < n; u++) {
+        const part = eau ? eau[v * n + u] : 1;
+        if (part <= 0) continue;
+        const fx = clamp((X0 + (u + 0.5) * RES_MASQUE) / pas - 0.5, 0, w - 1.001), x = fx | 0, sx = fx - x;
+        const i = y * w + x;
+        let p = (d[i] * (1 - sx) + d[i + 1] * sx) * (1 - sy) + (d[i + w] * (1 - sx) + d[i + w + 1] * sx) * sy;
+        p = clamp(p + bruit[by + (((uu + u) % nb) + nb) % nb] * Math.min(0.75, p * 0.5), 0, FONDS_MAX);   // des bancs, pas des courbes de niveau
+        let k = 1;
+        while (k < FONDS.length - 1 && FONDS[k][0] < p) k++;
+        const a = FONDS[k - 1], b = FONDS[k], t = clamp((p - a[0]) / (b[0] - a[0]), 0, 1);
+        const o = (v * n + u) * 4;
+        px[o] = a[1] + (b[1] - a[1]) * t; px[o + 1] = a[2] + (b[2] - a[2]) * t; px[o + 2] = a[3] + (b[3] - a[3]) * t;
+        px[o + 3] = (a[4] + (b[4] - a[4]) * t) * part * 255;
+        etendre(e, u, v);
+      }
+    }
+    return { img, e };
   }
 
   /**
@@ -1034,13 +1177,13 @@ export class Renderer {
    * dessus, chaque nappe ne garde que sa part, et à une lisière herbe/terre
    * aucun sable ne transparaît.
    */
-  couverturesTroncon(X0, Y0, cote) {
+  couverturesTroncon(X0, Y0, cote, ressac = false) {
     const map = this.world.map, sol = this.sol;
     const n = cote / RES_MASQUE;
     // Les cases dont les centres encadrent le carré, une couronne de plus ; le
     // bord de la carte se prolonge.
-    const tx0 = Math.floor(X0 / TILE) - 2, ty0 = Math.floor(Y0 / TILE) - 2;
-    const cols = Math.ceil(cote / TILE) + 5;   // deux couronnes : le rivage regarde 32 px au-delà
+    const tx0 = Math.floor(X0 / TILE) - 3, ty0 = Math.floor(Y0 / TILE) - 3;
+    const cols = Math.ceil(cote / TILE) + 7;   // trois couronnes : le rivage regarde MARGE_RIVAGE texels au-delà
     const prio = new Int8Array(cols * cols);
     let vus = 0;
     for (let j = 0; j < cols; j++) {
@@ -1052,10 +1195,15 @@ export class Renderer {
         vus |= 1 << (p - PRIORITE_MIN);
       }
     }
+    const pEau = PRIORITE[TERRAIN.WATER], pHerbe = PRIORITE[TERRAIN.GRASS], pSombre = PRIORITE[TERRAIN.GRASS_DARK];
+    // L'herbe sombre se pose sur la claire : au bord d'un autre terrain, la
+    // claire est peinte dessous même si ce tronçon n'en a pas (son voisin peut en avoir).
+    const bit = (p) => 1 << (p - PRIORITE_MIN);
+    if (vus & bit(pSombre) && vus !== bit(pSombre)) vus |= bit(pHerbe);
     const presents = [];
     for (let p = PRIORITE_MIN; p <= PRIORITE_MAX; p++) if (vus & (1 << (p - PRIORITE_MIN))) presents.push(p);
     const masques = [null], etendues = [null];
-    if (presents.length === 1) return { presents, masques, etendues, rivage: null };
+    if (presents.length === 1) return { presents, masques, etendues, rivage: null, fonds: presents[0] === pEau ? this.calqueFonds(X0, Y0, cote / RES_MASQUE, null) : null };
     // Un ImageData neuf par masque : WebKit a déjà servi des pixels périmés
     // quand le même objet était réécrit puis redessiné d'un tronçon à l'autre.
     const image = () => new ImageData(n, n);
@@ -1067,39 +1215,55 @@ export class Renderer {
 
     const k = presents.length;
     const M = new Float32Array(k);
-    const bruit = this.bruitLisiere, nb = BRUIT_N;
-    const fondu = FONDU / TILE;
+    const bruit = this.bruitLisiere, frange = this.bruitFrange, vague = this.bruitVague, nb = BRUIT_N, nv = BRUIT_N * 4;
+    const fondu = FONDU / TILE, sombre = presents.indexOf(pSombre), partEau = eau > 0 ? new Float32Array(n * n) : null;
+    const adouci = (x) => { const t = clamp(x, 0, 1); return t * t * (3 - 2 * t); };
     const u0 = X0 / RES_MASQUE, v0 = Y0 / RES_MASQUE;   // texels monde, entiers
     for (let v = 0; v < n; v++) {
       const wy = Y0 + (v + 0.5) * RES_MASQUE;
       const fy = wy / TILE - 0.5, jy = Math.floor(fy), sy = fy - jy;
       const r0 = (jy - ty0) * cols, r1 = r0 + cols;
-      const by = ((((v0 + v) % nb) + nb) % nb) * nb;
+      const by = ((((v0 + v) % nb) + nb) % nb) * nb, vy = ((((v0 + v) % nv) + nv) % nv) * nv;
       for (let u = 0; u < n; u++) {
         const wx = X0 + (u + 0.5) * RES_MASQUE;
         const fx = wx / TILE - 0.5, ix = Math.floor(fx), sx = fx - ix;
         const i0 = ix - tx0;
         const p00 = prio[r0 + i0], p10 = prio[r0 + i0 + 1], p01 = prio[r1 + i0], p11 = prio[r1 + i0 + 1];
-        const ond = bruit[by + (((u0 + u) % nb) + nb) % nb] * ONDULATION;
-        for (let l = 1; l < k; l++) {
-          const p = presents[l];
-          const c = ((p00 >= p) * (1 - sx) + (p10 >= p) * sx) * (1 - sy) + ((p01 >= p) * (1 - sx) + (p11 >= p) * sx) * sy;
-          const t = clamp((c + ond - 0.5) / fondu + 0.5, 0, 1);
-          M[l] = t * t * (3 - 2 * t);
-        }
+        const ib = by + (((u0 + u) % nb) + nb) % nb;
+        const large = bruit[ib] * ONDULATION + vague[vy + (((u0 + u) % nv) + nv) % nv] * ANSES;
+        const ond = clamp(large, -ECART_MAX, ECART_MAX), effil = clamp(large + frange[ib] * FRANGE, -ECART_MAX, ECART_MAX);
+        const champ = (p) => ((p00 >= p) * (1 - sx) + (p10 >= p) * sx) * (1 - sy) + ((p01 >= p) * (1 - sx) + (p11 >= p) * sx) * sy;
+        // (Le rivage garde l'ondulation seule : c'est elle que suit masquesRivage.)
+        for (let l = 1; l < k; l++) M[l] = l === sombre ? 0 : adouci((champ(presents[l]) + (l === eau ? ond : effil) - 0.5) / fondu + 0.5);
         // De haut en bas : sous les couches du dessus, une nappe ne garde que sa part.
         let dessus = 0;
-        const o = (v * n + u) * 4 + 3;
+        const i = v * n + u, o = i * 4 + 3;
         for (let l = k - 1; l >= 1; l--) {
-          const a = dessus >= 1 ? 0 : ((M[l] - dessus) / (1 - dessus)) * 255;
+          let a;
+          if (l === sombre) {
+            // L'herbe sombre est de l'herbe : elle se fond dans la claire sur une
+            // case entière, et ne compte que sa part des cases d'herbe.
+            const c4 = champ(pEau), herbe = champ(pHerbe) - c4;
+            const part = herbe > 0.001 ? (champ(pSombre) - c4) / herbe : 0;
+            const bord = adouci((herbe + c4 + effil - 0.5) / fondu + 0.5);
+            a = adouci(part + effil * 6 * part * (1 - part)) * bord;   // (zéro là où il n'y en a pas : le tronçon voisin, qui n'en voit pas, doit peindre pareil)
+          } else {
+            a = dessus >= 1 ? 0 : (M[l] - dessus) / (1 - dessus);
+            dessus = M[l];
+          }
+          if (l === eau) partEau[i] = a;
+          a = Math.max(0, a) * 255;
           masques[l].data[o] = a;
           if (a > 0) etendre(etendues[l], u, v);
-          dessus = M[l];
         }
       }
     }
-    const rivage = eau > 0 ? this.masquesRivage(X0, Y0, n, prio, cols, tx0, ty0, image) : null;
-    return { presents, masques, etendues, rivage };
+    if (eau <= 0) return { presents, masques, etendues, rivage: null, fonds: null };
+    const rivage = this.masquesRivage(X0, Y0, n, prio, cols, tx0, ty0, image, ressac);
+    // Au ras du bord, l'eau est claire : le sable de la plage se voit dessous.
+    const nappeEau = masques[eau].data;
+    for (let i = 0; i < n * n; i++) if (partEau[i] > 0) nappeEau[i * 4 + 3] = partEau[i] * (EAU_CLAIRE + (1 - EAU_CLAIRE) * lisse(0, PROFOND, rivage.d[i])) * 255;
+    return { presents, masques, etendues, rivage, fonds: this.calqueFonds(X0, Y0, n, partEau) };
   }
 
   /**
@@ -1111,9 +1275,9 @@ export class Renderer {
    * voisins, puis une transformée de distance donne, en cases, la distance
    * signée au rivage : négative sur la terre. Les bandes en découlent.
    */
-  masquesRivage(X0, Y0, n, prio, cols, tx0, ty0, image) {
-    const MARGE = 16, ne = n + 2 * MARGE;
-    const bruit = this.bruitLisiere, nb = BRUIT_N;
+  masquesRivage(X0, Y0, n, prio, cols, tx0, ty0, image, ressac = false) {
+    const MARGE = MARGE_RIVAGE, ne = n + 2 * MARGE;
+    const bruit = this.bruitLisiere, vague = this.bruitVague, nb = BRUIT_N, nv = BRUIT_N * 4;
     const u0 = X0 / RES_MASQUE - MARGE, v0 = Y0 / RES_MASQUE - MARGE;
     const pEau = PRIORITE[TERRAIN.WATER];
     const dansEau = new Uint8Array(ne * ne), horsEau = new Uint8Array(ne * ne);
@@ -1121,14 +1285,14 @@ export class Renderer {
       const wy = (v0 + v + 0.5) * RES_MASQUE;
       const fy = wy / TILE - 0.5, jy = Math.floor(fy), sy = fy - jy;
       const r0 = (jy - ty0) * cols, r1 = r0 + cols;
-      const by = ((((v0 + v) % nb) + nb) % nb) * nb;
+      const by = ((((v0 + v) % nb) + nb) % nb) * nb, vy = ((((v0 + v) % nv) + nv) % nv) * nv;
       for (let u = 0; u < ne; u++) {
         const wx = (u0 + u + 0.5) * RES_MASQUE;
         const fx = wx / TILE - 0.5, ix = Math.floor(fx), sx = fx - ix;
         const i0 = ix - tx0;
         const c = ((prio[r0 + i0] >= pEau) * (1 - sx) + (prio[r0 + i0 + 1] >= pEau) * sx) * (1 - sy)
           + ((prio[r1 + i0] >= pEau) * (1 - sx) + (prio[r1 + i0 + 1] >= pEau) * sx) * sy;
-        const eau = c + bruit[by + (((u0 + u) % nb) + nb) % nb] * ONDULATION >= 0.5;
+        const eau = c + clamp(bruit[by + (((u0 + u) % nb) + nb) % nb] * ONDULATION + vague[vy + (((u0 + u) % nv) + nv) % nv] * ANSES, -ECART_MAX, ECART_MAX) >= 0.5;
         dansEau[v * ne + u] = eau ? 1 : 0;
         horsEau[v * ne + u] = eau ? 0 : 1;
       }
@@ -1136,28 +1300,122 @@ export class Renderer {
     if (!this.distancesRivage || this.distancesRivage[0].length !== ne * ne) this.distancesRivage = [new Float32Array(ne * ne), new Float32Array(ne * ne)];
     const versEau = distances(dansEau, ne, ne, this.distancesRivage[0]);
     const versTerre = distances(horsEau, ne, ne, this.distancesRivage[1]);
-    const rivage = {
-      plage: { img: image('plage'), e: { u0: n, v0: n, u1: -1, v1: -1 } },
-      hautFond: { img: image('hautFond'), e: { u0: n, v0: n, u1: -1, v1: -1 } },
-      ecume: { img: image('ecume'), e: { u0: n, v0: n, u1: -1, v1: -1 } },
-    };
+    const vide = () => ({ img: image(), e: { u0: n, v0: n, u1: -1, v1: -1 } });
+    const rivage = { plage: vide(), ecume: vide(), d: new Float32Array(n * n), vagues: null };
+    const rouleaux = ressac ? Array.from({ length: VAGUES }, vide) : null;
     const bande = ([a, b, c, d], x) => lisse(a, b, x) * (1 - lisse(c, d, x));
     const enCases = RES_MASQUE / TILE;
+    const frange = this.bruitFrange;
+    // La distance signée, lissée sur cinq texels : classés un par un, ils
+    // donnaient à l'écume un bord en escalier.
+    const signee = (i) => (dansEau[i] ? versTerre[i] - 0.5 : 0.5 - versEau[i]);
+    const POIDS = [0.12, 0.24, 0.28, 0.24, 0.12], passe = new Float32Array(ne * ne);
+    for (let v = MARGE - 2; v < n + MARGE + 2; v++) for (let u = MARGE; u < n + MARGE; u++) {
+      const i = v * ne + u;
+      let x = 0;
+      for (let k = -2; k <= 2; k++) x += POIDS[k + 2] * signee(i + k);
+      passe[i] = x;
+    }
+    const pose = (calque, o, u, v, [r, g, b], alpha) => {
+      if (alpha <= 0.004) return;
+      const px = calque.img.data;
+      px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = alpha * 255;
+      etendre(calque.e, u, v);
+    };
     for (let v = 0; v < n; v++) {
-      const by = ((((v0 + MARGE + v) % nb) + nb) % nb) * nb;
+      const by = ((((v0 + MARGE + v) % nb) + nb) % nb) * nb, vy = ((((v0 + MARGE + v) % nv) + nv) % nv) * nv;
       for (let u = 0; u < n; u++) {
-        const i = (v + MARGE) * ne + u + MARGE;
-        const d = (dansEau[i] ? versTerre[i] : -versEau[i]) * enCases;
-        const strie = clamp((this.bruitEcume[by + (((u0 + MARGE + u) % nb) + nb) % nb] + 0.25) * 1.6, 0, 1);
-        const o = (v * n + u) * 4 + 3;
-        for (const [cle, valeur] of [['plage', bande(RIVAGE.plage, d)], ['hautFond', bande(RIVAGE.hautFond, d)], ['ecume', bande(RIVAGE.ecume, d) * strie]]) {
-          const a = valeur * 255;
-          rivage[cle].img.data[o] = a;
-          if (a > 0) etendre(rivage[cle].e, u, v);
+        const i = (v + MARGE) * ne + u + MARGE, o = (v * n + u) * 4;
+        const d = (POIDS[0] * (passe[i - 2 * ne] + passe[i + 2 * ne]) + POIDS[1] * (passe[i - ne] + passe[i + ne]) + POIDS[2] * passe[i]) * enCases;
+        rivage.d[v * n + u] = d;
+        if (d < -1.5 || d > 1.5) continue;
+        const ib = by + (((u0 + MARGE + u) % nb) + nb) % nb, lent = vague[vy + (((u0 + MARGE + u) % nv) + nv) % nv];
+        // La plage s'élargit et se resserre, et son bord s'effiloche dans l'herbe.
+        const a = bande(RIVAGE.plage, d + (d < 0 ? lent * 0.38 + frange[ib] * 0.2 : 0)) * 255;
+        if (a > 0) { rivage.plage.img.data[o + 3] = a; etendre(rivage.plage.e, u, v); }
+        const strie = clamp((this.bruitEcume[ib] + 0.25) * 1.6, 0, 1);
+        // Le sable mouillé jusqu'à l'eau, puis l'écume par-dessus, qui se rompt par endroits.
+        const brun = d < 0.12 ? lisse(RIVAGE.mouille[0], RIVAGE.mouille[1], d + lent * 0.1) * (1 - lisse(0, 0.12, d)) * SABLE_MOUILLE[3] : 0;
+        const blanc = bande(RIVAGE.ecume, d) * (0.22 + 0.78 * strie) * COULEUR_ECUME[3], somme = blanc + brun * (1 - blanc);
+        if (somme > 0.004) pose(rivage.ecume, o, u, v, SABLE_MOUILLE.map((c, j) => c + (COULEUR_ECUME[j] - c) * (blanc / somme)), somme);
+        if (!rouleaux || d < 0.02 || d > VAGUES_LARGE + 0.3) continue;
+        for (let k = 0; k < VAGUES; k++) {
+          const t = (((k / VAGUES + lent * 0.8) % 1) + 1) % 1;            // où en est le rouleau, ici, sur cette image
+          const x = (d + frange[ib] * 0.07 - 0.06 - (1 - t) * VAGUES_LARGE) / (0.035 + 0.05 * t);
+          const crete = x < 0 ? Math.exp(-x * x * 2.2) : Math.exp(-x * x * 0.45);   // raide devant, une traîne derrière
+          pose(rouleaux[k], o, u, v, COULEUR_ECUME, crete * Math.sin(Math.PI * t) ** 0.8 * (0.25 + 0.75 * strie) * 0.72);
         }
       }
     }
+    if (rouleaux) rivage.vagues = this.toilesVagues(rouleaux);
     return rivage;
+  }
+
+  /**
+   * Les images du ressac d'un tronçon, et où en poser les morceaux : des
+   * bandes de carreaux de RESSAC_PAS texels qui portent de l'écume. Le reste,
+   * presque tout le tronçon, n'est pas dessiné. Le recouvrement non plus :
+   * translucide, l'écume y compterait double. null s'il n'y a pas de bord ici.
+   */
+  toilesVagues(rouleaux) {
+    const n = rouleaux[0].img.width, r = RECOUVREMENT / RES_MASQUE, cote = (n - 2 * r) / RESSAC_PAS, bandes = [];
+    for (let j = 0; j < cote; j++) {
+      let bande = null;
+      for (let i = 0; i < cote; i++) {
+        const u0 = r + i * RESSAC_PAS, v0 = r + j * RESSAC_PAS;
+        let plein = false;
+        for (const { img } of rouleaux) {
+          for (let v = v0; v < v0 + RESSAC_PAS && !plein; v++) for (let u = u0; u < u0 + RESSAC_PAS; u++) if (img.data[(v * n + u) * 4 + 3] > 3) { plein = true; break; }
+          if (plein) break;
+        }
+        if (!plein) { bande = null; continue; }
+        if (bande) bande.w += RESSAC_PAS; else bandes.push(bande = { u: u0, v: v0, w: RESSAC_PAS, h: RESSAC_PAS });
+      }
+    }
+    if (!bandes.length) return null;
+    const toiles = rouleaux.map(({ img }) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = n;
+      c.getContext('2d').putImageData(img, 0, 0);
+      return c;
+    });
+    return { toiles, bandes };
+  }
+
+  /**
+   * L'eau vit : sur chaque tronçon riverain en vue, deux images du ressac se
+   * fondent l'une dans l'autre ; et sur l'eau, quelques éclats de soleil
+   * s'allument et s'éteignent. Tout suit l'heure du JEU : en pause, rien ne bouge.
+   */
+  animerEau(view, vus) {
+    const ctx = this.ctx, temps = this.world.time;
+    const phase = ((temps / VAGUES_PERIODE) % 1) * VAGUES, k = Math.floor(phase), f = phase - k;
+    for (const { t, x, y } of vus) {
+      if (!t.vagues) continue;
+      const { toiles, bandes } = t.vagues, R = RES_MASQUE;
+      for (const [image, alpha] of [[toiles[k % VAGUES], 1 - f], [toiles[(k + 1) % VAGUES], f]]) {
+        ctx.globalAlpha = alpha;
+        for (const { u, v, w, h } of bandes) ctx.drawImage(image, u, v, w, h, x + u * R, y + v * R, w * R, h * R);
+      }
+    }
+    const map = this.world.map, connu = this.fogMasque.connu;
+    ctx.fillStyle = '#f2ffff';
+    for (let ty = view.y0; ty <= view.y1; ty++) {
+      for (let tx = view.x0; tx <= view.x1; tx++) {
+        const i = ty * map.w + tx;
+        if (map.terrain[i] !== TERRAIN.WATER || !connu[i]) continue;
+        const a = hacher(tx, ty, 17, 1), cycle = temps / (2.6 + 2.2 * hacher(tx, ty, 17, 2)) + a, tour = Math.floor(cycle);
+        const eclat = Math.sin(Math.PI * (cycle - tour)) ** 6;
+        if (eclat < 0.05 || hacher(tx, ty, tour, 3) > 0.42) continue;
+        const X = (tx + 0.15 + 0.7 * hacher(tx, ty, tour, 4)) * TILE, Y = (ty + 0.15 + 0.7 * hacher(tx, ty, tour, 5)) * TILE;
+        ctx.globalAlpha = eclat * 0.75;
+        ctx.beginPath();
+        ctx.ellipse(X, Y, 1.4 + 2.2 * eclat, 0.55, 0, 0, Math.PI * 2);
+        ctx.ellipse(X + 3.4, Y + 2.1, 0.8 + 1.3 * eclat, 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   tamponTroncon(px) {
@@ -1241,8 +1499,8 @@ export class Renderer {
     for (let ty = y0; ty <= y1; ty++) {
       for (const d of decor.cuits[ty]) {
         if (d.cache) continue;   // sous un bâtiment, ou de l'herbe dans une cour de sable (filtrerDecor)
-        const w = d.piece.w * ECHELLE_DECOR * d.echelle, h = d.piece.h * ECHELLE_DECOR * d.echelle;
-        if (d.x + w / 2 < X0 || d.x - w / 2 > X0 + cote || d.y < Y0 || d.y - h > Y0 + cote) continue;
+        const p = d.piece, e = ECHELLE_DECOR * d.echelle;
+        if (d.x + (p.w - p.ax) * e < X0 || d.x - p.ax * e > X0 + cote || d.y + (p.h - p.ay) * e < Y0 || d.y - p.ay * e > Y0 + cote) continue;
         this.dessinerPiece(d, atlas, ctx);
       }
     }
@@ -1265,19 +1523,13 @@ export class Renderer {
     return this.decor;
   }
 
-  /** Une pièce du décor, posée par son pied ; en miroir une fois sur deux. */
+  /**
+   * Une pièce du décor, posée par son pied (`ax`, `ay` dans l'atlas). Jamais
+   * retournée : son ombre est dans l'image, et tombe toujours à droite.
+   */
   dessinerPiece(d, sprite, ctx = this.ctx) {
-    const p = d.piece;
-    const w = p.w * ECHELLE_DECOR * d.echelle, h = p.h * ECHELLE_DECOR * d.echelle;
-    if (d.miroir) {
-      ctx.save();
-      ctx.translate(d.x * 2, 0);
-      ctx.scale(-1, 1);
-      ctx.drawImage(sprite.variantes.bleu, p.x, p.y, p.w, p.h, d.x - w / 2, d.y - h, w, h);
-      ctx.restore();
-    } else {
-      ctx.drawImage(sprite.variantes.bleu, p.x, p.y, p.w, p.h, d.x - w / 2, d.y - h, w, h);
-    }
+    const p = d.piece, e = ECHELLE_DECOR * d.echelle;
+    ctx.drawImage(sprite.variantes.bleu, p.x, p.y, p.w, p.h, d.x - p.ax * e, d.y - p.ay * e, p.w * e, p.h * e);
   }
 
   /**
@@ -1311,22 +1563,30 @@ export class Renderer {
   }
 
   /**
-   * Un arbre ou un buisson illustré, posé au bas de sa case. Le gisement qui
-   * s'épuise rapetisse un peu : de loin, on voit ce qu'il reste à prendre.
+   * Un arbre, un buisson ou un gisement, posé par son pied (`ancreX`, `ancreY`)
+   * dans sa case. Celui qui s'épuise rapetisse un peu : de loin, on voit ce
+   * qu'il reste à prendre.
    */
   dessinerVegetation(res, sprite) {
-    const { cellW, cellH, hauteurMonde } = sprite.def;
+    const { cellW, cellH, ancreX, ancreY, hauteurMonde, cases, cadres } = sprite.def;
+    const map = this.world.map, i = res.ty * map.w + res.tx, bois = res.type === 'wood';
     const ratio = res.max ? res.amount / res.max : 1;
-    // Une pointe de variation de taille par case, figée par la variante : sept
-    // rochers d'or identiques côte à côte feraient une frise.
+    // Une pointe de variation de taille par case, figée par la variante, et un
+    // petit écart au milieu de la case : une forêt n'est pas un verger.
     const jitter = 0.92 + 0.16 * ((res.variant * 37) % 8) / 7;
-    const k = (0.8 + 0.2 * Math.min(1, ratio)) * jitter;
-    const h = hauteurMonde * k, w = (cellW / cellH) * h;
-    const cx = res.tx * TILE + TILE / 2, base = (res.ty + 1) * TILE + 3;
-    // Un arbre du désert solarien : ni sapin ni saule (caseArbre). Seule l'image change.
-    const zone = res.type === 'wood' && this.solBase ? this.solBase.zone[res.ty * this.world.map.w + res.tx] : 0;
-    const colonne = res.type === 'wood' ? caseArbre(res.variant, zone, sprite.def.cases) : res.variant % sprite.def.cases;
-    this.ctx.drawImage(sprite.variantes.bleu, colonne * cellW, 0, cellW, cellH, cx - w / 2, base - h, w, h);
+    const e = (hauteurMonde / cellH) * (0.8 + 0.2 * Math.min(1, ratio)) * jitter;
+    const ecart = bois ? 6 : 2;
+    const x = (res.tx + 0.5) * TILE + (((res.variant * 53) % 16) / 7.5 - 1) * ecart;
+    const y = (res.ty + 0.78) * TILE + (((res.variant * 29) % 16) / 7.5 - 1) * ecart * 0.6;
+    let colonne = res.variant % cases;
+    if (bois) {
+      if (!this.essences || this.essences.carte !== map) this.essences = Object.assign(essencesArbres(map, cases), { carte: map });
+      // Un arbre du désert solarien : ni sapin ni saule (caseArbre). Seule l'image change.
+      colonne = caseArbre(this.essences[i], this.solBase ? this.solBase.zone[i] : 0, cases);
+    }
+    // Rogné à ce que l'image porte : une forêt en dessine cent cinquante, et un cyprès n'emplit pas le quart de sa case.
+    const [cx, cy, cw, ch] = cadres ? cadres[colonne] : [0, 0, cellW, cellH];
+    this.ctx.drawImage(sprite.variantes.bleu, colonne * cellW + cx, cy, cw, ch, x + (cx - ancreX) * e, y + (cy - ancreY) * e, cw * e, ch * e);
   }
 
   drawTree(x, y, res) {

@@ -9,16 +9,16 @@
 | `milicien-marche.webp` | Cycle de marche du chevalier, **huit orientations × huit images** (64 cases de 51×76), style « animé » du milicien | Planche de cycle de marche fournie par l'auteur du dépôt |
 | `cerf.webp` | Le **cerf** : cinq rangées (sud, sud-est, est, nord-est, nord) de quatre foulées, les trois de l'ouest en miroir, pas remis en ordre de face, de dos et en trois quarts avant | Planche générée par l'auteur du dépôt, fond noir dé-prémultiplié |
 | `cochon.webp` | Le **cochon** : cinq rangées (sud, sud-est, est, nord-est, nord) de quatre foulées, les trois de l'ouest en miroir, pas remis en balancier | Planche générée par l'auteur du dépôt, fond gris uni |
-| `decor.webp` | Le **décor de la carte** : 97 pièces — amas de rochers, rochers, roseaux, touffes sèches, pampas, touffes d'herbe, buissons fleuris, fougères, couvre-sol, agaves, nénuphars, fleurs en quatre couleurs, galets — de tailles diverses dans un atlas à 2×, table dans `js/decor-pieces.js` | Découpées dans les planches d'eau, la planche d'arbres et la planche d'ornements de l'auteur du dépôt (voir plus bas) |
+| `decor.webp` | Le **décor de la carte** : 75 pièces — amas de rochers, rochers, roseaux, touffes sèches, pampas, touffes d'herbe, buissons, buissons fleuris, fougères, couvre-sol, agaves, nénuphars, fleurs en quatre couleurs, galets — de tailles diverses dans un atlas à 2×, ombre comprise, table dans `js/decor-pieces.js` | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `villageois.webp` | Le **villageois** : marche en quatre orientations dessinées (sud, nord, ouest, est ; en diagonale, la cardinale la plus proche), repos, cueillir, construire, porter, bûcheron, mineur, boucher ; 99×87 par case, pas intermédiaires interpolés | Marche et poses de la planche de l'auteur du dépôt (ChatGPT), outils d'une planche Gemini ; fond retiré par rembg (voir plus bas) |
 | `eclaireur.webp` | L'**éclaireur** : cavalier à la lance, huit orientations × quatre foulées, 106×111 par case | Planche générée par l'auteur du dépôt, livrée avec sa transparence |
 | `centre-ville.webp` | Le **Centre-Ville** : palais à dômes bleus sur son parvis, 344×343, dessiné sur 172 px pour une emprise de 96 | Illustration générée par l'auteur du dépôt, fond plat retiré |
 | `caserne.webp` | La **caserne** : enceinte crénelée, cour d'entraînement, deux tours à dôme, 316×315, dessinée sur 158 px | Illustration générée par l'auteur du dépôt, même chaîne que le Centre-Ville |
-| `sol-eau.webp` | La **nappe d'eau**, 384×384, redressée depuis un losange isométrique et raccordée bord à bord | Illustration « eau pleine » générée par l'auteur du dépôt |
-| `sol-herbe.webp`, `sol-herbe-sombre.webp`, `sol-terre.webp`, `sol-sable.webp` | Les quatre **nappes de sol** (herbe, herbe sombre, terre, sable) : l'herbe en 512×512, les trois autres en 384×384, raccordées bord à bord | Planche de six textures générée par l'auteur du dépôt ; deux (herbe sèche, terre sombre) restent en réserve |
-| `arbres.webp` | Six **arbres** (cyprès, sapin, chêne, arbre à frondaison turquoise, saule, arbre noueux), 107×190 par case | Planche générée par l'auteur du dépôt, avec transparence ; ses six buissons fleuris ne servent pas de nourriture — ils ne disaient pas « nourriture » — mais de buissons de décor (`decor.webp`) |
-| `baies.webp` | Le **buisson à baies** rouges et bleues sur son socle, l'originale et son miroir | Illustration générée par l'auteur du dépôt, avec transparence |
-| `or.webp` | Le **gisement d'or** : rochers veinés d'or sur leur socle, 101×74 par case, l'originale et son miroir | Illustration générée par l'auteur du dépôt, avec transparence |
+| `sol-eau.webp` | La **nappe d'eau**, 1024×1024, raccordée bord à bord | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
+| `sol-herbe.webp`, `sol-herbe-sombre.webp`, `sol-terre.webp`, `sol-sable.webp` | Les quatre **nappes de sol** : l'herbe en 1024×1024, les trois autres en 768×768, raccordées bord à bord | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
+| `arbres.webp` | Six **arbres** (cyprès, sapin, olivier, pin parasol, saule, chêne) en deux silhouettes, 266×275 par case, ombre comprise | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
+| `baies.webp` | Le **buisson à baies** rouges et bleues, quatre pieds différents, 94×75 par case | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
+| `or.webp` | Le **gisement d'or** : roche brune veinée d'or et pépites, quatre amas, 106×62 par case | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `maison.webp` | La **maison** : un dôme de cristal, un toit bleu, une échoppe, 216×186, dessinée sur 108 px pour une emprise de 64 | Illustration générée par l'auteur du dépôt, livrée avec sa transparence |
 | `archerie.webp`, `ecurie.webp`, `atelier-siege.webp`, `forge.webp` | Les quatre autres bâtiments **3×3** : cibles et râteliers de flèches, box à foin et selles, catapulte sous sa halle, forge à la cheminée fumante — 316 px de large, dessinés sur 158 | Illustrations générées par l'auteur du dépôt, livrées avec leur transparence |
 | `moulin.webp`, `camp-bucherons.webp`, `camp-mineurs.webp`, `ferme.webp`, `tour-guet.webp` | Les cinq autres bâtiments **2×2** : ailes à voiles, billes et haches, galerie et wagonnet, potager et charrette de foin, tour au belvédère — 216 px de large, dessinés sur 108 | idem |
@@ -413,159 +413,83 @@ franc (200°–255°) bascule : dômes, toits, bannières et auvents passent au
 rouge, la pierre blanche, l'eau cyan des fontaines et les cristaux ne bougent
 pas. Un test le vérifie pixel à pixel pour chacun des douze.
 
-## Le sol
+## La nature : sols, eau, arbres et décor
 
-Les textures sont des **nappes continues**, pas des tuiles : une case d'herbe
-montre le morceau de nappe qui correspond à sa position dans le monde, et deux
-cases voisines montrent deux morceaux contigus — rien ne trahit la grille. La
-nappe se répète toutes les six cases (384 texels à 0,5 px monde par texel) ;
-l'herbe, en 512 texels, toutes les huit (voir « Une herbe plus douce »).
+Tout ce qui pousse, coule ou affleure sort de l'**atelier Blender** du dépôt
+(`atelier-blender/`), avec une seule caméra (de face, 40° au-dessus de
+l'horizon, sans perspective) et une seule lumière (soleil à gauche) : c'est
+ce qui met l'herbe, les arbres et les rochers dans le même monde.
+`scripts/tout_nature.sh` refait l'ensemble ; `scripts/monte.py` range les
+images dans `assets/` et écrit `js/decor-pieces.js`.
 
-Générées, elles ne se raccordaient pas : écart de 70 à 120 niveaux entre le bord
-droit et le bord gauche, pour un grain de 14 à 19. Trois traitements, dans
-l'ordre (`textures-sol.py`) :
+### Les sols
 
-1. **Aplatissement** : ajustement d'un polynôme du second degré par canal, puis
-   retrait des profils moyens par colonne et par ligne lissés périodiquement —
-   le vignettage des images générées (centre plus clair que les bords) part,
-   le grain reste.
-2. **Fondu à quatre images** : l'originale, sa copie décalée d'une demi-période
-   en x, en y, et dans les deux sens, pondérées par un produit de fenêtres 1-D
-   (plateau au centre, rampe sur les bords). Chaque image pèse zéro exactement
-   là où passe sa propre couture. Un fondu à *deux* images laissait la croix
-   centrale de la copie visible près des bords : en jeu, une ligne claire à
-   mi-période, mesurée à 15 niveaux au-dessus du bruit. À quatre images : 3.
-3. Un second aplatissement, le fondu réintroduisant un léger biais de bord.
+Des **nappes continues**, pas des tuiles : une case d'herbe montre le morceau
+de nappe qui correspond à sa position dans le monde. Chacune est une vraie
+scène vue de dessus (`sols.py`) : un relief doux, des touffes ou des cailloux
+semés dessus, et tout ce qui dépasse d'un bord rentre par l'autre — le raccord
+est exact par construction, sans fondu. Mesuré à la fabrication : l'écart entre
+le bord gauche et le bord droit ne dépasse pas celui de deux colonnes voisines.
+À 0,5 px monde par texel, l'herbe et l'eau se répètent toutes les seize cases,
+les autres toutes les douze ; une **teinte lente** posée par le jeu (`teinteDuSol`,
+période de quarante-deux cases) finit de cacher la répétition. **348 Ko** les
+cinq. Leurs couleurs moyennes servent à la mini-carte et à la tuile de secours.
 
-Réduites à 384 px — 512 pour l'herbe, voir plus bas — et encodées en WebP avec
-pertes (qualité 72) : **138 Ko** pour les quatre, 155 Ko avec l'eau. Les couleurs moyennes des nappes servent à la minimap et à la tuile
-de secours affichée le temps du chargement.
+### L'eau, et ses bords
 
-### Une herbe plus douce
+Une **transformée de distance** (chanfrein 3-4) donne à chaque texel sa
+distance signée au rivage, en cases, sur une fenêtre élargie pour voir les
+rives voisines ; elle est lissée sur cinq texels, sans quoi l'écume a un bord
+en escalier. En découlent (`render.js`, `RIVAGE`) : la **plage**, qui passe
+sous l'eau — l'eau est claire au ras du bord et laisse voir le sable —, le
+**sable mouillé** et la **ligne d'écume**. La **profondeur** (`profondeurs`, une
+carte par partie) colore l'eau, du turquoise au bord au bleu soutenu à sept
+cases (`FONDS`), en un seul calque par tronçon.
 
-Le gazon à rosettes de la planche, très saturé (0,80) et sombre, faisait un
-tapis répétitif toutes les six cases. L'herbe est désormais la **prairie** de
-la même planche (brins fins, pointes sèches), mêlée au gazon par un bruit
-lisse sur une **période de 512 texels — huit cases** — pour casser la
-répétition, puis calmée (`herbe-douce.py`) : saturation ramenée à 0,50, un
-peu plus claire, moins de contraste, grain adouci d'un demi-pixel, teinte
-tirée d'un rien vers le vert froid. L'herbe sombre est le gazon assombri et
-désaturé. Une vraie texture peinte, dans le style des ornements, reste la
-cible.
+Le **ressac** : six petites images d'écume par tronçon riverain, qui se fondent
+l'une dans l'autre sur cinq secondes ; dans chacune, les rouleaux sont à des
+distances différentes le long du bord, et l'œil les voit courir vers la plage.
+S'y ajoutent quelques éclats de soleil. Tout suit l'heure du jeu (rien ne bouge
+en pause) et s'éteint avec la finesse « Légère ».
 
-## L'eau, et ses bords
+### Les arbres, les baies et l'or
 
-L'« eau pleine » de la planche est un **losange** en perspective isométrique,
-alors que le sol du jeu est vu de dessus. `redresse-eau.py` la redresse : les
-quatre sommets du losange (les extrêmes du masque) sont envoyés sur les coins
-d'un carré par une transformation affine ajustée aux moindres carrés (résidu
-4 px en x, 20 en y : le losange n'est pas tout à fait un parallélogramme), le
-carré est rogné de 3 % — le bord du losange est dentelé —, réduit à 384 texels
-puis traité comme les autres nappes : aplatissement, raccord à quatre images
-(couture 36 → 5, pour un grain de 6). **17 Ko**.
+`nature.py` les construit feuille à feuille et les rend avec leur **ombre
+portée** (allégée à 60 % par `monte.py`). Le pied n'est donc pas au milieu de
+l'image : `ancreX`, `ancreY` (sprites.js) disent où il est, et rien n'est
+retourné en miroir, l'ombre changerait de côté. Six essences en deux
+silhouettes ; le sapin et le cyprès font trois cases de haut. Une forêt a son
+**essence dominante** et une compagne, des saules poussent au bord de l'eau
+(`essencesArbres`) : une essence tirée au sort par case faisait un catalogue.
 
-L'eau n'est pas posée telle quelle : chaque rivage a ses **bords**, comme sur
-les planches de plage et de rivage. Le rendu (`render.js`, `RIVAGE`) classe
-les texels eau ou terre selon la même ligne ondulée que la couche d'eau, puis
-une **transformée de distance** (chanfrein 3-4, sur une fenêtre élargie de 32 px
-pour voir les rivages voisins) donne à chaque texel sa distance signée au
-rivage, en cases — le champ interpolé des lisières ne convenait pas, il sature à
-une demi-case du bord et l'ondulation seule aurait fait des taches au large.
-Trois bandes en découlent : une **frange de sable** côté terre (de −0,55 à
-0,15, la nappe de sable sous l'eau), un **haut-fond** turquoise côté eau
-(jusqu'à 0,45) et une **ligne d'écume** blanche (de 0 à 0,2), striée par un
-bruit plus fin pour qu'elle se rompe comme un ressac. Trois masques de plus par
-tronçon riverain, composés comme les couches de terrain.
+Arbres, buissons et gisements sont classés dans l'**ordre du peintre** avec les
+unités et les bâtiments, au pied de leur case. Un gisement qui s'épuise
+rapetisse (jusqu'à 80 %) : de loin, on voit ce qu'il reste à prendre. Les baies
+et l'or sont un rien plus grands que nature : il faut les trouver au doigt.
 
-## Le décor de la carte : rivages et campagne
+### Le décor : rivages et campagne
 
-Les planches « eau-plage », « eau-rivage » et « eau-mare » ne montrent pas que
-de l'eau : des rochers, des galets, des touffes d'herbe, des roseaux à
-massettes, des nénuphars et des fleurs bordent leurs rives. Plutôt que d'en
-faire des tuiles de bordure à tourner — ces pièces sont vues de trois quarts,
-un rocher tourné d'un quart de tour changerait d'éclairage —, elles sont
-**découpées une à une** et le jeu les pose lui-même le long de chaque rive,
-quelle qu'en soit la forme (`js/decor.js`).
-
-La découpe (`decoupe-rivage.py`, `decoupe-rivage2.py`) classe les pixels par
-teinte : gris peu saturé pour la roche, vert-jaune clair pour l'herbe, plus
-les massettes brunes pour les roseaux, bleu franc pour les fleurs. Fermeture
-morphologique, trous bouchés, composantes connexes ; les touffes et les
-roseaux prennent une fermeture large (7 px) pour réunir les brins d'un même
-pied, avec un alpha fin (le masque d'origine dilaté d'un pixel) pour ne pas
-emporter le sable entre les brins. L'écume et l'eau prises dans les creux des
-amas repartent en transparence. Quarante-six pièces retenues à la main, à
-0,21 pixel monde par pixel de planche (atlas à 2×), même peps que le reste.
-
-À ces pièces s'ajoutent, pour le reste de la carte, des **touffes d'herbe
-verte** (les deux touffes sombres de la mare, et les touffes sèches
-reteintées : teinte tirée vers le vert, moins vive, plus sombre), des
-**fleurs en quatre couleurs** (la fleur bleue, dont seuls les pixels bleus
-changent — jaune, rose, blanc —, les feuilles restent) et les **six buissons
-fleuris** de la planche d'arbres, qui n'avaient pas convaincu comme
-nourriture mais font de beaux buissons, à 0,72 de leur taille d'alors.
-
-Puis une **planche d'ornements** est arrivée, à fond transparent celle-là :
-vingt-huit pièces sur leur socle de pierre — touffes, buissons fleuris de
-toutes les couleurs, fougères, couvre-sol et lierre, agaves, une pampa, des
-roseaux à massettes. Découpe par composantes connexes sur l'alpha
-(`decoupe-ornements.py`), à 0,40 pixel monde par pixel de planche : un
-buisson fait un peu plus d'une case. Chaque pièce est classée selon le sol où
-elle poussera — buissons et couvre-sol sur les prés, fougères et couvre-sol
-au pied des forêts, agaves et pampas sur la terre et le sable, roseaux et
-fougères autour des mares.
-
-Le plantage est déterministe : un hachage de la case et de la graine décide
-de tout, la simulation n'en sait rien, et une partie reprise retrouve son
-décor. Chaque case de terre qui touche l'eau reçoit, au plus, un rocher (ou
-un amas, rare) vers l'eau, une touffe côté terre ou des roseaux les pieds
-dans l'eau, un à trois galets et — autour des mares seulement — une fleur ;
-une fougère s'ajoute parfois au bord d'une mare, une pampa sur une plage de
-lac ; les cases d'eau bordières des mares portent des nénuphars. Un **plan d'eau de 40 cases ou moins** est une
-mare, ceinte de rochers serrés, de roseaux et de nénuphars comme la planche
-« eau-mare » ; au-delà, un lac prend la plage de « eau-rivage » : rochers
-épars, galets, touffes. Partout ailleurs, la
-**campagne** suit le sol : herbe, fleurs en bouquets d'une couleur, buissons
-et couvre-sol sur les prés ; cailloux, agaves, pampas et touffes sèches sur la
-terre et le sable ; fougères, couvre-sol et un peu plus de tout au pied des
-forêts — une seule pièce de volume par case.
+Soixante-quinze pièces, posées par le jeu lui-même (`js/decor.js`). Le plantage
+est déterministe : un hachage de la case et de la graine décide de tout, la
+simulation n'en sait rien, et une partie reprise retrouve son décor. Chaque
+case de terre qui touche l'eau reçoit, au plus, un rocher (ou un amas, rare)
+vers l'eau, une touffe côté terre ou des roseaux les pieds dans l'eau, un à
+trois galets et — autour des mares seulement — une fleur ; une fougère s'ajoute
+parfois au bord d'une mare, une pampa sur une plage de lac ; les cases d'eau
+bordières des mares portent des nénuphars. Un **plan d'eau de 40 cases ou
+moins** est une mare ; au-delà, un lac. Partout ailleurs, la **campagne** suit
+le sol : herbe, fleurs d'une couleur, buissons et couvre-sol sur les prés ;
+cailloux, agaves, pampas et touffes sèches sur la terre et le sable ; fougères,
+couvre-sol et un peu plus de tout au pied des forêts — une seule pièce de
+volume par case.
 
 Rochers, amas, roseaux, buissons, fougères, agaves et pampas entrent dans
-l'ordre du peintre avec les unités, et ne sont pas dessinés sous un bâtiment
-ni dans le brouillard. Le reste — galets, nénuphars, fleurs, touffes,
-couvre-sol — est **cuit dans les tronçons de sol** mis en cache, une fois pour toutes : sans cela, les quelque six cents
-petites pièces visibles à zoom arrière coûtaient six millisecondes par image.
-Une pièce à cheval sur deux tronçons est peinte dans les deux, aux mêmes
+l'ordre du peintre avec les unités, et ne sont pas dessinés sous un bâtiment ni
+dans le brouillard. Le reste — galets, nénuphars, fleurs, touffes, couvre-sol —
+est **cuit dans les tronçons de sol** mis en cache : sans cela, les quelque six
+cents petites pièces visibles à zoom arrière coûtaient six millisecondes par
+image. Une pièce à cheval sur deux tronçons est peinte dans les deux, aux mêmes
 coordonnées, et les tronçons cuits avant l'arrivée de l'atlas sont refaits.
-
-## Les arbres, les baies et l'or
-
-La planche est livrée avec sa transparence, mais aucun pixel n'y est tout à
-fait opaque — le détourage automatique laisse un voile d'alpha (252 au lieu de
-255) : il est renormalisé sur le 99ᵉ centile. Les sprites sont repérés par
-**composantes connexes** (parcours en largeur sur un masque `alpha > 64`) :
-la simple projection par colonnes agglomérait les arbres, dont les socles de
-rochers et les branches se touchent presque.
-
-Une seule échelle pour toute la planche, qui garde ses proportions : l'arbre
-le plus haut (le cyprès) fait **95 px monde**, soit trois cases, deux chevaliers.
-Chaque case d'atlas a son sprite posé au bas et centré : l'ancre est le bas de
-la case, le socle de rochers vient s'asseoir sur la case de la carte. Atlas à
-deux fois la taille dessinée, WebP avec pertes et transparence : **54 Ko** pour
-les six arbres (11 pour les baies, 10 pour l'or).
-
-En jeu, arbres et buissons sont plus hauts que leur case : ils sont classés
-dans l'**ordre du peintre** avec les unités et les bâtiments, au pied de leur
-case — une unité qui passe derrière un arbre passe derrière. Un gisement qui
-s'épuise rapetisse un peu (jusqu'à 80 %) : de loin, on voit ce qu'il reste à
-prendre.
-
-Le buisson à baies et le gisement d'or suivent la même voie : une seule
-illustration chacun, mise en atlas avec son miroir, et une pointe de variation
-de taille par case (±8 %, figée par la variante de la case) pour qu'un filon de
-sept cases ne soit pas une frise. Les six buissons fleuris de la planche des
-arbres ont été essayés pour la nourriture : jolis, mais ils ne disaient pas
-« à manger » ; les baies, si.
 
 ## Format
 

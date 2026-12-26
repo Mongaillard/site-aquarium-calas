@@ -13,7 +13,7 @@ import { TERRAIN } from '../js/map.js';
 import {
   planterDecor, planterCampagne, CUITES, ECHELLE_DECOR,
   SOL_SABLE_OR, SOL_CARTE, ZONE, RAYON_DESERT, COURONNE_TERRE, TERRE_MAX, RAYON_PLACE, TROU_MAX, ILOT_MAX, DELAI_COUR, CHANGE,
-  solEn, solPlein, solDeBase, solApparent, largeurTerre, courBatiment, zoneImage, debordImage, releverBatiments, filtrerDecor, caseArbre, peupleDuDesert,
+  solEn, solPlein, solDeBase, solApparent, largeurTerre, courBatiment, zoneImage, debordImage, releverBatiments, filtrerDecor, caseArbre, essencesArbres, peupleDuDesert,
 } from '../js/decor.js';
 import { reteinterNappe } from '../js/sprites.js';
 import { readFileSync } from 'node:fs';
@@ -290,7 +290,7 @@ console.log('\n--- Le décor ---');
   // Les fleurs : plus d'amas de pixels purs, des massifs dessinés, en petit, cuits dans le sol.
   const fleurs = toutes(brut).filter((d) => d.piece.classe.startsWith('fleur'));
   check('les fleurs sont des massifs dessinés, pas les amas de pixels de l’atlas', fleurs.length > 30
-    && fleurs.every((d) => /^(ornement|buissons)-/.test(d.piece.nom)) && toutes(brut).every((d) => !/^eau-mare-(59|60|61)/.test(d.piece.nom)), fleurs.length + ' massifs');
+    && fleurs.every((d) => /^fleur(Bleu|Jaune|Rose|Blanc)-\d$/.test(d.piece.nom)) && toutes(brut).every((d) => !/^eau-mare-/.test(d.piece.nom)), fleurs.length + ' massifs');
   const largeurs = fleurs.map((d) => d.piece.w * ECHELLE_DECOR * d.echelle);
   check('en petit (moins d’une case de large : des touffes, pas des buissons), et cuits dans le sol', Math.max(...largeurs) < 28 && Math.min(...largeurs) > 8 && fleurs.every((d) => CUITES.has(d.piece.classe))
     && brut.cuits.flat().filter((d) => d.piece.classe.startsWith('fleur')).length === fleurs.length, `de ${Math.min(...largeurs).toFixed(1)} à ${Math.max(...largeurs).toFixed(1)} px monde`);
@@ -338,7 +338,7 @@ console.log('\n--- Le décor ---');
   // Un gros rocher devant un parvis : son pied est hors de l'emprise, son corps la recouvre.
   const amas = debout.find((d) => d.piece.classe === 'amas' && !d.cache && d.tx > 8 && d.ty > 8 && d.tx < map.w - 8 && d.ty < map.h - 8);
   if (amas) {
-    const devant = { id: 9101, type: 'barracks', tx: amas.tx - 1, ty: amas.ty - 4, size: 3, playerIndex: 1 };
+    const devant = { id: 9101, type: 'barracks', tx: amas.tx - 1, ty: amas.ty - 3, size: 3, playerIndex: 1 };
     filtrer([...w.buildings, devant]);
     check('un rocher planté sur le parvis d’un bâtiment n’est pas dessiné', amas.cache && amas.ty > devant.ty + 2);
     filtrer(w.buildings);
@@ -399,6 +399,27 @@ console.log('\n--- Arbres et sable ---');
   check('sur le pré, chaque arbre garde son image', pres);
   check('près d’un départ du désert : cyprès, olivier et arbre noueux seulement', desert && [...vus].sort().join() === '0,2,5');
   check('une autre planche (deux cases) n’est pas touchée', caseArbre(7, ZONE.DESERT, 2) === 1);
+  // La planche de douze : les six essences, puis les six mêmes en seconde silhouette.
+  let silhouette = true;
+  for (let v = 0; v < 256; v++) {
+    if (caseArbre(v, ZONE.PRE, 12) !== v % 12) silhouette = false;
+    const c = caseArbre(v, ZONE.DESERT, 12);
+    if (!DU_DESERT.includes(c % 6) || (c >= 6) !== (v % 12 >= 6)) silhouette = false;
+  }
+  check('planche de douze : le désert change l’essence, jamais la silhouette', silhouette);
+  // Les bosquets : la même carte donne les mêmes arbres, et une forêt a son essence.
+  {
+    const carte = monde(4101, ['atlante', 'atlante']).map, a = essencesArbres(carte, 12);
+    let pareils = 0, paires = 0;
+    for (const r of carte.resources.values()) {
+      const v = r.type === 'wood' && carte.resources.get(r.ty * carte.w + r.tx + 1);
+      if (!v || v.type !== 'wood') continue;
+      paires++;
+      if (a[r.ty * carte.w + r.tx] % 6 === a[v.ty * carte.w + v.tx] % 6) pareils++;
+    }
+    check('même carte, mêmes arbres', essencesArbres(carte, 12).every((v, i) => v === a[i]) && a.every((v) => v < 12));
+    check('une forêt a son essence : deux arbres voisins se ressemblent plus souvent qu’au hasard', paires > 40 && pareils / paires > 0.35, `${pareils} paires sur ${paires}`);
+  }
   const w = monde(4101, ['solarien', 'atlante']);
   const variantes = somme([...w.map.resources.values()].map((r) => r.variant));
   solDeBase(w.map, w.players);

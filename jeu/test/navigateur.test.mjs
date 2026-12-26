@@ -797,7 +797,7 @@ const sol = await page.evaluate(async () => {
   return { nappes, variance: Math.round(variance), moyenne: Math.round(moy) };
 });
 check('les cinq nappes de sol sont chargées, l’eau redressée comprise', sol.nappes.every(Boolean), sol.nappes.join(' '));
-check('le sol est texturé, pas une couleur plate', sol.variance > 30, `variance ${sol.variance} sur 36×36 px (une tuile plate : ~0)`);
+check('le sol est texturé, pas une couleur plate', sol.variance > 12, `variance ${sol.variance} sur 36×36 px (une tuile plate : ~0)`);
 
 // Les lisières ne suivent plus la grille : le masque de couverture d'un
 // terrain ondule le long de la frontière et se fond sur une largeur. On peint
@@ -887,31 +887,31 @@ const rivage = await page.evaluate(() => {
   const g = window.__jeu; const T = 32; const map = g.world.map; const r = g.renderer;
   const cx = 1, cy = 1, taille = 8 * T, rec = 8;
   const X0 = cx * taille - rec, Y0 = cy * taille - rec, cote = taille + 2 * rec, n = cote / 2;
-  const tx0 = Math.floor(X0 / T) - 1, ty0 = Math.floor(Y0 / T) - 1, cols = Math.ceil(cote / T) + 3;
+  const tx0 = Math.floor(X0 / T) - 4, ty0 = Math.floor(Y0 / T) - 4, cols = Math.ceil(cote / T) + 9;   // (le rivage regarde trois cases au-delà du tronçon)
   const sauve = [];
-  for (let ty = ty0; ty < ty0 + cols; ty++) for (let tx = tx0; tx < tx0 + cols; tx++) { const i = ty * map.w + tx; sauve.push([i, map.terrain[i]]); map.terrain[i] = tx < tx0 + 6 ? 2 : 4; }
+  for (let ty = ty0; ty < ty0 + cols; ty++) for (let tx = tx0; tx < tx0 + cols; tx++) { const i = ty * map.w + tx; sauve.push([i, map.terrain[i]]); map.terrain[i] = tx < tx0 + 9 ? 2 : 4; }
+  r.fondsCarte = null;   // la profondeur se calcule une fois par carte : ici, la carte change
   const nappes = r.nappesPour(1);
   r.decorActif = false;
-  const { presents, masques, rivage } = r.couverturesTroncon(X0, Y0, cote);
+  const { rivage, fonds } = r.couverturesTroncon(X0, Y0, cote, true);
   const canvas = r.rendreTroncon(cx, cy, 2, nappes);
   r.decorActif = true;
   const out = { present: !!rivage };
   if (rivage) {
-    const lire = (img) => (u, v) => img.data[(v * n + u) * 4 + 3];
-    const eau = lire(masques[presents.indexOf(4)]);
-    const plage = lire(rivage.plage.img), ecume = lire(rivage.ecume.img), haut = lire(rivage.hautFond.img);
-    const croisement = (v) => { for (let u = 0; u < n; u++) if (eau(u, v) >= 128) return u; return -1; };
+    const lire = (img, k = 3) => (u, v) => img.data[(v * n + u) * 4 + k];
+    const plage = lire(rivage.plage.img), bord = lire(rivage.ecume.img), rouge = lire(rivage.ecume.img, 0), fond = lire(fonds.img), vert = lire(fonds.img, 1);
+    const croisement = (v) => { for (let u = 0; u < n; u++) if (rivage.d[v * n + u] >= 0) return u; return -1; };
     let plagePres = 0, plageLoin = 0, ecumeSur = 0, ecumeHors = 0, hautPres = 0, hautLoin = 0;
     for (let v = 8; v < n - 8; v++) {
       const c = croisement(v);
       for (let u = 0; u < n; u++) {
         const d = u - c;   // texels ; > 0 côté eau
-        if (plage(u, v) > 0) { if (d >= -12 && d <= 3) plagePres++; else if (d < -13 || d > 4) plageLoin++; }
-        if (ecume(u, v) > 0) { if (d >= -2 && d <= 8) ecumeSur++; else if (d < -3 || d > 9) ecumeHors++; }
-        if (haut(u, v) > 0) { if (d >= -4 && d <= 11) hautPres++; else if (d < -5 || d > 12) hautLoin++; }
+        if (plage(u, v) > 0) { if (d >= -30 && d <= 24) plagePres++; else if (d < -34 || d > 28) plageLoin++; }
+        if (bord(u, v) > 24 && rouge(u, v) > 215) { if (d >= -2 && d <= 8) ecumeSur++; else if (d < -5 || d > 12) ecumeHors++; }   // (blanc : l'écume ; brun : le sable mouillé)
+        if (fond(u, v) > 0 && vert(u, v) > 170) { if (d >= -4 && d <= 32) hautPres++; else if (d < -6 || d > 48) hautLoin++; }
       }
     }
-    Object.assign(out, { plagePres, plageLoin, ecumeSur, ecumeHors, hautPres, hautLoin });
+    Object.assign(out, { plagePres, plageLoin, ecumeSur, ecumeHors, hautPres, hautLoin, vagues: rivage.vagues ? rivage.vagues.toiles.length : 0 });
     // pixels : luminance sur chaque ligne sondée, à 4 px de tronçon par texel
     const px = canvas.getContext('2d'); const K = 4;
     const lum = (x, y) => { const d = px.getImageData(x - 2, y - 2, 5, 5).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; return s / 25; };
@@ -919,11 +919,12 @@ const rivage = await page.evaluate(() => {
     for (let v = 20; v < n - 20; v += 12) {
       const c = croisement(v);
       let m = 0; for (let u = c - 2; u <= c + 9; u++) m = Math.max(m, lum(K * u, K * v));
-      ecumeMax += m; eauProfonde += lum(K * (c + 40), K * v); sable += lum(K * (c - 5), K * v); terre += lum(K * (c - 40), K * v); k++;
+      ecumeMax += m; eauProfonde += lum(K * (c + 40), K * v); sable += lum(K * (c - 14), K * v); terre += lum(K * (c - 40), K * v); k++;
     }
     Object.assign(out, { ecumeMax: Math.round(ecumeMax / k), eauProfonde: Math.round(eauProfonde / k), sable: Math.round(sable / k), terre: Math.round(terre / k) });
   }
   for (const [i, t] of sauve) map.terrain[i] = t;
+  r.fondsCarte = null;
   r.troncons.clear();
   return out;
 });
@@ -931,19 +932,20 @@ check('au bord de l’eau, les masques du rivage existent', rivage.present);
 check('la plage borde l’eau côté terre, et nulle part ailleurs', rivage.plagePres > 500 && rivage.plageLoin === 0, `${rivage.plagePres} texels de plage le long du rivage, ${rivage.plageLoin} ailleurs`);
 check('l’écume court le long du rivage, côté eau', rivage.ecumeSur > 200 && rivage.ecumeHors === 0, `${rivage.ecumeSur} texels d’écume sur le rivage, ${rivage.ecumeHors} ailleurs`);
 check('le haut-fond éclaircit l’eau près du bord, pas au large', rivage.hautPres > 500 && rivage.hautLoin === 0, `${rivage.hautPres} texels près du bord, ${rivage.hautLoin} au large`);
+check('le ressac a ses six images sur un tronçon riverain', rivage.vagues === 6, `${rivage.vagues} images`);
 check('en pixels : l’écume est plus claire que l’eau profonde, la plage plus claire que la terre',
   rivage.ecumeMax > rivage.eauProfonde + 40 && rivage.sable > rivage.terre + 12, `écume ${rivage.ecumeMax} · eau ${rivage.eauProfonde} · plage ${rivage.sable} · terre ${rivage.terre}`);
 
-// Arbres et buissons illustrés : deux atlas de six cases, plus hauts que leur
+// Arbres, buissons et gisements illustrés : plus hauts que leur
 // case — ils entrent dans l'ordre du peintre avec les unités.
 const vegetation = await page.evaluate(async () => {
   const mod = await import('./js/sprites.js');
   const a = mod.spriteDe('arbres'), b = mod.spriteDe('baies'), o = mod.spriteDe('or');
-  return { arbres: !!a && a.def.cases === 6 && a.def.hauteurMonde > 60, buissons: !!b && b.def.cases === 2, or: !!o && o.def.cases === 2 };
+  return { arbres: !!a && a.def.cases === 12 && a.def.hauteurMonde > 60, buissons: !!b && b.def.cases === 4, or: !!o && o.def.cases === 4 };
 });
-check('les arbres portent leur illustration (six essences, deux chevaliers de haut)', vegetation.arbres);
-check('le buisson à baies porte son illustration (et son miroir)', vegetation.buissons);
-check('le gisement d’or porte son illustration (et son miroir)', vegetation.or);
+check('les arbres portent leur illustration (six essences en deux silhouettes, trois cases de haut)', vegetation.arbres);
+check('le buisson à baies porte ses quatre images', vegetation.buissons);
+check('le gisement d’or porte ses quatre images', vegetation.or);
 
 // Le villageois illustré : quatre orientations de marche et sept poses,
 // dessinées d'un seul côté et retournées quand la cible est de l'autre.
@@ -1103,7 +1105,7 @@ const decorRivage = await page.evaluate(async () => {
   g.camera.zoom = zoom; g.camera.x = cx; g.camera.y = cy;
   return { ...base, diff, autour: score };
 });
-check('l’atlas du décor est chargé : près de cent pièces en seize classes', decorRivage.pret && decorRivage.pieces >= 90 && decorRivage.classes === 16, `${decorRivage.pieces} pièces, ${decorRivage.classes} classes`);
+check('l’atlas du décor est chargé : soixante-quinze pièces en seize classes', decorRivage.pret && decorRivage.pieces === 75 && decorRivage.classes === 16, `${decorRivage.pieces} pièces, ${decorRivage.classes} classes`);
 check('la carte est décorée, et ça se voit', decorRivage.total > 0 && decorRivage.diff > 2000, `${decorRivage.total} pièces (${decorRivage.autour} autour du point de vue), ${decorRivage.diff} pixels changés`);
 
 // Le troupeau : cerf et cochon illustrés, cinq rangées pour huit orientations

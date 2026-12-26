@@ -108,29 +108,30 @@ const ATLAS = {
   miningcamp: batiment('assets/camp-mineurs.webp', 216, 187, 108),
   farm: batiment('assets/ferme.webp', 216, 176, 108),
   tower: batiment('assets/tour-guet.webp', 216, 313, 108),
-  // Végétation : six arbres, sans couleur d'équipe (les six buissons fleuris
-  // de la même planche sont devenus du décor, voir decor.webp). Chaque
-  // case a son sprite posé au bas, centré : l'ancre est le bas de la case, et
-  // la planche dicte les proportions — l'arbre le plus haut fait 95 px monde,
-  // trois cases : un arbre doit dépasser une maison.
+  // La nature sort de l'atelier Blender (atelier-blender/scripts/nature.py), à
+  // 2 px par pixel monde, sans couleur d'équipe, l'ombre portée dans l'image.
+  // `ancreX`, `ancreY` : le pied dans la case — pas au milieu, l'ombre tombe à
+  // droite. Six essences d'arbres, puis les six mêmes en seconde silhouette
+  // (voir essencesArbres) : le plus haut fait trois cases.
   arbres: {
     src: 'assets/arbres.webp',
-    cellW: 107, cellH: 190, cases: 6, images: 1,
-    ancreY: 190, hauteurMonde: 95,
+    cellW: 266, cellH: 275, cases: 12, images: 1,
+    ancreX: 92, ancreY: 206, hauteurMonde: 137.5,
+    // Ce que chaque case porte vraiment, [x, y, largeur, hauteur] (donné par monte.py).
+    cadres: [[54, 4, 175, 231], [18, 0, 212, 247], [7, 58, 224, 189], [11, 12, 255, 254], [20, 47, 209, 211], [4, 46, 228, 227], [51, 25, 162, 210], [17, 22, 199, 230], [17, 79, 194, 178], [3, 28, 258, 247], [11, 60, 216, 202], [0, 58, 241, 213]],
   },
-  // Le buisson à baies : une seule illustration et son miroir, à la taille
-  // d'une case — c'est la nourriture, il faut que les baies se voient.
+  // Le buisson à baies : quatre pieds différents. C'est la nourriture, il
+  // faut que les baies se voient : un rien plus grand que nature.
   baies: {
     src: 'assets/baies.webp',
-    cellW: 87, cellH: 82, cases: 2, images: 1,
-    ancreY: 82, hauteurMonde: 41.0,
+    cellW: 94, cellH: 75, cases: 4, images: 1,
+    ancreX: 43, ancreY: 48, hauteurMonde: 41,
   },
-  // Le gisement d'or : une seule illustration, et son miroir en seconde case ;
-  // la taille varie un peu d'une case à l'autre (voir dessinerVegetation).
+  // Le gisement d'or : quatre amas de roche veinée, un rien plus grands que nature eux aussi.
   or: {
     src: 'assets/or.webp',
-    cellW: 101, cellH: 74, cases: 2, images: 1,
-    ancreY: 74, hauteurMonde: 37,
+    cellW: 106, cellH: 62, cases: 4, images: 1,
+    ancreX: 53, ancreY: 38, hauteurMonde: 37.5,
   },
   // Le villageois : quatre orientations de marche (sud, nord, ouest, est —
   // `lignes` donne la ligne de l'atlas pour chaque secteur, une diagonale

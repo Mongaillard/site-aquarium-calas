@@ -1478,8 +1478,8 @@ arbre dépasse une maison. La chaîne est décrite dans `assets/SOURCES.md`.
 
 ### Le sol est une nappe, pas un damier
 
-Cinq textures de sol (`assets/sol-*.webp`, 155 Ko) — herbe, herbe sombre,
-terre, sable et eau. Elles sont traitées
+Cinq textures de sol (`assets/sol-*.webp`, 348 Ko) — herbe, herbe sombre,
+terre, sable et eau —, faites dans l'atelier Blender du dépôt. Elles sont traitées
 comme des **nappes continues** : chaque case montre le morceau de nappe qui
 correspond à sa position dans le monde, si bien que deux cases voisines se
 prolongent sans couture et que rien ne trahit la grille.
@@ -1500,21 +1500,23 @@ une lisière herbe/terre aucun sable ne transparaît. Les masques se calculent �
 avec lissage ; chaque couche n'est composée que sur le rectangle où son masque
 n'est pas nul.
 
-**L'eau a des bords.** Sa nappe (`sol-eau.webp`) est l'« eau pleine » de la
-planche, un losange isométrique redressé en carré vu de dessus puis raccordé
-bord à bord comme les autres. Elle n'est pas posée telle quelle : une
-transformée de distance depuis la ligne de rivage ondulée donne à chaque texel
-sa distance au bord, et le rendu en tire trois bandes — une **frange de sable**
-côté terre, un **haut-fond** turquoise et une **ligne d'écume** blanche côté
-eau, striée par un bruit plus fin pour qu'elle se rompe comme un ressac. Trois
-masques de plus par tronçon riverain, composés comme les couches de terrain.
+L'herbe sombre, elle, se fond dans la claire sur une case entière, et une teinte
+très lente passe sur les terres : la nappe ne se voit plus se répéter.
 
-**La carte est décorée.** Les planches d'eau ne montraient pas que de l'eau :
-rochers, galets, touffes d'herbe, roseaux, nénuphars et fleurs en bordent les
-rives ; une planche d'ornements a suivi. Ces pièces sont découpées une à une
-(`assets/decor.webp`, 97 pièces : rochers, galets, touffes, roseaux, buissons
-fleuris, fougères, couvre-sol, agaves, pampas, nénuphars, fleurs en quatre
-couleurs) et le jeu les pose lui-même (`js/decor.js`). Le long de l'eau, un plan d'eau de 40
+**L'eau a des bords, et une profondeur.** Une transformée de distance depuis la
+ligne de rivage ondulée donne à chaque texel sa distance au bord. Le rendu en
+tire une **plage** qui descend sous une eau d'abord transparente, un **sable
+mouillé**, une **ligne d'écume** qui se rompt par endroits, et une couleur qui va
+du turquoise au bleu soutenu à mesure qu'on s'éloigne de la terre. Un **ressac**
+léger court vers la plage — six petites images par tronçon riverain, fondues
+l'une dans l'autre — et quelques éclats de soleil s'allument sur l'eau. En pause,
+rien ne bouge ; en finesse « Légère », l'eau est immobile.
+
+**La carte est décorée.** Soixante-quinze pièces (`assets/decor.webp` : rochers,
+galets, touffes, roseaux, buissons fleuris, fougères, couvre-sol, agaves,
+pampas, nénuphars, fleurs en quatre couleurs), modelées et rendues dans
+l'atelier Blender avec la même lumière que les arbres et le sol, ombre
+comprise, et le jeu les pose lui-même (`js/decor.js`). Le long de l'eau, un plan d'eau de 40
 cases ou moins est une **mare**, ceinte de rochers serrés, de roseaux et de
 nénuphars ; au-delà, un **lac** prend une plage de rochers épars, de galets et
 de touffes. Partout ailleurs, la **campagne** suit le sol : herbe, bouquets de
@@ -1546,15 +1548,14 @@ en jeu, mesurée puis éliminée.
 
 ### Les arbres, les baies et l'or sont dessinés
 
-Six essences d'arbres, un buisson à baies et un gisement d'or
-(`assets/arbres.webp`, `baies.webp`, `or.webp`), à une seule échelle qui garde
-les proportions des planches : le cyprès fait deux chevaliers, un buisson
-ou un rocher d'or déborde à peine de sa case. Plus hauts que leur case, ils entrent dans l'**ordre du peintre** avec les
-unités et les bâtiments : une unité passe derrière un arbre quand elle est
-derrière, devant quand elle est devant. Un gisement qui s'épuise rapetisse un
-peu — de loin, on voit ce qu'il reste. Le gisement d'or (`or.webp`, 10 Ko) suit
-la même voie : une illustration et son miroir, avec une pointe de variation de
-taille par case pour qu'un filon ne soit pas une frise.
+Six essences d'arbres en deux silhouettes, quatre buissons à baies et quatre
+gisements d'or (`assets/arbres.webp`, `baies.webp`, `or.webp`), faits dans l'atelier
+Blender du dépôt, à une seule échelle. Une forêt a son essence dominante, et
+des saules poussent au bord de l'eau. Plus hauts que leur case, ils entrent dans
+l'**ordre du peintre** avec les unités et les bâtiments : une unité passe derrière
+un arbre quand elle est derrière, devant quand elle est devant. Un gisement qui
+s'épuise rapetisse un peu — de loin, on voit ce qu'il reste. Taille et place
+varient un peu d'une case à l'autre, pour qu'une forêt ne soit pas un verger.
 
 ### La couleur d'équipe se calcule au chargement
 
