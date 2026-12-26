@@ -1,24 +1,6 @@
 # batiments.py <nom> [ech] [px par pixel monde] [fils] : un bâtiment, son ombre, et le masque de ses couleurs d'équipe
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from batis import *
-MONDE=13            # pixels monde par unité
-TOUR=-38*pi/180     # la façade (-Y) regarde en bas à gauche, du côté du soleil ; le flanc (+X) en bas à droite
-def socle(x0,x1,y0,y1,h): return [boite('po',x0,x1,y0,y1,0,h,X.mur2,.05),boite('poc',x0-.09,x1+.09,y0-.09,y1+.09,h-.10,h+.04,X.blanc,.03)]
-def autour(a_,b_,amp=.45,graine_=0,dy=0):   # contour irrégulier d'une ellipse carrée
-    def r(a): c,s=abs(cos(a)),abs(sin(a)); e=3.0; return (1/((c/a_)**e+(s/b_)**e))**(1/e)*(1+.06*perlin.noise(V((cos(a)*2.2,sin(a)*2.2,graine_)))*amp/.45*2)
-    return r
-def verdure(P,h0=.10,h1=.22):   # des touffes d'herbe et des cailloux aux endroits donnés
-    O=[]
-    for x,y in P:
-        O.append(brins(int(U(5,9)),.07,U(h0,h1)*1.5,.8,X.brin,.018,p=(x,y,0)))
-        if U(0,1)<.35: O.append(pierre((x+U(-.2,.2),y+U(-.2,.2),0),U(.06,.13),int(U(0,999)),False))
-    return O
-def bord(a_,b_,n,k0=.86,k1=1.06,saute=lambda x,y:False,g=0):
-    r=autour(a_,b_,.45,g); P=[]
-    for i in range(n):
-        a=U(0,tau); q=r(a)*U(k0,k1); p=(q*cos(a),q*sin(a))
-        if not saute(*p): P.append(p)
-    return P
 # ============ ATLANTES
 def centre_ville():
     graine(11); O=[]; H=1.0
@@ -124,7 +106,8 @@ def caserne():
     O+=lierre(1.5,1.2,(-3.0,b0-.38,h))+lierre(1.4,1.1,(a+.38,-2.0,h),pi/2)+verdure(bord(5.75,5.55,90,.88,1.08,lambda x,y:-1.5<x<1.5 and y<-4,8)); return O
 # nom : (fonction, largeur, hauteur, ancre x, ancre y) en unités ; l'ancre est le centre de l'emprise
 from chantier import chantier
-PLANS={'centre-ville':(centre_ville,17.4,14.8,7.6,9.0),'caserne':(caserne,17.0,15.8,7.6,10.3),
+from atlantes import PLANS_ATLANTES
+PLANS={**PLANS_ATLANTES,'centre-ville':(centre_ville,17.4,14.8,7.6,9.0),'caserne':(caserne,17.0,15.8,7.6,10.3),
  **{f'chantier-grand-{e}':(lambda e=e:chantier(3.55,e),15.4,11.6,7.2,6.2) for e in range(3)},**{f'chantier-petit-{e}':(lambda e=e:chantier(2.25,e),11.0,9.4,5.2,5.0) for e in range(3)}}
 def masque(noms,mats):   # tout en noir, l'équipe en blanc : une image à part, sans lumière
     for m in list(bpy.data.materials):

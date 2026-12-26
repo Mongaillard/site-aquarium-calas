@@ -32,8 +32,17 @@ try {
     types.forEach((t, i) => { for (const j of [0, 1]) { const b = w.spawnBuilding(j, t, q.x + 1 + i * 6, q.y + 1 + j * 6, true); if (b && chantier) { b.complete = false; b.buildProgress = b.def.buildTime * chantier; b.hp = b.maxHp * chantier; } } });
     window.__vues.bourg = { x: (q.x + W / 2 - 1) * 32, y: (q.y + 5) * 32 };
   }, [(process.env.BATIS || 'towncenter,barracks').split(','), +(process.env.CHANTIER || 0)]);
+  // « cite » : tous les bâtiments d'un camp, en ville (CAMP=1 : l'adversaire ; CHANTIER : en travaux)
+  if (L.includes('cite')) await p.evaluate(([camp, chantier]) => {
+    const g = window.__jeu, w = g.world, m = w.map, W = 18, H = 22; let q = null;
+    const PLAN = [['temple', 1, 1], ['towncenter', 7, 1], ['barracks', 13, 1], ['archery', 1, 6], ['stable', 7, 6], ['siege', 13, 6], ['blacksmith', 1, 11], ['tower', 6, 11], ['house', 9, 11], ['house', 12, 11], ['house', 15, 11], ['lumbercamp', 1, 16], ['miningcamp', 5, 16], ['mill', 9, 15], ['farm', 12, 15], ['farm', 14, 15], ['farm', 12, 17], ['farm', 14, 17]];
+    for (let y = 3; y < m.h - H - 2; y++) for (let x = 2; x < m.w - W - 1; x++) { let n = 0; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (y + j) * m.w + x + i; if (m.terrain[k] === 4) n += 9; else if (m.resources.get(k)) n++; } if (!q || n < q.n) q = { n, x, y }; }
+    for (let j = -1; j < H; j++) for (let i = -1; i <= W; i++) m.resources.delete((q.y + j) * m.w + q.x + i);
+    for (const [t, dx, dy] of PLAN) { const b = w.spawnBuilding(camp, t, q.x + dx, q.y + dy, true); if (b && chantier) { b.complete = false; b.buildProgress = b.def.buildTime * chantier; b.hp = b.maxHp * chantier; } }
+    window.__vues.cite = { x: (q.x + 9) * 32, y: (q.y + 10) * 32 };
+  }, [+(process.env.CAMP || 0), +(process.env.CHANTIER || 0)]);
   for (const n of L) {
-    await p.evaluate(([n, Z]) => { const g = window.__jeu, v = window.__vues[n] || window.__vues.lac; g.__z ||= g.camera.zoom; g.camera.zoom = n === 'loin' ? g.__z * .55 : g.__z * (n === 'bourg' ? Z : 1); g.camera.centerOn(v.x, v.y); g.vueDessinee = ''; }, [n, +(process.env.ZOOM || 1)]);
+    await p.evaluate(([n, Z]) => { const g = window.__jeu, v = window.__vues[n] || window.__vues.lac; g.__z ||= g.camera.zoom; g.camera.zoom = n === 'loin' ? g.__z * .55 : g.__z * (n === 'bourg' || n === 'cite' ? Z : 1); g.camera.centerOn(v.x, v.y); g.vueDessinee = ''; }, [n, +(process.env.ZOOM || 1)]);
     await p.waitForTimeout(900); await p.evaluate(() => { window.__jeu.vueDessinee = ''; }); await p.waitForTimeout(300);
     const u = await p.evaluate(() => window.__jeu.renderer.canvas.toDataURL('image/png')); fs.writeFileSync(`${out}/${n}.png`, Buffer.from(u.split(',')[1], 'base64'));
   }

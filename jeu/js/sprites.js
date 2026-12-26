@@ -29,7 +29,7 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
 // de l'image qui tombe au centre de l'emprise ; monte_bat.py donne ces nombres.
 const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
-import { TILE, UNIT_TYPES, nomDe } from './config.js';
+import { TILE, UNIT_TYPES, BUILDING_TYPES, nomDe } from './config.js';
 import { MODELES, modeleCuit, ALPHA_EQUIPE } from './modele3d.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
@@ -60,11 +60,13 @@ export function cadreBatiment(def, b) {
  * Ce que montre un bâtiment en ce moment : { sprite, u } — l'image et l'abscisse
  * de sa case. Achevé, la sienne ; en travaux, le chantier de sa taille, une case
  * par tiers de l'ouvrage : fondations, murs et échafaudages, charpente. La ferme
- * n'a pas de murs : son champ se révèle, comme le reste si le chantier manque.
+ * n'a pas de murs, son champ pousse : labours, jeunes pousses, blé en herbe. Une
+ * ferme encore peinte (les Solariens) se révèle, comme le reste si l'image manque.
  */
 export function dessinBatiment(b) {
-  if (!b.complete && b.type !== 'farm') {
-    const c = charges.get(b.size >= 3 ? 'chantierGrand' : 'chantierPetit');
+  if (!b.complete) {
+    const c = b.type !== 'farm' ? charges.get(b.size >= 3 ? 'chantierGrand' : 'chantierPetit')
+      : ficheCiv('farm', b.player.civ) ? null : charges.get('champ');
     if (c && c.pret) return { sprite: c, u: Math.min(2, Math.floor(b.progressRatio * 3)) * c.def.cellW, chantier: true };
   }
   const sprite = spriteDe(b.type, b.player.civ);
@@ -118,29 +120,30 @@ const ATLAS = {
       clips: { marche: 'Running_B', repos: 'Idle', attaque: '1H_Melee_Attack_Chop' },
     },
   },
-  // Bâtiments : une seule image, dessinée sur `largeurMonde` pixels et posée
-  // sur l'emprise par sa ligne de sol (`sol`, fraction de la hauteur). Ils
-  // débordent de leur emprise : un palais qui se lit de loin, un parvis qui
-  // empiète sur les cases voisines — les unités marchent dessus. Le Centre-Ville
-  // reste le plus grand ; les 3×3 sont dessinés sur 158 px, les 2×2 sur 108.
-  // Dômes, toits et bannières sont bleu franc ; la pierre est blanche, l'eau
-  // et les cristaux sont cyan (teinte < 200°) : seule la fenêtre du bleu bascule.
+  // Bâtiments : une seule image, dessinée sur `largeurMonde` pixels et posée par
+  // son ancre au centre de l'emprise. Ils débordent de leur emprise : un palais
+  // qui se lit de loin, une cour qui empiète sur les cases voisines — les unités
+  // marchent dessus. Le Centre-Ville reste le plus grand. Dômes, toits et
+  // bannières sont bleu franc ; la pierre est claire, l'eau et les cristaux sont
+  // cyan (teinte < 190°) : seule la fenêtre du bleu bascule.
   towncenter: bati('assets/centre-ville.webp', 659, 457, 232, 284, 279),
   barracks: bati('assets/caserne.webp', 644, 528, 198, 277, 353),
-  archery: batiment('assets/archerie.webp', 316, 313, 158),
-  stable: batiment('assets/ecurie.webp', 316, 282, 158),
-  siege: batiment('assets/atelier-siege.webp', 316, 309, 158),
-  blacksmith: batiment('assets/forge.webp', 316, 306, 158),
-  temple: batiment('assets/temple.webp', 316, 317, 158),
-  house: batiment('assets/maison.webp', 216, 186, 108),
-  mill: batiment('assets/moulin.webp', 216, 235, 108),
-  lumbercamp: batiment('assets/camp-bucherons.webp', 216, 191, 108),
-  miningcamp: batiment('assets/camp-mineurs.webp', 216, 187, 108),
-  farm: batiment('assets/ferme.webp', 216, 176, 108),
-  tower: batiment('assets/tour-guet.webp', 216, 313, 108),
+  archery: bati('assets/archerie.webp', 561, 458, 177.7, 258, 300),
+  stable: bati('assets/ecurie.webp', 496, 424, 163.6, 242, 261),
+  siege: bati('assets/atelier-siege.webp', 549, 467, 175.7, 252, 307),
+  blacksmith: bati('assets/forge.webp', 519, 411, 164.3, 257, 253),
+  temple: bati('assets/temple.webp', 577, 464, 188.5, 246, 305),
+  house: bati('assets/maison.webp', 351, 272, 111.1, 177, 158),
+  mill: bati('assets/moulin.webp', 365, 304, 115.6, 178, 196),
+  lumbercamp: bati('assets/camp-bucherons.webp', 348, 275, 110.2, 176, 164),
+  miningcamp: bati('assets/camp-mineurs.webp', 338, 283, 109.3, 170, 170),
+  farm: bati('assets/ferme.webp', 388, 279, 117.7, 179, 164),
+  tower: bati('assets/tour-guet.webp', 412, 366, 140.0, 162, 264),
   // Les travaux, pour tous les peuples : trois cases chacun (voir dessinBatiment).
   chantierGrand: { ...bati('assets/chantier-grand.webp', 526, 382, 175.3, 265, 213), cases: 3 },
   chantierPetit: { ...bati('assets/chantier-petit.webp', 374, 270, 124.7, 177, 158), cases: 3 },
+  // Le champ d'une ferme qui se bâtit, même place et même échelle que la ferme.
+  champ: { ...bati('assets/champ.webp', 390, 280, 118.3, 180, 166), cases: 3 },
   // La nature sort de l'atelier Blender (atelier-blender/scripts/nature.py), à
   // 2 px par pixel monde, sans couleur d'équipe, l'ombre portée dans l'image.
   // `ancreX`, `ancreY` : le pied dans la case — pas au milieu, l'ombre tombe à
@@ -466,8 +469,8 @@ const IMAGES_CIV = {
     },
   },
 };
-/** La largeur des illustrations peintes, là où l'image atlante est déjà passée à l'atelier Blender (elle a la sienne). */
-const LARGEUR_PEINTE = { towncenter: 172, barracks: 158 };
+/** La largeur des illustrations encore peintes ; celles de l'atelier Blender (tout le peuple atlante) ont chacune la leur. */
+const largeurPeinte = (type) => (type === 'towncenter' ? 172 : BUILDING_TYPES[type].size >= 3 ? 158 : 108);
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
 for (const [civ, c] of Object.entries(IMAGES_CIV)) {
@@ -475,7 +478,7 @@ for (const [civ, c] of Object.entries(IMAGES_CIV)) {
   for (const [type, src] of Object.entries(c.batiments)) {
     cles[type] = `${type}@${civ}`;
     // La taille de case est lue sur l'image à son chargement (une seule case : l'image entière).
-    ATLAS[cles[type]] = batiment(src, 0, 0, LARGEUR_PEINTE[type] ?? ATLAS[type].largeurMonde);
+    ATLAS[cles[type]] = batiment(src, 0, 0, largeurPeinte(type));
     ATLAS[cles[type]].civ = civ;
   }
   for (const [type, modele] of Object.entries(c.unites)) {

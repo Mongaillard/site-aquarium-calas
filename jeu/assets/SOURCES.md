@@ -20,10 +20,11 @@
 | `arbres.webp` | Six **arbres** (cyprès, sapin, olivier, pin parasol, saule, chêne) en deux silhouettes, 266×275 par case, ombre comprise | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `baies.webp` | Le **buisson à baies** rouges et bleues, quatre pieds différents, 94×75 par case | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `or.webp` | Le **gisement d'or** : roche brune veinée d'or et pépites, quatre amas, 106×62 par case | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
-| `maison.webp` | La **maison** : un dôme de cristal, un toit bleu, une échoppe, 216×186, dessinée sur 108 px pour une emprise de 64 | Illustration générée par l'auteur du dépôt, livrée avec sa transparence |
-| `archerie.webp`, `ecurie.webp`, `atelier-siege.webp`, `forge.webp` | Les quatre autres bâtiments **3×3** : cibles et râteliers de flèches, box à foin et selles, catapulte sous sa halle, forge à la cheminée fumante — 316 px de large, dessinés sur 158 | Illustrations générées par l'auteur du dépôt, livrées avec leur transparence |
-| `moulin.webp`, `camp-bucherons.webp`, `camp-mineurs.webp`, `ferme.webp`, `tour-guet.webp` | Les cinq autres bâtiments **2×2** : ailes à voiles, billes et haches, galerie et wagonnet, potager et charrette de foin, tour au belvédère — 216 px de large, dessinés sur 108 | idem |
-| `temple.webp` | Le **Temple de l'Hydre** (3×3, Âge des Châteaux) : colonnade et fronton au coquillage, dôme bleu, bassin d'où se dresse une statue d'hydre, braseros à flamme cyan — 316×317, dessiné sur 158 px | Illustration demandée à ChatGPT avec quatre bâtiments du jeu pour modèle de style, livrée avec sa transparence ; même chaîne que les douze autres |
+| `maison.webp` | La **maison** : murs de pierre, toit de tuiles bleues à lucarnes, étal sur le flanc, puits et jardinet (2×2) | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py`, sans image ni modèle extérieur |
+| `archerie.webp`, `ecurie.webp`, `atelier-siege.webp`, `forge.webp` | Les quatre autres bâtiments **3×3** : pas de tir et cibles, box et enclos aux chevaux, onagre devant sa halle, foyer ouvert sous la haute cheminée | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py`, sans image ni modèle extérieur |
+| `moulin.webp`, `camp-bucherons.webp`, `camp-mineurs.webp`, `ferme.webp`, `tour-guet.webp` | Les cinq autres bâtiments **2×2** : ailes entoilées, halle et troncs, butte rocheuse et wagonnet d'or, champ clos de blé, de choux et de citrouilles, tour crénelée à belvédère | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py`, sans image ni modèle extérieur |
+| `champ.webp` | Le **champ** d'une ferme atlante qui se bâtit : labours, jeunes pousses, blé en herbe (trois cases côte à côte) | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py`, sans image ni modèle extérieur |
+| `temple.webp` | Le **Temple de l'Hydre** (3×3, Âge des Châteaux) : temple grec à colonnade et fronton au coquillage, hydre dorée à trois têtes dans son bassin, vasques à flamme cyan | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py`, sans image ni modèle extérieur |
 | `lancier.png` | Atlas des **huit orientations** d'un homme d'armes en pixel art, sprite du lancier | GIF animé fourni par l'auteur du dépôt (48×48, 8 images, fond déjà transparent) |
 | `modeles/milicien.json` | Le **chevalier en 3D** (milicien, style « 3D ») : maillage texturé, squelette de 52 os, sept animations (marche, garde, marche et attaque à l'épée, coup de poing, coup reçu, mort), épée et bouclier | Modèle et animations faits par l'auteur du dépôt dans son Atelier 3D (photo → 3D, puis Animer) |
 | `modeles/atlante.json` | L'**homme-poisson atlante** (unité « Atlante », caserne, Âge Féodal) : cinq animations (garde, marche et attaque au trident, coup reçu, mort), trident de bronze | Modèle de l'auteur du dépôt ; animations du pack Lancier de son Atelier 3D, lance remplacée par un trident |
@@ -366,16 +367,23 @@ profil couché sur le flanc, qui rapetisse à mesure qu'on la dépèce.
 
 ## Les bâtiments
 
-Le Centre-Ville et la caserne des Atlantes, et les chantiers de tous les
-peuples, sortent de l'atelier Blender (`atelier-blender/scripts/batiments.py`),
+Les treize bâtiments des Atlantes et les chantiers de tous les peuples sortent
+de l'atelier Blender (`atelier-blender/scripts/batiments.py` et `atlantes.py`),
 avec la caméra et la lumière du sol et des arbres : 40° de hauteur, soleil à
 gauche, ombre dans l'image. Une unité du modèle vaut 13 pixels monde, l'image
 en compte trois par pixel monde, et son **ancre** tombe au centre de l'emprise
 (`cadreBatiment`, sprites.js) — l'ombre peut donc déborder à droite sans décaler
 les murs. Chaque rendu s'accompagne d'un masque des tuiles, étoffes et
 mosaïques : `monte_bat.py` s'en sert pour qu'une pierre bleuie par le ciel ne
-passe jamais au rouge chez l'adversaire. Les autres bâtiments sont encore des
-illustrations peintes, décrites ci-dessous.
+passe jamais au rouge chez l'adversaire. Le même script donne la taille de
+chacun dans le jeu (`ECHELLE`) : le débord à gauche suit la marge que le décor
+laisse autour d'un bâtiment (`debordImage`, decor.js).
+
+La ferme est un vrai champ, comme dans le premier Age of Empires ; en travaux,
+il pousse (`champ.webp`).
+
+Ce qui suit décrit les **illustrations peintes** : elles servent encore aux
+bâtiments des Solariens.
 
 L'illustration est en vue de trois quarts sur une carte vue de dessus — c'est
 exactement le compromis d'Age of Empires, où bâtiments et unités sont dessinés
@@ -391,7 +399,7 @@ déborde sur les cases praticables devant — les unités marchent dessus. Pour
 qu'une unité qui longe le mur ne passe jamais *sous* le débord, le rendu classe
 les bâtiments à leur **bord nord** dans l'ordre du peintre, pas à leur centre.
 
-Les onze autres bâtiments suivent la même chaîne (`decoupe-batiment.py` :
+Les autres bâtiments suivent la même chaîne (`decoupe-batiment.py` :
 fond, cadre, réduction, peps, aperçu) : les 3×3 sur 158 px pour rester un peu
 moins larges que le palais, les 2×2 (maison, moulin, camps, ferme, tour de
 guet) sur 108. Le script accepte les deux cas : un fond uni à retirer, ou une

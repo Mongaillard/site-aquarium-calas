@@ -19,7 +19,8 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/nature.py` | les arbres, le décor, les baies et l'or, une image par pièce avec son ombre |
 | `scripts/monte.py` | range les images dans `jeu/assets/` et écrit la table du décor |
 | `scripts/batis.py` | la boîte à outils des bâtiments : pierre de taille, arches, colonnes, tuiles, coupoles, étals, armes, jardins |
-| `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe |
+| `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe (le Centre-Ville et la caserne sont décrits là) |
+| `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
 | `scripts/chantier.py` | les trois étapes d'un bâtiment en travaux |
 | `scripts/monte_bat.py` | range les bâtiments dans `jeu/assets/` et donne leurs mesures pour `js/sprites.js` |
 | `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |

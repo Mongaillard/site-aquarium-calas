@@ -28,7 +28,7 @@ def matieres_batis():
     X.ardoise=varie(m_uni('ardoise',(.016,.105,.330),.36,0,.30,3.5),.36,.022,.12); t,p,c=couleur_de(X.ardoise); L(t,creuse(t,c,.10,.70,(.003,.012,.045)),p.inputs['Base Color'])
     X.drap=m_uni('drap',(.012,.075,.40),.80,0,.22,3); X.lin=m_uni('lin',(.70,.60,.44),.85,0,.18,3); X.dore=m_uni('dore',(.93,.56,.13),.27,1,.16); X.planche=varie(m_bois('planche',(.215,.115,.052)),.30); X.poutre=m_bois('poutre',(.165,.088,.042)); X.boisc2=varie(m_bois('boisc2',(.36,.215,.105)),.28); X.fer=m_uni('fer',(.33,.33,.34),.42,1,.25); X.noir=m_uni('noir',(.030,.022,.016),.95); X.terre2=m_uni('terre2',(.42,.200,.095),.75,0,.25,6); X.sable=m_uni('sable',(.50,.385,.235),.95,0,.22,2.2); X.mosa=varie(m_uni('mosa',(.018,.135,.330),.45,0,.15),.30); X.paille=varie(m_bois('paille',(.62,.43,.16)),.25)
     X.cristal=m_cristal('cristal',(.010,.36,.40),.22); X.eau=m_cristal('eau',(.012,.27,.33),.16); X.ecume=m_uni('ecume',(.80,.95,.95),.4); X.rouge=m_uni('rouge',(.45,.05,.03),.7); X.fruit=[m_uni('fr%d'%i,c,.55,0,.15) for i,c in enumerate(((.72,.30,.03),(.52,.045,.03),(.30,.42,.05),(.62,.44,.10)))]
-    X.statue=m_enduit('statue',(.56,.50,.41)); X.equipe=(X.ardoise,X.drap,X.mosa); return X
+    X.statue=m_enduit('statue',(.56,.50,.41)); X.ble=clair(F('ble',(.42,.26,.06),(.66,.44,.12),(.86,.64,.22))); X.pousse=clair(F('pousse',(.10,.20,.02),(.20,.33,.04),(.36,.48,.10))); X.labour=m_uni('labour',(.170,.095,.046),.95,0,.35,3); X.brute=varie(m_enduit('brute',(.60,.485,.335)),.22); X.tronc=varie(m_bois('tronc',(.250,.140,.070)),.34); X.aubier=m_uni('aubier',(.78,.55,.30),.8,0,.12,5); X.braise=m_cristal('braise',(1.0,.20,.010),1.25); X.robe=[m_uni('robe%d'%i,c,.55,0,.14) for i,c in enumerate(((.200,.080,.030),(.52,.44,.34),(.075,.040,.022)))]; X.crin=m_uni('crin',(.030,.018,.012),.8); X.hydre=m_uni('hydre',(.035,.30,.235),.32,.35,.30,6); X.faite=X.ardoise.copy(); X.faite.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.75; X.faite.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.15; X.equipe=(X.ardoise,X.faite,X.drap,X.mosa); return X
 # ---- placement
 def ici(O,p=(0,0,0),a=0,s=1):
     T_=M.Translation(V(p))@M.Rotation(a,4,'Z')@M.Scale(s,4)
@@ -133,7 +133,7 @@ def faitiere(a,b,r=.10,mat=None):
         p0=a+u*(l*i/n-.02); p1=a+u*(l*(i+1)/n+.04); j=len(vs)
         for p,rr in((p0,r),(p1,r*.84)): vs+=[p+w*(rr*cos(pi*q/5))+t*(rr*sin(pi*q/5)) for q in range(6)]
         fs+=[(j+q,j+q+1,j+7+q,j+6+q) for q in range(5)]+[tuple(range(j+5,j-1,-1)),tuple(range(j+6,j+12))]
-    return [objet('fait',vs,fs,mat or X.ardoise,False)]
+    return [objet('fait',vs,fs,mat or X.faite,False)]
 def epi(p,h=.5): p=V(p); return [rond('epi',p,[(.09,0),(.10,.03),(.045,.08),(.085,.16),(.045,.25),(.02,h*.8),(.001,h)],X.dore,12)]
 def toit_croupe(x0,x1,y0,y1,z,h,deb=.28):
     x0-=deb;x1+=deb;y0-=deb;y1+=deb; l=min(x1-x0,y1-y0)/2; O=[boite('rive',x0+.06,x1-.06,y0+.06,y1-.06,z-.12,z-.005,X.poutre,.02)]
@@ -245,7 +245,7 @@ def ratelier(l=1.3,p=(0,0,0),a=0,n=6,boucl=True):
 def mannequin(p,a=0): return ici([tube('mp',[(0,0,0),(0,0,1.05)],.05,X.poutre,res=2),tube('mb',[(-.36,0,.80),(.36,0,.80)],.045,X.poutre,res=2),rond('mc',(0,0,.42),[(.10,0),(.19,.12),(.21,.36),(.13,.50),(.05,.52)],X.paille,14),*spheres([(0,0,1.08)],.13,X.paille),rond('mt',(0,0,.60),[(.205,0),(.215,.07),(.205,.14)],X.drap,14)]+bouclier_mur((-.36,-.05,.80),.17),p,a)
 def cible(p,r=.36,a=0): return ici([penche([rond('c%d'%i,(0,0,.02*i),[(q,0),(q,.05 if i==0 else .015),(.001,.05 if i==0 else .015)],m_,22)],(0,0,.72),'X',pi/2-.18)[0] for i,(q,m_) in enumerate(((r,X.paille),(r*.80,X.lin),(r*.55,X.drap),(r*.24,X.rouge)))]+[tube('cp',[(s*.22,.06,0),(s*.12,.02,.9)],.035,X.poutre,res=2) for s in(-1,1)]+[tube('cq',[(0,.42,0),(0,.05,.85)],.035,X.poutre,res=2)],p,a)
 def brasero(p,h=.75):
-    flam=m_cristal('flamme',(1.0,.20,.012),2.6) if 'flamme' not in bpy.data.materials else bpy.data.materials['flamme']; O=[rond('bra',(0,0,h),[(.06,0),(.20,.12),(.23,.20),(.18,.20)],X.dore,16)]+[tube('bp',[(.05*cos(a),.05*sin(a),h+.02),(.20*cos(a),.20*sin(a),0)],.025,X.fer,res=2) for a in(0,tau/3,2*tau/3)]
+    flam=m_cristal('flamme',(1.0,.26,.015),1.15) if 'flamme' not in bpy.data.materials else bpy.data.materials['flamme']; O=[rond('bra',(0,0,h),[(.06,0),(.20,.12),(.23,.20),(.18,.20)],X.dore,16)]+[tube('bp',[(.05*cos(a),.05*sin(a),h+.02),(.20*cos(a),.20*sin(a),0)],.025,X.fer,res=2) for a in(0,tau/3,2*tau/3)]
     return ici(O+[tube('fl',[(.08*cos(i*1.3),.08*sin(i*1.3),h+.16),(.07*cos(i*1.3+.6),.07*sin(i*1.3+.6),h+.30),(.02,.0,h+.42+.06*(i%3))],lambda s:.07*(1-s)+.004,flam,res=3) for i in range(5)],p)
 # ---- jardins et sol
 def cypres_(p,h=1.9,r=.26): k=12; return ici([tube('ct',[(0,0,0),(0,0,h*.4)],.05,X.ecorce,res=2),houppe([(U(-.02,.02),U(-.02,.02),h*(.10+.86*j/(k-1))) for j in range(k)],[r*max(.10,sin(pi*min(1,(.20+.80*j/(k-1)))**.80))**.7+.03 for j in range(k)],X.cypres,.045,4200,1.0,.9)],p)
@@ -253,7 +253,7 @@ def buisson_(p,l=.5,fl=None,mat=None): c,r,O=buis(l,mat or X.chene,900,.075); re
 def jardiniere(l,p,a=0,fl='bleu',vert=None):
     O=[boite('jd',-l/2,l/2,-.17,.17,0,.26,X.blanc,.025),boite('jt',-l/2+.05,l/2-.05,-.12,.12,.2,.265,X.noir,0)]; n=max(2,int(l/.24)); c=[(-l/2+.15+i*(l-.30)/(n-1),U(-.03,.03),.34+U(-.02,.04)) for i in range(n)]
     return ici(O+[houppe(c,[.17]*n,vert or X.vert,.040,2600,.8,.9)]+fleurs(n*7,c,.16,FL[fl],.040),p,a)
-def lierre(l,h,p,a=0,dens=1.0):
+def lierre(l,h,p=(0,0,0),a=0,dens=1.0):
     """un rideau de lierre qui retombe sur un mur (y=0), plus fourni en haut"""
     c=[];r=[]
     for i in range(int(l*h*26*dens)): x=U(-l/2,l/2); s=U(0,1)**1.7; lim=.35+.65*(.5+.5*perlin.noise(V((x*2.3,p[0]*3+p[1],0)))) ; c.append((x,-.04,-s*h*lim)); r.append(U(.07,.13)*(1.1-.4*s))
@@ -335,3 +335,130 @@ def rocaille(P,g=0):
         O.append(brins(8,.08,U(.24,.38),.8,X.brin,.018,p=(x-s*.8,y-s*.4,0)))
     return O
 def meurtriere(x,z,y,h=.62): return [boite('mt',x-.045,x+.045,y-.012,y+.05,z,z+h,X.noir,0),amas('mtc',[((x+s*.12,y-.015,z+h*(k+.5)/3),(.065,.035,h/6-.006),0) for s in(-1,1) for k in range(3)]+[((x,y-.02,z+h+.06),(.20,.045,.055),0)],X.claveau,.012)]
+# ---- le plan
+MONDE=13            # pixels monde par unité
+TOUR=-38*pi/180     # la façade (-Y) regarde en bas à gauche, du côté du soleil ; le flanc (+X) en bas à droite
+def socle(x0,x1,y0,y1,h): return [boite('po',x0,x1,y0,y1,0,h,X.mur2,.05),boite('poc',x0-.09,x1+.09,y0-.09,y1+.09,h-.10,h+.04,X.blanc,.03)]
+def autour(a_,b_,amp=.45,graine_=0,dy=0):   # contour irrégulier d'une ellipse carrée
+    def r(a): c,s=abs(cos(a)),abs(sin(a)); e=3.0; return (1/((c/a_)**e+(s/b_)**e))**(1/e)*(1+.06*perlin.noise(V((cos(a)*2.2,sin(a)*2.2,graine_)))*amp/.45*2)
+    return r
+def verdure(P,h0=.10,h1=.22):   # des touffes d'herbe et des cailloux aux endroits donnés
+    O=[]
+    for x,y in P:
+        O.append(brins(int(U(5,9)),.07,U(h0,h1)*1.5,.8,X.brin,.018,p=(x,y,0)))
+        if U(0,1)<.35: O.append(pierre((x+U(-.2,.2),y+U(-.2,.2),0),U(.06,.13),int(U(0,999)),False))
+    return O
+def bord(a_,b_,n,k0=.86,k1=1.06,saute=lambda x,y:False,g=0):
+    r=autour(a_,b_,.45,g); P=[]
+    for i in range(n):
+        a=U(0,tau); q=r(a)*U(k0,k1); p=(q*cos(a),q*sin(a))
+        if not saute(*p): P.append(p)
+    return P
+# ---- corps de bâtiment et outils des métiers
+def corps(l,p,h,f,p_=(0,0,0),a=0,deb=.26,av=.20,mat=None,frise=True,quoins=True):
+    """une maison à deux pentes, faîte le long de Y, pignon vers -Y (a=pi/2 : pignon vers +X, long mur vers -Y)"""
+    m=mat or X.mur; O=[boite('corps',-l/2,l/2,-p/2,p/2,0,h,m,.03),boite('soub',-l/2-.07,l/2+.07,-p/2-.07,p/2+.07,0,.30,X.mur2,.04)]
+    for s in(-1,1): O+=ici([panneau('pgn',l,.02,.14,[],m,f)],(0,s*(p/2-.07),h-.01))
+    if frise: O+=[boite('frs',-l/2-.035,l/2+.035,-p/2-.035,p/2+.035,h-.30,h-.12,X.drap,0),boite('fil',-l/2-.055,l/2+.055,-p/2-.055,p/2+.055,h-.345,h-.295,X.dore,.008),boite('cor',-l/2-.10,l/2+.10,-p/2-.10,p/2+.10,h-.12,h-.02,X.blanc,.02)]
+    if quoins: n=int((h-.35)/.30); O.append(amas('chaine',[((x*(l/2+.02),y*(p/2+.02),.30+(i+.5)*(h-.70)/n),((.15,.08)[(i+(x*y>0))%2],(.08,.15)[(i+(x*y>0))%2],(h-.70)/n/2-.008),0) for x in(-1,1) for y in(-1,1) for i in range(n)],X.claveau,.015))
+    return ici(O+toit_pignon(-l/2,l/2,-p/2,p/2,h+.03,f,deb,av),p_,a)
+def cheminee(p,h,s=.42,feu=False):
+    O=[boite('chm',-s/2,s/2,-s/2,s/2,0,h,X.mur,.03),boite('chc',-s/2-.08,s/2+.08,-s/2-.08,s/2+.08,h-.06,h+.07,X.blanc,.025),boite('cht',-s*.32,s*.32,-s*.32,s*.32,h+.05,h+.08,X.noir,0)]+[cyl('mitre',(x*s*.22,0,h+.06),s*.20,s*.15,.24,X.terre2,12) for x in(-1,1)]
+    return ici(O,p)
+def muret(a,b,h=.42): a,b=V((*a,0)),V((*b,0)); d=b-a; l=d.length; return ici([boite('mrt',-l/2,l/2,-.11,.11,0,h,X.mur,.03),boite('mrc',-l/2,l/2,-.16,.16,h-.02,h+.08,X.blanc,.025)],tuple((a+b)/2),math.atan2(d.y,d.x))
+def lucarne2(p,a=0,l=.62,h=.44):
+    """lucarne : jambages clairs, baie sombre, fronton, deux petits pans de tuiles"""
+    e=.10; O=[boite('lj',-l/2,l/2,0,.8,-.45,h-.07,X.blanc,.015),boite('lb',-l/2+e,l/2-e,-.012,.02,.03,h-.05,X.noir,0),boite('la',-l/2-.06,l/2+.06,-.09,.02,-.05,.03,X.claveau,.012),boite('lc',-.018,.018,-.03,.0,.03,h-.05,X.planche,0),biseaute('lf',[(-l/2-.02,y,h) for y in(-.02,.06)]+[(l/2+.02,y,h) for y in(-.02,.06)]+[(0,y,h+l*.40) for y in(-.02,.06)],[(0,2,4),(5,3,1),(0,1,3,2),(2,3,5,4),(4,5,1,0)],X.blanc,.008)]
+    q=l/2+.12; z1=h+l*.42+.09; z0=z1-(z1-h)*q/(l/2)
+    O+=pan_tuiles((q,-.13,z0),(q,.95,z0),(0,.95,z1),(0,-.13,z1),.155,.21,X.faite)+pan_tuiles((-q,.95,z0),(-q,-.13,z0),(0,-.13,z1),(0,.95,z1),.155,.21,X.faite)+faitiere((0,-.15,z1+.02),(0,.95,z1+.02),.06)
+    return ici(O,p,a)
+def roc(p,d,g,mat=None,a=None,b=.05):
+    """un bloc de roche à facettes : l'enveloppe de points tirés sur un ellipsoïde"""
+    q=np.random.default_rng(g); bm=bmesh.new()
+    for _ in range(15): v=q.normal(size=3); v/=np.linalg.norm(v); v*=q.uniform(.82,1.0); bm.verts.new((v[0]*d[0],v[1]*d[1],v[2]*d[2]))
+    r=bmesh.ops.convex_hull(bm,input=bm.verts[:]); bmesh.ops.delete(bm,geom=[e for e in r['geom_interior'] if isinstance(e,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.bevel(bm,geom=bm.edges[:],offset=b*min(d),segments=2,affect='EDGES',profile=.6); R=M.Rotation(q.uniform(0,tau) if a is None else a,3,'Z')
+    for v in bm.verts: v.co=R@v.co+V(p)
+    me=bpy.data.meshes.new('roc'); bm.to_mesh(me); bm.free(); me.materials.append(mat or X.roche); o=bpy.data.objects.new('roc',me); bpy.context.collection.objects.link(o); return o
+def rondin(a,b,r=.13): a,b=V(a),V(b); u=(b-a).normalized(); return [tube('rdn',[a,a.lerp(b,.5)+V((0,0,U(-.01,.01))),b],r,X.tronc,res=4),tube('coeur',[a-u*.018,b+u*.018],r*.86,X.aubier,res=4),tube('moelle',[a-u*.026,b+u*.026],r*.30,X.planche,res=3)]
+def pile_rondins(p,a=0,l=1.7,n=4,r=.15):
+    """des troncs empilés le long de X, calés par des pieux"""
+    O=[]
+    for z in range(n):
+        for i in range(n-z): y=(i-(n-z-1)/2)*r*2.04; O+=rondin((-l/2+U(-.08,.08),y,r+z*r*1.75),(l/2+U(-.08,.08),y,r+z*r*1.75),r*U(.90,1.04))
+    return ici(O+[tube('pieu',[(x*l*.32,s*(n*r+.05),0),(x*l*.32,s*(n*r+.03),r*3.2)],.04,X.poutre,res=2) for x in(-1,1) for s in(-1,1)],p,a)
+def anneau(nom,p,r0,r1,h,mat,n=24):
+    vs=[];fs=[]
+    for i in range(n): c,s=cos(tau*i/n),sin(tau*i/n); vs+=[(p[0]+r*c,p[1]+r*s,p[2]+z) for r,z in((r0,0),(r1,0),(r1,h),(r0,h))]
+    for i in range(n): k=(i+1)%n; fs+=[(4*i+j,4*k+j,4*k+(j+1)%4,4*i+(j+1)%4) for j in range(4)]
+    return objet(nom,vs,fs,mat,False)
+def roue(p,r=.36,a=0,e=.045,pen=0):
+    """une roue à rayons, debout, l'axe le long de Y"""
+    O=[anneau('jante',(0,0,-e),r*.80,r,2*e,X.poutre),anneau('fret',(0,0,-e*.9),r*.99,r*1.03,1.8*e,X.fer),amas('rais',[((cos(tau*i/8)*r*.46,sin(tau*i/8)*r*.46,0),(r*.38,.022,.022),tau*i/8) for i in range(8)],X.boisc2,.006),cyl('moyeu',(0,0,-e*1.6),r*.17,r*.17,e*3.2,X.fer,12)]
+    penche(O,(0,0,0),'X',pi/2+pen); return ici(O,p,a)
+def charrette(p,a=0,charge='sacs'):
+    O=[amas('fondch',[((0,(i-2)*.145,.44),(.72,.066,.025),0) for i in range(5)],X.boisc2,.008),tube('essieu',[(0,-.50,.36),(0,.50,.36)],.035,X.poutre,res=2)]
+    for s in(-1,1): O+=roue((0,s*.47,.36),.36)+[tube('riv',[(-.72,s*.37,.72),(.72,s*.37,.72)],.026,X.poutre,res=2),tube('bran',[(-.6,s*.30,.42),(.75,s*.30,.42),(1.55,s*.24,.10)],.032,X.poutre,res=2)]+[tube('mt',[(x,s*.36,.44),(x,s*.37,.74)],.022,X.poutre,res=2) for x in(-.70,-.25,.25,.70)]
+    if charge=='sacs': O+=[o for x,y in((-.42,-.14),(-.40,.18),(.02,-.12),(.05,.17),(.42,.02)) for o in sac((x,y,.46),.36)]+sac((-.15,.02,.74),.32)
+    if charge=='foin': O+=meule((0,0,.46),.50,.55)
+    if charge=='bois':
+        for i,(y,z) in enumerate(((-.22,.58),(0,.58),(.22,.58),(-.11,.77),(.11,.77))): O+=rondin((-.85,y,z),(.85+U(-.1,.1),y,z),.105)
+    if charge=='legumes': O+=spheres([(U(-.60,.60),U(-.27,.27),.55+U(0,.10)) for _ in range(34)],.105,X.fruit[0])+spheres([(U(-.60,.60),U(-.27,.27),.58+U(0,.10)) for _ in range(12)],.09,X.fruit[2])
+    return ici(O,p,a)
+def cloture(P,h=.52,ferme=False):
+    O=[]; Q=[V((*q,0)) for q in P]; Q+=[Q[0]] if ferme else []
+    for a,b in zip(Q,Q[1:]):
+        m=max(1,round((b-a).length/.72))
+        for i in range(m+1): q=a.lerp(b,i/m); O.append(tube('potx',[q,q+V((U(-.02,.02),U(-.02,.02),h*U(.98,1.12)))],.042,X.poutre,res=2))
+        for z in(.42,.84): O.append(tube('lisse',[a+V((0,0,h*z+U(-.02,.02))),b+V((0,0,h*z+U(-.02,.02)))],.028,X.boisc2,res=2))
+    return O
+def meule(p,r=.5,h=.7): return ici([rond('meu',(0,0,0),[(r*.86,0),(r,h*.20),(r*.92,h*.50),(r*.58,h*.82),(.001,h)],X.paille,18)]+[brins(16,r*.75,h*.42,1.2,X.ble,.020,.8,(0,0,h*z)) for z in(.12,.40,.66)],p)
+def botte(p,a=0,s=1): return ici([boite('bot',-.32,.32,-.20,.20,0,.34,X.paille,.06),boite('l1',-.17,-.13,-.215,.215,-.01,.355,X.poutre,0),boite('l2',.13,.17,-.215,.215,-.01,.355,X.poutre,0),brins(12,.20,.16,1.2,X.ble,.018,.8,(0,0,.28))],p,a,s)
+def enclume(p,a=0): return ici([cyl('bil',(0,0,0),.24,.22,.36,X.ecorce,14),cyl('bi2',(0,0,.35),.21,.21,.02,X.boisc2,14),boite('en0',-.14,.14,-.10,.10,.37,.43,X.fer,.02),boite('en1',-.08,.08,-.06,.06,.42,.54,X.fer,.02),boite('en2',-.20,.18,-.09,.09,.53,.64,X.fer,.025),tube('cor',[(.16,0,.59),(.42,0,.62)],lambda s:.075*(1-s)+.012,X.fer,res=3),boite('mart',-.10,.02,-.045,.045,.65,.73,X.fer,.01),tube('man',[(-.04,0,.70),(-.10,-.32,.68)],.018,X.boisc2,res=2)],p,a)
+def cheval(p,a=0,s=1.15,robe=0,selle=True):
+    """un cheval au repos, tourné vers +X"""
+    m=X.robe[robe]; c=X.crin
+    O=[tube('tronc',[(-.50,0,.93),(-.38,0,.95),(-.15,0,.90),(.12,0,.88),(.32,0,.94),(.44,0,1.0)],lambda q:.10+.125*min(1,sin(pi*min(1,max(0,q*.92+.05)))**.45),m,res=5),tube('cou',[(.30,0,.98),(.46,0,1.18),(.58,0,1.42),(.62,0,1.54)],lambda q:.175-.085*q,m,res=4),tube('tete',[(.57,0,1.55),(.70,0,1.47),(.86,0,1.30),(.92,0,1.22)],lambda q:(.095,.092,.066,.056)[min(3,int(q*3.01))],m,res=4)]
+    O+=[tube('or',[(.58,k*.05,1.60),(.57,k*.07,1.74)],lambda q:.030*(1-q)+.006,m,res=2) for k in(-1,1)]+[tube('crin',[(.54,0,1.66),(.44,0,1.44),(.30,0,1.22),(.18,0,1.10)],lambda q:.060-.02*q,c,res=3),tube('queue',[(-.54,0,1.02),(-.68,0,.88),(-.70,0,.60),(-.66,0,.34)],lambda q:.045+.035*sin(pi*q),c,res=3)]
+    for x,k,d in((.33,1,.03),(.30,-1,.10),(-.40,1,-.05),(-.43,-1,.02)): O+=[tube('jb',[(x,k*.11,.86),(x+d*.5,k*.12,.62),(x+d*.8-(.05 if x<0 else 0),k*.12,.44),(x+d,k*.12,.08)],lambda q:.098-.066*min(1,q*1.35),m,res=3),cyl('sab',(x+d,k*.12,0),.050,.038,.09,X.noir,10)]
+    if selle: O+=[tube('tapis',[(-.17,0,.905),(.13,0,.885)],.232,X.drap,res=5),tube('tapb',[(-.185,0,.905),(-.165,0,.905)],.238,X.dore,res=5),tube('tapb',[(.125,0,.885),(.145,0,.885)],.238,X.dore,res=5)]
+    return ici(O,p,a,s)
+def tete_cheval(p,a=0,robe=0): return ici([tube('cou',[(0,.30,.62),(0,.02,.86),(0,-.12,1.06)],lambda q:.17-.07*q,X.robe[robe],res=4),tube('tet',[(0,-.08,1.10),(0,-.22,1.02),(0,-.40,.84)],lambda q:.10-.042*q,X.robe[robe],res=4),tube('crin',[(0,.0,1.18),(0,.12,1.02),(0,.28,.86)],.05,X.crin,res=3)]+[tube('or',[(k*.05,-.05,1.16),(k*.07,-.03,1.29)],lambda q:.028*(1-q)+.006,X.robe[robe],res=2) for k in(-1,1)],p,a)
+def catapulte(p,a=0,s=1):
+    """un onagre : châssis, quatre roues, bras à cuillère bandé vers l'arrière (tir vers +X)"""
+    O=[boite('lg',-1.15,1.15,k*.46-.07,k*.46+.07,.34,.52,X.poutre,.02) for k in(-1,1)]+[boite('tv',x-.07,x+.07,-.55,.55,.36,.50,X.boisc2,.02) for x in(-1.0,-.35,.35,1.0)]
+    for x in(-.78,.78):
+        for k in(-1,1): O+=roue((x,k*.64,.32),.32)
+    for k in(-1,1): O+=[tube('mt1',[(.30,k*.46,.45),(.12,k*.42,1.35)],.062,X.poutre,res=3),tube('mt2',[(-.50,k*.46,.45),(.10,k*.42,1.25)],.050,X.poutre,res=3),tube('mt3',[(.95,k*.46,.45),(.16,k*.42,1.20)],.045,X.poutre,res=3)]
+    O+=[tube('trav',[(.12,-.55,1.38),(.12,.55,1.38)],.080,X.boisc2,res=3),tube('cord',[(-.05,-.52,.58),(-.05,.52,.58)],.105,X.lin,res=3),tube('bras',[(-.02,0,.55),(-.55,0,.98),(-1.15,0,1.42)],lambda q:.068-.018*q,X.boisc2,res=3),rond('cuil',(-1.24,0,1.42),[(.05,0),(.17,.05),(.20,.13),(.15,.12)],X.poutre,14),pierre((-1.24,0,1.44),.13,77,False)]
+    O+=[tube('tir',[(-.95,s_*.12,1.24),(-1.02,s_*.30,.50)],.016,X.lin,res=2) for s_ in(-1,1)]+[cyl('treuil',(-1.0,0,.5),.01,.01,.01,X.fer,8)]+[boite('plq',-.10,.35,k*.55-.012,k*.55+.012,.36,.50,X.dore,.004) for k in(-1,1)]
+    return ici(O,p,a,s)
+def wagonnet(p,a=0,charge=True):
+    c=[biseaute('benne',[(-.36,-.22,.24),(.36,-.22,.24),(.36,.22,.24),(-.36,.22,.24),(-.46,-.32,.62),(.46,-.32,.62),(.46,.32,.62),(-.46,.32,.62)],[(0,1,2,3),(7,6,5,4),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)],X.boisc2,.02),anneau('cerw',(0,0,.0),.01,.02,.01,X.fer,4)]+[tube('bw',[(-.47,-.33,.62),(.47,-.33,.62),(.47,.33,.62),(-.47,.33,.62)],.030,X.fer,ferme=True,res=2)]
+    for x in(-.24,.24):
+        for k in(-1,1): c+=penche([cyl('rw',(0,0,-.03),.13,.13,.06,X.fer,14)],(x,k*.24,.13),'X',pi/2)
+    if charge: c+=[pierre((U(-.30,.30),U(-.18,.18),.56),U(.12,.17),900+i,False) for i in range(6)]+spheres([(U(-.34,.34),U(-.21,.21),.72+U(-.02,.09)) for _ in range(22)],.062,X.pepite)
+    return ici(c,p,a)
+def rails(a,b,e=.24):
+    a,b=V((*a,0)),V((*b,0)); d=b-a; u=d.normalized(); n=V((-u.y,u.x,0)); g=math.atan2(u.y,u.x); m=round(d.length/.34)
+    return [amas('trv',[(tuple(a+u*(d.length*(i+.5)/m)+V((0,0,.035))),(.065,e*1.65,.035),g+U(-.05,.05)) for i in range(m)],X.poutre,.012)]+[tube('rail',[a+n*k*e+V((0,0,.09)),b+n*k*e+V((0,0,.09))],.026,X.fer,res=2) for k in(-1,1)]
+def ailes(r=2.2,a0=.42,l=.62):
+    """les quatre ailes entoilées, dans le plan XZ, le vent venant de -Y"""
+    O=[]
+    for k in range(4):
+        q=[tube('verge',[(0,0,.0),(0,0,r)],.048,X.poutre,res=2),tube('bord',[(l,-.02,r*.27),(l,-.02,r)],.026,X.boisc2,res=2)]+[tube('lat',[(-.03,-.02,r*(.27+.73*i/6)),(l,-.02,r*(.27+.73*i/6))],.022,X.boisc2,res=2) for i in range(7)]
+        t=onde('toile',l-.05,r*.70,X.lin,lambda x,z:(x+l/2,-.05-.05*sin(pi*(x/(l-.05)+.5)),z+r*.985),4,14); t.data.materials.append(X.drap)
+        for f in t.data.polygons:
+            if f.index//4 in(1,2,9,10): f.material_index=1
+        O+=penche(q+[t],(0,0,0),'Y',a0+k*pi/2)
+    return O+penche([rond('moy',(0,0,0),[(.24,0),(.24,.10),(.15,.17),(.001,.24)],X.dore,20),cyl('axe',(0,0,-.55),.09,.09,.6,X.poutre,12)],(0,-.02,0),'X',pi/2)
+def arc_(p,a=0,h=.95): p=V(p); return ici([tube('arcb',[(0,0,0),(.13,0,h*.18),(.17,0,h*.5),(.13,0,h*.82),(0,0,h)],lambda q:.026+.018*sin(pi*q),X.tronc,res=2),tube('cde',[(0,0,.01),(0,0,h-.01)],.011,X.lin,res=1)],p,a)
+def carquois(p,n=7): return tonneau(p,.17,.42)+[o for i in range(n) for o in(lambda x,y:[tube('fl',[(p[0]+x*.5,p[1]+y*.5,p[2]+.2),(p[0]+x,p[1]+y,p[2]+.82)],.011,X.boisc2,res=1),tube('pl',[(p[0]+x*.96,p[1]+y*.96,p[2]+.70),(p[0]+x,p[1]+y,p[2]+.84)],.030,X.lin if i%2 else X.drap,res=1)])(U(-.13,.13),U(-.13,.13))]
+def ble(p,h=.55,mat=None): return brins(9,.11,h*1.25,.42,mat or X.ble,.030,.35,p)
+def puits(p): return ici([rond('pui',(0,0,0),[(.42,0),(.42,.42),(.46,.44),(.46,.52),(.30,.52),(.30,.20)],X.mur2,18),cyl('pue',(0,0,.22),.31,.31,.01,X.eau,18)]+[tube('pp',[(k*.40,0,.4),(k*.40,0,1.25)],.040,X.poutre,res=2) for k in(-1,1)]+[tube('trl',[(-.48,0,1.0),(.48,0,1.0)],.045,X.boisc2,res=2),tube('cdp',[(0,0,1.0),(0,0,.62)],.012,X.lin,res=1),cyl('seau',(0,0,.50),.08,.10,.14,X.boisc2,12)]+toit_pignon(-.34,.34,-.45,.45,1.22,.30,.10,.06),p,.0)
+def linge(a,b,h=1.05,n=4):
+    a,b=V((*a,0)),V((*b,0)); d=b-a; Z=V((0,0,h)); O=[tube('pol',[q,q+Z*1.06],.032,X.poutre,res=2) for q in(a,b)]+[tube('fil',[a+Z,a.lerp(b,.5)+Z*.95,b+Z],.010,X.lin,res=1)]
+    for i in range(n): c=a.lerp(b,(i+.6)/(n+.2)); t=onde('lin',d.length/n*.72,U(.45,.62),X.drap if i%2 else X.lin,lambda x,z:(x,.04*sin(x*9+z*4),z),6,6); O+=ici([t],tuple(c+Z*.955),math.atan2(d.y,d.x))
+    return O
+def tas_or(p,r=.4,g=0): return [pierre((p[0]+U(-r,r)*.7,p[1]+U(-r,r)*.6,0),U(.16,.26),700+g*9+i,False) for i in range(5)]+spheres([(p[0]+U(-r,r)*.8,p[1]+U(-r,r)*.7,U(.12,.42)) for _ in range(30)],.065,X.pepite)
+def pioche(p,a=0,pen=.35): return ici(penche([tube('pim',[(0,0,0),(0,0,.95)],.024,X.boisc2,res=2),tube('pif',[(-.30,0,.84),(0,0,.95),(.30,0,.84)],lambda q:.034*(1-abs(2*q-1)*.7),X.fer,res=2)],(0,0,0),'Y',pen),p,a)
+def hache(p,a=0,pen=.5): return ici(penche([tube('ham',[(0,0,0),(0,0,.80)],.022,X.boisc2,res=2),boite('haf',-.02,.20,-.018,.018,.62,.82,X.fer,.008)],(0,0,0),'Y',pen),p,a)

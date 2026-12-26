@@ -2066,9 +2066,9 @@ export class Renderer {
 
   /**
    * Bâtiment illustré : l'image, dessinée sur `largeurMonde` pixels, est posée
-   * sur l'emprise par sa ligne de sol — le bas du parvis sur le bord sud — et
-   * monte au-dessus ; le tri du peintre fait le reste. En travaux, c'est le
-   * chantier de sa taille qu'on voit ; une ferme, elle, se révèle peu à peu.
+   * sur l'emprise (cadreBatiment) et monte au-dessus ; le tri du peintre fait le
+   * reste. En travaux, c'est le chantier de sa taille qu'on voit, ou le champ
+   * qui pousse ; sans cette image, le bâtiment se révèle de bas en haut.
    */
   dessinerBatimentSprite(b, { sprite, u, chantier }) {
     const ctx = this.ctx;
