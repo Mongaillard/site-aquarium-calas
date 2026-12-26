@@ -1,6 +1,6 @@
 # monte_bat.py [noms] : range les bâtiments rendus (sortie/batiments) dans jeu/assets et donne leurs mesures pour js/sprites.js
 # Le masque d'équipe garantit les couleurs : hors du masque, rien d'assez bleu pour basculer dans l'autre camp ; dedans, rien qui y échappe.
-from PIL import Image,ImageFilter; import numpy as np,os,sys,json,colorsys; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=f'{S}/sortie/batiments/'; J=f'{S}/../jeu/assets/'
+from PIL import Image,ImageFilter; import numpy as np,os,sys,json,colorsys; from couleurs import vif; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=f'{S}/sortie/batiments/'; J=f'{S}/../jeu/assets/'
 ECHELLE={'centre-ville':1.057,'caserne':.92,'archerie':.95,'ecurie':.99,'atelier-siege':.96,'forge':.95,'temple':.98,'maison':.95,'moulin':.95,'camp-bucherons':.95,'camp-mineurs':.97,'tour-guet':1.02,'ferme':.91,'champ':.91,'solariens/centre-ville':1.06,'solariens/forge':.96,'solariens/archerie':.98,'solariens/tour-guet':1.03}   # taille dans le jeu : le débord à gauche suit debordImage (decor.js)
 OMBRE=.62; FEN=(188,257); SAT=.32
 P=json.load(open(D+'plans.json'))
@@ -11,7 +11,7 @@ def rgb(h,s,l):
     c=(1-abs(2*l-1))*s; x=c*(1-abs((h/60)%2-1)); m=l-c/2; k=(h//60).astype(int)%6; z=0*c; T=[(c,x,z),(x,c,z),(z,c,x),(z,x,c),(x,z,c),(c,z,x)]; return np.stack([np.choose(k,[t[i] for t in T])+m for i in range(3)],-1)*255
 def prepare(nom):
     I=Image.open(D+nom+'.png').convert('RGBA'); E=np.asarray(Image.open(D+nom+'-equipe.png').convert('RGBA')).astype(float); eq=E[...,0]/255*(E[...,3]/255); A=np.asarray(I).astype(float); mx=A[...,:3].max(-1); w=1-np.clip((mx-3)/16,0,1); w*=eq<.05; a=A[...,3]*(1-w*(1-OMBRE)); a=np.where(w>.5,np.clip((a-13)*1.09,0,255),a); a[a<5]=0
-    R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.9,60,0))).astype(float); R=np.clip(R*1.04,0,255); h,s,l=hsl(R); fen=(h>=FEN[0])&(h<=FEN[1])
+    R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.9,60,0))).astype(float); R=vif(np.clip(R*1.04,0,255)/255,'bati')*255; h,s,l=hsl(R); fen=(h>=FEN[0])&(h<=FEN[1])
     hors=(eq<.35)&fen&(s>.24); s2=np.where(hors,.24,s)                                  # la pierre à l'ombre du ciel reste de la pierre
     ded=(eq>=.35)&(h>150)&(h<275)&(s>.18); h2=np.where(ded,np.clip(h,200,232),h); s2=np.where(ded,np.maximum(s2,.36),s2)   # une tuile est toujours une tuile
     R=np.where((hors|ded)[...,None],rgb(h2,s2,l),R); I=Image.fromarray(np.dstack([np.clip(R,0,255),a]).round().astype(np.uint8),'RGBA'); return I,*P[nom][2:]

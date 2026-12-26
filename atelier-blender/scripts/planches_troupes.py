@@ -1,7 +1,7 @@
 # planches_troupes.py : assemble les images d'une troupe en planches pour le jeu, telles que js/modele3d.js les lit.
 #   planches_troupes.py <nom>  ->  jeu/assets/troupes/<nom>-<geste>.webp et <nom>.json
 # Une colonne par direction (sud, sud-est, est, nord-est, nord), une rangée par image ; une opacité paire dit la couleur d'équipe (`fondu`).
-import sys,os,json,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image
+import sys,os,json,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image; from couleurs import vif
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JEU=os.environ.get('JEU') or os.path.join(os.path.dirname(R),'jeu'); K=5; MARGE=2; ANCRES={200:(100,125),300:(150,135),320:(160,190),400:(200,195)}; PXM=25.65; CONTOUR=.16; BORD=int(os.environ.get('BORD','96')); FINESSE=int(os.environ.get('FINESSE','12'))   # le liseré : une ombre légère d'un pixel, pas un trait d'encre ; FINESSE : les degrés du fondu
 def lit(f):
     """moyenne de quatre points par pixel, en lumière ; couleur non prémultipliée"""
@@ -21,10 +21,10 @@ def net(eq):
     ok=eq&(v(eq)>=5)
     for _ in range(3): ok=eq&(v(ok)>0)
     return ok
-def finit(c,al,etal=(1.07,1.05,.42)):
-    """bords fondus (le contour garde sa finesse, la corde d'un arc reste un trait), piqué, et une ombre légère tout autour.
+def finit(c,al,n=.42):
+    """couleurs développées (couleurs.py), bords fondus (le contour garde sa finesse, la corde d'un arc reste un trait), piqué, et une ombre légère tout autour.
     L'opacité dit aussi à qui est le pixel : paire, c'est l'étoffe du camp (elle change de couleur) ; impaire, tout le reste."""
-    eq=net(du_camp(c)&(al>.12)); g,s,n=etal; c=np.clip(c,0,1)**(1/g); gris=(c*[.299,.587,.114]).sum(-1,keepdims=True); c=np.clip(gris+(c-gris)*s,0,1); l=(c*[.299,.587,.114]).sum(-1)*al
+    eq=net(du_camp(c)&(al>.12)); m=al>.004; c=np.clip(c,0,1); c[m]=vif(c[m],'troupe'); l=(c*[.299,.587,.114]).sum(-1)*al
     v=lambda x:sum(np.roll(np.roll(x,i,0),j,1) for i in(-1,0,1) for j in(-1,0,1)); c=np.clip(c+((l/np.maximum(al,1e-3)-v(l)/np.maximum(v(al),1e-3))*n*(al>.5))[...,None],0,1); c=franc(c,eq)
     o=np.zeros(al.shape); S=c*al[...,None]; N=al.copy()
     for ax,d,k in((0,1,1),(0,-1,1),(1,1,1),(1,-1,1)): q=np.roll(al,d,ax); o=np.maximum(o,q*k); S=S+np.roll(c*al[...,None],d,ax); N+=q
@@ -56,5 +56,5 @@ if __name__=='__main__':
         if len(sys.argv)<3 or g in sys.argv[2].split(','): L.append((nom,g,d))
     with Pool(4) as p: F=p.map(fait,sorted(L,key=lambda a:-a[2]['images']),chunksize=1)
     f=f'{JEU}/assets/troupes/{nom}.json'; J=json.load(open(f)) if os.path.exists(f) else dict(clips={}); J['clips'].update({g:q for g,q,_ in F}); J['clips']={g:J['clips'][g] for g in TROUPES[nom]['gestes'] if g in J['clips']}
-    if 'marche' in J['clips']: J=dict(cycle=J['clips']['marche']['cycle'],fondu=True,clips=J['clips'])
+    if 'marche' in J['clips']: J=dict(cycle=J['clips']['marche']['cycle'],fondu=True,clips=J['clips'],**({'ombre':J['ombre']} if 'ombre' in J else {}))
     json.dump(J,open(f,'w'),separators=(',',':')); m=sum(sum(c['l'] for c in q['colonnes'])*q['cellH']*q['images']*4 for q in J['clips'].values())/1048576; print('total',sum(t for _,_,t in F)//1024,'ko ; en mémoire',round(m,1),'Mo')

@@ -12,14 +12,16 @@ import { bruitPeriodique } from './utils.js';
 
 /**
  * Les réglages. `ombre` et `soleil` : couleur, puis opacité la plus forte.
- * L'ombre d'un nuage reste presque deux fois plus claire que le brouillard d'une case
+ * Un voile couvre les couleurs autant qu'il les teinte : au-delà d'un cinquième,
+ * l'ombre grise les toits et l'herbe ; au-delà d'un vingtième, l'or fait une brume.
+ * L'ombre d'un nuage reste bien plus claire que le brouillard d'une case
  * explorée (55 %, BROUILLARD dans js/render.js) : on ne doit jamais prendre
  * l'une pour l'autre. `bord` : ce que l'ombre gagne dans les coins de l'écran.
  */
 export const LUMIERE = {
-  ombre: [10, 20, 44, 0.30],
-  soleil: [255, 190, 84, 0.075],
-  bord: 0.15,
+  ombre: [4, 14, 46, 0.20],
+  soleil: [255, 176, 40, 0.05],
+  bord: 0.08,
   seuil: 0.02, fondu: 0.30,          // au-dessus du seuil commence le nuage ; sur `fondu`, il s'épaissit
   vent: [9, 3.5],                    // pixels monde par seconde, dans le sens où tombent les ombres
   colonnes: 40,

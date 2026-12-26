@@ -1,11 +1,11 @@
 # monte.py : range les pièces rendues dans les images du jeu (jeu/assets) et écrit la table du décor (jeu/js/decor-pieces.js)
 from PIL import Image,ImageFilter; import numpy as np,os,json,sys; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); J=f'{S}/../jeu'
-from importlib import util
+from couleurs import vif
 OMBRE=.60
 def ouvre(f):
-    """allège l'ombre portée, avive légèrement la matière"""
+    """allège l'ombre portée, pique la matière et développe ses couleurs (couleurs.py)"""
     I=Image.open(f).convert('RGBA'); A=np.asarray(I).astype(float); m=A[...,:3].max(-1); w=1-np.clip((m-3)/16,0,1); a=A[...,3]*(1-w*(1-OMBRE)); a=np.where(w>.5,np.clip((a-13)*1.09,0,255),a);   # (le voile d'ombre diffuse, presque nul, remplirait toute la case)
-    R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.8,55,0))).astype(float); R=np.clip(R*1.06,0,255); a[a<5]=0; return Image.fromarray(np.dstack([R,a]).round().astype(np.uint8),'RGBA')
+    R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.8,55,0))).astype(float); R=np.clip(R*1.06,0,255); R=vif(R/255,{'arbres':'arbre','filons':'filon'}.get(os.path.basename(os.path.dirname(f)),'decor'))*255; a[a<5]=0; return Image.fromarray(np.dstack([R,a]).round().astype(np.uint8),'RGBA')
 def cadre(I): return I.getbbox()
 def liste(lot): return sorted(os.listdir(f'{S}/sortie/{lot}'))
 ANC=json.load(open(f'{S}/sortie/ancres.json'))
@@ -36,4 +36,4 @@ for n,q in(('herbe',74),('herbe-sombre',74),('terre',76),('sable',76),('eau',80)
     f=f'{S}/sortie/sol-{n}.png'; I=Image.open(f).convert('RGB')
     if n=='eau':   # les crêtes blanches, adoucies : à l'échelle du jeu, elles font des cheveux
         a=np.asarray(I).astype(float); m=a.mean((0,1)); e=a.mean(-1,keepdims=True)-m.mean(); a=m+(a-m)*np.where(e>0,.50+.34*np.exp(-e/26),.92); I=Image.fromarray(np.clip(a,0,255).round().astype(np.uint8))
-    g=f'{J}/assets/sol-{n}.webp'; I.save(g,quality=q,method=6); m=np.asarray(I).mean((0,1)).round().astype(int); print('sol',n,I.size,os.path.getsize(g)//1024,'Ko','#%02x%02x%02x'%tuple(m))
+    I=Image.fromarray((vif(np.asarray(I)/255,{'herbe-sombre':'herbe'}.get(n,n))*255).round().astype(np.uint8)); g=f'{J}/assets/sol-{n}.webp'; I.save(g,quality=q,method=6); m=np.asarray(I).mean((0,1)).round().astype(int); print('sol',n,I.size,os.path.getsize(g)//1024,'Ko','#%02x%02x%02x'%tuple(m))

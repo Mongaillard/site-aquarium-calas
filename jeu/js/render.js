@@ -93,11 +93,11 @@ const EMPREINTE_VITESSE = 30;      // px monde par seconde : l'empreinte rejoint
 // Couleurs moyennes des nappes de sol (assets/sol-*.webp) : la tuile de
 // secours, affichée le temps du chargement, et la minimap leur ressemblent.
 const TERRAIN_COLORS = {
-  [TERRAIN.GRASS]: ['#74862b', '#76882d', '#728429'],
-  [TERRAIN.GRASS_DARK]: ['#5a731e', '#5c7520', '#58711c'],
-  [TERRAIN.DIRT]: ['#b28e6b', '#b4906d', '#b08c69'],
-  [TERRAIN.SAND]: ['#cdb59a', '#cfb79c', '#cbb398'],
-  [TERRAIN.WATER]: ['#167cb0', '#187eb2', '#147aae'],
+  [TERRAIN.GRASS]: ['#778a26', '#798c28', '#758824'],
+  [TERRAIN.GRASS_DARK]: ['#5b7618', '#5d781a', '#597416'],
+  [TERRAIN.DIRT]: ['#bd8857', '#bf8a59', '#bb8655'],
+  [TERRAIN.SAND]: ['#d2ab7a', '#d4ad7c', '#d0a978'],
+  [TERRAIN.WATER]: ['#0475b9', '#0677bb', '#0273b7'],
   [SOL_SABLE_OR]: ['#d2a557', '#d4a759', '#d0a355'],
 };
 
@@ -146,8 +146,8 @@ const MARGE_RIVAGE = 28;           // texels lus autour du tronçon pour voir le
 // en cases : turquoise au bord, la nappe telle quelle, puis un bleu soutenu.
 // (Paliers : [profondeur, rouge, vert, bleu, opacité] ; on interpole entre.)
 const FONDS = [
-  [0, 116, 226, 206, 0.50], [0.7, 82, 212, 204, 0.52], [1.7, 40, 176, 194, 0.34],
-  [3.0, 14, 120, 176, 0.08], [4.2, 8, 74, 142, 0.16], [7.5, 5, 48, 112, 0.46],
+  [0, 104, 232, 210, 0.50], [0.7, 64, 216, 212, 0.52], [1.7, 24, 178, 208, 0.34],
+  [3.0, 6, 122, 192, 0.08], [4.2, 4, 80, 164, 0.18], [7.5, 2, 54, 140, 0.46],
 ];
 const FONDS_MAX = 7.5;
 const FOND_PAS = 2;                // points par case de la carte des profondeurs

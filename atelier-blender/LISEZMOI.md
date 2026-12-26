@@ -18,6 +18,7 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/sols.py` | les cinq nappes de sol, raccordées bord à bord |
 | `scripts/nature.py` | les arbres, le décor, les baies et l'or, une image par pièce avec son ombre |
 | `scripts/monte.py` | range les images dans `jeu/assets/` et écrit la table du décor |
+| `scripts/couleurs.py` | l'étalonnage commun : sols, arbres, bâtiments et troupes passent par lui au montage. Changer une couleur, c'est changer un réglage ici et remonter les images, sans refaire de rendu |
 | `scripts/batis.py` | la boîte à outils des bâtiments : pierre de taille, arches, colonnes, tuiles, coupoles, étals, armes, jardins |
 | `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe (le Centre-Ville et la caserne sont décrits là) |
 | `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
