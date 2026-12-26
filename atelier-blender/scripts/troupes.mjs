@@ -2,6 +2,7 @@
 // tous les métiers du villageois, une mêlée de miliciens (écran d'iPhone). LARGE=1 : vue de plus loin.
 // MELEE=spearman,archer : ces troupes-là à la place, au repos, en marche et au combat. MELEE=village : toutes, entre des bâtiments.
 // MELEE=defile : la cavalerie et l'arbalétrier, à l'aise, pour juger chaque geste ; MELEE=cortege : les cinq troupes des ligues et du temple.
+// MELEE=siege : bélier, catapulte et Hydre devant une ville ennemie.
 // HEURE=60 : la minute du ciel, pour voir passer les nuages (js/lumiere.js).
 import { createRequire } from 'node:module'; import { spawn } from 'node:child_process'; import fs from 'node:fs';
 const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
@@ -20,7 +21,7 @@ try {
   await p.waitForSelector('#btn-play'); await p.waitForTimeout(600); await clic('Small'); await p.click('#btn-play'); await p.waitForFunction(() => window.__jeu);
   const prets = await p.evaluate(async (types) => {
     const mod = await import('./js/sprites.js'); const t0 = performance.now(); while (performance.now() - t0 < 60000) { if (types.every((t) => mod.spriteDe(t)?.def.cuit3d)) return Math.round(performance.now() - t0); await new Promise((r) => setTimeout(r, 100)); } return null;
-  }, (process.env.MELEE === 'village' ? 'villager,spearman,archer,champion' : process.env.MELEE === 'defile' ? 'scout,knight,horseArcher,crossbowman' : process.env.MELEE === 'cortege' ? 'pavoisier,frondeur,sapeur,triton,priest' : process.env.MELEE || 'villager').split(',').concat('militia'));
+  }, (process.env.MELEE === 'village' ? 'villager,spearman,archer,champion' : process.env.MELEE === 'defile' ? 'scout,knight,horseArcher,crossbowman' : process.env.MELEE === 'siege' ? 'hydra,ram,catapult,spearman' : process.env.MELEE === 'cortege' ? 'pavoisier,frondeur,sapeur,triton,priest' : process.env.MELEE || 'villager').split(',').concat('militia'));
   await p.evaluate(([large, types]) => {
     const g = window.__jeu, w = g.world, m = w.map, T = 32; g.paused = true; w.updateFog = () => { w.fog.visible.fill(1); w.fog.explored.fill(1); w.fog.dirty = true; }; w.updateFog(); g.ui.toast = () => {}; let q = null; const W = 12, H = 15;
     for (let y = 3; y < m.h - H - 2; y++) for (let x = 2; x < m.w - W - 1; x++) { let n = 0; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (y + j) * m.w + x + i; if (m.terrain[k] === 4) n += 9; else if (m.resources.get(k)) n++; } if (!q || n < q.n) q = { n, x, y }; }
@@ -37,6 +38,13 @@ try {
       U('scout', .2, 1.6, 0, 11.6); U('knight', 11, 3.6, 0, 1); U('horseArcher', .4, 5.6, 0, 11);
       contre('crossbowman', 1.6, 8, 5.2, 8.2); contre('horseArcher', 10.4, 8.2, 7.2, 8.4); contre('knight', 2.2, 11.4, 3.6, 11.6); contre('scout', 9.6, 11.4, 8.1, 11.7);
       g.camera.zoom *= large ? .8 : 1; g.camera.centerOn((q.x + W / 2) * T, (q.y + 6.6) * T); return;
+    }
+    if (types && types[0] === 'siege') { // MELEE=siege : le bélier cogne, la catapulte tire, l'Hydre mord ; une autre Hydre, en face, attend
+      const U = (t, i, j, c, i2, j2) => { const u = w.spawnUnit(c, t, X(i), Y(j)); if (i2 !== undefined) u.moveTo(X(i2), Y(j2)); return u; }, Bt = (t, i, j, c) => { const b = w.spawnBuilding(c, t, q.x + i, q.y + j, true); if (b) b.hp = b.maxHp = 4000; return b; };
+      const caserne = Bt('barracks', 1, 0, 1), maison = Bt('house', 8, 1, 1); U('ram', 2.6, 4.2, 0).attackEntity(caserne); U('catapult', 8.8, 7.2, 0).attackEntity(maison);
+      const h = U('hydra', 3.4, 8, 0); h.hp = h.maxHp = 3000; const B = [[5.6, 7.4], [5.9, 8.4], [5.2, 9.2]].map(([i, j]) => { const b = U('militia', i, j, 1); b.speed = 0; b.hp = b.maxHp = 900; b.attackEntity(h); return b; }); h.attackEntity(B[1]);
+      U('hydra', 10.4, 3.8, 1); U('ram', .4, 11.4, 0, 9, 11.4); U('hydra', 10.6, 13.2, 0, 2, 13.2); U('catapult', 1.4, 13.6, 0); U('spearman', 6.8, 9.8, 0); U('spearman', 7.6, 10, 0);
+      g.camera.zoom *= large ? .8 : 1; g.camera.centerOn((q.x + W / 2) * T, (q.y + 6.8) * T); return;
     }
     if (types && types[0] === 'cortege') { // MELEE=cortege : pavoisier, frondeur, sapeur, homme-poisson, prêtresse ; ils passent, puis chacun fait son geste
       const U = (t, i, j, c, i2) => { const u = w.spawnUnit(c, t, X(i), Y(j)); if (i2 !== undefined) u.moveTo(X(i2), Y(j)); return u; }, contre = (t, i, j, i2, j2) => { const a = U(t, i, j, 0), b = U('militia', i2, j2, 1); b.speed = 0; for (const u of [a, b]) u.hp = u.maxHp = 900; a.attackEntity(b); };
