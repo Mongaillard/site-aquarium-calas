@@ -1479,10 +1479,10 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       absents.join(', ') || `${cache.size} fichiers en cache, ${modeles3d.size} modèles`);
     const horsCache = [...modeles3d].filter((f) => !cache.has(f));
     check('chaque modèle 3D est gardé hors ligne', horsCache.length === 0, horsCache.join(', '));
-    // Les Solariens : treize bâtiments et quatre troupes à eux, tous livrés.
+    // Les Solariens : quatorze bâtiments et dix troupes à eux, tous livrés.
     const sol = Object.keys(BUILDING_TYPES).map((t) => ficheCiv(t, 'solarien')).filter(Boolean);
-    check('Solariens : les 13 bâtiments ont leur image, gardée hors ligne',
-      sol.length === 13 && sol.every((f) => f.src.startsWith('assets/solariens/') && cache.has(f.src)), `${sol.length}/13`);
+    check('Solariens : les 14 bâtiments ont leur image, gardée hors ligne',
+      sol.length === 14 && sol.every((f) => f.src.startsWith('assets/solariens/') && cache.has(f.src)), `${sol.length}/14`);
     const troupesSol = ['villager', 'militia', 'spearman', 'archer', 'scout', 'knight', 'champion', 'priest', 'ram', 'catapult'];
     check('Solariens : dix troupes ont leur modèle (ouvrier, garde, lancier, archer, chacal, méhariste, garde masqué, prêtre, engins)',
       troupesSol.every((t) => ficheCiv(t, 'solarien')), troupesSol.filter((t) => !ficheCiv(t, 'solarien')).join(', '));
@@ -1528,14 +1528,18 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       const f = `${m.planches}-${geste}.webp`, o = readFileSync(new URL(`../${f}`, import.meta.url)), dit = (quoi) => fautes.push(`${cle}.${geste} : ${quoi}`);
       if (!sw.includes(`'./${f}'`)) dit('hors du cache');
       // WebP sans perte (VP8L) : la couleur d'équipe se lit à l'opacité et au bleu, une compression les brouillerait.
-      const bits = o.readUInt32LE(21);
-      if (o.toString('latin1', 12, 16) !== 'VP8L' || !((bits >>> 28) & 1)) { dit('image avec perte, ou sans transparence'); continue; }
-      const l = 1 + (bits & 0x3fff), h = 1 + ((bits >>> 14) & 0x3fff), fin = c.colonnes[c.colonnes.length - 1];
+      // Les navires, bien plus grands, ont une couleur compressée ; leur opacité, elle, reste exacte (ALPH sans réduction).
+      const bits = o.readUInt32LE(21), sansPerte = o.toString('latin1', 12, 16) === 'VP8L' && !!((bits >>> 28) & 1);
+      const opaciteExacte = !!UNIT_TYPES[cle]?.naval && o.toString('latin1', 12, 16) === 'VP8X' && o.toString('latin1', 30, 34) === 'ALPH' && (o[38] & 0x33) === 1;
+      if (!sansPerte && !opaciteExacte) { dit('image avec perte, ou sans transparence'); continue; }
+      const l = 1 + (sansPerte ? bits & 0x3fff : o.readUIntLE(24, 3)), h = 1 + (sansPerte ? (bits >>> 14) & 0x3fff : o.readUIntLE(27, 3)), fin = c.colonnes[c.colonnes.length - 1];
       if (h !== c.cellH * c.images || l !== fin.x + fin.l) dit(`${l} × ${h}`);
       if (c.colonnes.length !== 5 || c.directions !== 5 || c.colonnes.some((k, i) => k.ancre < 1 || k.ancre >= k.l || (i && k.x !== c.colonnes[i - 1].x + c.colonnes[i - 1].l))) dit('colonnes');
       if (c.hauteurMonde * 2 !== c.cellH || !(c.ancreY > 20 && c.ancreY <= c.cellH)) dit('finesse ou ancre');
-      if (c.images < 5 || (c.boucle ? c.images : c.images - 1) / c.duree < 4.6) dit(`${c.images} images en ${c.duree} s`);
-      if (c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
+      // Un navire est lourd et lent : moins d'images par seconde lui suffisent, et ses rames battent en boucle jusqu'au combat.
+      const naval = !!UNIT_TYPES[cle]?.naval;
+      if (c.images < (naval ? 4 : 5) || (c.boucle ? c.images : c.images - 1) / c.duree < (naval ? 1.4 : 4.6)) dit(`${c.images} images en ${c.duree} s`);
+      if (!naval && c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
       if (geste === 'attaque' && c.lacher !== undefined && !(c.lacher > 0 && c.lacher < c.duree)) dit(`coup porté à ${c.lacher} s`);
     }
     // Bords fondus : la couleur du camp se lit à la parité de l'opacité (estDuCamp).
@@ -1551,8 +1555,8 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (om.colonnes.some((k) => k.x < 0 || k.x + k.l > lo) || om.y < 0 || om.y + om.cellH * c.images > ho) dit('hors de la planche');
     }
   }
-  check('troupes livrées toutes faites (à pied et à cheval) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 14 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+  check('troupes livrées toutes faites (à pied, à cheval, sur l’eau) : fiches et planches concordent, gardées hors ligne',
+    faites.length === 17 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })
