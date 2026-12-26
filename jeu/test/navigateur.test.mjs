@@ -1907,8 +1907,14 @@ async function instances(expression) {
   await cdp.send('Runtime.releaseObjectGroup', { objectGroup: 'fuite' });
   return result.value;
 }
-const rendus = await instances('Object.getPrototypeOf(window.__jeu.renderer)');
-const mondes = await instances('Object.getPrototypeOf(window.__jeu.world)');
+// Un message encore à l'écran la garde quelques secondes, le temps de s'effacer.
+let rendus, mondes;
+for (let essai = 0; essai < 12; essai++) {
+  rendus = await instances('Object.getPrototypeOf(window.__jeu.renderer)');
+  mondes = await instances('Object.getPrototypeOf(window.__jeu.world)');
+  if (rendus === 1 && mondes === 1) break;
+  await page.waitForTimeout(1000);
+}
 check('nouvelle partie : l’ancienne ne reste pas en mémoire', rendus === 1 && mondes === 1, `${rendus} rendu(s), ${mondes} monde(s)`);
 
 // Petits écrans : téléphone en paysage, puis petit téléphone en portrait.
