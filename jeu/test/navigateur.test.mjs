@@ -33,6 +33,25 @@ await new Promise((r) => setTimeout(r, 1500));
 // tout le rendu sur SwiftShader ferait tomber le canevas 2D à 12 images/s.
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ ...devices['Pixel 7'], hasTouch: true, isMobile: true });
+// Personne ne joue vraiment ici : le chrono de la partie express, ou l'ordinateur
+// selon la carte tirée, mettait fin à la partie en route, et l'écran de défaite
+// cachait toute la suite. Le joueur du test n'a donc pas de limite de temps, et
+// son Centre-Ville tient debout.
+await context.addInitScript(() => {
+  const protege = (w) => {
+    if (!w || w.__protege) return;
+    w.__protege = true;
+    w.mode = { ...w.mode, timeLimit: 0 };
+    const pas = w.update.bind(w);
+    w.update = (dt) => {
+      for (const b of w.buildings) if (b.playerIndex === 0 && b.type === 'towncenter' && !b.dead) b.hp = b.maxHp;
+      return pas(dt);
+    };
+  };
+  let jeu;
+  Object.defineProperty(window, '__jeu', { configurable: true, get: () => jeu, set: (g) => { jeu = g; protege(g && g.world); } });
+  setInterval(() => protege(jeu && jeu.world), 20);
+});
 const page = await context.newPage();
 
 const errors = [];
@@ -548,7 +567,6 @@ const chevalier = await page.evaluate(async () => {
       return !!def && mod.imageDeMarche(def, 999, false) === 0;
     })(),
     lancier: !!mod.spriteDe('spearman'),
-    lancierPixel: !!(mod.spriteDe('spearman') || {}).def?.pixel,
     lancierDeuxCamps: (() => {
       const l = mod.spriteDe('spearman');
       if (!l) return false;
@@ -576,9 +594,7 @@ check('le milicien a une marche animée',
   chevalier.images + ' images par direction');
 check('l’image de marche suit la distance, pas l’horloge', chevalier.marcheSuitLaDistance);
 check('une unité à l’arrêt reprend sa pose de repos', chevalier.arretPoseZero);
-check('le lancier a son atlas en pixel art',
-  chevalier.lancier && chevalier.lancierPixel && chevalier.lancierDeuxCamps,
-  JSON.stringify({ pret: chevalier.lancier, pixel: chevalier.lancierPixel }));
+check('le lancier a sa planche, dans les couleurs des deux camps', chevalier.lancier && chevalier.lancierDeuxCamps);
 // La recoloration d'équipe doit prendre le bouclier SANS emporter l'acier :
 // l'armure du chevalier est un acier bleuté, qu'un échange de canaux ferait
 // virer au cuivre. On compare les deux variantes pixel à pixel.

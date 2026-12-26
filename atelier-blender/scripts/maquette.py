@@ -15,6 +15,10 @@ def allege(o,me):
     if k<.85 and len(me.polygons)>40:
         t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); return r
     return me
+def endroit(me):
+    """tuiles et faîtières : des demi-tuyaux de 12 points, dont l'extérieur doit regarder dehors (l'envers d'un toit s'enlève)"""
+    b=__import__('bmesh').new(); b.from_mesh(me); b.verts.ensure_lookup_table(); axe=[sum((b.verts[i+q].co for q in(0,5,6,11)),V((0,0,0)))/4 for i in range(0,len(b.verts)-11,12)]; q=[f for f in b.faces if f.normal.dot(f.calc_center_median()-axe[min(v.index for v in f.verts)//12])<0]
+    __import__('bmesh').ops.reverse_faces(b,faces=q); b.to_mesh(me); b.free(); me.update()
 def rassemble(O):
     """tout en un maillage ; chaque point garde ses coordonnées d'origine, dont les matières se servent"""
     dg=bpy.context.evaluated_depsgraph_get(); P=[];N0=[]
@@ -22,6 +26,7 @@ def rassemble(O):
         if o.type not in('MESH','CURVE'): continue
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
         if not len(me.polygons): continue
+        o.name.split('.')[0] in('tuiles','fait') and len(me.vertices)%12==0 and endroit(me)
         me=allege(o,me); n=len(me.vertices); c=np.empty(n*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); a,b=c.min(0),c.max(0); g=(c-a)/np.maximum(b-a,1e-5); no=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',no)
         for nom,v in(('co0',c),('gen0',g),('no0',no.reshape(-1,3))): at=me.attributes.new(nom,'FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',v.reshape(-1).astype(np.float32))
         q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q)

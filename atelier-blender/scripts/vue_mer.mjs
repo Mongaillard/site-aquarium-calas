@@ -23,8 +23,13 @@ try {
     const pose = (j, t, x, y, a) => { const tr = w.spawnUnit(j, t, x, y); if (tr) { tr.facing = a; tr.targetFacing = a; } return tr; };
     window.__s = { P, c, pose };
     if (scene === 'peche') { for (let i = 0; i < 3; i++) { const u = pose(moi, 'bateauPeche', P.x + [0, 60, -60][i], P.y + 120, 1); u.pecher(q.c.tx, q.c.ty); } pose(moi, 'trireme', c.x + 40, c.y + 190, .4); pose(moi, 'grandNavire', c.x - 60, c.y + 330, 0); }
+    if (scene === 'sortie') {   // toute la flotte en route, figée jusqu'au film
+      const B = bancs.map((b) => ({ b, d: Math.hypot(b.tx * T - P.x, b.ty * T - P.y) })).sort((a, b) => a.d - b.d).map((o) => o.b);
+      for (let i = 0; i < 3; i++) { const u = pose(moi, 'bateauPeche', P.x - 40 - 60 * i, P.y - 70 - 26 * i, -1.6), b = B[Math.min(i + 1, B.length - 1)]; u.pecher(b.tx, b.ty); }
+      pose(moi, 'trireme', c.x - 210, c.y + 150, -.4).moveTo(c.x + 230, c.y - 170); pose(moi, 'grandNavire', c.x - 290, c.y + 20, -.3).moveTo(c.x + 150, c.y - 260); g.paused = true;
+    }
     if (scene === 'bataille' || scene === 'naufrage') { const y0 = c.y + 230; const A = [pose(moi, 'grandNavire', c.x - 110, y0 + 60, 0), pose(moi, 'trireme', c.x - 70, y0 - 60, 0), pose(moi, 'trireme', c.x - 60, y0 + 190, 0)], B = [pose(lui, 'grandNavire', c.x + 150, y0 + 40, 3.1), pose(lui, 'trireme', c.x + 130, y0 - 80, 3.1), pose(lui, 'trireme', c.x + 130, y0 + 170, 3.1)]; if (scene === 'naufrage') B.forEach((u) => { u.hp = 20; }); A.forEach((u, i) => u.attackEntity(B[i])); B.forEach((u, i) => u.attackEntity(A[i])); }
-    g.camera.zoom *= Z; const v = scene === 'peche' ? { x: cx, y: cy + 70 } : { x: c.x + 10, y: c.y + 200 }; g.camera.centerOn(v.x, v.y); window.__v = v; g.vueDessinee = '';
+    g.camera.zoom *= Z; const v = scene === 'sortie' ? { x: c.x - 10, y: c.y + 10 } : scene === 'peche' ? { x: cx, y: cy + 70 } : { x: c.x + 10, y: c.y + 200 }; g.camera.centerOn(v.x, v.y); window.__v = v; g.vueDessinee = '';
     return { port: [P.tx, P.ty, P.cap], banc: [q.c.tx, q.c.ty], navires: w.units.filter((u) => u.def.naval).map((u) => `${u.type}@${Math.round(u.x / T)},${Math.round(u.y / T)}:${u.state}`) };
   }, [scene, Z]);
   console.log(JSON.stringify(info)); fs.mkdirSync(out, { recursive: true }); await p.waitForTimeout(+(process.env.ATTENTE || 3500));
