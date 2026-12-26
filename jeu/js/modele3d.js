@@ -61,11 +61,6 @@ const BOIS_CEDRE = [{ teinte: [18, 60], satMin: 0.12, sat: 1.2, satPlafond: 0.55
 // bijoux et le grès de leurs murs : un peu moins saturée, plus sombre. L'or
 // (au-delà de 30°) ne bouge pas.
 const PEAU_SOLARIENNE = [{ teinte: [14, 30], sat: 0.85, lum: 0.9 }];
-// Bronze, cuir, cheval brun : à l'encre, ces troupes tombaient à la clarté de
-// l'herbe. Leurs tons sombres sont relevés pour qu'elles ne s'y noient pas.
-// (Mesuré sur l'atlas de repos : clarté L* de 46 pour le lancier, de 42 à 43
-// pour les chevaux, 17 à 22 % de tons très sombres.)
-const TRES_SOMBRE = { gamma: 0.74 };
 export const MODELES = {
   villager: {
     src: 'assets/troupes/villageois.json', planches: 'assets/troupes/villageois',
@@ -86,30 +81,16 @@ export const MODELES = {
     src: 'assets/troupes/archer.json', planches: 'assets/troupes/archer',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // L'Arbalétrier : les gestes de l'archer, l'arbalète à la place de l'arc — il
-  // arme pendant la fin de sa recharge, le carreau part avec le tir du jeu.
+  // L'Arbalétrier : chapeau de fer à plume, gambison matelassé, cape turquoise. Après le tir il met le pied à l'étrier,
+  // tend la corde à deux mains et pose un carreau : le geste dure presque toute sa recharge.
   crossbowman: {
-    src: 'assets/modeles/arbaletrier.json',
-    taille: 42,
-    clips: { marche: 'marche_arc', repos: 'garde_arc', attaque: 'tir_arc', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 16, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde_arc',
-    accessoiresFiges: ['touche', 'mort'],
-    lacher: 0.95,
+    src: 'assets/troupes/arbaletrier.json', planches: 'assets/troupes/arbaletrier',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // L'Archer monté : cheval blanc au trot, l'arc en main gauche ; il tire droit
-  // devant, par-dessus l'encolure (`lacher` : l'instant où la flèche part).
+  // L'Archer monté : cheval gris pommelé au trot ; il tire debout sur ses étriers, l'arc incliné par-dessus l'encolure.
   horseArcher: {
-    src: 'assets/modeles/archer-monte.json',
-    taille: 50,
-    clips: { marche: 'trot', repos: 'repos', attaque: 'attaque_cavalier', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 14, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: null,
-    lacher: 0.8,
+    src: 'assets/troupes/archer-monte.json', planches: 'assets/troupes/archer-monte',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'Hydre : la bibliothèque « quatre pattes » de l'Atelier sur un squelette
   // à trois cous. Sa marche du jeu est le trot — à sa vitesse, c'est lui qui
@@ -128,22 +109,10 @@ export const MODELES = {
     reglage: { saturation: 1, retenue: 1 },
     retouches: [{ teinte: [165, 200], sat: 0.66, lum: 0.95 }, { teinte: [206, 260], sat: 0.74, tourne: -6 }],
   },
-  // Le Cavalier lourd : un cheval caparaçonné (squelette « quatre pattes » de
-  // l'Atelier) et son chevalier, dont le bras droit porte l'épée. Sa marche du
-  // jeu est le trot. `taille` compte la longueur du cheval vue de face en
-  // plongée — de la tête du cavalier aux sabots de devant, environ 1,8 m pour
-  // un modèle haut de 1,75 m. À 52, cheval et cavalier font de profil 47 px de
-  // haut et 56 de long, à côté d'un fantassin de 42 : une demi-tête de plus.
-  // À l'échelle d'origine (78), il en faisait 70 sur 85 et écrasait tout.
+  // Le Cavalier lourd : armure de plates, cheval noir sous une housse semée de losanges d'or, chanfrein d'acier ; il va au trot.
   knight: {
-    src: 'assets/modeles/cavalier.json',
-    taille: 52,
-    clips: { marche: 'trot', repos: 'repos', attaque: 'attaque_cavalier', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: null,
-    reglage: TRES_SOMBRE,
+    src: 'assets/troupes/cavalier.json', planches: 'assets/troupes/cavalier',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Bélier : un engin, pas un personnage — châssis, poutre suspendue qui va et
   // vient, quatre roues (un quart de tour par cycle : elles ont quatre rayons).
@@ -179,16 +148,10 @@ export const MODELES = {
     src: 'assets/troupes/champion.json', planches: 'assets/troupes/champion',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // L'Éclaireur : cheval léger, lance couchée ; il va au galop.
+  // L'Éclaireur : cheval bai au grand galop, la cape au vent, une lance à flamme.
   scout: {
-    src: 'assets/modeles/eclaireur.json',
-    taille: 49,
-    clips: { marche: 'course', repos: 'repos', attaque: 'attaque_cavalier', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: null,
-    reglage: TRES_SOMBRE,
+    src: 'assets/troupes/eclaireur.json', planches: 'assets/troupes/eclaireur',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // La Prêtresse : son bâton est un trident ; son « attaque » est le geste du soin
   // (les bras levés), joué à chaque soin rendu.
@@ -246,10 +209,7 @@ export const MODELES = {
   },
 };
 
-// Les Solariens : mêmes animations et mêmes réglages que le modèle atlante du
-// même rôle — seul le fichier change (ajouter `taille` ou `lacher` ici s'ils
-// diffèrent ; `reglage: null` quand le modèle atlante a ses tons sombres
-// relevés : lin blanc et grès, les Solariens sont plus clairs). N'inscrire
+// Les Solariens, cuits sur le téléphone depuis leurs modèles d'origine. N'inscrire
 // une ligne qu'une fois le fichier livré ET listé dans sw.js : sprites.js
 // (IMAGES_CIV) ignore un modèle absent de cette table.
 // (39 et non 37 : la coiffe du Fellah compte dans sa hauteur — à 37 son corps était 7 % plus petit que celui du Villageois.)
@@ -288,7 +248,6 @@ MODELES.solSpearman = {
   boucles: ['marche', 'repos'],
   parDistance: ['marche'],
   accessoires: 'garde_lance',
-  reglage: null,
   retouches: PEAU_SOLARIENNE,
 };
 MODELES.solArcher = {
@@ -310,12 +269,25 @@ MODELES.solArcher = {
 // pour une monture : à 22, de profil, il est long de 36 px et arrive à la
 // taille d'un homme (à 33 il était aussi long qu'un cheval).
 MODELES.solScout = {
-  ...MODELES.scout, src: 'assets/modeles/sol-chacal.json', taille: 22, reglage: null,
+  src: 'assets/modeles/sol-chacal.json',
+  taille: 22,
   clips: { marche: 'course', repos: 'repos', attaque: 'attaque_morsure', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: null,
 };
 // Le Méhariste (cavalerie lourde) : un dromadaire au trot, le sabre au poing.
 // (48 et non 52 : le cavalier est assis plus haut que sur un cheval.)
-MODELES.solKnight = { ...MODELES.knight, src: 'assets/modeles/sol-mehariste.json', taille: 48, reglage: null };
+MODELES.solKnight = {
+  src: 'assets/modeles/sol-mehariste.json',
+  taille: 48,
+  clips: { marche: 'trot', repos: 'repos', attaque: 'attaque_cavalier', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: null,
+};
 // Le Garde masqué (l'élite) : les gestes du Champion sous un masque de chacal.
 MODELES.solChampion = { ...MODELES.solMilitia, src: 'assets/modeles/sol-elite.json', taille: 46 };
 // Le Prêtre du Soleil : les gestes de la Prêtresse, un sceptre solaire à la place du trident.
@@ -329,12 +301,22 @@ MODELES.solPavoisier = { ...MODELES.pavoisier, src: 'assets/modeles/sol-pavoisie
 MODELES.solFrondeur = { ...MODELES.frondeur, src: 'assets/modeles/sol-frondeur.json', retouches: PEAU_SOLARIENNE };
 MODELES.solSapeur = { ...MODELES.sapeur, src: 'assets/modeles/sol-sapeur.json', retouches: PEAU_SOLARIENNE };
 // L'Arbalétrier solarien : crâne rasé sous un bandeau bleu, grand collier, pagne de
-// lin — les gestes de l'arbalétrier atlante, la même arbalète. (38 et non 42 : il
-// n'a pas de plumet, toute sa hauteur est son corps.)
-MODELES.solCrossbowman = { ...MODELES.crossbowman, src: 'assets/modeles/sol-arbaletrier.json', taille: 38, retouches: PEAU_SOLARIENNE };
+// lin — les gestes de l'archer, une arbalète à la place de l'arc. (38 : il n'a pas de
+// plumet, toute sa hauteur est son corps.)
+MODELES.solCrossbowman = { ...MODELES.solArcher, src: 'assets/modeles/sol-arbaletrier.json', taille: 38 };
 // L'Archer monté solarien : cheval clair sous un tapis de selle bleu, plumet au
-// frontal, cavalier à coiffe rayée — les gestes et le tir de l'archer monté atlante.
-MODELES.solHorseArcher = { ...MODELES.horseArcher, src: 'assets/modeles/sol-archer-monte.json', retouches: PEAU_SOLARIENNE };
+// frontal, cavalier à coiffe rayée ; il tire droit devant (`lacher` : l'instant où la flèche part).
+MODELES.solHorseArcher = {
+  src: 'assets/modeles/sol-archer-monte.json',
+  taille: 50,
+  clips: { marche: 'trot', repos: 'repos', attaque: 'attaque_cavalier', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 14, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: null,
+  lacher: 0.8,
+  retouches: PEAU_SOLARIENNE,
+};
 // Le Sphinx tient le rôle de l'Hydre : un lion à tête de pharaon (pack « Loup »
 // de l'Atelier, sans mâchoire : son visage ne se déforme pas). Lent, il marche
 // au pas là où l'Hydre trotte. Sa texture or et bleu n'a pas les réglages de

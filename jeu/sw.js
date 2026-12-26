@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v92';
+const CACHE = 'age-empires-mobile-v93';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -168,6 +168,12 @@ const ASSETS = [
   './assets/troupes/champion-attaque.webp',
   './assets/troupes/champion-touche.webp',
   './assets/troupes/champion-mort.webp',
+  './assets/troupes/cavalier.json',
+  './assets/troupes/cavalier-marche.webp',
+  './assets/troupes/cavalier-repos.webp',
+  './assets/troupes/cavalier-attaque.webp',
+  './assets/troupes/cavalier-touche.webp',
+  './assets/troupes/cavalier-mort.webp',
   // Les autres troupes en 3D : leurs modèles, et three.js qui les cuit au
   // premier lancement.
   './js/modele3d.js',
@@ -175,12 +181,8 @@ const ASSETS = [
   './assets/modeles/atlante.json',
   './assets/modeles/hydre.json',
   './assets/modeles/pretresse.json',
-  './assets/modeles/cavalier.json',
-  './assets/modeles/eclaireur.json',
   './assets/modeles/belier.json',
   './assets/modeles/catapulte.json',
-  './assets/modeles/arbaletrier.json',
-  './assets/modeles/archer-monte.json',
   './assets/modeles/sol-garde.json',
   './assets/modeles/sol-lancier.json',
   './assets/modeles/sol-fellah.json',

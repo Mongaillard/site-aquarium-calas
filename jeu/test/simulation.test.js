@@ -1522,7 +1522,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
   for (const [cle, m] of faites) {
     const fiche = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
-    if (!(fiche.cycle > 20 && fiche.cycle < 60 && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
+    if (!(fiche.cycle > 20 && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(cle) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
     for (const [geste, c] of Object.entries(fiche.clips)) {
       const f = `${m.planches}-${geste}.webp`, o = readFileSync(new URL(`../${f}`, import.meta.url)), dit = (quoi) => fautes.push(`${cle}.${geste} : ${quoi}`);
@@ -1551,8 +1551,8 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (om.colonnes.some((k) => k.x < 0 || k.x + k.l > lo) || om.y < 0 || om.y + om.cellH * c.images > ho) dit('hors de la planche');
     }
   }
-  check('troupes livrées toutes faites (villageois, milicien, lancier, archer, Champion) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 5 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+  check('troupes livrées toutes faites (à pied et à cheval) : fiches et planches concordent, gardées hors ligne',
+    faites.length === 9 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })
