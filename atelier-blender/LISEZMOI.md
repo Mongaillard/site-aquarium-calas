@@ -34,6 +34,10 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/harnais.py` | selle, étriers, tapis, caparaçon, sangles, bride, rênes, chanfrein d'acier |
 | `scripts/cavaliers.py`, `mouvements3.py` | l'éclaireur, le cavalier lourd, l'archer monté et leurs gestes en selle |
 | `scripts/arbaletrier.py`, `mouvements4.py` | l'arbalétrier, son arbalète et ses gestes, rechargement compris |
+| `scripts/troupes_ligues.py` | les tenues et les armes du pavoisier, du frondeur et du sapeur |
+| `scripts/triton.py` | l'homme-poisson : tête sculptée par calcul, écailles, nageoires, trident |
+| `scripts/pretresse.py` | la prêtresse : robe plissée qui suit les jambes, châle, cheveux longs, diadème |
+| `scripts/mouvements5.py` | les gestes de ces cinq-là : mur de bouclier, fronde qui tourne, pioche à deux mains, trident, soin |
 | `scripts/champion.py essai\|rendu` | la même chose pour le Champion, qui a son propre modèle (`perso2.py`) |
 | `scripts/tenues.py`, `tenues2.py` | les matières (étoffe, cuir, bronze, acier, bois, peau) et les tenues des troupes |
 | `scripts/mouvements.py`, `mouvements2.py` | leurs gestes, pose par pose ; `fab_mort.py` : la chute du Champion |

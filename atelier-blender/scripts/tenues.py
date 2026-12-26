@@ -58,15 +58,15 @@ def boule_(nom,c,r,mat,ech=(1,1,1),n=2):
 def bande(A,nom,c,n,larg,mat,decolle,qui,groupes=('helper-tights',),epais=.012,sub=1,**k):
     """une bande coupée entre deux plans parallèles : ceinture, écharpe, bracelet, revers"""
     n=np.array(n,float); n/=np.linalg.norm(n); c=np.array(c,float); return peau(A,nom,qui,mat,decolle,sub,epais,[(c-n*larg/2,n),(c+n*larg/2,-n)],groupes=groupes,**k)
-def meches(A,nom,racines,dirs,mat,long=.075,r=.010,graine=4,os_='head',gravite=.55,boucle=.012):
+def meches(A,nom,racines,dirs,mat,long=.075,r=.010,graine=4,os_='head',gravite=.55,fou=.10,racine=1.0):
     """des mèches de cheveux : petits fuseaux courbes, d'un seul maillage, chacune sa teinte"""
     R=random.Random(graine); vs=[];fs=[];te=[]; K=5; N=6
     for p,d in zip(racines,dirs):
         p=np.array(p); d=np.array(d)/np.linalg.norm(d); l=long*R.uniform(.7,1.3); q=p.copy(); C=[]; a=np.array([R.uniform(-1,1) for _ in range(3)])
-        for i in range(N): C.append(q.copy()); d=d+P3(0,0,-gravite*.28)+a*.10; d/=np.linalg.norm(d); q=q+d*l/(N-1)
+        for i in range(N): C.append(q.copy()); d=d+P3(0,0,-gravite*.28)+a*fou; d/=np.linalg.norm(d); q=q+d*l/(N-1)
         t0=R.random(); b=len(vs)
         for i,c in enumerate(C):
-            s=i/(N-1); rr=r*R.uniform(.92,1.08)*(1.0 if i==0 else (1-s**2.2)+.05); T_=C[min(i+1,N-1)]-C[max(i-1,0)]; T_/=np.linalg.norm(T_); u=np.cross(T_,P3(.3,.2,1)); u/=np.linalg.norm(u); w=np.cross(T_,u)
+            s=i/(N-1); rr=r*R.uniform(.92,1.08)*(racine if i==0 else (1-s**2.2)+.05); T_=C[min(i+1,N-1)]-C[max(i-1,0)]; T_/=np.linalg.norm(T_); u=np.cross(T_,P3(.3,.2,1)); u/=np.linalg.norm(u); w=np.cross(T_,u)
             for j in range(K): x=2*pi*j/K; vs.append(c+(u*cos(x)*1.25+w*sin(x)*.8)*rr); te.append(min(1,max(0,t0*.65+s*.35)))
         for i in range(N-1):
             for j in range(K): fs.append((b+i*K+j,b+i*K+(j+1)%K,b+(i+1)*K+(j+1)%K,b+(i+1)*K+j))
@@ -78,14 +78,14 @@ def crane(A,n,zone,graine=1):
     for j in ix:
         q=Q[j]; u,v=R.random(2); pts.append((q[0]*(1-u)+q[1]*u)*(1-v)+(q[-1]*(1-u)+q[2 if len(q)>3 else 1]*u)*v); m=np.cross(q[2]-q[0],q[-1]-q[1]); nn.append(m/np.linalg.norm(m))
     return np.array(pts),np.array(nn)
-def visage(A,X,sourcil=(.05,.022,.010)):
+def visage(A,X,arc=((-.022,-.011),(-.006,-.004),(.010,-.001),(.025,-.005)),rs=.0052,gros=1.):
     """yeux et sourcils : deux points sombres suffisent à donner un regard"""
     I,P=A['I'],A['P']; O=[]
     for c,s in(('l',1),('r',-1)):
         e=P[I[f'helper-{c}-eye']]; m=e.mean(0); r=(e.max(0)-e.min(0))[2]/2
-        for n,p,rr,mt in(('oeil',m,r,X.oeil),('iris',m+P3(0,-r*.62,0),r*.55,X.iris)):
+        for n,p,rr,mt in(('oeil',m,r*gros,X.oeil),('iris',m+P3(0,-r*.62*gros,0),r*.55*gros,X.iris)):
             O.append(lie(boule_(n,p,rr,mt),A['arm'],'head'))
-        b=tube('sourcil',[m+P3(s*x,-r*1.35-.004*(1-abs(x)*30),r*1.75+z) for x,z in((-.022,-.011),(-.006,-.004),(.010,-.001),(.025,-.005))],.0052,X.cheveux,res=2); b=maille(b); O.append(lie(b,A['arm'],'head'))
+        b=tube('sourcil',[m+P3(s*x,-r*1.35-.004*(1-abs(x)*30),r*1.75+z) for x,z in arc],rs,X.cheveux,res=2); b=maille(b); O.append(lie(b,A['arm'],'head'))
     return O
 def maille(o):
     """une courbe devient un maillage"""

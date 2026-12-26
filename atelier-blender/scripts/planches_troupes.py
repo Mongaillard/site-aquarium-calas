@@ -48,7 +48,7 @@ def planche(nom,geste,infos):
     return {**infos,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':K},os.path.getsize(f)
 def fait(a): nom,g,d=a; q,t=planche(nom,g,d); print(g,q['cellW'],q['cellH'],t//1024,'ko',flush=True); return g,q,t
 if __name__=='__main__':
-    from multiprocessing import Pool; from mouvements4 import TROUPES; nom=sys.argv[1]; L=[]
+    from multiprocessing import Pool; from mouvements5 import TROUPES; nom=sys.argv[1]; L=[]
     for g,q in TROUPES[nom]['gestes'].items():
         d=dict(images=q['n'],duree=q['duree'],boucle=q.get('boucle',True))
         d.update({k:q[k] for k in('lacher','garde') if k in q})

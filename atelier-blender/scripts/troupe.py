@@ -2,10 +2,10 @@
 #   troupe.py <nom> essai <geste>[,<geste>] <sortie.png>      planche de contrôle d'un geste
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
-from arbaletrier import *; import gestes as G, mouvements4 as MV
+from troupes_ligues import *; import gestes as G, mouvements5 as MV
 SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
-CADRES={'lancier':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
+CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
 def monte(nom):
     vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; A=globals()[T_['corps']](X); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
@@ -26,12 +26,12 @@ def tient(O,C,p,D,ph):
         elif n in p.get('pose_outils',{}):   # arc, corde, flèche : le geste donne tout le repère
             o.matrix_world=mat4(*(np.array(q,float) for q in p['pose_outils'][n]))
             if o.data.shape_keys: o.data.shape_keys.key_blocks['bande'].value=p.get('bande',0)
-        elif n=='bouclier': c_,z,x=(np.array(q,float) for q in p['ecu']); z=G.nz(z); x=G.nz(x-z*(x@z)); o.matrix_world=mat4(c_,x,np.cross(z,x),z)
+        elif n in('bouclier','pavois'): c_,z,x=(np.array(q,float) for q in p['ecu']); z=G.nz(z); x=G.nz(x-z*(x@z)); o.matrix_world=mat4(c_,x,np.cross(z,x),z)
         elif n=='fagot': u=G.nz(np.array(p['charge_a'],float)); x=G.nz(np.cross(u,(0,0,1))); o.matrix_world=mat4(np.array(p['charge_p']),x,u,np.cross(x,u))
         elif 'outil' in p:
             g,h=p['outil']; h=G.nz(np.array(h,float)); t=np.array(p.get('tranchant',(0,-1,-.2)),float); x=G.nz(t-h*(t@h)); o.matrix_world=mat4(g,x,np.cross(h,x),h)
 def eclairage(ech):
-    sc=eclaire(ech,1); appoint(); reflets(sc); sol_rebond(sc); sc.render.use_persistent_data=True; sc.render.film_transparent=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3
+    sc=eclaire(ech,int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); sol_rebond(sc); sc.render.use_persistent_data=True; sc.render.film_transparent=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3
     ga=bpy.data.objects.new('regie',None); sc.collection.objects.link(ga); return sc,ga
 def camera_(sc,l,h,cx,cy):   # cadre l x h pixels ; le point au sol (0,0,0) au pixel (cx, cy)
     return camera_jeu(sc,l,h,cx,cy,PX)

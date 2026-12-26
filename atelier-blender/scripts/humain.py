@@ -21,12 +21,12 @@ def cible(P,nom,k):
         w=l.split()
         if len(w)==4 and w[0][0]!='#': P[int(w[0])]+=np.array(list(map(float,w[1:])))*k
 def _melange(x,bas,haut): return [(bas,1-2*x),('average',2*x)] if x<=.5 else [('average',2-2*x),(haut,2*x-1)]
-def anatomie(muscle=.6,poids=.5,ideal=.6,race='caucasian',details=()):
+def anatomie(muscle=.6,poids=.5,ideal=.6,race='caucasian',details=(),sexe='male'):
     """la forme du corps : sommets (Blender, mètres, pieds au sol, face -Y), faces rangées par pièce, os (tête, queue, parent), poids"""
-    P,F=_obj(); cible(P,f'macrodetails/{race}-male-young',1)
+    P,F=_obj(); cible(P,f'macrodetails/{race}-{sexe}-young',1)
     for m,a in _melange(muscle,'min','max'):
         for p,b in _melange(poids,'min','max'):
-            q=f'{m}muscle-{p}weight'; cible(P,f'macrodetails/universal-male-young-{q}',a*b); cible(P,f'macrodetails/proportions/male-young-{q}-idealproportions',a*b*ideal)
+            q=f'{m}muscle-{p}weight'; cible(P,f'macrodetails/universal-{sexe}-young-{q}',a*b); cible(P,f'macrodetails/proportions/{sexe}-young-{q}-idealproportions',a*b*ideal)
     for n,k in details: cible(P,n,k)
     P=vb(P); G=json.load(open(f'{MH}/mesh_metadata/basemesh_vertex_groups.json')); I={k:np.concatenate([np.arange(a,b+1) for a,b in v]) for k,v in G.items()}
     P[:,2]-=P[I['body'],2].min(); R=json.load(open(f'{MH}/rigs/standard/rig.game_engine.json'))
