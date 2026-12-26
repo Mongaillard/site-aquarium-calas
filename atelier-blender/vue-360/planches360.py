@@ -1,6 +1,6 @@
 # planches360.py <sortie/vue-360/t> : la marche des quatre troupes de la scène, en neuf vues (de face à de dos), à partir des planches du jeu.
-import sys,json; import numpy as np; from PIL import Image
-J='../../jeu/assets/troupes/'; S=sys.argv[1]; R={}
+import sys,os,json; import numpy as np; from PIL import Image
+J=os.environ.get('JEU','../../jeu')+'/assets/troupes/'; S=sys.argv[1]; R={}
 for nom in('champion','villageois','cavalier','lancier'):
     f=json.load(open(f'{J}{nom}.json')); C=f['clips']; L=[C['marche'],C['marche-virage']]; P=[np.array(Image.open(f'{J}{nom}-{g}.webp').convert('RGBA')) for g in('marche','marche-virage')]; n=L[0]['images']; ay=max(c['ancreY'] for c in L); H=ay+max(c['cellH']-c['ancreY'] for c in L)
     vues=[(k%2,k//2) for k in range(9)]; W=sum(L[g]['colonnes'][k]['l'] for g,k in vues); A=np.zeros((H*n,W,4),np.uint8); X=0; cols=[]
