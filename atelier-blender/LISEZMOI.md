@@ -23,18 +23,28 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
 | `scripts/solariens.py` | les treize bâtiments des Solariens et leur champ : `batiments.py solariens/<nom>` |
 | `scripts/modeles.py`, `vivant.py` | les personnages et les bêtes du jeu (`jeu/assets/modeles`) figés dans une pose, pour en faire des chevaux, des dromadaires ou des statues ; l'eau, les fontaines, le feu |
+| `scripts/humain.py` | le corps des personnages (projet MakeHuman, domaine public) : proportions, squelette, peau, vêtements posés dessus |
+| `scripts/tenues.py` | les tenues et les outils : villageois, milicien |
+| `scripts/gestes.py`, `mouvements.py` | la pose d'un corps (pieds tenus au sol, mains fermées sur le manche) et tous les gestes, image par image |
+| `scripts/troupe.py <nom> essai\|rendu` | une planche de contrôle, ou les images finales d'une troupe (reprend où il s'est arrêté) |
+| `scripts/planches_troupes.py <nom>` | assemble ces images en planches dans `jeu/assets/troupes/`, sans perte, couleurs d'équipe marquées |
+| `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |
+| `scripts/troupes.mjs` | filme dans le jeu une scène de vie : tous les métiers et une mêlée |
+| `anciens-modeles/` | le villageois et le milicien d'origine, faits par l'auteur dans son Atelier 3D |
 | `scripts/chantier.py` | les trois étapes d'un bâtiment en travaux |
 | `scripts/monte_bat.py` | range les bâtiments dans `jeu/assets/` et donne leurs mesures pour `js/sprites.js` |
 | `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |
 | `scripts/planche_pieces.py`, `planche_sols.py`, `vue.mjs` | planches de contrôle, et photos du jeu à six endroits fixes |
 | `scripts/os2.py`, `perso2.py`, `mouv.py`, `fab_*.py` | nouveau squelette du Champion et ses mouvements |
-| `mouvements/` | mouvements calculés du Champion (marche, garde, attaque, coup reçu) |
+| `mouvements/` | mouvements calculés du Champion (marche, garde, attaque, coup reçu), et la chute des troupes |
 | `scripts/cartes2.py`, `forge.py`, `tex/` | matières de l'armure |
 | `scripts/atlas2.py`, `atl_tout.sh`, `planches.py` | rendu des 245 images du Champion, puis planches |
 | `champion/` | les planches obtenues, et la version d'essai de `modele3d.js` qui les affiche |
 
 **À refaire sur le Champion** : la mort (encore l'ancienne animation) et l'angle de vue commun.
 
+**Le corps** : maillage de base de MakeHuman (CC0), lu dans `src/mpfb2` (paquet Python `anny`), à télécharger pour refaire une troupe.
+
 Les mouvements viennent de la bibliothèque de capture de l'université Carnegie Mellon
-(mocap.cs.cmu.edu, prises 104_02 et 02_09 pour la marche et l'attaque) ; les fichiers d'origine ne sont pas recopiés ici,
+(mocap.cs.cmu.edu, prises 104_02 et 02_09 pour la marche et l'attaque, 90_18 pour la chute) ; les fichiers d'origine ne sont pas recopiés ici,
 seuls le sont les mouvements calculés pour notre squelette.

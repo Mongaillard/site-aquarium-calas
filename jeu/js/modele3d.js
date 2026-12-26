@@ -44,6 +44,10 @@ import { txt } from './langue.js';
  * `reglage` : ce que ce modèle change à l'étalonnage commun (REGLAGE) ;
  * `retouches` : sa couleur peinte corrigée avant la cuisson (voir retoucher) —
  * rien ne doit crier plus fort que les bâtiments.
+ *
+ * `planches` : la troupe est refaite dans l'atelier Blender (../atelier-blender) ;
+ * ses atlas sont livrés tout faits (`<planches>.json` et une image par geste),
+ * rien n'est cuit sur le téléphone. `gestes` : ce qu'elle sait faire.
  */
 // Bélier et catapulte : leurs grosses ferrures d'or en faisaient des jouets
 // dorés, quand l'atelier qui les fabrique montre des engins de bois sombre.
@@ -57,31 +61,15 @@ const BOIS_CEDRE = [{ teinte: [18, 60], satMin: 0.12, sat: 1.2, satPlafond: 0.55
 // bijoux et le grès de leurs murs : un peu moins saturée, plus sombre. L'or
 // (au-delà de 30°) ne bouge pas.
 const PEAU_SOLARIENNE = [{ teinte: [14, 30], sat: 0.85, lum: 0.9 }];
-// Acier dans l'ombre, cuir, bronze, cheval brun : à l'encre, ces troupes
-// tombaient à la clarté de l'herbe, et le milicien portait plus de noir qu'un
-// bâtiment (27 % de tons très sombres pour 20). Leurs tons sombres sont
-// relevés pour qu'elles ne s'y noient pas : d'un cran pour le milicien, de
-// deux pour le bronze du lancier et la robe des chevaux. (Mesuré sur l'atlas
-// de repos : clarté L* de 46 pour le milicien et le lancier, de 42 à 43 pour
-// les chevaux, 17 à 22 % de tons très sombres.)
-const SOMBRE = { gamma: 0.8 };
+// Bronze, cuir, cheval brun : à l'encre, ces troupes tombaient à la clarté de
+// l'herbe. Leurs tons sombres sont relevés pour qu'elles ne s'y noient pas.
+// (Mesuré sur l'atlas de repos : clarté L* de 46 pour le lancier, de 42 à 43
+// pour les chevaux, 17 à 22 % de tons très sombres.)
 const TRES_SOMBRE = { gamma: 0.74 };
 export const MODELES = {
   villager: {
-    src: 'assets/modeles/villageois.json',
-    taille: 37,
-    clips: {
-      marche: 'marche', repos: 'repos', attaque: 'attaque_poing', touche: 'coup_recu', mort: 'mort',
-      cueillir: 'recolter', construire: 'construire', porter: 'porter', bois: 'couper_bois', or: 'miner', viande: 'depecer',
-    },
-    images: {
-      marche: 16, repos: 12, attaque: 8, touche: 5, mort: 13,
-      cueillir: 14, construire: 8, porter: 12, bois: 10, or: 12, viande: 10,
-    },
-    boucles: ['marche', 'repos', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande'],
-    // Suivent le sol plutôt que l'horloge : les pieds ne patinent pas.
-    parDistance: ['marche', 'porter'],
-    accessoires: null,
+    src: 'assets/troupes/villageois.json', planches: 'assets/troupes/villageois',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande'],
   },
   // L'homme-poisson atlante : son trident reste en main partout, comme l'épée.
   triton: {
@@ -239,18 +227,8 @@ export const MODELES = {
     reglage: TRES_SOMBRE,
   },
   militia: {
-    src: 'assets/modeles/milicien.json',
-    taille: 42,
-    clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: 'garde',
-    reglage: SOMBRE,
-    // Son panache est peint en rouge — la couleur de l'adversaire, sur la
-    // troupe de base du joueur bleu. Repeint en bleu roi, il entre dans la
-    // fenêtre de la couleur d'équipe : bleu chez le joueur, rouge en face.
-    retouches: [{ teinte: [338, 14], satMin: 0.5, vers: 216 }],
+    src: 'assets/troupes/milicien.json', planches: 'assets/troupes/milicien',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Les trois troupes des ligues 6 à 8 : les gestes du milicien, l'accessoire
   // change. Le Pavoisier porte un pavois (grand bouclier debout) à la place du
@@ -295,8 +273,33 @@ export const MODELES = {
 // une ligne qu'une fois le fichier livré ET listé dans sw.js : sprites.js
 // (IMAGES_CIV) ignore un modèle absent de cette table.
 // (39 et non 37 : la coiffe du Fellah compte dans sa hauteur — à 37 son corps était 7 % plus petit que celui du Villageois.)
-MODELES.solVillager = { ...MODELES.villager, src: 'assets/modeles/sol-fellah.json', taille: 39, retouches: PEAU_SOLARIENNE };
-MODELES.solMilitia = { ...MODELES.militia, src: 'assets/modeles/sol-garde.json', reglage: null, retouches: PEAU_SOLARIENNE };
+MODELES.solVillager = {
+  src: 'assets/modeles/sol-fellah.json',
+  taille: 39,
+  clips: {
+    marche: 'marche', repos: 'repos', attaque: 'attaque_poing', touche: 'coup_recu', mort: 'mort',
+    cueillir: 'recolter', construire: 'construire', porter: 'porter', bois: 'couper_bois', or: 'miner', viande: 'depecer',
+  },
+  images: {
+    marche: 16, repos: 12, attaque: 8, touche: 5, mort: 13,
+    cueillir: 14, construire: 8, porter: 12, bois: 10, or: 12, viande: 10,
+  },
+  boucles: ['marche', 'repos', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande'],
+  // Suivent le sol plutôt que l'horloge : les pieds ne patinent pas.
+  parDistance: ['marche', 'porter'],
+  accessoires: null,
+  retouches: PEAU_SOLARIENNE,
+};
+MODELES.solMilitia = {
+  src: 'assets/modeles/sol-garde.json',
+  taille: 42,
+  clips: { marche: 'marche_epee', repos: 'garde', attaque: 'attaque_epee', touche: 'coup_recu', mort: 'mort' },
+  images: { marche: 16, repos: 12, attaque: 12, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: 'garde',
+  retouches: PEAU_SOLARIENNE,
+};
 MODELES.solSpearman = { ...MODELES.spearman, src: 'assets/modeles/sol-lancier.json', reglage: null, retouches: PEAU_SOLARIENNE };
 MODELES.solArcher = { ...MODELES.archer, src: 'assets/modeles/sol-archer.json', retouches: PEAU_SOLARIENNE };
 // Le Chacal dressé tient le rôle de l'éclaireur : un animal seul (pack « Loup » de
@@ -525,6 +528,7 @@ async function lireModele(m) {
  */
 export async function modeleCuit(cle, vitessePxS, equipe = null) {
   const m = MODELES[cle];
+  if (m.planches) return lirePlanches(m);
   // Le fichier n'est lu que s'il le faut : pour son empreinte quand elle
   // n'est pas retenue, puis pour cuire quand le cache n'a pas ses atlas.
   let octets = null, h = await empreinteRetenue(m.src);
@@ -566,6 +570,33 @@ export async function modeleCuit(cle, vitessePxS, equipe = null) {
     throw derniere;
   });
   if (!cuit.allege) rangerCache(cleCache, m.src, cuit).then((range) => { cuit.enCache = !!range; }).catch(() => { /* stockage plein ou privé : tant pis */ });
+  return cuit;
+}
+
+/**
+ * Une troupe livrée toute faite (`planches`) : même objet que modeleCuit, sans
+ * three.js ni cuisson. Ses fichiers sont dans le cache de l'application : elle
+ * se décharge et revient comme les autres (`enCache`).
+ */
+async function lirePlanches(m) {
+  const lire = async (adresse) => {
+    const r = await fetch(adresse);
+    if (!r.ok) throw new Error(txt`${adresse} : ${r.status}`);
+    return r;
+  };
+  const cuit = await (await lire(m.src)).json();
+  await Promise.all(m.gestes.map(async (geste) => {
+    const c = cuit.clips[geste];
+    if (!c) throw new Error(txt`animation « ${geste} » absente de ${m.src}`);
+    const bmp = await createImageBitmap(await (await lire(`${m.planches}-${geste}.webp`)).blob());
+    c.canvas = document.createElement('canvas');
+    c.canvas.width = bmp.width; c.canvas.height = bmp.height;
+    const ctx = c.canvas.getContext('2d');
+    if (!ctx) throw new Error(txt('mémoire graphique saturée (atlas refusé)'));
+    ctx.drawImage(bmp, 0, 0);
+    bmp.close?.();
+  }));
+  cuit.enCache = true;
   return cuit;
 }
 

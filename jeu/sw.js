@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v90';
+const CACHE = 'age-empires-mobile-v91';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -125,12 +125,29 @@ const ASSETS = [
   // direct (glTF en JSON), facultatif, entre au cache au premier usage.
   './js/rendu3d.js',
   './assets/chevalier-3d.webp',
-  // Le milicien et le villageois en 3D (le style par défaut) : les modèles, et
-  // three.js qui les cuit au premier lancement.
+  // L'ouvrier et le milicien, refaits dans l'atelier Blender : leurs planches toutes faites.
+  './assets/troupes/villageois.json',
+  './assets/troupes/villageois-marche.webp',
+  './assets/troupes/villageois-repos.webp',
+  './assets/troupes/villageois-attaque.webp',
+  './assets/troupes/villageois-touche.webp',
+  './assets/troupes/villageois-mort.webp',
+  './assets/troupes/villageois-cueillir.webp',
+  './assets/troupes/villageois-construire.webp',
+  './assets/troupes/villageois-porter.webp',
+  './assets/troupes/villageois-bois.webp',
+  './assets/troupes/villageois-or.webp',
+  './assets/troupes/villageois-viande.webp',
+  './assets/troupes/milicien.json',
+  './assets/troupes/milicien-marche.webp',
+  './assets/troupes/milicien-repos.webp',
+  './assets/troupes/milicien-attaque.webp',
+  './assets/troupes/milicien-touche.webp',
+  './assets/troupes/milicien-mort.webp',
+  // Les autres troupes en 3D : leurs modèles, et three.js qui les cuit au
+  // premier lancement.
   './js/modele3d.js',
   './js/vendor/three-jeu.min.js',
-  './assets/modeles/milicien.json',
-  './assets/modeles/villageois.json',
   './assets/modeles/atlante.json',
   './assets/modeles/archer.json',
   './assets/modeles/hydre.json',

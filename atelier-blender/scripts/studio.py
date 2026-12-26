@@ -41,3 +41,6 @@ def clair(mat,force=.55):
 def m_filon(nom,c):
     """roche veinée d'or"""
     m=m_roche(nom,c,part=0); t=m.node_tree; p=t.nodes['Principled BSDF']; av=p.inputs['Base Color'].links[0].from_socket; n=bruit(t,2.6,3); n.inputs['Distortion'].default_value=1.2; a=t.nodes.new('ShaderNodeMath'); a.operation='SUBTRACT'; L(t,n.outputs[0],a.inputs[0]); a.inputs[1].default_value=.5; b_=t.nodes.new('ShaderNodeMath'); b_.operation='ABSOLUTE'; L(t,a.outputs[0],b_.inputs[0]); v=plage(t,b_.outputs[0],.024,.042,1,0); L(t,mixc(t,v,av,(1.0,.53,.02)),p.inputs['Base Color']); L(t,plage(t,v,0,1,0,.78),p.inputs['Metallic']); L(t,plage(t,v,0,1,.93,.32),p.inputs['Roughness']); return m
+def appoint(force=.75):
+    """le ciel de droite : une lueur douce qui débouche les façades à l'ombre"""
+    l=bpy.data.lights.new('appoint','SUN'); l.energy=force; l.angle=1.2; l.color=(1.0,.93,.84); l.use_shadow=False; o=bpy.data.objects.new('appoint',l); bpy.context.scene.collection.objects.link(o); o.rotation_euler=V((-.75,.75,-.55)).to_track_quat('-Z','Y').to_euler(); return o

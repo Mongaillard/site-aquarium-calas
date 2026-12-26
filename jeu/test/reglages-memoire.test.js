@@ -291,7 +291,11 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   globalThis.createImageBitmap = async () => ({ width: 4000, height: 2000, close() {} });
   globalThis.fetch = async (src, options = {}) => {
     requetes.push(`${options.method || 'GET'} ${src}`);
-    return reponse({ arrayBuffer: async () => new TextEncoder().encode(`modele ${src} `.repeat(8)).buffer });
+    return reponse({
+      arrayBuffer: async () => new TextEncoder().encode(`modele ${src} `.repeat(8)).buffer,
+      // L'ouvrier et le milicien atlantes sont livrés tout faits : leur vraie fiche, et des planches.
+      json: async () => JSON.parse(readFileSync(new URL(`../${src}`, import.meta.url), 'utf8')), blob: async () => ({}),
+    });
   };
   // Un cache qui a tout : chaque cuisson demandée y est déjà rangée.
   globalThis.caches = {

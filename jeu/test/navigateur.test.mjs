@@ -95,12 +95,12 @@ const fps = await page.evaluate(() => new Promise((resolve) => {
 }));
 check('fluidité', fps >= 30, fps + ' images/s');
 
-// Le style par défaut : le milicien et le villageois cuits par le jeu depuis
-// les modèles 3D de l'auteur (js/modele3d.js), toutes leurs animations comprises.
+// Le style par défaut : le milicien et le villageois livrés en planches toutes
+// faites (atelier Blender, js/modele3d.js), toutes leurs animations comprises.
 const cuisson = await page.evaluate(async () => {
   const mod = await import('./js/sprites.js');
   const debut = performance.now();
-  while (performance.now() - debut < 150000) {
+  while (performance.now() - debut < 20000) {
     const m = mod.spriteDe('militia'), v = mod.spriteDe('villager');
     if (m && m.def.cuit3d && v && v.def.cuit3d) {
       return { ms: Math.round(performance.now() - debut), milicien: Object.keys(m.def.clips).sort().join(','), villageois: Object.keys(v.def.clips).length };
@@ -109,9 +109,9 @@ const cuisson = await page.evaluate(async () => {
   }
   return null;
 });
-check('le milicien et le villageois sont cuits depuis leurs modèles 3D',
+check('le milicien et le villageois sont prêts tout de suite, sans rien cuire',
   !!cuisson && cuisson.milicien === 'attaque,marche,mort,repos,touche' && cuisson.villageois === 11,
-  cuisson ? `${cuisson.ms} ms, milicien : ${cuisson.milicien}, villageois : ${cuisson.villageois} animations` : 'pas prêts après 150 s');
+  cuisson ? `${cuisson.ms} ms, milicien : ${cuisson.milicien}, villageois : ${cuisson.villageois} animations` : 'pas prêts après 20 s');
 
 // Les styles de personnage cohabitent et se changent en cours de partie : les
 // modèles 3D de l'auteur (par défaut, vérifiés juste après), animé, peint, et
@@ -572,7 +572,7 @@ const chevalier = await page.evaluate(async () => {
 check('l’illustration du milicien est chargée', chevalier.pret);
 check('sa version adverse est préparée', chevalier.adverse);
 check('le milicien a une marche animée',
-  chevalier.images === 8 && chevalier.cycleComplet,
+  chevalier.images === 16 && chevalier.cycleComplet,
   chevalier.images + ' images par direction');
 check('l’image de marche suit la distance, pas l’horloge', chevalier.marcheSuitLaDistance);
 check('une unité à l’arrêt reprend sa pose de repos', chevalier.arretPoseZero);
@@ -970,8 +970,47 @@ check('les arbres portent leur illustration (six essences en deux silhouettes, t
 check('le buisson à baies porte ses quatre images', vegetation.buissons);
 check('le gisement d’or porte ses quatre images', vegetation.or);
 
-// Le villageois illustré : quatre orientations de marche et sept poses,
-// dessinées d'un seul côté et retournées quand la cible est de l'autre.
+// Le villageois en 3D : au travail, l'outil du métier, tourné vers sa cible où
+// qu'elle soit ; chargé de bois il porte son fagot, et la main ne vide jamais.
+const metiers = await page.evaluate(async () => {
+  const g = window.__jeu, T = 32, map = g.world.map, r = g.renderer;
+  const mod = await import('./js/sprites.js');
+  const s = mod.spriteDe('villager');
+  if (!s || !s.def.cuit3d) return null;
+  const tc = g.world.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
+  const v = g.world.spawnUnit(0, 'villager', tc.x, tc.y + 5 * T);
+  const vrai = r.poserImage3D;
+  let vu = null;
+  r.poserImage3D = (clip, bord, vue) => { vu = `${Object.keys(s.def.clips).find((k) => s.def.clips[k] === clip)} ${vue}`; };
+  // Une vue par point cardinal : 0 le sud, puis on tourne par l'est.
+  const voir = (anim) => { v._vue3d = null; r.dessinerModele3D(v, s, v.x, v.y, { depuisCoup: -1, distance: 0, avance: false, ...anim }); return vu; };
+  const out = {};
+  const tour = (nom, x, y) => { out[nom] = [[0, -60], [-60, 0], [0, 60], [60, 0]].map(([dx, dy]) => { v.x = x + dx; v.y = y + dy; return voir(); }).join(' · '); };
+  for (const [nom, type] of [['cueillir', 'food'], ['bois', 'wood'], ['or', 'gold']]) {
+    const res = [...map.resources.values()].find((q) => q.type === type && q.amount > 0 && !q.gibier);
+    // Le jeu l'envoie parfois à l'arbre d'à côté : on lit celui qu'il a pris.
+    if (res) { v.gatherAt(res.tx, res.ty); const q = v.resourceTile || res; tour(nom, q.tx * T + T / 2, q.ty * T + T / 2); }
+  }
+  v.stop(); v.facing = 0;
+  out.repos = voir(); out.marche = voir({ avance: true, distance: 20 });
+  v.carry = { type: 'wood', amount: 8 }; out.porter = voir({ avance: true, distance: 20 });
+  v.carry = { type: 'gold', amount: 8 }; out.porterOr = voir({ avance: true, distance: 20 });
+  v.carry = { type: null, amount: 0 }; v.dead = true;
+  delete r.poserImage3D; if (r.poserImage3D !== vrai) r.poserImage3D = vrai;
+  return out;
+});
+check('le villageois prend l’outil du métier, tourné vers sa cible des quatre côtés',
+  !!metiers && ['cueillir', 'bois', 'or'].every((n) => metiers[n] === [0, 2, 4, 6].map((k) => `${n} ${k}`).join(' · ')), JSON.stringify(metiers));
+check('chargé de bois il porte son fagot, sinon il marche ; à l’arrêt il se repose',
+  !!metiers && metiers.porter === 'porter 2' && metiers.porterOr === 'marche 2' && metiers.marche === 'marche 2' && metiers.repos === 'repos 2');
+
+// Le villageois illustré (style « Animé ») : quatre orientations de marche et sept
+// poses, dessinées d'un seul côté et retournées quand la cible est de l'autre.
+await page.evaluate(async () => {
+  window.__jeu.setStyleUnites('anime');
+  const mod = await import('./js/sprites.js');
+  for (let i = 0; i < 50 && !mod.spriteDe('villager'); i++) await new Promise((r) => setTimeout(r, 100));
+});
 const villageois = await page.evaluate(async () => {
   const g = window.__jeu; const T = 32; const map = g.world.map;
   const mod = await import('./js/sprites.js');
@@ -1187,7 +1226,7 @@ check('des hardes vivent sur la carte', troupeau.betes >= 12 && troupeau.cochons
 check('touché avec un villageois en main, un cerf déclenche la chasse', troupeau.etat === 'attack' && troupeau.cible, `${troupeau.etat}, cible ${troupeau.cible}, ${JSON.stringify(troupeau.diag)}`);
 check('le panneau nomme le cerf sauvage', /Cerf/.test(troupeau.panneau) && /sauvage/.test(troupeau.panneau), troupeau.panneau.trim());
 
-// L'éclaireur illustré : huit orientations × quatre foulées, planche lue du
+// L'éclaireur illustré (style « Animé » encore) : huit orientations × quatre foulées, planche lue du
 // nord au nord-ouest et remise sur les secteurs du jeu ; la cape bascule, la
 // robe du cheval reste.
 const eclaireur = await page.evaluate(async () => {
@@ -1218,6 +1257,7 @@ check('la planche de l’éclaireur, lue du nord, retombe sur les secteurs du je
 check('l’éclaireur adverse est repeint (cape et tapis de selle)', !!eclaireur && eclaireur.changes > eclaireur.opaques * 0.05, eclaireur && `${Math.round((eclaireur.changes / eclaireur.opaques) * 100)} % des pixels`);
 check('la robe du cheval reste la même', !!eclaireur && eclaireur.robe > 2000 && eclaireur.robeIntacte === eclaireur.robe, eclaireur && `${eclaireur.robeIntacte}/${eclaireur.robe} pixels de robe intacts`);
 check('aucun bleu franc ne subsiste côté adverse (éclaireur)', !!eclaireur && eclaireur.bleusRestants === 0, eclaireur && eclaireur.bleusRestants + ' pixels');
+await page.evaluate(() => window.__jeu.setStyleUnites('3d'));
 
 check('les orientations tombent sur les bonnes cases',
   chevalier.sud === 0 && chevalier.est === 2 && chevalier.nord === 4 && chevalier.ouest === 6,

@@ -1500,6 +1500,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
   const { MODELES, cuissonAllegee } = await import('../js/modele3d.js');
   const sansAnimation = [], malComptes = [], haches = [];
   for (const [cle, m] of Object.entries(MODELES)) {
+    if (m.planches) continue;   // livrée toute faite : voir plus bas
     const g = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
     const durees = new Map(g.animations.map((a) => [a.name, Math.max(...a.samplers.map((e) => g.accessors[e.input].max[0]))]));
     for (const [etat, nom] of Object.entries(m.clips)) {
@@ -1516,6 +1517,29 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
   check('modèles 3D : chaque état a son animation dans le fichier', sansAnimation.length === 0, sansAnimation.join(' ; ') || `${Object.keys(MODELES).length} unités`);
   check('modèles 3D : de 1 à 16 images par animation', malComptes.length === 0, malComptes.join(' ; '));
   check('modèles 3D : aucune animation sous cinq poses par seconde', haches.length === 0, haches.join(' ; '));
+  // Les troupes livrées toutes faites (atelier Blender) : la fiche et les planches disent la même chose.
+  const faites = Object.entries(MODELES).filter(([, m]) => m.planches), fautes = [], sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  for (const [cle, m] of faites) {
+    const fiche = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
+    if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
+    if (!(fiche.cycle > 20 && fiche.cycle < 60 && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
+    if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
+    for (const [geste, c] of Object.entries(fiche.clips)) {
+      const f = `${m.planches}-${geste}.webp`, o = readFileSync(new URL(`../${f}`, import.meta.url)), dit = (quoi) => fautes.push(`${cle}.${geste} : ${quoi}`);
+      if (!sw.includes(`'./${f}'`)) dit('hors du cache');
+      // WebP sans perte (VP8L) : la couleur d'équipe se lit à l'opacité et au bleu, une compression les brouillerait.
+      const bits = o.readUInt32LE(21);
+      if (o.toString('latin1', 12, 16) !== 'VP8L' || !((bits >>> 28) & 1)) { dit('image avec perte, ou sans transparence'); continue; }
+      const l = 1 + (bits & 0x3fff), h = 1 + ((bits >>> 14) & 0x3fff), fin = c.colonnes[c.colonnes.length - 1];
+      if (h !== c.cellH * c.images || l !== fin.x + fin.l) dit(`${l} × ${h}`);
+      if (c.colonnes.length !== 5 || c.directions !== 5 || c.colonnes.some((k, i) => k.ancre < 1 || k.ancre >= k.l || (i && k.x !== c.colonnes[i - 1].x + c.colonnes[i - 1].l))) dit('colonnes');
+      if (c.hauteurMonde * 2 !== c.cellH || !(c.ancreY > 20 && c.ancreY <= c.cellH)) dit('finesse ou ancre');
+      if (c.images < 5 || (c.boucle ? c.images : c.images - 1) / c.duree < 4.6) dit(`${c.images} images en ${c.duree} s`);
+      if (c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
+    }
+  }
+  check('troupes livrées toutes faites (villageois, milicien) : fiches et planches concordent, gardées hors ligne',
+    faites.length === 2 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })

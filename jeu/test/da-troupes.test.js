@@ -1,6 +1,6 @@
 // Direction artistique, lot « des troupes posées dans le monde » (octobre 2026) :
-// la cuisson à l'encre, les retouches de couleur par modèle (panache du
-// milicien, peau des Solariens, bois des engins, Hydre), le cochon assombri,
+// la cuisson à l'encre, les retouches de couleur par modèle (peau des
+// Solariens, bois des engins, Hydre), le cochon assombri,
 // l'ombre portée et l'anneau de camp. Rien de tout cela ne se voit sous Node ;
 // on en vérifie les fonctions pures, le dessin sur une fausse toile, et que la
 // simulation n'a pas bougé d'un pas (mêmes parties sur les mêmes graines).
@@ -65,9 +65,9 @@ console.log('--- Réglages de cuisson ---');
   check('l’Hydre n’est pas ravivée comme les autres ; le reste de ses réglages est commun',
     hydre.saturation === 1 && hydre.saturation < REGLAGE.saturation && hydre.contour === REGLAGE.contour && hydre.directe === REGLAGE.directe);
   const gamma = (c) => reglageDe(MODELES[c]).gamma;
-  check('les troupes sombres ont leurs tons sombres relevés : d’un cran le milicien, de deux le lancier et les chevaux',
-    gamma('militia') < REGLAGE.gamma && gamma('militia') >= 0.78 && ['knight', 'scout', 'spearman'].every((c) => gamma(c) < gamma('militia') && gamma(c) >= 0.7),
-    `gamma ${REGLAGE.gamma} pour tous, ${gamma('militia')} et ${gamma('knight')} pour elles`);
+  check('les troupes sombres ont leurs tons sombres relevés : le lancier et les chevaux',
+    ['knight', 'scout', 'spearman'].every((c) => gamma(c) < REGLAGE.gamma - 0.1 && gamma(c) >= 0.7),
+    `gamma ${REGLAGE.gamma} pour tous, ${gamma('knight')} pour elles`);
   check('… pas leurs homologues solariens, plus clairs : ils gardent l’étalonnage de tous',
     ['solMilitia', 'solKnight', 'solScout', 'solSpearman'].every((c) => reglageDe(MODELES[c]) === REGLAGE));
   check('… ni les troupes qui ont déjà leur part de noir sans tomber sous l’herbe (villageois, archers, Champion, prêtresse, homme-poisson)',
@@ -92,13 +92,13 @@ console.log('--- Réglages de cuisson ---');
   };
   const { modeleCuit } = await import('../js/modele3d.js?cles');
   const cle = async (modele) => { cles.length = 0; await modeleCuit(modele, 32, null); return decodeURIComponent(new URL(cles[0]).searchParams.get('cuisson')); };
-  const villageois = await cle('villager'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), milicien = await cle('militia'), garde = await cle('solMilitia');
+  const champion = await cle('champion'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), garde = await cle('solMilitia');
   const version = (lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1];
-  check('la clé de cache porte la version et les réglages du modèle', villageois.startsWith(`${version}-`) && villageois.includes(Object.values(REGLAGE).join('_')), villageois);
+  check('la clé de cache porte la version et les réglages du modèle', champion.startsWith(`${version}-`) && champion.includes(Object.values(REGLAGE).join('_')), champion);
   check('un réglage propre change la clé (l’Hydre)', !hydre.includes(Object.values(REGLAGE).join('_')) && hydre.includes(Object.values(reglageDe(MODELES.hydra)).join('_')));
-  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(belier) && /-r[0-9a-f]+-/.test(milicien) && !/-r[0-9a-f]+-/.test(villageois));
+  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(belier) && /-r[0-9a-f]+-/.test(garde) && !/-r[0-9a-f]+-/.test(champion));
   const signe = (c) => (c.match(/-r([0-9a-f]+)-/) || [])[1];
-  check('deux retouches différentes, deux clés (bois brun et cèdre, panache et peau)', signe(belier) !== signe(cedre) && signe(milicien) !== signe(garde));
+  check('deux retouches différentes, deux clés (bois brun, cèdre, peau)', signe(belier) !== signe(cedre) && signe(belier) !== signe(garde));
   delete globalThis.fetch; delete globalThis.caches; delete globalThis.localStorage; delete globalThis.location;
 }
 
@@ -140,22 +140,12 @@ console.log('--- Réglages de cuisson ---');
 // ---------------------------------------------------------------------------
 // Les retouches de la couleur peinte.
 // ---------------------------------------------------------------------------
-console.log('\n--- Le panache du milicien entre dans la couleur d’équipe ---');
+console.log('\n--- Aucune retouche ne passe d’un peuple à l’autre ---');
 {
-  const equipe = regleEquipeDe('militia');
-  const rouge = [164, 12, 8], apres = retouchee(rouge, MODELES.militia.retouches);
-  const avant = tsl(...rouge), c = tsl(...apres);
-  check('tel que peint, le panache rouge n’est pas de la couleur d’équipe : il restait rouge chez le joueur bleu', !equipe.dedans(...rouge));
-  check('retouché, il est bleu roi, de même luminosité', Math.abs(c.t - 216) < 2 && Math.abs(c.l - avant.l) < 0.02 && apres[2] > apres[0] * 4, dit(apres));
-  check('… et la règle d’équipe le reconnaît : bleu chez le joueur, rouge chez l’adversaire', equipe.dedans(...apres));
-  const cuir = [102, 57, 36], acier = [168, 172, 180], or = [231, 168, 39], tabard = [14, 66, 150];
-  check('le cuir brun, l’acier, l’or et le tabard bleu du milicien ne bougent pas',
-    [cuir, acier, or, tabard].every((k) => dit(retouchee(k, MODELES.militia.retouches)) === dit(k)));
-  check('un rouge terne (une ombre brun-rouge) n’est pas pris pour le panache', dit(retouchee([70, 50, 48], MODELES.militia.retouches)) === dit([70, 50, 48]));
-  check('le Garde solarien n’hérite pas de cette retouche (ni aucun modèle solarien d’une retouche atlante)',
+  check('le Garde solarien n’a que la retouche de sa peau (ni aucun modèle solarien une retouche atlante)',
     !MODELES.solMilitia.retouches.some((r) => r.vers !== undefined) && MODELES.solRam.retouches !== MODELES.ram.retouches
     && MODELES.solCatapult.retouches !== MODELES.catapult.retouches);
-  check('les autres troupes atlantes à pied ne sont pas retouchées', ['villager', 'spearman', 'archer', 'champion', 'priest', 'knight'].every((k) => !MODELES[k].retouches));
+  check('les troupes atlantes à pied ne sont pas retouchées', ['villager', 'militia', 'spearman', 'archer', 'champion', 'priest', 'knight'].every((k) => !MODELES[k].retouches));
 }
 
 console.log('\n--- La peau des Solariens se détache de l’or ---');

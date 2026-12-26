@@ -297,9 +297,6 @@ def balustrade(a,b,z,h=.34,pas=.20):
     """petite rambarde de pierre à balustres, de a vers b"""
     a,b=V((*a,0)),V((*b,0)); d=b-a; l=d.length; g=math.atan2(d.y,d.x); n=max(2,int(l/pas)); return ici([boite('mainc',-l/2,l/2,-.07,.07,h-.07,h,X.blanc,.015),boite('balb',-l/2,l/2,-.06,.06,0,.05,X.blanc,.01)]+[rond('bals',(-l/2+(i+.5)*l/n,0,.05),[(.030,0),(.055,.08),(.025,.17),(.035,h-.12)],X.blanc,8) for i in range(n)],tuple((a+b)/2+V((0,0,z))),g)
 def pot(p,h=.34,fl='bleu',mat=None): return jarre(p,h,mat or X.terre2)+ici([houppe([(0,0,h*1.18)],[h*.55],X.vert,.040,3000,.9,.9)]+fleurs(9,[(0,0,h*1.18)],h*.52,FL[fl],.042),p)
-def appoint(force=.75):
-    """le ciel de droite : une lueur douce qui débouche les façades à l'ombre"""
-    l=bpy.data.lights.new('appoint','SUN'); l.energy=force; l.angle=1.2; l.color=(1.0,.93,.84); l.use_shadow=False; o=bpy.data.objects.new('appoint',l); bpy.context.scene.collection.objects.link(o); o.rotation_euler=V((-.75,.75,-.55)).to_track_quat('-Z','Y').to_euler(); return o
 # ---- ornements
 VENT=38*pi/180+.12   # les drapeaux flottent vers la droite de l'écran
 def coquille(p,r,mat=None):

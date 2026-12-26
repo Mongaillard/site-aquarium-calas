@@ -3,7 +3,7 @@
 | Fichier | Contenu | Origine |
 | --- | --- | --- |
 | `heros.webp` | Chevalier en pied, vue de face | Planche de personnage générée par l'auteur du dépôt, découpée et détourée pour le jeu |
-| `portrait-milicien.webp` | Buste du même chevalier | idem |
+| `portrait-milicien.webp`, `portrait-villageois.webp` | Bustes du milicien et du villageois, 90×108 | Leurs modèles, rendus par `atelier-blender/scripts/portrait.py` |
 | `defaite.webp` | Le chevalier à terre (dernière image de l'animation de mort) | idem |
 | `chevalier.webp` | Atlas des **huit orientations** du chevalier, style « peint » du milicien | idem |
 | `milicien-marche.webp` | Cycle de marche du chevalier, **huit orientations × huit images** (64 cases de 51×76), style « animé » du milicien | Planche de cycle de marche fournie par l'auteur du dépôt |
@@ -26,7 +26,7 @@
 | `champ.webp` | Le **champ** d'une ferme atlante qui se bâtit : labours, jeunes pousses, blé en herbe (trois cases côte à côte) | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py` ; chevaux, armures et statues : les modèles du jeu, figés (`modeles.py`) |
 | `temple.webp` | Le **Temple de l'Hydre** (3×3, Âge des Châteaux) : temple grec à colonnade et fronton au coquillage, hydre de bronze à sept têtes qui crache dans son bassin, vasques à flamme cyan | Modélisé et rendu dans Blender par `atelier-blender/scripts/atlantes.py` ; chevaux, armures et statues : les modèles du jeu, figés (`modeles.py`) |
 | `lancier.png` | Atlas des **huit orientations** d'un homme d'armes en pixel art, sprite du lancier | GIF animé fourni par l'auteur du dépôt (48×48, 8 images, fond déjà transparent) |
-| `modeles/milicien.json` | Le **chevalier en 3D** (milicien, style « 3D ») : maillage texturé, squelette de 52 os, sept animations (marche, garde, marche et attaque à l'épée, coup de poing, coup reçu, mort), épée et bouclier | Modèle et animations faits par l'auteur du dépôt dans son Atelier 3D (photo → 3D, puis Animer) |
+| `troupes/milicien.json`, `troupes/milicien-*.webp` | Le **milicien** (style « 3D ») : casque d'acier à nasal cerclé d'or et cimier bleu, cotte de mailles, surcot bleu roi au trident d'or, bouclier rond ; cinq animations (marche, garde, attaque à l'épée, coup reçu, mort), cinq directions chacune, au même angle de vue que les bâtiments | Modélisé, animé et rendu dans Blender (`atelier-blender/scripts/troupe.py`) ; corps du projet MakeHuman (domaine public, CC0) ; marche et chute mesurées sur la bibliothèque de capture de l'université Carnegie Mellon (mocap.cs.cmu.edu). Le chevalier d'origine, fait par l'auteur du dépôt dans son Atelier 3D, est gardé dans `atelier-blender/anciens-modeles/` |
 | `modeles/atlante.json` | L'**homme-poisson atlante** (unité « Atlante », caserne, Âge Féodal) : cinq animations (garde, marche et attaque au trident, coup reçu, mort), trident de bronze | Modèle de l'auteur du dépôt ; animations du pack Lancier de son Atelier 3D, lance remplacée par un trident |
 | `modeles/archer.json` | L'**archer en 3D** (style « 3D ») : capuche et tunique bleu roi, pantalon blanc, carquois doré ; cinq animations (garde et marche l'arc au poing, tir avec flèche encochée, coup reçu, mort), arc et flèche. Refait le 04/10/2026 : l'ancien modèle, bleu marine, était terne à l'écran | Six vues dessinées par ChatGPT d'après l'ancien dessin (palette vive demandée), forme et texture TripoSG ; animations du pack Archer de l'Atelier 3D |
 | `modeles/lancier.json` | Le **lancier en 3D** (style « 3D ») : casque à cimier, cuirasse d'écailles, cinq animations (garde et marche la lance au poing, coup de lance, coup reçu, mort), lance | Six vues (face, dos, deux profils, dessus, dessous) dessinées par ChatGPT sur une seule planche, forme TripoSG dans l'Atelier 3D de l'auteur, squelette humain placé tout seul, pack Lancier de l'Atelier |
@@ -42,8 +42,8 @@
 | `modeles/hydre.json` | L'**Hydre** (unité invoquée au Temple) : sept têtes sur trois colonnes de cous, squelette sur mesure de 44 os, sept animations (repos, marche, trot, galop, morsure, coup reçu, mort par affaissement) ; le jeu joue le trot pour sa marche | Modèle de l'auteur du dépôt (six vues → 3D TripoSG, texture repeinte sur la forme) ; animations de la bibliothèque « quatre pattes » de son Atelier 3D, étendues aux sept têtes |
 | `portrait-hydre.webp` | Les têtes de l'Hydre, 90×108 : son portrait dans le panneau de sélection | Rendu du même modèle |
 | `portrait-catapulte.webp`, `portrait-belier.webp` | Les deux engins de siège, 90×108 : leur portrait dans le panneau de sélection. L'icône de la Catapulte est la silhouette du même modèle, tracée en chemin (`js/icones.js`) | Rendus de leurs modèles |
-| `modeles/villageois.json` | Le **villageois en 3D** (style « 3D ») : tunique blanche, écharpe et braies bleu roi ; onze animations (repos, marche, récolter, construire, porter, couper du bois, miner, dépecer, coup de poing, coup reçu, mort) et leurs six outils. Refait le 04/10/2026 depuis six vues : l'ancien, beige et brun, était terne à l'écran | Six vues dessinées par ChatGPT d'après l'ancien dessin (palette vive demandée), forme et texture TripoSG ; animations du pack Villageois de l'Atelier 3D |
-| `portrait-villageois.webp`, `portrait-archer.webp` | Leurs portraits, 90×108 | Rendus de leurs modèles |
+| `troupes/villageois.json`, `troupes/villageois-*.webp` | Le **villageois** (style « 3D ») : chemise de lin, écharpe et braies bleu roi, bottes de cuir ; onze animations (repos, marche, cueillir, construire, porter un fagot, couper du bois, miner, dépecer, se défendre à la hachette, coup reçu, mort) et leurs outils | Comme le milicien. L'ancien, fait dans l'Atelier 3D de l'auteur, est gardé dans `atelier-blender/anciens-modeles/` |
+| `portrait-archer.webp` | Son portrait, 90×108 | Rendu de son modèle |
 | `solariens/*.webp` (treize bâtiments, un champ, deux chantiers) | Les **bâtiments des Solariens** : Palais du Soleil en terrasses, maison de terre crue, Cour des Gardes, Champ de tir, Enclos des montures, Atelier des engins, Fonderie à coupole, Temple du Soleil et ses colosses, Grenier et sa meule à dromadaire, camps de bûcherons et de mineurs, ferme au chadouf, tour de guet ; `champ.webp` : la ferme qui se bâtit, `chantier-grand.webp` et `chantier-petit.webp` : les travaux en grès (trois cases chacun). Trois pixels par pixel monde, ombre comprise ; voiles et bannières bleu roi = couleur d'équipe | Modélisés et rendus dans Blender par `atelier-blender/scripts/solariens.py` ; bêtes, engins et statues : les modèles du jeu, figés (`modeles.py`) |
 | `modeles/sol-fellah.json`, `sol-garde.json`, `sol-lancier.json`, `sol-archer.json` | Les quatre premières **troupes des Solariens** en 3D : le Fellah (ouvrier, onze animations et six outils), le Garde à coiffe rayée (épée et bouclier), le Lancier, l'Archer | Six vues dessinées par ChatGPT (palette vive, tissu bleu roi), forme et texture TripoSG ; animations des packs Villageois, Milicien, Lancier et Archer de l'Atelier 3D |
 | `portrait-sol-fellah.webp`, `portrait-sol-garde.webp`, `portrait-sol-lancier.webp`, `portrait-sol-archer.webp` | Leurs portraits, 90×108 | Rendus de leurs modèles |
@@ -66,8 +66,8 @@ pas versionnés dans ce dépôt : seuls leurs produits le sont — `assets/*.web
 et `js/decor-pieces.js`, générée par `fabrique-rivage.py`. Leurs noms restent
 cités pour suivre la chaîne de fabrication.
 
-Le fond en dégradé de la planche du chevalier (`heros`, `portrait-milicien`,
-`defaite`, `chevalier`) a été retiré en ajustant un plan sur l'anneau de
+Le fond en dégradé de la planche du chevalier (`heros`, `defaite`,
+`chevalier`) a été retiré en ajustant un plan sur l'anneau de
 bord de chaque découpe, puis en n'effaçant que les pixels *reliés au bord* : le
 contour sombre des personnages arrête la propagation, ce qui préserve l'armure
 grise — un simple seuil de couleur la mangeait.
