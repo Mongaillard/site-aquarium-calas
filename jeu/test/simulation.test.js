@@ -1536,7 +1536,9 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (!sansPerte && !opaciteExacte) { dit('image avec perte, ou sans transparence'); continue; }
       const l = 1 + (sansPerte ? bits & 0x3fff : o.readUIntLE(24, 3)), h = 1 + (sansPerte ? (bits >>> 14) & 0x3fff : o.readUIntLE(27, 3)), fin = c.colonnes[c.colonnes.length - 1];
       if (h !== c.cellH * c.images || l !== fin.x + fin.l) dit(`${l} × ${h}`);
-      if (c.colonnes.length !== 5 || c.directions !== 5 || c.colonnes.some((k, i) => k.ancre < 1 || k.ancre >= k.l || (i && k.x !== c.colonnes[i - 1].x + c.colonnes[i - 1].l))) dit('colonnes');
+      // « -virage » : les quatre vues à mi-chemin des cinq directions, pour pivoter en douceur.
+      const vues = geste.endsWith('-virage') ? 4 : 5;
+      if (c.colonnes.length !== vues || c.directions !== vues || c.colonnes.some((k, i) => k.ancre < 1 || k.ancre >= k.l || (i && k.x !== c.colonnes[i - 1].x + c.colonnes[i - 1].l))) dit('colonnes');
       if (c.hauteurMonde * 2 !== c.cellH || !(c.ancreY > 20 && c.ancreY <= c.cellH)) dit('finesse ou ancre');
       // Un navire est lourd et lent : moins d'images par seconde lui suffisent, et ses rames battent en boucle jusqu'au combat.
       const naval = !!UNIT_TYPES[cle]?.naval, fixe = engin && geste === 'repos';

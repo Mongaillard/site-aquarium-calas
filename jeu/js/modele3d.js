@@ -47,7 +47,8 @@ import { txt } from './langue.js';
  *
  * `planches` : la troupe est refaite dans l'atelier Blender (../atelier-blender) ;
  * ses atlas sont livrés tout faits (`<planches>.json` et une image par geste),
- * rien n'est cuit sur le téléphone. `gestes` : ce qu'elle sait faire.
+ * rien n'est cuit sur le téléphone. `gestes` : ce qu'elle sait faire ; un geste en
+ * `-virage` : le même, vu à mi-chemin des directions, pour pivoter en douceur.
  */
 // Les engins solariens sont en bois blond — la couleur
 // des murs de grès, et l'objet le plus pâle de l'écran : un cèdre, plutôt.
@@ -59,105 +60,105 @@ const PEAU_SOLARIENNE = [{ teinte: [14, 30], sat: 0.85, lum: 0.9 }];
 export const MODELES = {
   villager: {
     src: 'assets/troupes/villageois.json', planches: 'assets/troupes/villageois',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort', 'cueillir', 'construire', 'porter', 'porter-virage', 'bois', 'or', 'viande'],
   },
   // L'homme-poisson atlante : écailles, crête et nageoires, un trident tenu à deux mains quand il frappe.
   triton: {
     src: 'assets/troupes/triton.json', planches: 'assets/troupes/triton',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'archer : arc en main (gauche), flèche encochée seulement pendant le tir.
   archer: {
     src: 'assets/troupes/archer.json', planches: 'assets/troupes/archer',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'Arbalétrier : chapeau de fer à plume, gambison matelassé, cape turquoise. Après le tir il met le pied à l'étrier,
   // tend la corde à deux mains et pose un carreau : le geste dure presque toute sa recharge.
   crossbowman: {
     src: 'assets/troupes/arbaletrier.json', planches: 'assets/troupes/arbaletrier',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'Archer monté : cheval gris pommelé au trot ; il tire debout sur ses étriers, l'arc incliné par-dessus l'encolure.
   horseArcher: {
     src: 'assets/troupes/archer-monte.json', planches: 'assets/troupes/archer-monte',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // L'Hydre (atelier-blender/scripts/hydre.py) : sept têtes sur un seul corps d'écailles vertes ; ses crêtes, ses
   // collerettes et ses saphirs prennent la couleur du camp, l'or de ses colliers reste.
   hydra: {
     src: 'assets/troupes/hydre.json', planches: 'assets/troupes/hydre',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Cavalier lourd : armure de plates, cheval noir sous une housse semée de losanges d'or, chanfrein d'acier ; il va au trot.
   knight: {
     src: 'assets/troupes/cavalier.json', planches: 'assets/troupes/cavalier',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Les engins de siège (atelier-blender/scripts/engins.py). Le Bélier : une poutre à tête de bronze pendue sous un toit
   // de tuiles ; elle recule, part et cogne. Détruit, il s'effondre pièce par pièce.
   ram: {
     src: 'assets/troupes/belier.json', planches: 'assets/troupes/belier',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // La Catapulte : le bras part avec le tir du jeu (`lacher`, dans sa fiche), claque sur sa butée, et le treuil le ramène.
   catapult: {
     src: 'assets/troupes/catapulte.json', planches: 'assets/troupes/catapulte',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Champion : armure de plates, épée et bouclier. Son coup porte avec celui du jeu (`lacher`, dans sa fiche).
   champion: {
     src: 'assets/troupes/champion.json', planches: 'assets/troupes/champion',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // La flotte (atelier-blender/scripts/navires.py). Un navire ne bronche pas et coule au lieu de tomber
   // (js/rendu-mer.js) : ni `touche` ni `mort` ; le bateau de pêche hisse son filet (`recolte`).
   bateauPeche: {
     src: 'assets/troupes/bateau-peche.json', planches: 'assets/troupes/bateau-peche',
-    gestes: ['marche', 'repos', 'recolte'],
+    gestes: ['marche', 'marche-virage', 'repos', 'recolte'],
   },
   trireme: {
     src: 'assets/troupes/trireme.json', planches: 'assets/troupes/trireme',
-    gestes: ['marche', 'repos', 'attaque'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque'],
   },
   grandNavire: {
     src: 'assets/troupes/grand-navire.json', planches: 'assets/troupes/grand-navire',
-    gestes: ['marche', 'repos', 'attaque'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque'],
   },
   // L'Éclaireur : cheval bai au grand galop, la cape au vent, une lance à flamme.
   scout: {
     src: 'assets/troupes/eclaireur.json', planches: 'assets/troupes/eclaireur',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // La Prêtresse : son bâton est un trident ; son « attaque » est le geste du soin
   // (bâton et main levés, puis la paume tendue), joué à chaque soin rendu.
   priest: {
     src: 'assets/troupes/pretresse.json', planches: 'assets/troupes/pretresse',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le lancier atlante : casque à cimier, cuirasse d'écailles, la lance au poing.
   spearman: {
     src: 'assets/troupes/lancier.json', planches: 'assets/troupes/lancier',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   militia: {
     src: 'assets/troupes/milicien.json', planches: 'assets/troupes/milicien',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Les trois troupes des ligues 6 à 8. Le Pavoisier : à l'arrêt, son grand bouclier est planté dans l'herbe ; il frappe
   // d'estoc par le côté.
   pavoisier: {
     src: 'assets/troupes/pavoisier.json', planches: 'assets/troupes/pavoisier',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Frondeur : la fronde fait deux tours au-dessus de sa tête ; la pierre part avec le tir du jeu (`lacher`, dans sa fiche).
   frondeur: {
     src: 'assets/troupes/frondeur.json', planches: 'assets/troupes/frondeur',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Sapeur : la pioche sur l'épaule en marche, à deux mains pour frapper.
   sapeur: {
     src: 'assets/troupes/sapeur.json', planches: 'assets/troupes/sapeur',
-    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
+    gestes: ['marche', 'marche-virage', 'repos', 'attaque', 'touche', 'mort'],
   },
 };
 

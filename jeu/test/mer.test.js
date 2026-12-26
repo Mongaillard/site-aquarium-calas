@@ -120,7 +120,7 @@ console.log('\n--- Les images ---');
   for (const t of NAVIRES) {
     const m = MODELES[t], j = la(m.src) ? JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8')) : { clips: {} };
     const manque = [m.src, `${m.planches}-ombre.webp`, ...m.gestes.map((g) => `${m.planches}-${g}.webp`), PORTRAITS[t]].filter((f) => !garde(f));
-    check(`${UNIT_TYPES[t].name} : ses planches, son ombre et son portrait sont livrés et gardés hors ligne`, manque.length === 0 && m.gestes.every((g) => j.clips[g] && j.clips[g].colonnes.length === 5), manque.join(', '));
+    check(`${UNIT_TYPES[t].name} : ses planches, son ombre et son portrait sont livrés et gardés hors ligne`, manque.length === 0 && m.gestes.every((g) => j.clips[g] && j.clips[g].colonnes.length === (g.endsWith('-virage') ? 4 : 5)), manque.join(', '));
   }
   const ports = ['', '-est', '-sud-est', '-sud-ouest', '-ouest', '-nord-ouest', '-nord', '-nord-est'].map((c) => `port${c}`).flatMap((f) => [`assets/${f}.webp`, `assets/solariens/${f}.webp`]);
   check('le port, dans ses huit sens et pour les deux peuples', ports.every(garde) && PORTS.every((c) => ficheCiv(c, 'solarien')), ports.filter((f) => !garde(f)).join(', '));

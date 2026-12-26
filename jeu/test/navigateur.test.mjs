@@ -129,7 +129,7 @@ const cuisson = await page.evaluate(async () => {
   return null;
 });
 check('le milicien et le villageois sont prêts tout de suite, sans rien cuire',
-  !!cuisson && cuisson.milicien === 'attaque,marche,mort,repos,touche' && cuisson.villageois === 11,
+  !!cuisson && cuisson.milicien === 'attaque,marche,marche-virage,mort,repos,touche' && cuisson.villageois === 13,
   cuisson ? `${cuisson.ms} ms, milicien : ${cuisson.milicien}, villageois : ${cuisson.villageois} animations` : 'pas prêts après 20 s');
 
 // Les styles de personnage cohabitent et se changent en cours de partie : les
@@ -778,6 +778,9 @@ const tapPalais = await page.evaluate(() => {
   }
   if (!point) point = { x: tc.x, y: tc.ty * T - 30 };
   for (const u of g.world.units) if (!u.dead && Math.hypot(u.x - point.x, u.y - point.y) < 70) u.dead = true;
+  // (Une bête ou un bâtiment de la suite peut encore couvrir le point : on l'écarte aussi.)
+  const degager = (x, y, garde) => { for (let k = 0; k < 12; k++) { const e = g.world.entityAt(x, y, null, g.tapTolerance()); if (!e || e === garde) return; if (e.kind === 'unit') e.dead = true; else g.world.killEntity(e, null, true); } };
+  degager(point.x, point.y, tc);
   const domes = g.camera.worldToScreen(point.x, point.y);
   g.tapAt(domes.x, domes.y, false);
   const selection = g.selection.includes(tc);
@@ -795,6 +798,7 @@ const tapPalais = await page.evaluate(() => {
   const soldat = g.world.spawnUnit(0, 'militia', ennemi.x - T * 4, ennemi.y + T * 3);
   g.world.updateFog();
   g.setSelection([soldat]);
+  degager(ennemi.x, ennemi.ty * T - 18, ennemi);
   const toits = g.camera.worldToScreen(ennemi.x, ennemi.ty * T - 18);
   g.tapAt(toits.x, toits.y, false);
   const attaque = soldat.state === 'attack' && soldat.target === ennemi;
@@ -1651,7 +1655,7 @@ const interfaceRelue = await page.evaluate(async () => {
   const px = (wx, wy) => { const s = g.camera.worldToScreen(wx, wy); return Array.from(R.ctx.getImageData(Math.round(s.x * R.dpr), Math.round(s.y * R.dpr), 1, 1).data.slice(0, 3)); };
   const pas = coinX === 0 ? 1 : -1, wy = coinY + (coinY === 0 ? 1 : -1) * 120;
   r.bord = { bande: px(coinX - pas * 4, wy), dehors: px(coinX - pas * 20, wy) };
-  // Zoom minimal : la vue tient plus de 40 tronçons de sol, le cache aussi.
+  // Zoom minimal : la vue tient plus de 40 tronçons de sol (tous, sur une petite carte), le cache aussi.
   let cuissons = 0;
   const cuire = R.rendreTroncon;
   R.rendreTroncon = function (...a) { cuissons++; return cuire.apply(this, a); };
@@ -1664,7 +1668,7 @@ const interfaceRelue = await page.evaluate(async () => {
   cuissons = 0;
   for (let k = 0; k < 5; k++) R.render(1 / 60);
   R.rendreTroncon = cuire;
-  r.cacheSol = { vus, cuissons };
+  r.cacheSol = { vus, cuissons, tous: Math.ceil(map.w / 8) * Math.ceil(map.h / 8) };
   // Une ferme posée sur du décor debout : aucun rocher ni buisson dessus.
   const S = (await import('./js/config.js')).BUILDING_TYPES.farm.size;
   const decor = R.decorCarte();
@@ -1704,7 +1708,7 @@ check('un combat hors de vue ne laisse aucun éclat sous le brouillard (un comba
   JSON.stringify(interfaceRelue.brouillard));
 const ecartBord = interfaceRelue.bord.bande.reduce((s, c, k) => s + Math.abs(c - interfaceRelue.bord.dehors[k]), 0);
 check('au bord de la carte, aucune bande de sol inexploré ne déborde', ecartBord <= 6, JSON.stringify(interfaceRelue.bord));
-check('zoom minimal : le sol n’est pas recuit à chaque image', interfaceRelue.cacheSol.vus > 40 && interfaceRelue.cacheSol.cuissons === 0,
+check('zoom minimal : le sol n’est pas recuit à chaque image', interfaceRelue.cacheSol.vus >= Math.min(41, interfaceRelue.cacheSol.tous) && interfaceRelue.cacheSol.cuissons === 0,
   `${interfaceRelue.cacheSol.vus} tronçons en vue, ${interfaceRelue.cacheSol.cuissons} recuits en 5 images`);
 check('une ferme écarte le décor debout de son emprise', interfaceRelue.ferme.dessous > 0 && interfaceRelue.ferme.peintes === 0,
   `${interfaceRelue.ferme.dessous} pièce(s) sous la ferme, ${interfaceRelue.ferme.peintes} peinte(s) dessus`);

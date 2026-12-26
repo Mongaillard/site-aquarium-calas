@@ -88,8 +88,9 @@ const EMPREINTES = { cavalry: [1.05, 0.5], siege: [1.4, 0.35], monster: [1.5, 0.
 // Ce qu'une vue (0 à 7, demies comprises, voir vueDe) montre du profil : rien de face ou de dos, tout de côté.
 const profilVue = (k) => Math.abs(Math.sin(k * Math.PI / 4));
 // Une troupe pivote en passant par toutes ses vues : retard sur son cap (s), vitesse la plus grande (rad/s), et durée du
-// fondu d'une vue à la suivante (s). Un navire vire de bord bien plus lentement.
-const PIVOT = { retard: 0.09, vitesse: 11, fondu: 0.07 }, PIVOT_NAVAL = { retard: 0.32, vitesse: 1.9, fondu: 0.26 };
+// fondu d'une vue à la suivante (s). Un engin ou l'Hydre tourne pesamment ; un navire vire de bord bien plus lentement.
+const PIVOT = { retard: 0.09, vitesse: 11, fondu: 0.07 }, PIVOT_LOURD = { retard: 0.16, vitesse: 4.5, fondu: 0.12 }, PIVOT_NAVAL = { retard: 0.32, vitesse: 1.9, fondu: 0.26 };
+const pivotDe = (d) => (d.naval ? PIVOT_NAVAL : d.class === 'siege' || d.class === 'monster' ? PIVOT_LOURD : PIVOT);
 const tourCourt = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const EMPREINTE_VITESSE = 30;      // px monde par seconde : l'empreinte rejoint sa largeur sans sauter
 
@@ -2567,7 +2568,7 @@ export class Renderer {
     v.dernier = { clip, image, k };
     // D'une vue à la suivante, un fondu très court. La nouvelle se pose d'abord sur l'ancienne, puis l'ancienne s'en va
     // dessous : à aucun moment on ne voit au travers de la troupe.
-    const q = v.avant ? (this.horloge - v.debut) / (u.def.naval ? PIVOT_NAVAL : PIVOT).fondu : 1;
+    const q = v.avant ? (this.horloge - v.debut) / pivotDe(u.def).fondu : 1;
     if (!(q >= 0 && q < 1)) { v.avant = null; this.poserImage3D(clip, u.playerIndex, k, image, x, sol); return; }
     const { ctx } = this, force = ctx.globalAlpha, a = v.avant;
     ctx.globalAlpha = force * Math.min(1, 2 - 2 * q);
@@ -2654,7 +2655,7 @@ export class Renderer {
     const pas = fin ? 0.5 : 1, proche = (a) => caseDirection(a, 8 / pas) * pas, t = this.horloge;
     const v = u._vue3d;
     if (!v || !(t - v.t <= 0.25)) { u._vue3d = { cap: angle, k: proche(angle), t, sens: 1, avant: null, dernier: null }; return u._vue3d.k; }
-    const dt = Math.max(0, t - v.t), P = u.def.naval ? PIVOT_NAVAL : PIVOT;
+    const dt = Math.max(0, t - v.t), P = pivotDe(u.def);
     v.t = t;
     let ecart = tourCourt(angle - v.cap);
     // Plein demi-tour : gauche et droite se valent. On garde le côté où l'on tournait déjà.
