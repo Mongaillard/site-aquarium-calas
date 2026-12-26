@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v97';
+const CACHE = 'age-empires-mobile-v98';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -248,13 +248,31 @@ const ASSETS = [
   './assets/troupes/grand-navire-marche.webp',
   './assets/troupes/grand-navire-repos.webp',
   './assets/troupes/grand-navire-attaque.webp',
+  './assets/troupes/hydre.json',
+  './assets/troupes/hydre-ombre.webp',
+  './assets/troupes/hydre-marche.webp',
+  './assets/troupes/hydre-repos.webp',
+  './assets/troupes/hydre-attaque.webp',
+  './assets/troupes/hydre-touche.webp',
+  './assets/troupes/hydre-mort.webp',
+  './assets/troupes/belier.json',
+  './assets/troupes/belier-ombre.webp',
+  './assets/troupes/belier-marche.webp',
+  './assets/troupes/belier-repos.webp',
+  './assets/troupes/belier-attaque.webp',
+  './assets/troupes/belier-touche.webp',
+  './assets/troupes/belier-mort.webp',
+  './assets/troupes/catapulte.json',
+  './assets/troupes/catapulte-ombre.webp',
+  './assets/troupes/catapulte-marche.webp',
+  './assets/troupes/catapulte-repos.webp',
+  './assets/troupes/catapulte-attaque.webp',
+  './assets/troupes/catapulte-touche.webp',
+  './assets/troupes/catapulte-mort.webp',
   // Les autres troupes en 3D : leurs modèles, et three.js qui les cuit au
   // premier lancement.
   './js/modele3d.js',
   './js/vendor/three-jeu.min.js',
-  './assets/modeles/hydre.json',
-  './assets/modeles/belier.json',
-  './assets/modeles/catapulte.json',
   './assets/modeles/sol-garde.json',
   './assets/modeles/sol-lancier.json',
   './assets/modeles/sol-fellah.json',

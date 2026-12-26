@@ -11,7 +11,7 @@ import { World } from '../js/game.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import { PLAYER_COLORS, TICKS_PER_SECOND, UNIT_TYPES } from '../js/config.js';
 import { MODELES, REGLAGE, reglageDe, retoucher } from '../js/modele3d.js';
-import { etalonnerPixels, regleEquipeDe } from '../js/sprites.js';
+import { etalonnerPixels, ficheCiv, regleEquipeDe } from '../js/sprites.js';
 import { Renderer } from '../js/render.js';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -61,15 +61,12 @@ console.log('--- Réglages de cuisson ---');
     REGLAGE.contraste > 1.1 && REGLAGE.contour > 0 && REGLAGE.contour <= 0.25 && REGLAGE.nettete > 0, JSON.stringify(REGLAGE));
   check('les couleurs restent vives : la saturation n’est jamais baissée pour tous', REGLAGE.saturation >= 1.1);
   check('un modèle sans réglage propre prend ceux de tous, tels quels', reglageDe(MODELES.villager) === REGLAGE && reglageDe(MODELES.solKnight) === REGLAGE);
-  const hydre = reglageDe(MODELES.hydra);
-  check('l’Hydre n’est pas ravivée comme les autres ; le reste de ses réglages est commun',
-    hydre.saturation === 1 && hydre.saturation < REGLAGE.saturation && hydre.contour === REGLAGE.contour && hydre.directe === REGLAGE.directe);
   check('les troupes refaites dans l’atelier Blender ont leur lumière dans l’image : aucun réglage de cuisson, aucune retouche',
     Object.values(MODELES).filter((m) => m.planches).every((m) => !m.reglage && !m.retouches && !m.clips));
   check('les Solariens à pied, à cheval et le chacal gardent l’étalonnage de tous',
     ['solMilitia', 'solKnight', 'solScout', 'solSpearman', 'solCrossbowman', 'solHorseArcher', 'solChampion', 'solPriest', 'solSapeur'].every((c) => reglageDe(MODELES[c]) === REGLAGE));
-  check('bélier et catapulte des deux peuples : saturation retenue',
-    ['ram', 'catapult', 'solRam', 'solCatapult'].every((c) => reglageDe(MODELES[c]).saturation < REGLAGE.saturation));
+  check('bélier et catapulte solariens : saturation retenue',
+    ['solRam', 'solCatapult'].every((c) => reglageDe(MODELES[c]).saturation < REGLAGE.saturation));
   const version = Number((lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1]);
   check('la version de la cuisson a monté : les anciens atlas ne resservent pas', version >= 9, `version ${version}`);
 }
@@ -88,13 +85,13 @@ console.log('--- Réglages de cuisson ---');
   };
   const { modeleCuit } = await import('../js/modele3d.js?cles');
   const cle = async (modele) => { cles.length = 0; await modeleCuit(modele, 32, null); return decodeURIComponent(new URL(cles[0]).searchParams.get('cuisson')); };
-  const commun = await cle('solScout'), hydre = await cle('hydra'), belier = await cle('ram'), cedre = await cle('solRam'), garde = await cle('solMilitia');
+  const commun = await cle('solScout'), cedre = await cle('solRam'), garde = await cle('solMilitia');
   const version = (lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1];
   check('la clé de cache porte la version et les réglages du modèle', commun.startsWith(`${version}-`) && commun.includes(Object.values(REGLAGE).join('_')), commun);
-  check('un réglage propre change la clé (l’Hydre)', !hydre.includes(Object.values(REGLAGE).join('_')) && hydre.includes(Object.values(reglageDe(MODELES.hydra)).join('_')));
-  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(belier) && /-r[0-9a-f]+-/.test(garde) && !/-r[0-9a-f]+-/.test(commun));
+  check('un réglage propre change la clé (le Bélier solarien)', !cedre.includes(Object.values(REGLAGE).join('_')) && cedre.includes(Object.values(reglageDe(MODELES.solRam)).join('_')));
+  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(cedre) && /-r[0-9a-f]+-/.test(garde) && !/-r[0-9a-f]+-/.test(commun));
   const signe = (c) => (c.match(/-r([0-9a-f]+)-/) || [])[1];
-  check('deux retouches différentes, deux clés (bois brun, cèdre, peau)', signe(belier) !== signe(cedre) && signe(belier) !== signe(garde));
+  check('deux retouches différentes, deux clés (cèdre, peau)', signe(cedre) !== signe(garde));
   delete globalThis.fetch; delete globalThis.caches; delete globalThis.localStorage; delete globalThis.location;
 }
 
@@ -139,9 +136,8 @@ console.log('--- Réglages de cuisson ---');
 console.log('\n--- Aucune retouche ne passe d’un peuple à l’autre ---');
 {
   check('le Garde solarien n’a que la retouche de sa peau (ni aucun modèle solarien une retouche atlante)',
-    !MODELES.solMilitia.retouches.some((r) => r.vers !== undefined) && MODELES.solRam.retouches !== MODELES.ram.retouches
-    && MODELES.solCatapult.retouches !== MODELES.catapult.retouches);
-  check('les troupes atlantes ne sont pas retouchées', ['villager', 'militia', 'spearman', 'archer', 'champion', 'priest', 'knight', 'scout', 'crossbowman', 'horseArcher', 'triton', 'pavoisier', 'frondeur', 'sapeur'].every((k) => !MODELES[k].retouches));
+    !MODELES.solMilitia.retouches.some((r) => r.vers !== undefined) && MODELES.solMilitia.retouches !== MODELES.solRam.retouches && !MODELES.solHydra.retouches);
+  check('les troupes atlantes ne sont pas retouchées', ['villager', 'militia', 'spearman', 'archer', 'champion', 'priest', 'knight', 'scout', 'crossbowman', 'horseArcher', 'triton', 'pavoisier', 'frondeur', 'sapeur', 'hydra', 'ram', 'catapult'].every((k) => !MODELES[k].retouches));
 }
 
 console.log('\n--- La peau des Solariens se détache de l’or ---');
@@ -162,51 +158,24 @@ console.log('\n--- La peau des Solariens se détache de l’or ---');
   check('l’opacité d’un texel n’est jamais touchée', p[3] === 37 && p[0] < 202);
 }
 
-console.log('\n--- Bélier et catapulte : de l’or vers le bois ---');
+console.log('\n--- Bélier et catapulte solariens : du blond au cèdre ---');
 {
-  const orange = [204, 125, 31], orVif = [252, 197, 81], bois = [88, 49, 17], tuile = [5, 72, 170];
-  const brun = retouchee(orange, MODELES.ram.retouches), a = tsl(...orange), b = tsl(...brun);
-  check('engins atlantes : l’or orangé est assombri, moins saturé, tiré vers le brun', b.l < a.l * 0.85 && b.s < a.s * 0.85 && b.t < a.t, `${dit(orange)} → ${dit(brun)}`);
-  check('… leur or le plus vif ne dépasse plus six dixièmes de saturation', tsl(...retouchee(orVif, MODELES.catapult.retouches)).s <= 0.61);
-  const boisApres = tsl(...retouchee(bois, MODELES.ram.retouches));
-  check('… le bois sombre reste du bois sombre (un peu moins vif, à peine assombri), les tuiles bleues du toit ne bougent pas',
-    boisApres.l > tsl(...bois).l * 0.85 && boisApres.l <= tsl(...bois).l && boisApres.s < tsl(...bois).s
-    && dit(retouchee(tuile, MODELES.ram.retouches)) === dit(tuile), `${dit(bois)} → ${dit(retouchee(bois, MODELES.ram.retouches))}`);
+  const orVif = [252, 197, 81];
   const blond = [194, 151, 96], cedre = retouchee(blond, MODELES.solRam.retouches), e = tsl(...blond), f = tsl(...cedre);
   check('engins solariens : le bois blond (la couleur des murs) devient un cèdre, un tiers plus sombre et plus coloré',
     f.l < e.l * 0.72 && f.l > e.l * 0.6 && f.s > e.s && f.s <= 0.56, `${dit(blond)} → ${dit(cedre)}`);
   check('… et leurs ferrures d’or vif ne virent pas à l’orange pur', tsl(...retouchee(orVif, MODELES.solCatapult.retouches)).s <= 0.56);
 }
 
-console.log('\n--- L’Hydre : un cran de moins ; en face, rouge brique d’un seul tenant ---');
+console.log('\n--- L’Hydre : ses crêtes sont au camp, pas ses écailles ; le Sphinx garde sa fenêtre ---');
 {
+  const crete = [12, 75, 214], ecaille = [32, 148, 112], or = [220, 159, 24], ventre = [198, 180, 130];
   const equipe = regleEquipeDe('hydra');
-  const turquoise = [5, 147, 175], criniere = [1, 59, 167], or = [220, 159, 24];
-  const corps = retouchee(turquoise, MODELES.hydra.retouches), a = tsl(...turquoise), b = tsl(...corps);
-  check('son turquoise est moins saturé, de même teinte', b.s < a.s * 0.8 && Math.abs(b.t - a.t) < 1.5, `${dit(turquoise)} → ${dit(corps)}`);
-  const crin = retouchee(criniere, MODELES.hydra.retouches);
-  check('toute la bête change de camp : corps turquoise, crinières et nageoires bleu franc (avant et après retouche)',
-    [turquoise, corps, criniere, crin].every((k) => equipe.dedans(...k)), `${dit(corps)}, ${dit(crin)}`);
-  // Ses teintes vont de 180 à 235° sans creux : une fenêtre coupée au milieu
-  // (200°) semait ses têtes de rouge et de turquoise. Aucune teinte de la bête
-  // ne doit tomber dehors, ni telle que peinte, ni retouchée (ses couleurs
-  // sont vives : saturation de 0,7 au moins).
-  const couleur = (t, sat, lum) => {   // teinte en degrés → rouge, vert, bleu
-    const c = (1 - Math.abs(2 * lum - 1)) * sat, x = c * (1 - Math.abs(((t / 60) % 2) - 1)), m = lum - c / 2;
-    const [r, g, bl] = t < 60 ? [c, x, 0] : t < 120 ? [x, c, 0] : t < 180 ? [0, c, x] : t < 240 ? [0, x, c] : t < 300 ? [x, 0, c] : [c, 0, x];
-    return [r, g, bl].map((v) => Math.round((v + m) * 255));
-  };
-  const dehors = [];
-  for (let t = 180; t <= 236; t += 2) for (const [sat, lum] of [[0.95, 0.35], [0.7, 0.45], [0.8, 0.25]]) {
-    const k = couleur(t, sat, lum);
-    if (!equipe.dedans(...k) || !equipe.dedans(...retouchee(k, MODELES.hydra.retouches))) dehors.push(t);
-  }
-  check('aucune couture dans son dégradé : du turquoise (180°) au bleu roi (236°), tout est du camp', dehors.length === 0, dehors.length ? `dehors : ${[...new Set(dehors)].join(', ')}°` : '');
-  // En face, la teinte passe au rouge, saturation et luminosité gardées : la
-  // retouche du turquoise fait donc d'un rouge vif un rouge brique.
-  check('en face, son corps est rouge brique et non rouge vif : saturation sous 0,7 (elle était de 0,94)', b.s < 0.7 && a.s > 0.9, `saturation ${a.s.toFixed(2)} → ${b.s.toFixed(2)}`);
-  check('l’or de ses colliers ne bouge pas et ne change pas de camp', dit(retouchee(or, MODELES.hydra.retouches)) === dit(or) && !equipe.dedans(...or));
-  check('l’homme-poisson, lui, garde sa peau turquoise : seule sa crête bleu franc est au camp',
+  check('ses crêtes bleu franc changent de camp ; ses écailles vertes, son ventre et l’or de ses colliers ne bougent pas',
+    equipe.dedans(...crete) && [ecaille, or, ventre].every((k) => !equipe.dedans(...k)));
+  check('le Sphinx, lui, change jusqu’à ses bleus pâles (dès 176°)', ficheCiv('hydra', 'solarien').recolorage.teinte[0] === 176);
+  const turquoise = [5, 147, 175], criniere = [1, 59, 167];
+  check('l’homme-poisson garde sa peau turquoise : seule sa crête bleu franc est au camp',
     !regleEquipeDe('triton').dedans(...turquoise) && regleEquipeDe('triton').dedans(...criniere));
 }
 
@@ -304,6 +273,26 @@ console.log('\n--- Ombre portée et anneau de camp ---');
   check('un fantassin a la même empreinte sous toutes les vues', e(soldat) === fantassin);
   soldat._vue3d = undefined; cavalierFace._vue3d = undefined; cavalierFace._empreinte = undefined;
   delete rendu.horloge;
+
+  // Une troupe pivote : elle passe par toutes les vues du chemin, sans en sauter ni revenir en arrière.
+  const tours = (de, vers, fin, naval = false, bruit = () => 0) => {
+    const u = { def: { naval } }, r = Object.create(Renderer.prototype), vues = []; r.horloge = 10;
+    r.vueDe(u, de, fin);
+    for (let i = 0; i < 180; i++) { r.horloge += 1 / 60; const k = r.vueDe(u, vers + bruit(i), fin); if (k !== vues[vues.length - 1]) vues.push(k); }
+    return vues;
+  };
+  const suite = (v, pas) => v.every((k, i) => !i || Math.abs(((k - v[i - 1]) % 8 + 12) % 8 - 4) <= pas);
+  const demiTour = tours(0, Math.PI, true), entier = tours(0, Math.PI, false), navire = tours(0, Math.PI, false, true);
+  check('un demi-tour passe par les neuf vues, demies comprises, une à une', demiTour.length === 9 && suite(demiTour, 0.5), demiTour.join(' '));
+  check('sans demi-vues (à l’arrêt, au combat), par les cinq, une à une', entier.length === 5 && suite(entier, 1), entier.join(' '));
+  check('un navire vire de même', navire.length === 5 && suite(navire, 1), navire.join(' '));
+  const cahots = tours(0.2, 0.2, true, false, (i) => (i % 6 < 3 ? 0.22 : -0.22));
+  check('poussée par ses voisines près d’une limite, elle ne bat pas d’une vue à l’autre', cahots.length === 1, cahots.join(' '));
+  {
+    const u = { def: {} }, r = Object.create(Renderer.prototype); r.horloge = 5; r.vueDe(u, 0.4, true); const marche = u._vue3d.k;
+    for (let i = 0; i < 30; i++) { r.horloge += 1 / 60; r.vueDe(u, 0.4, false); }
+    check('à l’arrêt, elle se pose sur l’une des huit vues', !Number.isInteger(marche) && Number.isInteger(u._vue3d.k), `${marche} puis ${u._vue3d.k}`);
+  }
 
   // L'ombre.
   const ombre = (u) => { traces.length = 0; rendu.dessinerOmbre(u); return traces.filter((t) => t.nom === 'drawImage'); };

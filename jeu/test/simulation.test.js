@@ -1522,7 +1522,9 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
   for (const [cle, m] of faites) {
     const fiche = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
-    if (!(fiche.cycle > 20 && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(cle) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
+    // Une roue qui avance d'un rayon, une patte courte et lourde : un cycle bien plus bref que la foulée d'un homme.
+    const engin = ['ram', 'catapult'].includes(cle), lourd = engin || cle === 'hydra';
+    if (!(fiche.cycle > (lourd ? 5 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(cle) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
     for (const [geste, c] of Object.entries(fiche.clips)) {
       const f = `${m.planches}-${geste}.webp`, o = readFileSync(new URL(`../${f}`, import.meta.url)), dit = (quoi) => fautes.push(`${cle}.${geste} : ${quoi}`);
@@ -1537,9 +1539,9 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (c.colonnes.length !== 5 || c.directions !== 5 || c.colonnes.some((k, i) => k.ancre < 1 || k.ancre >= k.l || (i && k.x !== c.colonnes[i - 1].x + c.colonnes[i - 1].l))) dit('colonnes');
       if (c.hauteurMonde * 2 !== c.cellH || !(c.ancreY > 20 && c.ancreY <= c.cellH)) dit('finesse ou ancre');
       // Un navire est lourd et lent : moins d'images par seconde lui suffisent, et ses rames battent en boucle jusqu'au combat.
-      const naval = !!UNIT_TYPES[cle]?.naval;
-      if (c.images < (naval ? 4 : 5) || (c.boucle ? c.images : c.images - 1) / c.duree < (naval ? 1.4 : 4.6)) dit(`${c.images} images en ${c.duree} s`);
-      if (!naval && c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
+      const naval = !!UNIT_TYPES[cle]?.naval, fixe = engin && geste === 'repos';
+      if (!fixe && (c.images < (naval || lourd ? 4 : 5) || (c.boucle ? c.images : c.images - 1) / c.duree < (naval ? 1.4 : lourd ? 3.5 : 4.6))) dit(`${c.images} images en ${c.duree} s`);
+      if (!naval && !(lourd && geste === 'attaque') && c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
       if (geste === 'attaque' && c.lacher !== undefined && !(c.lacher > 0 && c.lacher < c.duree)) dit(`coup porté à ${c.lacher} s`);
     }
     // Bords fondus : la couleur du camp se lit à la parité de l'opacité (estDuCamp).
@@ -1555,8 +1557,8 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (om.colonnes.some((k) => k.x < 0 || k.x + k.l > lo) || om.y < 0 || om.y + om.cellH * c.images > ho) dit('hors de la planche');
     }
   }
-  check('troupes livrées toutes faites (à pied, à cheval, sur l’eau) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 17 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+  check('troupes livrées toutes faites (à pied, à cheval, sur l’eau, engins et Hydre) : fiches et planches concordent, gardées hors ligne',
+    faites.length === 20 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })

@@ -4,6 +4,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); im
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PXM=25.65; EL=40*np.pi/180; SOL=(.50,-.06); D=2; F=4        # D pixels par pixel monde ; F : finesse du semis
 W,H=170,110; AX,AY=70,62; GRANDE=(300,220,140,120)          # la case de travail, en pixels monde, et le point au sol
 R_=np.random.default_rng(3)
+VIRAGE=bool(os.environ.get('VIRAGE')); VUES=[k+(.5 if VIRAGE else 0) for k in range(8)]; SUITE='-virage' if VIRAGE else ''   # VIRAGE=1 : les vues à mi-chemin, dans <nom>-<geste>-virage.npz
 def semis(V,T,pas=.0042):
     """des points sur toute la surface, un tous les 4 mm environ"""
     a,b,c=(V[T[:,i]] for i in range(3)); s=np.linalg.norm(np.cross(b-a,c-a),axis=1)/2; n=np.minimum(np.ceil(s/pas**2).astype(int),4000)+1; i=np.repeat(np.arange(len(T)),n); u,v=R_.random((2,len(i))); k=u+v>1; u[k],v[k]=1-u[k],1-v[k]; return a[i]+(b[i]-a[i])*u[:,None]+(c[i]-a[i])*v[:,None]
@@ -38,6 +39,6 @@ if __name__=='__main__':
     for g,F_ in GG.items():
         if qui and g not in qui: continue
         S=[]
-        for f in F_: poser_(f); P=points(); S.append([ombre(P,k) for k in range(8)])
-        S=np.array(S); np.savez_compressed(f'{R}/sortie/ombres/{nom}-{g}.npz',s=(S*255).round().astype(np.uint8)); print(g,S.shape,flush=True)
+        for f in F_: poser_(f); P=points(); S.append([ombre(P,k) for k in VUES])
+        S=np.array(S); np.savez_compressed(f'{R}/sortie/ombres/{nom}-{g}{SUITE}.npz',s=(S*255).round().astype(np.uint8)); print(g,S.shape,flush=True)
     print('FINI')

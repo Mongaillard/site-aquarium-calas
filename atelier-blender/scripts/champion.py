@@ -1,6 +1,7 @@
 # champion.py : le Champion (perso2.py) sous la caméra et la lumière des bâtiments. Mêmes images que troupe.py.
 #   champion.py essai "<geste:0.1;...>" <sortie.png>   |   champion.py rendu "<geste:0.1.2.3.4;...>"
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
 from perso2 import *; import studio as ST
 TAILLE=1.13; SUR=2; PX=ST.PXM*2*SUR; CADRE=(400,400,200,250)
 IM={'marche':(16,1),'repos':(12,1),'attaque':(16,0),'touche':(5,0),'mort':(13,0)}
@@ -23,7 +24,7 @@ if __name__=='__main__':
         if m.type=='SUBSURF': m.levels=m.render_levels=1
     eclaircit()
     sc=ST.eclaire(int(os.environ.get('ECH','10' if mode=='essai' else '16')),1); ST.appoint(); ST.reflets(sc,(.030,.031,.032),1.45); ST.sol_rebond(sc); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3; sc.cycles.use_denoising=True; arm.scale=(TAILLE,)*3
-    def met(D,ph,k): arm.rotation_euler=(0,0,k*pi/4); poser(arm,D,ph); bpy.context.view_layer.update()
+    def met(D,ph,k): arm.rotation_euler=(0,0,cran(k)*pi/4); poser(arm,D,ph); bpy.context.view_layer.update()
     if mode=='portrait':   # champion.py portrait <sortie.png>
         D,ph=images('repos')[0]; met(D,ph,0); bpy.data.objects.remove(sc.camera) if sc.camera else None; larg,an,el=.80,20*pi/180,8*pi/180; te=arm.matrix_world@arm.pose.bones['Head'].head; cd=bpy.data.cameras.new('p'); cd.type='ORTHO'; cd.ortho_scale=larg*1.2; c=bpy.data.objects.new('p',cd); sc.collection.objects.link(c); sc.camera=c; d=V((-math.sin(an)*cos(el),-cos(an)*cos(el),math.sin(el))); c.location=V((te.x,te.y,te.z+float(os.environ.get('HAUT','.10'))))+d*10; c.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
         l=bpy.data.lights.new('face','SUN'); l.energy=1.6; l.angle=.6; o=bpy.data.objects.new('face',l); sc.collection.objects.link(o); o.rotation_euler=V((.35,1,-.25)).to_track_quat('-Z','Y').to_euler(); sc.render.resolution_x,sc.render.resolution_y=720,864; sc.render.filepath=sys.argv[2]; bpy.ops.render.render(write_still=True); print('FINI portrait'); sys.exit()
@@ -31,7 +32,7 @@ if __name__=='__main__':
         from PIL import Image,ImageDraw; out=sys.argv[3]; W,H=int(os.environ.get('L','230')),270; ST.camera_jeu(sc,W,H,W//2,int(H*.82),PX); L_=[]; pas=int(os.environ.get('PAS','1'))
         for b in sys.argv[2].split(';'):
             g,ks=b.split(':'); F=images(g)
-            for k in map(int,ks.split('.')):
+            for k in ks.split('.'):
                 r=[]
                 for D,ph in F[::pas]: met(D,ph,k); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(100,128,58,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy())
                 L_.append((f'{g} {k}',r))
@@ -42,7 +43,7 @@ if __name__=='__main__':
         import time; D_=f'{S}/sortie/troupes/champion'; os.makedirs(D_,exist_ok=True); ST.camera_jeu(sc,*CADRE,PX); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0
         for b in sys.argv[2].split(';'):
             g,ks=b.split(':'); F=images(g)
-            for k in map(int,ks.split('.')):
+            for k in ks.split('.'):
                 for i,(D,ph) in enumerate(F):
                     f=f'{D_}/{g}_{k}_{i:02d}.png'
                     if os.path.exists(f): continue

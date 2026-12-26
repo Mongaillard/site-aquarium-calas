@@ -4,6 +4,7 @@
 #   navires.py <nom> ombre                                    les ombres sur l'eau
 # Repère : la proue vers -Y, la flottaison à z=0 ; une unité vaut un mètre (25,65 pixels monde).
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
 from batis import *
 from vivant import *
 import os
@@ -339,7 +340,7 @@ class Navire:
         q=s.d['gestes'][g]; x=i/q['n']; [bpy.data.objects.remove(o) for o in s.mob]; graine(7); random.seed(7); TRACES.clear(); av=set(bpy.data.objects); m=s.anime(g,x); garde=set(m); bord={o for l in CREW.values() for o in l}; [bpy.data.objects.remove(o) for o in set(bpy.data.objects)-av-garde-bord]; [bpy.data.meshes.remove(e) for e in list(bpy.data.meshes) if not e.users]; s.mob=list(garde)
         for o in s.mob: o.parent=s.piv
         r,t,h=s.d['roulis']; s.piv.rotation_euler=(math.radians(t)*sin(tau*x+1.1),math.radians(r)*sin(tau*x),0); s.piv.location=(0,0,h*sin(tau*x+.6)); bpy.context.view_layer.update()
-    def tourne(s,k): s.cap.rotation_euler=(0,0,k*pi/4); bpy.context.view_layer.update()
+    def tourne(s,k): s.cap.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
 if __name__=='__main__':
     import time; t0=time.time(); nom,mode=sys.argv[1:3]; matieres_navires(); N=Navire(nom); print('monté',round(time.time()-t0),'s',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'),'faces',flush=True)
     if mode in('essai','rendu'):
@@ -349,7 +350,7 @@ if __name__=='__main__':
         from PIL import Image; out=sys.argv[4]; r=[]
         for b in sys.argv[3].split(';'):
             g,ks=b.split(':'); g,_,i=g.partition('@'); N.pose(g,int(i or 0))
-            for k in map(int,ks.split('.')): N.tourne(k); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(28,96,124,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy()); print(g,k,round(time.time()-t0),'s',flush=True)
+            for k in ks.split('.'): N.tourne(k); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(28,96,124,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy()); print(g,k,round(time.time()-t0),'s',flush=True)
         S_=Image.new('RGB',(sum(q.width for q in r),r[0].height)); x=0
         for q in r: S_.paste(q,(x,0)); x+=q.width
         S_.save(out); os.remove(out+'_t.png'); print('FINI',S_.size)
@@ -365,7 +366,7 @@ if __name__=='__main__':
         for b in sys.argv[3].split(';'):
             g,ks=b.split(':')
             for i in range(N.d['gestes'][g]['n']):
-                F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in map(int,ks.split('.'))]; F=[q for q in F if not os.path.exists(q[1])]
+                F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in ks.split('.')]; F=[q for q in F if not os.path.exists(q[1])]
                 if not F: continue
                 N.pose(g,i)
                 for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
@@ -379,7 +380,7 @@ if __name__=='__main__':
                     w=q@v.co
                     if w.z<0: w.z=0; v.co=b@w
         cam=camera_jeu(sc,l,h,ax,h-ay,PX/2); d=V((0,-cos(ELEV),-sin(ELEV))); ha=V((0,-sin(ELEV),cos(ELEV))); cam.location=ha*(((h-ay)-h/2)/(PX/2))+V((1,0,0))*((l/2-ax)/(PX/2))+d*100; cam.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
-        for k in range(5): N.tourne(k); sc.render.filepath=f'{D_}/reflet-{g}_{k}.png'; bpy.ops.render.render(write_still=True)
+        for k in (sys.argv[4] if len(sys.argv)>4 else '0.1.2.3.4').split('.'): N.tourne(k); sc.render.filepath=f'{D_}/reflet-{g}_{k}.png'; bpy.ops.render.render(write_still=True)
         print('FINI reflet',round(time.time()-t0),'s')
     if mode=='ombre':
         import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
@@ -391,6 +392,7 @@ if __name__=='__main__':
                 if len(t): Q.append(Om.semis(v,t.reshape(-1,3),.014))
             return np.concatenate(Q)
         for g,q in N.d['gestes'].items():
+            if Om.VIRAGE and g!='marche': continue
             S=[]
-            for i in range(q['n']): N.tourne(0); N.pose(g,i); P=points(); P=P[P[:,2]>-.02]; S.append([Om.ombre(P,k) for k in range(8)])
-            S=np.array(S); S[:,:,1]=0; np.savez_compressed(f'{R_}/sortie/ombres/{nom}-{g}.npz',s=(S*255*.80).round().astype(np.uint8)); print(g,S.shape,round(time.time()-t0),'s',flush=True)
+            for i in range(q['n']): N.tourne(0); N.pose(g,i); P=points(); P=P[P[:,2]>-.02]; S.append([Om.ombre(P,k) for k in Om.VUES])
+            S=np.array(S); S[:,:,1]=0; np.savez_compressed(f'{R_}/sortie/ombres/{nom}-{g}{Om.SUITE}.npz',s=(S*255*.80).round().astype(np.uint8)); print(g,S.shape,round(time.time()-t0),'s',flush=True)

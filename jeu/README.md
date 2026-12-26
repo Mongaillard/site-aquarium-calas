@@ -721,7 +721,7 @@ côté gauche plus clair (`REGLAGE` dans `js/modele3d.js`, cuisson version 9 :
 elles se recuisent une fois à la première ouverture). Chacune a une ombre au
 sol, en bas à droite, et un anneau de camp franc — bleu ou rouge — posé sous les
 jambes de toutes les troupes, à la place de la pastille pâle. Le panache du
-Milicien suit le camp, l'Hydre adverse est d'un seul rouge, bélier et catapulte
+Milicien suit le camp comme les crêtes de l'Hydre, bélier et catapulte
 sont en bois, le cochon est assombri. Les toits des bâtiments atlantes adverses
 passent au rouge en entier.
 
@@ -1389,7 +1389,7 @@ images ne paraît ni saccadé, ni flou, ni terne :
   était en permanence la superposition de deux poses — membres dédoublés,
   contour voilé, même au repos. Sur un téléphone, ce voile se voyait plus que
   le pas d'une image à l'autre. Les gestes lents ont donc reçu plus d'images
-  (cueillette quatorze, cous de l'Hydre au repos seize), les engins à l'arrêt
+  (cueillette quatorze, Sphinx au repos seize), les engins à l'arrêt
   une seule.
 - *Une vue qui ne tremble pas* — le cap de la simulation est recalculé vingt
   fois par seconde, poussée des voisines comprise : près de la limite entre

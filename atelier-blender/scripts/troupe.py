@@ -2,6 +2,7 @@
 #   troupe.py <nom> essai <geste>[,<geste>] <sortie.png>      planche de contrôle d'un geste
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
 from troupes_ligues import *; import gestes as G, mouvements5 as MV
 SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
@@ -52,12 +53,12 @@ if __name__=='__main__':
     piv=bpy.data.objects.new('pivot',None); piv.scale=(T_.get('echelle',1),)*3; bpy.context.scene.collection.objects.link(piv); arm.parent=piv
     for o in A['O']+list(O.values()): o.parent=piv
     def met(p,D,ph,k):
-        piv.rotation_euler=(0,0,0); bpy.context.view_layer.update(); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); piv.rotation_euler=(0,0,k*pi/4); bpy.context.view_layer.update()
+        piv.rotation_euler=(0,0,0); bpy.context.view_layer.update(); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); piv.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
     if mode=='essai':
         from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); sc.cycles.use_denoising=bool(int(os.environ.get('NET','1'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),int(os.environ.get('HT','260')); global_px=PX; cam=camera_(sc,W,H,W//2,int(H*.82)); L_=[]
         for g_ in sys.argv[3].split(','):
             g_,*dd=g_.split(':'); g,F=geste(C,T_,g_); print(g_,'écart pieds/mains (mm)',[round(G.verifie(C,p,D,ph)) for p,D,ph in F] if 'pied_l' in F[0][0] else '-',flush=True); pas=int(os.environ.get('PAS','1'))
-            for k in map(int,(dd[0] if dd else '1').split('.')):
+            for k in (dd[0] if dd else '1').split('.'):
                 r=[]
                 for i,(p,D,ph) in list(enumerate(F))[::pas]: met(p,D,ph,k); sc.render.filepath=f'{out}_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(f'{out}_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(100,128,58,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy())
                 L_.append((f'{g_} {k}',r))
@@ -69,7 +70,7 @@ if __name__=='__main__':
         import time; sc,_=eclairage(int(os.environ.get('ECH','14'))); D_=f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/sortie/troupes/{nom}"; os.makedirs(D_,exist_ok=True); camera_(sc,*CADRES.get(nom,CADRE)); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0; sc.cycles.use_denoising=bool(int(os.environ.get('NET','1')))
         for b in sys.argv[3].split(';'):
             g_,ks=b.split(':'); g,F=geste(C,T_,g_)
-            for k in map(int,ks.split('.')):
+            for k in ks.split('.'):
                 for i,(p,D,ph) in enumerate(F):
                     f=f'{D_}/{g_}_{k}_{i:02d}.png'
                     if os.path.exists(f): continue

@@ -38,23 +38,25 @@ def palette(P,camp=110,reste=230):
         x=P[m][:,:3]; q=Image.fromarray(x[None],'RGB').quantize(n,method=Image.Quantize.MEDIANCUT,kmeans=3,dither=Image.Dither.NONE); t=np.array(q.getpalette()[:3*n]).reshape(-1,3)/255; t=np.round(franc(t[None],np.full((1,len(t)),e))[0]*255).astype(np.uint8); P[m]=np.concatenate([t[np.asarray(q)[0]],a[m][:,None]],1)
     P[P[...,3]==0]=0; return P
 def planche(nom,geste,infos):
-    n=infos['images']; I=[[finit(*lit(f"{R}/sortie/troupes/{nom}/{geste}_{k}_{i:02d}.png")) for i in range(n)] for k in range(K)]; A=[np.stack([o[...,3] for o in l]).max(0)>0 for l in I]; ys=np.where(np.any(A,axis=(0,2)))[0]; y0,y1=ys.min()-MARGE,ys.max()+1+MARGE; ax,ay=ANCRES[A[0].shape[1]]; col=[];X=0;xs=[]
+    # « marche-virage » : les vues à mi-chemin (0h à 3h, rendu_virages.sh), dans leur planche à part
+    base,_,demi=geste.partition('-'); VK=[f'{k}h' for k in range(K-1)] if demi else [str(k) for k in range(K)]; n=infos['images']; I=[[finit(*lit(f"{R}/sortie/troupes/{nom}/{base}_{k}_{i:02d}.png")) for i in range(n)] for k in VK]; A=[np.stack([o[...,3] for o in l]).max(0)>0 for l in I]; ys=np.where(np.any(A,axis=(0,2)))[0]; y0,y1=ys.min()-MARGE,ys.max()+1+MARGE; ax,ay=ANCRES[A[0].shape[1]]; col=[];X=0;xs=[]
     assert y0>=0 and y1<=A[0].shape[0],(nom,geste,'cadre trop petit')
-    for k in range(K): q=np.where(A[k].any(0))[0]; g,d=ax-min(q.min(),ax)+MARGE,max(q.max()+1,ax)-ax+MARGE; assert ax-g>=0 and ax+d<=A[0].shape[1],(nom,geste,k,'cadre trop étroit'); xs.append((ax-g,ax+d)); col.append(dict(x=X,l=int(g+d),ancre=int(g))); X+=int(g+d)
+    for k in range(len(VK)): q=np.where(A[k].any(0))[0]; g,d=ax-min(q.min(),ax)+MARGE,max(q.max()+1,ax)-ax+MARGE; assert ax-g>=0 and ax+d<=A[0].shape[1],(nom,geste,k,'cadre trop étroit'); xs.append((ax-g,ax+d)); col.append(dict(x=X,l=int(g+d),ancre=int(g))); X+=int(g+d)
     h=int(y1-y0); P=np.zeros((h*n,X,4),np.uint8)
-    for k in range(K):
+    for k in range(len(VK)):
         for i in range(n): P[i*h:(i+1)*h,col[k]['x']:col[k]['x']+col[k]['l']]=I[k][i][y0:y1,xs[k][0]:xs[k][1]]
     D=f'{JEU}/assets/troupes'; os.makedirs(D,exist_ok=True); f=f'{D}/{nom}-{geste}.webp'; Image.fromarray(palette(P),'RGBA').save(f,lossless=True,quality=100,method=6)
-    return {**infos,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':K},os.path.getsize(f)
+    return {**infos,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':len(VK)},os.path.getsize(f)
 def fait(a): nom,g,d=a; q,t=planche(nom,g,d); print(g,q['cellW'],q['cellH'],t//1024,'ko',flush=True); return g,q,t
 if __name__=='__main__':
     from multiprocessing import Pool; from mouvements5 import TROUPES; from engins_gestes import GESTES; TROUPES={**TROUPES,**{e:dict(gestes=q) for e,q in GESTES.items()}}; nom=sys.argv[1]; L=[]
-    for g,q in TROUPES[nom]['gestes'].items():
+    TG=TROUPES[nom]['gestes']; TG={**TG,**{f'{g}-virage':TG[g] for g in('marche','porter') if g in TG and len(glob.glob(f'{R}/sortie/troupes/{nom}/{g}_*h_??.png'))==4*TG[g]['n']}}
+    for g,q in TG.items():
         d=dict(images=q['n'],duree=q['duree'],boucle=q.get('boucle',True))
         d.update({k:q[k] for k in('lacher','garde') if k in q})
         if 'foulee' in q: d['cycle']=round(q['foulee']*PXM,1)
         if len(sys.argv)<3 or g in sys.argv[2].split(','): L.append((nom,g,d))
     with Pool(4) as p: F=p.map(fait,sorted(L,key=lambda a:-a[2]['images']),chunksize=1)
-    f=f'{JEU}/assets/troupes/{nom}.json'; J=json.load(open(f)) if os.path.exists(f) else dict(clips={}); J['clips'].update({g:q for g,q,_ in F}); J['clips']={g:J['clips'][g] for g in TROUPES[nom]['gestes'] if g in J['clips']}
+    f=f'{JEU}/assets/troupes/{nom}.json'; J=json.load(open(f)) if os.path.exists(f) else dict(clips={}); J['clips'].update({g:q for g,q,_ in F}); J['clips']={g:J['clips'][g] for g in TG if g in J['clips']}
     if 'marche' in J['clips']: J=dict(cycle=J['clips']['marche']['cycle'],fondu=True,clips=J['clips'],**({'ombre':J['ombre']} if 'ombre' in J else {}))
     json.dump(J,open(f,'w'),separators=(',',':')); m=sum(sum(c['l'] for c in q['colonnes'])*q['cellH']*q['images']*4 for q in J['clips'].values())/1048576; print('total',sum(t for _,_,t in F)//1024,'ko ; en mémoire',round(m,1),'Mo')

@@ -85,8 +85,12 @@ const ANNEAU_ENCRE = 'rgba(8, 14, 6, 0.42)';   // le filet sombre qui le cerne (
 // profil y ajoute (un cheval, un engin ou l'Hydre sont longs ; un homme, non).
 const EMPREINTE_A_PIED = [1.05, 0];
 const EMPREINTES = { cavalry: [1.05, 0.5], siege: [1.4, 0.35], monster: [1.5, 0.45], animal: [1, 0.45] };
-// Ce qu'une vue (0 à 7, voir vueDe) montre du profil : rien de face ou de dos, tout de côté.
-const PROFIL_VUE = [0, Math.SQRT1_2, 1, Math.SQRT1_2, 0, Math.SQRT1_2, 1, Math.SQRT1_2];
+// Ce qu'une vue (0 à 7, demies comprises, voir vueDe) montre du profil : rien de face ou de dos, tout de côté.
+const profilVue = (k) => Math.abs(Math.sin(k * Math.PI / 4));
+// Une troupe pivote en passant par toutes ses vues : retard sur son cap (s), vitesse la plus grande (rad/s), et durée du
+// fondu d'une vue à la suivante (s). Un navire vire de bord bien plus lentement.
+const PIVOT = { retard: 0.09, vitesse: 11, fondu: 0.07 }, PIVOT_NAVAL = { retard: 0.32, vitesse: 1.9, fondu: 0.26 };
+const tourCourt = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const EMPREINTE_VITESSE = 30;      // px monde par seconde : l'empreinte rejoint sa largeur sans sauter
 
 // Variantes volontairement proches : un écart trop marqué transforme la
@@ -2464,7 +2468,7 @@ export class Renderer {
     const e = EMPREINTES[u.def.class] || EMPREINTE_A_PIED;
     if (!e[1]) return u.radius * e[0];
     const v = u._vue3d;
-    const cible = u.radius * (e[0] + e[1] * (v ? PROFIL_VUE[v.k] : Math.abs(Math.cos(u.facing))));
+    const cible = u.radius * (e[0] + e[1] * (v ? profilVue(v.k) : Math.abs(Math.cos(u.facing))));
     const s = u._empreinte, t = this.horloge;
     // Première image, ou troupe restée hors champ : sa largeur du moment.
     if (!s || !(t - s.t >= 0 && t - s.t < 0.25)) { u._empreinte = { r: cible, t }; return cible; }
@@ -2508,7 +2512,7 @@ export class Renderer {
     const sprite = spriteDe(u.type, u.player.civ);
     if (sprite && sprite.def.ombre) {
       const { clip, image, angle } = this.poseModele3D(u, sprite, this.animDe(u));
-      this.poserOmbre3D(sprite.def.ombre, clip, this.vueDe(u, angle), image, u.x, u.y + u.radius * 0.45);
+      this.poserOmbre3D(sprite.def.ombre, clip, this.vueDe(u, angle, !!clip.virage), image, u.x, u.y + u.radius * 0.45);
       return;
     }
     const image = this.imageOmbre();
@@ -2557,8 +2561,20 @@ export class Renderer {
    * fente simulée ni traînée.
    */
   dessinerModele3D(u, sprite, x, y, anim) {
-    const { clip, image, angle } = this.poseModele3D(u, sprite, anim);
-    this.poserImage3D(clip, u.playerIndex, this.vueDe(u, angle), image, x, y + u.radius * 0.45);
+    const { clip, image, angle } = this.poseModele3D(u, sprite, anim), sol = y + u.radius * 0.45;
+    const k = this.vueDe(u, angle, !!clip.virage), v = u._vue3d, dernier = v.dernier;
+    if (dernier && dernier.k !== k) { v.avant = dernier; v.debut = this.horloge; }
+    v.dernier = { clip, image, k };
+    // D'une vue à la suivante, un fondu très court. La nouvelle se pose d'abord sur l'ancienne, puis l'ancienne s'en va
+    // dessous : à aucun moment on ne voit au travers de la troupe.
+    const q = v.avant ? (this.horloge - v.debut) / (u.def.naval ? PIVOT_NAVAL : PIVOT).fondu : 1;
+    if (!(q >= 0 && q < 1)) { v.avant = null; this.poserImage3D(clip, u.playerIndex, k, image, x, sol); return; }
+    const { ctx } = this, force = ctx.globalAlpha, a = v.avant;
+    ctx.globalAlpha = force * Math.min(1, 2 - 2 * q);
+    this.poserImage3D(a.clip, u.playerIndex, a.k, a.clip === clip ? image : a.image, x, sol);
+    ctx.globalAlpha = force * Math.min(1, 2 * q);
+    if (q > 0) this.poserImage3D(clip, u.playerIndex, k, image, x, sol);
+    ctx.globalAlpha = force;
   }
 
   /** Le geste d'une troupe cuite à cet instant : `{ clip, image, angle }` (son ombre et son corps montrent le même). */
@@ -2624,39 +2640,33 @@ export class Renderer {
   }
 
   /**
-   * La vue (0 à 7) sous laquelle montrer une troupe dont le cap est `angle`.
-   * Le cap de la simulation est recalculé vingt fois par seconde, poussée des
-   * voisines comprise, sans lissage : près de la limite entre deux vues, une
-   * troupe en groupe sautait de l'une à l'autre à chaque pas — deux
-   * silhouettes à 45° d'écart que l'œil fondait en une image double. On
-   * lisse donc le cap AFFICHÉ (un dixième de seconde), et l'on ne change de
-   * vue que s'il a franchi la limite d'une dizaine de degrés. Une troupe
-   * restée hors champ repart de son cap du moment.
+   * La vue sous laquelle montrer une troupe dont le cap est `angle` : 0 à 7, et
+   * les demies (2,5 : à mi-chemin entre 2 et 3) si son geste en a (`fin`, les
+   * planches « virage »). Le cap de la simulation change d'un coup, vingt fois
+   * par seconde, poussée des voisines comprise. Montré tel quel, il faisait
+   * sauter la troupe d'une silhouette à l'autre. Le cap AFFICHÉ le rejoint donc
+   * en pivotant, à vitesse bornée : un demi-tour passe par toutes les vues du
+   * chemin. Et l'on ne quitte une vue que sa limite franchie de quelques
+   * degrés, sans quoi une troupe en groupe battait de l'une à l'autre à chaque
+   * pas. Une troupe restée hors champ repart de son cap du moment.
    */
-  vueDe(u, angle) {
-    const c = Math.cos(angle), s = Math.sin(angle);
-    const vue = u._vue3d;
-    if (!vue || this.horloge - vue.t > 0.25) {
-      const k = caseDirection(angle, 8);
-      u._vue3d = { x: c, y: s, k, t: this.horloge };
-      return k;
-    }
-    // (Un navire vire de bord : son cap affiché met une demi-seconde à suivre.)
-    const a = 1 - Math.exp(-Math.max(0, this.horloge - vue.t) / (u.def.naval ? 0.32 : 0.09));
-    vue.x += (c - vue.x) * a; vue.y += (s - vue.y) * a; vue.t = this.horloge;
-    // Demi-tour : la moyenne de deux caps opposés ne pointe nulle part. On
-    // repart alors du cap du moment — sans quoi le lissage, en se relevant,
-    // repassait par une diagonale déjà quittée.
-    if (Math.hypot(vue.x, vue.y) <= 0.2) { vue.x = c; vue.y = s; }
-    const lisse = Math.atan2(vue.y, vue.x);
-    let k = caseDirection(lisse, 8);
-    if (k !== vue.k) {
-      const centre = Math.PI / 2 - vue.k * (Math.PI / 4);
-      const ecart = Math.abs(Math.atan2(Math.sin(lisse - centre), Math.cos(lisse - centre)));
-      if (ecart < Math.PI / 8 + 0.16) k = vue.k;
-    }
-    vue.k = k;
-    return k;
+  vueDe(u, angle, fin = false) {
+    const pas = fin ? 0.5 : 1, proche = (a) => caseDirection(a, 8 / pas) * pas, t = this.horloge;
+    const v = u._vue3d;
+    if (!v || !(t - v.t <= 0.25)) { u._vue3d = { cap: angle, k: proche(angle), t, sens: 1, avant: null, dernier: null }; return u._vue3d.k; }
+    const dt = Math.max(0, t - v.t), P = u.def.naval ? PIVOT_NAVAL : PIVOT;
+    v.t = t;
+    let ecart = tourCourt(angle - v.cap);
+    // Plein demi-tour : gauche et droite se valent. On garde le côté où l'on tournait déjà.
+    if (Math.abs(ecart) > 2.9) ecart = v.sens * Math.abs(ecart);
+    else if (Math.abs(ecart) > 0.2) v.sens = Math.sign(ecart);
+    v.cap = tourCourt(v.cap + clamp(ecart * (1 - Math.exp(-dt / P.retard)), -P.vitesse * dt, P.vitesse * dt));
+    const k = proche(v.cap);
+    if (k === v.k) return k;
+    // (Une demi-vue ne tient que si le geste en a : à l'arrêt, la troupe se pose sur l'une des huit.)
+    const tient = Math.abs(tourCourt(v.cap - (Math.PI / 2 - v.k * (Math.PI / 4)))) < pas * (Math.PI / 8) + (fin ? 0.09 : 0.16);
+    if (!(tient && Number.isInteger(v.k / pas))) v.k = k;
+    return v.k;
   }
 
   /** L'abscisse (l'ordonnée) monde la plus proche qui tombe sur un pixel entier de la toile. */
@@ -2680,6 +2690,9 @@ export class Renderer {
    * dernière.
    */
   poserImage3D(clip, joueur, k, image, x, sol) {
+    // Une demi-vue a sa planche à part, de quatre directions (22, 67, 112 et 157 degrés).
+    const demi = !Number.isInteger(k);
+    if (demi) { image *= clip.virage.images / clip.images; clip = clip.virage; k = Math.floor(k); }
     const { cellH, ancreY, hauteurMonde, images, colonnes } = clip;
     // (e vaut exactement un demi en cuisson normale : deux pixels d'atlas par pixel monde.)
     const h = hauteurMonde, e = h / cellH;
@@ -2691,7 +2704,7 @@ export class Renderer {
     // Cinq directions cuites : nord-ouest, ouest et sud-ouest sont le miroir
     // du nord-est, de l'est et du sud-est, retournées autour de l'ancre.
     const miroir = k >= (clip.directions || 8);
-    if (miroir) k = 8 - k;
+    if (miroir) k = (demi ? 7 : 8) - k;
     // L'atlas a une colonne par direction, chacune à sa largeur (voir
     // recadrer). C'est l'ANCRE qu'on pose sur un pixel entier de la toile :
     // au zoom de départ une case d'atlas couvre exactement ses pixels d'écran,
@@ -2716,6 +2729,7 @@ export class Renderer {
    * Posée par la même ancre que le corps, au même pixel : elle part des pieds.
    */
   poserOmbre3D(ombre, clip, k, image, x, sol) {
+    if (!Number.isInteger(k)) { image *= clip.virage.images / clip.images; clip = clip.virage; k = Math.floor(k); }
     const o = clip.ombre;
     if (!o) return;
     const e = 1 / ombre.densite, col = o.colonnes[k], h = clip.hauteurMonde * (clip.ancreY / clip.cellH);
@@ -2734,7 +2748,7 @@ export class Renderer {
       const sprite = spriteDe(fx.type, this.world.players[fx.joueur]?.civ);
       if (!sprite || !sprite.def.cuit3d) continue;
       if (UNIT_TYPES[fx.type]?.naval) {
-        const { repos } = sprite.def.clips, vue = fx.vue >= 0 ? fx.vue : caseDirection(fx.facing, 8);
+        const { repos } = sprite.def.clips, vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8);
         dessinerNaufrage(this, fx, UNIT_TYPES[fx.type], (x, sol) => this.poserImage3D(repos, fx.joueur, vue, 0, x, sol));
         continue;
       }
@@ -2743,7 +2757,7 @@ export class Renderer {
       const image = positionImage(clip, ecoule);
       ctx.globalAlpha = Math.min(1, fx.life / 1.5);
       // Le corps tombe dans la vue où la troupe était montrée (voir vueDe), pas un quart de tour à côté.
-      const vue = fx.vue >= 0 ? fx.vue : caseDirection(fx.facing, 8), sol = fx.y + (UNIT_TYPES[fx.type]?.radius || 9) * 0.45;
+      const vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8), sol = fx.y + (UNIT_TYPES[fx.type]?.radius || 9) * 0.45;
       if (sprite.def.ombre) this.poserOmbre3D(sprite.def.ombre, clip, vue, image, fx.x, sol);
       this.poserImage3D(clip, fx.joueur, vue, image, fx.x, sol);
       ctx.globalAlpha = 1;

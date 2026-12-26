@@ -340,19 +340,19 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   check('page masquée, partie quittée : toutes les copies sont rendues d’un coup', refaite.width === 0 && origine.width === 4000);
 
   // (b) Le budget : une seconde troupe, puis plus aucune unité de la première.
-  spriteDe('hydra', 'atlante');
-  await attendre(() => spriteDe('hydra', 'atlante'));
-  const hydre = spriteDe('hydra', 'atlante');
+  spriteDe('hydra', 'solarien');
+  await attendre(() => spriteDe('hydra', 'solarien'));
+  const hydre = spriteDe('hydra', 'solarien');
   const toilesHydre = Object.values(hydre.def.clips).map((c) => c.canvas);
   const copieHydre = imagePourJoueur(hydre, 1);
   check('deux troupes : le double en mémoire, bien au-dessus du budget', memoireTroupes().troupes === 2 && memoireTroupes().mo > 300, `${mo()} Mo`);
-  entretenirMemoire(100, [['priest', 'solarien'], ['hydra', 'atlante']]);
+  entretenirMemoire(100, [['priest', 'solarien'], ['hydra', 'solarien']]);
   check('tant que leurs unités sont en jeu, rien ne sort — même au-dessus du budget', memoireTroupes().troupes === 2);
   entretenirMemoire(215, [['priest', 'solarien']]);
-  check('plus d’Hydre depuis moins de deux minutes : elle reste', memoireTroupes().troupes === 2 && toilesHydre.every((c) => c.width === 4000));
+  check('plus de Sphinx depuis moins de deux minutes : il reste', memoireTroupes().troupes === 2 && toilesHydre.every((c) => c.width === 4000));
   const avant = evenements.length;
   entretenirMemoire(221, [['priest', 'solarien']]);
-  check('plus d’Hydre depuis deux minutes : elle est déchargée, toiles vidées, copie comprise',
+  check('plus de Sphinx depuis deux minutes : il est déchargé, toiles vidées, copie comprise',
     memoireTroupes().troupes === 1 && toilesHydre.every((c) => c.width === 0 && c.height === 0) && copieHydre.width === 0, `${mo()} Mo`);
   check('la troupe en jeu, elle, garde toutes ses toiles', Object.values(pretresse.def.clips).every((c) => c.canvas.width === 4000) && spriteDe('priest', 'solarien') === pretresse);
   // Ouvrier et milicien atlantes servent de repli : jamais déchargés, même sans unité.
@@ -363,32 +363,32 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   check('l’ouvrier et le milicien atlantes, cuits au lancement, ne sont jamais déchargés',
     !!spriteDe('villager', 'atlante').def.cuit3d && !!spriteDe('militia', 'atlante').def.cuit3d, `${memoireTroupes().troupes} troupes`);
 
-  // Le retour : une Hydre en formation suffit à la faire relire, sans rien annoncer au joueur.
+  // Le retour : un Sphinx en formation suffit à la faire relire, sans rien annoncer au joueur.
   const troupesAvant = memoireTroupes().troupes;
-  entretenirMemoire(901, [['priest', 'solarien'], ['hydra', 'atlante'], ['wheelbarrow', 'atlante']]);   // (une technologie en file : ignorée)
+  entretenirMemoire(901, [['priest', 'solarien'], ['hydra', 'solarien'], ['wheelbarrow', 'atlante']]);   // (une technologie en file : ignorée)
   await attendre(() => memoireTroupes().troupes === troupesAvant + 1);
-  check('une Hydre en formation : la troupe est relue sans attendre son premier dessin', memoireTroupes().troupes === troupesAvant + 1);
-  const revenue = spriteDe('hydra', 'atlante');
+  check('un Sphinx en formation : la troupe est relue sans attendre son premier dessin', memoireTroupes().troupes === troupesAvant + 1);
+  const revenue = spriteDe('hydra', 'solarien');
   check('elle revient du cache, prête, avec des toiles neuves', !!revenue && revenue !== hydre && Object.values(revenue.def.clips).every((c) => c.canvas.width === 4000));
   const annonces = evenements.slice(avant);
   check('son retour est signalé comme tel (pas d’annonce « prêts » au joueur)',
     annonces.length >= 1 && annonces[annonces.length - 1].detail && annonces[annonces.length - 1].detail.retour === true,
     JSON.stringify(annonces.map((e) => e.detail)));
   check('la première venue d’une troupe, elle, s’annonce', evenements[0].detail.retour === false);
-  entretenirMemoire(902, [['priest', 'solarien'], ['hydra', 'atlante']]);
-  entretenirMemoire(1100, [['priest', 'solarien'], ['hydra', 'atlante']]);
-  check('revenue et de nouveau en jeu, elle n’est plus déchargée', spriteDe('hydra', 'atlante') === revenue && revenue.def.clips.marche.canvas.width === 4000);
+  entretenirMemoire(902, [['priest', 'solarien'], ['hydra', 'solarien']]);
+  entretenirMemoire(1100, [['priest', 'solarien'], ['hydra', 'solarien']]);
+  check('revenue et de nouveau en jeu, elle n’est plus déchargée', spriteDe('hydra', 'solarien') === revenue && revenue.def.clips.marche.canvas.width === 4000);
 
   // Un budget large : plus rien ne sort.
   entretenirMemoire(2000, [], 4000);
-  check('sous un budget large, aucune troupe ne sort, même sans unité', !!spriteDe('hydra', 'atlante') && !!spriteDe('priest', 'solarien'));
+  check('sous un budget large, aucune troupe ne sort, même sans unité', !!spriteDe('hydra', 'solarien') && !!spriteDe('priest', 'solarien'));
   // Les Solariens : leurs troupes aussi se déchargent et reviennent.
   spriteDe('spearman', 'solarien');
   await attendre(() => { const s = spriteDe('spearman', 'solarien'); return s && s.def.src && s.def.src.includes('sol-lancier'); });
   const lancierSol = spriteDe('spearman', 'solarien');
   check('une troupe solarienne est cuite sous sa propre clé', !!lancierSol && lancierSol.def.src.includes('sol-lancier'));
-  entretenirMemoire(2010, [['spearman', 'solarien'], ['priest', 'solarien'], ['hydra', 'atlante']]);
-  entretenirMemoire(2200, [['priest', 'solarien'], ['hydra', 'atlante']]);
+  entretenirMemoire(2010, [['spearman', 'solarien'], ['priest', 'solarien'], ['hydra', 'solarien']]);
+  entretenirMemoire(2200, [['priest', 'solarien'], ['hydra', 'solarien']]);
   check('sans lancier solarien depuis deux minutes : déchargé à son tour', lancierSol.def.clips.marche.canvas.width === 0);
 }
 

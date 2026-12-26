@@ -3,6 +3,7 @@
 #   hydre.py essai <geste@image:dir.dir;...> <sortie.png>      hydre.py rendu <geste:dir.dir;...>      hydre.py ombre
 # Repère : l'avant vers -Y, le sol à z=0 ; une unité vaut un mètre (25,65 pixels monde).
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
+def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
 from batis import *
 from vivant import *
 import os; from scipy.spatial import cKDTree; from skimage.measure import marching_cubes; from scipy.ndimage import gaussian_filter
@@ -175,7 +176,7 @@ class Hydre:
         q=GESTES['hydre'][g]; x=i/q['n'] if q.get('boucle',True) else i/max(1,q['n']-1); [bpy.data.objects.remove(o) for o in s.mob]; [bpy.data.meshes.remove(e) for e in list(bpy.data.meshes) if not e.users]; [bpy.data.curves.remove(e) for e in list(bpy.data.curves) if not e.users]; graine(7); random.seed(7); s.mob=monte(g,x)
         for o in s.mob: o.parent=s.cap
         bpy.context.view_layer.update()
-    def tourne(s,k): s.cap.rotation_euler=(0,0,k*pi/4); bpy.context.view_layer.update()
+    def tourne(s,k): s.cap.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
 if __name__=='__main__':
     import time; from engins import terre; t0=time.time(); mode=sys.argv[1]; matieres_hydre(); N=Hydre(); D_=f'{R_}/sortie/troupes/hydre'; os.makedirs(D_,exist_ok=True)
     if mode in('essai','rendu'):
@@ -184,7 +185,7 @@ if __name__=='__main__':
         from PIL import Image; out=sys.argv[3]; r=[]
         for b in sys.argv[2].split(';'):
             g,ks=b.split(':'); g,_,i=g.partition('@'); N.pose(g,int(i or 0)); print('pose',round(time.time()-t0),'s',sum(len(o.data.polygons) for o in N.mob if o.type=='MESH'),flush=True)
-            for k in map(int,ks.split('.')): N.tourne(k); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(104,128,52,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy()); print(g,k,round(time.time()-t0),'s',flush=True)
+            for k in ks.split('.'): N.tourne(k); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(104,128,52,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy()); print(g,k,round(time.time()-t0),'s',flush=True)
         S_=Image.new('RGB',(sum(q.width for q in r),r[0].height)); x=0
         for q in r: S_.paste(q,(x,0)); x+=q.width
         S_.save(out); os.remove(out+'_t.png'); print('FINI',S_.size)
@@ -193,7 +194,7 @@ if __name__=='__main__':
         for b in sys.argv[2].split(';'):
             g,ks=b.split(':')
             for i in range(GESTES['hydre'][g]['n']):
-                F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in map(int,ks.split('.'))]; F=[q for q in F if not os.path.exists(q[1])]
+                F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in ks.split('.')]; F=[q for q in F if not os.path.exists(q[1])]
                 if not F: continue
                 N.pose(g,i)
                 for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)

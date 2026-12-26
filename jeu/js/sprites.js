@@ -375,16 +375,10 @@ const EN_3D = {
     modele: 'archer', unite: 'archer', repli: null, natif: 'bleu', aLaDemande: true,
     recolorage: { teinte: [178, 255], vers: 0, satMin: 0.32 },
   },
-  // Cuite à la demande, à la première Hydre invoquée. Corps turquoise (teinte
-  // 180 à 200°), crinières et nageoires bleu franc (200 à 240°) : tout bascule,
-  // l'Hydre adverse est rouge ; l'or des colliers (20 à 60°) reste. Ses teintes
-  // vont de 180 à 235° sans creux : une fenêtre coupée à 200°, comme celle de
-  // l'homme-poisson, tranchait en plein dégradé et semait ses têtes de rouge
-  // et de turquoise. C'est sa couleur peinte, calmée à la cuisson (voir
-  // MODELES.hydra), qui lui évite d'être un bloc rouge vif : rouge brique.
+  // L'Hydre : crêtes, collerettes et saphirs bleu franc basculent ; ses écailles vertes et l'or des colliers restent.
   hydraAtelier: {
     modele: 'hydra', unite: 'hydra', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [176, 255], vers: 0, satMin: 0.3 },
+    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
   },
   // Caparaçon, tabard et plumet bleu franc basculent ; l'acier et la robe du cheval restent.
   knightAtelier: {
@@ -512,6 +506,8 @@ const IMAGES_CIV = {
     },
   },
 };
+/** Ce qu'un modèle ne partage pas avec la troupe atlante dont il tient le rôle : le Sphinx a des bleus plus pâles que l'Hydre. */
+const PROPRE_AU_MODELE = { solHydra: { recolorage: { teinte: [176, 255], vers: 0, satMin: 0.3 } } };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
 for (const [civ, c] of Object.entries(IMAGES_CIV)) {
@@ -523,7 +519,7 @@ for (const [civ, c] of Object.entries(IMAGES_CIV)) {
   for (const [type, modele] of Object.entries(c.unites)) {
     if (!MODELES[modele]) continue;   // modèle pas encore livré : la troupe garde le modèle atlante
     cles[type] = `${type}@${civ}`;
-    EN_3D[cles[type]] = { ...EN_3D[ALTERNATIVES[type]['3d']], modele, civ, repli: null, aLaDemande: true };
+    EN_3D[cles[type]] = { ...EN_3D[ALTERNATIVES[type]['3d']], modele, civ, repli: null, aLaDemande: true, ...PROPRE_AU_MODELE[modele] };
   }
 }
 /** La fiche propre à cette civilisation pour ce type, ou null (image atlante). Pure : sert aux tests sans navigateur. */
@@ -922,6 +918,8 @@ function chargerModele(cle) {
       entree.allege = allege || 0;
       for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas, cuit.fondu);
       const { marche } = clips;
+      // Les vues intermédiaires d'un geste, quand l'atelier les a calculées (Renderer.vueDe).
+      for (const nom of ['marche', 'porter']) if (clips[`${nom}-virage`]) clips[nom].virage = clips[`${nom}-virage`];
       // `poses` : les gestes de travail sous les noms de Renderer.poseDe.
       const poses = {};
       for (const nom of ['repos', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande']) if (clips[nom]) poses[nom] = clips[nom];

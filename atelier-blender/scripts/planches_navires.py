@@ -1,6 +1,6 @@
 # planches_navires.py <nom> [gestes] : comme planches_troupes.py, pour ce qui flotte. Sous le navire, on peint l'eau qu'il dérange :
 # son reflet qui ondule, le liseré d'écume à la flottaison, la moustache de l'étrave, le remous de la poupe et les éclaboussures des rames.
-import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image,ImageFilter
+import sys,os,json,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image,ImageFilter
 from planches_troupes import lit,palette,net,du_camp,franc,JEU,R,K,MARGE,PXM; from couleurs import vif
 S2=np.sin(np.radians(40)); PX=2*PXM; ECUME=np.array([.93,.975,.985]); TEINTE=np.array([.10,.33,.40])
 N={'bateau-peche':dict(cadre=(280,280,140,185),fort=.8),'trireme':dict(cadre=(440,430,220,280),fort=1.0),'grand-navire':dict(cadre=(580,580,290,395),fort=1.15)}
@@ -8,13 +8,14 @@ G={'bateau-peche':dict(marche=dict(n=8,foulee=1.6,duree=1.6),repos=dict(n=6,dure
    'trireme':dict(marche=dict(n=8,foulee=1.9,duree=1.5),repos=dict(n=4,duree=2.4),attaque=dict(n=6,duree=1.2,lacher=.60,boucle=False)),
    'grand-navire':dict(marche=dict(n=8,foulee=2.1,duree=2.0),repos=dict(n=4,duree=2.8),attaque=dict(n=8,duree=2.4,lacher=.30,boucle=False))}
 rng=np.random.default_rng(5); T_=rng.random((64,64))
+def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
 def bruit(x,y,py):
     """bruit lisse, périodique en y tous les `py` pas : l'eau glisse le long du bord et la boucle se referme"""
     x0,y0=np.floor(x).astype(int),np.floor(y).astype(int); u,v=x-x0,y-y0; u,v=u*u*(3-2*u),v*v*(3-2*v); g=lambda i,j:T_[(i%64),(j%py)%64]; return (g(x0,y0)*(1-u)+g(x0+1,y0)*u)*(1-v)+(g(x0,y0+1)*(1-u)+g(x0+1,y0+1)*u)*v
 def fbm(x,y,py): return .55*bruit(x,y,py)+.30*bruit(x*2+7,y*2,py*2)+.15*bruit(x*4+3,y*4,py*4)
 def sous(nom,geste,k,i,n,J,W,H,ax,ay):
     """l'eau autour du navire : couleur et opacité, dans le cadre de l'image"""
-    f=N[nom]['fort']; Y,X=np.mgrid[0:H,0:W]; wx=(X+.5-ax)/PX; wy=-(Y+.5-ay)/PX/S2; a=-k*np.pi/4; x=wx*np.cos(a)-wy*np.sin(a); y=wx*np.sin(a)+wy*np.cos(a)   # repère du navire : l'étrave en -y
+    f=N[nom]['fort']; Y,X=np.mgrid[0:H,0:W]; wx=(X+.5-ax)/PX; wy=-(Y+.5-ay)/PX/S2; a=-cran(k)*np.pi/4; x=wx*np.cos(a)-wy*np.sin(a); y=wx*np.sin(a)+wy*np.cos(a)   # repère du navire : l'étrave en -y
     F=np.array(sorted(J['flottaison'])); av,ar=F[0,0],F[-1,0]; b=np.interp(y,F[:,0],F[:,1],left=0,right=0); d=np.where((y>av)&(y<ar),np.abs(x)-b,np.hypot(x,np.where(y<=av,av-y,y-ar))); marche=geste=='marche'; q=i/n; cyc=G[nom]['marche']['foulee']; pas=.36; py=max(2,round(cyc/pas)); pas=cyc/py
     glisse=q*cyc if marche else .10*np.sin(2*np.pi*q); br=fbm(x/pas+11,(y-glisse)/pas,py); br2=fbm(x/(pas*.5)+3,(y-glisse)/(pas*.5),py*2)
     e=np.zeros((H,W)); lis=(.17 if marche else .065)*f; e=np.maximum(e,np.clip(1-np.abs(d-.015)/lis,0,1)**1.1*np.clip((br-.20)*(3.4 if marche else 2.6),0,1)*(1.0 if marche else .68))
@@ -37,17 +38,18 @@ def image(nom,geste,k,i,n,J):
     sc,sa=sous(nom,geste,k,i,n,J,W,H,ax,ay); A=al+(1-al)*sa; C=(c*al[...,None]+sc*((1-al)*sa)[...,None])/np.maximum(A,1e-3)[...,None]; camp=eq&(al>.5); C=franc(C,camp)
     a=np.round(np.round(A*16)/16*127).astype(int)*2; a=np.where(A<.05,0,np.where(camp,np.clip(a,2,254),np.clip(a+1,1,255))); r=np.zeros((H,W,4),np.uint8); r[...,:3]=np.round(np.clip(C,0,1)*255); r[...,3]=a; return r
 def planche(a):
-    nom,geste=a; q=G[nom]['gestes'][geste] if 'gestes' in G[nom] else G[nom][geste]; n=q['n']; J=json.load(open(f'{R}/sortie/troupes/{nom}/eau.json')); W,H,ax,ay=N[nom]['cadre']; I=[[image(nom,geste,k,i,n,J) for i in range(n)] for k in range(K)]
+    # « marche-virage » : les vues à mi-chemin, dans leur planche à part ; une image sur deux pour les deux grands, si larges
+    nom,nom_g=a; geste,_,demi=nom_g.partition('-'); VK=[f'{k}h' for k in range(K-1)] if demi else [str(k) for k in range(K)]; saut=2 if demi and nom!='bateau-peche' else 1; q=G[nom]['gestes'][geste] if 'gestes' in G[nom] else G[nom][geste]; n=q['n']; J=json.load(open(f'{R}/sortie/troupes/{nom}/eau.json')); W,H,ax,ay=N[nom]['cadre']; I=[[image(nom,geste,k,i,n,J) for i in range(0,n,saut)] for k in VK]; n=n//saut
     A=[np.stack([o[...,3] for o in l]).max(0)>0 for l in I]; ys=np.where(np.any(A,axis=(0,2)))[0]; y0,y1=max(0,ys.min()-MARGE),min(H,ys.max()+1+MARGE); bords=(ys.min(),H-1-ys.max()); col=[];X=0;xs=[]
-    for k in range(K): p=np.where(A[k].any(0))[0]; g,d=min(ax,ax-min(p.min(),ax)+MARGE),min(W-ax,max(p.max()+1,ax)-ax+MARGE); bords+=(p.min(),W-1-p.max()); xs.append((ax-g,ax+d)); col.append(dict(x=int(X),l=int(g+d),ancre=int(g))); X+=int(g+d)
+    for k in range(len(VK)): p=np.where(A[k].any(0))[0]; g,d=min(ax,ax-min(p.min(),ax)+MARGE),min(W-ax,max(p.max()+1,ax)-ax+MARGE); bords+=(p.min(),W-1-p.max()); xs.append((ax-g,ax+d)); col.append(dict(x=int(X),l=int(g+d),ancre=int(g))); X+=int(g+d)
     h=int(y1-y0); P=np.zeros((h*n,X,4),np.uint8)
-    for k in range(K):
+    for k in range(len(VK)):
         for i in range(n): P[i*h:(i+1)*h,col[k]['x']:col[k]['x']+col[k]['l']]=I[k][i][y0:y1,xs[k][0]:xs[k][1]]
-    f=f'{JEU}/assets/troupes/{nom}-{geste}.webp'; Image.fromarray(P,'RGBA').save(f,quality=90,alpha_quality=100,method=5); d=dict(images=n,duree=q['duree'],boucle=q.get('boucle',True),**({'lacher':q['lacher']} if 'lacher' in q else {}),**({'cycle':round(q['foulee']*PXM,1)} if 'foulee' in q else {}))
-    print(geste,P.shape,'bords',min(bords),os.path.getsize(f)//1024,'ko',flush=True); return geste,{**d,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':K}
+    f=f'{JEU}/assets/troupes/{nom}-{nom_g}.webp'; Image.fromarray(P,'RGBA').save(f,quality=90,alpha_quality=100,method=5); d=dict(images=n,duree=q['duree'],boucle=q.get('boucle',True),**({'lacher':q['lacher']} if 'lacher' in q else {}),**({'cycle':round(q['foulee']*PXM,1)} if 'foulee' in q else {}))
+    print(nom_g,P.shape,'bords',min(bords),os.path.getsize(f)//1024,'ko',flush=True); return nom_g,{**d,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':len(VK)}
 if __name__=='__main__':
-    from multiprocessing import Pool; nom=sys.argv[1]; L=[(nom,g) for g in G[nom] if len(sys.argv)<3 or g in sys.argv[2].split(',')]
+    from multiprocessing import Pool; nom=sys.argv[1]; GN=list(G[nom])+(['marche-virage'] if len(glob.glob(f'{R}/sortie/troupes/{nom}/marche_*h_??.png'))==32 and len(glob.glob(f'{R}/sortie/troupes/{nom}/reflet-marche_?h.png'))==4 else []); L=[(nom,g) for g in GN if len(sys.argv)<3 or g in sys.argv[2].split(',')]
     with Pool(int(os.environ.get('PARTS','3'))) as p: F=p.map(planche,L,chunksize=1)
-    f=f'{JEU}/assets/troupes/{nom}.json'; J=json.load(open(f)) if os.path.exists(f) else dict(clips={}); J['clips'].update(dict(F)); J['clips']={g:J['clips'][g] for g in G[nom] if g in J['clips']}
+    f=f'{JEU}/assets/troupes/{nom}.json'; J=json.load(open(f)) if os.path.exists(f) else dict(clips={}); J['clips'].update(dict(F)); J['clips']={g:J['clips'][g] for g in GN if g in J['clips']}
     if 'marche' in J['clips']: J=dict(cycle=J['clips']['marche']['cycle'],fondu=True,clips=J['clips'],**({'ombre':J['ombre']} if 'ombre' in J else {}))
     json.dump(J,open(f,'w'),separators=(',',':')); print('en mémoire',round(sum(sum(c['l'] for c in q['colonnes'])*q['cellH']*q['images']*4 for q in J['clips'].values())/1048576,1),'Mo')

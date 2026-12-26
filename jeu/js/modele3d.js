@@ -49,12 +49,7 @@ import { txt } from './langue.js';
  * ses atlas sont livrés tout faits (`<planches>.json` et une image par geste),
  * rien n'est cuit sur le téléphone. `gestes` : ce qu'elle sait faire.
  */
-// Bélier et catapulte : leurs grosses ferrures d'or en faisaient des jouets
-// dorés, quand l'atelier qui les fabrique montre des engins de bois sombre.
-// Bois et or perdent de leur vivacité ; l'or (teinte 30 à 60°) est assombri
-// et tiré vers le brun.
-const BOIS_BRUN = [{ teinte: [10, 60], sat: 0.85, satPlafond: 0.6 }, { teinte: [30, 60], lum: 0.8, tourne: -5 }];
-// Les engins solariens sont ceux des Atlantes reteints en blond — la couleur
+// Les engins solariens sont en bois blond — la couleur
 // des murs de grès, et l'objet le plus pâle de l'écran : un cèdre, plutôt.
 const BOIS_CEDRE = [{ teinte: [18, 60], satMin: 0.12, sat: 1.2, satPlafond: 0.55, lum: 0.66, tourne: -6 }];
 // La peau des Solariens (teinte 14 à 30°) se confondait avec l'or de leurs
@@ -87,56 +82,27 @@ export const MODELES = {
     src: 'assets/troupes/archer-monte.json', planches: 'assets/troupes/archer-monte',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // L'Hydre : la bibliothèque « quatre pattes » de l'Atelier sur un squelette
-  // à trois cous. Sa marche du jeu est le trot — à sa vitesse, c'est lui qui
-  // ne patine pas. Une fois et demie la taille d'un homme, et bien plus longue.
+  // L'Hydre (atelier-blender/scripts/hydre.py) : sept têtes sur un seul corps d'écailles vertes ; ses crêtes, ses
+  // collerettes et ses saphirs prennent la couleur du camp, l'or de ses colliers reste.
   hydra: {
-    src: 'assets/modeles/hydre.json',
-    taille: 66,
-    clips: { marche: 'trot', repos: 'repos', attaque: 'attaque_morsure', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 16, repos: 16, attaque: 12, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: null,
-    // Sa texture est déjà très vive (plus de la moitié en couleur pure) : on
-    // ne la ravive pas comme les autres, et son turquoise est ramené d'un cran
-    // vers celui de la statue du Temple dont elle sort.
-    reglage: { saturation: 1, retenue: 1 },
-    retouches: [{ teinte: [165, 200], sat: 0.66, lum: 0.95 }, { teinte: [206, 260], sat: 0.74, tourne: -6 }],
+    src: 'assets/troupes/hydre.json', planches: 'assets/troupes/hydre',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Cavalier lourd : armure de plates, cheval noir sous une housse semée de losanges d'or, chanfrein d'acier ; il va au trot.
   knight: {
     src: 'assets/troupes/cavalier.json', planches: 'assets/troupes/cavalier',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // Le Bélier : un engin, pas un personnage — châssis, poutre suspendue qui va et
-  // vient, quatre roues (un quart de tour par cycle : elles ont quatre rayons).
+  // Les engins de siège (atelier-blender/scripts/engins.py). Le Bélier : une poutre à tête de bronze pendue sous un toit
+  // de tuiles ; elle recule, part et cogne. Détruit, il s'effondre pièce par pièce.
   ram: {
-    src: 'assets/modeles/belier.json',
-    taille: 62,
-    clips: { marche: 'marche', repos: 'repos', attaque: 'attaque', touche: 'coup_recu', mort: 'mort' },
-    // Engin : au repos rien ne bouge (une seule image), et douze images suffisent
-    // à des roues qui font un tour en 0,6 s.
-    images: { marche: 12, repos: 1, attaque: 16, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: null,
-    reglage: { saturation: 1.05, gamma: 0.84 },
-    retouches: BOIS_BRUN,
+    src: 'assets/troupes/belier.json', planches: 'assets/troupes/belier',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
-  // La Catapulte : le bras se tend pendant la fin de la recharge, part à
-  // l'instant du tir (`lacher`), claque sur sa butée puis se réarme lentement.
+  // La Catapulte : le bras part avec le tir du jeu (`lacher`, dans sa fiche), claque sur sa butée, et le treuil le ramène.
   catapult: {
-    src: 'assets/modeles/catapulte.json',
-    taille: 55,
-    clips: { marche: 'marche', repos: 'repos', attaque: 'tir', touche: 'coup_recu', mort: 'mort' },
-    images: { marche: 12, repos: 1, attaque: 16, touche: 5, mort: 13 },
-    boucles: ['marche', 'repos'],
-    parDistance: ['marche'],
-    accessoires: null,
-    lacher: 0.25,
-    reglage: { saturation: 1.05, gamma: 0.84 },
-    retouches: BOIS_BRUN,
+    src: 'assets/troupes/catapulte.json', planches: 'assets/troupes/catapulte',
+    gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
   // Le Champion : armure de plates, épée et bouclier. Son coup porte avec celui du jeu (`lacher`, dans sa fiche).
   champion: {
@@ -287,9 +253,25 @@ MODELES.solPriest = {
   accessoires: 'garde_trident',
   retouches: PEAU_SOLARIENNE,
 };
-// Les engins : ceux des Atlantes, en bois de cèdre (mêmes formes, mêmes animations).
-MODELES.solRam = { ...MODELES.ram, src: 'assets/modeles/sol-belier.json', retouches: BOIS_CEDRE };
-MODELES.solCatapult = { ...MODELES.catapult, src: 'assets/modeles/sol-catapulte.json', retouches: BOIS_CEDRE };
+// Les engins, en bois de cèdre. Au repos rien ne bouge (une seule image), et douze images suffisent à des roues qui
+// font un tour en 0,6 s (un quart de tour par cycle : elles ont quatre rayons).
+const ENGIN_SOLARIEN = {
+  images: { marche: 12, repos: 1, attaque: 16, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: null,
+  reglage: { saturation: 1.05, gamma: 0.84 },
+  retouches: BOIS_CEDRE,
+};
+MODELES.solRam = {
+  ...ENGIN_SOLARIEN, src: 'assets/modeles/sol-belier.json', taille: 62,
+  clips: { marche: 'marche', repos: 'repos', attaque: 'attaque', touche: 'coup_recu', mort: 'mort' },
+};
+// Le bras se tend pendant la fin de la recharge, part à l'instant du tir (`lacher`), puis se réarme lentement.
+MODELES.solCatapult = {
+  ...ENGIN_SOLARIEN, src: 'assets/modeles/sol-catapulte.json', taille: 55, lacher: 0.25,
+  clips: { marche: 'marche', repos: 'repos', attaque: 'tir', touche: 'coup_recu', mort: 'mort' },
+};
 // Pavoisier, Frondeur et Sapeur solariens : les gestes du Garde, l'accessoire change (pavois, fronde, pioche).
 // Le Frondeur lâche sa pierre au bout du geste (`lacher` : l'instant où le coup d'épée porterait).
 // (42 et non 45 : sans cimier, le Pavoisier solarien remplit toute sa hauteur — à 45 son corps était 8 % trop grand.)
@@ -323,10 +305,14 @@ MODELES.solHorseArcher = {
 };
 // Le Sphinx tient le rôle de l'Hydre : un lion à tête de pharaon (pack « Loup »
 // de l'Atelier, sans mâchoire : son visage ne se déforme pas). Lent, il marche
-// au pas là où l'Hydre trotte. Sa texture or et bleu n'a pas les réglages de
-// l'Hydre turquoise ; les rayures bleues de sa coiffe prennent la couleur du camp.
+// au pas ; les rayures bleues de sa coiffe prennent la couleur du camp.
 MODELES.solHydra = {
-  ...MODELES.hydra, src: 'assets/modeles/sol-sphinx.json', taille: 60, reglage: null, retouches: null,
+  src: 'assets/modeles/sol-sphinx.json',
+  taille: 60,
+  images: { marche: 16, repos: 16, attaque: 12, touche: 5, mort: 13 },
+  boucles: ['marche', 'repos'],
+  parDistance: ['marche'],
+  accessoires: null,
   clips: { marche: 'marche', repos: 'repos', attaque: 'attaque_morsure', touche: 'coup_recu', mort: 'mort' },
 };
 
