@@ -1,0 +1,12 @@
+# Tout ce qui se recalcule
+src/
+perso/
+atl/
+film/
+rendus/
+sortie/
+essai/
+mocap/
+__pycache__/
+/a[1-4]
+/g[1-4]

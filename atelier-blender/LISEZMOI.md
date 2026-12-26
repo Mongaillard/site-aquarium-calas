@@ -1,0 +1,27 @@
+# Atelier Blender
+
+Les images du jeu refaites en 3D, avec une seule caméra et une seule lumière. Rien ici n'est chargé
+par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
+
+**Outils** : Blender sous forme de module Python, sans fenêtre.
+
+    python3.13 -m venv venv && venv/bin/pip install bpy==5.3.1 numpy scipy pillow
+    PY=venv/bin/python
+
+| Dossier ou fichier | Contenu |
+|---|---|
+| `scene-de-style.webp` | l'image de référence du style, validée le 26 décembre 2026 |
+| `scripts/pieces.py` | matières et éléments communs : pierre, tuiles, bois, arbres, rochers, murs, maisons, champs |
+| `scripts/scene.py` | monte la scène de référence |
+| `scripts/fige.py` | fige un personnage du jeu dans une pose, pour la scène |
+| `scripts/os2.py`, `perso2.py`, `mouv.py`, `fab_*.py` | nouveau squelette du Champion et ses mouvements |
+| `mouvements/` | mouvements calculés du Champion (marche, garde, attaque, coup reçu) |
+| `scripts/cartes2.py`, `forge.py`, `tex/` | matières de l'armure |
+| `scripts/atlas2.py`, `atl_tout.sh`, `planches.py` | rendu des 245 images du Champion, puis planches |
+| `champion/` | les planches obtenues, et la version d'essai de `modele3d.js` qui les affiche |
+
+**À refaire sur le Champion** : la mort (encore l'ancienne animation) et l'angle de vue commun.
+
+Les mouvements viennent de la bibliothèque de capture de l'université Carnegie Mellon
+(mocap.cs.cmu.edu, prises 104_02 et 02_09 pour la marche et l'attaque) ; les fichiers d'origine ne sont pas recopiés ici,
+seuls le sont les mouvements calculés pour notre squelette.
