@@ -1,7 +1,7 @@
 # monte_bat.py [noms] : range les bâtiments rendus (sortie/batiments) dans jeu/assets et donne leurs mesures pour js/sprites.js
 # Le masque d'équipe garantit les couleurs : hors du masque, rien d'assez bleu pour basculer dans l'autre camp ; dedans, rien qui y échappe.
 from PIL import Image,ImageFilter; import numpy as np,os,sys,json,colorsys; from couleurs import vif; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=f'{S}/sortie/batiments/'; J=f'{S}/../jeu/assets/'
-ECHELLE={'centre-ville':1.057,'caserne':.92,'archerie':.95,'ecurie':.99,'atelier-siege':.96,'forge':.95,'temple':.98,'maison':.95,'moulin':.95,'camp-bucherons':.95,'camp-mineurs':.97,'tour-guet':1.02,'ferme':.91,'champ':.91,'solariens/centre-ville':1.06,'solariens/forge':.96,'solariens/archerie':.98,'solariens/tour-guet':1.03}   # taille dans le jeu : le débord à gauche suit debordImage (decor.js)
+ECHELLE={'centre-ville':1.057,'caserne':.92,'archerie':.95,'ecurie':.99,'atelier-siege':.96,'forge':.95,'temple':.98,'maison':.95,'moulin':.95,'camp-bucherons':.95,'camp-mineurs':.97,'tour-guet':1.02,'ferme':.91,'champ':.91,'solariens/centre-ville':1.06,'solariens/forge':.96,'solariens/archerie':.98,'solariens/tour-guet':1.03,**{p+'port'+c:1.04 for p in('','solariens/') for c in('','-sud-est','-est','-nord-est','-nord','-nord-ouest','-ouest','-sud-ouest')}}   # taille dans le jeu : le débord à gauche suit debordImage (decor.js)
 OMBRE=.62; FEN=(188,257); SAT=.32
 P=json.load(open(D+'plans.json'))
 def hsl(c):

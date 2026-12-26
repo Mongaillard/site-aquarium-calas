@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import {
-  TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, BUILDING_TYPES,
+  TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, BUILDING_TYPES,
   GAME_MODES, DEFAULT_MODE, GAME_SPEEDS, DEFAULT_SPEED,
   CIVILISATIONS, civDe, ficheDe, nomDe, UNIT_TYPES,
 } from './config.js';
@@ -33,6 +33,7 @@ import { UI, FoyersAttaque, toucherArmee, resumeReglages, toucherNouvellePartie,
 import { AudioEngine } from './audio.js';
 import { Musique } from './musique.js';
 import { villagerTask } from './entities.js';
+import { portLePlusProche, capDuPort } from './mer.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
 import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
@@ -907,7 +908,11 @@ class Game {
     const result = this.world.commandUnits(units, worldX, worldY, { tolerance: this.tapTolerance(), cible });
     // Retour explicite : sur un petit écran, on ne voit pas d'un coup d'œil
     // que le groupe s'est étalé sur plusieurs arbres.
-    if (result && result.kind === 'gather' && result.workers > 1) {
+    if (result && result.kind === 'gather' && result.res && result.res.banc) {
+      this.ui.toast(result.workers > 1 ? txt`${result.workers} bateaux partent pêcher` : txt('Le bateau part pêcher'));
+    } else if (result && result.kind === 'livrer') {
+      this.ui.toast(txt('La pêche rentre au port'));
+    } else if (result && result.kind === 'gather' && result.workers > 1) {
       const lieux = { wood: txt('arbres'), gold: txt('filons'), food: txt('sources de nourriture') };
       const type = result.res ? result.res.type : 'food';
       this.ui.toast(result.spread > 1
@@ -930,7 +935,7 @@ class Game {
     }
     const colors = {
       attack: '#ff6b6b', hunt: '#ff9b6b', gather: '#ffd166', build: '#8ecae6',
-      repair: '#8ecae6', garrison: '#c39bf6', move: '#9bf6a0', heal: '#8ff0c0',
+      livrer: '#ffd166', repair: '#8ecae6', garrison: '#c39bf6', move: '#9bf6a0', heal: '#8ff0c0',
     };
     this.pingOrder(worldX, worldY, colors[result ? result.kind : 'move'] || '#9bf6a0');
     this.audio.play('order');
@@ -1095,7 +1100,9 @@ class Game {
   startBuildMode(type) {
     this.buildMode = { type, tx: 0, ty: 0, valid: false };
     this.ui.closeBuildMenu();
-    this.ui.setBuildHint(txt`${ficheDe(type, this.civ).name} : touchez l'emplacement (2 doigts pour déplacer la vue)`);
+    this.ui.setBuildHint(BUILDING_TYPES[type].rive
+      ? txt`${ficheDe(type, this.civ).name} : touchez une rive, au bord d’une grande eau (2 doigts pour déplacer la vue)`
+      : txt`${ficheDe(type, this.civ).name} : touchez l'emplacement (2 doigts pour déplacer la vue)`);
     const center = this.camera.screenToWorld(this.camera.viewWidth / 2, this.camera.viewHeight / 2);
     this.updateGhostWorld(center.x, center.y);
   }
@@ -1114,6 +1121,13 @@ class Game {
     this.buildMode.ty = clamp(ty, 0, this.world.map.h - def.size);
     this.buildMode.valid = this.world.canPlace(
       this.world.humanIndex, this.buildMode.type, this.buildMode.tx, this.buildMode.ty);
+    // Un port ne tient que sur une rive : un doigt posé à côté l'y amène, sur la place libre la plus proche.
+    if (def.rive && !this.buildMode.valid) {
+      const place = portLePlusProche(this.world.map, this.buildMode.tx, this.buildMode.ty, 7,
+        (x, y) => this.world.canPlace(this.world.humanIndex, this.buildMode.type, x, y));
+      if (place) { this.buildMode.tx = place.tx; this.buildMode.ty = place.ty; this.buildMode.valid = true; }
+    }
+    if (def.rive) this.buildMode.cap = Math.max(0, capDuPort(this.world.map, this.buildMode.tx, this.buildMode.ty));
     this.renderer.ghost = this.buildMode;
   }
 
@@ -1122,7 +1136,7 @@ class Game {
     if (screenX !== undefined) this.updateGhost(screenX, screenY);
     const { type, tx, ty, valid } = this.buildMode;
     if (!valid) {
-      this.ui.toast(txt('Emplacement impossible ici'), 'error');
+      this.ui.toast(BUILDING_TYPES[type].rive ? txt('Un port se pose sur une rive, au bord d’une grande eau') : txt('Emplacement impossible ici'), 'error');
       this.audio.play('error');
       return;
     }
@@ -1235,6 +1249,8 @@ class Game {
       stats[task]++;
       stats.total++;
     }
+    // (Un bateau de pêche à l'arrêt attend lui aussi des ordres.)
+    stats.idle += this.idleVillagers().filter((u) => u.def.peche).length;
     return stats;
   }
 
@@ -1378,7 +1394,7 @@ class Game {
 
   idleVillagers() {
     return this.world.units.filter(
-      (u) => !u.dead && u.playerIndex === this.world.humanIndex && u.isVillager && u.state === 'idle'
+      (u) => !u.dead && u.playerIndex === this.world.humanIndex && (u.isVillager || u.def.peche) && u.state === 'idle'
         && !u.garrisonedIn);   // à l'abri, il n'attend pas d'ordres
   }
 
@@ -1563,7 +1579,7 @@ class Game {
     const w = this.world;
     const suivante = avecProgression({
       ...this.options, restore: null,
-      mode: w.modeId, difficulty: w.difficultyId, mapSize: w.mapSizeId,
+      mode: w.modeId, difficulty: w.difficultyId, mapSize: w.mapSizeId, relief: w.reliefId,
       civs: w.players.map((p) => p.civ), speed: this.speedId,
       seed: Math.floor(Math.random() * 1e9),
     }, this.classee);
@@ -1610,6 +1626,7 @@ const settings = {
   mode: formatDeDepart,
   formatChoisi,
   difficulty: DIFFICULTIES[stored.difficulty] ? stored.difficulty : 'normal',
+  relief: Object.hasOwn(RELIEFS, stored.relief || '') ? stored.relief : DEFAULT_RELIEF,
   mapSize: formatChoisi && MAP_SIZES[stored.mapSize] ? stored.mapSize : GAME_MODES[formatDeDepart].mapSize,
   speed: loadSpeed(),
   civ: civDe(stored.civ),
@@ -1674,7 +1691,7 @@ function quitterLeGuide(jeu, vers) {
   jeu.destroy();
   if (vers !== 'partie' || loadSave()) { showStartScreen(); return; }
   startGame(avecProgression({
-    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize,
+    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief,
     civs: [settings.civ, settings.civAdverse],
     speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
   }, partieClassee()));
@@ -1713,7 +1730,7 @@ function essayerTroupe(type, sur) {
   abandonnerPartieClasseeEnCours();
   clearSave();
   startGame(pourEssai(avecProgression({
-    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize,
+    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief,
     civs: [settings.civ, settings.civAdverse],
     speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
   }, false), type));
@@ -2130,6 +2147,13 @@ function setupStartScreen() {
       <span class="option-desc">${m.tiles}×${m.tiles}</span>
     </button>`).join('');
 
+  const reliefBox = document.getElementById('relief-options');
+  reliefBox.innerHTML = Object.values(RELIEFS).map((r) => `
+    <button class="option compact ${r.id === settings.relief ? 'active' : ''}" data-relief="${r.id}">
+      <span class="option-name">${r.name}</span>
+      <span class="option-desc">${r.desc}</span>
+    </button>`).join('');
+
   const activate = (box, btn) => box.querySelectorAll('.option').forEach(
     (b) => b.classList.toggle('active', b === btn));
 
@@ -2229,6 +2253,16 @@ function setupStartScreen() {
     });
   });
 
+  reliefBox.querySelectorAll('[data-relief]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      settings.relief = btn.dataset.relief;
+      storeSetup(settings);
+      activate(reliefBox, btn);
+      refreshReglages();
+      audio.resume(); audio.play('click');
+    });
+  });
+
   document.getElementById('btn-play').addEventListener('click', () => {
     // Une partie dort : deux touchers pour l'effacer, comme « Détruire » en
     // partie. Pas de boîte de confirmation : une fenêtre modale native peut
@@ -2240,7 +2274,7 @@ function setupStartScreen() {
     abandonnerPartieClasseeEnCours();
     clearSave();
     startGame(avecProgression({
-      mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize,
+      mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief,
       civs: [settings.civ, settings.civAdverse],   // indice = numéro du joueur
       speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
     }, partieClassee()));

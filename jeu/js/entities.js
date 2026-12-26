@@ -8,6 +8,7 @@ import {
 } from './config.js';
 import { dist, dist2, clamp } from './utils.js';
 import { BLOCK } from './map.js';
+import { CAPS, capDuPort, releverLaMer } from './mer.js';
 
 /** Une troupe est « hors du combat » quand elle n'a plus reçu de coup depuis tant de secondes (voir `regen`). */
 const HORS_DU_COMBAT = 5;
@@ -173,7 +174,7 @@ export class Unit extends Entity {
     // jusqu'où elle poursuit, et si elle revient à son poste.
     // Une soigneuse garde son poste : elle soigne ce qui passe à portée, sans
     // suivre un blessé à l'autre bout de la carte.
-    this.stance = UNIT_TYPES[type].class === 'villager' ? DEFAULT_STANCE.villager
+    this.stance = UNIT_TYPES[type].class === 'villager' || UNIT_TYPES[type].peche ? DEFAULT_STANCE.villager
       : UNIT_TYPES[type].heal ? 'defensive' : DEFAULT_STANCE.military;
     this.guardPoint = null;      // poste à tenir
     this.autoTarget = false;     // cible prise d'initiative (poursuite limitée)
@@ -194,6 +195,9 @@ export class Unit extends Entity {
   }
 
   get isVillager() { return this.type === 'villager'; }
+
+  /** La carte qu'elle arpente : la terre, ou l'une des deux cartes marines pour un navire (js/mer.js). */
+  get carte() { return this.def.naval ? this.world.map[this.def.naval] : this.world.map; }
 
   speedPx() {
     // (L'ouvrier a sa brouette ; l'armée, la technologie de son peuple — en pour cent.)
@@ -309,6 +313,7 @@ export class Unit extends Entity {
     this.resourceTile = null;
     this.destination = null;
     this.autoTarget = auto;
+    if (this.world.elementsOpposes(this, target)) this.blockedTime = 0;   // (voir updateAttack)
     if (auto && !this.guardPoint) this.guardPoint = { x: this.x, y: this.y };
     if (!auto) { this.guardPoint = null; this.groupSpeed = 0; }
     this.state = STATE.ATTACK;
@@ -423,9 +428,10 @@ export class Unit extends Entity {
    * laissé, tant qu'il en reste. Null si aucun côté n'est tenable.
    */
   chooseGatherSpot(tx, ty) {
-    const map = this.world.map;
+    const map = this.carte;
     const r = this.radius * BODY;
-    const marge = TILE / 2 + r + 1;
+    // (Un bateau tend ses filets à côté du banc, pas dessus.)
+    const marge = this.def.naval ? TILE * 1.25 : TILE / 2 + r + 1;
     const cx = tx * TILE + TILE / 2, cy = ty * TILE + TILE / 2;
     const cotes = [
       ['O', -1, 0, 0], ['E', 1, 0, 0], ['N', 0, -1, TILE], ['S', 0, 1, TILE],
@@ -457,6 +463,34 @@ export class Unit extends Entity {
     const spot = this.gatherSpot, tile = this.resourceTile;
     if (spot && tile && spot.tx === tile.tx && spot.ty === tile.ty) this.requestPathTo(spot.x, spot.y, false);
     else if (tile) this.requestPathToTile(tile.tx, tile.ty, true);
+  }
+
+  /**
+   * Un bateau de pêche sur un banc de poissons : il y va, remplit ses filets,
+   * les vide au port et revient — la même boucle qu'un villageois à son buisson.
+   */
+  pecher(tx, ty) {
+    const banc = this.def.peche ? this.carte.resourceAt(tx, ty) : null;
+    if (!banc || !this.prendOrdre()) return;
+    this.pendingJob = null;
+    this.resourceTile = { tx, ty };
+    this.target = null;
+    this.blockedTime = 0;
+    this.state = STATE.GATHER;
+    this.gatherSpot = this.chooseGatherSpot(tx, ty);
+    this.snugTime = 0;
+    this.requestPathToSpot();
+  }
+
+  /** Un bateau rapporte ce qu'il a dans ses filets, sur ordre (le port touché du doigt). */
+  livrer(port) {
+    if (!this.def.peche || !port || port.dead || !port.complete || !this.prendOrdre()) return;
+    if (this.carry.amount <= 0) { this.moveTo(port.x, port.y); return; }
+    this.target = null;
+    this.returnTo = port;
+    this.blockedTime = 0;
+    this.state = STATE.RETURN;
+    this.requestPathToEntity(port);
   }
 
   gatherFarm(farm) {
@@ -563,7 +597,7 @@ export class Unit extends Entity {
     const d = Math.hypot(this.x - px, this.y - py);
     if (d < 1) return true;
     // Le point visé s'arrête 2 px avant le bord : la case du bâtiment est bloquée.
-    return this.world.map.segmentClear(this.x, this.y, px + ((this.x - px) / d) * 2, py + ((this.y - py) / d) * 2, 1);
+    return this.carte.segmentClear(this.x, this.y, px + ((this.x - px) / d) * 2, py + ((this.y - py) / d) * 2, 1);
   }
 
   /**
@@ -738,6 +772,16 @@ export class Unit extends Entity {
       }
       return;
     }
+    // Un navire et une troupe à terre ne se rejoignent pas : prise d'initiative, on laisse filer la cible ;
+    // sur ordre, on va au plus près de la rive, et l'on y renonce si l'arme n'y porte pas.
+    const horsElement = this.world.elementsOpposes(this, target);
+    if (horsElement || this.def.naval) {
+      if (horsElement && this.autoTarget) { this.returnToGuard(); return; }
+      if (!this.pathPending && (!this.path || this.pathIndex >= this.path.length)) {
+        this.blockedTime += dt;
+        if (this.blockedTime > 2.5) { this.blockedTime = 0; this.target = null; this.state = STATE.IDLE; return; }
+      }
+    }
     // Cible hors de portée : on la poursuit (recalcul périodique si elle bouge).
     if (!this.path || this.path.length === 0 || this.pathIndex >= this.path.length) {
       // Chemin épuisé mais toujours trop loin : les derniers pas se font en
@@ -785,7 +829,7 @@ export class Unit extends Entity {
     } else {
       const tile = this.resourceTile;
       if (!tile) { this.state = STATE.IDLE; return; }
-      const res = this.world.map.resourceAt(tile.tx, tile.ty);
+      const res = this.carte.resourceAt(tile.tx, tile.ty);
       if (!res) { this.findNextResource(this.carry.type); return; }
       targetX = tile.tx * TILE + TILE / 2;
       targetY = tile.ty * TILE + TILE / 2;
@@ -842,8 +886,9 @@ export class Unit extends Entity {
           // sur le gisement exploitable le plus proche. Ce n'est pas un
           // changement de métier, c'est l'ordre donné qui se poursuit.
           const tile = this.resourceTile;
-          const res = this.world.map.resourceAt(tile.tx, tile.ty);
+          const res = this.carte.resourceAt(tile.tx, tile.ty);
           if (res) res.inaccessible = true;
+          if (this.def.peche) { this.findNextResource(resType); return; }
           const alt = this.world.findReachableResource(tile.tx, tile.ty, resType);
           if (alt && (alt.tx !== tile.tx || alt.ty !== tile.ty)) {
             this.gatherAt(alt.tx, alt.ty);
@@ -869,7 +914,7 @@ export class Unit extends Entity {
     const rate = this.def.gather[resType] * this.player.mods.gatherRate;
     let amount = rate * dt;
     if (farm) amount = farm.takeFarmFood(amount);
-    else amount = this.world.map.harvest(this.resourceTile.tx, this.resourceTile.ty, amount);
+    else amount = this.carte.harvest(this.resourceTile.tx, this.resourceTile.ty, amount);
 
     if (amount <= 0) { this.findNextResource(resType); return; }
     if (!farm) this.lastResourceTile = { tx: this.resourceTile.tx, ty: this.resourceTile.ty };
@@ -950,7 +995,7 @@ export class Unit extends Entity {
     if (this.target && this.target.type === 'farm' && !this.target.dead) {
       this.state = STATE.GATHER;
       this.requestPathToEntity(this.target);
-    } else if (this.resourceTile && this.world.map.resourceAt(this.resourceTile.tx, this.resourceTile.ty)) {
+    } else if (this.resourceTile && this.carte.resourceAt(this.resourceTile.tx, this.resourceTile.ty)) {
       this.state = STATE.GATHER;
       const { tx, ty } = this.resourceTile;
       if (!this.gatherSpot || this.gatherSpot.tx !== tx || this.gatherSpot.ty !== ty) this.gatherSpot = this.chooseGatherSpot(tx, ty);
@@ -988,6 +1033,15 @@ export class Unit extends Entity {
     const exhausted = this.lastResourceTile;
     this.resourceTile = null;
     this.target = null;
+
+    // Un banc vidé : le bateau passe de lui-même au suivant, tant qu'il en reste à dix cases.
+    if (this.def.peche) {
+      const banc = this.world.bancLePlusProche(exhausted ? exhausted.tx : Math.floor(this.x / TILE), exhausted ? exhausted.ty : Math.floor(this.y / TILE), this.player.autoWorkers ? 24 : 10);
+      if (banc) { this.pecher(banc.tx, banc.ty); return; }
+      this.state = STATE.IDLE;
+      this.world.notifyIdleWorker(this);
+      return;
+    }
 
     // Le gisement désigné s'épuise : on enchaîne sur son voisin immédiat, comme
     // dans AoE — le joueur a choisi ce bosquet, pas cet arbre-là précisément.
@@ -1255,7 +1309,7 @@ export class Unit extends Entity {
       return true;
     }
 
-    const map = this.world.map;
+    const map = this.carte;
     const r = this.radius * BODY;
     const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
     const last = path.length - 1;
@@ -1372,7 +1426,7 @@ export class Unit extends Entity {
    * perpendiculairement si les deux axes sont bloqués.
    */
   tryMove(dx, dy, capX = dx, capY = dy) {
-    const map = this.world.map;
+    const map = this.carte;
     const r = this.radius * BODY;
     // Prise dans une case bloquée (bâtiment posé dessus, partie restaurée…) :
     // aucun pas n'y serait permis. On la remet sur la case libre la plus proche.
@@ -1558,6 +1612,8 @@ export class Building extends Entity {
     this.assignedBuilders = 0;   // ouvriers affectés, y compris en chemin
     this.createdAt = world.time;
     if (!def.walkable) this.occupyTiles();
+    // Un port regarde l'eau : son cap se lit sur la carte, il n'est jamais sauvegardé.
+    if (def.rive) { this.cap = Math.max(0, capDuPort(world.map, tx, ty)); this.plan = world.map.planDuPort(tx, ty); }
   }
 
   occupyTiles() {
@@ -1565,6 +1621,7 @@ export class Building extends Entity {
     for (let y = this.ty; y < this.ty + this.size; y++) {
       for (let x = this.tx; x < this.tx + this.size; x++) map.block(x, y, BLOCK.BUILDING);
     }
+    if (this.def.rive) releverLaMer(map, this.tx - 2, this.ty - 2, this.tx + this.size + 1, this.ty + this.size + 1);
   }
 
   releaseTiles() {
@@ -1572,6 +1629,7 @@ export class Building extends Entity {
     for (let y = this.ty; y < this.ty + this.size; y++) {
       for (let x = this.tx; x < this.tx + this.size; x++) map.unblock(x, y, BLOCK.BUILDING);
     }
+    if (this.def.rive) releverLaMer(map, this.tx - 2, this.ty - 2, this.tx + this.size + 1, this.ty + this.size + 1);
   }
 
   rangePx() {
@@ -1638,6 +1696,34 @@ export class Building extends Entity {
     return { x: this.x, y: this.y + this.radius + TILE };
   }
 
+  /** Où un navire de ce type prend la mer : devant le quai, en eau assez dégagée pour lui. Null s'il n'y en a pas. */
+  misALeau(type) {
+    const carte = this.world.map[UNIT_TYPES[type].naval];
+    const [ux, uy] = CAPS[this.cap], k = ux && uy ? 2 : 3;
+    const cx = this.tx + 1 + ux * k, cy = this.ty + 1 + uy * k;
+    for (let r = 0; r <= 5; r++) {
+      let choix = null, plusPres = Infinity;
+      for (let y = cy - r; y <= cy + r; y++) {
+        for (let x = cx - r; x <= cx + r; x++) {
+          if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r || carte.isBlocked(x, y)) continue;
+          const d = (x - cx) ** 2 + (y - cy) ** 2;
+          if (d < plusPres && carte.floodSize(x, y, 40) >= 40) { plusPres = d; choix = { x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 }; }
+        }
+      }
+      if (choix) return choix;
+    }
+    return null;
+  }
+
+  /** Les navires du camp, au calme près du quai, y retrouvent leurs points de vie. */
+  radouber(dt) {
+    this.world.grid.forEachNear(this.x, this.y, TILE * 5, (u) => {
+      if (u.kind !== 'unit' || !u.def.naval || u.dead || u.playerIndex !== this.playerIndex || u.hp >= u.maxHp) return;
+      if (this.world.time - u.lastHitAt < HORS_DU_COMBAT || this.edgeDistanceTo(u.x, u.y) > TILE * 3.5) return;
+      u.hp = Math.min(u.maxHp, u.hp + 4 * dt);
+    });
+  }
+
   enqueue(item) { this.queue.push(item); }
 
   // --- Garnison ---------------------------------------------------------
@@ -1677,6 +1763,7 @@ export class Building extends Entity {
     if (this.dead || !this.complete) return;
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
     this.healGarrison(dt);
+    if (this.def.rive) this.radouber(dt);
     this.updateProduction(dt);
     if (this.def.attack) this.updateDefense(dt);
   }

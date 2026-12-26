@@ -14,7 +14,7 @@
 
 import { World } from './game.js';
 import { Projectile } from './entities.js';
-import { entityDef } from './config.js';
+import { entityDef, DEFAULT_RELIEF } from './config.js';
 import { formatTime } from './utils.js';
 import { migrerProfil, regulariser, profilNeuf } from './progression.js';
 import { txt, accord, LOCALE } from './langue.js';
@@ -44,7 +44,14 @@ function serializeMap(map) {
     else if (res.amount < res.max - 1e-9) restant.push([i, res.amount]);
     if (res.inaccessible) injoignables.push(i);
   }
-  return { disparus: [...map.removed], restant, injoignables, ajoutes };
+  // Les bancs de poissons, seulement s'il y a été touché : les autres parties se sauvegardent comme avant.
+  const pris = [], perdus = [];
+  for (const [i, banc] of map.mer.resources) {
+    if (banc.amount < banc.max - 1e-9) pris.push([i, banc.amount]);
+    if (banc.inaccessible) perdus.push(i);
+  }
+  const peche = map.mer.removed.size || pris.length || perdus.length ? { peche: { disparus: [...map.mer.removed], restant: pris, injoignables: perdus } } : {};
+  return { disparus: [...map.removed], restant, injoignables, ajoutes, ...peche };
 }
 
 function serializeProjectile(pr) {
@@ -148,6 +155,7 @@ function serializeBuilding(b) {
     target: refId(b.target),
     attackCooldown: b.attackCooldown, scanCooldown: b.scanCooldown,
     createdAt: b.createdAt, lastHitAt: b.lastHitAt,
+    ...(b.def.rive ? { cap: b.cap } : {}),
   };
 }
 
@@ -201,6 +209,7 @@ export function serializeWorld(world, extra = {}) {
     seed: world.seed,
     mode: world.modeId,
     mapSize: world.mapSizeId,
+    ...(world.reliefId !== DEFAULT_RELIEF ? { relief: world.reliefId } : {}),
     difficulty: world.difficultyId,
     time: world.time,
     humanIndex: world.humanIndex,
@@ -250,7 +259,7 @@ export function serializeWorld(world, extra = {}) {
 export function restoreWorld(data) {
   if (!data || data.version !== SAVE_VERSION) return null;
   const world = new World({
-    seed: data.seed, mode: data.mode, mapSize: data.mapSize,
+    seed: data.seed, mode: data.mode, mapSize: data.mapSize, relief: data.relief,
     difficulty: data.difficulty, restoring: true,
     // (Champ absent : une partie à deux camps.)
     places: data.places,
@@ -299,6 +308,11 @@ export function restoreWorld(data) {
     if (res) res.inaccessible = true;
   }
 
+  const peche = data.map.peche || {}, bancs = world.map.mer.resources;   // (champ absent : aucun poisson pêché)
+  for (const i of peche.disparus || []) { bancs.delete(i); world.map.mer.removed.add(i); }
+  for (const [i, amount] of peche.restant || []) if (bancs.has(i)) bancs.get(i).amount = amount;
+  for (const i of peche.injoignables || []) if (bancs.has(i)) bancs.get(i).inaccessible = true;
+
   // 2. Les joueurs.
   data.players.forEach((saved, i) => {
     const p = world.players[i];
@@ -337,6 +351,7 @@ export function restoreWorld(data) {
     b.attackCooldown = saved.attackCooldown;
     b.scanCooldown = saved.scanCooldown;
     b.createdAt = saved.createdAt;
+    if (saved.cap !== undefined) b.cap = saved.cap;   // (le côté de l'eau, pour un port)
     b.lastHitAt = saved.lastHitAt ?? -999;   // (absent des sauvegardes plus anciennes)
     paires.push([saved, b]);
   }

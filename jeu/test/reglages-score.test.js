@@ -10,7 +10,7 @@ import {
   serializeWorld, restoreWorld, clearSave, saveGame, loadSave, SAVE_VERSION, SAVE_KEY,
   PALMARES_KEY, lirePalmares, lignePalmares, inscrireAuPalmares, resumePalmares,
 } from '../js/save.js';
-import { DIFFICULTIES, TICKS_PER_SECOND, TILE, UNIT_TYPES, BUILDING_TYPES, nomDe, ficheDe } from '../js/config.js';
+import { DIFFICULTIES, TICKS_PER_SECOND, TILE, UNIT_TYPES, BUILDING_TYPES, estMilitaire, nomDe, ficheDe } from '../js/config.js';
 import { UI } from '../js/ui.js';
 import { ICONES } from '../js/icones.js';
 import { formatTime } from '../js/utils.js';
@@ -216,8 +216,8 @@ console.log('\n--- La conquête ---');
 {
   const militaires = ['barracks', 'archery', 'stable', 'siege', 'temple'];
   const civils = ['house', 'mill', 'lumbercamp', 'miningcamp', 'farm', 'blacksmith', 'tower'];
-  check('les bâtiments militaires sont ceux qui forment des troupes, hors Centre-Ville',
-    Object.values(BUILDING_TYPES).filter((b) => b.trains && b.id !== 'towncenter').map((b) => b.id).sort().join() === [...militaires].sort().join());
+  check('les bâtiments militaires sont ceux qui forment des troupes à terre, hors Centre-Ville',
+    Object.values(BUILDING_TYPES).filter((b) => estMilitaire(b) && b.id !== 'towncenter').map((b) => b.id).sort().join() === [...militaires].sort().join());
 
   // Sans Centre-Ville ni bâtiment militaire : vaincu, même avec des ouvriers et des bâtiments civils.
   {

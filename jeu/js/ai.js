@@ -9,6 +9,7 @@ import { TILE, BUILDING_TYPES, UNIT_TYPES, AGES, CIVILISATIONS, nomDe, ficheDe, 
 import { dist2, canAfford, RNG } from './utils.js';
 import { STATE, villagerTask, computeDamage } from './entities.js';
 import { BLOCK } from './map.js';
+import { portLePlusProche } from './mer.js';
 import { txt } from './langue.js';
 
 const JOB_RATIOS = [
@@ -26,6 +27,8 @@ const ARMY_COMPOSITION = [
 ];
 /** Au-delà, une soigneuse de plus ne sert à rien : elles ne se battent pas. */
 const PRETRESSES_MAX = 2;
+// Une mer où il vaut la peine de bâtir une flotte, en cases : pas la mare derrière le moulin.
+const GRANDE_EAU = 300;
 /**
  * Les unités chères ne sortent jamais si les fantassins boivent l'or au fur et
  * à mesure : l'IA en « commande » une à la fois et met son prix de côté. Tant
@@ -156,8 +159,74 @@ export class AIPlayer {
     this.manageConstruction();
     this.manageResearch();
     this.chasserLesReparateurs();
+    this.gererLaMer();   // (avant l'armée de terre : sinon elle boit tout l'or, et aucun navire ne sort)
     this.manageMilitary();
     this.tenirPositions();
+  }
+
+  /**
+   * La mer, sur une carte côtière : un port, des bateaux de pêche, puis des
+   * navires de guerre. Les pêcheurs vont d'eux-mêmes de banc en banc ; la
+   * flotte garde le port, court sus aux navires qui s'en approchent, et prend
+   * la mer contre la flotte et le port d'en face quand elle est assez forte.
+   */
+  gererLaMer() {
+    if (this.world.reliefId !== 'cote') return;
+    const world = this.world, player = this.player;
+    for (const u of this.pecheurs) {
+      if (u.state !== STATE.IDLE) continue;
+      const banc = world.bancLePlusProche(Math.floor(u.x / TILE), Math.floor(u.y / TILE), 30);
+      if (banc) u.pecher(banc.tx, banc.ty);
+    }
+    const port = this.completed.find((b) => b.type === 'port');
+    if (port && port.queue.length === 0 && player.pop < player.popCap) {
+      // Ce qui reste une fois l'âge suivant mis de côté. (Le bâtiment voulu, non : il en veut toujours un, et ne prendrait jamais la mer.)
+      const garde = (this.savingForAge && this.ageTarget && this.ageTarget.cost) || {};
+      const payable = (type) => !player.interdites.has(type) && UNIT_TYPES[type].age <= player.age
+        && Object.entries(UNIT_TYPES[type].cost).every(([k, n]) => player.resources[k] >= n + 40 + (garde[k] || 0));
+      const grands = this.flotte.filter((u) => u.type === 'grandNavire').length;
+      // Deux pêcheurs, un navire pour les garder, puis le reste des pêcheurs et la flotte.
+      const gardes = Math.min(this.flotteVoulue(), 1);
+      const pecheurs = this.flotte.length < gardes ? 2 : 2 + 2 * player.age;
+      if (this.pecheurs.length < pecheurs && world.bancLePlusProche(port.tx, port.ty, 30)) {
+        if (payable('bateauPeche')) world.trainUnit(port, 'bateauPeche');
+      } else if (this.flotte.length < this.flotteVoulue()) {
+        const type = grands < player.age - 1 && this.flotte.length >= 2 ? 'grandNavire' : 'trireme';
+        if (payable(type)) world.trainUnit(port, type);
+      }
+    }
+    if (this.flotte.length === 0) return;
+    // Ce qui flotte en face, et leurs ports, sur les mêmes eaux que nous.
+    const plan = world.map.planDe(this.flotte[0].x, this.flotte[0].y);
+    const adverses = world.entities.filter((e) => !e.dead && !world.allies(e.playerIndex, this.index)
+      && (e.def.rive || e.def.naval) && !e.isAnimal && (e.kind === 'building' ? e.plan : world.map.planDe(e.x, e.y)) === plan);
+    if (adverses.length === 0) return;
+    const nous = port || this.flotte[0];
+    const proche = (de, liste) => liste.reduce((a, b) => (!a || dist2(de.x, de.y, b.x, b.y) < dist2(de.x, de.y, a.x, a.y) ? b : a), null);
+    const menace = proche(nous, adverses.filter((e) => e.kind === 'unit' && dist2(nous.x, nous.y, e.x, e.y) < (TILE * 14) ** 2));
+    const libres = this.flotte.filter((u) => u.state === STATE.IDLE);
+    if (menace) { for (const u of libres) u.attackEntity(menace); return; }
+    if (libres.length >= Math.max(3, 2 + player.age) || (this.sortie && world.time < this.sortie)) {
+      if (!this.sortie || world.time >= this.sortie) this.sortie = world.time + 90;
+      for (const u of libres) u.attackEntity(proche(u, adverses));
+    }
+  }
+
+  /** Combien de navires de guerre il veut : deux par âge, et de quoi répondre à la plus grosse flotte d'en face. */
+  flotteVoulue() {
+    const age = this.player.age;
+    if (age === 0) return 0;
+    const enFace = this.world.units.filter((u) => !u.dead && u.def.naval && !u.def.peche && !this.world.allies(u.playerIndex, this.index)).length;
+    return Math.min(4 + 2 * age, Math.max(2 * age, enFace + 1));
+  }
+
+  /** L'emplacement de son port : la rive la plus proche de sa base qui donne sur la grande eau. Cherché une fois toutes les 40 s au plus. */
+  placeDuPort() {
+    const tc = this.townCenter, map = this.world.map;
+    if (!tc || this.world.time < (this.rechercheDuPort || 0)) return null;
+    this.rechercheDuPort = this.world.time + 40;
+    return portLePlusProche(map, tc.tx, tc.ty, 28, (tx, ty) => !this.badSpots.has(tx + ',' + ty)
+      && map.tailleDuPlan(tx, ty) >= GRANDE_EAU && this.niveauZone(tx * TILE, ty * TILE) === 0 && this.world.canPlace(this.index, 'port', tx, ty, true));
   }
 
   /**
@@ -259,7 +328,10 @@ export class AIPlayer {
     this.buildings = world.buildings.filter((b) => !b.dead && b.playerIndex === this.index);
     this.units = world.units.filter((u) => !u.dead && !u.isAnimal && u.playerIndex === this.index);
     this.villagers = this.units.filter((u) => u.isVillager);
-    this.army = this.units.filter((u) => !u.isVillager);
+    // (La flotte a sa propre conduite : voir gererLaMer.)
+    this.pecheurs = this.units.filter((u) => u.def.peche);
+    this.flotte = this.units.filter((u) => u.def.naval && !u.def.peche);
+    this.army = this.units.filter((u) => !u.isVillager && !u.def.naval);
     this.townCenter = this.buildings.find((b) => b.type === 'towncenter' && b.complete)
       || this.buildings.find((b) => b.type === 'towncenter');
     this.completed = this.buildings.filter((b) => b.complete);
@@ -566,6 +638,7 @@ export class AIPlayer {
     if (!this.aDepot('mill') && this.villagers.length >= 6) return 'mill';
     if (!this.has('barracks') && this.villagers.length >= 8) return 'barracks';
     if (!this.aDepot('miningcamp', 'gold') && this.villagers.length >= 9) return 'miningcamp';
+    if (this.world.reliefId === 'cote' && !this.has('port') && this.villagers.length >= 9 && this.world.time >= (this.rechercheDuPort || 0)) return 'port';
     // L'âge visé exige des bâtiments (`requis`, dans AGES) : ils passent avant
     // les fermes, sinon son prix dort en réserve sans pouvoir être dépensé.
     const requis = this.ageTarget && this.batimentPourAge();
@@ -653,6 +726,7 @@ export class AIPlayer {
     const def = BUILDING_TYPES[type];
     const tc = this.townCenter;
     if (!tc) return null;
+    if (type === 'port') return this.placeDuPort();
     let anchorX = tc.x, anchorY = tc.y;
     let minR = 2, maxR = 13;
 
@@ -1159,7 +1233,7 @@ export class AIPlayer {
     this.intrus = [];
     for (const e of world.entities) {
       if (e.dead || this.world.allies(e.playerIndex, this.index) || e.isAnimal) continue;
-      if (e.kind === 'building' || e.garrisonedIn) continue;
+      if (e.kind === 'building' || e.garrisonedIn || e.def.naval) continue;   // (un navire n'entre pas dans la base : sa flotte s'en charge)
       let dedans = false;
       for (const b of this.buildings) {
         const d = dist2(e.x, e.y, b.x, b.y);

@@ -44,7 +44,7 @@ function mesOuvriers(g) {
   return g.monde.units.filter((u) => !u.dead && u.playerIndex === g.moi && u.isVillager && !u.garrisonedIn);
 }
 function mesSoldats(g) {
-  return g.monde.units.filter((u) => !u.dead && u.playerIndex === g.moi && !u.isVillager && !u.isAnimal && !u.garrisonedIn);
+  return g.monde.units.filter((u) => !u.dead && u.playerIndex === g.moi && !u.isVillager && !u.isAnimal && !u.def.naval && !u.garrisonedIn);
 }
 function enMain(g, filtre) {
   return g.jeu.selection.filter((e) => !e.dead && e.playerIndex === g.moi && filtre(e));

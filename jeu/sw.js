@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v96';
+const CACHE = 'age-empires-mobile-v97';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -19,6 +19,7 @@ const ASSETS = [
   './js/config.js',
   './js/utils.js',
   './js/map.js',
+  './js/mer.js',
   './js/pathfinding.js',
   './js/entities.js',
   './js/ai.js',
@@ -114,6 +115,7 @@ const ASSETS = [
   './assets/polices/lilita-one.woff2',
   './assets/polices/nunito.woff2',
   './js/render.js',
+  './js/rendu-mer.js',
   './js/lumiere.js',
   // Importés par render.js et sprites.js : sans eux, le graphe de modules
   // échoue hors ligne et le jeu ne démarre pas.
@@ -231,6 +233,21 @@ const ASSETS = [
   './assets/troupes/sapeur-attaque.webp',
   './assets/troupes/sapeur-touche.webp',
   './assets/troupes/sapeur-mort.webp',
+  './assets/troupes/bateau-peche.json',
+  './assets/troupes/bateau-peche-ombre.webp',
+  './assets/troupes/bateau-peche-marche.webp',
+  './assets/troupes/bateau-peche-repos.webp',
+  './assets/troupes/bateau-peche-recolte.webp',
+  './assets/troupes/trireme.json',
+  './assets/troupes/trireme-ombre.webp',
+  './assets/troupes/trireme-marche.webp',
+  './assets/troupes/trireme-repos.webp',
+  './assets/troupes/trireme-attaque.webp',
+  './assets/troupes/grand-navire.json',
+  './assets/troupes/grand-navire-ombre.webp',
+  './assets/troupes/grand-navire-marche.webp',
+  './assets/troupes/grand-navire-repos.webp',
+  './assets/troupes/grand-navire-attaque.webp',
   // Les autres troupes en 3D : leurs modèles, et three.js qui les cuit au
   // premier lancement.
   './js/modele3d.js',
@@ -280,6 +297,9 @@ const ASSETS = [
   './assets/portrait-frondeur.webp',
   './assets/portrait-sapeur.webp',
   './assets/portrait-triton.webp',
+  './assets/portrait-bateau-peche.webp',
+  './assets/portrait-trireme.webp',
+  './assets/portrait-grand-navire.webp',
   './assets/portrait-sol-pavoisier.webp',
   './assets/portrait-sol-frondeur.webp',
   './assets/portrait-sol-sapeur.webp',
@@ -384,6 +404,14 @@ const ASSETS = [
   './assets/solariens/chantier-grand.webp',
   './assets/solariens/chantier-petit.webp',
   './assets/solariens/tour-guet.webp',
+  './assets/solariens/port.webp',
+  './assets/solariens/port-est.webp',
+  './assets/solariens/port-nord-est.webp',
+  './assets/solariens/port-nord-ouest.webp',
+  './assets/solariens/port-sud-est.webp',
+  './assets/solariens/port-sud-ouest.webp',
+  './assets/solariens/port-ouest.webp',
+  './assets/solariens/port-nord.webp',
   './assets/milicien-marche.webp',
   './assets/villageois.webp',
   './assets/eclaireur.webp',
@@ -406,6 +434,15 @@ const ASSETS = [
   './assets/camp-mineurs.webp',
   './assets/ferme.webp',
   './assets/tour-guet.webp',
+  './assets/port.webp',
+  './assets/port-est.webp',
+  './assets/port-nord-est.webp',
+  './assets/port-nord-ouest.webp',
+  './assets/port-sud-est.webp',
+  './assets/port-sud-ouest.webp',
+  './assets/port-ouest.webp',
+  './assets/port-nord.webp',
+  './assets/poissons.webp',
   './assets/sol-herbe.webp',
   './assets/sol-herbe-sombre.webp',
   './assets/sol-terre.webp',

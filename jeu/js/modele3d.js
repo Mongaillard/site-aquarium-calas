@@ -143,6 +143,20 @@ export const MODELES = {
     src: 'assets/troupes/champion.json', planches: 'assets/troupes/champion',
     gestes: ['marche', 'repos', 'attaque', 'touche', 'mort'],
   },
+  // La flotte (atelier-blender/scripts/navires.py). Un navire ne bronche pas et coule au lieu de tomber
+  // (js/rendu-mer.js) : ni `touche` ni `mort` ; le bateau de pêche hisse son filet (`recolte`).
+  bateauPeche: {
+    src: 'assets/troupes/bateau-peche.json', planches: 'assets/troupes/bateau-peche',
+    gestes: ['marche', 'repos', 'recolte'],
+  },
+  trireme: {
+    src: 'assets/troupes/trireme.json', planches: 'assets/troupes/trireme',
+    gestes: ['marche', 'repos', 'attaque'],
+  },
+  grandNavire: {
+    src: 'assets/troupes/grand-navire.json', planches: 'assets/troupes/grand-navire',
+    gestes: ['marche', 'repos', 'attaque'],
+  },
   // L'Éclaireur : cheval bai au grand galop, la cape au vent, une lance à flamme.
   scout: {
     src: 'assets/troupes/eclaireur.json', planches: 'assets/troupes/eclaireur',

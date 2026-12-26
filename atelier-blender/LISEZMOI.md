@@ -22,6 +22,7 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/batis.py` | la boîte à outils des bâtiments : pierre de taille, arches, colonnes, tuiles, coupoles, étals, armes, jardins |
 | `scripts/batiments.py <nom>` | un bâtiment, son ombre et le masque de ses couleurs d'équipe (le Centre-Ville et la caserne sont décrits là) |
 | `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
+| `scripts/port.py` | le port, dans ses huit sens : `batiments.py port` (pontons vers nous), `port-sud-est`, `port-est`… `port-sud-ouest` (et `solariens/port…`, en grès) ; le bord du quai tombe sur le rivage : le bâtiment à terre, les pontons dans l'eau |
 | `scripts/solariens.py` | les treize bâtiments des Solariens et leur champ : `batiments.py solariens/<nom>` |
 | `scripts/modeles.py`, `vivant.py` | les personnages et les bêtes du jeu (`jeu/assets/modeles`) figés dans une pose, pour en faire des dromadaires ou des statues ; l'eau, les fontaines, le feu |
 | `scripts/chevaux.py` | le cheval des cavaliers, sans son cavalier, figé pour les écuries : debout, qui boit, qui broute, cabré |
@@ -45,6 +46,10 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/rendu_troupes.sh [noms]` | toutes les images définitives, quatre calculs à la fois |
 | `scripts/ombres.py <nom>` | l'ombre au sol de chaque pose, dans les huit directions, calculée sur la vraie forme |
 | `scripts/planches_troupes.py <nom>` puis `planches_ombres.py <nom>` | assemblent images et ombres dans `jeu/assets/troupes/`, sans perte ; bords fondus, étoffe du camp marquée par une opacité paire |
+| `scripts/navires.py <nom> rendu\|reflet\|ombre` | la flotte : coque bordée virure par virure, voiles, rames, équipage (`equipage.py` le fige d'avance) ; `<nom>` : bateau-peche, trireme, grand-navire |
+| `scripts/planches_navires.py <nom>` puis `planches_ombres.py <nom>` | assemblent un navire : son reflet qui ondule, l'écume à la flottaison, à l'étrave, à la poupe et sous les rames ; `portraits_navires.py` en tire les portraits |
+| `scripts/poissons.py` puis `monte_poissons.py` | les poissons des bancs : seize caps, quatre battements de queue, deux espèces |
+| `scripts/vue_mer.mjs` | photos et films d'une rive : pêche, bataille, naufrage |
 | `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |
 | `scripts/troupes.mjs` | filme dans le jeu une scène de vie : tous les métiers et une mêlée |
 | `anciens-modeles/` | les troupes d'origine refaites depuis, faites par l'auteur dans son Atelier 3D |

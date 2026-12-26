@@ -235,8 +235,8 @@ const cahier = (await import('../js/langues/en/partie.js')).default;
   const SP = await import('../js/sprites.js');
   const vus = [];
   SP.textesATraduire((objet, champ) => vus.push(objet[champ]));
-  check('js/sprites.js donne ses tables à traduire (styles, modèles) : 26 textes, « 3D » n’en est pas un, tous traduits',
-    vus.length === 26 && !vus.includes('3D') && vus.includes('Animé') && vus.includes('archer monté') && vus.every((t) => typeof t === 'string' && (possede(cahier, t) || possede(dictionnaire, t))),
+  check('js/sprites.js donne ses tables à traduire (styles, modèles) : 29 textes, « 3D » n’en est pas un, tous traduits',
+    vus.length === 29 && !vus.includes('3D') && vus.includes('Animé') && vus.includes('archer monté') && vus.every((t) => typeof t === 'string' && (possede(cahier, t) || possede(dictionnaire, t))),
     `${vus.length} textes`);
 }
 

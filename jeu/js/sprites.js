@@ -63,14 +63,17 @@ export function cadreBatiment(def, b) {
  * n'a pas de murs, son champ pousse : labours, jeunes pousses, blé en herbe — à
  * chaque peuple le sien. Si l'image manque, le bâtiment se révèle peu à peu.
  */
+export const PORTS = ['portEst', 'portSudEst', 'port', 'portSudOuest', 'portOuest', 'portNordOuest', 'portNord', 'portNordEst'];   // dans l'ordre des CAPS
 export function dessinBatiment(b) {
-  if (!b.complete) {
+  const rive = !!b.def?.rive;
+  if (!b.complete && !rive) {   // (un port n'a pas de chantier dessiné, ses pontons sont dans l'eau : il se révèle peu à peu)
     const cle = b.type === 'farm' ? 'champ' : b.size >= 3 ? 'chantierGrand' : 'chantierPetit';
     const propre = charges.get(CLES_CIV[b.player.civ]?.[cle]);
     const c = propre?.pret ? propre : charges.get(cle);   // en route ou manquante : les travaux communs
     if (c && c.pret) return { sprite: c, u: Math.min(2, Math.floor(b.progressRatio * 3)) * c.def.cellW, chantier: true };
   }
-  const sprite = spriteDe(b.type, b.player.civ);
+  // Un port a une image par façon d'être tourné vers l'eau (b.cap, js/mer.js).
+  const sprite = spriteDe(rive ? PORTS[b.cap] : b.type, b.player.civ);
   return sprite ? { sprite, u: 0, chantier: false } : null;
 }
 
@@ -140,6 +143,16 @@ const ATLAS = {
   miningcamp: bati('assets/camp-mineurs.webp', 338, 283, 109.3, 170, 170),
   farm: bati('assets/ferme.webp', 388, 279, 117.7, 179, 164),
   tower: bati('assets/tour-guet.webp', 419, 366, 142.5, 171, 264),
+  // Le port : une image par cap (PORTS), et les poissons des bancs (16 caps, 4 battements de queue, js/rendu-mer.js).
+  port: bati('assets/port.webp', 425, 382, 147.4, 210, 252),
+  portSudEst: { ...bati('assets/port-sud-est.webp', 524, 405, 181.7, 264, 291), surDemande: true },
+  portEst: { ...bati('assets/port-est.webp', 494, 379, 171.3, 246, 253), surDemande: true },
+  portNordEst: { ...bati('assets/port-nord-est.webp', 520, 351, 180.2, 255, 180), surDemande: true },
+  portNord: { ...bati('assets/port-nord.webp', 430, 331, 149.0, 212, 197), surDemande: true },
+  portNordOuest: { ...bati('assets/port-nord-ouest.webp', 480, 351, 166.4, 196, 180), surDemande: true },
+  portOuest: { ...bati('assets/port-ouest.webp', 433, 305, 150.1, 181, 183), surDemande: true },
+  portSudOuest: { ...bati('assets/port-sud-ouest.webp', 476, 346, 165.0, 194, 232), surDemande: true },
+  poissons: { src: 'assets/poissons.webp', cellW: 44, cellH: 44, cases: 16, images: 8, largeurMonde: 22, surDemande: true },
   // Les travaux : trois cases chacun (voir dessinBatiment) ; ceux des Solariens, en grès, sont dans IMAGES_CIV.
   chantierGrand: { ...bati('assets/chantier-grand.webp', 526, 382, 175.3, 265, 213), cases: 3 },
   chantierPetit: { ...bati('assets/chantier-petit.webp', 374, 270, 124.7, 177, 158), cases: 3 },
@@ -319,6 +332,10 @@ const ALTERNATIVES = {
   pavoisier: { '3d': 'pavoisierAtelier', anime: 'pavoisierAtelier', peint: 'pavoisierAtelier', '3d-precalc': 'pavoisierAtelier', '3d-direct': 'pavoisierAtelier' },
   frondeur: { '3d': 'frondeurAtelier', anime: 'frondeurAtelier', peint: 'frondeurAtelier', '3d-precalc': 'frondeurAtelier', '3d-direct': 'frondeurAtelier' },
   sapeur: { '3d': 'sapeurAtelier', anime: 'sapeurAtelier', peint: 'sapeurAtelier', '3d-precalc': 'sapeurAtelier', '3d-direct': 'sapeurAtelier' },
+  // La flotte : ses modèles dans tous les styles.
+  bateauPeche: { '3d': 'bateauPecheAtelier', anime: 'bateauPecheAtelier', peint: 'bateauPecheAtelier', '3d-precalc': 'bateauPecheAtelier', '3d-direct': 'bateauPecheAtelier' },
+  trireme: { '3d': 'triremeAtelier', anime: 'triremeAtelier', peint: 'triremeAtelier', '3d-precalc': 'triremeAtelier', '3d-direct': 'triremeAtelier' },
+  grandNavire: { '3d': 'grandNavireAtelier', anime: 'grandNavireAtelier', peint: 'grandNavireAtelier', '3d-precalc': 'grandNavireAtelier', '3d-direct': 'grandNavireAtelier' },
 };
 export const STYLES = [
   { id: '3d', nom: '3D', desc: 'Tes modèles animés' },
@@ -403,6 +420,19 @@ const EN_3D = {
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
   },
   // Tabard, cape, cimier et bouclier bleu franc basculent ; l'acier reste.
+  // Voiles, pavillons et bordés bleu franc basculent (la planche dit elle-même quels pixels : `fondu`).
+  bateauPecheAtelier: {
+    modele: 'bateauPeche', unite: 'bateauPeche', repli: null, natif: 'bleu', aLaDemande: true,
+    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
+  },
+  triremeAtelier: {
+    modele: 'trireme', unite: 'trireme', repli: null, natif: 'bleu', aLaDemande: true,
+    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
+  },
+  grandNavireAtelier: {
+    modele: 'grandNavire', unite: 'grandNavire', repli: null, natif: 'bleu', aLaDemande: true,
+    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
+  },
   championAtelier: {
     modele: 'champion', unite: 'champion', repli: null, natif: 'bleu', aLaDemande: true,
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
@@ -461,6 +491,14 @@ const IMAGES_CIV = {
       miningcamp: bati('assets/solariens/camp-mineurs.webp', 338, 324, 112.7, 170, 211),
       farm: bati('assets/solariens/ferme.webp', 368, 310, 122.7, 180, 197),
       tower: bati('assets/solariens/tour-guet.webp', 388, 388, 133.2, 162, 285),
+      port: bati('assets/solariens/port.webp', 450, 382, 156.0, 235, 252),
+      portSudEst: { ...bati('assets/solariens/port-sud-est.webp', 561, 405, 194.5, 301, 291), surDemande: true },
+      portEst: { ...bati('assets/solariens/port-est.webp', 532, 374, 184.4, 284, 253), surDemande: true },
+      portNordEst: { ...bati('assets/solariens/port-nord-est.webp', 554, 375, 192.1, 289, 180), surDemande: true },
+      portNord: { ...bati('assets/solariens/port-nord.webp', 449, 352, 155.7, 231, 197), surDemande: true },
+      portNordOuest: { ...bati('assets/solariens/port-nord-ouest.webp', 525, 373, 182.0, 196, 180), surDemande: true },
+      portOuest: { ...bati('assets/solariens/port-ouest.webp', 474, 339, 164.3, 181, 213), surDemande: true },
+      portSudOuest: { ...bati('assets/solariens/port-sud-ouest.webp', 515, 384, 178.6, 193, 270), surDemande: true },
       champ: { ...bati('assets/solariens/champ.webp', 370, 325, 123.3, 181, 211), cases: 3 },
       chantierGrand: { ...bati('assets/solariens/chantier-grand.webp', 526, 381, 175.3, 265, 213), cases: 3 },
       chantierPetit: { ...bati('assets/solariens/chantier-petit.webp', 372, 270, 124.0, 176, 158), cases: 3 },
@@ -919,7 +957,7 @@ function annoncerModeles3d(retour = false) {
  * Le nom courant de chaque modèle atlante, pour dire au joueur lequel a échoué
  * ou a été allégé (voir etatModeles3d).
  */
-const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'homme-poisson', archer: 'archer', hydra: 'hydre', spearman: 'lancier', priest: 'prêtresse', knight: 'cavalier', scout: 'éclaireur', champion: 'champion', ram: 'bélier', catapult: 'catapulte', crossbowman: 'arbalétrier', horseArcher: 'archer monté', pavoisier: 'pavoisier', frondeur: 'frondeur', sapeur: 'sapeur' };
+const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'homme-poisson', archer: 'archer', hydra: 'hydre', spearman: 'lancier', priest: 'prêtresse', knight: 'cavalier', scout: 'éclaireur', champion: 'champion', ram: 'bélier', catapult: 'catapulte', crossbowman: 'arbalétrier', horseArcher: 'archer monté', pavoisier: 'pavoisier', frondeur: 'frondeur', sapeur: 'sapeur', bateauPeche: 'bateau de pêche', trireme: 'trirème', grandNavire: 'grand navire' };
 /**
  * « fellah solarien » : une troupe dite avec son peuple. En français,
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
@@ -1127,6 +1165,7 @@ export function chargerSprites() {
   if (typeof document === 'undefined') return;
   const variantes = new Set(Object.values(ALTERNATIVES).flatMap((a) => Object.values(a)));
   for (const cle of Object.keys(ATLAS)) {
+    if (ATLAS[cle].surDemande) continue;   // la mer : seulement si l'on en voit une (spriteAtlante)
     if (ATLAS[cle].civ) continue;   // images d'une civilisation : chargerCivilisation
     if (!variantes.has(cle) || ALTERNATIVES[cle]) chargerAtlas(cle);
   }
@@ -1277,7 +1316,7 @@ const DES_LE_DEPART = ['villager', 'scout'];
 export function chargerCivilisation(civ) {
   const cles = CLES_CIV[civ];
   if (!cles || typeof document === 'undefined') return;
-  for (const type of Object.keys(cles)) if (ATLAS[cles[type]]) chargerAtlas(cles[type]);
+  for (const type of Object.keys(cles)) if (ATLAS[cles[type]] && !ATLAS[cles[type]].surDemande) chargerAtlas(cles[type]);
   for (const type of DES_LE_DEPART) if (EN_3D[cles[type]]) chargerAtlas(cles[type]);
 }
 
@@ -1315,7 +1354,7 @@ function spriteAtlante(type, demander) {
   const cle = alt ? alt[style] : type;
   const e = charges.get(cle);
   if (e && e.pret) return e;
-  if (demander && !e && EN_3D[cle]?.aLaDemande) chargerAtlas(cle);   // premier Atlante à l'écran
+  if (demander && !e && (EN_3D[cle]?.aLaDemande || ATLAS[cle]?.surDemande)) chargerAtlas(cle);   // premier Atlante à l'écran
   // Un modèle 3D encore en cuisson (ou impossible à cuire) : son illustration.
   const repli = EN_3D[cle] && charges.get(EN_3D[cle].repli);
   return repli && repli.pret ? repli : null;

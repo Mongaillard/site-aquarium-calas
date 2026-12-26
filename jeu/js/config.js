@@ -73,6 +73,9 @@ export const PORTRAITS = {
   frondeur: 'assets/portrait-frondeur.webp',
   sapeur: 'assets/portrait-sapeur.webp',
   triton: 'assets/portrait-triton.webp',
+  bateauPeche: 'assets/portrait-bateau-peche.webp',
+  trireme: 'assets/portrait-trireme.webp',
+  grandNavire: 'assets/portrait-grand-navire.webp',
 };
 
 export const RESOURCE_ICONS = { food: 'food', wood: 'wood', gold: 'gold' };
@@ -310,9 +313,44 @@ export const UNIT_TYPES = {
     food: 100, capturable: true, patureCases: 1.5,
     desc: 'Approchez un villageois pour le capturer, menez-le au village, puis faites-le abattre par un villageois : 100 de nourriture.',
   },
+  // --- La flotte : formée au Port, elle ne quitte jamais l'eau (`naval` : la carte marine qu'elle suit, voir
+  // js/mer.js — 'mer' : toute l'eau ; 'large' : à une case au moins de la terre ; 'haute' : à deux).
+  // `longueur` : de l'étrave à la poupe, en pixels monde, pour le doigt et l'anneau de sélection. ---
+  bateauPeche: {
+    id: 'bateauPeche', name: 'Bateau de pêche', pluriel: 'Bateaux de pêche', icon: 'bateauPeche', class: 'ship',
+    cost: { wood: 60 }, trainTime: 20, hp: 60, speed: 1.5,
+    attack: 0, attackType: 'melee', range: 0, attackSpeed: 2.0,
+    meleeArmor: 0, pierceArmor: 2, los: 6, radius: 21, longueur: 92,
+    naval: 'mer', peche: true, carry: 20, gather: { food: 0.7 },
+    from: 'port', age: 0,
+    desc: 'Pêche sur les bancs de poissons et rapporte la viande au port. Sans défense.',
+  },
+  trireme: {
+    id: 'trireme', name: 'Trirème', icon: 'trireme', class: 'ship',
+    cost: { wood: 90, gold: 40 }, trainTime: 26, hp: 150, speed: 1.75,
+    attack: 7, attackType: 'pierce', range: 5, attackSpeed: 1.8,
+    bonus: { ship: 3 },
+    meleeArmor: 1, pierceArmor: 4, los: 8, radius: 30, longueur: 164, pop: 2,
+    naval: 'large', projectile: true,
+    from: 'port', age: 1,
+    desc: 'Navire de guerre rapide : ses archers tirent sur les navires et sur les rives.',
+  },
+  grandNavire: {
+    id: 'grandNavire', name: 'Grand navire de guerre', pluriel: 'Grands navires de guerre', icon: 'grandNavire', class: 'ship',
+    cost: { wood: 220, gold: 160 }, trainTime: 48, hp: 420, speed: 1.15,
+    attack: 24, attackType: 'melee', range: 7, attackSpeed: 4.5,
+    bonus: { building: 30, ship: 14 }, splash: 0.8,
+    meleeArmor: 3, pierceArmor: 8, los: 9, radius: 38, longueur: 196, pop: 3,
+    naval: 'haute', projectile: true,
+    from: 'port', age: 2,
+    desc: 'Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage.',
+  },
 };
 
 // --- Bâtiments --------------------------------------------------------------
+
+/** Un camp vaincu à terre ne tient pas par un quai oublié : le port forme des bateaux, mais n'est pas un bâtiment militaire. */
+export const estMilitaire = (def) => !!def.trains && !def.rive;
 
 export const BUILDING_TYPES = {
   towncenter: {
@@ -392,6 +430,14 @@ export const BUILDING_TYPES = {
     cost: { wood: 200, gold: 100 }, buildTime: 55, hp: 900, size: 3,
     meleeArmor: 2, pierceArmor: 7, los: 6, trains: ['priest', 'hydra'], age: 1,
     desc: 'Forme les Prêtresses, qui soignent vos troupes ; à l’Âge des Châteaux, invoque l’Hydre.',
+  },
+  // `rive` : ne se pose qu'au bord de l'eau, le bâtiment à terre et ses pontons dans l'eau (js/mer.js, capDuPort).
+  port: {
+    id: 'port', name: 'Port', icon: 'port',
+    cost: { wood: 150 }, buildTime: 35, hp: 900, size: 3,
+    meleeArmor: 2, pierceArmor: 8, los: 7, age: 0, rive: true,
+    dropoff: ['food'], trains: ['bateauPeche', 'trireme', 'grandNavire'],
+    desc: 'À poser sur une rive. Construit les bateaux et reçoit leur pêche ; les navires s’y réparent.',
   },
   tower: {
     id: 'tower', name: 'Tour de guet', icon: 'tower', fem: true,
@@ -576,6 +622,13 @@ export const DIFFICULTIES = {
     desc: 'L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal.',
   },
 };
+
+/** Le relief de la carte. « Côte » : une mer que les deux camps bordent (voir GameMap, js/map.js). */
+export const RELIEFS = {
+  terres: { id: 'terres', name: 'Terres', desc: 'Des lacs çà et là' },
+  cote: { id: 'cote', name: 'Côte', desc: 'Une mer borde les deux camps' },
+};
+export const DEFAULT_RELIEF = 'terres';
 
 export const MAP_SIZES = {
   tiny: { id: 'tiny', name: 'Minuscule', tiles: 48 },
@@ -772,7 +825,7 @@ export function entityDef(type) { return UNIT_TYPES[type] || BUILDING_TYPES[type
 /** Les champs qui portent du texte pour le joueur. */
 const CHAMPS_DE_TEXTE = ['name', 'desc', 'short', 'pluriel'];
 /** Les tables qui portent du texte pour le joueur. */
-const TABLES_DE_TEXTE = [STANCES, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS, GAME_SPEEDS, GAME_MODES, DIFFICULTIES, MAP_SIZES, COULEURS_EQUIPES, CIVILISATIONS];
+const TABLES_DE_TEXTE = [STANCES, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS, GAME_SPEEDS, GAME_MODES, DIFFICULTIES, MAP_SIZES, RELIEFS, COULEURS_EQUIPES, CIVILISATIONS];
 
 /**
  * Passe sur chaque texte des tables : `visite(objet, champ)`. Sert à traduire

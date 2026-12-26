@@ -421,6 +421,26 @@ inactif, `H` pour revenir au Centre-Ville.
 - **Sauvegarde automatique** et reprise, **vitesse de jeu** réglable, **formats
   de partie** (voir plus haut).
 
+### La mer
+
+Le menu « Nouvelle partie » propose deux reliefs : « Terres » (les cartes de
+toujours, case pour case) et « Côte », où la mer borde les deux camps. Un lac
+assez grand d'une carte « Terres » accepte aussi un port.
+
+Le **port** ne se pose que sur une rive, et toujours de la même façon : le
+bâtiment tout entier sur la terre ferme, ses pontons seuls dans l'eau. Il se
+tourne de lui-même vers le large, dans l'un de ses huit sens (`capDuPort`,
+`js/mer.js`) ; toucher à côté d'une rive l'y amène. Il construit trois bateaux :
+
+- le **bateau de pêche** : on l'envoie sur un banc de poissons, il remplit son
+  filet, rapporte sa pêche au port (de la nourriture) et repart tout seul ;
+- la **trirème**, navire de guerre à rames et archers ;
+- le **grand navire de guerre**, sa tour et sa catapulte, plus lent, pour l'eau
+  profonde.
+
+L'ordinateur arme une flotte sur « Côte ». Un port n'est pas un bâtiment
+militaire : il ne fait pas tenir un camp vaincu à terre.
+
 ### L'IA adverse
 
 Trois difficultés, qui ne trichent pas sur les ressources : seuls changent la
@@ -1161,6 +1181,8 @@ jeu/
 │   ├── config.js         données de jeu et équilibrage
 │   ├── utils.js          maths, RNG déterministe, tas binaire, grille spatiale, bruit
 │   ├── map.js            génération procédurale, terrain, ressources, blocage
+│   ├── mer.js            la mer : plans d'eau, bancs de poissons, rives où poser un port, cartes marines
+│   ├── rendu-mer.js      le dessin de la mer : bancs qui tournent, sillages, poses des navires, naufrages
 │   ├── pathfinding.js    A* 8 directions, budget de nœuds (le lissage se fait en marchant)
 │   ├── entities.js       unités (machine à états), animaux, bâtiments, projectiles
 │   ├── game.js           le monde : ordres, économie, combat, troupeau, brouillard, victoire

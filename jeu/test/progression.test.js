@@ -146,7 +146,7 @@ console.log('--- Les réglages ---');
   check('catégories : cinq communes', egal(categorie('commune'), COMMUNES));
   check('… cinq rares', egal(categorie('rare'), RARES));
   check('… les épiques : quatre troupes avancées, puis les trois nouvelles', egal(categorie('epique'), EPIQUES) && EPIQUES.length === 7);
-  const formables = Object.keys(UNIT_TYPES).filter((t) => UNIT_TYPES[t].class !== 'animal').sort();
+  const formables = Object.keys(UNIT_TYPES).filter((t) => !['animal', 'ship'].includes(UNIT_TYPES[t].class)).sort();   // (les navires n'ont pas de carte : le port suffit)
   check('les troupes du jeu sont les dix-sept de js/config.js',
     egal(Object.keys(R.troupes).sort(), formables) && egal([...DIX_SEPT].sort(), formables) && formables.length === 17,
     formables.join(', '));

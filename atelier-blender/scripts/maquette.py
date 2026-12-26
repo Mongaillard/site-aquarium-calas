@@ -1,0 +1,85 @@
+# maquette.py <nom> [texture] [echantillons] [fils] : un bâtiment en vraie 3D pour le moteur à 360°. Le même modèle que batiments.py, allégé,
+# d'un seul bloc, avec une seule image où la lumière est déjà cuite -> sortie/maquettes/<nom>.npz (sommets, facettes) , <nom>.png et <nom>-ombre.png
+import sys; NOM=sys.argv[1]; TEX=int(sys.argv[2]) if len(sys.argv)>2 else 2048; ECH=int(sys.argv[3]) if len(sys.argv)>3 else 24; FILS=int(sys.argv[4]) if len(sys.argv)>4 else 4
+from batiments import *
+GENRE=NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire') else 'batiment'; FEUILLES=2600   # arbre/pin-0, navire/trireme, ou un bâtiment
+import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
+# ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
+ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
+def allege(o,me):
+    n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
+    if n=='houppe':   # des feuilles : une sur trois, plus grandes
+        c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//FEUILLES) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
+    if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
+        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' else .13)/max(.01,sum(o.matrix_world.to_scale())/3); k=min(k,max(30,2*q.sum()/e**2)/len(q))
+    if k<.85 and len(me.polygons)>40:
+        t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); return r
+    return me
+def rassemble(O):
+    """tout en un maillage ; chaque point garde ses coordonnées d'origine, dont les matières se servent"""
+    dg=bpy.context.evaluated_depsgraph_get(); P=[];N0=[]
+    for o in O:
+        if o.type not in('MESH','CURVE'): continue
+        me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
+        if not len(me.polygons): continue
+        me=allege(o,me); n=len(me.vertices); c=np.empty(n*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); a,b=c.min(0),c.max(0); g=(c-a)/np.maximum(b-a,1e-5); no=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',no)
+        for nom,v in(('co0',c),('gen0',g),('no0',no.reshape(-1,3))): at=me.attributes.new(nom,'FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',v.reshape(-1).astype(np.float32))
+        q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q)
+    for o in O: bpy.data.objects.remove(o)
+    bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in P]; bpy.context.view_layer.objects.active=P[0]; bpy.ops.object.join(); return bpy.context.view_layer.objects.active
+def rattache(m):
+    """les matières lisent les coordonnées d'origine au lieu de celles du bloc"""
+    t=m.node_tree; at={}
+    def A(n):
+        if n not in at: at[n]=t.nodes.new('ShaderNodeAttribute'); at[n].attribute_name=n
+        return at[n].outputs['Vector']
+    for n in list(t.nodes):
+        if n.type=='TEX_COORD':
+            for k,v in(('Object','co0'),('Generated','gen0'),('Normal','no0')): [L(t,A(v),l.to_socket) for l in list(n.outputs[k].links)]
+        if n.type.startswith('TEX_') and n.type not in('TEX_COORD','TEX_IMAGE','TEX_WHITE_NOISE') and 'Vector' in n.inputs and not n.inputs['Vector'].links: L(t,A('gen0'),n.inputs['Vector'])
+def debruite(sc,im,guide,f):
+    g=bpy.data.node_groups.new('net','CompositorNodeTree'); g.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor'); N=g.nodes.new; o=N('NodeGroupOutput'); d=N('CompositorNodeDenoise'); a,b=N('CompositorNodeImage'),N('CompositorNodeImage'); a.image,b.image=im,guide
+    [L(g,x.outputs[0],d.inputs[k]) for x,k in((a,'Image'),(b,'Albedo'))]; L(g,d.outputs[0],o.inputs[0]); r=sc.render; av=(r.resolution_x,r.resolution_y,r.film_transparent); r.resolution_x=r.resolution_y=TEX; r.resolution_percentage=100; r.compositor_device='CPU'; r.use_compositing=True; sc.compositing_node_group=g; r.filepath=f; bpy.ops.render.render(write_still=True); sc.compositing_node_group=None; r.use_compositing=False; r.resolution_x,r.resolution_y,r.film_transparent=av
+if __name__=='__main__':
+    D=f'{S}/sortie/maquettes'; os.makedirs(os.path.dirname(f'{D}/{NOM}'),exist_ok=True)
+    if GENRE=='navire':
+        import navires as NAV; NAV.matieres_navires(); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
+        # un navire tourne : la lumière cuite vient d'en haut, de partout ; le côté du soleil se calcule en direct
+        so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
+    else:
+        matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
+        if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].partition('-'); O=arbre3(g_,int(i_))
+        else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)
+        bpy.context.view_layer.update(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in avant and o not in set(O)]
+    dit('monté',len(O)); B=rassemble(O); me=B.data; dit('un bloc',len(me.polygons),'facettes')
+    [rattache(m) for m in {x for x in me.materials if x and x.node_tree}]
+    # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
+    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=g_.normal(size=(14,3)); R_[:,2]=np.abs(R_[:,2])*.8; R_=[V(r).normalized() for r in R_]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))}; mort=[]
+    for q in bm.faces:
+        if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
+        n_=q.normal; c0=q.calc_center_median(); P_=[c0]+([c0.lerp(v_.co,k_) for v_ in q.verts for k_ in(.55,.93)] if q.calc_area()>.02 else [c0.lerp(v_.co,.85) for v_ in q.verts]); vu=False
+        for c_,r in((p_,r_) for p_ in P_ for r_ in R_):
+            d=r if r.dot(n_)>.05 else -r if -r.dot(n_)>.05 and -r.z>-.35 else None
+            if d is None: continue
+            if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; break
+        if not vu: mort.append(q)
+    __import__('bmesh').ops.delete(bm,geom=mort,context='FACES'); bm.to_mesh(me); bm.free(); me.update(); dit('caché, ôté',len(mort),'reste',len(me.polygons))
+    # l'équipe : une marque par facette
+    eq=[i for i,m in enumerate(me.materials) if m in X.equipe]; mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi)
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi); [me.uv_layers.remove(u) for u in list(me.uv_layers)]; me.uv_layers.new(name='uv')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=0,area_weight=0,correct_aspect=False,scale_to_bounds=False); dit('déplié'); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
+    # une feuille n'a besoin que de quelques points de couleur : on rétrécit sa place dans l'image
+    u=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',u); u=u.reshape(-1,3,2); mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi); f_=np.isin(mi,list(feuille)); vi=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',vi); vi=vi.reshape(-1,3); print('feuillage',f_.sum(),[m.name for i,m in enumerate(me.materials) if i in feuille][:12])
+    if f_.any(): o_=vi[f_].min(1)//4; k_,inv=np.unique(o_,return_inverse=True); cc=np.zeros((len(k_),2)); nn=np.zeros(len(k_)); m_=u[f_].mean(1); np.add.at(cc,inv,m_); np.add.at(nn,inv,1); cc/=nn[:,None]; u[f_]=(cc[inv][:,None]+(u[f_]-cc[inv][:,None])*.42).astype(np.float32); me.uv_layers[0].data.foreach_set('uv',u.reshape(-1))
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin_method='FRACTION',margin=.0006,shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); dit('rangé')
+    im=bpy.data.images.new('cuit',TEX,TEX,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'
+    for m in {x for x in me.materials if x}: t=m.node_tree; n=t.nodes.new('ShaderNodeTexImage'); n.image=im; [setattr(q,'select',False) for q in t.nodes]; n.select=True; t.nodes.active=n
+    sol=objet('presol',[(-30,-30,-.01),(30,-30,-.01),(30,30,-.01),(-30,30,-.01)],[(0,1,2,3)],m_uni('pre',(.115,.150,.040),.95),False)
+    bpy.ops.object.select_all(action='DESELECT'); B.select_set(True); bpy.context.view_layer.objects.active=B; sc.cycles.max_bounces=4; sc.render.bake.view_from='ABOVE_SURFACE'; bpy.ops.object.bake(type='COMBINED',margin=3,margin_type='EXTEND',use_clear=True); dit('cuit')
+    # la couleur seule, sans bruit, guide le débruiteur : peu de rayons suffisent
+    c2=bpy.data.images.new('couleur',TEX,TEX,alpha=True,float_buffer=True); c2.colorspace_settings.name='Linear Rec.709'; [setattr(n,'image',c2) for m in {x for x in me.materials if x} for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image==im]
+    sc.cycles.samples=2; bpy.ops.object.bake(type='DIFFUSE',pass_filter={'COLOR'},margin=3,margin_type='EXTEND',use_clear=True); sc.cycles.samples=ECH; debruite(sc,im,c2,f'{D}/{NOM}.png'); dit('débruité')
+    n=len(me.vertices); v=np.empty(n*3,np.float32); me.vertices.foreach_get('co',v); W=np.array(B.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; l=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',l); uv=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',uv); np.savez_compressed(f'{D}/{NOM}.npz',v=v,tri=l.reshape(-1,3),uv=uv.reshape(-1,3,2),equipe=np.isin(mi,eq)); dit('écrit',len(l)//3,'triangles')
+    if GENRE=='navire': dit('FINI',NOM); sys.exit()
+    # l'ombre et le contact au sol, vus d'aplomb
+    bpy.data.objects.remove(sol); cap=capteur(sc,30); B.visible_camera=False; c=bpy.data.cameras.new('h'); c.type='ORTHO'; c.ortho_scale=26 if GENRE=='batiment' else 12; co=bpy.data.objects.new('h',c); sc.collection.objects.link(co); co.location=(3 if GENRE=='batiment' else 1.5,0,60); sc.camera=co; sc.render.resolution_x=sc.render.resolution_y=512; sc.cycles.samples=32; sc.cycles.use_denoising=True; sc.render.filepath=f'{D}/{NOM}-ombre.png'; bpy.ops.render.render(write_still=True); dit('FINI',NOM)

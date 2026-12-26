@@ -8,9 +8,9 @@
 import { txt, accord, nombreLocal, LOCALE } from './langue.js';
 import {
   AGES, UNIT_TYPES, BUILDING_TYPES, TECHS, RESOURCE_ICONS, STANCES, GAME_SPEEDS,
-  ficheDe, nomDe, portraitDe,
+  ficheDe, nomDe, estMilitaire, portraitDe,
 } from './config.js';
-import { TILE, CIVILISATIONS, GAME_MODES, DIFFICULTIES, MAP_SIZES, civDe } from './config.js';
+import { TILE, CIVILISATIONS, GAME_MODES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, civDe } from './config.js';
 import { formatNumber, formatTime, costLabel, canAfford } from './utils.js';
 import { iconeSVG, ICONES_LICENCE } from './icones.js';
 import { STYLES, etatModeles3d, portraitAdverse } from './sprites.js';
@@ -130,6 +130,7 @@ export function resumeReglages(reglages) {
     GAME_MODES[reglages.mode]?.name,
     DIFFICULTIES[reglages.difficulty]?.name,
     carte && txt`carte ${carte.name.toLowerCase()}`,
+    reglages.relief && reglages.relief !== DEFAULT_RELIEF && RELIEFS[reglages.relief]?.name,
     vitesse && txt`vitesse ${vitesse.short}`,
   ].filter(Boolean).map((mention) => mention.replace(/ /g, '\u00a0')).join('\u00a0· ');
 }
@@ -194,9 +195,9 @@ export class FoyersAttaque {
   }
 }
 
-/** L'armée d'un joueur : toutes ses unités qui ne sont ni des ouvriers ni des animaux, abritées comprises. */
+/** L'armée d'un joueur : toutes ses unités qui ne sont ni des ouvriers, ni des animaux, ni des navires ; abritées comprises. */
 export function armeeDe(world, joueur) {
-  return world.units.filter((u) => !u.dead && u.playerIndex === joueur && !u.isVillager && !u.isAnimal);
+  return world.units.filter((u) => !u.dead && u.playerIndex === joueur && !u.isVillager && !u.isAnimal && !u.def.naval);
 }
 
 /**
@@ -669,7 +670,7 @@ export class UI {
           rows.push(`${ic('chantier')} ${txt`${first.buildQueue.length} chantier(s) en file`}`);
         }
         if (def.range > 1.5) rows.push(`${ic('attaquer')} ${txt`portée ${def.range}`}`);
-        if (first.isVillager && first.carry.amount > 0.5) {
+        if ((first.isVillager || def.peche) && first.carry.amount > 0.5) {
           rows.push(`${ic(RESOURCE_ICONS[first.carry.type])} ${Math.floor(first.carry.amount)}/${first.carryCapacity()}`);
         }
       } else {
@@ -769,7 +770,7 @@ export class UI {
       buttons.push({ icon: 'stop', label: txt('Stop'), action: () => this.game.stopSelection() });
     }
     const villagers = units.filter((u) => u.isVillager);
-    const military = units.filter((u) => !u.isVillager);
+    const military = units.filter((u) => !u.isVillager && !u.def.peche);
 
     if (villagers.length > 0) {
       buttons.push({ icon: 'chantier', label: txt('Construire'), action: () => this.game.openBuildMenu() });
@@ -1212,7 +1213,7 @@ export class UI {
     const peuple = CIVILISATIONS[civDe(this.game.civ)];
     // Les bâtiments militaires : tout ce qui forme des troupes, hors Centre-Ville (voir World.checkVictory).
     const militaires = Object.values(BUILDING_TYPES)
-      .filter((b) => b.trains && b.id !== 'towncenter').map((b) => nomDe(b.id, civAdverse)).join(', ');
+      .filter((b) => estMilitaire(b) && b.id !== 'towncenter').map((b) => nomDe(b.id, civAdverse)).join(', ');
     const modal = this.showModal(`
       <h2>${txt('Comment jouer')}</h2>
       <ul class="help">
@@ -1226,6 +1227,7 @@ export class UI {
         <li>${txt`<b>${ic('chantier')} Construire</b> : choisissez un bâtiment, puis touchez l'emplacement. Les ${this.game.ouvrier(2)} sélectionnés s'y mettent <b>tous</b> — à plusieurs, ça va bien plus vite. Enchaînez les poses : elles se mettent <b>en file</b> et l'ouvrier passe à la suivante en terminant`}</li>
         <li>${txt`<b>Affecter quelqu'un à un chantier</b> : touchez un ${this.game.ouvrier()}, puis touchez le chantier — le même geste que pour l'envoyer au bois ou à la nourriture. La ligne <b>${ic('chantier')} Chantiers</b> de la barre <b>${ic('ouvriers')} Ouvriers</b> fait pareil avec ses <b>+ / −</b>, et un chantier sélectionné a son bouton <b>${ic('ouvriers')} +1 ouvrier</b>. (Double tap sur un chantier pour le sélectionner sans y envoyer personne.)`}</li>
         <li>${txt`Les ${this.game.ouvrier(2)} récoltent ${ic('food')} nourriture, ${ic('wood')} bois et ${ic('gold')} or ; il faut des <b>maisons</b> pour agrandir la population`}</li>
+        <li>${txt`<b>${ic('port')} La mer</b> : un port se pose sur une rive, au bord d’une grande eau. Il construit les bateaux : envoyez un bateau de pêche sur un banc de poissons, il rapporte sa pêche au port tout seul. Les navires de guerre tirent aussi sur ce qui est près du rivage, et se réparent à côté du port`}</li>
         <li>${txt`<b>Attitudes</b> (unité sélectionnée) : ${ic('aggressive')} agressif poursuit loin, ${ic('defensive')} défensif revient à son poste, ${ic('standGround')} position tenue ne bouge pas, ${ic('passive')} sans attaque ignore l'ennemi`}</li>
         <li>${txt`<b>Garnison</b> : des soldats sélectionnés s'abritent d'un appui sur votre ${nomDe('towncenter', this.game.civ)} ou une tour ; des ${this.game.ouvrier(2)}, par le bouton <b>${ic('garrison')} Abriter</b> puis l'abri. Les occupants s'y soignent et chacun ajoute une flèche. La <b>${ic('cloche')} cloche</b> y envoie tous les ${this.game.ouvrier(2)} d'un coup ; un second coup renvoie chacun à son poste`}</li>
         <li>${txt`<b>C'est vous qui affectez vos ouvriers</b> : quand un gisement s'épuise, le ${this.game.ouvrier()} rapporte son chargement puis attend vos ordres. La barre <b>${ic('ouvriers')} Ouvriers</b> montre qui fait quoi et permet de réaffecter d'un doigt`}</li>

@@ -60,6 +60,12 @@ export default {
 
   // --- js/main.js : la construction ---
   "{0} : touchez l'emplacement (2 doigts pour déplacer la vue)": "{0}: tap where to build (2 fingers to move the view)",
+  "Eaux trop étroites pour ce navire": "These waters are too narrow for this ship",
+  "Le bateau part pêcher": "The boat sets out to fish",
+  "{0} bateaux partent pêcher": "{0} boats set out to fish",
+  "La pêche rentre au port": "The catch is heading back to port",
+  "Un port se pose sur une rive, au bord d’une grande eau": "A port must be built on a shore, beside a large body of water",
+  "{0} : touchez une rive, au bord d’une grande eau (2 doigts pour déplacer la vue)": "{0}: tap a shore beside a large body of water (2 fingers to move the view)",
   "Emplacement impossible ici": "Can’t build here",
   "ouvrier|ouvriers": { one: "worker", other: "workers" },
   "{0} ajouté{1} à la file — {2} {3}": "{0} added to the queue — {2} {3}",
@@ -210,6 +216,9 @@ export default {
   "pavoisier": "shield bearer",
   "frondeur": "slinger",
   "sapeur": "sapper",
+  "bateau de pêche": "fishing boat",
+  "trirème": "trireme",
+  "grand navire": "great ship",
   "{0} solarien": "Solarian {0}",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",

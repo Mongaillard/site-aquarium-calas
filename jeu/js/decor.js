@@ -368,10 +368,11 @@ export function largeurTerre(a, phases) {
 /**
  * Ce dont l'image d'un bâtiment déborde de son emprise à l'est et à l'ouest,
  * en pixels monde : son parvis fait 192 px pour le Centre-Ville, l'image
- * 158 pour les 3×3 et 108 pour les 2×2 (sprites.js, `largeurMonde`).
+ * 158 pour les 3×3 et 108 pour les 2×2 (sprites.js, `largeurMonde`). Un port,
+ * lui, avance ses pontons : au plus large de ses huit sens.
  */
 export function debordImage(type, size) {
-  return type === 'towncenter' ? 48 : size >= 3 ? 31 : 22;
+  return type === 'towncenter' ? 48 : type === 'port' ? 52 : size >= 3 ? 31 : 22;
 }
 
 /** Le rectangle monde que couvre l'image d'un bâtiment posé (ou de son chantier), toits exceptés. */
@@ -389,7 +390,7 @@ export function zoneImage(b) {
  * `dans(tx, ty)` dit si la case en est.
  */
 export function courBatiment(b) {
-  const m = Math.ceil(debordImage(b.type, b.size) / TILE);
+  const m = b.type === 'port' ? 1 : Math.ceil(debordImage(b.type, b.size) / TILE);   // (les pontons d'un port n'ont pas de cour)
   const est = b.tx + b.size - 1, sud = b.ty + b.size - 1;
   const tx0 = b.tx - m, ty0 = b.ty, tx1 = est + m, ty1 = sud + m;
   // (De combien la case sort de l'emprise, de côté et vers le sud.)

@@ -60,6 +60,12 @@ export default {
 
   // --- js/main.js : la construction ---
   "{0} : touchez l'emplacement (2 doigts pour déplacer la vue)": "{0}: toca el lugar donde construir (2 dedos para mover la vista)",
+  "Eaux trop étroites pour ce navire": "Aguas demasiado estrechas para este navío",
+  "Le bateau part pêcher": "El barco sale a pescar",
+  "{0} bateaux partent pêcher": "{0} barcos salen a pescar",
+  "La pêche rentre au port": "La pesca vuelve al puerto",
+  "Un port se pose sur une rive, au bord d’une grande eau": "Un puerto se construye en una orilla, junto a una gran extensión de agua",
+  "{0} : touchez une rive, au bord d’une grande eau (2 doigts pour déplacer la vue)": "{0}: toca una orilla junto a una gran extensión de agua (2 dedos para mover la vista)",
   "Emplacement impossible ici": "No se puede construir aquí",
   "ouvrier|ouvriers": { one: "trabajador", other: "trabajadores" },
   "{0} ajouté{1} à la file — {2} {3}": "Obra en cola: {0} — {2} {3}",
@@ -210,6 +216,9 @@ export default {
   "pavoisier": "pavesero",
   "frondeur": "hondero",
   "sapeur": "zapador",
+  "bateau de pêche": "barco de pesca",
+  "trirème": "trirreme",
+  "grand navire": "gran navío",
   "{0} solarien": "{0} solariano",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",

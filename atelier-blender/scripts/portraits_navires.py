@@ -1,0 +1,8 @@
+# portraits_navires.py : le portrait des trois navires (jeu/assets/portrait-….webp), pris de trois quarts dans leurs propres images.
+import os,sys; import numpy as np; from PIL import Image,ImageFilter; from couleurs import vif; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W,H=90,108
+P={'bateau-peche':('repos_1_00',.50,.47,1.0),'trireme':('repos_1_00',.52,.46,.90),'grand-navire':('repos_1_00',.52,.46,.88)}   # image, centre x et y dans le cadre du navire, part de sa largeur montrée
+for n,(f,cx,cy,k) in P.items():
+    q=f'{S}/sortie/troupes/{n}/{f}.png'
+    if not os.path.exists(q): print(n,'pas encore'); continue
+    I=Image.open(q).convert('RGBA'); b=I.getbbox(); w=(b[2]-b[0])*k; h=max(w*H/W,(b[3]-b[1])*k*1.02); w=h*W/H; x=b[0]+(b[2]-b[0])*cx; y=b[1]+(b[3]-b[1])*(cy+.03); c=I.crop(tuple(round(v) for v in(x-w/2,y-h/2,x+w/2,y+h/2)))
+    a=np.asarray(c,float)/255; p=np.dstack([a[...,:3]*a[...,3:],a[...,3]]); p=np.stack([np.asarray(Image.fromarray(p[...,i].astype(np.float32)).resize((W,H),Image.LANCZOS)) for i in range(4)],-1).clip(0,1); al=p[...,3:]; r=np.where(al>.01,p[...,:3]/np.maximum(al,.01),0).clip(0,1); r=vif(r,'navire'); o=Image.fromarray((np.dstack([r,al])*255).round().astype(np.uint8),'RGBA'); g=o.convert('RGB').filter(ImageFilter.UnsharpMask(.7,60,0)); g.putalpha(o.getchannel('A')); s=f'{S}/../jeu/assets/portrait-{n}.webp'; g.save(s,quality=92,method=6); print(n,g.size,os.path.getsize(s),'octets')

@@ -12,6 +12,7 @@ export default {
   "Difficulté": "Dificultad",
   "En partie classée, l'adversaire a la force de ta ligue.": "En partida clasificatoria, el adversario tiene la fuerza de tu liga.",
   "Taille de la carte": "Tamaño del mapa",
+  "Relief": "Relieve",
   "Vitesse de jeu": "Velocidad de juego",
   "Jouer": "Jugar",
   "Aide": "Ayuda",

@@ -196,7 +196,7 @@ function jeuDesOrdres(w, ui = fausseInterface()) {
   const Jeu = methodesDe('../js/main.js', [
     'desarmer', 'lacherSelection', 'selectArmy', 'stopSelection', 'toggleAttackMove', 'toggleRally', 'toggleGarrison',
     'startBuildMode', 'cancelBuild', 'destroy',
-  ], { nomDe, ficheDe, toucherArmee, rendreVariantes() {}, document: page, window: page });
+  ], { nomDe, ficheDe, BUILDING_TYPES, toucherArmee, rendreVariantes() {}, document: page, window: page });
   const jeu = new Jeu();
   Object.assign(jeu, {
     world: w, ui, civ: w.players[w.humanIndex].civ, selection: [], buildMode: null,

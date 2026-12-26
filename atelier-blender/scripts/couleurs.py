@@ -12,6 +12,7 @@ def rvb(o): return ((o@N2.T)**3)@N1.T
 #   repères : rouge 29, orange 55, sable 75, or 85, herbe 125, sapin 150, turquoise 200, azur 245, bleu roi 262
 R=dict(
  troupe =dict(gamma=1.31,relief=1.19,pivot=.56,vie=.42,tons=[(262,26,.22,.015,0),(72,24,.12,.01,0),(30,20,.10,0,0)]),
+ navire =dict(gamma=1.14,relief=1.16,pivot=.58,vie=.34,tons=[(262,26,.22,.01,0),(72,26,.18,0,-2),(30,20,.10,0,0)]),
  bati   =dict(gamma=1.04,relief=1.14,pivot=.62,vie=.24,tons=[(258,26,.26,-.005,4),(72,26,.22,0,-3),(130,30,.20,.01,0),(28,18,.12,0,0)]),
  arbre  =dict(gamma=1.12,relief=1.10,pivot=.50,vie=.28,tons=[(125,32,.18,.01,2)]),
  decor  =dict(gamma=1.04,relief=1.10,pivot=.58,vie=.22,tons=[(75,24,.18,0,-2),(125,30,.14,0,0)]),

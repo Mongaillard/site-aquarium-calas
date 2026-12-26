@@ -43,13 +43,33 @@ function valueNoise(rng, w, h, scale, octaves = 3) {
   return out;
 }
 
+/**
+ * Le relief « Côte » : une mer que les deux camps bordent. À deux camps, elle
+ * occupe le coin nord-ouest, à la même distance des deux bases ; à quatre, le
+ * milieu de la carte. Le bruit du terrain garde la main sur le dessin de la
+ * rive : criques, pointes et îlots changent d'une graine à l'autre.
+ */
+function creuserLaMer(elevation, w, h, bases) {
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = (x + 0.5) / w, v = (y + 0.5) / h;
+      const large = bases === 4 ? 0.3 - Math.hypot(u - 0.5, v - 0.5) : (0.8 - (u + v)) * 0.9;
+      elevation[y * w + x] -= 0.6 * clamp(large * 4.4 + 0.1, 0, 1);
+    }
+  }
+}
+
 export class GameMap {
-  /** `bases` : combien de camps la carte reçoit (2, ou 4 pour le format par équipes). */
-  constructor(size, seed = 1, bases = 2) {
+  /**
+   * `bases` : combien de camps la carte reçoit (2, ou 4 pour le format par
+   * équipes) ; `relief` : 'terres' (des lacs çà et là) ou 'cote' (une mer).
+   */
+  constructor(size, seed = 1, bases = 2, relief = 'terres') {
     this.w = size;
     this.h = size;
     this.seed = seed;
     this.bases = bases === 4 ? 4 : 2;
+    this.relief = relief === 'cote' ? 'cote' : 'terres';
     this.pixelWidth = size * TILE;
     this.pixelHeight = size * TILE;
     const n = size * size;
@@ -212,6 +232,7 @@ export class GameMap {
     const { w, h } = this;
     const elevation = valueNoise(rng, w, h, 18, 3);
     const moisture = valueNoise(rng, w, h, 12, 2);
+    if (this.relief === 'cote') creuserLaMer(elevation, w, h, this.bases);
 
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {

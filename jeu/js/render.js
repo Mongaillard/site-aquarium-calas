@@ -9,7 +9,7 @@
 import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES } from './config.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
-  chargerSprites, chargerTextures, textureSol, spriteDe, cadreBatiment, dessinBatiment, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
+  chargerSprites, chargerTextures, textureSol, spriteDe, cadreBatiment, dessinBatiment, PORTS, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
   rendu3dDirect, etatModeles3d, recolorer,
 } from './sprites.js';
 import { Rendu3D } from './rendu3d.js';
@@ -17,6 +17,7 @@ import { TERRAIN } from './map.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
 import { clamp, dist, bruitPeriodique } from './utils.js';
+import { dessinerBancs, dessinerSillages, dessinerNaufrage, dessinerCoque, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
 
 /** Prise de positions : la couleur d'une position que personne ne tient. */
@@ -771,6 +772,8 @@ export class Renderer {
     this.majBrouillard(view);   // avant de dessiner : arbres et décor suivent les cases à montrer
     this.drawTerrain(view);
     this.drawResources(view);
+    dessinerBancs(this, view);
+    dessinerSillages(this, view);
     this.drawRubble();
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
@@ -1771,7 +1774,7 @@ export class Renderer {
     const list = [];
     for (const e of this.world.entities) {
       if (e.dead || e.garrisonedIn) continue;   // à l'abri : invisible sur la carte
-      const pad = e.kind === 'building' ? e.size * TILE : TILE * 2;
+      const pad = e.kind === 'building' ? e.size * TILE : TILE * (e.def.naval ? 5 : 2);
       if (e.x < view.left - pad || e.x > view.right + pad
           || e.y < view.top - pad || e.y > view.bottom + pad) continue;
       if (e.playerIndex !== this.world.humanIndex && !this.isEntityVisible(e)) continue;
@@ -2219,11 +2222,11 @@ export class Renderer {
 
     if (u.selected) {
       // Autour de l'anneau de camp, à la taille de l'empreinte (voir dessinerSocle).
-      const rx = this.empreinte(u) + 2.5;
+      const rx = u.def.naval ? 0 : this.empreinte(u) + 2.5;
       ctx.strokeStyle = u.playerIndex === this.world.humanIndex ? '#ffffff' : this.world.allies(u.playerIndex, this.world.humanIndex) ? '#9fe8dd' : '#ff8080';
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(u.x, u.y + r * 0.45 - 1, rx, rx * APLAT, 0, 0, Math.PI * 2);
+      if (u.def.naval) tracerCarene(ctx, u, 3);
+      else { ctx.beginPath(); ctx.ellipse(u.x, u.y + r * 0.45 - 1, rx, rx * APLAT, 0, 0, Math.PI * 2); }
       ctx.stroke();
     }
 
@@ -2260,12 +2263,18 @@ export class Renderer {
         const c = sprite.def.clips.repos;
         sommet = u.y + r * 0.45 - c.hauteurMonde * (c.ancreY / c.cellH);
       }
-      if (u.isVillager && u.carry.amount > 0.5) {
+      if ((u.isVillager || u.def.peche) && u.carry.amount > 0.5) {
         if (sommet === null) this.dessinerCharge(u, x, y, r);
         else this.dessinerCharge(u, this.calerX(u.x), this.calerY(sommet) + 2 + r * 1.1, r);
       }
       if (u.hp < u.maxHp) this.drawHealthBar(u.x, sommet === null ? u.y - r * 2.6 : sommet - 5, r * 1.7, u.hp / u.maxHp);
       this.eclatsDeTravail(u, x, y, r);
+      return;
+    }
+
+    if (u.def.naval) {
+      dessinerCoque(ctx, u, u.x, u.y + r * 0.45);
+      if (u.hp < u.maxHp) this.drawHealthBar(u.x, u.y - u.def.longueur * 0.6, r * 1.7, u.hp / u.maxHp);
       return;
     }
 
@@ -2520,6 +2529,7 @@ export class Renderer {
    */
   dessinerSocle(u) {
     if (this.enGrand(u, 'dessinerSocle')) return;
+    if (u.def.naval) return;   // un navire porte sa couleur sur ses voiles et son bordé
     if (u.isAnimal && u.playerIndex < 0) return;
     const ctx = this.ctx;
     const rx = this.empreinte(u), sol = u.y + u.radius * 0.45;
@@ -2554,6 +2564,7 @@ export class Renderer {
   /** Le geste d'une troupe cuite à cet instant : `{ clip, image, angle }` (son ombre et son corps montrent le même). */
   poseModele3D(u, sprite, anim) {
     const { clips } = sprite.def;
+    if (u.def.naval) return poseNavire(this, u, clips, anim, positionImage);
     // `image` est une position dans l'animation, fraction d'image comprise :
     // poserImage3D en dessine l'image la plus proche.
     let clip = null, image = 0, angle = u.facing;
@@ -2630,7 +2641,8 @@ export class Renderer {
       u._vue3d = { x: c, y: s, k, t: this.horloge };
       return k;
     }
-    const a = 1 - Math.exp(-Math.max(0, this.horloge - vue.t) / 0.09);
+    // (Un navire vire de bord : son cap affiché met une demi-seconde à suivre.)
+    const a = 1 - Math.exp(-Math.max(0, this.horloge - vue.t) / (u.def.naval ? 0.32 : 0.09));
     vue.x += (c - vue.x) * a; vue.y += (s - vue.y) * a; vue.t = this.horloge;
     // Demi-tour : la moyenne de deux caps opposés ne pointe nulle part. On
     // repart alors du cap du moment — sans quoi le lissage, en se relevant,
@@ -2721,6 +2733,11 @@ export class Renderer {
       if (fx.kind !== 'cadavre' || !this.world.isVisible(fx.x, fx.y)) continue;
       const sprite = spriteDe(fx.type, this.world.players[fx.joueur]?.civ);
       if (!sprite || !sprite.def.cuit3d) continue;
+      if (UNIT_TYPES[fx.type]?.naval) {
+        const { repos } = sprite.def.clips, vue = fx.vue >= 0 ? fx.vue : caseDirection(fx.facing, 8);
+        dessinerNaufrage(this, fx, UNIT_TYPES[fx.type], (x, sol) => this.poserImage3D(repos, fx.joueur, vue, 0, x, sol));
+        continue;
+      }
       const clip = sprite.def.clips.mort;
       const ecoule = fx.max - fx.life + (this.sousPas || 0);
       const image = positionImage(clip, ecoule);
@@ -3062,6 +3079,14 @@ export class Renderer {
     const def = BUILDING_TYPES[this.ghost.type];
     const w = def.size * TILE;
     const x = this.ghost.tx * TILE, y = this.ghost.ty * TILE;
+    // Un port se tourne vers l'eau : c'est son image qu'on promène, pour voir où tombent ses pontons.
+    const port = def.rive && this.ghost.valid ? spriteDe(PORTS[this.ghost.cap || 0], this.world.players[this.world.humanIndex]?.civ) : null;
+    if (port && port.pret) {
+      const p = cadreBatiment(port.def, { x: x + w / 2, y: y + w / 2, ty: this.ghost.ty, size: def.size });
+      ctx.strokeStyle = 'rgba(122,209,122,0.95)'; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, w, w);
+      ctx.globalAlpha = 0.8; ctx.drawImage(port.variantes.bleu, p.x, p.y, p.l, p.h); ctx.globalAlpha = 1;
+      return;
+    }
     ctx.globalAlpha = 0.55;
     ctx.fillStyle = this.ghost.valid ? '#7ad17a' : '#e06a5b';
     ctx.fillRect(x, y, w, w);
@@ -3158,6 +3183,11 @@ export class Renderer {
       const o = (res.ty * map.w + res.tx) * 4;
       const c = res.type === 'wood' ? [42, 94, 47] : res.type === 'gold' ? [255, 214, 64] : [209, 67, 74];
       data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2];
+    }
+    // Les bancs de poissons : un point clair sur l'eau.
+    for (const banc of map.mer.resources.values()) {
+      const o = (banc.ty * map.w + banc.tx) * 4;
+      data[o] = 214; data[o + 1] = 244; data[o + 2] = 250;
     }
     ctx.putImageData(img, 0, 0);
     this.minimapDirty = false;

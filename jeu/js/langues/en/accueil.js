@@ -12,6 +12,7 @@ export default {
   "Difficulté": "Difficulty",
   "En partie classée, l'adversaire a la force de ta ligue.": "In ranked games, the opponent is as strong as your league.",
   "Taille de la carte": "Map size",
+  "Relief": "Landscape",
   "Vitesse de jeu": "Game speed",
   "Jouer": "Play",
   "Aide": "Help",

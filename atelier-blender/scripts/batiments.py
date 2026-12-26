@@ -109,9 +109,14 @@ def caserne():
 from chantier import chantier
 from atlantes import PLANS_ATLANTES
 import solariens
+import port as PORT
 PLANS={**PLANS_ATLANTES,**{'solariens/'+k:v for k,v in solariens.PLANS_SOLARIENS.items()},'centre-ville':(centre_ville,17.4,14.8,7.6,9.0),'caserne':(caserne,17.0,15.8,7.6,10.3),
  **{f'chantier-grand-{e}':(lambda e=e:chantier(3.55,e),15.4,11.6,7.2,6.2) for e in range(3)},**{f'chantier-petit-{e}':(lambda e=e:chantier(2.25,e),11.0,9.4,5.2,5.0) for e in range(3)}}
-PLANS|={'solariens/'+k:v for k,v in PLANS.items() if k.startswith('chantier')}   # les mêmes travaux, en grès
+def _port(phi,x,y):
+    """tourné de phi degrés (0 : les pontons vers nous) et reculé pour que le bord du quai tombe sur le rivage : le bâtiment à terre, les pontons dans l'eau"""
+    a=phi*pi/180; t=M.Rotation(-TOUR,4,'Z')@V((x,y,0)); return lambda: ici(PORT.port(.1-a),tuple(t),a-TOUR)
+PLANS|={k:(_port(*q),17.4,15.6,8.7,9.0) for k,q in {'port':(10,0,.2),'port-sud-est':(50,-.67,1.04),'port-est':(80,-.75,0),'port-nord-est':(130,-.67,-1.04),'port-nord':(170,0,-.2),'port-nord-ouest':(-130,.67,-1.04),'port-ouest':(-80,.75,0),'port-sud-ouest':(-50,.67,1.04)}.items()}
+PLANS|={'solariens/'+k:v for k,v in PLANS.items() if k.startswith(('chantier','port'))}   # les mêmes travaux, en grès
 def masque(noms,mats):   # tout en noir, l'équipe en blanc : une image à part, sans lumière
     for m in list(bpy.data.materials):
         if not m.node_tree: continue
@@ -124,7 +129,7 @@ def masque(noms,mats):   # tout en noir, l'équipe en blanc : une image à part,
         c=1.0 if m in mats else 0.0; e.inputs[0].default_value=(c,c,c,1); t.links.new(e.outputs[0],o[0].inputs[0])
 if __name__=='__main__':
     nom=sys.argv[1]; ech=int(sys.argv[2]) if len(sys.argv)>2 else 32; K=float(sys.argv[3]) if len(sys.argv)>3 else 3; fils=int(sys.argv[4]) if len(sys.argv)>4 else 2; import time; t0=time.time()
-    matieres_batis(); matieres_vives(); nom.startswith('solariens/') and solariens.matieres_sol(); sc=eclaire(ech,fils); appoint(); cap=capteur(sc,30); f,l,h,ax,ay=PLANS[nom]; avant=set(bpy.data.objects); O=f(); ici(O,(0,0,0),TOUR); perdus=[o for o in bpy.context.scene.objects if o not in avant and o not in set(O)]; print('égarés',len(perdus),{o.name.split('.')[0] for o in perdus} or ''); [bpy.data.objects.remove(o) for o in perdus]; pxm=MONDE*K; L_,H_=round(l*pxm),round(h*pxm)
+    matieres_batis(); matieres_vives(); nom.startswith('solariens/') and solariens.matieres_sol(); 'port' in nom and PORT.matieres_port(); sc=eclaire(ech,fils); appoint(); cap=capteur(sc,30); f,l,h,ax,ay=PLANS[nom]; avant=set(bpy.data.objects); O=f(); ici(O,(0,0,0),TOUR); perdus=[o for o in bpy.context.scene.objects if o not in avant and o not in set(O)]; print('égarés',len(perdus),{o.name.split('.')[0] for o in perdus} or ''); [bpy.data.objects.remove(o) for o in perdus]; pxm=MONDE*K; L_,H_=round(l*pxm),round(h*pxm)
     camera_jeu(sc,L_,H_,ax*pxm,ay*pxm,pxm); d=f'{S}/sortie/batiments'; os.makedirs(os.path.dirname(f'{d}/{nom}'),exist_ok=True); sc.cycles.max_bounces=5; sc.render.filepath=f'{d}/{nom}.png'; import json,fcntl; v=open(d+'/.verrou','w'); fcntl.flock(v,fcntl.LOCK_EX); pj=d+'/plans.json'; q=json.load(open(pj)) if os.path.exists(pj) else {}; q[nom]=(L_,H_,ax*pxm,ay*pxm,pxm); json.dump(q,open(pj,'w')); v.close(); print('objets',len(O),'montage',round(time.time()-t0),'s',flush=True)
     bpy.ops.render.render(write_still=True); print('image',round(time.time()-t0),'s',flush=True)
     masque(nom,X.equipe); sc.view_settings.view_transform='Raw'; sc.view_settings.look='None'; cap.hide_render=True; sc.cycles.samples=12; sc.cycles.max_bounces=0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=0; sc.render.filepath=f'{d}/{nom}-equipe.png'; bpy.ops.render.render(write_still=True); print('FINI',nom,L_,H_,round(time.time()-t0),'s',flush=True)

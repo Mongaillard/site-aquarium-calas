@@ -6,12 +6,13 @@
 
 import {
   TILE, TICKS_PER_SECOND, POP_MAX, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS,
-  START_RESOURCES, MAP_SIZES, DIFFICULTIES, PLAYER_COLORS, COULEURS_EQUIPES, GAME_MODES, DEFAULT_MODE,
-  DEFAULT_CIV, CIVILISATIONS, civDe, nomDe, ficheDe, troupeDe,
+  START_RESOURCES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, DIFFICULTIES, PLAYER_COLORS, COULEURS_EQUIPES, GAME_MODES, DEFAULT_MODE,
+  DEFAULT_CIV, estMilitaire, CIVILISATIONS, civDe, nomDe, ficheDe, troupeDe,
 } from './config.js';
 import { rivalConnu, caractereDuRival, ficheDuRival } from './rivaux.js';
 import { Scenario, refDeScenario, scenarioDe, formatDe, interditesDe } from './scenarios.js';
-import { GameMap, BLOCK } from './map.js';
+import { GameMap, BLOCK, TERRAIN } from './map.js';
+import { dresserLaMer, bancPres, capDuPort } from './mer.js';
 import { PathFinder } from './pathfinding.js';
 import { Unit, Animal, Building, Projectile, STATE, computeDamage } from './entities.js';
 import { SpatialGrid, RNG, dist, dist2, canAfford, payCost, clamp } from './utils.js';
@@ -148,7 +149,10 @@ export class World {
       equipe, controle: ['local', 'ordinateur', 'distant'].includes(tenues[i]) ? tenues[i] : (i === 0 ? 'local' : 'ordinateur'),
     }));
     this.parEquipes = equipes.length > 2;
-    this.map = new GameMap(mapSize.tiles, this.seed, equipes.length);
+    // Le relief : des terres et leurs lacs, ou une côte (RELIEFS, js/config.js). Les positions à prendre se posent sur la ligne
+    // du milieu, que la mer couperait : ce format et les scénarios gardent les terres.
+    this.reliefId = !scenario && !this.mode.positions && Object.hasOwn(RELIEFS, options.relief || '') ? options.relief : DEFAULT_RELIEF;
+    this.map = new GameMap(mapSize.tiles, this.seed, equipes.length, this.reliefId);
     this.scenario = null;       // posé plus bas, une fois le joueur de cet appareil connu
     // Format « Prise de positions » : la carte est aménagée avant tout le reste,
     // partie neuve ou rechargée (voir GameMap.amenagerPositions). Une position :
@@ -165,6 +169,9 @@ export class World {
       : [];
     this.pasDePoints = 0;       // pas de simulation écoulés depuis le dernier point distribué
     this.pathfinder = new PathFinder(this.map);
+    // La mer (js/mer.js), dressée une fois la carte finie : les navires y ont leurs cartes, et leurs chemins.
+    dresserLaMer(this.map);
+    this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
     this.entities = [];
@@ -439,7 +446,8 @@ export class World {
   }
 
   spawnUnit(playerIndex, type, x, y) {
-    const free = this.map.findFreeTile(Math.floor(x / TILE), Math.floor(y / TILE), 10);
+    const naval = UNIT_TYPES[type] && UNIT_TYPES[type].naval;
+    const free = (naval ? this.map[naval] : this.map).findFreeTile(Math.floor(x / TILE), Math.floor(y / TILE), 10);
     const px = free ? free.tx * TILE + TILE / 2 : x;
     const py = free ? free.ty * TILE + TILE / 2 : y;
     const unit = new Unit(this, playerIndex, type, px, py);
@@ -466,6 +474,11 @@ export class World {
       if (u.dead || u.garrisonedIn) continue;
       const utx = Math.floor(u.x / TILE), uty = Math.floor(u.y / TILE);
       const dessous = utx >= tx && utx < tx + size && uty >= ty && uty < ty + size;
+      if (u.def.naval) {   // un port posé sur un navire le pousse au large
+        const libre = u.carte.isBlocked(utx, uty) ? u.carte.findOpenTile(utx, uty, 8) : null;
+        if (libre) { u.x = libre.tx * TILE + TILE / 2; u.y = libre.ty * TILE + TILE / 2; u.path = null; u.pathIndex = 0; }
+        continue;
+      }
       if (!dessous) {
         if (utx < tx - MARGE || utx >= tx + size + MARGE || uty < ty - MARGE || uty >= ty + size + MARGE) continue;
         if (this.map.isBlocked(utx, uty) || this.map.floodSize(utx, uty, 40) >= 40) continue;
@@ -590,6 +603,7 @@ export class World {
     if (this.accessResetTimer <= 0) {
       this.accessResetTimer = 45;
       for (const res of this.map.resources.values()) res.inaccessible = false;
+      for (const banc of this.map.mer.resources.values()) banc.inaccessible = false;
       for (const b of this.buildings) { b.unreachable = false; b.gatherUnreachable = false; }
     }
 
@@ -625,7 +639,7 @@ export class World {
     for (const pos of this.positions) {
       const presents = [0, 0];
       this.grid.forEachNear(pos.x, pos.y, rayon, (e) => {
-        if (e.kind !== 'unit' || e.dead || e.isAnimal || e.isVillager || e.def.heal || e.garrisonedIn) return;
+        if (e.kind !== 'unit' || e.dead || e.isAnimal || e.isVillager || e.def.heal || e.garrisonedIn || e.def.naval) return;
         if (e.playerIndex < 0 || e.playerIndex > 1) return;
         if (dist2(e.x, e.y, pos.x, pos.y) <= rayon * rayon) presents[e.playerIndex]++;
       });
@@ -686,6 +700,8 @@ export class World {
       if (!unit || unit.dead || !unit.pathPending || !unit.pathRequest) continue;
       const req = unit.pathRequest;
       processed++;
+      // (Un navire cherche sa route sur sa carte marine.)
+      const carte = unit.carte, pathfinder = unit.def.naval ? this.chemins[unit.def.naval] : this.pathfinder;
       // Les cases que son camp évite (voir makePlayer) : le chemin en fait le tour.
       const cout = this.zoneEvitee(unit.playerIndex);
       const sx = Math.floor(unit.x / TILE);
@@ -696,7 +712,7 @@ export class World {
         const r = req.rect;
         const gxr = clamp(Math.floor(req.x / TILE), r.x0, r.x1);
         const gyr = clamp(Math.floor(req.y / TILE), r.y0, r.y1);
-        unit.setPath(this.pathfinder.find(sx, sy, gxr, gyr, { rect: r, smooth: false, cout }) || []);
+        unit.setPath(pathfinder.find(sx, sy, gxr, gyr, { rect: r, smooth: false, cout }) || []);
         continue;
       }
       let gx = clamp(Math.floor(req.x / TILE), 0, this.map.w - 1);
@@ -705,16 +721,16 @@ export class World {
       // Cible bloquée dont aucune case voisine n'est libre (centre d'un grand
       // bâtiment, par exemple) : l'A* explorerait toute la carte pour rien.
       // On vise alors directement la case libre la plus proche.
-      if (adjacent && this.map.isBlocked(gx, gy) && !this.map.hasFreeNeighbour(gx, gy)) {
-        const free = this.map.findFreeTile(gx, gy, 10);
+      if (adjacent && carte.isBlocked(gx, gy) && !carte.hasFreeNeighbour(gx, gy)) {
+        const free = carte.findFreeTile(gx, gy, unit.def.naval ? 24 : 10);
         if (!free) { unit.setPath([]); continue; }
         gx = free.tx; gy = free.ty; adjacent = false;
       }
       // Chemin complet, sans lissage : l'unité lisse elle-même en marchant.
-      let path = this.pathfinder.find(sx, sy, gx, gy, { adjacent, smooth: false, cout });
+      let path = pathfinder.find(sx, sy, gx, gy, { adjacent, smooth: false, cout });
       if (!path && !adjacent) {
-        const free = this.map.findFreeTile(gx, gy, 6);
-        if (free) path = this.pathfinder.find(sx, sy, free.tx, free.ty, { smooth: false, cout });
+        const free = carte.findFreeTile(gx, gy, unit.def.naval ? 24 : 6);   // (un navire envoyé à terre s'arrête au plus près de la rive)
+        if (free) path = pathfinder.find(sx, sy, free.tx, free.ty, { smooth: false, cout });
       }
       unit.setPath(path || []);
     }
@@ -848,10 +864,13 @@ export class World {
       if (other.dead || this.allies(other.playerIndex, entity.playerIndex) || other.isAnimal) return;
       if (other.kind === 'building' && !other.complete && other.hp <= 1) return;
       if (troupe && this.laisseALAssaut(entity.playerIndex, other)) return;
+      const horsElement = troupe && this.elementsOpposes(entity, other);
       const d = entity.kind === 'building' || other.kind === 'building'
         ? Math.max(entity.edgeDistanceTo(other.x, other.y), other.edgeDistanceTo(entity.x, entity.y))
         : dist(entity.x, entity.y, other.x, other.y);
       if (d > radius) return;
+      // Un navire et une troupe à terre : seulement si l'arme y porte d'ici, l'un ne rejoint pas l'autre.
+      if (horsElement && other.edgeDistanceTo(entity.x, entity.y) > entity.rangePx() + entity.radius) return;
       const d2 = d * d;
       // Priorité aux unités : un bâtiment ne doit pas détourner une escouade.
       const score = d2 * (other.kind === 'unit' ? 1 : 3.2);
@@ -889,6 +908,7 @@ export class World {
       if (b.dead || b.playerIndex !== unit.playerIndex || !b.complete) continue;
       if (exclude && exclude.has(b.id)) continue;
       if (!b.def.dropoff || !b.def.dropoff.includes(resType)) continue;
+      if (!!b.def.rive !== !!unit.def.naval) continue;   // la pêche au port, le reste à terre
       const d = dist2(unit.x, unit.y, b.x, b.y);
       if (this.batimentBattu(b)) {
         if (d < battuD) { battuD = d; battu = b; }
@@ -912,6 +932,30 @@ export class World {
       }
     }
     return false;
+  }
+
+  /**
+   * L'un est un navire, l'autre une troupe ou un bâtiment à terre : aucun des
+   * deux n'ira au contact de l'autre. (Un port est des deux mondes.)
+   */
+  elementsOpposes(a, b) {
+    if (a.kind !== 'unit' || (b.kind === 'building' && b.def.rive)) return false;
+    return !!a.def.naval !== !!b.def.naval;
+  }
+
+  /** Le banc de poissons le plus proche d'une case, encore joignable, à `rayon` cases au plus — un banc déjà pris compte plus loin. */
+  bancLePlusProche(tx, ty, rayon) {
+    let choix = null, plusPres = rayon * rayon;
+    for (const banc of this.map.mer.resources.values()) {
+      if (banc.inaccessible) continue;
+      let d = (banc.tx - tx) ** 2 + (banc.ty - ty) ** 2;
+      if (d >= plusPres) continue;
+      let bateaux = 0;
+      for (const u of this.units) if (u.def.peche && !u.dead && u.resourceTile && u.resourceTile.tx === banc.tx && u.resourceTile.ty === banc.ty) bateaux++;
+      d += (bateaux * 5) ** 2;
+      if (d < plusPres) { plusPres = d; choix = banc; }
+    }
+    return choix;
   }
 
   /** Gisement le plus proche : case de ressource ou ferme alliée pour la nourriture. */
@@ -980,7 +1024,7 @@ export class World {
     let best = null, bestRatio = 1;
     this.grid.forEachNear(entity.x, entity.y, radius, (other) => {
       if (other === entity || other.dead || other.kind !== 'unit' || other.isAnimal || other.garrisonedIn) return;
-      if (other.playerIndex !== entity.playerIndex || other.hp >= other.maxHp) return;
+      if (other.playerIndex !== entity.playerIndex || other.hp >= other.maxHp || other.def.naval) return;
       if (dist(entity.x, entity.y, other.x, other.y) > radius) return;
       const ratio = other.hp / other.maxHp;
       if (ratio < bestRatio) { bestRatio = ratio; best = other; }
@@ -1004,6 +1048,15 @@ export class World {
       const inside = x >= entity.x - half && x <= entity.x + half
         && y >= entity.y - half && y <= entity.y + half;
       return inside ? d : -1;
+    }
+    if (entity.def.naval) {
+      // Un navire est tout en longueur : le doigt le prend n'importe où entre l'étrave et la poupe, voile comprise.
+      const q = entity._mouillage, cap = q && q.x === entity.x && q.y === entity.y && q.f === entity.facing ? q.cap : entity.facing;   // (au mouillage, rangé le long de la rive : rendu-mer.js, capMontre)
+      const demi = entity.def.longueur / 2 - entity.radius * 0.6, c = Math.cos(cap), s = Math.sin(cap) * 0.64;
+      const t = clamp(((x - entity.x) * c + (y - entity.y) * s) / (c * c + s * s), -demi, demi), r = entity.radius * 0.95 + 4 + tolerance * 0.6;
+      const e2 = (x - entity.x - c * t) ** 2 + (y - entity.y - s * t) ** 2;
+      const voile = Math.abs(x - entity.x) < entity.radius * 1.2 && y < entity.y && y > entity.y - entity.def.longueur * 0.55;
+      return e2 <= r * r || voile ? d : -1;
     }
     const r = entity.radius + 8 + tolerance;
     return d <= r * r ? d : -1;
@@ -1256,7 +1309,7 @@ export class World {
       if (!silent && entity.type === 'towncenter' && entity.playerIndex === this.humanIndex
           && this.mode.victory !== 'towncenter') {
         const restants = this.buildings.filter((b) => !b.dead && b.playerIndex === entity.playerIndex);
-        if (!restants.some((b) => b.type === 'towncenter') && restants.some((b) => b.def.trains)) {
+        if (!restants.some((b) => b.type === 'towncenter') && restants.some((b) => estMilitaire(b.def))) {
           const f = ficheDe('towncenter', owner.civ);
           // Rebâtir demande un villageois, et la garnison vient de périr avec le
           // bâtiment : sans lui, le conseil serait impossible à suivre.
@@ -1384,6 +1437,7 @@ export class World {
     if (this.interditesParLaRegle.has(unitType)) return { ok: false, reason: txt('La règle du défi l’interdit') };
     if (player.interdites.has(unitType)) return { ok: false, reason: txt('Troupe à débloquer') };
     if ((def.age || 0) > player.age) return { ok: false, reason: txt`Âge requis : ${AGES[def.age].name}` };
+    if (def.naval && !building.misALeau(unitType)) return { ok: false, reason: txt('Eaux trop étroites pour ce navire') };
     if (building.queue.length >= 8) return { ok: false, reason: txt('File d’attente pleine') };
     if (!canAfford(player.resources, def.cost)) return { ok: false, reason: txt('Ressources insuffisantes') };
     return { ok: true };
@@ -1434,10 +1488,14 @@ export class World {
 
   completeProduction(building, item) {
     if (item.kind === 'unit') {
-      const spawn = building.spawnPoint();
+      const spawn = (UNIT_TYPES[item.id].naval && building.misALeau(item.id)) || building.spawnPoint();
       const unit = this.spawnUnit(building.playerIndex, item.id, spawn.x, spawn.y);
       this.players[building.playerIndex].stats.trained++;
-      if (building.rally) {
+      const banc = unit.def.peche && building.rally
+        ? bancPres(this.map, Math.floor(building.rally.x / TILE), Math.floor(building.rally.y / TILE)) : null;
+      if (banc) {
+        unit.pecher(banc.tx, banc.ty);   // ralliement sur un banc de poissons : le bateau s'y met d'office
+      } else if (building.rally) {
         const rallyEntity = building.rallyEntity && !building.rallyEntity.dead ? building.rallyEntity : null;
         const r = building.rallyResource;
         if (unit.isVillager && rallyEntity && rallyEntity.kind === 'building'
@@ -1595,12 +1653,15 @@ export class World {
       for (let x = tx; x < tx + def.size; x++) {
         if (!this.map.inBounds(x, y)) return false;
         const i = this.map.idx(x, y);
-        if (this.map.blocked[i] !== 0) return false;
+        // (Un port tient sur l'eau comme sur la terre ferme.)
+        const libre = def.rive && this.map.terrain[i] === TERRAIN.WATER ? this.map.blocked[i] & ~BLOCK.TERRAIN : this.map.blocked[i];
+        if (libre !== 0) return false;
         // Une carcasse ne bloque pas sa case : elle finissait sous le bâtiment.
         if (this.map.resources.has(i)) return false;
         if (!ignoreFog && playerIndex === this.humanIndex && !this.fog.explored[i]) return false;
       }
     }
+    if (def.rive && capDuPort(this.map, tx, ty) < 0) return false;
     // Une ferme se traverse — elle ne bloque pas ses cases — mais elle occupe
     // le terrain : on ne bâtit pas dessus, pas même une autre ferme. Avant,
     // l'IA empilait ses fermes, et une maison posée sur une ferme devenait
@@ -1749,13 +1810,19 @@ export class World {
       for (const u of units) {
         if (u.isVillager && target.kind === 'building' && !target.complete) continue;
         // Une soigneuse n'attaque pas : elle suit la troupe jusque-là.
-        if (u.def.heal) { u.moveTo(worldX, worldY); continue; }
+        if (u.def.heal || u.def.peche) { u.moveTo(worldX, worldY); continue; }
         u.attackEntity(target);
       }
       return { kind: target.isAnimal ? 'hunt' : 'attack', target, workers: units.filter((u) => u.isVillager).length };
     }
     if (target && target.playerIndex === playerIndex && target.kind === 'building') {
       const villagers = units.filter((u) => u.isVillager);
+      // Des bateaux chargés, et leur port sous le doigt : ils y vident leurs filets.
+      const charges = target.complete && target.def.rive ? units.filter((u) => u.def.peche && u.carry.amount > 0) : [];
+      if (charges.length) {
+        for (const u of charges) u.livrer(target);
+        return { kind: 'livrer', target, workers: charges.length };
+      }
       if (!target.complete && villagers.length) {
         for (const v of villagers) v.buildAt(target);
         // Les soldats du groupe se rendent sur place : ils couvrent le chantier
@@ -1776,6 +1843,14 @@ export class World {
       if (target.hp < target.maxHp && villagers.length) {
         for (const v of villagers) v.buildAt(target);
         return { kind: 'repair', target, workers: villagers.length };
+      }
+    }
+    const pecheurs = units.filter((u) => u.def.peche);
+    if (pecheurs.length) {
+      const banc = bancPres(this.map, Math.floor(worldX / TILE), Math.floor(worldY / TILE), 2);
+      if (banc) {
+        for (const u of units) if (u.def.peche) u.pecher(banc.tx, banc.ty); else u.moveTo(worldX, worldY, options.aggressive);
+        return { kind: 'gather', res: banc, workers: pecheurs.length, spread: 1 };
       }
     }
     if (res) {
@@ -1966,7 +2041,9 @@ export class World {
       const own = u.def.speed * TILE * (u.isVillager ? u.player.mods.villagerSpeed : 1);
       if (own < slowest) slowest = own;
     }
-    const spacing = TILE * 1.15;
+    // (Des navires se tiennent plus au large l'un de l'autre.)
+    let spacing = TILE * 1.15;
+    for (const u of units) if (u.def.naval) spacing = Math.max(spacing, u.radius * 2.3);
     const cols = Math.ceil(Math.sqrt(units.length));
     const sorted = [...units].sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y));
     sorted.forEach((u, i) => {
@@ -2192,7 +2269,7 @@ export class World {
       // temple : tout ce qui forme des troupes (`trains`) —, achevé ou en
       // chantier. Avant, il fallait raser jusqu'à la dernière ferme et tuer le
       // dernier villageois : des parties entières ne se terminaient pas.
-      const tient = this.buildings.some((b) => !b.dead && b.playerIndex === p.index && b.def.trains);
+      const tient = this.buildings.some((b) => !b.dead && b.playerIndex === p.index && estMilitaire(b.def));
       if (!tient) p.defeated = true;
     }
     const alive = this.players.filter((p) => !p.defeated);
@@ -2223,7 +2300,7 @@ export class World {
       return building.type === 'towncenter' && building.complete
         && !this.buildings.some((b) => autre(b) && b.complete && b.type === 'towncenter');
     }
-    return !!building.def.trains && !this.buildings.some((b) => autre(b) && b.def.trains);
+    return estMilitaire(building.def) && !this.buildings.some((b) => autre(b) && estMilitaire(b.def));
   }
 
   /**
