@@ -191,7 +191,7 @@ const anglais = mal((cle, v) => /\b(the|and|your|you|of|with|for|is|are)\b/i.tes
 check('aucun mot anglais resté au milieu d’une traduction', anglais.length === 0, anglais.slice(0, 3).join(' | '));
 const vous = mal((cle, v) => /\b(vosotros|vuestr[oa]s?|usted(es)?|vos)\b/i.test(sansHtml(v)));
 check('on tutoie le joueur (tú) : ni « vosotros », ni « vuestro », ni « usted »', vous.length === 0, vous.slice(0, 3).join(' | '));
-const identiques = traductions.filter(([cle, v]) => cle === v && !/^(Atlantes|Fellah|Sphinx|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
+const identiques = traductions.filter(([cle, v]) => cle === v && !/^(Atlantes|Gorvaks|Fellah|Sphinx|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
 check('pas de phrase restée en français par oubli : une traduction n’est jamais égale à sa clé (sauf les noms qui ne changent pas)', identiques.length === 0, identiques.slice(0, 3).join(' | '));
 const autocollants = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => dictionnaire[p.nom]);
 check(`deux autocollants ne portent jamais le même nom espagnol (${autocollants.length} autocollants)`, new Set(autocollants).size === autocollants.length);

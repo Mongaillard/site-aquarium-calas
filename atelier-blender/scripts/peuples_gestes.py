@@ -20,7 +20,8 @@ def touche_troll(C,t,f=courbe([(0,{**_TB,**ABAT[0][1]}),(.28,dict(bassin=(.02,.1
     p=f(t); p.pop('main_l_a'); w=float(np.exp(-((t-.32)/.2)**2)); p['main_l']=('pend',16+16*w,16+20*w,30+34*w); return _tr(C,p)
 GESTES_TROLL={'marche':dict(n=16,duree=1.25,f=marche_troll,foulee=1.16),'repos':dict(n=12,duree=3.0,f=garde_troll),'attaque':dict(n=16,duree=1.35,f=abattre,lacher=.66),'touche':dict(n=5,duree=.4,f=touche_troll,boucle=False)}
 def comme(base,corps,**k): return {**T_[base],'corps':corps,'base':T_[base].get('base',base),**k}
-T_.update({'orc-pisteur':comme('eclaireur','pisteur'),'orc-chevaucheur':comme('archer-monte','chevaucheur'),'orc-sanglier':comme('cavalier','cavalier_sanglier')})
+T_.update({'orc-pisteur':comme('eclaireur','pisteur'),'orc-chevaucheur':comme('archer-monte','chevaucheur'),'orc-sanglier':comme('cavalier','cavalier_sanglier'),
+ 'mage-messager':comme('eclaireur','messager'),'mage-monte':comme('archer-monte','mage_monte'),'mage-chevalier':comme('cavalier','chevalier_etoiles')})
 T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
  'orc-gobelin':comme('villageois','gobelin',echelle=.88),'orc-embrocheur':comme('lancier','embrocheur',echelle=1.06),'orc-chasseur':comme('archer','chasseur',echelle=1.04),'orc-perforeur':comme('arbaletrier','perforeur',echelle=1.05),
  'orc-gros-bouclier':comme('pavoisier','grosbouclier',echelle=1.12),'orc-caillasseur':comme('frondeur','caillasseur',echelle=.88),'orc-artificier':comme('sapeur','artificier',echelle=.92),'orc-briseur':comme('sapeur','briseur',echelle=1.20),

@@ -20,7 +20,7 @@ def ceinture_o(A,X,zc,trophee=1.,larg=.095,d=.044,clous=True):
         for a in(-.62,-.38,.38,.62): x=.235*sin(a*1.6); O.append(lie(boule_('clou',(x,_devant(c,zc+.015,x)-.004,zc+.015),.017,X.ferbrut,(1,.7,1),2),A['arm'],'pelvis'))
     return O
 def col_o(A,X,poil,n=3200,l=.060,bas=1.395,dos=1.345,larg=.255,fond=None):
-    c=peau(A,'col',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>bas-.12)&(D['head']<.2),fond or X.noirci,lambda Q:.028+plis(Q,17,.014,(1,1,1),7.),1,.012,[((0,0,bas),(0,-.30,1),lambda q:q.y<.02),((0,0,dos),(0,.25,1),lambda q:q.y>=.02),((0,0,1.500),(0,-.55,-1))]+[((k*larg,0,1.40),(-k,0,.30)) for k in(1,-1)],lisse=2,groupes=('helper-tights',)); return [c,fourrure_(A,c,n,poil,l,.0085,(0,-.1,-1),.45,gravite=.55)]
+    c=peau(A,'col',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>bas-.12)&(D['head']<.2),fond or X.fondpoil,lambda Q:.028+plis(Q,17,.014,(1,1,1),7.),1,.012,[((0,0,bas),(0,-.30,1),lambda q:q.y<.02),((0,0,dos),(0,.25,1),lambda q:q.y>=.02),((0,0,1.500),(0,-.55,-1))]+[((k*larg,0,1.40),(-k,0,.30)) for k in(1,-1)],lisse=2,groupes=('helper-tights',)); return [c,fourrure_(A,c,n,poil,l,.0085,(0,-.1,-1),.45,gravite=.55)]
 def spalle_o(A,X,c='l',mat=None,bord=None,pointes=3,plaques=((-.16,.26,.060),(.18,.48,.050))):
     """une épaulière de lames qui se chevauchent, hérissée"""
     mat,bord=mat or X.ferbrut,bord or X.fil; B=A['B']; O=[]; a,b=np.array(B['upperarm_'+c][0]),np.array(B['upperarm_'+c][1]); d=(b-a)/np.linalg.norm(b-a); l=np.linalg.norm(b-a); g=lambda C,D:D['upperarm_'+c]+D['clavicle_'+c]>.35
@@ -181,12 +181,12 @@ def embrocheur(X):
     """la lance, un crâne de loup en casque, une cape de fourrure"""
     matieres_orques(X); X.corne=ivoire_('corne',(.10,.075,.050)); A=corps_orque(X,.92,.55,.85); peinture_(A,X); arm=A['arm']; zc=1.000; O=peau_o(A,X)+visage_orque(A,X)+jambes_o(A,X,poil=X.loup)+pagne_o(A,X,zc,bas=.520)+hanches_o(A,X,zc,X.loup,.740)+ceinture_o(A,X,zc,0)
     O+=gilet_o(A,X,X.lanieres,.022,1.0,larg=.205,col=1.40); O+=[bande(A,'cote',(0,-.02,z),(0,-.10,1),.024,X.ivoire,.034+.006*st(z,1.12,1.25),lambda C,D:(tors_(D)>.45)&(C[:,2]>1.0)&(C[:,1]<.02)&(np.abs(C[:,0])<.165),epais=.018,lisse=2) for z in(1.115,1.180,1.245,1.310)]   # un plastron de côtes
-    O+=col_o(A,X,X.loup,3400,.070)+spalle_o(A,X,'r',X.cuir,X.ferbrut,3)+spalle_o(A,X,'l',X.cuir,X.ferbrut,0)+griffes_o(A,X); ca=cape_(A,X,X.fourrure,1.455,.66,.175,.29,.105,.215); O+=ca+[fourrure_(A,ca[0],3000,X.loup,.075,.0095,leve=.35)]
+    O+=col_o(A,X,X.loup,3400,.070,larg=.205)+spalle_o(A,X,'r',X.cuir,X.ferbrut,3)+spalle_o(A,X,'l',X.cuir,X.ferbrut,0)+griffes_o(A,X); ca=cape_(A,X,X.fourrure,1.455,.66,.175,.29,.105,.215); O+=ca+[fourrure_(A,ca[0],3000,X.loup,.075,.0095,leve=.35)]
     O+=coiffe_crane(A,X,1.05); O+=queue_o(A,X,X.noirci,120,.22)[:1]; A['outils']={'lance':lance_orque(X)}; A['O']=O; return A
 def chasseur(X):
     """l'archer : capuche de loup, torse barré d'un carquois, arc de corne"""
     matieres_orques(X); X.corne=ivoire_('corne',(.13,.090,.055)); A=corps_orque(X,.72,.42,.66); peinture_(A,X); arm=A['arm']; zc=1.000; q=mesures_tete(A); O=peau_o(A,X)+visage_orque(A,X,.9)+jambes_o(A,X,X.cuir,poil=X.fourrure,n=1800)
-    O+=gilet_o(A,X,X.teint,.018,.97,larg=.150,col=1.455)+pagne_o(A,X,zc,bas=.600)+hanches_o(A,X,zc,X.fourrure,.800,2200)+ceinture_o(A,X,zc,.0,.075); O+=col_o(A,X,X.fourrure,3000,.062); O.append(bande(A,'baudrier',(0,0,1.235),(.72,0,.69),.050,X.cuirn,.036,lambda C,D:(tors_(D)>.5)&(C[:,2]>1.0)&(C[:,2]<1.40),epais=.010))
+    O+=gilet_o(A,X,X.teint,.018,.97,larg=.150,col=1.455)+pagne_o(A,X,zc,bas=.600)+hanches_o(A,X,zc,X.fourrure,.800,2200)+ceinture_o(A,X,zc,.0,.075); O+=col_o(A,X,X.fourrure,3000,.062,larg=.205); O.append(bande(A,'baudrier',(0,0,1.235),(.72,0,.69),.050,X.cuirn,.036,lambda C,D:(tors_(D)>.5)&(C[:,2]>1.0)&(C[:,2]<1.40),epais=.010))
     O+=griffes_o(A,X,X.cuir,pics=False)+bandes_bras(A,X,'l',.60,X.cuirn)+bandes_bras(A,X,'r',.60,X.cuirn)+queue_o(A,X,X.noirci,190,.30); y,cy,Ry,Rx=q['yeux'],q['cy'],q['ry'],q['x']
     b=_joint('bandeau',[revolution('b',[(.97,-.020),(1.05,-.016),(1.06,.0),(1.05,.016),(.97,.020)],X.bleu,40,(Rx+.018,Ry+.020))]); b.data.transform(M.Translation((0,cy,y+.058))@M.Rotation(rad(-4),4,'X')); O.append(lie(b,arm,'head')); O+=plumes_o(A,X,[((Rx*.80,cy+Ry*.45,y+.062),(.35,.55,1)),((Rx*.86,cy+Ry*.20,y+.058),(.62,.40,.95)),((Rx*.62,cy+Ry*.70,y+.066),(.12,.70,.95))],l=.19)
     O.append(lie(pose_(_joint('trophee',crane_(X,.72)),M.Translation((0,cy-Ry-.030,y+.064))),arm,'head'))

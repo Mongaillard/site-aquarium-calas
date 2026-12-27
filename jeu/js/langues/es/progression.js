@@ -300,6 +300,8 @@ export default {
   "Bâtir 4 bâtiments dans une partie": "Construir 4 edificios en una partida",
   "Gagner 5 parties classées": "Ganar 5 partidas clasificatorias",
   "Jouer 4 jours différents": "Jugar 4 días distintos",
-  "Gagner avec les deux peuples": "Ganar con los dos pueblos",
+  "Gagner avec les Gorvaks": "Ganar con los Gorvaks",
+  "Gagner avec les Astréens": "Ganar con los Astreanos",
+  "Gagner avec 2 peuples différents": "Ganar con 2 pueblos distintos",
   "Pendant tes {0} premiers jours, tes points de saison comptent double.": "Durante tus primeros {0} días, tus puntos de temporada cuentan el doble.",
 };

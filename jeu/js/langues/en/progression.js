@@ -299,6 +299,8 @@ export default {
   "Bâtir 4 bâtiments dans une partie": "Build 4 buildings in one game",
   "Gagner 5 parties classées": "Win 5 ranked games",
   "Jouer 4 jours différents": "Play on 4 different days",
-  "Gagner avec les deux peuples": "Win with both peoples",
+  "Gagner avec les Gorvaks": "Win as the Gorvaks",
+  "Gagner avec les Astréens": "Win as the Astreans",
+  "Gagner avec 2 peuples différents": "Win with 2 different peoples",
   "Pendant tes {0} premiers jours, tes points de saison comptent double.": "For your first {0} days, your season points count double.",
 };

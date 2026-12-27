@@ -194,6 +194,7 @@ def rampe(x,P):
         if x<=b: return u+(v-u)*lisse(a,b,x)
     return P[-1][1]
 def etat(nom,g,x):
+    nom=ENGINS.get(nom,{}).get('base',nom)      # un engin d'un autre peuple joue les gestes de l'engin atlante dont il tient le rôle
     m=dict(roule=0,elan=0,bras=.17,boulet=True,treuil=0,mou=0,recul=0,secousse=0,tangue=0)
     if g=='marche': m['roule']=x*tau/8; m['secousse']=.010*sin(2*tau*x); m['tangue']=.006*sin(tau*x+1); m['elan']=.035*sin(tau*x)
     if nom=='belier' and g=='attaque': m['elan']=rampe(x,[(0,0),(.42,.56),(.60,-.52),(.66,-.44),(.84,.12),(1,0)]); m['recul']=rampe(x,[(0,0),(.55,0),(.61,-.045),(.75,.025),(1,0)]); m['tangue']=rampe(x,[(0,0),(.42,-.010),(.60,.022),(.76,-.008),(1,0)])
@@ -248,8 +249,8 @@ def ombres_portees(nom,gestes,pose):
         S=[]
         for i in range(q['n']): pose(g,i); P=points(); S.append([Om.ombre(P,k) for k in Om.VUES])
         S=np.array(S); np.savez_compressed(f'{R_}/sortie/ombres/{nom}-{g}{Om.SUITE}.npz',s=(S*255).round().astype(np.uint8)); print(g,S.shape,round(time.time()-t0),'s',flush=True)
-if __name__=='__main__':
-    import time; t0=time.time(); nom,mode=sys.argv[1:3]; matieres_engins(); N=Engin(nom); print('monté',round(time.time()-t0),'s',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'),'faces',flush=True)
+def principal():
+    import time; t0=time.time(); nom,mode=sys.argv[1:3]; ENGINS[nom].get('mat',matieres_engins)(); N=Engin(nom); print('monté',round(time.time()-t0),'s',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'),'faces',flush=True)
     if mode in('essai','rendu'):
         sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); terre(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True
         l,h,ax,ay=N.d['cadre']; camera_jeu(sc,l,h,ax,ay,PX)
@@ -272,3 +273,4 @@ if __name__=='__main__':
                 for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
         print('FINI',nom,sys.argv[3],round(time.time()-t0),'s')
     if mode=='ombre': ombres_portees(nom,N.d['gestes'],lambda g,i:(N.tourne(0),N.pose(g,i)))
+if __name__=='__main__': principal()

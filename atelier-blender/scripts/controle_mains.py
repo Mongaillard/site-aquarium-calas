@@ -13,7 +13,7 @@ def pose(p,D,ph): G.applique(arm,C,D,ph); tient(O,C,p,D,ph); bpy.context.view_la
 def ecarts(p,D,ph):
     pose(p,D,ph); P=C.place(D,ph); r=p.get('rayon',.016); H={c:paume(D,P,c,r) for c in 'lr'}; R={}; dg=bpy.context.evaluated_depsgraph_get()
     for n,o in O.items():
-        if o.hide_render or n in LIBRES: continue
+        if o.hide_render or n in LIBRES or (n=='arc' and 'arbalete' in O): continue     # l'arc d'acier d'une arbalète tient à l'arbalète, pas à la main
         ev=o.evaluated_get(dg); me=ev.to_mesh(); mw=o.matrix_world; bv=BVHTree.FromPolygons([mw@v.co for v in me.vertices],[tuple(q.vertices) for q in me.polygons]); d={c:signe(bv,h) for c,h in H.items()}; ev.to_mesh_clear(); R[n]=d
     return R
 pire={}; vus={}

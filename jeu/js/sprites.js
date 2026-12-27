@@ -444,7 +444,8 @@ const EN_3D = {
  * Atlantes. Bâtiments : même emprise, même ligne de sol et même règle de
  * couleur d'équipe que le bâtiment atlante du même rôle — seule l'image change
  * (chemins en toutes lettres : le test hors ligne les lit) ; `champ` et
- * `chantier…` : les travaux, trois cases chacun. Unités : type →
+ * `chantier…` : les travaux, trois cases chacun. `recolorage` : la règle de
+ * couleur d'équipe de ses bâtiments, si les siens la demandent. Unités : type →
  * clé de MODELES (mêmes animations que le modèle atlante du même rôle).
  */
 const IMAGES_CIV = {
@@ -484,6 +485,8 @@ const IMAGES_CIV = {
     },
   },
   orque: {
+    // Leurs toiles sont usées : le bleu y tombe jusqu'à 12 % de saturation, et rien d'autre n'est bleu chez eux.
+    recolorage: { teinte: [195, 262], vers: 0, satMin: 0.12 },
     batiments: {
       towncenter: bati('assets/orques/centre-ville.webp', 623, 435, 207.7, 284, 249),
       barracks: bati('assets/orques/caserne.webp', 576, 478, 192.0, 247, 313),
@@ -518,6 +521,8 @@ const IMAGES_CIV = {
     },
   },
   mage: {
+    // Entre les cristaux (moins de 208°) et les toits violets (plus de 250°) : seules les tentures changent de camp.
+    recolorage: { teinte: [209, 247], vers: 0, satMin: 0.32 },
     batiments: {
       towncenter: bati('assets/mages/centre-ville.webp', 594, 640, 198.0, 275, 463),
       barracks: bati('assets/mages/caserne.webp', 599, 514, 199.7, 257, 351),
@@ -560,7 +565,7 @@ for (const [civ, c] of Object.entries(IMAGES_CIV)) {
   const cles = CLES_CIV[civ] = {};
   for (const [type, def] of Object.entries(c.batiments)) {
     cles[type] = `${type}@${civ}`;
-    ATLAS[cles[type]] = { ...def, civ };
+    ATLAS[cles[type]] = { ...def, ...(c.recolorage && { recolorage: c.recolorage }), civ };
   }
   for (const [type, modele] of Object.entries(c.unites)) {
     if (!MODELES[modele]) continue;   // modèle pas encore livré : la troupe garde le modèle atlante

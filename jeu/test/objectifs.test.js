@@ -59,7 +59,7 @@ check('les faciles ne demandent pas de gagner : perdre n’empêche pas d’en f
 check('ils paient en points de saison, des nombres entiers — la semaine plus que le jour', Number.isInteger(O.points.jour) && O.points.jour > 0 && Number.isInteger(O.points.semaine) && O.points.semaine > O.points.jour);
 check('la semaine entière d’objectifs ne vaut pas un mois de route : la partie reste la première source de points',
   (7 * 2 * O.points.jour + O.points.semaine) * 4 < R.saisons.paliers * R.saisons.pointsParPalier);
-check('le peuple qu’il faut pour « les deux peuples » : il y en a bien deux', O.semaine.filter((o) => o.genre === 'peuples').every((o) => o.seuil === Object.keys(CIVILISATIONS).length));
+check('l’objectif « 2 peuples différents » demande plus d’un peuple, et jamais plus qu’il n’y en a', O.semaine.filter((o) => o.genre === 'peuples').every((o) => o.seuil > 1 && o.seuil <= Object.keys(CIVILISATIONS).length && o.nom.includes(String(o.seuil))));
 
 // --- Tirés de la date -----------------------------------------------------------------------
 console.log('--- Tirés de la date ---');
