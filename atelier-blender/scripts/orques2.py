@@ -109,7 +109,7 @@ def gobelin(X):
     O+=ceinture_o(A,X,zc,0,.062,.040,False); O.append(sac_o(X,(.215,-.030,zc-.110),.078,X.cuir,A)); O.append(sac_o(X,(-.205,-.050,zc-.095),.052,X.cuirn,A))
     c=peau(A,'echarpe',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>1.28)&(D['head']<.2),X.teint,lambda Q:.030+plis(Q,16,.022,(1,1,.8),7.),1,.012,[((0,0,1.375),(0,-.35,1),lambda q:q.y<.02),((0,0,1.330),(0,.25,1),lambda q:q.y>=.02),((0,0,1.500),(0,-.55,-1))]+[((k*.235,0,1.40),(-k,0,.30)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O.append(c)
     O+=[bande(A,'bande-jambe',(0,0,z),(0,s*.25,1),.034,X.corde,.010,lambda C,D:pied_(C,D)&(C[:,2]<.50)&(C[:,2]>.05),groupes=('body',),epais=.006) for z,s in((.14,1),(.20,-1),(.26,1),(.32,-1))]
-    O+=brassards(A,X,.46,.93,X.cuirn,.012,X.ferbrut); O+=crete_o(A,X,X.noirci,150,.075,.014); A['O']=O; return A
+    O+=brassards(A,X,.46,.93,X.cuirn,.012,X.ferbrut); O+=crete_o(A,X,X.noirci,150,.075,.014) if 'vis' not in A else []; A['O']=O; return A
 def caillasseur(X):
     """un gobelin à la fronde, une marmite de fer sur la tête"""
     matieres_orques(X); A=corps_gobelin(X,c=(.170,.200,.045)); arm=A['arm']; zc=1.010; q=mesures_tete(A); O=peau_o(A,X,True)+oreilles_o(A,X,.165)+visage_orque(A,X,.55,False,False)
@@ -118,6 +118,7 @@ def caillasseur(X):
     X.pierre_=m_uni('caillou',(.30,.285,.26),.8,0,.35,9); sac=_joint('besace',[boule_('sac',(0,0,0),.118,X.cuir,(.66,1.05,1.0),3),boule_('rabat',(.010,.012,.034),.121,X.cuirn,(.66,.92,.66),3)]+[boule_('caillou',(x,y,.098+z),.038,X.pierre_,(1.1,.9,.8),1) for x,y,z in((-.01,-.05,0),(.018,-.080,-.016),(-.02,-.02,.006),(.02,.03,-.006))]); sac.data.transform(M.Translation((.250,.0,zc-.125))); O.append(lie(sac,arm,'pelvis'))
     O+=[bande(A,'bande-jambe',(0,0,z),(0,s*.25,1),.034,X.cuir,.010,lambda C,D:pied_(C,D)&(C[:,2]<.50)&(C[:,2]>.05),groupes=('body',),epais=.006) for z,s in((.14,1),(.20,-1),(.26,1),(.32,-1))]; O+=brassards(A,X,.52,.93,X.cuirn,.012)+bandes_bras(A,X,'l',.55,X.ferbrut)
     # la marmite, renversée sur la tête, son anse sous le menton
+    if 'vis' in A: q['x']=.098; q['ry']=min(q['ry'],.128); q['yeux']+=.030   # la marmite pose sur le crâne, au-dessus des oreilles
     Rx=max(q['x'],q['ry']*.92)+.034; z0=q['yeux']+.050; h=q['zt']-z0+.045; cs=[revolution('marmite',[(1.10,-.012),(1.14,.0),(1.10,.014),(1.0,.022),(1.03,h*.30),(1.02,h*.62),(.90,h*.86),(.62,h*.985),(.25,h*1.01),(.001,h*1.01)],X.ferbrut,40,(Rx,Rx*1.04)),tube('anse',[(Rx*1.10*cos(a),-.010,-.225*abs(sin(a))) for a in np.linspace(pi,2*pi,17)],.0065,X.fil,res=2)]+[tube('pied',[(Rx*.62*cos(a),Rx*.62*sin(a),h*.94),(Rx*.72*cos(a),Rx*.72*sin(a),h*1.02+.040)],lambda u:.013*(1.1-.4*u),X.ferbrut,res=2) for a in(.6,.6+2*pi/3,.6+4*pi/3)]+[boule_('rivet',(s*Rx*1.08,-.010,.012),.014,X.fil,n=1) for s in(-1,1)]
     o=_joint('marmite',cs); o.data.transform(M.Translation((0,q['cy']+.008,z0))@M.Rotation(rad(-15),4,'X')@M.Rotation(rad(5),4,'Y')); O.append(lie(o,arm,'head')); A['outils']=fronde_(X); A['O']=O; return A
 def artificier(X):
@@ -132,7 +133,8 @@ def artificier(X):
     for x,y in((.205,-.095),(-.215,-.080)):   # deux grenades rondes à la ceinture
         g=_joint('grenade',[boule_('g',(0,0,0),.050,X.ferbrut,n=3),revolution('col',[(.014,.044),(.018,.056),(.012,.060)],X.fil,12),tube('m',[(0,0,.058),(.008,0,.085),(-.004,0,.105)],.005,X.corde,res=1)]); g.data.transform(M.Translation((x,y,zc-.095))); O.append(lie(g,arm,'pelvis'))
     # bonnet de cuir et lunettes
-    O.append(peau(A,'bonnet',lambda C,D:(D['head']>.8)&((C[:,2]>q['yeux']+.040)|((C[:,1]>q['cy']-.01)&(C[:,2]>q['yeux']-.055)))&~((np.abs(C[:,0])>q['x']*.90)&(C[:,2]<q['yeux']+.030)),X.cuir,.014,1,.010,lisse=3)); cu=X.bronze; zg=q['yeux']+.062; Ry=q['ry']; l_=_joint('lunettes',[tube('sangle',[((q['x']+.022)*cos(a),q['cy']+(Ry+.024)*sin(a),zg) for a in np.linspace(0,2*pi,33)[:-1]],.0085,X.cuirn,ferme=True,res=2)]); O.append(lie(l_,arm,'head'))
+    if 'vis' in A: q['x']=.104
+    O.append(peau(A,'bonnet',lambda C,D:(D['head']>.8)&((np.abs(C[:,0])<.099)|('vis' not in A))&((C[:,2]>q['yeux']+.040)|((C[:,1]>q['cy']-.01)&(C[:,2]>q['yeux']-.055)))&~((np.abs(C[:,0])>q['x']*.90)&(C[:,2]<q['yeux']+.030)),X.cuir,.014,1,.010,lisse=3)); cu=X.bronze; zg=q['yeux']+.062; Ry=q['ry']; l_=_joint('lunettes',[tube('sangle',[((q['x']+.022)*cos(a),q['cy']+(Ry+.024)*sin(a),zg) for a in np.linspace(0,2*pi,33)[:-1]],.0085,X.cuirn,ferme=True,res=2)]); O.append(lie(l_,arm,'head'))
     for s in(1,-1):
         v=_joint('verre',[revolution('monture',[(.026,-.012),(.037,-.010),(.039,.010),(.032,.022),(.027,.020)],cu,20),boule_('verre',(0,0,.004),.027,m_uni('verre',(.02,.16,.20),.08,0,.25),(1,1,.45),2)]); v.data.transform(M.Translation((s*.040,q['cy']-Ry-.020,zg+.002))@M.Rotation(rad(12*s),4,'Z')@M.Rotation(pi/2-.18,4,'X')); O.append(lie(v,arm,'head'))
     O.append(peau(A,'gants',lambda C,D:mains_(D)>.30,X.cuirn,.0060,1)); O+=brassards(A,X,.42,.95,X.cuir,.014,X.ferbrut); x=X.fer; X.fer=X.ferbrut; A['outils']={'pic':pic_(X)}; X.fer=x; A['O']=O; return A

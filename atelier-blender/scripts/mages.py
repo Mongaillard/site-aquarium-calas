@@ -2,6 +2,7 @@
 from pretresse import *; from tenues import _joint; from pretresse import _plus_proches; from troupes_ligues import _devant
 from math import sin,cos,pi
 import visages
+from coiffes import Tour,chapeau_,bandeau_,cercle_or
 def cristal_(nom='cristal',c=(.035,.30,.95),force=1.05):
     """un cristal qui luit : cœur clair, arêtes profondes"""
     m,t,p=nt(nom); n=bruitr(t,18,3); f=t.nodes.new('ShaderNodeLayerWeight'); f.inputs[0].default_value=.45; k=ramp(t,f.outputs['Facing'],[(.05,tuple(min(1,x*1.1+.22) for x in c)),(.45,c),(.95,tuple(x*.35 for x in c))]); k=mixc(t,plage(t,n,.45,.7,0,.45),k,tuple(min(1,x*.8+.18) for x in c)); L(t,k,p.inputs['Base Color']); L(t,k,p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=force; p.inputs['Roughness'].default_value=.10; p.inputs['Coat Weight'].default_value=.6; return m
@@ -37,23 +38,6 @@ def manches_larges(A,X,mat,bord,k0=-.55,evase=.088,n=14,m=28,doublure=None):
         for (i0,f0),(i1,f1) in(((n-2,1.03),(n-1,1.03)),): O.append(drape_ferme(A,'galon-manche',[[tuple(np.array(G[i][j])+(np.array(G[i][j])-np.mean(G[i],0))*(f-1)+d2*dz) for j in range(m)] for i,f,dz in((i0,f0,.012),(i1,f1,.006))],bord,poids,.010))
     return O
 def nzv(v): v=np.asarray(v,float); return v/max(np.linalg.norm(v),1e-9)
-def chapeau_(A,X,mat,bord,h=.36,larg=.205,plie=.55,penche=-13):
-    """le chapeau de mage : larges bords un peu tombants, cône froissé dont la pointe casse vers l'arrière, ruban et étoile"""
-    q=mesures_tete(A); cy,zr=q['cy'],q['yeux']+.060; Rx,Ry=q['x']+.020,q['ry']+.022; G=[]; m=48; n=18; R=random.Random(4)
-    for i in range(7):   # le bord, de l'extérieur vers la tête
-        t=i/6; k=1-t; l=[(cos(a)*(Rx+(larg-Rx)*k),sin(a)*(Ry+(larg*1.04-Ry)*k),-.050*k**1.6+.016*k*sin(3*a+.6)-.012*k*(abs(cos(a))**3)) for a in np.linspace(0,2*pi,m+1)[:-1]]; G.append(l)
-    for i in range(1,n+1):
-        t=i/n; r=(1-t)**.92*(1+.10*sin(t*15)*(t*(1-t)*3)); th=plie*pi*max(0,t-.38)**1.35*1.5; zz=0; yy=0
-        for j in range(20): u=t*(j+.5)/20; a=plie*pi*max(0,u-.38)**1.35*1.5; zz+=h*t/20*cos(a); yy+=h*t/20*sin(a)
-        l=[]
-        for a in np.linspace(0,2*pi,m+1)[:-1]: x=cos(a)*Rx*max(r,.015); y=sin(a)*Ry*max(r,.015); f=1+.05*sin(4*a+t*9)*sin(pi*t); l.append((x*f,yy+y*f*cos(th),zz-y*f*sin(th)+.0))
-        G.append(l)
-    o=grille('chapeau',[[(x,y+cy,z+zr) for x,y,z in l] for l in G],mat); md=o.modifiers.new('e','SOLIDIFY'); md.thickness=.010; md.offset=1; sb=o.modifiers.new('s','SUBSURF'); sb.levels=sb.render_levels=1; o=maille(o); O=[lie(o,A['arm'],'head')]
-    ru=lambda k,z,d:[(cos(a)*(Rx*k+d),cy+sin(a)*(Ry*k+d),zr+z) for a in np.linspace(0,2*pi,49)[:-1]]; r=grille('ruban',[ru(1.0,.006,.013),ru(.95,.034,.013),ru(.93,.046,.011)],bord); O.append(lie(r,A['arm'],'head')); O.append(lie(maille(tube('ourlet',[(x*1.0,y,z) for x,y,z in [(p[0],p[1]+cy,p[2]+zr) for p in G[0]]],.0075,bord,ferme=True,res=2)),A['arm'],'head'))
-    O.append(lie(etoile_((0,cy-Ry*.97-.022,zr+.028),(0,-1,.25),.034,X.or_,ep=.008),A['arm'],'head'))
-    c=V((0,cy+Ry*.6,zr)); R_=M.Translation(c)@M.Rotation(rad(penche),4,'X')@M.Translation(-c)   # rejeté en arrière : on voit les yeux
-    for o in O: o.data.transform(R_)
-    return O
 def baton_cristal(X,l=1.86,bois=None,r=.0165):
     """0 au talon ; bois noueux, griffe d'or, cristal qui luit"""
     bois=bois or X.boisclair; z0=l-.30; O=[tube('hampe',[(.010*sin(z*5.1),.008*sin(z*4.3+1),z) for z in np.linspace(.03,z0,18)],lambda u:r*(1.0+.12*sin(u*34)*.5+.18*u),bois,res=3),revolution('talon',[(.001,-.008),(.012,.02),(.024,.05),(.026,.075),(.017,.095)],X.or_,14),revolution('noeud',[(r,z0-.060),(r+.016,z0-.045),(r+.012,z0-.020),(r+.026,z0+.004),(r+.020,z0+.022),(r*.8,z0+.034)],X.or_,18)]
@@ -61,15 +45,15 @@ def baton_cristal(X,l=1.86,bois=None,r=.0165):
     c=[]; k=6; zs=((0,.02),(.040,.085),(.044,.150),(0,.262)); vs=[(rr*cos(2*pi*j/k),rr*sin(2*pi*j/k),z0+z) for rr,z in zs[1:3] for j in range(k)]+[(0,0,z0+zs[0][1]),(0,0,z0+zs[3][1])]; O.append(objet('cristal',vs,[(j,(j+1)%k,k+(j+1)%k,k+j) for j in range(k)]+[((j+1)%k,j,2*k) for j in range(k)]+[(k+j,k+(j+1)%k,2*k+1) for j in range(k)],X.cristal,False))
     O+=[revolution('bague',[(r,z-.012),(r+.009,z),(r,z+.012)],X.or_,14) for z in(l*.44,l*.62)]+[tube('cuir',[(0,0,z) for z in np.linspace(l*.45,l*.61,8)],lambda u:r+.0045+.002*sin(u*60),X.cuirn,res=3)]
     return _joint('trident',O)
-def corps_mage(X,muscle=.45,poids=.42,sexe='male',tete=1.12,details=(),ref=None):
-    A=anatomie(muscle,poids,.75,sexe=sexe,details=details); grossir(A,'head',tete); [grossir(A,'hand_'+c,1.20) for c in 'lr']; A['tete']=tete; ref and visages.ACTIF and visages.prend(A,ref); squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
+def corps_mage(X,muscle=.45,poids=.42,sexe='male',tete=1.12,details=(),ref=None,nue=False):
+    A=anatomie(muscle,poids,.75,sexe=sexe,details=details); grossir(A,'head',tete); [grossir(A,'hand_'+c,1.20) for c in 'lr']; A['tete']=tete; visages.pose_humaine(A,X,ref,nue); squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
 def barbe_longue(A,X,mat,long_=.17,n=900):
     q=mesures_tete(A); y,cy=q['yeux'],q['cy']; f=4 if os.environ.get('PORTRAIT') else 1; z_=lambda C:(C[:,2]>y-.150)&(C[:,2]<y-.062)&(C[:,1]<cy+.008)&~((np.abs(C[:,0])<.020)&(C[:,2]>y-.090)&(C[:,2]<y-.070)); p,n_=crane(A,n*f,z_,5); ce=np.stack([-p[:,0]*3.2,0*p[:,0]-.30,0*p[:,0]-1.05],1)
     O=[meches(A,'barbe',p-n_*.004,n_*.40+ce,mat,long_,.0080/f**.45,gravite=.40,fou=.045,racine=.6)]; z_=lambda C:(C[:,2]>y-.070)&(C[:,2]<y-.050)&(C[:,1]<cy-.05)&(np.abs(C[:,0])<.038); p,n_=crane(A,110*f,z_,6); O.append(meches(A,'moustache',p-n_*.002,n_*.40+np.stack([np.sign(p[:,0])*.95,0*p[:,0]-.1,0*p[:,0]-.75],1),mat,.075,.0060/f**.45,gravite=.55,fou=.04)); return O
 # ---- le mage : robe violette galonnée, mantelet et chapeau du camp, longue barbe grise, bâton à cristal
 def mage(X):
     matieres_mages(X); A=corps_mage(X,ref='mage'); arm=A['arm']; B=A['B']; P=A['P']; O=[]; ep,zc=A['mes']['ep'],A['mes']['zc']; vis='vis' in A
-    if vis: X.chair=visages.peau_ref(X.chair,A); X.barbe=poil_('barbe',(.33,.305,.278))
+    if vis: X.barbe=poil_('barbe',(.33,.305,.278))
     O.append(peau(A,'peau',lambda C,D:(D['head']+D['neck_01']>.3)|(mains_(D)+D['lowerarm_l']+D['lowerarm_r']>.3)|(C[:,2]<.16),X.chair))
     O.append(peau(A,'corsage',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.40)&(C[:,2]>zc-.10),X.violet,lambda Q:.018+plis(Q,18,.010,(1,1,.3)),1,.007,[((0,0,ep+.075),(0,-.35,-1))]+[((k*.33,0,1.2),(-k,0,.0)) for k in(1,-1)],groupes=('helper-tights',)))
     o,G=robe_(A,X.violet,zc+.012,.045,16,.044,.34,d=.018); O.append(o); pw=_plus_proches(A,'helper-skirt',6)

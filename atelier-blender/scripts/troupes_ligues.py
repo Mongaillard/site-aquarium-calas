@@ -10,10 +10,12 @@ def casque_nu(A,X,metal,bord,nasal=True,rivets=10,d=.020,arete=True):
     cq=_joint('casque',cs); cq.data.transform(T0); return [lie(cq,A['arm'],'head')]
 def tignasse(A,X,n=520,long_=.062,r=.0115,frange=0.):
     """des cheveux en bataille : un tapis de mèches sur tout le crâne"""
+    if 'vis' in A: import visages; return visages.coiffure(A,X.cheveux)
     c0=np.array(A['B']['head'][0])+P3(0,0,.085); zt=A['P'][A['I']['body'],2].max(); z_=lambda C:(C[:,2]>zt-.055)|((C[:,1]>c0[1]-.030)&(C[:,2]>zt-.175))|((C[:,1]>c0[1]+.035)&(C[:,2]>zt-.225))
     fin=bool(os.environ.get('PORTRAIT')); q,nn=crane(A,n*7 if fin else n,z_,2); d=q-P3(0,c0[1]+.035,zt-.01); d[:,2]*=.25; d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6); return [meches(A,'cheveux',q-nn*.006,nn*.55+d*.85+np.array([0,-.10-frange,0]),X.cheveux,long_*(1.06 if fin else 1),r*.45 if fin else r,gravite=.62 if fin else .50),peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.cheveux,.006)]
 def barbe_(A,X,n=700,long_=.055,bas=.140,haut=.060,r=.0068):
     """barbe pleine et moustache"""
+    if 'vis' in A: import visages; return visages.coiffure(A,X.cheveux,haut=False) if A['vis']['nom']=='soldat' else []
     q=mesures_tete(A); y,cy=q['yeux'],q['cy']; f=2 if os.environ.get('PORTRAIT') else 1; z_=lambda C:(C[:,2]>y-bas)&(C[:,2]<y-haut)&(C[:,1]<cy+.012)&~((np.abs(C[:,0])<.019)&(C[:,2]>y-.088)&(C[:,2]<y-.070)); p,n_=crane(A,n*f,z_,5); O=[meches(A,'barbe',p-n_*.004,n_*.55+np.array([0,-.12,-.8]),X.cheveux,long_,r/f**.5,gravite=.45)]
     z_=lambda C:(C[:,2]>y-.068)&(C[:,2]<y-.052)&(C[:,1]<cy-.05)&(np.abs(C[:,0])<.036); p,n_=crane(A,70*f,z_,6); O.append(meches(A,'moustache',p-n_*.002,n_*.35+np.stack([np.sign(p[:,0])*.9,0*p[:,0]-.1,0*p[:,0]-.45],1),X.cheveux,.040,.0055/f**.5,gravite=.4)); return O
 def bottes_(A,X,haut=.40,mat=None,revers=None):

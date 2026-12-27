@@ -80,6 +80,7 @@ def crane(A,n,zone,graine=1):
     return np.array(pts),np.array(nn)
 def visage(A,X,arc=((-.022,-.011),(-.006,-.004),(.010,-.001),(.025,-.005)),rs=.0052,gros=1.):
     """yeux et sourcils : deux points sombres suffisent à donner un regard"""
+    if 'vis' in A: import visages; return visages.yeux_ref(A,X,A['vis'].get('nue',False))
     I,P=A['I'],A['P']; O=[]
     for c,s in(('l',1),('r',-1)):
         e=P[I[f'helper-{c}-eye']]; m=e.mean(0); r=(e.max(0)-e.min(0))[2]/2

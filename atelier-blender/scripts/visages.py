@@ -4,7 +4,7 @@
 #   yeux_ref(A,X)             les globes, peints par l'image eux aussi, humides
 # Une troupe garde la même tête d'un geste à l'autre : VISAGES=0 ou 1 dans l'environnement force l'ancienne ou la nouvelle.
 from tenues2 import *; import os; from mathutils import Vector as V
-D=f'{S}/visages/'; ACTIF=os.environ['VISAGES']!='0' if 'VISAGES' in os.environ else not {'orc-cogneur','orc-embrocheur','orc-chasseur','mage-mage'}&set(sys.argv)   # ces quatre-là ont commencé avec l'ancienne tête : VISAGES=1 pour les refaire en entier
+D=f'{S}/visages/'; ACTIF=os.environ['VISAGES']!='0' if 'VISAGES' in os.environ else True   # VISAGES=0 : les anciennes têtes
 _N={}
 INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.04,.86,.72),creux=(.055,.022,.014),oeil_=.72),
  'soldat':dict(taille=(1311,763),coupe=1370,milieu=347,front=([0,60,110,150,166,176],[30,40,80,150,300,460]),ech=.00042,tete=1.12,oeil=(304.5,1526),cornee=1493,iris=dict(l=(429,304.5),r=(264,305)),rayon=33,gain=(1.24,1.08,.96),creux=(.055,.022,.014),oeil_=1.15,vernis=.10),
@@ -18,6 +18,10 @@ def prend(A,nom,k=1.,forme=True):
         for m in(1,-1): u=(q[:,0]-314)*m+314; dv=np.maximum(dv,np.exp(-(((u-414)/20)**2+((q[:,1]-524-.45*(u-414))/9)**2)))
         P+=n*(.0050*dv*(n[:,1]<.2)*(R['w']>.5)*(P[:,1]<P[A['I']['helper-l-eye'],1].mean()+.03))[:,None]
     A['vis']=dict(nom=nom,face=R['face'],profil=R['profil'],w=R['w'],e=e0); return A
+def pose_humaine(A,X,ref,nue=False):
+    """une tête d'image sur un corps d'homme ou de femme : la forme, puis la peau ; nue : sans la cicatrice du soldat"""
+    if ref and ACTIF: prend(A,ref); A['vis']['nue']=nue; X.chair=peau_ref(X.chair,A,nue)
+    return A
 def normales(P,F):
     N=np.zeros_like(P)
     for f in F:

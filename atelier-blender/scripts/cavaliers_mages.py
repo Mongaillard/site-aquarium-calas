@@ -2,10 +2,11 @@
 from mages2 import *; from mages2 import _joint,_devant; import cheval as CH
 from harnais import tapis,selle,sangles,bridon,caparacon,barde,coud,drap_,matieres_monture,tete_uw
 from cavaliers import monte_,os_cape,grande_cape,flamme_,plaques_jambes,carquois_
+import visages
 CH.ROBES['blanc']=dict(poil=(.76,.74,.71),noir=(.42,.38,.37),crin=(.84,.81,.76),chaussettes=(),liste=0.,mufle=(.34,.24,.225))
 CH.ROBES['perle']=dict(poil=(.66,.655,.67),noir=(.30,.29,.32),crin=(.80,.78,.80),chaussettes=(),liste=0.,mufle=(.20,.16,.17),pommele=(.46,.46,.50))
-def corps_cavalier(X,muscle,poids,sexe='male',cape=False):
-    A=anatomie(muscle,poids,.75,sexe=sexe); grossir(A,'head',1.10); [grossir(A,'hand_'+c,1.18) for c in 'lr']; os_cape(A) if cape else None; squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
+def corps_cavalier(X,muscle,poids,sexe='male',cape=False,ref=None,nue=False):
+    A=anatomie(muscle,poids,.75,sexe=sexe); grossir(A,'head',1.10); [grossir(A,'hand_'+c,1.18) for c in 'lr']; A['tete']=1.10; visages.pose_humaine(A,X,ref,nue); os_cape(A) if cape else None; squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
 def etoiles_h(H,X,L_,mat=None,d=.030):
     """des étoiles cousues sur les deux flancs de la housse : (longueur, hauteur, rayon, branches)"""
     O=[]
@@ -28,25 +29,29 @@ def matieres_cm(X):
     matieres_mages2(X); matieres_monture(X); X.siege_v=etoffe('siege-v',(.085,.024,.150),.8,ombre=(.35,.32,.45)); X.housse_v=drap_('housse-v',(.115,.032,.190)); X.sellev=cuir_('sellev',(.070,.040,.105),.40,.45); X.selle=X.sellev; X.bride=cuir_('bridev',(.060,.032,.085),.42,.35); X.equipe=X.equipe+[X.housse,X.blason]; return X
 # ---- le messager : une jeune cavalière légère, tunique violette, cape du camp au vent, bandeau, lance à flamme
 def messager(X):
-    matieres_cm(X); X.cheveux=poil_('blondm',(.42,.235,.085)); A=corps_cavalier(X,.52,.36,'female',True); arm=A['arm']; zc=A['mes']['zc']; ep=A['mes']['ep']; q=mesures_tete(A); P=A['P']; levres(X.chair,(P[A['I']['helper-upper-teeth'],2].min()+P[A['I']['helper-lower-teeth'],2].max())/2)
+    matieres_cm(X); X.cheveux=poil_('blondm',(.42,.235,.085)); A=corps_cavalier(X,.52,.36,'female',True,'magicienne'); vis='vis' in A; arm=A['arm']; zc=A['mes']['zc']; ep=A['mes']['ep']; q=mesures_tete(A); P=A['P']; vis or levres(X.chair,(P[A['I']['helper-upper-teeth'],2].min()+P[A['I']['helper-lower-teeth'],2].max())/2)
     O=peau_m(A,X)+tunique_m(A,X,X.violet,zc,X.or_,.92,.700,ep+.075)+braies_m(A,X,X.ivoirine)+bottes_(A,X,.42,X.violetc,X.or_)+brassards(A,X,.40,.94,X.violetc,.012,X.or_)+ceinture_m(A,X,zc,.050)
     O.append(peau(A,'corselet',lambda C,D:(tors_(D)>.45)&(C[:,2]>zc-.02),X.violetc,.030,1,.010,[((k*.150,0,ep-.03),(-k,0,.12)) for k in(1,-1)]+[((0,0,ep-.045),(0,-.30,-1)),((0,0,zc+.02),(0,0,1))],lisse=4,groupes=('helper-tights',)))
     O+=grande_cape(A,X,X.manteau,haut=ep+.045,bas=.70,ourlet=X.or_)+mantelet_(A,X,ep,bas=.085,etoiles=False); bv=arbre(O[-2]); O.append(lie(etoile_(tuple(np.array(sur(bv,[(0,0,ep-.045)],.012)[0])),(0,-1,.15),.034,X.or_,8,ep=.008),arm,'spine_03'))
-    y,cy,zt=q['yeux'],q['cy'],q['zt']; z_=lambda C:(C[:,2]>y+.046)|((C[:,1]>cy-.030)&(C[:,2]>y-.055))|((C[:,1]>cy+.030)&(C[:,2]>y-.110)); O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.cheveux,.006,lisse=2)); f=4 if os.environ.get('PORTRAIT') else 1
-    p,nn=crane(A,900*f,z_,2); d=np.stack([-p[:,0]*1.5,.95+0*p[:,0],.10-.75*(p[:,1]>cy+.03)],1); d-=nn*(d*nn).sum(1,keepdims=True); d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6); O.append(meches(A,'cheveux',p+nn*.005,d+nn*.13,X.cheveux,.085,.0085/f**.45,gravite=.25,fou=.025,racine=.3))
-    R=random.Random(8); nq=(0,cy+q['ry']*1.02,y+.030); O.append(meches(A,'queue',[(R.gauss(0,.013),nq[1]+R.gauss(0,.010),nq[2]+R.gauss(0,.013)) for _ in range(320*f)],[(R.gauss(0,.12),1.+R.gauss(0,.10),.10+R.gauss(0,.14)) for _ in range(320*f)],X.cheveux,.30,.0085/f**.45,gravite=1.0,graine=6,fou=.02,racine=.2))
-    b=_joint('bandeau',[revolution('b',[(.97,-.012),(1.035,-.009),(1.04,.0),(1.035,.009),(.97,.012)],X.or_,40,(q['x']+.012,q['ry']+.014)),boule_('gemme',(0,-(q['ry']+.030),.002),.0145,X.cristal,(1,.6,1.2),3)]); b.data.transform(M.Translation((0,cy,y+.050))@M.Rotation(rad(5),4,'X')); O.append(lie(b,arm,'head'))
+    y,cy,zt=q['yeux'],q['cy'],q['zt']; z_=lambda C:(C[:,2]>y+.046)|((C[:,1]>cy-.030)&(C[:,2]>y-.055))|((C[:,1]>cy+.030)&(C[:,2]>y-.110))
+    if vis: O+=visages.coiffure(A,poil_('jais',(.016,.013,.014)))+visages.lien_ref(A,X.or_)
+    else: O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.cheveux,.006,lisse=2)); f=4 if os.environ.get('PORTRAIT') else 1
+    f=4 if os.environ.get('PORTRAIT') else 1; p,nn=crane(A,900*f if not vis else 1,z_,2); d=np.stack([-p[:,0]*1.5,.95+0*p[:,0],.10-.75*(p[:,1]>cy+.03)],1); d-=nn*(d*nn).sum(1,keepdims=True); d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6)
+    if not vis: O.append(meches(A,'cheveux',p+nn*.005,d+nn*.13,X.cheveux,.085,.0085/f**.45,gravite=.25,fou=.025,racine=.3))
+    R=random.Random(8); nq=(0,cy+q['ry']*1.02,y+.030)
+    if not vis: O.append(meches(A,'queue',[(R.gauss(0,.013),nq[1]+R.gauss(0,.010),nq[2]+R.gauss(0,.013)) for _ in range(320*f)],[(R.gauss(0,.12),1.+R.gauss(0,.10),.10+R.gauss(0,.14)) for _ in range(320*f)],X.cheveux,.30,.0085/f**.45,gravite=1.0,graine=6,fou=.02,racine=.2))
+    t,cs=cercle_or(A,X,X.or_,[o for o in O if o.name.startswith('cheveux')] if vis else None,z=.060,penche=-8,gemme=X.cristal); O+=[lie(o,arm,'head') for o in t.pose([maille(o) for o in cs])]
     O+=visage(A,X,((-.024,-.004),(-.010,.0035),(.008,.0065),(.030,-.004)),.0026,1.05); s=(X.bois,X.lame); X.bois,X.lame=X.boisclair,X.argent; from cavaliers import lance_; A['outils']={'lance':lance_(X,2.25),'flamme':flamme_(X)}; X.bois,X.lame=s
     H=CH.cheval(X,'perle',long=1.15); H['O']+=[tapis(H,X,-.36,.40,.62,X.housse,X.galon)]+selle(H,X,haut=.45,siege=X.siege_v)+sangles(H,X)+bridon(H,X)+frontal_(H,X)+etoiles_h(H,X,[(-.26,1.10,.050,5)],d=.030); return monte_(A,H,X,O)
 # ---- le mage monté : robe courte, chapeau pointu, barbe au vent, arc de lumière
 def mage_monte(X):
-    matieres_cm(X); X.cheveux=poil_('sel',(.115,.100,.092)); A=corps_cavalier(X,.55,.42); arm=A['arm']; zc=A['mes']['zc']; ep=A['mes']['ep']
+    matieres_cm(X); X.cheveux=poil_('sel',(.115,.100,.092)); A=corps_cavalier(X,.55,.42,ref='soldat',nue=True); arm=A['arm']; zc=A['mes']['zc']; ep=A['mes']['ep']
     O=peau_m(A,X)+tunique_m(A,X,X.violet,zc,X.galon2,.95,.660,1.50)+braies_m(A,X,X.nuit)+bottes_(A,X,.42,X.cuirn,X.or_)+brassards(A,X,.36,.94,X.violetc,.013,X.or_)+ceinture_m(A,X,zc,.052)+mantelet_(A,X,ep,bas=.130)
-    O+=[lie_(livre_(X,(-.225,-.020,zc-.090)),arm,'pelvis')]+chapeau_(A,X,X.manteau,X.or_,.33,.200,.62,-12)+cheveux_(A,X,X.cheveux,460,.105)+barbe_(A,X,520,.075)+visage(A,X,SOURCILS); s=(X.bleu,X.plume,X.cuirn); X.cuirn=X.violetc; X.plume=X.rune; O.append(carquois_(A,X)); X.bleu,X.plume,X.cuirn=s; A['outils']=arc_astral(X)
+    O+=[lie_(livre_(X,(-.225,-.020,zc-.090)),arm,'pelvis')]+chapeau_(A,X,X.manteau,X.or_,.33,.200,.62)+cheveux_(A,X,X.cheveux,460,.105)+barbe_(A,X,520,.075)+visage(A,X,SOURCILS); s=(X.bleu,X.plume,X.cuirn); X.cuirn=X.violetc; X.plume=X.rune; O.append(carquois_(A,X)); X.bleu,X.plume,X.cuirn=s; A['outils']=arc_astral(X)
     H=CH.cheval(X,'blanc',long=1.2); H['O']+=[tapis(H,X,-.42,.42,lambda u:.76-.14*u,X.housse,X.galon,larg=3)]+selle(H,X,haut=.62,siege=X.siege_v)+sangles(H,X,avaloire=True,pampilles=4)+bridon(H,X)+frontal_(H,X)+etoiles_h(H,X,[(-.30,1.08,.062,8),(-.13,1.02,.034,5),(-.30,1.27,.034,5)],d=.030); return monte_(A,H,X,O)
 # ---- le chevalier des étoiles : plates d'argent, heaume ailé, cheval blanc en housse du camp semée d'étoiles, chanfrein à corne
 def chevalier_etoiles(X):
-    matieres_cm(X); A=corps_cavalier(X,.88,.52); arm=A['arm']; zc=A['mes']['zc']
+    matieres_cm(X); A=corps_cavalier(X,.88,.52,ref='soldat'); arm=A['arm']; zc=A['mes']['zc']
     O=[peau(A,'mailles',lambda C,D:(tors_(D)+bras_(D)+jambe_(D)>.55)&(C[:,2]>.20),X.mailles,.010,1,.0,[((0,0,1.53),(0,-.35,-1))],groupes=('helper-tights',)),peau(A,'peau',lambda C,D:(D['head']+D['neck_01']>.3)|(mains_(D)>.3),X.chair)]+cuirasse_m(A,X)
     O+=[peau(A,'faude',lambda C,D:C[:,2]>.5,X.argent,d,1,.010,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1))],forme=jupe_(zc,.0,.11),groupes=('helper-skirt',)) for z0,z1,d in((.960,1.060,.034),(.900,.985,.044))]+[peau(A,'pan',lambda C,D:C[:,2]>.5,m,d,1,.007,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1))],forme=jupe_(zc,.030,.12,9),groupes=('helper-skirt',)) for z0,z1,m,d in((.790,.930,X.violet,.030),(.772,.802,X.or_,.033))]
     ac=X.acier; X.acier=X.argent; O+=plaques_m(A,X)+plaques_jambes(A,X)+ceinture_m(A,X,zc,.060)+heaume_m(A,X,ailes=True,croissant=True,crin=X.crin)+barbe_(A,X,420,.036)+visage(A,X,SOURCILS); A['outils']={'epee':epee_runique(X,.80,.066)}
