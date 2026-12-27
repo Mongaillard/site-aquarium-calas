@@ -2,9 +2,10 @@
 #   prend(A,'orque')          donne à un corps la tête de l'image (sa forme) et retient où tombe chaque sommet dans l'image (sa peau)
 #   peau_ref(X.vert,A,nue=)   la matière du corps, avec la peau de l'image sur la tête, fondue dans le cou
 #   yeux_ref(A,X)             les globes, peints par l'image eux aussi, humides
-# Les images ne servent qu'avec VISAGES=1 dans l'environnement : une troupe doit garder la même tête d'un geste à l'autre.
+# Une troupe garde la même tête d'un geste à l'autre : VISAGES=0 ou 1 dans l'environnement force l'ancienne ou la nouvelle.
 from tenues2 import *; import os; from mathutils import Vector as V
-D=f'{S}/visages/'; ACTIF=bool(os.environ.get('VISAGES')); _N={}
+D=f'{S}/visages/'; ACTIF=os.environ['VISAGES']!='0' if 'VISAGES' in os.environ else not {'orc-cogneur','orc-embrocheur','orc-chasseur','mage-mage'}&set(sys.argv)   # ces quatre-là ont commencé avec l'ancienne tête : VISAGES=1 pour les refaire en entier
+_N={}
 INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.04,.86,.72),creux=(.055,.022,.014),oeil_=.72)}
 def prend(A,nom,k=1.,forme=True):
     R=_N.setdefault(nom,np.load(D+nom+'.npz')); P=A['P']; e0=P[A['I']['helper-l-eye']].mean(0)*[0,1,1]   # l'oeil d'avant : le point d'appui de toutes les mesures
