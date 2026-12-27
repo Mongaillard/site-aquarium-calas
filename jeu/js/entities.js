@@ -1876,7 +1876,11 @@ export class Projectile {
     if (d <= step) {
       this.x = tx; this.y = ty;
       this.dead = true;
-      if (enJeu) this.target.takeDamage(this.damage, this.source);
+      if (enJeu) {
+        this.target.takeDamage(this.damage, this.source);
+        const camp = this.world.players[this.source.playerIndex];
+        if (camp && camp.mods.chaine && this.source.kind !== 'building' && this.source.def && !this.source.def.naval && UNIT_TYPES[this.source.type]) this.world.rebondir(this);
+      }
       return;
     }
     this.x += (dx / d) * step;

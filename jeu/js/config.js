@@ -422,7 +422,7 @@ export const BUILDING_TYPES = {
     id: 'blacksmith', name: 'Forge', icon: 'blacksmith', fem: true,
     cost: { wood: 150 }, buildTime: 40, hp: 800, size: 3,
     meleeArmor: 2, pierceArmor: 7, los: 6, age: 1,
-    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche'],
+    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine'],
     desc: 'Améliore l’armement et l’armure de toutes vos troupes.',
   },
   temple: {
@@ -483,6 +483,16 @@ export const TECHS = {
     id: 'marche', name: 'Marche du Soleil', icon: 'marche', civ: 'solarien',
     cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
     desc: 'Toute l’armée : +10 % de vitesse.',
+  },
+  rage: {
+    id: 'rage', name: 'Rage du clan', icon: 'rage', civ: 'orque',
+    cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
+    desc: 'Au corps à corps, une troupe blessée (sous la moitié de sa vie) : +3 attaque.',
+  },
+  chaine: {
+    id: 'chaine', name: 'Chaîne d’éclairs', icon: 'chaine', civ: 'mage',
+    cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
+    desc: 'Le tir de vos troupes rebondit sur un deuxième ennemi, pour la moitié des dégâts.',
   },
 };
 
@@ -667,7 +677,9 @@ export const DEFAULT_CIV = 'atlante';
  * portrait atlantes.
  *
  * Et elle se JOUE autrement (état des lieux du 12/10/2026) : les Atlantes
- * tiennent, les Solariens vont vite. Les prix, les âges et les bâtiments
+ * tiennent, les Solariens vont vite ; depuis le 27/12/2026, les Gorvaks (des
+ * orques) cognent fort derrière des murs fragiles, et les Astréens (des mages)
+ * frappent de loin mais plient au corps à corps. Les prix, les âges et les bâtiments
  * restent les mêmes pour tous ; un peuple ne change que ceci :
  *   devise, traits : ce que le joueur en lit (l'accueil, l'aide) ;
  *   mods    : ce que le camp reçoit dès le départ (voir makePlayer, js/game.js) —
@@ -758,6 +770,96 @@ export const CIVILISATIONS = {
       horseArcher: 'assets/portrait-sol-archer-monte.webp',
       hydra: 'assets/portrait-sol-sphinx.webp',
     },
+  },
+  orque: {
+    id: 'orque', name: 'Gorvaks', desc: 'Peuple des marais',
+    devise: 'Ils cognent fort.',
+    traits: [
+      'Cogneurs, Embrocheurs et Briseurs frappent plus fort : +1 attaque.',
+      'Leurs bâtiments ont 15 % de points de vie en moins.',
+      'Le Troll des marais écrase un ennemi à la fois, d’un coup énorme, et démolit les murs.',
+      'Technologie propre : Rage du clan, +3 attaque aux troupes blessées.',
+    ],
+    mods: { vieDesBatiments: 85 },
+    troupes: {
+      militia: { attack: 6 }, spearman: { attack: 5 }, champion: { attack: 10 },
+      hydra: { morsures: 1, attack: 24, attackSpeed: 2.4, bonus: { building: 22 } },
+    },
+    tech: 'rage',
+    noms: {
+      villager: { name: 'Gobelin' },
+      militia: { name: 'Cogneur' },
+      spearman: { name: 'Embrocheur' },
+      archer: { name: 'Harponneur', desc: 'Lance ses harpons à distance. Fragile au corps à corps.' },
+      crossbowman: { name: 'Perforeur', desc: 'Un harpon énorme, de plus loin que le Harponneur : il perce l’armure de l’infanterie. Lent à recharger.' },
+      horseArcher: { name: 'Pisteur sur loup', pluriel: 'Pisteurs sur loup', desc: 'Tireur sur un loup : rapide, il tire puis s’esquive — idéal pour harceler. Craint les lances.' },
+      scout: { name: 'Chevaucheur de loup', pluriel: 'Chevaucheurs de loup' },
+      knight: { name: 'Cavalier sanglier', pluriel: 'Cavaliers sangliers', desc: 'Un sanglier de guerre et son cavalier. Fonce sur les tireurs et les ouvriers.' },
+      champion: { name: 'Briseur', desc: 'Le plus gros du clan, bardé de fer, une masse à deux mains : il tient la ligne là où les autres plient.' },
+      priest: { name: 'Chamane', desc: 'Soigne les unités blessées à portée : 8 points de vie toutes les 2 s. Sans défense — gardez-le derrière vos lignes.' },
+      ram: { name: 'Bélier à cornes', pluriel: 'Béliers à cornes' },
+      catapult: { name: 'Lance-rocs', pluriel: 'Lance-rocs' },
+      pavoisier: { name: 'Gros-bouclier', pluriel: 'Gros-boucliers' },
+      frondeur: { name: 'Caillasseur' },
+      sapeur: { name: 'Artificier' },
+      triton: { name: 'Mercenaire atlante', pluriel: 'Mercenaires atlantes' },
+      hydra: { name: 'Troll des marais', pluriel: 'Trolls des marais', desc: 'Un géant réveillé au Cercle des Crânes : il encaisse comme une escouade, écrase un ennemi d’un seul coup et démolit les murs. Occupe 3 places de population.' },
+      towncenter: { name: 'Camp du Chef', desc: 'Forme les gobelins, stocke les ressources et permet de passer à l’âge suivant.' },
+      house: { name: 'Hutte' },
+      mill: { name: 'Broyeur' },
+      barracks: { name: 'Fosse aux combats' },
+      archery: { name: 'Camp de chasse', fem: false },
+      stable: { name: 'Tanière' },
+      siege: { name: 'Atelier des machines' },
+      temple: { name: 'Cercle des Crânes', desc: 'Forme les Chamanes, qui soignent vos troupes ; à l’Âge des Châteaux, réveille le Troll des marais.' },
+    },
+    portraits: {},
+  },
+  mage: {
+    id: 'mage', name: 'Astréens', desc: 'Peuple des étoiles',
+    devise: 'Ils frappent de loin.',
+    traits: [
+      'Mages et Arcanistes tirent 1 case plus loin.',
+      'Leurs troupes au corps à corps ont moins de points de vie.',
+      'Le Dragon des étoiles crache son feu à 4 cases.',
+      'Technologie propre : Chaîne d’éclairs, chaque tir rebondit sur un deuxième ennemi.',
+    ],
+    troupes: {
+      archer: { range: 6, hp: 28 }, crossbowman: { range: 7, hp: 36 },
+      militia: { hp: 40 }, spearman: { hp: 40 }, knight: { hp: 90 }, champion: { hp: 78 },
+      hydra: { morsures: 1, attack: 15, attackType: 'pierce', range: 4, projectile: true, hp: 240, bonus: { building: 6 } },
+    },
+    tech: 'chaine',
+    noms: {
+      villager: { name: 'Novice' },
+      militia: { name: 'Garde runique', pluriel: 'Gardes runiques' },
+      spearman: { name: 'Hallebardier' },
+      archer: { name: 'Mage', desc: 'Lance des éclairs, de plus loin qu’un archer. Très fragile au corps à corps.' },
+      crossbowman: { name: 'Arcaniste', desc: 'Concentre un trait de lumière qui perce l’armure de l’infanterie, de plus loin que le Mage. Lent à recharger.' },
+      horseArcher: { name: 'Mage monté', pluriel: 'Mages montés', desc: 'Mage à cheval : rapide, il frappe puis s’esquive — idéal pour harceler. Craint les lances.' },
+      scout: { name: 'Messager' },
+      knight: { name: 'Chevalier des étoiles', pluriel: 'Chevaliers des étoiles' },
+      champion: { name: 'Golem', desc: 'Un colosse de pierre animé par un cristal : il tient la ligne devant les Mages.' },
+      priest: { name: 'Guérisseuse' },
+      ram: { name: 'Bélier runique', pluriel: 'Béliers runiques' },
+      catapult: { name: 'Canon astral', pluriel: 'Canons astraux', desc: 'Lance des globes de lumière de loin : dégâts de zone, redoutable contre les bâtiments et les troupes à l’arrêt. Une troupe en marche l’esquive, et le globe blesse aussi vos hommes. Lent, sans défense au corps à corps.' },
+      pavoisier: { name: 'Porte-égide', pluriel: 'Porte-égides' },
+      frondeur: { name: 'Apprenti', desc: 'Tireur bon marché : ses étincelles abattent les archers et les archers montés. Portée courte, et rien pour se défendre au corps à corps.' },
+      sapeur: { name: 'Alchimiste' },
+      triton: { name: 'Mercenaire atlante', pluriel: 'Mercenaires atlantes' },
+      hydra: { name: 'Dragon des étoiles', pluriel: 'Dragons des étoiles', desc: 'Un dragon appelé au Sanctuaire : il encaisse comme une escouade et crache son feu d’étoiles à 4 cases. Occupe 3 places de population.' },
+      towncenter: { name: 'Château des Étoiles', desc: 'Forme les novices, stocke les ressources et permet de passer à l’âge suivant.' },
+      farm: { name: 'Jardin de lune', fem: false },
+      mill: { name: 'Moulin aux étoiles' },
+      barracks: { name: 'Garnison' },
+      archery: { name: 'École des Mages' },
+      stable: { name: 'Haras', fem: false },
+      siege: { name: 'Atelier des Astres' },
+      blacksmith: { name: 'Forge des Runes' },
+      temple: { name: 'Sanctuaire du Ciel', desc: 'Forme les Guérisseuses, qui soignent vos troupes ; à l’Âge des Châteaux, appelle le Dragon des étoiles.' },
+      tower: { name: 'Tour de l’Œil' },
+    },
+    portraits: {},
   },
 };
 

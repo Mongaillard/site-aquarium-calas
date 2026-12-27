@@ -210,6 +210,7 @@ def epee_(X,l=.66,w=.066):
 def bouclier_(X,r=.345):
     """rond, bombé, bois peint au bleu du camp, cerclé d'acier, trident doré ; normale +Z, haut +X"""
     b=lambda q:.075*(1-(q/r)**2); O=[revolution('dos',[(0.001,b(0)-.022),(r*.5,b(r*.5)-.022),(r,-.018)],X.cuirn),revolution('peint',[(r,-.004)]+[(r*q,b(r*q)) for q in(.98,.85,.7,.5,.3,.12,.003)],X.peint),revolution('cercle',[(r*.955,b(r*.955)+.001),(r*.965,b(r*.965)+.014),(r*1.015,.012),(r*1.035,-.006),(r*1.0,-.026)],X.acier),revolution('filet',[(r*.735,b(r*.735)),(r*.74,b(r*.74)+.008),(r*.785,b(r*.785)+.008),(r*.79,b(r*.79))],X.or_),revolution('umbo',[(.098,b(.098)),(.096,b(.09)+.014),(.072,b(.07)+.020),(.060,b(.05)+.048),(.034,b(.02)+.066),(.001,b(0)+.072)],X.or_)]
+    O+=[tube('poignee',[(-.085,0,.050),(-.070,0,-.058),(.070,0,-.058),(.085,0,.050)],.014,X.cuirn,res=2),tube('enarme',[(-.060,.150,.040),(-.055,.150,-.075),(0,.150,-.100),(.055,.150,-.075),(.060,.150,.040)],.016,X.cuirn,res=2)]   # la poignée où la main se ferme, l'énarme de l'avant-bras
     for i in range(12): a=2*pi*i/12; q=r*.875; O.append(boule_('clou',(q*cos(a),q*sin(a),b(q)+.004),.0125,X.or_,(1,1,.7),1))
     for a in(0,pi/2,pi,-pi/2): O.append(tube('rayon',[(q*cos(a),q*sin(a),b(q)+.004) for q in np.linspace(.09,r*.74,5)],lambda u:.013+.007*u,X.or_,res=2))
     return _joint('bouclier',O)

@@ -67,6 +67,18 @@ body[data-civ="solarien"] #start-screen {
   --b-socle: #7c2413;
   --b-etiquette: #3aa0e8;
 }
+body[data-civ="orque"] #start-screen {
+  --b-ciel: #6fa53a;
+  --b-bande: #ffc93c;
+  --b-socle: #33461d;
+  --b-etiquette: #e2472b;
+}
+body[data-civ="mage"] #start-screen {
+  --b-ciel: #8a5be0;
+  --b-bande: #ffc93c;
+  --b-socle: #35206e;
+  --b-etiquette: #f0562d;
+}
 /* Tant que le jeu n'a pas dit quel peuple on joue (une fraction de seconde au lancement), le
    couvercle est neutre : du sable, pas les couleurs d'un peuple à la place d'un autre. */
 body:not([data-civ]) #start-screen {
@@ -153,7 +165,9 @@ body:not([data-civ]) #start-screen {
   pointer-events: none;
 }
 body[data-civ="atlante"] #start-screen .couvercle-capitale[data-civ="atlante"],
-body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"] { display: block; }
+body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"],
+body[data-civ="orque"] #start-screen .couvercle-capitale[data-civ="orque"],
+body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { display: block; }
 
 #start-screen .start-head h1 {
   position: absolute;
@@ -290,6 +304,8 @@ body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"]
 }
 #start-screen .option.peuple[data-civ="atlante"] { --b-tuile: #3aa0e8; }
 #start-screen .option.peuple[data-civ="solarien"] { --b-tuile: #f58f2a; }
+#start-screen .option.peuple[data-civ="orque"] { --b-tuile: #7fb53f; }
+#start-screen .option.peuple[data-civ="mage"] { --b-tuile: #a77bf0; }
 /* (Sur 375 points, une tuile fait 165 points : l'image et le nom se resserrent pour que « Solariens » tienne.) */
 #start-screen .option.peuple img { grid-row: 1 / span 2; width: clamp(46px, 14vw, 66px); height: clamp(46px, 14vw, 66px); filter: none; }
 #start-screen .option.peuple .option-name {

@@ -28,6 +28,7 @@ import { Oiseaux360 } from './oiseaux360.js';
 import { Poissons } from './poissons360.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
+  tirDeMage, dessinerEtincelle, dessinerEclair,
 } from './render.js';
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
 import { caseDirection, dessinBatiment, imageDeMarche, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
@@ -42,7 +43,9 @@ const COUCHE = 0.643;                  // le sol tel que les images du jeu l'éc
 const OUBLI = 10;                      // secondes sans servir : une image de troupe quitte la carte graphique
 const DEMI_TOUR = Math.PI / 4;
 
-/** Le modèle de chaque bâtiment (celui des Solariens a le même nom, précédé de « solariens- »). */
+/** Les autres peuples ont leurs propres modèles : le même nom, précédé de celui du peuple. */
+const PREFIXES = { solarien: 'solariens-', orque: 'orques-', mage: 'mages-' };
+/** Le modèle de chaque bâtiment (celui des Atlantes ; les autres, voir PREFIXES). */
 const MODELES = {
   towncenter: 'centre-ville', barracks: 'caserne', archery: 'archerie', stable: 'ecurie', siege: 'atelier-siege', blacksmith: 'forge', temple: 'temple',
   house: 'maison', mill: 'moulin', lumbercamp: 'camp-bucherons', miningcamp: 'camp-mineurs', farm: 'ferme', tower: 'tour-guet', port: 'port-nord-ouest',
@@ -740,8 +743,8 @@ export class Vue360 {
     if (!d) return null;
     const def = d.sprite.def, etape = Math.min(2, Math.floor(b.progressRatio * 3));
     const nom = !d.chantier ? MODELES[b.type] : `${b.type === 'farm' ? 'champ' : b.size >= 3 ? 'chantier-grand' : 'chantier-petit'}-${etape}`;
-    const propre = `solariens-${nom}`;
-    return { d, nom: b.player.civ === 'solarien' && this.registre[propre] ? propre : nom, e: BATI * 3 * def.largeurMonde / def.cellW, tour: b.def.rive ? this.tourDuPort(b.cap) : 0 };
+    const propre = PREFIXES[b.player.civ] + nom;
+    return { d, nom: PREFIXES[b.player.civ] && this.registre[propre] ? propre : nom, e: BATI * 3 * def.largeurMonde / def.cellW, tour: b.def.rive ? this.tourDuPort(b.cap) : 0 };
   }
 
   /** Le port n'a qu'un modèle, tourné vers le nord-ouest : on le fait pivoter jusqu'à son cap. */
@@ -1041,7 +1044,7 @@ export class Vue360 {
   majFantome() {
     const g = this.rendu.ghost;
     if (!g) return;
-    const def = BUILDING_TYPES[g.type], civ = this.monde.players[this.monde.humanIndex]?.civ, base = MODELES[g.type], nom = civ === 'solarien' && this.registre[`solariens-${base}`] ? `solariens-${base}` : base;
+    const def = BUILDING_TYPES[g.type], civ = this.monde.players[this.monde.humanIndex]?.civ, base = MODELES[g.type], nom = PREFIXES[civ] && this.registre[PREFIXES[civ] + base] ? PREFIXES[civ] + base : base;
     const sprite = spriteDe(def.rive ? PORTS[g.cap || 0] : g.type, civ), o = this.objet('fantome', nom, { sansOmbre: true });
     if (!o || !sprite || o.nom !== nom) return;
     this.placer(o, g.tx + def.size / 2, 0.05, g.ty + def.size / 2, BATI * 3 * sprite.def.largeurMonde / sprite.def.cellW, def.rive ? this.tourDuPort(g.cap) : 0);
@@ -1112,6 +1115,13 @@ export class Vue360 {
       for (const fx of monde.effects) {
         const plat = fx.kind === 'ping' || fx.kind === 'impact' || fx.kind === 'death';
         if (fx.kind === 'cadavre' || fx.kind === 'rubble') continue;
+        if (fx.kind === 'eclair') {   // d'une troupe à l'autre : tracé à l'écran, entre les deux points
+          if (!monde.isVisible(fx.x, fx.y)) continue;
+          const a = this.tour.versEcran(fx.x, fx.y + 10, 14, this.r), b = this.tour.versEcran(fx.x2, fx.y2 + 10, 14, this.r);
+          ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+          if (a.z > 0.4 && b.z > 0.4) dessinerEclair(ctx, a.x, a.y, b.x, b.y, fx.life / fx.max, a.k);
+          continue;
+        }
         if (plat ? this.coucher2d(fx.x, fx.y) : this.dresser2d(fx.x, fx.y, fx.kind === 'hit' ? 12 : 0)) rendu.dessinerEffet(fx);
       }
       for (const p of rendu.particles) if (this.dresser2d(p.x0, p.y0, 6)) rendu.dessinerParticule(p);
@@ -1159,6 +1169,11 @@ export class Vue360 {
     const { ctx } = this, total = p.sol ? Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y)) : 1, q = p.sol ? clamp(p.travel / total, 0, 1) : 0;
     const haut = p.sol ? 6 + Math.sin(q * Math.PI) * Math.min(70, total * 0.32) : 15;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (tirDeMage(p)) {
+      const c = p.angle || 0, e = this.tour.versEcran(p.x, p.y, haut, this.r), d = this.tour.versEcran(p.x - Math.cos(c) * 6, p.y - Math.sin(c) * 6, haut, this.r);
+      if (e.z > 0.4 && d.z > 0.4) dessinerEtincelle(ctx, e.x, e.y, Math.atan2(e.y - d.y, e.x - d.x), (p.sol ? 1.7 : 1) * e.k, p.travel);
+      return;
+    }
     if (p.sol || (p.source && p.source.type === 'frondeur')) {
       const e = this.tour.versEcran(p.x, p.y, haut, this.r), r = (p.sol ? 4.2 : 2.4) * e.k;
       if (e.z < 0.4) return;

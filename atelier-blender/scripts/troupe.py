@@ -3,8 +3,8 @@
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
-from troupes_ligues import *; from orques import *; from mages import *; import gestes as G, mouvements5 as MV, peuples_gestes
-SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
+from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; import gestes as G, mouvements5 as MV, peuples_gestes
+SUR=2; PX=PXM*2*SUR*float(os.environ.get('ZOOM','1'))          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
 CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
 def pose_au_sol(o):
@@ -26,21 +26,21 @@ def monte(nom):
     return X,A,C,O if nom=='villageois' else A.get('outils',{}),T_
 def mat4(o,x,y,z): return M([[x[i],y[i],z[i],o[i]] for i in range(3)]+[[0,0,0,1]])
 def tient(O,C,p,D,ph):
-    """place les outils du geste, cache les autres"""
+    """place les outils du geste, cache les autres ; dans le repère du porteur (matrix_basis) : ils grandissent avec lui"""
     P=C.place(D,ph); vus=p.get('montre',())
     if 'cheval' in p: H=C.monture; Dh,ph_=CH.pose_cheval(H,p['cheval']); H['renes'].tend(Dh,H['sq'].place(Dh,ph_),p['renes'])
     for n,o in O.items():
         o.hide_render=n not in vus
         if n not in vus: continue
         if n in('panier',):   # pend à la main gauche, droit
-            m=C.main['l']; g=P['hand_l']+D['hand_l']@(m['f']*m['L']*.86+m['n']*.035); y=D['spine_03']@np.array([1.,0,0]); y[2]=0; y=G.nz(y); o.matrix_world=mat4(g,y,G.nz(np.cross((0,0,1),y)),(0,0,1))
+            m=C.main['l']; g=P['hand_l']+D['hand_l']@(m['f']*m['L']*.86+m['n']*.035); y=D['spine_03']@np.array([1.,0,0]); y[2]=0; y=G.nz(y); o.matrix_basis=mat4(g,y,G.nz(np.cross((0,0,1),y)),(0,0,1))
         elif n in p.get('pose_outils',{}):   # arc, corde, flèche : le geste donne tout le repère
-            o.matrix_world=mat4(*(np.array(q,float) for q in p['pose_outils'][n]))
+            o.matrix_basis=mat4(*(np.array(q,float) for q in p['pose_outils'][n]))
             if o.data.shape_keys: o.data.shape_keys.key_blocks['bande'].value=p.get('bande',0)
-        elif n in('bouclier','pavois'): c_,z,x=(np.array(q,float) for q in p['ecu']); z=G.nz(z); x=G.nz(x-z*(x@z)); o.matrix_world=mat4(c_,x,np.cross(z,x),z)
-        elif n=='fagot': u=G.nz(np.array(p['charge_a'],float)); x=G.nz(np.cross(u,(0,0,1))); o.matrix_world=mat4(np.array(p['charge_p']),x,u,np.cross(x,u))
+        elif n in('bouclier','pavois'): c_,z,x=(np.array(q,float) for q in p['ecu']); z=G.nz(z); x=G.nz(x-z*(x@z)); o.matrix_basis=mat4(c_,x,np.cross(z,x),z)
+        elif n=='fagot': u=G.nz(np.array(p['charge_a'],float)); x=G.nz(np.cross(u,(0,0,1))); o.matrix_basis=mat4(np.array(p['charge_p']),x,u,np.cross(x,u))
         elif 'outil' in p:
-            g,h=p['outil']; h=G.nz(np.array(h,float)); t=np.array(p.get('tranchant',(0,-1,-.2)),float); x=G.nz(t-h*(t@h)); o.matrix_world=mat4(g,x,np.cross(h,x),h)
+            g,h=p['outil']; h=G.nz(np.array(h,float)); t=np.array(p.get('tranchant',(0,-1,-.2)),float); x=G.nz(t-h*(t@h)); o.matrix_basis=mat4(g,x,np.cross(h,x),h)
 def eclairage(ech):
     sc=eclaire(ech,int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); sol_rebond(sc); sc.render.use_persistent_data=True; sc.render.film_transparent=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3
     ga=bpy.data.objects.new('regie',None); sc.collection.objects.link(ga); return sc,ga

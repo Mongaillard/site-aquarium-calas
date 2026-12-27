@@ -1,6 +1,31 @@
 # peuples_gestes.py : les gestes des orques et des mages. Une troupe reprend les gestes de l'Atlante du même rôle, avec son corps, sa taille et son allure.
 import mouvements5 as MV
+from mouvements5 import *; from mouvements import *; from gestes import manche as _manche
 T_=MV.TROUPES
+# ---- le troll : lourd, voûté, la massue tenue d'une main, loin du corps ; il l'abat par-dessus la tête
+def _tr(C,p): p=_manche(p); p.setdefault('prise_r',0.); p.setdefault('tranchant',(0,-1,-.4)); p.setdefault('rayon',.026); p['montre']=('epee',); return (p,*C.pose(p))
+def garde_troll(C,t):
+    s=sin(2*pi*t); c=cos(2*pi*t); return _tr(C,dict(bassin=(.016*sin(2*pi*t+.6),.02,-.085-.010*s),bassin_r=(8,.9*s,-6),dos=(16+3*s,-.8*s,-4),regard=(-4+1.5*c,0,8*sin(2*pi*t+1)),pied_l=(.09,-.13,0,16,0),pied_r=(-.10,.12,0,-26,0),outil_p=(-.44,-.32,1.04+.014*s),outil_a=(50+2*c,170),main_l=('pend',16+2*s,16,30+3*s),epaule=.16))
+def marche_troll(C,t):
+    p=marche(C,t,1.16,.75); c=cos(2*pi*t); s=sin(2*pi*t); s2=sin(4*pi*t); z=p['bassin'][2]-.045; p['bassin']=(p['bassin'][0]*1.5,0,z); p['bassin_r']=(7,p['bassin_r'][1]*1.6,p['bassin_r'][2]); p['dos']=(17+1.5*s2,p['dos'][1]+3.5*s,p['dos'][2]*1.2); p['regard']=(-6,0,p['regard'][2]); p.update(outil_p=(-.44,-.30-.035*c,1.08+z+.012*s2),outil_a=(48-4*c,170),epaule=.16); p.pop('main_r',None); return _tr(C,p)
+_TB=dict(regard=(0,0,0),pied_l=(.08,-.26,0,10,0),pied_r=(-.10,.20,0,-32,8),main_l_a=16.)
+ABAT=[(0,dict(bassin=(0,.02,-.09),bassin_r=(8,0,-8),dos=(16,0,-6),outil_p=(-.44,-.32,1.04),outil_a=(50,170))),
+ (.30,dict(bassin=(-.03,.09,-.06),bassin_r=(-6,0,-22),dos=(-12,-4,-20),outil_p=(-.42,-.02,1.76),outil_a=(40,176),regard=(8,0,8))),
+ (.40,dict(bassin=(0,-.02,-.07),bassin_r=(2,0,-8),dos=(4,-2,-4),outil_p=(-.38,-.36,1.84),outil_a=(96,176),regard=(8,0,4))),
+ (.50,dict(bassin=(.02,-.13,-.17),bassin_r=(18,0,8),dos=(34,0,12),outil_p=(-.22,-.68,.98),outil_a=(194,176),regard=(-6,0,0))),
+ (.62,dict(bassin=(.02,-.14,-.18),bassin_r=(19,0,9),dos=(36,0,13),outil_p=(-.22,-.68,.93),outil_a=(198,176),regard=(-6,0,0))),
+ (.82,dict(bassin=(.01,-.04,-.13),bassin_r=(12,0,-2),dos=(22,0,0),outil_p=(-.40,-.52,1.02),outil_a=(118,174)))]
+def abattre(C,t,f=courbe([(a,{**_TB,**p}) for a,p in ABAT])): p=f(t); k=p.pop('main_l_a'); w=float(np.exp(-((t-.36)/.16)**2)); p['main_l']=('pend',k+26*w,16+34*w,30+30*w); return _tr(C,p)
+def touche_troll(C,t,f=courbe([(0,{**_TB,**ABAT[0][1]}),(.28,dict(bassin=(.02,.10,-.10),bassin_r=(-6,3,-4),dos=(-6,5,-2),regard=(-10,6,16),outil_p=(-.50,-.16,1.10),outil_a=(40,160))),(.6,dict(bassin=(.01,.06,-.11),bassin_r=(10,1,-10),dos=(22,2,-4),regard=(4,2,6),outil_p=(-.46,-.28,1.02),outil_a=(48,168))),(1,{**_TB,**ABAT[0][1]})],False)):
+    p=f(t); p.pop('main_l_a'); w=float(np.exp(-((t-.32)/.2)**2)); p['main_l']=('pend',16+16*w,16+20*w,30+34*w); return _tr(C,p)
+GESTES_TROLL={'marche':dict(n=16,duree=1.25,f=marche_troll,foulee=1.16),'repos':dict(n=12,duree=3.0,f=garde_troll),'attaque':dict(n=16,duree=1.35,f=abattre,lacher=.66),'touche':dict(n=5,duree=.4,f=touche_troll,boucle=False)}
 def comme(base,corps,**k): return {**T_[base],'corps':corps,'base':T_[base].get('base',base),**k}
+T_.update({'orc-pisteur':comme('eclaireur','pisteur'),'orc-chevaucheur':comme('archer-monte','chevaucheur'),'orc-sanglier':comme('cavalier','cavalier_sanglier')})
 T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
+ 'orc-gobelin':comme('villageois','gobelin',echelle=.88),'orc-embrocheur':comme('lancier','embrocheur',echelle=1.06),'orc-chasseur':comme('archer','chasseur',echelle=1.04),'orc-perforeur':comme('arbaletrier','perforeur',echelle=1.05),
+ 'orc-gros-bouclier':comme('pavoisier','grosbouclier',echelle=1.12),'orc-caillasseur':comme('frondeur','caillasseur',echelle=.88),'orc-artificier':comme('sapeur','artificier',echelle=.92),'orc-briseur':comme('sapeur','briseur',echelle=1.20),
+ 'orc-chamane':comme('pretresse','chamane',echelle=1.02),'orc-troll':comme('milicien','troll',echelle=1.95,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(780,620,390,350)),
+ 'mage-novice':comme('villageois','novice'),'mage-garde':comme('milicien','garde_runique',echelle=1.02),'mage-hallebardier':comme('lancier','hallebardier',echelle=1.02),'mage-arcaniste':comme('arbaletrier','arcaniste'),
+ 'mage-guerisseuse':comme('pretresse','guerisseuse'),'mage-egide':comme('pavoisier','porte_egide',echelle=1.05),'mage-apprenti':comme('frondeur','apprenti',echelle=.92),'mage-alchimiste':comme('sapeur','alchimiste'),
+ 'mage-golem':comme('milicien','golem',echelle=1.30,gestes={**T_['milicien']['gestes'],**GESTES_TROLL}),
  'mage-mage':comme('pretresse','mage',portrait=(MV._R0,(1.50,.80,16,6)))})

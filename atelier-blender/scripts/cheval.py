@@ -25,7 +25,7 @@ def corps_leger(n=30000):
     from scipy.sparse import coo_matrix,diags; e=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(P),)*2).tocsr(); A=((A+A.T)>0).astype(float); A=diags(1/np.asarray(A.sum(1)).ravel())@A
     hc=[i for i,x in enumerate(N) if x.startswith('cuisse')]; W[:,hc]*=(1-st(P[:,2],1.22,1.44))[:,None]; hb=[i for i,x in enumerate(N) if x.startswith('bras')]; W[:,hb]*=(1-st(P[:,2],1.16,1.32))[:,None]; W/=np.maximum(W.sum(1,keepdims=True),1e-9)
     tr=st(P[:,2],.80,1.0)[:,None]   # le tronc et la racine des membres : des passages très doux ; le bas des jambes garde ses articulations nettes
-    for i in range(70): f=.6 if i<8 else .6*tr; W=W*(1-f)+(A@W)*f
+    for i in range(70): fr=.6 if i<8 else .6*tr; W=W*(1-fr)+(A@W)*fr
     W/=W.sum(1,keepdims=True); bpy.data.objects.remove(o); bpy.data.objects.remove(arm); np.savez_compressed(f,P=P.astype('f4'),F=F.astype('i4'),W=W.astype('f4'),N=np.array(N)); return P,F,W,N
 def G_ordre(B): from humain import ordre; return ordre(B)
 def fusion(*a): return np.maximum.reduce(a)
@@ -122,7 +122,7 @@ def cheval(X,robe='bai',crin_cote=-1,long=1.,dru=1.):
     cr=poil_('crin-'+robe,R['crin']); H['crin']=cr; O+=crins(H,X,cr,crin_cote,long,dru); H['O']=O; H['sq']=AL.Squelette(); H['bv']=bv; return H
 class _C: pass
 def pose_cheval(H,q):
-    D,ph=H['sq'].pose(q); c=_C(); c.B=H['sq'].B; G.applique(H['arm'],c,D,ph); return D,ph
+    D,ph=H['sq'].pose(q); c=_C(); c.B=H['sq'].B; G.applique(H['arm'],c,D,ph); H['soies'].pose() if 'soies' in H else None; return D,ph
 if __name__=='__main__':   # cheval.py <robe> <allure> <instant> <sortie.png> : quatre vues
     from PIL import Image; robe,al,t,out=sys.argv[1:5]; vide(); X=matieres_tenues(); H=cheval(X,robe); q=AL.pose_allure(al,float(t)) if al!='repos' else dict(oreille=4,crin=0,queue=(0,)*4); pose_cheval(H,q); sc=eclaire(int(os.environ.get('ECH','16')),4,False); appoint(); reflets(sc); sc.cycles.use_denoising=True; s_=objet('sol',[(-6,-6,0),(6,-6,0),(6,6,0),(-6,6,0)],[(0,1,2,3)],m_uni('pre',(.115,.150,.040),.95),False); I_=[]
     for i,(an,el,z0,la) in enumerate(((-90,6,1.0,3.1),(-35,12,1.0,3.1),(-45,40,.95,3.1),(-62,6,1.72,1.35))):

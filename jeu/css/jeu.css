@@ -50,7 +50,7 @@
    joue (data-civ, posé par js/main.js). L'interface est la même pour tous ; le
    peuple se lit au couvercle de l'accueil (css/boite.css) et au fond des
    portraits : la mer derrière une troupe atlante, le grès derrière une
-   solarienne, l'herbe ou le sable sous un bâtiment. Un portrait garde le fond
+   solarienne, le marais derrière un orque, le crépuscule derrière un mage, l'herbe ou le sable sous un bâtiment. Un portrait garde le fond
    du peuple de ce qu'il montre — un adversaire garde le sien. */
 body[data-civ="atlante"], .portrait[data-civ="atlante"] {
   --fond-portrait: #9fd4f6;
@@ -59,6 +59,14 @@ body[data-civ="atlante"], .portrait[data-civ="atlante"] {
 body[data-civ="solarien"], .portrait[data-civ="solarien"] {
   --fond-portrait: #f7c783;
   --fond-vignette: #efd592;
+}
+body[data-civ="orque"], .portrait[data-civ="orque"] {
+  --fond-portrait: #c9cf8e;
+  --fond-vignette: #a9bd72;
+}
+body[data-civ="mage"], .portrait[data-civ="mage"] {
+  --fond-portrait: #cdb8f2;
+  --fond-vignette: #b9d48a;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

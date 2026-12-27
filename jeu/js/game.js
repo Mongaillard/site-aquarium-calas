@@ -93,11 +93,11 @@ function makePlayer(index, name, isAI, civ = DEFAULT_CIV) {
     ageProgress: null,
     techs: new Set(),
     defeated: false,
-    // (Les cinq derniers sont affaire de peuple : ses traits de départ, puis sa technologie — voir CIVILISATIONS.)
+    // (Les sept derniers sont affaire de peuple : ses traits de départ, puis sa technologie — voir CIVILISATIONS.)
     mods: {
       attackMelee: 0, attackPierce: 0, meleeArmor: 0, pierceArmor: 0,
       villagerSpeed: 1, villagerCarry: 0, range: 0, gatherRate: 1,
-      porteeDesTours: 0, vieDesBatiments: 100, construction: 100, vieInfanterie: 0, vitesseArmee: 100,
+      porteeDesTours: 0, vieDesBatiments: 100, construction: 100, vieInfanterie: 0, vitesseArmee: 100, rage: 0, chaine: 0,
       ...(CIVILISATIONS[civDe(civ)].mods || {}),
     },
     // `destroyed` : le prix cumulé des troupes et bâtiments adverses abattus (voir detailScore).
@@ -1100,7 +1100,9 @@ export class World {
       this.pushEvent({ type: 'heal', x: target.x, y: target.y, player: attacker.playerIndex });
       return;
     }
-    const damage = computeDamage(attacker.def, attacker.player, target);
+    // (La Rage des Gorvaks : au corps à corps, une troupe sous la moitié de sa vie cogne plus fort.)
+    const rage = attacker.kind === 'unit' && !attacker.def.projectile && attacker.hp * 2 < attacker.maxHp ? attacker.player.mods.rage || 0 : 0;
+    const damage = computeDamage(attacker.def, attacker.player, target) + rage;
     // Un coup entre deux camps, pas une chasse ni une bête qui mord : la musique de bataille s'y fie (js/musique.js).
     const combat = !attacker.isAnimal && !target.isAnimal;
     if (attacker.def.projectile) {
@@ -1165,6 +1167,26 @@ export class World {
       e.takeDamage(computeDamage(hydre.def, hydre.player, e), hydre);
       this.effects.push({ kind: 'hit', x: e.x, y: e.y - 6, life: 0.25, max: 0.25 });
     }
+  }
+
+  /**
+   * La Chaîne d'éclairs des Astréens : le tir qui vient de toucher saute sur l'ennemi le plus proche de sa cible,
+   * à deux cases et demie au plus, pour une part des dégâts (calculés pour lui : son armure à lui). Une fois,
+   * jamais sur un bâtiment ni une bête ; ni hasard ni tir ami. Les navires et les tours n'en profitent pas.
+   */
+  rebondir(pr) {
+    const tireur = pr.source, joueur = this.players[tireur.playerIndex], de = pr.target;
+    const portee = TILE * 2.5;
+    let proche = null, d = Infinity;
+    this.grid.forEachNear(de.x, de.y, portee + TILE, (e) => {
+      if (e === de || e.dead || e.garrisonedIn || e.kind !== 'unit' || e.isAnimal || this.allies(e.playerIndex, tireur.playerIndex)) return;
+      const ici = e.edgeDistanceTo(de.x, de.y);
+      if (ici > portee || ici > d || (ici === d && e.id > proche.id)) return;
+      proche = e; d = ici;
+    });
+    if (!proche) return;
+    proche.takeDamage(Math.max(1, Math.round((computeDamage(tireur.def, joueur, proche) * joueur.mods.chaine) / 100)), tireur);
+    this.effects.push({ kind: 'eclair', x: de.x, y: de.y - 10, x2: proche.x, y2: proche.y - 10, life: 0.22, max: 0.22 });
   }
 
   /**
@@ -1550,6 +1572,10 @@ export class World {
         break;
       // Les Solariens : toute l'armée marche dix pour cent plus vite (Unit.speedPx).
       case 'marche': mods.vitesseArmee += 10; break;
+      // Les Gorvaks : une troupe blessée cogne plus fort (voir attaquer, plus haut).
+      case 'rage': mods.rage += 3; break;
+      // Les Astréens : le tir de leurs troupes rebondit, pour cinquante pour cent des dégâts (rebondir).
+      case 'chaine': mods.chaine = 50; break;
     }
   }
 

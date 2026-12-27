@@ -113,13 +113,15 @@ export const PROGRESSION = figer(traduire({
       { id: 'abattre15', genre: 'abattre', seuil: 15, nom: 'Abattre 15 ennemis dans une partie' },
       { id: 'pertes6', genre: 'pertes', seuil: 6, nom: 'Gagner en perdant moins de 6 unités' },
       { id: 'gagnerSolarien', genre: 'gagner', civ: 'solarien', nom: 'Gagner avec les Solariens' },
+      { id: 'gagnerOrque', genre: 'gagner', civ: 'orque', nom: 'Gagner avec les Gorvaks' },
+      { id: 'gagnerMage', genre: 'gagner', civ: 'mage', nom: 'Gagner avec les Astréens' },
       { id: 'former20', genre: 'former', seuil: 20, nom: 'Former 20 unités dans une partie' },
       { id: 'batir4', genre: 'batir', seuil: 4, nom: 'Bâtir 4 bâtiments dans une partie' },
     ],
     semaine: [
       { id: 'victoires5', genre: 'victoires', seuil: 5, nom: 'Gagner 5 parties classées' },
       { id: 'jours4', genre: 'jours', seuil: 4, nom: 'Jouer 4 jours différents' },
-      { id: 'peuples2', genre: 'peuples', seuil: 2, nom: 'Gagner avec les deux peuples' },
+      { id: 'peuples2', genre: 'peuples', seuil: 2, nom: 'Gagner avec 2 peuples différents' },
     ],
   },
 

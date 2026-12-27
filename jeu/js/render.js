@@ -579,6 +579,36 @@ export function repeindreBrouillard(masque, data, max = Infinity, vue = null) {
   return { x, y, w: Math.min(masque.W, (x1 + 1) * pas) - x, h: Math.min(masque.H, (y1 + 1) * pas) - y };
 }
 
+/** Le tir vient-il des Astréens ? Leurs troupes, leurs tours et leurs engins lancent de la lumière, pas du bois. (Les navires tirent des flèches, comme partout.) */
+export const tirDeMage = (p) => !!p.source && p.source.player?.civ === 'mage' && !p.source.def?.naval;
+
+/** Une étincelle des mages : un halo bleu, un cœur blanc, une traînée qui s'effile derrière elle. `k` : sa taille. */
+export function dessinerEtincelle(ctx, x, y, angle, k, chemin = 0) {
+  const c = Math.cos(angle), s = Math.sin(angle), r = 3.1 * k * (1 + 0.12 * Math.sin(chemin * 0.35));
+  ctx.fillStyle = 'rgba(96,190,255,0.34)';
+  ctx.beginPath();
+  ctx.moveTo(x - s * r * 1.5, y + c * r * 1.5);
+  ctx.lineTo(x - c * r * 6.5, y - s * r * 6.5);
+  ctx.lineTo(x + s * r * 1.5, y - c * r * 1.5);
+  ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.arc(x, y, r * 1.12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, Math.PI * 2); ctx.fill();
+}
+
+/** L'éclair qui saute d'un ennemi à l'autre (World.rebondir) : une ligne brisée, la même du début à la fin. `vif` : de 1 à 0. */
+export function dessinerEclair(ctx, x, y, x2, y2, vif, k) {
+  const n = 6, dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy) || 1;
+  const trace = () => {
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let i = 1; i < n; i++) { const e = Math.sin((x + y2) * 0.7 + i * 2.6) * 6 * k; ctx.lineTo(x + (dx * i) / n - (dy / l) * e, y + (dy * i) / n + (dx / l) * e); }
+    ctx.lineTo(x2, y2); ctx.stroke();
+  };
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = `rgba(96,190,255,${0.55 * vif})`; ctx.lineWidth = 5 * k; trace();
+  ctx.strokeStyle = `rgba(240,250,255,${0.95 * vif})`; ctx.lineWidth = 1.6 * k; trace();
+}
+
 export class Renderer {
   constructor(canvas, world, camera) {
     this.decorActif = true;      // le décor de la carte (decor.js) ; débrayable pour les mesures
@@ -2894,12 +2924,14 @@ export class Renderer {
         const haut = Math.sin(t * Math.PI) * Math.min(70, total * 0.32);
         ctx.fillStyle = 'rgba(0,0,0,0.28)';
         ctx.beginPath(); ctx.ellipse(p.x, p.y, 4.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        if (tirDeMage(p)) { dessinerEtincelle(ctx, p.x, p.y - 6 - haut, p.angle || 0, 1.7, p.travel); continue; }
         ctx.fillStyle = '#5d564c';
         ctx.beginPath(); ctx.arc(p.x, p.y - 6 - haut, 4.2, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#8d8578';
         ctx.beginPath(); ctx.arc(p.x - 1.2, p.y - 7.2 - haut, 1.6, 0, Math.PI * 2); ctx.fill();
         continue;
       }
+      if (tirDeMage(p)) { dessinerEtincelle(ctx, p.x, p.y, p.angle || 0, 1, p.travel); continue; }
       if (p.source && p.source.type === 'frondeur') {
         // La pierre d'une fronde : un galet sombre et son reflet, pas un trait de flèche.
         ctx.fillStyle = '#4f4a43';
@@ -3063,7 +3095,7 @@ export class Renderer {
   dessinerEffet(fx) {
     const ctx = this.ctx;
     // Comme les projectiles et les sons : un combat hors de vue ne se montre pas.
-    if ((fx.kind === 'hit' || fx.kind === 'death' || fx.kind === 'impact' || fx.kind === 'soin' || fx.kind === 'balayage') && !this.world.isVisible(fx.x, fx.y)) return;
+    if ((fx.kind === 'hit' || fx.kind === 'death' || fx.kind === 'impact' || fx.kind === 'soin' || fx.kind === 'balayage' || fx.kind === 'eclair') && !this.world.isVisible(fx.x, fx.y)) return;
     const t = 1 - fx.life / fx.max;
     if (fx.kind === 'hit') {
       ctx.strokeStyle = `rgba(255,220,120,${1 - t})`;
@@ -3080,6 +3112,8 @@ export class Renderer {
       ctx.ellipse(fx.x, fx.y, fx.rayon * (0.55 + t * 0.45), fx.rayon * (0.55 + t * 0.45) * 0.72, 0, fx.angle - 1.25, fx.angle + 1.25);
       ctx.stroke();
       ctx.lineCap = 'butt';
+    } else if (fx.kind === 'eclair') {
+      dessinerEclair(ctx, fx.x, fx.y, fx.x2, fx.y2, 1 - t, 1);
     } else if (fx.kind === 'impact') {
       // Le boulet d'une catapulte : l'onde de son rayon, qui s'efface.
       ctx.strokeStyle = `rgba(230,200,150,${(1 - t) * 0.9})`;
