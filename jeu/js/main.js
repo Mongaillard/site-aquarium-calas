@@ -578,7 +578,8 @@ class Game {
         case 'trained': if (mine) this.audio.play('trained'); break;
         // (Un coup échangé entre deux camps, porté par le joueur : la musique de bataille le compte — voir js/musique.js.)
         case 'melee': if (mine && event.combat) this.musique.coup(); if (this.world.isVisible(event.x, event.y)) this.audio.play('melee'); break;
-        case 'shoot': if (mine && event.combat) this.musique.coup(); if (this.world.isVisible(event.x, event.y)) this.audio.play('shoot'); break;
+        case 'shoot': if (mine && event.combat) this.musique.coup(); if (this.world.isVisible(event.x, event.y)) this.audio.play(event.magie ? 'sort' : 'shoot'); break;
+        case 'heal': if (this.world.isVisible(event.x, event.y)) this.audio.play('soin'); break;
         // (Un bâtiment s'effondre ; une troupe ou une bête tombe.)
         case 'destroyed': if (this.world.isVisible(event.x, event.y)) this.audio.play(event.entity && event.entity.kind === 'building' ? 'destroyed' : 'death'); break;
         case 'notice': this.ui.toast(event.text, 'warn'); break;

@@ -130,6 +130,7 @@ const ASSETS = [
   './js/betes.js',
   './js/poissons360.js',
   './js/oiseaux.js',
+  './js/sorts.js',
   './js/oiseaux360.js',
   './js/rendu-mer.js',
   './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js', './js/remparts360.js',

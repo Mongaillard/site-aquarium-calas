@@ -37,6 +37,9 @@ export const BANQUE = {
   hammer: { fichiers: ['marteau-1', 'marteau-2', 'marteau-3'], gain: 0.3, ecart: 230, hauteur: 0.1 },
 };
 
+/** Les sons de la magie n'ont pas d'échantillon : toujours de synthèse, et pas plus d'un par intervalle (ms). */
+export const ECART_DES_SORTS = { sort: 140, soin: 420 };
+
 /** Le chemin d'un échantillon. */
 export const cheminDuSon = (nom) => `assets/sons/${nom}.mp4`;
 
@@ -235,7 +238,8 @@ export class AudioEngine {
   play(name) {
     if (!this.enabled || !this.ctx) return;
     const son = BANQUE[name];
-    if (son && son.ecart && !this.throttle(name, son.ecart)) return;
+    const ecart = son ? son.ecart : ECART_DES_SORTS[name];
+    if (ecart && !this.throttle(name, ecart)) return;
     if (son && this.echantillon(son)) return;
     this.synthese(name);
   }
@@ -257,6 +261,12 @@ export class AudioEngine {
       case 'trained': this.tone({ freq: 660, type: 'sine', duration: 0.1, gain: 0.14 }); break;
       case 'melee': this.noise({ duration: 0.1, gain: 0.16, filter: 2600 }); break;
       case 'shoot': this.tone({ freq: 320, type: 'sawtooth', duration: 0.07, gain: 0.08, slide: 420 }); break;
+      case 'sort':
+        this.tone({ freq: 1500, type: 'sine', duration: 0.2, gain: 0.13, slide: -980 });
+        this.tone({ freq: 2250, type: 'triangle', duration: 0.12, gain: 0.05, slide: -1200, delay: 0.02 });
+        this.noise({ duration: 0.09, gain: 0.06, filter: 5200 });
+        break;
+      case 'soin': [784, 988, 1319].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 0.28, gain: 0.07, delay: i * 0.07 })); break;
       case 'destroyed': this.noise({ duration: 0.4, gain: 0.3, filter: 500 }); break;
       case 'alert':
         this.tone({ freq: 380, type: 'square', duration: 0.16, gain: 0.2 });

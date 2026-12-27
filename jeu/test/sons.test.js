@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AudioEngine, BANQUE, cheminDuSon, fichiersDeLaBanque, reponseLisible } from '../js/audio.js';
+import { AudioEngine, BANQUE, ECART_DES_SORTS, cheminDuSon, fichiersDeLaBanque, reponseLisible } from '../js/audio.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
@@ -39,8 +39,8 @@ check('les quatorze sons d’origine y sont, plus la chute d’une troupe et les
 check('chaque son a un volume raisonnable et au moins un échantillon', Object.values(BANQUE).every((s) => s.fichiers.length >= 1 && s.gain > 0 && s.gain <= 1));
 check('les sons répétés (combat, gestes) ont un écart minimal et une hauteur qui varie',
   ['melee', 'shoot', 'death', ...GESTES].every((n) => BANQUE[n].ecart >= 100 && BANQUE[n].hauteur > 0 && BANQUE[n].fichiers.length >= 2));
-const sons = [...lire('js/main.js').matchAll(/audio\.play\('([a-z]+)'/g)].map((m) => m[1]);
-check('tout son que la partie demande est dans la banque', sons.length > 20 && sons.every((n) => BANQUE[n]), [...new Set(sons.filter((n) => !BANQUE[n]))].join(', '));
+const sons = [...lire('js/main.js').matchAll(/audio\.play\(([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/'([a-zA-Z]+)'/g)].map((q) => q[1])).filter((n) => n !== 'building');
+check('tout son que la partie demande est dans la banque, ou se fabrique (la magie)', sons.length > 20 && sons.every((n) => BANQUE[n] || ECART_DES_SORTS[n] >= 100) && sons.includes('sort') && sons.includes('soin'), [...new Set(sons.filter((n) => !BANQUE[n] && !ECART_DES_SORTS[n]))].join(', '));
 check('la partie branche les gestes des ouvriers et distingue l’effondrement de la chute',
   /surGeste = \(quoi\)/.test(lire('js/main.js')) && /kind === 'building' \? 'destroyed' : 'death'/.test(lire('js/main.js')) && /this\.surGeste\(u\.state === 'build' \? 'build' : u\.carry\.type\)/.test(lire('js/render.js')));
 

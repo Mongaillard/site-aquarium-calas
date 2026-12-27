@@ -1112,7 +1112,7 @@ export class World {
     if (attacker.def.heal) {
       if (target.playerIndex !== attacker.playerIndex) return;
       target.hp = Math.min(target.maxHp, target.hp + attacker.def.heal);
-      this.effects.push({ kind: 'soin', x: target.x, y: target.y - 8, life: 0.7, max: 0.7 });
+      this.effects.push({ kind: 'soin', x: target.x, y: target.y - 8, life: 0.7, max: 0.7, civ: attacker.player.civ, source: attacker, cible: target });
       this.pushEvent({ type: 'heal', x: target.x, y: target.y, player: attacker.playerIndex });
       return;
     }
@@ -1123,10 +1123,10 @@ export class World {
     const combat = !attacker.isAnimal && !target.isAnimal;
     if (attacker.def.projectile) {
       this.projectiles.push(new Projectile(this, attacker, target, damage));
-      this.pushEvent({ type: 'shoot', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat });
+      this.pushEvent({ type: 'shoot', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat, magie: attacker.player?.civ === 'mage' && !attacker.def.naval });
     } else {
       target.takeDamage(damage, attacker);
-      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25 });
+      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ });
       this.pushEvent({ type: 'melee', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat });
       if (attacker.def.morsures > 1) this.morsuresVoisines(attacker, target);
       else if (attacker.def.balayage) this.balayer(attacker, target);
@@ -1239,7 +1239,7 @@ export class World {
       this.avisTirAmi = this.time + 30;
       this.pushEvent({ type: 'notice', text: txt`Votre ${nomDe(tireur.type, joueur.civ)} a touché vos propres troupes.` });
     }
-    this.effects.push({ kind: 'impact', x: pr.x, y: pr.y, rayon, life: 0.5, max: 0.5 });
+    this.effects.push({ kind: 'impact', x: pr.x, y: pr.y, rayon, life: 0.5, max: 0.5, civ: tireur.player?.civ, naval: !!tireur.def?.naval });
     this.pushEvent({ type: 'melee', x: pr.x, y: pr.y, player: tireur.playerIndex, combat: true });
   }
 

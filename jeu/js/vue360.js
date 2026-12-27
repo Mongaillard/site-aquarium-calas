@@ -29,12 +29,12 @@ import { Poissons } from './poissons360.js';
 import { Remparts360 } from './remparts360.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
-  tirDeMage, dessinerEtincelle, dessinerEclair,
 } from './render.js';
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
+import { dessinerEclair } from './sorts.js';
 import { caseDirection, dessinBatiment, imageDeMarche, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
 import { Tour } from './tour.js';
-import { clamp, dist } from './utils.js';
+import { clamp } from './utils.js';
 import { atelier, communs } from './vue360-matieres.js';
 
 const DOSSIER = 'assets/vue360/';
@@ -1106,7 +1106,9 @@ export class Vue360 {
     ctx.clearRect(0, 0, this.calque.width, this.calque.height);
     this.surToile(ctx, 1, () => {
       for (const b of monde.buildings) if (this.seVoit(b)) this.marquesDuBatiment(b);
-      for (const p of monde.projectiles) if (monde.isVisible(p.x, p.y)) this.projectile(p);
+      ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+      const enVue = (x, y, h) => { const p = this.tour.versEcran(x, y, h, this.r); return p.z > 0.4 ? p : null; };
+      rendu.sorts.dessinerSous(ctx, enVue); rendu.sorts.dessiner(ctx, enVue);
       for (const u of this.devant) {
         const sprite = spriteDe(u.aspect || u.type, u.player.civ);
         if (u.def.naval) {
@@ -1120,8 +1122,8 @@ export class Vue360 {
         }
       }
       for (const fx of monde.effects) {
-        const plat = fx.kind === 'ping' || fx.kind === 'impact' || fx.kind === 'death';
-        if (fx.kind === 'cadavre' || fx.kind === 'rubble') continue;
+        const plat = fx.kind === 'ping' || fx.kind === 'death';
+        if (fx.kind !== 'eclair' && fx.kind !== 'balayage' && !plat) continue;
         if (fx.kind === 'eclair') {   // d'une troupe à l'autre : tracé à l'écran, entre les deux points
           if (!monde.isVisible(fx.x, fx.y)) continue;
           const a = this.tour.versEcran(fx.x, fx.y + 10, 14, this.r), b = this.tour.versEcran(fx.x2, fx.y2 + 10, 14, this.r);
@@ -1129,7 +1131,7 @@ export class Vue360 {
           if (a.z > 0.4 && b.z > 0.4) dessinerEclair(ctx, a.x, a.y, b.x, b.y, fx.life / fx.max, a.k);
           continue;
         }
-        if (plat ? this.coucher2d(fx.x, fx.y) : this.dresser2d(fx.x, fx.y, fx.kind === 'hit' ? 12 : 0)) rendu.dessinerEffet(fx);
+        if (plat ? this.coucher2d(fx.x, fx.y) : this.dresser2d(fx.x, fx.y, 0)) rendu.dessinerEffet(fx);
       }
       for (const p of rendu.particles) if (this.dresser2d(p.x0, p.y0, 6)) rendu.dessinerParticule(p);
       ctx.globalAlpha = 1;
@@ -1171,28 +1173,6 @@ export class Vue360 {
     ctx.fillStyle = g.valid ? 'rgba(122,209,122,0.28)' : 'rgba(224,106,91,0.36)'; ctx.fill();
     ctx.strokeStyle = g.valid ? '#ffffff' : '#ff4d4d'; ctx.lineWidth = 2; ctx.stroke();
     if (!this.objets.get('fantome') && this.dresser2d(g.tx * TILE + w / 2, g.ty * TILE + w / 2)) this.rendu.dessinerIcone(def.icon, g.tx * TILE + w / 2, g.ty * TILE + w / 2, w * 0.5, 'rgba(20,28,38,0.85)');
-  }
-
-  /** Flèches, pierres et boulets : ils volent au-dessus du sol, en cloche pour un boulet. */
-  projectile(p) {
-    const { ctx } = this, total = p.sol ? Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y)) : 1, q = p.sol ? clamp(p.travel / total, 0, 1) : 0;
-    const haut = p.sol ? 6 + Math.sin(q * Math.PI) * Math.min(70, total * 0.32) : 15;
-    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    if (tirDeMage(p)) {
-      const c = p.angle || 0, e = this.tour.versEcran(p.x, p.y, haut, this.r), d = this.tour.versEcran(p.x - Math.cos(c) * 6, p.y - Math.sin(c) * 6, haut, this.r);
-      if (e.z > 0.4 && d.z > 0.4) dessinerEtincelle(ctx, e.x, e.y, Math.atan2(e.y - d.y, e.x - d.x), (p.sol ? 1.7 : 1) * e.k, p.travel);
-      return;
-    }
-    if (p.sol || (p.source && p.source.type === 'frondeur')) {
-      const e = this.tour.versEcran(p.x, p.y, haut, this.r), r = (p.sol ? 4.2 : 2.4) * e.k;
-      if (e.z < 0.4) return;
-      ctx.fillStyle = p.sol ? '#5d564c' : '#4f4a43'; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = p.sol ? '#8d8578' : '#a39a8c'; ctx.beginPath(); ctx.arc(e.x - r * 0.3, e.y - r * 0.3, r * 0.38, 0, Math.PI * 2); ctx.fill();
-      return;
-    }
-    const a = p.angle || 0, s = this.tour.versEcran(p.x - Math.cos(a) * 7, p.y - Math.sin(a) * 7, haut, this.r), f = this.tour.versEcran(p.x + Math.cos(a) * 5, p.y + Math.sin(a) * 5, haut, this.r);
-    if (s.z < 0.4 || f.z < 0.4) return;
-    ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = 2 * s.k; ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(f.x, f.y); ctx.stroke();
   }
 
   // --- Sous le doigt --------------------------------------------------------------------------------------

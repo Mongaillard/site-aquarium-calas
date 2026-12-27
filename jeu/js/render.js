@@ -17,8 +17,9 @@ import { Rendu3D } from './rendu3d.js';
 import { TERRAIN } from './map.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
-import { clamp, dist, bruitPeriodique } from './utils.js';
+import { clamp, bruitPeriodique } from './utils.js';
 import { dessinerOiseaux } from './oiseaux.js';
+import { dessinerEclair, Sorts, versVueClassique } from './sorts.js';
 import { dessinerBancs, dessinerSillages, dessinerNaufrage, dessinerCoque, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
 import { dessinerMur, dessinerPortail, rangerPortail, rangDuRempart, dessinerSolDesRemparts, dessinerApercu, tourEnLigne, dessinerTourEnLigne } from './remparts-dessin.js';
@@ -580,36 +581,6 @@ export function repeindreBrouillard(masque, data, max = Infinity, vue = null) {
   return { x, y, w: Math.min(masque.W, (x1 + 1) * pas) - x, h: Math.min(masque.H, (y1 + 1) * pas) - y };
 }
 
-/** Le tir vient-il des Astréens ? Leurs troupes, leurs tours et leurs engins lancent de la lumière, pas du bois. (Les navires tirent des flèches, comme partout.) */
-export const tirDeMage = (p) => !!p.source && p.source.player?.civ === 'mage' && !p.source.def?.naval;
-
-/** Une étincelle des mages : un halo bleu, un cœur blanc, une traînée qui s'effile derrière elle. `k` : sa taille. */
-export function dessinerEtincelle(ctx, x, y, angle, k, chemin = 0) {
-  const c = Math.cos(angle), s = Math.sin(angle), r = 3.1 * k * (1 + 0.12 * Math.sin(chemin * 0.35));
-  ctx.fillStyle = 'rgba(96,190,255,0.34)';
-  ctx.beginPath();
-  ctx.moveTo(x - s * r * 1.5, y + c * r * 1.5);
-  ctx.lineTo(x - c * r * 6.5, y - s * r * 6.5);
-  ctx.lineTo(x + s * r * 1.5, y - c * r * 1.5);
-  ctx.fill();
-  ctx.beginPath(); ctx.arc(x, y, r * 1.9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#7fd0ff'; ctx.beginPath(); ctx.arc(x, y, r * 1.12, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, Math.PI * 2); ctx.fill();
-}
-
-/** L'éclair qui saute d'un ennemi à l'autre (World.rebondir) : une ligne brisée, la même du début à la fin. `vif` : de 1 à 0. */
-export function dessinerEclair(ctx, x, y, x2, y2, vif, k) {
-  const n = 6, dx = x2 - x, dy = y2 - y, l = Math.hypot(dx, dy) || 1;
-  const trace = () => {
-    ctx.beginPath(); ctx.moveTo(x, y);
-    for (let i = 1; i < n; i++) { const e = Math.sin((x + y2) * 0.7 + i * 2.6) * 6 * k; ctx.lineTo(x + (dx * i) / n - (dy / l) * e, y + (dy * i) / n + (dx / l) * e); }
-    ctx.lineTo(x2, y2); ctx.stroke();
-  };
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = `rgba(96,190,255,${0.55 * vif})`; ctx.lineWidth = 5 * k; trace();
-  ctx.strokeStyle = `rgba(240,250,255,${0.95 * vif})`; ctx.lineWidth = 1.6 * k; trace();
-}
-
 export class Renderer {
   constructor(canvas, world, camera) {
     this.decorActif = true;      // le décor de la carte (decor.js) ; débrayable pour les mesures
@@ -635,6 +606,7 @@ export class Renderer {
     // simulation. Une partie rejouée à la même graine reste donc identique.
     this.particles = [];
     this.effetsVus = new WeakSet();
+    this.sorts = new Sorts(this);   // flèches, sorts, impacts (js/sorts.js)
     chargerSprites();
     chargerTextures();
     this.buildTileAtlas();
@@ -793,6 +765,7 @@ export class Renderer {
     this.frame++;
     this.surveillerCadence(dt);
     this.dt = Math.min(0.05, dt);
+    this.sorts.suivre(this.dt);
     this.suivreEffets();
     this.majParticules(this.dt);
     if (this.camera.tour && this.vue360) { this.vue360.dessiner(this.dt); return; }   // la vue à 360° (js/vue360.js) a ses propres toiles
@@ -826,8 +799,9 @@ export class Renderer {
     dessinerSolDesRemparts(this, view);
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
+    this.sorts.dessinerSous(ctx, versVueClassique);
     this.drawEntities();
-    this.drawProjectiles();
+    this.sorts.dessiner(ctx, versVueClassique);
     this.drawEffects();
     this.drawParticules();
     dessinerOiseaux(this, view, true);
@@ -2952,43 +2926,6 @@ export class Renderer {
     ctx.fillRect(x0, y0, Math.round(l * clamp(ratio, 0, 1) * e) / e, h);
   }
 
-  drawProjectiles() {
-    const ctx = this.ctx;
-    ctx.strokeStyle = '#f5e6c8';
-    ctx.lineWidth = 2;
-    for (const p of this.world.projectiles) {
-      if (!this.world.isVisible(p.x, p.y)) continue;
-      if (p.sol) {
-        // Un boulet : son ombre court au sol, lui monte en cloche au-dessus.
-        const total = Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y));
-        const t = clamp(p.travel / total, 0, 1);
-        const haut = Math.sin(t * Math.PI) * Math.min(70, total * 0.32);
-        ctx.fillStyle = 'rgba(0,0,0,0.28)';
-        ctx.beginPath(); ctx.ellipse(p.x, p.y, 4.5, 2.2, 0, 0, Math.PI * 2); ctx.fill();
-        if (tirDeMage(p)) { dessinerEtincelle(ctx, p.x, p.y - 6 - haut, p.angle || 0, 1.7, p.travel); continue; }
-        ctx.fillStyle = '#5d564c';
-        ctx.beginPath(); ctx.arc(p.x, p.y - 6 - haut, 4.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#8d8578';
-        ctx.beginPath(); ctx.arc(p.x - 1.2, p.y - 7.2 - haut, 1.6, 0, Math.PI * 2); ctx.fill();
-        continue;
-      }
-      if (tirDeMage(p)) { dessinerEtincelle(ctx, p.x, p.y, p.angle || 0, 1, p.travel); continue; }
-      if (p.source && p.source.type === 'frondeur') {
-        // La pierre d'une fronde : un galet sombre et son reflet, pas un trait de flèche.
-        ctx.fillStyle = '#4f4a43';
-        ctx.beginPath(); ctx.arc(p.x, p.y, 2.4, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#a39a8c';
-        ctx.beginPath(); ctx.arc(p.x - 0.7, p.y - 0.8, 0.9, 0, Math.PI * 2); ctx.fill();
-        continue;
-      }
-      const a = p.angle || 0;
-      ctx.beginPath();
-      ctx.moveTo(p.x - Math.cos(a) * 7, p.y - Math.sin(a) * 7);
-      ctx.lineTo(p.x + Math.cos(a) * 5, p.y + Math.sin(a) * 5);
-      ctx.stroke();
-    }
-  }
-
   /**
    * Pictogramme vectoriel centré sur (cx, cy). Les icônes sont dessinées dans
    * un carré de 512 unités : on ramène ce carré à la taille demandée.
@@ -3119,13 +3056,7 @@ export class Renderer {
       if (fx.kind !== 'ping' && !this.world.isVisible(fx.x, fx.y)) continue;
       if (fx.kind === 'death') {
         this.semerParticules(fx.x, fx.y - 4, 7, { color: fx.color || '#777', speed: 46, life: 0.75, size: 2 });
-      } else if (fx.kind === 'hit') {
-        this.semerParticules(fx.x, fx.y, 3, { color: '#ffe08a', speed: 40, life: 0.3, gravity: 30 });
-      } else if (fx.kind === 'impact') {
-        this.semerParticules(fx.x, fx.y, 14, { color: '#b9a98a', speed: 70, life: 0.6, size: 2.2 });
-      } else if (fx.kind === 'soin') {
-        this.semerParticules(fx.x, fx.y, 5, { color: '#8ff0c0', speed: 22, life: 0.7, gravity: -40, size: 1.8 });
-      }
+      } else this.sorts.effet(fx);
     }
   }
 
@@ -3136,15 +3067,9 @@ export class Renderer {
   dessinerEffet(fx) {
     const ctx = this.ctx;
     // Comme les projectiles et les sons : un combat hors de vue ne se montre pas.
-    if ((fx.kind === 'hit' || fx.kind === 'death' || fx.kind === 'impact' || fx.kind === 'soin' || fx.kind === 'balayage' || fx.kind === 'eclair') && !this.world.isVisible(fx.x, fx.y)) return;
+    if ((fx.kind === 'death' || fx.kind === 'balayage' || fx.kind === 'eclair') && !this.world.isVisible(fx.x, fx.y)) return;
     const t = 1 - fx.life / fx.max;
-    if (fx.kind === 'hit') {
-      ctx.strokeStyle = `rgba(255,220,120,${1 - t})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(fx.x, fx.y, 4 + t * 10, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (fx.kind === 'balayage') {
+    if (fx.kind === 'balayage') {
       // Le coup de patte du Sphinx : un arc clair devant lui, qui s'ouvre et s'efface.
       ctx.strokeStyle = `rgba(255,236,170,${(1 - t) * 0.9})`;
       ctx.lineWidth = 5 * (1 - t) + 1.5;
@@ -3155,21 +3080,6 @@ export class Renderer {
       ctx.lineCap = 'butt';
     } else if (fx.kind === 'eclair') {
       dessinerEclair(ctx, fx.x, fx.y, fx.x2, fx.y2, 1 - t, 1);
-    } else if (fx.kind === 'impact') {
-      // Le boulet d'une catapulte : l'onde de son rayon, qui s'efface.
-      ctx.strokeStyle = `rgba(230,200,150,${(1 - t) * 0.9})`;
-      ctx.lineWidth = 3 * (1 - t) + 1;
-      ctx.beginPath();
-      ctx.ellipse(fx.x, fx.y, fx.rayon * (0.35 + t * 0.65), fx.rayon * (0.35 + t * 0.65) * 0.6, 0, 0, Math.PI * 2);
-      ctx.stroke();
-    } else if (fx.kind === 'soin') {
-      // Un soin : une croix claire qui monte au-dessus du patient.
-      const y = fx.y - 10 - t * 14;
-      ctx.globalAlpha = 1 - t;
-      ctx.fillStyle = '#8ff0c0';
-      ctx.fillRect(fx.x - 1.5, y - 5, 3, 10);
-      ctx.fillRect(fx.x - 5, y - 1.5, 10, 3);
-      ctx.globalAlpha = 1;
     } else if (fx.kind === 'ping') {
       // Retour visuel d'un ordre donné au doigt.
       ctx.strokeStyle = fx.color || '#9bf6a0';
