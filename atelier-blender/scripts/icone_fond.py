@@ -1,4 +1,4 @@
-# icone_fond.py <champion.png> : pose le champion (icone.py) sur un ciel de fin de jour, la cité au loin, et range les icônes de la page (jeu/icons) ;
+# icone_fond.py <champion.png> : pose le champion (icone.py) sur un ciel de fin de jour, la cité au loin, et range l'icône (jeu/magasin/fiche, et jeu/icons pour la page) ;
 # node outils/ios/images.mjs en tire ensuite celle de l'application et son écran de lancement.      ESSAI=<sortie.png> : l'icône seule, à cet endroit.
 import os,sys; import numpy as np; from PIL import Image,ImageFilter; from scipy.ndimage import gaussian_filter as flou
 ICI=os.path.dirname(os.path.abspath(__file__)); JEU=f'{ICI}/../../jeu'; N=1024
@@ -20,5 +20,6 @@ def icone(src,n=N):
 if __name__=='__main__':
     i=icone(sys.argv[1])
     if os.environ.get('ESSAI'): i.save(os.environ['ESSAI']); sys.exit()
-    for n in(192,512,1024): (i if n==N else i.resize((n,n),Image.LANCZOS)).save(f'{JEU}/icons/icone-{n}.png',optimize=True)
-    print('FINI les icônes de la page ; ensuite : cd jeu && node outils/ios/images.mjs')
+    i.save(f'{JEU}/magasin/fiche/icone-1024.png',optimize=True)
+    for n in(192,512): i.resize((n,n),Image.LANCZOS).save(f'{JEU}/icons/icone-{n}.png',optimize=True)
+    print('FINI les icônes ; ensuite : cd jeu && node outils/ios/images.mjs')

@@ -124,6 +124,20 @@ export const MODELES = {
     src: 'assets/troupes/grand-navire.json', planches: 'assets/troupes/grand-navire',
     gestes: ['marche', 'marche-virage', 'repos', 'attaque'],
   },
+  // Le gibier et les cochons (atelier-blender/scripts/betes.py). Le cerf et la biche marchent, galopent quand ils
+  // fuient, broutent ; tous tombent sur le flanc, et c'est leur carcasse. Quel geste, quand : js/betes.js.
+  deer: {
+    src: 'assets/troupes/cerf.json', planches: 'assets/troupes/cerf',
+    gestes: ['marche', 'marche-virage', 'course', 'course-virage', 'repos', 'mort'],
+  },
+  doe: {
+    src: 'assets/troupes/biche.json', planches: 'assets/troupes/biche',
+    gestes: ['marche', 'marche-virage', 'course', 'course-virage', 'repos', 'mort'],
+  },
+  pig: {
+    src: 'assets/troupes/cochon.json', planches: 'assets/troupes/cochon',
+    gestes: ['marche', 'marche-virage', 'repos', 'mort'],
+  },
   // L'Éclaireur : cheval bai au grand galop, la cape au vent, une lance à flamme.
   scout: {
     src: 'assets/troupes/eclaireur.json', planches: 'assets/troupes/eclaireur',

@@ -6,6 +6,7 @@
 // sont des tracés vectoriels (voir icones.js).
 // ---------------------------------------------------------------------------
 
+import { corpsDe, poseBete, resteDe } from './betes.js';
 import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES } from './config.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
@@ -1566,32 +1567,23 @@ export class Renderer {
   }
 
   /**
-   * Une carcasse : l'animal de profil, couché sur le flanc, qui rapetisse à
-   * mesure qu'on la dépèce.
+   * Une carcasse : la bête tombe là où elle a été abattue, puis reste couchée sur le flanc. Elle diminue à mesure
+   * qu'on la dépèce.
    */
   dessinerCarcasse(res) {
-    const ctx = this.ctx;
-    const cx = res.tx * TILE + TILE / 2, cy = res.ty * TILE + TILE / 2;
-    const sprite = spriteDe(res.gibier);
-    const ratio = res.max ? res.amount / res.max : 1;
-    if (!sprite) {
+    const { ctx } = this, corps = corpsDe(res, this.world.time + (this.sousPas || 0)), k = resteDe(res), sprite = spriteDe(corps.aspect);
+    if (!sprite || !sprite.def.cuit3d) {
       ctx.fillStyle = '#7a4a3a';
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 11 * (0.6 + 0.4 * ratio), 6, 0, 0, Math.PI * 2);
+      ctx.ellipse(corps.x, corps.y, 12 * k, 6.5 * k, 0, 0, Math.PI * 2);
       ctx.fill();
       return;
     }
-    const { cellW, cellH, hauteurMonde } = sprite.def;
-    const h = hauteurMonde * (0.7 + 0.3 * ratio), w = (cellW / cellH) * h;
+    const clip = sprite.def.clips.mort, vue = caseDirection(corps.cap, 8), image = positionImage(clip, Math.min(corps.depuis, 60)), { x } = corps, sol = corps.y + 3.6;
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(res.variant % 2 ? Math.PI / 2 : -Math.PI / 2);
-    ctx.globalAlpha = 0.92;
-    // Le profil, lu dans la table des rangées de l'atlas (secteur est) : un
-    // numéro de rangée fixe désignait la vue de trois quarts depuis que les
-    // planches des animaux ont cinq rangées.
-    const ligne = sprite.def.lignes ? sprite.def.lignes[caseDirection(0, sprite.def.cases)] : 1;
-    ctx.drawImage(sprite.variantes.bleu, 0, ligne * cellH, cellW, cellH, -w / 2, -h / 2, w, h);
+    if (k < 0.995) { ctx.translate(x, sol); ctx.scale(k, k); ctx.translate(-x, -sol); }
+    if (sprite.def.ombre) this.poserOmbre3D(sprite.def.ombre, clip, vue, image, x, sol);
+    this.poserImage3D(clip, -1, vue, image, x, sol);
     ctx.restore();
   }
 
@@ -1978,7 +1970,7 @@ export class Renderer {
     let def = null;
     for (const e of list) {
       if (e.kind !== 'unit') continue;
-      const sprite = spriteDe(e.type, e.player.civ);
+      const sprite = spriteDe(e.aspect || e.type, e.player.civ);
       if (!sprite || !sprite.def.modele3d) continue;
       def = sprite.def;
       unites.push(e);
@@ -2270,7 +2262,7 @@ export class Renderer {
     // Illustration de personnage, si cette unité en a une. Elle remplace le
     // corps dessiné au code, mais pas le reste : ombre, cercle de sélection,
     // barre de vie et particules valent pour tout le monde.
-    const sprite = spriteDe(u.type, u.player.civ);
+    const sprite = spriteDe(u.aspect || u.type, u.player.civ);
     if (sprite) {
       // Une marche dessinée a son propre balancement : y ajouter le nôtre
       // donnerait deux rythmes superposés.
@@ -2282,6 +2274,15 @@ export class Renderer {
     if (u.def.naval) {
       dessinerCoque(ctx, u, u.x, u.y + r * 0.45);
       if (u.hp < u.maxHp) this.drawHealthBar(u.x, u.y - u.def.longueur * 0.6, r * 1.7, u.hp / u.maxHp);
+      return;
+    }
+
+    if (u.isAnimal) {   // ses planches arrivent : une robe brune en attendant, pas un jeton de soldat
+      ctx.fillStyle = u.type === 'pig' ? '#7d5548' : '#8a5a35';
+      ctx.beginPath();
+      ctx.ellipse(u.x, u.y - r * 0.4, r * 1.1, r * 0.6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      this.dessinerMarques(u, null, x, y);
       return;
     }
 
@@ -2371,7 +2372,7 @@ export class Renderer {
     // pastille de charge et la barre de vie lui barraient le torse. Elles
     // passent au-dessus de sa tête, sans le balancement de la marche codée.
     let sommet = null;
-    if (sprite.def.cuit3d) {
+    if (sprite && sprite.def.cuit3d) {
       const c = sprite.def.clips.repos;
       sommet = u.y + r * 0.45 - c.hauteurMonde * (c.ancreY / c.cellH);
     }
@@ -2531,7 +2532,7 @@ export class Renderer {
    */
   dessinerOmbre(u) {
     if (this.enGrand(u, 'dessinerOmbre')) return;
-    const sprite = spriteDe(u.type, u.player.civ);
+    const sprite = spriteDe(u.aspect || u.type, u.player.civ);
     if (sprite && sprite.def.ombre) {
       const { clip, image, angle } = this.poseModele3D(u, sprite, this.animDe(u));
       this.poserOmbre3D(sprite.def.ombre, clip, this.vueDe(u, angle, !!clip.virage), image, u.x, u.y + u.radius * 0.45);
@@ -2603,6 +2604,7 @@ export class Renderer {
   poseModele3D(u, sprite, anim) {
     const { clips } = sprite.def;
     if (u.def.naval) return poseNavire(this, u, clips, anim, positionImage);
+    if (u.isAnimal) return poseBete(u, clips, anim, this.horloge, positionImage);
     // `image` est une position dans l'animation, fraction d'image comprise :
     // poserImage3D en dessine l'image la plus proche.
     let clip = null, image = 0, angle = u.facing;

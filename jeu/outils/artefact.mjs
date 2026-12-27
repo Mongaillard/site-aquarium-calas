@@ -31,7 +31,7 @@ for (const f of fichiers) { const d = path.join(base, f); fs.mkdirSync(path.dirn
 fs.writeFileSync(path.join(base, 'index.html'), page);
 
 const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
-  nature: /^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, bateaux: /^(bateau-peche|trireme)/, 'grand-navire': /^grand-navire/,
+  betes: /^(cerf|biche|cochon)/, nature: /^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, bateaux: /^(bateau-peche|trireme)/, 'grand-navire': /^grand-navire/,
   bourg: /^(centre-ville|caserne)/, vivres: /^(maison|moulin|ferme|champ)/, camps: /^camp-/, chantiers: /^chantier-/, armee: /^(archerie|ecurie|forge)/, siege: /^(atelier-siege|temple|tour-guet)/, port: /^port-/,
 };
 // Un paquet s'ouvre sur son nom de format : c'est un contenant, pas l'image ou le modèle qui y vient en premier.

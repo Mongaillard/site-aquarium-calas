@@ -126,6 +126,8 @@ export function reglerPbxproj(pbx) {
   }
   for (const langue of Object.keys(NOMS_PAR_LANGUE)) pbx = dansListe(pbx, 'isa = PBXProject;', 'knownRegions', `${langue},`);
   pbx = pbx.replace(/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${VERSION};`);
+  // iPhone seul pour la première version : une fois l'iPad publié, Apple ne laisse plus le retirer. (Un iPad l'installe quand même, à la taille d'un iPhone.)
+  pbx = pbx.replace(/TARGETED_DEVICE_FAMILY = [^;]+;/g, 'TARGETED_DEVICE_FAMILY = 1;');
   pbx = pbx.replace(/PRODUCT_BUNDLE_IDENTIFIER = [^;]+;/g, `PRODUCT_BUNDLE_IDENTIFIER = ${IDENTIFIANT};`);
   return pbx;
 }

@@ -118,6 +118,41 @@ export function atelier(commun) {
         }`,
     }),
 
+    /**
+     * Des bêtes en volume, pliées par leur squelette : `squelettes`, une ligne par bête, trois points par os (js/vue360.js,
+     * Troupeau). Leur lumière d'ensemble est peinte ; le côté du soleil se calcule ici, à mesure qu'elles tournent.
+     */
+    betes: (f, squelettes) => matiere({
+      uniforms: {
+        bas: { value: new T.Vector3(...f.r.min) }, etendue: { value: new T.Vector3(...f.r.max).sub(new T.Vector3(...f.r.min)) }, peinture: { value: f.image }, squelettes: { value: squelettes },
+      },
+      vertexShader: `uniform vec3 bas, etendue; uniform highp sampler2D squelettes; attribute vec4 attaches, parts; attribute vec3 cotes; varying vec2 t; varying vec3 p, n;
+        void main(){ vec4 a = vec4(bas + position.xyz * etendue, 1.); vec3 q = vec3(0.), c = vec3(0.); t = uv; ${INSTANCE}
+          for (int i = 0; i < 4; i++) { float part = parts[i]; if (part < .003) continue; int b = int(attaches[i] + .5) * 3;
+            vec4 x = texelFetch(squelettes, ivec2(b, gl_InstanceID), 0), y = texelFetch(squelettes, ivec2(b + 1, gl_InstanceID), 0), z = texelFetch(squelettes, ivec2(b + 2, gl_InstanceID), 0);
+            q += part * vec3(dot(x, a), dot(y, a), dot(z, a)); c += part * vec3(dot(x.xyz, cotes), dot(y.xyz, cotes), dot(z.xyz, cotes)); }
+          vec4 w = M * vec4(q, 1.); p = w.xyz; n = mat3(M) * c; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `${AIR} uniform sampler2D peinture; varying vec2 t; varying vec3 p, n;
+        void main(){ float v = voileEn(p.xz); if (v > .93) discard; vec3 s = normalize(n); if (dot(s, cameraPosition - p) < 0. && !gl_FrontFacing) s = -s;
+          vec3 c = texture2D(peinture, t).rgb * (.66 + .54 * max(dot(s, soleil), 0.) + .06 * s.y); gl_FragColor = vec4(air(c, p, v), 1.); }`,
+    }),
+
+    /**
+     * Les poissons d'un banc (js/poissons360.js), vus à travers l'eau : ils passent devant elle, teintés par elle, et ondulent
+     * de la tête à la queue. Deux espèces, chacune ses trois couleurs : dos, ventre, nageoires.
+     */
+    poissons: () => matiere({
+      transparent: true,
+      vertexShader: `attribute vec2 partie; attribute vec4 lieu, nage; varying vec3 p, n, teinte; varying float bas;
+        vec3 couleur(float quoi, float espece){ return espece < .5 ? (quoi < .5 ? vec3(.30, .46, .54) : quoi < 1.5 ? vec3(.90, .94, .94) : vec3(.36, .52, .60)) : (quoi < .5 ? vec3(.96, .45, .12) : quoi < 1.5 ? vec3(.99, .84, .56) : vec3(.98, .60, .24)); }
+        void main(){ float t = clamp(partie.y, 0., 1.2), c = cos(lieu.z), s = sin(lieu.z); vec3 a = position; a.z += .13 * pow(t, 1.6) * sin(nage.x - 2.6 * t); a *= lieu.w;
+          p = vec3(lieu.x + a.x * c - a.z * s, a.y - nage.z, lieu.y + a.x * s + a.z * c); n = p; teinte = couleur(partie.x, nage.y); bas = nage.z;
+          vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vec4 q = projectionMatrix * vec4(v.xy, min(v.z + .35, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
+      fragmentShader: `${AIR} varying vec3 p, n, teinte; varying float bas;
+        void main(){ float v = voileEn(p.xz); if (v > .93) discard; vec3 s = normalize(cross(dFdx(n), dFdy(n))); if (dot(s, cameraPosition - p) < 0.) s = -s;
+          vec3 c = teinte * (.60 + .52 * max(dot(s, soleil), 0.)); c = mix(c, vec3(.10, .42, .50), clamp(.12 + bas * 1.5, 0., .6)); gl_FragColor = vec4(air(c, p, v), .94 - bas * 1.2); }`,
+    }),
+
     /** L'ombre d'un modèle, cuite avec lui : un rectangle posé au sol. */
     ombre: (texture, force) => matiere({
       transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,

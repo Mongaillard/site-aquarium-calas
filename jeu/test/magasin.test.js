@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { EDITION, EN_MAGASIN, NOM_DU_JEU, EDITEUR, nomComplet, nomDuJeuEn, manquesAvantMagasin } from '../js/edition.js';
+import { EDITION, EN_MAGASIN, NOM_DU_JEU, NOMS_DU_JEU, EDITEUR, nomComplet, nomDuJeuEn, manquesAvantMagasin } from '../js/edition.js';
 import { PROGRESSION as R } from '../js/progression-config.js';
 import { profilNeuf, migrerProfil, appliquerResultat } from '../js/progression.js';
 import { plusAvance } from '../js/rangement-durable.js';
@@ -197,6 +197,23 @@ console.log('\n--- Le dossier de l’application ---');
   check('… sans nommer d’autre plateforme (la même page est embarquée dans l’app iOS et dans celle d’Android)', !/Google|Apple|Android|iPhone/.test(politique), (politique.match(/[^.]*(Google|Apple|Android|iPhone)[^.]*/) || [''])[0]);
   fs.rmSync(sortie, { recursive: true, force: true });
   check('la commande existe : npm run magasin', JSON.parse(lire('package.json')).scripts.magasin === 'node outils/magasin.mjs' && JSON.parse(lire('package.json')).scripts.test.includes('test/magasin.test.js'));
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n--- La fiche de l’App Store ---');
+{
+  const longueurs = { Nom: 30, 'Sous-titre': 30, 'Texte promotionnel': 170, 'Mots-clés': 100, Description: 4000 };
+  for (const [langue, nom] of [['fr', NOMS_DU_JEU.fr], ['en', NOMS_DU_JEU.ailleurs], ['es', NOMS_DU_JEU.ailleurs]]) {
+    const texte = lire(`magasin/fiche/${langue}.md`), blocs = Object.fromEntries([...texte.matchAll(/## ([^\n]+?) \(\d+\)\n+```\n([\s\S]*?)\n```/g)].map((m) => [m[1], m[2]]));
+    const longs = Object.entries(longueurs).filter(([cle, max]) => !blocs[cle] || [...blocs[cle]].length > max).map(([cle]) => cle);
+    check(`${langue} : tous les textes, dans les longueurs d’Apple`, longs.length === 0, longs.join(', ') || Object.keys(longueurs).map((c) => [...blocs[c]].length).join(' / '));
+    check(`${langue} : le nom est celui du jeu, et rien ne nomme une marque ni une autre plateforme`, blocs.Nom === nom && !/empires|microsoft|android|google|clash/i.test(Object.values(blocs).join(' ')));
+    const mots = blocs['Mots-clés'].split(',');
+    check(`${langue} : mots-clés sans espace perdu ni doublon`, mots.every((m) => m === m.trim() && m) && new Set(mots).size === mots.length, `${mots.length} mots`);
+    const titres = [...texte.split('## Titres des captures')[1].matchAll(/^\d+\. (.+)$/gm)].map((m) => m[1]);
+    const manquent = titres.map((_, i) => `magasin/fiche/captures/${langue}-${i + 1}.jpg`).filter((f) => !fs.existsSync(path.join(RACINE, f)));
+    check(`${langue} : une capture de 1320 × 2868 par titre`, titres.length === 6 && manquent.length === 0 && titres.every((_, i) => { const o = fs.readFileSync(path.join(RACINE, `magasin/fiche/captures/${langue}-${i + 1}.jpg`)); for (let k = 2; k < o.length;) { const n = o.readUInt16BE(k); if (n === 0xffc0 || n === 0xffc2) return o.readUInt16BE(k + 5) === 2868 && o.readUInt16BE(k + 7) === 1320; k += 2 + o.readUInt16BE(k + 2); } return false; }), manquent.join(', '));
+  }
 }
 
 console.log(`\n${failures === 0 ? 'Tous les tests passent' : failures + ' test(s) en échec'}`);

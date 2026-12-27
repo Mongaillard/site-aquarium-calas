@@ -1,6 +1,6 @@
 # L'application iOS
 
-Le jeu devient une application iPhone et iPad grâce à **Capacitor 8** : une
+Le jeu devient une application iPhone grâce à **Capacitor 8** : une
 coquille native qui embarque la page du jeu (édition « magasin ») et lui
 prête deux extensions natives, les préférences de l'appareil et les achats de
 l'App Store. Tout ce qui fait le jeu reste dans `jeu/` ; ici, il n'y a que la
@@ -10,6 +10,7 @@ coquille.
 | --- | --- | --- |
 | `ios/` | le projet Xcode (cible `App`, paquets Swift) | oui |
 | `capacitor.config.json` | nom, identifiant, réglages de la coquille — écrit par `npm run magasin` | oui |
+| `fiche/` | la fiche de l'App Store : textes en trois langues, captures, réponses aux questionnaires, page de confidentialité | oui |
 | `package.json`, `package-lock.json` | les paquets de Capacitor, versions fixées | oui |
 | `www/` | le contenu web, refait par `npm run magasin` | non |
 | `node_modules/` | les paquets, refaits par `npm ci` | non |
@@ -60,6 +61,8 @@ d'iOS. La voie sûre, sans Mac, est TestFlight.
 
 ### TestFlight et l'App Store
 
+Les mêmes étapes, pas à pas et depuis un iPhone : `fiche/etapes.md`.
+
 Il faut le **programme développeur d'Apple** (99 € par an ; en personne
 physique, ton nom apparaît comme vendeur ; en société, il faut un numéro
 D-U-N-S). Puis, une seule fois :
@@ -83,20 +86,19 @@ D-U-N-S). Puis, une seule fois :
    quatre secrets :
    - `ASC_KEY_ID` : l'identifiant de la clé ;
    - `ASC_ISSUER_ID` : l'*Issuer ID* ;
-   - `ASC_KEY_P8_BASE64` : le fichier `.p8` en base64, sur une ligne —
-     Windows (PowerShell), dans le dossier du fichier (`cd $HOME\Downloads`) :
-     `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\AuthKey_XXXX.p8")) | Set-Clipboard`
-     — le texte est alors dans le presse-papiers, à coller tel quel ; Linux :
-     `base64 -w0 AuthKey_XXXX.p8` ; Mac : `base64 -i AuthKey_XXXX.p8` ;
+   - `ASC_KEY_P8_BASE64` : le texte du fichier `.p8`, collé tel quel, de
+     `-----BEGIN PRIVATE KEY-----` à `-----END PRIVATE KEY-----` (ouvrir le
+     fichier dans le Bloc-notes, ou dans Fichiers sur l'iPhone ; en base64,
+     cela marche aussi) ;
    - `APPLE_TEAM_ID` : l'identifiant d'équipe (developer.apple.com › *Membership*).
 
 Ensuite, **pour chaque version à essayer** : sur la page GitHub du dépôt,
 *Releases › Draft a new release* › *Choose a tag* : taper un nom qui commence
 par **`ios-v`** (par exemple `ios-v1.0.0-1`, un nouveau à chaque envoi) ›
-*Create new tag* › **Target : la branche qui porte l'application iOS** —
-aujourd'hui `claude/age-of-empires-mobile-game-idn9lc`, tant qu'elle n'est pas
-fusionnée : **pas `main`**, proposée d'office, qui n'a pas cette action (une
-étiquette posée là ne déclencherait rien) › cocher *Set as a pre-release* ›
+*Create new tag* › **Target : la branche qui porte la dernière version du jeu** —
+aujourd'hui `claude/adoring-mccarthy-5d17i2`, tant qu'elle n'est pas
+fusionnée : **pas `main`**, proposée d'office, qui n'a pas ce jeu-là (une
+étiquette posée là enverrait une vieille version, ou rien) › cocher *Set as a pre-release* ›
 *Publish release*. L'action compile, essaie dans le simulateur, puis signe
 (signature gérée par Apple) et envoie. Une fois l'action sur la branche
 principale, *Actions › Application iOS › Run workflow*, case **testflight**,
@@ -132,13 +134,14 @@ Avec un Mac, *Product › Archive* puis *Distribute App* fait la même chose.
 
 ### Avant la publication sur l'App Store
 
-- **iPhone et iPad** : l'app est déclarée pour les deux
-  (`TARGETED_DEVICE_FAMILY = "1,2"`, deux lignes de
-  `jeu/magasin/ios/App/App.xcodeproj/project.pbxproj`). Il faudra alors des
-  captures d'iPad 13 pouces, que l'action ne fait pas. Pour l'iPhone seul, y
-  mettre `"1"` **avant la première publication sur l'App Store** : une fois
-  une version publiée, Apple ne laisse plus retirer l'iPad. Les envois à
-  TestFlight d'avant n'engagent à rien.
+- **iPhone seul** : la première version est déclarée pour l'iPhone
+  (`TARGETED_DEVICE_FAMILY = 1`, posé par `outils/ios/projet.mjs`). Un iPad
+  l'installe quand même, à la taille d'un iPhone. L'ouvrir à l'iPad plus tard
+  est permis (`"1,2"`, et des captures d'iPad 13 pouces) ; l'inverse ne l'est
+  pas, une fois publié.
+- **La fiche** : tout est prêt dans `fiche/` — les textes (`fr.md`, `en.md`,
+  `es.md`), les captures de 1320 × 2868 (`captures/`, refaites par
+  `node outils/captures.mjs`) et les réponses aux questionnaires (`reponses.md`).
 - **Statut de commerçant (Union européenne, DSA)** : App Store Connect ›
   *Entreprise* › déclarer le statut du compte ; sans lui, l'app n'est pas
   distribuée dans l'UE, France comprise. « Commerçant » publie une adresse,
@@ -146,9 +149,9 @@ Avec un Mac, *Product › Archive* puis *Distribute App* fait la même chose.
   jeu ne vend rien peut se déclarer non-commerçant, et revoir ce choix le jour
   où les achats s'ouvrent.
 - **Confidentialité** : la page est `jeu/magasin/www/confidentialite.html`,
-  fabriquée par `node outils/magasin.mjs` (Node seul suffit, sous Windows
-  aussi ; `www/` n'est pas versionné). La publier à une adresse stable (par
-  exemple avec GitHub Pages) et la donner à App Store Connect ; à la question
+  fabriquée par `node outils/magasin.mjs`, qui en écrit aussi une copie à
+  montrer : `fiche/confidentialite.md`. GitHub l'affiche à une adresse publique ;
+  c'est elle à donner à App Store Connect ; à la question
   des données collectées, répondre « aucune » (tout reste sur l'appareil).
 - **Achats** : les ventes sont fermées dans cette version (`argentReel: false`).
   Ne créer aucun achat intégré dans App Store Connect pour elle.
@@ -172,5 +175,5 @@ propre, arm64, langues déclarées, barre d'état masquée, version (la barre
 d'état l'est aussi par `SystemBars` dans `capacitor.config.json`, que Capacitor 8
 ferait sinon réapparaître). `outils/ios/images.mjs` refait
 l'icône (1024 px, sans transparence) et l'écran de lancement à partir du
-château de l'icône de la page. `node test/application-ios.test.js` vérifie
+rendu de l'atelier (`fiche/icone-1024.png`). `node test/application-ios.test.js` vérifie
 que le projet versionné dit la même chose que le jeu.

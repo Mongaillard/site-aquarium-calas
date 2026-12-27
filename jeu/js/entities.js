@@ -3,6 +3,7 @@
 // Aucune dépendance au rendu : ce module doit pouvoir tourner sans navigateur.
 // ---------------------------------------------------------------------------
 
+import { aspectDe } from './betes.js';
 import {
   TILE, UNIT_TYPES, BUILDING_TYPES, STANCES, DEFAULT_STANCE, BUILDER_EXPONENT,
 } from './config.js';
@@ -1500,6 +1501,9 @@ export class Animal extends Unit {
   }
 
   get sauvage() { return this.playerIndex < 0; }
+
+  /** Ce qu'elle est à l'écran : cerf ou biche (js/betes.js) — pour la partie, c'est le même gibier. */
+  get aspect() { return aspectDe(this); }
 
   speedPx() { return this.def.speed * TILE * (this.fleeTimer > 0 ? 1.6 : 1); }
 

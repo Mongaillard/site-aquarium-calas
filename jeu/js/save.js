@@ -40,7 +40,7 @@ function serializeMap(map) {
   const injoignables = [];   // gisements marqués injoignables, jusqu'à la prochaine remise à zéro
   const ajoutes = [];        // gisements nés en cours de partie : les carcasses
   for (const [i, res] of map.resources) {
-    if (res.gibier) ajoutes.push({ i, type: res.type, amount: res.amount, max: res.max, tx: res.tx, ty: res.ty, variant: res.variant, gibier: res.gibier });
+    if (res.gibier) ajoutes.push({ i, type: res.type, amount: res.amount, max: res.max, tx: res.tx, ty: res.ty, variant: res.variant, gibier: res.gibier, corps: res.corps && { aspect: res.corps.aspect, cap: res.corps.cap, x: res.corps.x, y: res.corps.y } });
     else if (res.amount < res.max - 1e-9) restant.push([i, res.amount]);
     if (res.inaccessible) injoignables.push(i);
   }
@@ -298,6 +298,8 @@ export function restoreWorld(data) {
   for (const i of data.map.disparus) world.map.clearResource(i);
   for (const a of data.map.ajoutes || []) {
     world.map.resources.set(a.i, { type: a.type, amount: a.amount, max: a.max, tx: a.tx, ty: a.ty, variant: a.variant, gibier: a.gibier, passable: true });
+    // (Déjà à terre : sa chute ne se rejoue pas.)
+    if (a.corps && [a.corps.x, a.corps.y, a.corps.cap].every(Number.isFinite)) world.map.resources.get(a.i).corps = { aspect: a.corps.aspect === 'doe' ? 'doe' : a.gibier, cap: a.corps.cap, x: a.corps.x, y: a.corps.y };
   }
   for (const [i, amount] of data.map.restant) {
     const res = world.map.resources.get(i);

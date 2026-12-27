@@ -4,6 +4,7 @@
 // ce qui permet de tester la simulation sans rendu (voir test/simulation.test.js).
 // ---------------------------------------------------------------------------
 
+import { aspectDe } from './betes.js';
 import {
   TILE, TICKS_PER_SECOND, POP_MAX, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS,
   START_RESOURCES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, DIFFICULTIES, PLAYER_COLORS, COULEURS_EQUIPES, GAME_MODES, DEFAULT_MODE,
@@ -429,6 +430,9 @@ export class World {
     }
     const res = map.addResource(tx, ty, 'food', this.rng, { amount: animal.def.food, gibier: animal.type });
     if (!res) return null;
+    // Le corps, à l'écran, reste là où la bête est tombée (js/betes.js) — sauf si sa case était prise.
+    const surPlace = Math.floor(animal.x / TILE) === tx && Math.floor(animal.y / TILE) === ty;
+    res.corps = { aspect: aspectDe(animal), cap: animal.facing, x: surPlace ? animal.x : (tx + 0.5) * TILE, y: surPlace ? animal.y : (ty + 0.5) * TILE, t: this.time };
     for (const u of this.units) {
       if (u.dead || !u.isVillager || u.target !== animal) continue;
       u.gatherAt(tx, ty);

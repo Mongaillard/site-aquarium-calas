@@ -12,7 +12,7 @@ import { IDENTIFIANT, NOMS_DU_JEU } from '../js/edition.js';
 import { LANGUES } from '../js/langue.js';
 import { configDeLApplication, PAQUETS } from '../outils/magasin.mjs';
 import { NOMS_PAR_LANGUE, VERSION, CLES_INFO_PLIST, DECLARATION_DE_CONFIDENTIALITE, reglerPbxproj } from '../outils/ios/projet.mjs';
-import { svgDeLIcone, svgPlein } from '../outils/ios/images.mjs';
+import { ICONE } from '../outils/ios/images.mjs';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MAGASIN = path.join(RACINE, 'magasin');
@@ -67,6 +67,7 @@ check('écran de lancement et cycle de vie par scènes gardés (exigés avec le 
 check('aucun chiffrement propre déclaré : pas de question d’export à chaque envoi', cle(info, 'ITSAppUsesNonExemptEncryption') === false);
 check('processeur arm64 seulement (plus d’armv7)', JSON.stringify(cle(info, 'UIRequiredDeviceCapabilities')) === '["arm64"]', JSON.stringify(cle(info, 'UIRequiredDeviceCapabilities')));
 check('barre d’état masquée, catégorie « jeux de stratégie »', cle(info, 'UIStatusBarHidden') === true && cle(info, 'LSApplicationCategoryType') === CLES_INFO_PLIST.LSApplicationCategoryType);
+check('iPhone seul pour la première version', [...pbx.matchAll(/TARGETED_DEVICE_FAMILY = ([^;]+);/g)].map((m) => m[1]).join() === '1,1');
 check('portrait et paysage sur iPhone, les quatre sens sur iPad', JSON.stringify(cle(info, 'UISupportedInterfaceOrientations')) === JSON.stringify(['UIInterfaceOrientationPortrait', 'UIInterfaceOrientationLandscapeLeft', 'UIInterfaceOrientationLandscapeRight'])
   && cle(info, 'UISupportedInterfaceOrientations~ipad').length === 4);
 check('la déclaration de confidentialité : aucun suivi, aucune donnée collectée, UserDefaults pour l’app seule (CA92.1)',
@@ -97,7 +98,8 @@ check('écrans de lancement : 2732 × 2732, opaques', ['', '-1', '-2'].every((s)
   const e = enTetePng(path.join(APP, 'Assets.xcassets', 'Splash.imageset', `splash-2732x2732${s}.png`));
   return e.png && e.largeur === 2732 && e.hauteur === 2732 && e.couleur === 2;
 }));
-check('l’icône vient du château de la page, coins arrondis retirés', !svgPlein(svgDeLIcone()).includes('clip-path') && svgDeLIcone().includes('clip-path'));
+const page1024 = enTetePng(ICONE);
+check('la grande icône de la fiche, dont elle vient, est dans la même taille', page1024.png && page1024.largeur === 1024 && page1024.hauteur === 1024 && page1024.couleur === 2);
 
 console.log('\n--- La compilation automatique ---');
 const flux = lire(RACINE, '..', '.github', 'workflows', 'application-ios.yml');

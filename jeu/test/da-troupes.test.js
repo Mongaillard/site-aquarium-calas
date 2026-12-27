@@ -1,6 +1,6 @@
 // Direction artistique, lot « des troupes posées dans le monde » (octobre 2026) :
 // la cuisson à l'encre, les retouches de couleur par modèle (peau des
-// Solariens, bois des engins, Hydre), le cochon assombri,
+// Solariens, bois des engins, Hydre), le cochon,
 // l'ombre portée et l'anneau de camp. Rien de tout cela ne se voit sous Node ;
 // on en vérifie les fonctions pures, le dessin sur une fausse toile, et que la
 // simulation n'a pas bougé d'un pas (mêmes parties sur les mêmes graines).
@@ -11,7 +11,7 @@ import { World } from '../js/game.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import { PLAYER_COLORS, TICKS_PER_SECOND, UNIT_TYPES } from '../js/config.js';
 import { MODELES, REGLAGE, reglageDe, retoucher } from '../js/modele3d.js';
-import { etalonnerPixels, ficheCiv, regleEquipeDe } from '../js/sprites.js';
+import { ficheCiv, regleEquipeDe } from '../js/sprites.js';
 import { Renderer } from '../js/render.js';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -182,19 +182,11 @@ console.log('\n--- L’Hydre : ses crêtes sont au camp, pas ses écailles ; le 
 // ---------------------------------------------------------------------------
 // Le cochon.
 // ---------------------------------------------------------------------------
-console.log('\n--- Le cochon : assombri, moins rose, un peu plus petit ---');
+console.log('\n--- Le cochon : de l’atelier, ses règles inchangées ---');
 {
-  const source = lire('js/sprites.js');
-  const fiche = source.slice(source.indexOf('  pig: {'), source.indexOf('  spearman: {', source.indexOf('  pig: {')));
-  const hauteur = Number((fiche.match(/hauteurMonde: ([\d.]+)/) || [])[1]);
-  const e = Object.fromEntries([...(fiche.match(/etalonnage: \{([^}]+)\}/) || ['', ''])[1].matchAll(/(\w+): ([\d.]+)/g)].map((m) => [m[1], Number(m[2])]));
-  check('dessiné à 0,85 fois sa taille (31,5 px monde)', Math.abs(hauteur - 31.5 * 0.85) < 0.1, `${hauteur} px`);
-  check('étalonné au chargement : rouge × 0,82, vert × 0,74, bleu × 0,70', e.r === 0.82 && e.v === 0.74 && e.b === 0.7, JSON.stringify(e));
-  const p = new Uint8ClampedArray([215, 125, 104, 255, 215, 125, 104, 0, 60, 30, 28, 255]);
-  etalonnerPixels(p, e);
-  const avant = tsl(215, 125, 104), apres = tsl(p[0], p[1], p[2]);
-  check('le rose du cochon devient un brun-rosé plus sombre', apres.l < avant.l - 0.06 && p[0] < 215 && p[2] / p[0] < 104 / 215, `(215, 125, 104) → (${p[0]}, ${p[1]}, ${p[2]})`);
-  check('un pixel transparent n’est pas touché, le trait sombre le reste', p[4] === 215 && p[7] === 0 && p[8] < 60 && p[11] === 255);
+  const fiche = JSON.parse(lire('assets/troupes/cochon.json')), { repos } = fiche.clips;
+  const haut = repos.hauteurMonde * (repos.ancreY / repos.cellH);
+  check('dessiné à sa taille : il tient sous l’épaule d’un ouvrier', haut > 18 && haut < 46, `${haut.toFixed(1)} px monde au-dessus du sol`);
   check('ses règles n’ont pas bougé : ni son rayon, ni sa vitesse, ni sa viande',
     UNIT_TYPES.pig.radius === 8 && UNIT_TYPES.pig.speed === 0.6 && UNIT_TYPES.pig.hp === 9 && UNIT_TYPES.pig.food === 100 && UNIT_TYPES.pig.capturable === true);
 }

@@ -54,6 +54,24 @@ try {
   check('sol, bâtiments et arbres en volume sont dessinés', rendu.triangles > 20000 && rendu.sols > 3 && rendu.corps.includes('centre-ville') && rendu.bois > 2, JSON.stringify(rendu));
   await photo('entree');
 
+  // Le gibier et les cochons : de vrais corps, à côté du Centre-Ville le temps d'un coup d'œil.
+  const betes = await page.evaluate(async () => {
+    const g = window.__jeu, w = g.world, v = g.vue, h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
+    const posees = [['deer', -40, 95], ['deer', 0, 105], ['deer', 40, 95], ['pig', 70, 80]].map(([type, x, y]) => { const u = w.spawnAnimal(type, h.x + x, h.y + y); u.wanderTimer = 1e9; return u; });
+    const compte = (n) => (v.troupeaux.get(n) ? v.troupeaux.get(n).objet.count : 0), total = () => compte('deer') + compte('doe') + compte('pig');
+    const attendre = async (vrai) => { for (let i = 0; i < 120 && !vrai(); i++) await new Promise((ok) => setTimeout(ok, 100)); return vrai(); };
+    const debout = await attendre(() => compte('pig') >= 1 && compte('deer') + compte('doe') >= 3), avant = total();
+    for (const u of posees.slice(1)) w.killEntity(u, null);
+    await new Promise((ok) => setTimeout(ok, 1200));
+    const corps = [...w.map.resources.values()].filter((r) => r.corps).length;
+    const r = { debout, avant, apres: total(), corps };
+    // La place nette pour la suite.
+    for (const [k, x] of [...w.map.resources]) if (x.corps) w.map.resources.delete(k);
+    w.killEntity(posees[0], null); for (const [k, x] of [...w.map.resources]) if (x.corps) w.map.resources.delete(k);
+    return r;
+  });
+  check('cerfs, biches et cochons sont là en volume ; abattus, leurs corps restent à terre', betes.debout && betes.corps === 3 && betes.apres >= 4, JSON.stringify(betes));
+
   console.log('\n--- Choisir et commander ---');
   // Chaque chose visible, touchée au milieu de son corps, est bien celle que le doigt désigne — sous plusieurs angles.
   for (const [az, el] of [[0, 0.74], [2.1, 0.55], [-1.2, 1.1]]) {

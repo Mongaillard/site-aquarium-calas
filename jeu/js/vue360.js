@@ -3,6 +3,8 @@
 // filons et navires sont les modèles de l'atelier Blender ; les troupes, leurs
 // planches, tournées selon la caméra ; le sol, celui que peint la vue classique.
 //
+// Cerfs, biches et cochons sont des modèles aussi, que le téléphone plie os par os (Troupeau).
+//
 // Rien ici ne touche à la partie : comme Renderer (render.js), on regarde le
 // monde et on le dessine. On passe d'une vue à l'autre à tout moment
 // (Game.basculerVue, main.js) : même endroit, même zoom, mêmes gestes.
@@ -16,14 +18,16 @@
 // ---------------------------------------------------------------------------
 
 import * as T from './vendor/trois-vue.min.js';
+import { corpsDe, poseBete, resteDe } from './betes.js';
 import { BUILDING_TYPES, TILE, UNIT_TYPES } from './config.js';
 import { caseArbre, ECHELLE_DECOR, essencesArbres } from './decor.js';
 import { TERRAIN } from './map.js';
-import { decodeModele } from './modele360.js';
+import { decodeGestes, decodeModele } from './modele360.js';
+import { Poissons } from './poissons360.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
 } from './render.js';
-import { alea, CAPS_POISSON, capMontre, NAGES, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
+import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
 import { caseDirection, dessinBatiment, imageDeMarche, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
 import { Tour } from './tour.js';
 import { clamp, dist } from './utils.js';
@@ -41,6 +45,8 @@ const MODELES = {
   towncenter: 'centre-ville', barracks: 'caserne', archery: 'archerie', stable: 'ecurie', siege: 'atelier-siege', blacksmith: 'forge', temple: 'temple',
   house: 'maison', mill: 'moulin', lumbercamp: 'camp-bucherons', miningcamp: 'camp-mineurs', farm: 'ferme', tower: 'tour-guet', port: 'port-nord-ouest',
 };
+/** Les bêtes (js/betes.js dit laquelle est à l'écran). */
+const BETES = { deer: 'cerf', doe: 'biche', pig: 'cochon' };
 const NAVIRES = { bateauPeche: 'bateau-peche', trireme: 'trireme', grandNavire: 'grand-navire' };
 /** Les arbres, dans l'ordre des essences (essencesArbres, decor.js), puis leurs secondes silhouettes. */
 const ESSENCES = ['cypres', 'sapin', 'olivier', 'parasol', 'saule', 'chene'];
@@ -106,6 +112,58 @@ class Lot {
   jeter() { this.scene.remove(this.objet); this.objet.geometry.dispose(); this.objet.material.dispose(); }
 }
 
+/**
+ * Toutes les bêtes d'une espèce, dessinées d'un seul coup : le même maillage, et pour chacune son squelette du moment. Le
+ * geste est celui de la vue classique (js/betes.js), mais fondu d'une image à la suivante, et d'un geste à l'autre.
+ */
+class Troupeau {
+  constructor(vue, f) {
+    this.vue = vue; this.f = f; this.par = f.r.os * 12; this.place = 0; this.n = 0;
+    this.clips = {};
+    for (const [nom, [debut, images, duree, boucle, cycle]] of Object.entries(f.r.gestes)) this.clips[nom] = { nom, debut, images, duree, boucle: !!boucle, cycle };
+    this.agrandir(16);
+  }
+
+  agrandir(place) {
+    const { vue, f } = this, avant = this.objet, os = this.squelettes, poses = avant && avant.instanceMatrix.array.slice();
+    this.squelettes = new Float32Array(place * this.par);
+    this.texture?.dispose();
+    this.texture = new T.DataTexture(this.squelettes, f.r.os * 3, place, T.RGBAFormat, T.FloatType);
+    this.texture.magFilter = this.texture.minFilter = T.NearestFilter;
+    if (avant) { this.squelettes.set(os); vue.scene.remove(avant); avant.dispose(); avant.material.dispose(); }
+    const o = this.objet = new T.InstancedMesh(f.g, vue.matieres.betes(f, this.texture), place);
+    o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.frustumCulled = false; o.matrixAutoUpdate = false;
+    if (poses) o.instanceMatrix.array.set(poses);
+    vue.scene.add(o); this.place = place;
+  }
+
+  /**
+   * Une bête de plus dans l'image : `clip` et `image` (sa fraction compte) disent sa pose, `x`, `z` sa place en cases, `cap`
+   * où elle regarde. `e` : ce qu'on retient d'elle d'une image à l'autre, pour glisser d'un geste au suivant.
+   */
+  poser(e, clip, image, x, z, cap, grand, dt) {
+    if (this.n >= this.place) this.agrandir(this.place * 2);
+    const { par, f: { gestes, r } } = this, { nom, debut, images, boucle } = clip, i = Math.floor(image), q = image - i;
+    const rang = (k) => (debut + (boucle ? ((k % images) + images) % images : clamp(k, 0, images - 1))) * par, a = rang(i), b = rang(i + 1);
+    if (!e.os || e.os.length !== par) { e.os = new Float32Array(par); e.geste = nom; e.reste = 0; }
+    if (e.geste !== nom) { e.geste = nom; e.reste = nom === 'mort' ? 0.12 : 0.3; }
+    const part = e.reste > dt ? dt / e.reste : 1, ici = this.squelettes, o = this.n * par;
+    e.reste = Math.max(0, e.reste - dt);
+    for (let k = 0; k < par; k++) { const v = gestes[a + k] + (gestes[b + k] - gestes[a + k]) * q; ici[o + k] = e.os[k] += (v - e.os[k]) * part; }
+    const M = this.objet.instanceMatrix.array, m = this.n * 16, s = METRE * r.echelle * grand, c = Math.sin(cap) * s, d = Math.cos(cap) * s;   // (tournée de π/2 − cap)
+    M[m] = c; M[m + 1] = 0; M[m + 2] = -d; M[m + 3] = 0; M[m + 4] = 0; M[m + 5] = s; M[m + 6] = 0; M[m + 7] = 0; M[m + 8] = d; M[m + 9] = 0; M[m + 10] = c; M[m + 11] = 0; M[m + 12] = x; M[m + 13] = 0; M[m + 14] = z; M[m + 15] = 1;
+    this.n++;
+  }
+
+  envoyer() {
+    const { objet: o, n } = this;
+    o.count = n; o.visible = n > 0; this.n = 0;
+    if (!n) return;
+    o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, n * 16); o.instanceMatrix.needsUpdate = true;
+    this.texture.needsUpdate = true;
+  }
+}
+
 export class Vue360 {
   /** `rendu` : le Renderer de la partie. Lève une erreur si ce téléphone n'a pas de quoi dessiner en 3D. */
   constructor(rendu) {
@@ -135,7 +193,7 @@ export class Vue360 {
     this.matieres = atelier(this.commun);
     this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
-    this.essences = null; this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
+    this.troupeaux = new Map(); this.essences = null; this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
 
     const voile = rendu.fogMasque;
     this.voile = new Uint8Array(voile.W * voile.H);
@@ -168,7 +226,7 @@ export class Vue360 {
     this.registre = await r.json();
     const noms = new Set();
     for (const b of this.monde.buildings) if (this.seVoit(b)) noms.add(this.modeleDe(b)?.nom);
-    for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(NAVIRES[u.type]);
+    for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(NAVIRES[u.type]); else if (!u.dead && u.isAnimal && this.seVoit(u)) noms.add(BETES[u.aspect]);
     for (const res of this.monde.map.resources.values()) if (this.connu(res.tx, res.ty)) noms.add(this.modeleDeRessource(res));
     const liste = [...noms].filter((n) => n && this.registre[n]);
     let fait = 0;
@@ -218,13 +276,15 @@ export class Vue360 {
       f = { pret: false, attente: null, g: null };
       this.formes.set(nom, f);
       f.attente = (async () => {
-        const r = this.registre[nom], [octets, image, ombre] = await Promise.all([
-          this.octets(`${nom}.bin`), this.peinture(r.image), r.ombre ? this.peinture(`${nom}-ombre`) : null]);
+        const r = this.registre[nom], [octets, image, ombre, os] = await Promise.all([
+          this.octets(`${nom}.bin`), this.peinture(r.image), r.ombre ? this.peinture(`${nom}-ombre`) : null, r.gestes ? this.octets(`${nom}-gestes.bin`) : null]);
         const m = await decodeModele(octets, r), g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(m.places, 4, true)); g.setAttribute('uv', new T.BufferAttribute(m.points, 2, true)); g.setIndex(new T.BufferAttribute(m.facettes, 1));
+        if (m.attaches) { g.setAttribute('attaches', new T.BufferAttribute(m.attaches, 4)); g.setAttribute('parts', new T.BufferAttribute(m.parts, 4, true)); g.setAttribute('cotes', new T.BufferAttribute(m.cotes, 3, true)); }
+        const gestes = os ? await decodeGestes(os, r) : null;
         let loin = null;   // les mêmes sommets, bien moins de facettes : pour quand on le voit de loin
         if (m.legeres) { loin = new T.BufferGeometry(); loin.setAttribute('position', g.attributes.position); loin.setAttribute('uv', g.attributes.uv); loin.setIndex(new T.BufferAttribute(m.legeres, 1)); }
-        Object.assign(f, { g, loin, r, image, ombre, pret: true, rayon: Math.hypot(...r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(r.min[i])))) });
+        Object.assign(f, { g, loin, r, image, ombre, gestes, pret: true, rayon: Math.hypot(...r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(r.min[i])))) });
         return f;
       })();
       f.attente.catch(() => { f.absent = true; });   // (l'image du jeu le remplace : voir silhouette)
@@ -258,10 +318,11 @@ export class Vue360 {
     this.jetee = true;
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     for (const s of this.sols.values()) s.t.dispose();
+    for (const t of this.troupeaux.values()) t.texture.dispose();
     for (const l of this.lots.values()) if (l.planche) l.planche.dispose();
     for (const f of this.formes.values()) if (f.g) f.g.dispose();
     for (const p of this.images.values()) p.then((t) => t.dispose(), () => {});
-    for (const u of this.monde.units) delete u._vue360;
+    for (const u of this.monde.units) { delete u._vue360; delete u._os; }
     this.gl.dispose(); this.gl.forceContextLoss();
     this.toile.remove(); this.calque.remove();
     this.calque.width = this.calque.height = 0;
@@ -297,14 +358,6 @@ export class Vue360 {
   dresses(source, seuil = 0.3) {
     if (!source || !source.width) return null;
     return this.lot(source, () => { const t = this.planche(source); this.neuve = t; return this.matieres.panneaux(t, seuil.toFixed(2)); }) || null;
-  }
-
-  /** Le lot des images couchées tirées de cette planche. */
-  couchees(source) {
-    if (!source || !source.width) return null;
-    let cle = this.ombres.get(source);
-    if (!cle) this.ombres.set(source, cle = { source });
-    return this.lot(cle, () => this.matieres.couches(this.planche(source), false), undefined, 1);
   }
 
   /**
@@ -364,6 +417,8 @@ export class Vue360 {
     this.majTroupes();
     this.majRestes();
     this.majFantome();
+    for (const t of this.troupeaux.values()) t.envoyer();
+    if (this.poissons) this.poissons.envoyer();
     for (const [cle, o] of this.objets) if (o.image !== this.image) this.retirer(cle, o);
     const pente = Math.tan(tour.el);
     for (const l of this.lots.values()) {
@@ -737,8 +792,7 @@ export class Vue360 {
   // --- La mer -------------------------------------------------------------------------------
 
   majMer() {
-    const { monde, rendu } = this, t = this.temps, blanc = [0.91, 0.97, 0.98], poissons = spriteDe('poissons');
-    const lot = poissons && poissons.pret ? this.couchees(poissons.variantes.bleu) : null;
+    const { monde, rendu } = this, t = this.temps, blanc = [0.91, 0.97, 0.98], poissons = (this.poissons ||= new Poissons(T, this.scene, this.matieres.poissons()));
     for (const banc of monde.map.mer.resources.values()) {
       if (!this.connu(banc.tx, banc.ty)) continue;
       const cx = banc.tx * TILE + TILE / 2, cy = banc.ty * TILE + TILE / 2, graine = banc.tx * 31 + banc.ty * 17;
@@ -747,15 +801,13 @@ export class Vue360 {
         const v = t * 0.42 + k * 0.5 + alea(graine, 1, 1), q = v % 1, n = Math.floor(v);
         this.marquer(2, cx + (alea(graine, n, 2 + k) - 0.5) * 30, cy + (alea(graine, n, 4 + k) - 0.5) * 28, 3 + q * 13, 3 + q * 13, 0, blanc, 0.5 * (1 - q), 1.2 / (3 + q * 13));
       }
-      if (!lot) continue;
-      const { cellW, cellH, largeurMonde } = poissons.def, W = CAPS_POISSON * cellW, H = 2 * NAGES * cellH;
       const nombre = Math.max(4, Math.round(15 * Math.min(1, 0.25 + 0.75 * banc.amount / banc.max)));
       for (let i = 0; i < nombre; i++) {
         const sens = alea(graine, 0, 9) < 0.5 ? 1 : -1, rayon = 9 + 19 * Math.sqrt(alea(graine, i, 0)), w = sens * (0.62 + 0.35 * alea(graine, i, 1)) * (17 / (rayon + 5));
         const a = t * w + alea(graine, i, 2) * Math.PI * 2, r = rayon + 2.6 * Math.sin(t * 1.3 + i * 2.1), taille = 0.82 + 0.36 * alea(graine, i, 3);
-        const cap = Math.atan2(Math.cos(a) * sens, -Math.sin(a) * sens), nage = Math.floor(t * 9 * (0.8 + Math.abs(w) * 0.4) + i * 1.7) % NAGES;
-        const l = largeurMonde * taille / TILE, h = (l * cellH / cellW) / COUCHE;   // la vue de l'est, dépliée puis tournée : le poisson vu de dessus
-        lot.poser((cx + Math.cos(a) * r) / TILE, (cy + Math.sin(a) * r) / TILE, cap, 0.82, (4 * cellW) / W, ((nage + (i % 5 === 4 ? NAGES : 0)) * cellH) / H, cellW / W, cellH / H, -l / 2, -h / 2, l, h);
+        const cap = Math.atan2(Math.cos(a) * sens, -Math.sin(a) * sens), nage = (t * 14 * (0.8 + Math.abs(w) * 0.4) + i * 1.7) % (Math.PI * 2);
+        // Un sur cinq est doré, comme dans la vue classique ; ils nagent à des profondeurs différentes.
+        poissons.poser((cx + Math.cos(a) * r) / TILE, (cy + Math.sin(a) * r) / TILE, 0.04 + 0.16 * alea(graine, i, 4), cap, 0.48 * taille, nage, i % 5 === 4 ? 1 : 0);
       }
     }
     for (const u of monde.units) {
@@ -777,7 +829,7 @@ export class Vue360 {
     const eau = anim.avance ? 0.55 : 0.2;
     this.marquer(3, u.x + Math.cos(cap) * l * 0.34, u.y + Math.sin(cap) * l * 0.34, l * 0.24, u.radius * 1.15, cap, [0.93, 0.98, 1], eau);
     if (!o) {   // son modèle est en route : ses images de la vue classique
-      const sprite = spriteDe(u.type, u.player.civ);
+      const sprite = spriteDe(u.aspect || u.type, u.player.civ);
       if (!sprite || !sprite.def.cuit3d) return;
       const { clip, image } = rendu.poseModele3D(u, sprite, anim);
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, u.x / TILE, u.y / TILE, 1);
@@ -821,11 +873,25 @@ export class Vue360 {
     return [k * (large + long), k * large];
   }
 
+  /** Le troupeau de cette espèce, dès que son modèle est là. */
+  troupeau(aspect) {
+    let t = this.troupeaux.get(aspect);
+    const f = t ? null : this.formePrete(BETES[aspect]);
+    if (f && f.gestes) this.troupeaux.set(aspect, t = new Troupeau(this, f));
+    return t || null;
+  }
+
   majTroupe(u, anim) {
-    const { rendu, monde } = this, sprite = spriteDe(u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
+    const { rendu, monde } = this, sprite = spriteDe(u.aspect || u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
     const grand = u.chef ? TAILLE_DU_CHEF : 1;
     let cap = u.facing;
-    if (sprite && sprite.def.cuit3d) {
+    const harde = u.isAnimal ? this.troupeau(u.aspect) : null;
+    if (harde) {
+      const { clip, image, angle } = poseBete(u, harde.clips, anim, rendu.horloge, positionImage), k = rendu.vueDe(u, angle, true), planche = sprite && sprite.def.cuit3d ? sprite.def.clips[clip.nom] : null;
+      cap = u._vue3d.cap;
+      if (!(planche && sprite.def.ombre && this.ombreExacte(sprite.def.ombre, planche, planche.virage ? k : Math.round(k) % 8, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
+      harde.poser(u._os || (u._os = {}), clip, image, x, z, cap, grand, this.dt || 0);
+    } else if (sprite && sprite.def.cuit3d) {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
       const k = rendu.vueDe(u, angle, !!clip.virage);
       cap = u._vue3d.cap;
@@ -916,12 +982,13 @@ export class Vue360 {
       this.vignette(this.sourceDe(clip, fx.joueur), clip, ((Math.round(this.angleVu(cap) / DEMI_TOUR) % 8) + 8) % 8, image, x, z, force);
     }
     for (const res of this.carcasses || []) {
-      const sprite = spriteDe(res.gibier);
-      if (!sprite || !monde.map.resources.has(res.ty * monde.map.w + res.tx) && !res.amount) continue;
-      const { cellW, cellH, hauteurMonde, lignes, cases, images = 1 } = sprite.def, source = sprite.variantes.bleu, l = this.couchees(source);
-      if (!l) continue;
-      const h = hauteurMonde * (0.7 + 0.3 * (res.max ? res.amount / res.max : 1)) / TILE, w = cellW / cellH * h, k = caseDirection(0, cases), sy = (lignes ? lignes[k] : 0) * cellH;
-      l.poser(res.tx + 0.5, res.ty + 0.5, res.variant % 2 ? Math.PI / 2 : -Math.PI / 2, 0.95, (images > 1 ? 0 : k * cellW) / source.width, sy / source.height, cellW / source.width, cellH / source.height, -w / 2, -h / 2, w, h);
+      if (!monde.map.resources.has(res.ty * monde.map.w + res.tx) && !res.amount) continue;
+      const corps = corpsDe(res, monde.time + (rendu.sousPas || 0)), x = corps.x / TILE, z = corps.y / TILE, k = resteDe(res);
+      if (!this.dansLeCadre(x, 0.2, z, 1.6)) continue;
+      const sprite = spriteDe(corps.aspect), planche = sprite && sprite.def.cuit3d ? sprite.def.clips.mort : null, vue = caseDirection(corps.cap, 8), t = Math.min(corps.depuis, 60), harde = this.troupeau(corps.aspect);
+      if (planche && sprite.def.ombre) this.ombreExacte(sprite.def.ombre, planche, vue, positionImage(planche, t), x, z, 1, k);
+      if (harde) harde.poser(res.corps ? res.corps.os || (res.corps.os = {}) : {}, harde.clips.mort, positionImage(harde.clips.mort, t), x, z, corps.cap, k, this.dt || 0);
+      else if (planche) this.vignette(this.sourceDe(planche, -1), planche, ((Math.round(this.angleVu(corps.cap) / DEMI_TOUR) % 8) + 8) % 8, positionImage(planche, t), x, z, 1, k);
     }
     const duree = monde.positions.length ? monde.mode.positions.prise * 20 : 0;
     for (const pos of monde.positions) {
@@ -1014,7 +1081,7 @@ export class Vue360 {
       for (const b of monde.buildings) if (this.seVoit(b)) this.marquesDuBatiment(b);
       for (const p of monde.projectiles) if (monde.isVisible(p.x, p.y)) this.projectile(p);
       for (const u of this.devant) {
-        const sprite = spriteDe(u.type, u.player.civ);
+        const sprite = spriteDe(u.aspect || u.type, u.player.civ);
         if (u.def.naval) {
           rendu.eclatsDeTravail(u, u.x, u.y, u.radius);
           const haut = (this.objets.get(u)?.haut || 1.6) * TILE;
@@ -1093,7 +1160,7 @@ export class Vue360 {
   viser(sx, sy, { gisements = false } = {}) {
     const { monde } = this;
     const troupes = (this.devant || []).filter((u) => !u.dead).map((u) => {
-      const s = spriteDe(u.type, u.player.civ), haut = u.def.naval ? (this.objets.get(u)?.haut || 1.6) * TILE * 0.5 : (s ? s.def.hauteurMonde || (s.def.clips ? s.def.clips.repos.hauteurMonde * 0.8 : 36) : 30);
+      const s = spriteDe(u.aspect || u.type, u.player.civ), haut = u.def.naval ? (this.objets.get(u)?.haut || 1.6) * TILE * 0.5 : (s ? s.def.hauteurMonde || (s.def.clips ? s.def.clips.repos.hauteurMonde * 0.8 : 36) : 30);
       return { x: u.x, y: u.y, haut: haut * 0.86, large: u.def.naval ? u.def.longueur * 0.3 : Math.max(9, u.radius * 0.9), quoi: u };
     });
     const murs = monde.buildings.filter((b) => this.seVoit(b)).map((b) => {

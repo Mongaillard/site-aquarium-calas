@@ -1,12 +1,12 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v100';
+const CACHE = 'age-empires-mobile-v101';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
-const VUE_360 = 'aem-vue-360-1';
+const VUE_360 = 'aem-vue-360-2';
 const ASSETS = [
   './',
   './index.html',
@@ -118,6 +118,8 @@ const ASSETS = [
   './assets/polices/lilita-one.woff2',
   './assets/polices/nunito.woff2',
   './js/render.js',
+  './js/betes.js',
+  './js/poissons360.js',
   './js/rendu-mer.js',
   './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js',
   './js/lumiere.js',
@@ -133,6 +135,28 @@ const ASSETS = [
   './js/rendu3d.js',
   './assets/chevalier-3d.webp',
   // L'ouvrier et le milicien, refaits dans l'atelier Blender : leurs planches toutes faites.
+  './assets/troupes/cerf.json',
+  './assets/troupes/cerf-ombre.webp',
+  './assets/troupes/cerf-marche.webp',
+  './assets/troupes/cerf-marche-virage.webp',
+  './assets/troupes/cerf-course.webp',
+  './assets/troupes/cerf-course-virage.webp',
+  './assets/troupes/cerf-repos.webp',
+  './assets/troupes/cerf-mort.webp',
+  './assets/troupes/biche.json',
+  './assets/troupes/biche-ombre.webp',
+  './assets/troupes/biche-marche.webp',
+  './assets/troupes/biche-marche-virage.webp',
+  './assets/troupes/biche-course.webp',
+  './assets/troupes/biche-course-virage.webp',
+  './assets/troupes/biche-repos.webp',
+  './assets/troupes/biche-mort.webp',
+  './assets/troupes/cochon.json',
+  './assets/troupes/cochon-ombre.webp',
+  './assets/troupes/cochon-marche.webp',
+  './assets/troupes/cochon-marche-virage.webp',
+  './assets/troupes/cochon-repos.webp',
+  './assets/troupes/cochon-mort.webp',
   './assets/troupes/villageois.json',
   './assets/troupes/villageois-ombre.webp',
   './assets/troupes/villageois-marche.webp',
@@ -459,8 +483,6 @@ const ASSETS = [
   './assets/villageois.webp',
   './assets/eclaireur.webp',
   './assets/decor.webp',
-  './assets/cochon.webp',
-  './assets/cerf.webp',
   './assets/centre-ville.webp',
   './assets/caserne.webp',
   './assets/chantier-grand.webp',

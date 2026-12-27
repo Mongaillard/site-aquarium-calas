@@ -7,8 +7,7 @@
 | `defaite.webp` | Le chevalier à terre (dernière image de l'animation de mort) | idem |
 | `chevalier.webp` | Atlas des **huit orientations** du chevalier, style « peint » du milicien | idem |
 | `milicien-marche.webp` | Cycle de marche du chevalier, **huit orientations × huit images** (64 cases de 51×76), style « animé » du milicien | Planche de cycle de marche fournie par l'auteur du dépôt |
-| `cerf.webp` | Le **cerf** : cinq rangées (sud, sud-est, est, nord-est, nord) de quatre foulées, les trois de l'ouest en miroir, pas remis en ordre de face, de dos et en trois quarts avant | Planche générée par l'auteur du dépôt, fond noir dé-prémultiplié |
-| `cochon.webp` | Le **cochon** : cinq rangées (sud, sud-est, est, nord-est, nord) de quatre foulées, les trois de l'ouest en miroir, pas remis en balancier | Planche générée par l'auteur du dépôt, fond gris uni |
+| `cerf.webp`, `cochon.webp` | Anciennes planches dessinées du cerf et du cochon : le jeu ne s'en sert plus (voir « Le troupeau ») | Planches générées par l'auteur du dépôt |
 | `decor.webp` | Le **décor de la carte** : 75 pièces — amas de rochers, rochers, roseaux, touffes sèches, pampas, touffes d'herbe, buissons, buissons fleuris, fougères, couvre-sol, agaves, nénuphars, fleurs en quatre couleurs, galets — de tailles diverses dans un atlas à 2×, ombre comprise, table dans `js/decor-pieces.js` | Modelé et rendu dans l’atelier Blender du dépôt (`atelier-blender/`) |
 | `villageois.webp` | Le **villageois** : marche en quatre orientations dessinées (sud, nord, ouest, est ; en diagonale, la cardinale la plus proche), repos, cueillir, construire, porter, bûcheron, mineur, boucher ; 99×87 par case, pas intermédiaires interpolés | Marche et poses de la planche de l'auteur du dépôt (ChatGPT), outils d'une planche Gemini ; fond retiré par rembg (voir plus bas) |
 | `eclaireur.webp` | L'**éclaireur** : cavalier à la lance, huit orientations × quatre foulées, 106×111 par case | Planche générée par l'auteur du dépôt, livrée avec sa transparence |
@@ -342,32 +341,10 @@ le test le vérifie sur ses pixels.
 
 ## Le troupeau
 
-Deux planches de cinq rangées (sud, sud-est, est, nord-est, nord) de
-quatre images ; les trois secteurs de l'ouest reprennent les rangées de
-l'est en miroir (`miroirs` dans l'atlas), soit huit orientations. Le cochon
-est sur fond gris uni, détouré par distance au fond (`decoupe-cochon8.py`) ;
-le cerf sur fond noir sans alpha : le noir est le fond, et les bords
-antialiasés — couleur × alpha sur noir — sont dé-prémultipliés
-(`decoupe-cerf8.py`), ce qui garde les sabots sombres. Les pas du cochon ne s'alternaient pas :
-mesuré au contour bas de chaque silhouette (`pattes.py`, un sabot est un
-point bas local), de face les images lèvent le pied droit une fois et le
-gauche deux fois, de dos l'inverse, et en trois quarts la même jambe avant
-reste plantée sur les quatre images. Chaque rangée rejoue donc ses images
-en balancier (`sequences` : repos, un pied, repos, l'autre ; en trois quarts,
-l'aller-retour de la seule jambe qui bouge ; de profil, ses quatre images
-sont seulement remises dans l'ordre 0, 1, 3, 2), sans saut — l'alternation
-manquante des trois quarts, elle, ne peut venir que de la planche. Le cerf
-s'en tire mieux : de profil et en trois quarts arrière (nord-est), ses quatre
-images font un vrai cycle ; en trois quarts avant (sud-est), elles se jouent
-en aller-retour (0, 1, 2, 3, 2, 1) ; de face il lève deux fois la même jambe (neutre, gauche,
-neutre, droite), de dos il n'a pas de neutre (gauche, droite, gauche,
-droite). Le détourage laissait un
-liseré rouge et vert très saturé sur le pourtour (`decoupe-animaux.py`) : les
-pixels de bord de cette teinte-là repassent en transparence, l'alpha est
-renormalisé, puis chaque image est repérée par composantes connexes, réduite
-à l'échelle du jeu — un cerf de profil fait 34 px monde, un cochon 22 — et
-posée au bas de sa case, centrée, avec le peps commun. Une carcasse est le
-profil couché sur le flanc, qui rapetisse à mesure qu'on la dépèce.
+Le cerf, la biche et le cochon (`troupes/cerf…`, `troupes/biche…`, `troupes/cochon…`, et dans `vue360/` leurs modèles)
+sont sculptés, peints, animés et rendus dans l'atelier Blender du dépôt (`atelier-blender/scripts/betes.py`), sans
+image ni modèle de tiers. Les allures reprennent le moteur de pas du cheval (`allures.py`). Les anciennes planches
+dessinées, `cerf.webp` et `cochon.webp`, restent dans le dossier sans plus servir au jeu.
 
 ## Les bâtiments
 
@@ -568,4 +545,5 @@ case, couleur moyenne (124, 129, 136) contre (125, 130, 137). La texture de
 l'autre camp est recolorée au chargement par la même fonction que les atlas.
 
 **Vue à 360°.** three.js 0.188 réduit par esbuild à ce qu'elle utilise (`js/vendor/trois-vue.min.js`, 535 Ko), licence
-MIT conservée en fin de fichier. Les modèles sont allégés avec meshoptimizer (MIT), qui n'est pas livré.
+MIT conservée en fin de fichier (trois constantes, `FloatType`, `NearestFilter` et `RGBAFormat`, ont été ajoutées à la main à sa liste
+d'exports). Les modèles sont allégés avec meshoptimizer (MIT), qui n'est pas livré.

@@ -91,12 +91,20 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 <p><small>Last updated: ${echapper(date)}</small></p>
 <p>${echapper(nomAnglais)} does not collect any personal data. The game works offline, with no account, no advertising and no tracking.</p>
 <p>Your progress, your current game and your settings are stored on your device only. They are never sent to the publisher or to any third party. The game uses no advertising identifier and no analytics tool.</p>
-<p>To erase your data: in the game, open “Confidentialité et données” on the home screen, then “Effacer toutes mes données”. Uninstalling the app also removes everything it stored.</p>
+<p>To erase your data: in the game, open “Privacy and data” on the home screen, then “Erase all my data”. Uninstalling the app also removes everything it stored.</p>
 <p>In-app purchases, if any, are processed by the app store you got the game from, under its own privacy policy; the publisher receives no payment data.</p>
 <p>Publisher: ${echapper(qui)}. Contact: ${echapper(ou)}.</p>
 </body>
 </html>
 `;
+}
+
+/** La même politique en Markdown, pour une adresse publique : la page que GitHub montre de magasin/fiche/confidentialite.md. */
+export function confidentialiteEnMarkdown(...infos) {
+  return `${pageDeConfidentialite(...infos).replace(/[^]*<body>\s*/, '').replace(/\s*<\/body>[^]*/, '')
+    .replace(/<h1[^>]*>(.*?)<\/h1>/g, '# $1').replace(/<h2>(.*?)<\/h2>/g, '## $1').replace(/ · <a href="#english">.*?<\/a>/, ' · English version below')
+    .replace(/<li>(.*?)<\/li>/g, '- $1').replace(/^\s+- /gm, '- ').replace(/<\/?ul>\n?/g, '').replace(/<br>/g, '  \n').replace(/<small>(.*?)<\/small>/g, '*$1*').replace(/<\/?p>/g, '')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\n(?=(#|\S))(?<!\n\n)/g, (m, _a, o, t) => (t.slice(o + 1).startsWith('- ') && /(^|\n)- [^\n]*$/.test(t.slice(0, o)) ? '\n' : '\n\n')).replace(/\n{3,}/g, '\n\n')}\n`;
 }
 
 /** Les paquets de l'enveloppe native, versions fixées (Capacitor 8 : Node 22, Xcode 26, Android API 36). */
@@ -188,7 +196,10 @@ export function preparer({ sortie = SORTIE, force = quandMeme, enveloppe = false
 
   // Les réglages de l'enveloppe native, à côté du contenu web.
   if (enveloppe) {
-    const dossier = path.dirname(sortie);
+    const dossier = path.dirname(sortie), publique = path.join(dossier, 'fiche', 'confidentialite.md');
+    // (Sa date ne change qu'avec son texte.)
+    const sansDate = (t) => t.replace(/\d{4}-\d\d-\d\d/g, ''), neuve = confidentialiteEnMarkdown();
+    if (fs.existsSync(path.dirname(publique)) && (!fs.existsSync(publique) || sansDate(fs.readFileSync(publique, 'utf8')) !== sansDate(neuve))) fs.writeFileSync(publique, neuve);
     fs.writeFileSync(path.join(dossier, 'capacitor.config.json'), `${JSON.stringify({ ...configDeLApplication(), webDir: path.basename(sortie) }, null, 2)}\n`);
     const paquet = path.join(dossier, 'package.json');
     if (!fs.existsSync(paquet)) {

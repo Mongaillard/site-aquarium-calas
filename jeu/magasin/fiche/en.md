@@ -1,0 +1,80 @@
+# App Store listing — English (U.S.)
+
+Chaque bloc se copie tel quel dans App Store Connect. Longueurs vérifiées par `node test/magasin.test.js`.
+
+## Nom (30)
+
+```
+Rule of Thumb
+```
+
+Si Apple répond que ce nom est déjà pris : `Rule of Thumb: Kingdoms`. Le nom sous l'icône ne change pas.
+
+## Sous-titre (30)
+
+```
+Build, command, conquer
+```
+
+## Texte promotionnel (170)
+
+```
+Gather, build, raise your army and your fleet. A true real-time strategy game made for your thumb, with a 360° view to walk around the city you built.
+```
+
+## Mots-clés (100)
+
+```
+strategy,rts,real time,medieval,kingdom,castle,battle,army,village,civilization,offline,war,ships
+```
+
+## Description (4000)
+
+```
+Real-time strategy the way you loved it, made for your phone: you touch, you command, and everyone obeys.
+
+Start with a village and a handful of workers. Gather wood, gold and food, build your city, advance through the ages, raise an army, and tear down the city across the map before it comes for yours.
+
+TWO PEOPLES
+• The Atlanteans, people of the sea: white marble, blue roofs, fish-men and the Hydra.
+• The Solarians, people of the desert: ochre sandstone, camel riders and the Sphinx.
+Each has its own buildings, troops and way of playing.
+
+A LIVING MAP
+• Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net.
+• A port, fishing boats, triremes and great warships.
+• Buildings and soldiers sculpted one by one, shadows and armor included.
+
+TWO VIEWS IN THE SAME GAME
+• The classic view from above, to command.
+• The 360° view: circle your city, drop to ground level, watch your fleet set sail. Switch whenever you like.
+
+GAMES THAT FIT YOUR DAY
+• Skirmish: 5 minutes flat.
+• Express: 10 minutes.
+• Capture Points: hold the three monuments.
+• 2 vs 2, with an ally who follows your orders.
+• Classic: the full game, three ages, 20 to 30 minutes.
+
+AND BETWEEN GAMES
+• A story campaign, “The Far Shore”, and a new challenge every day.
+• Ten leagues to climb, troops to upgrade, chests earned by playing.
+• Collections, a coat of arms to design, colors for your army.
+
+NO STRINGS ATTACHED
+• Plays offline, anywhere.
+• No ads, no account, no data collected.
+• Your game saves itself: take a call, change trains, and pick up right where you left off.
+• A guided game with a spoken voice teaches you the ropes in minutes.
+
+In English, French and Spanish.
+```
+
+## Titres des captures
+
+1. Build your city
+2. Circle it in 360°
+3. Take to the sea
+4. Lead your army
+5. Two peoples, two ways to play
+6. A living map

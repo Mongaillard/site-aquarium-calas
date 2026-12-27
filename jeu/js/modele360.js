@@ -18,8 +18,8 @@ export async function decodeModele(tampon, r) {
   return demeler(new Uint8Array(await new Response(flux).arrayBuffer()), r);
 }
 
-export function demeler(o, { n, i: m, loin = 0 }) {
-  if (o.length !== 10 * n + 3 * m + 3 * loin) throw new Error('modèle illisible');
+export function demeler(o, { n, i: m, loin = 0, os = 0 }) {
+  if (o.length !== 10 * n + 3 * m + 3 * loin + (os ? 11 * n : 0)) throw new Error('modèle illisible');
   const places = new Uint16Array(n * 4), points = new Uint16Array(n * 2);
   FINS.forEach((fin, c) => {
     const faible = c * 2 * n, fort = faible + n, vers = c < 3 ? places : points, pas = c < 3 ? 4 : 2, rang = c < 3 ? c : c - 3, k = 65535 / fin;
@@ -43,5 +43,30 @@ export function demeler(o, { n, i: m, loin = 0 }) {
     v += e & 1 ? -((e + 1) >> 1) : e >> 1;
     legeres[i] = v;
   }
-  return { places, points, facettes, legeres };
+  if (!os) return { places, points, facettes, legeres };
+  // Une bête (atelier-blender/scripts/betes360.py) : pour chaque sommet, ses quatre os, la part de chacun, et le côté où il regarde.
+  const suite = (c, k, vers) => { for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) vers[i * k + j] = o[d + 3 * m + (c + j) * n + i]; return vers; };
+  return { places, points, facettes, legeres, attaches: suite(0, 4, new Uint8Array(n * 4)), parts: suite(4, 4, new Uint8Array(n * 4)), cotes: suite(8, 3, new Int8Array(n * 3)) };
+}
+
+/**
+ * Les gestes d'une bête (assets/vue360/<nom>-gestes.bin) : pour chaque image, pour chaque os, douze nombres — trois
+ * lignes d'une rotation suivie d'une place, en mètres. `r` : sa ligne du registre.
+ */
+export async function decodeGestes(tampon, r) {
+  const flux = new Blob([tampon]).stream().pipeThrough(new DecompressionStream('deflate'));
+  return demelerGestes(new Uint8Array(await new Response(flux).arrayBuffer()), r);
+}
+
+export function demelerGestes(o, { os, portee, gestes }) {
+  const images = Math.max(...Object.values(gestes).map(([debut, n]) => debut + n)), par = os * 12, N = images * par;
+  if (o.length !== 2 * N) throw new Error('gestes illisibles');
+  const avant = new Int32Array(par), vers = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const e = o[i] | (o[N + i] << 8), k = i % par;
+    // Chaque nombre est écrit par rapport à celui de l'image d'avant ; l'écart fait le tour des 16 bits.
+    avant[k] = ((avant[k] + (e & 1 ? -((e + 1) >> 1) : e >> 1)) << 16) >> 16;
+    vers[i] = (avant[k] / 32767) * (k % 4 === 3 ? portee : 1);
+  }
+  return vers;
 }

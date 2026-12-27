@@ -1072,13 +1072,14 @@ Tests : `node test/magasin.test.js`.
 **L'application iOS** est faite (décembre 2026) : `magasin/ios`, un projet
 Xcode créé par Capacitor 8 et versionné avec ses réglages — identifiant
 `fr.mongaillard.ruleofthumb`, nom sous l'icône par langue, déclaration de
-confidentialité (`PrivacyInfo.xcprivacy`), icône et écran de lancement tirés
-du château de la page. Sur un Mac : `npm run ios` ouvre Xcode. Sans Mac :
+confidentialité (`PrivacyInfo.xcprivacy`), icône et écran de lancement venus
+de l'atelier Blender (`atelier-blender/scripts/icone.py`). iPhone seul pour la première version. Sur un Mac : `npm run ios` ouvre Xcode. Sans Mac :
 l'action GitHub **Application iOS** (`.github/workflows/application-ios.yml`)
 la compile à chaque envoi, la lance dans le simulateur (captures, journal,
 partie qui doit démarrer), fournit une `.ipa` non signée et l'envoie à
 TestFlight sur demande. Le mode d'emploi complet est dans
-`magasin/LISEZMOI.md`. Tests : `node test/application-ios.test.js`.
+`magasin/LISEZMOI.md`, la fiche de l'App Store — textes en trois langues, captures, réponses aux
+questionnaires, page de confidentialité — dans `magasin/fiche/`. Tests : `node test/application-ios.test.js`.
 
 ## Les sons
 
@@ -1185,7 +1186,9 @@ Ce que montre la vue à 360° :
 | Quoi | Comment |
 |---|---|
 | Bâtiments, chantiers, navires, arbres, or, baies | les modèles de l'atelier Blender, lumière déjà cuite dans leur image (`assets/vue360/`) ; une version allégée de chacun sert au loin |
-| Troupes et bêtes | les planches de la vue classique, dressées face à l'œil : la direction affichée est celle de la troupe *moins* celle de la caméra, l'ombre exacte est dépliée au sol |
+| Cerfs, biches, cochons | de vrais corps, pliés par leur squelette (`Troupeau`, `js/vue360.js`) : les gestes de l'atelier, fondus d'une image à l'autre et d'un geste au suivant |
+| Poissons | un petit corps en volume qui ondule de la tête à la queue, vu à travers l'eau (`js/poissons360.js`) |
+| Troupes | les planches de la vue classique, dressées face à l'œil : la direction affichée est celle de la troupe *moins* celle de la caméra, l'ombre exacte est dépliée au sol |
 | Sol, routes, rivages | les tronçons peints par la vue classique, posés à plat ; l'eau y ondule et brille |
 | Brouillard de guerre | le même masque ; ce qu'on n'a jamais vu est une mer de nuages |
 | Barres de vie, ordres, cadre de sélection | les dessins de la vue classique, sur une toile transparente par-dessus |
@@ -1316,6 +1319,16 @@ la cible de personne d'eux-mêmes — les soldats les ignorent.
 
 Un ordre donné *à côté* d'un animal reste un ordre de déplacement : seul un
 doigt posé sur la bête déclenche la chasse.
+
+**À l'écran** (`js/betes.js`), un « cerf » de la partie est un cerf à bois une
+fois sur trois, une biche sinon (`Animal.aspect`, tiré de son numéro : rien à
+sauvegarder, rien de changé aux règles). Une bête marche, galope quand elle
+fuit, et s'arrête la tête haute avant de brouter ; une bête sauvage relève la
+tête juste avant de repartir. Abattue, elle tombe sur le flanc là où elle était,
+et ce corps est la carcasse : il diminue à mesure qu'on le dépèce. La partie
+sauvegardée retient où et comment il est tombé (`res.corps`). Les images et les
+modèles viennent de l'atelier (`atelier-blender/scripts/betes.py`).
+Tests : `node test/betes.test.js`.
 
 ## Les images et les icônes
 

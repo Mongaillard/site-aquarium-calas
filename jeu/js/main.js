@@ -165,6 +165,7 @@ class Game {
     this.scenario = this.world.scenario;
     // Les images propres à chaque camp (partie neuve ou reprise) ; sans effet pour les Atlantes.
     for (const p of this.world.players) chargerCivilisation(p.civ);
+    for (const [type, civ] of this.troupesEnJeu()) if (type === 'deer' || type === 'doe' || type === 'pig') prevoirTroupe(type, civ);   // les hardes, sur la carte dès la première image
     this.canvas = document.getElementById('game');
     // Tous les écouteurs posés sur le DOM partagé (canvas, boutons du HUD,
     // clavier, fenêtre) : une partie terminée les retire d'un coup, sinon elle
@@ -418,8 +419,11 @@ class Game {
   troupesEnJeu() {
     const couples = new Map();
     for (const u of this.world.units) {
-      if (!u.dead) couples.set(`${u.type}|${u.player.civ}`, [u.type, u.player.civ]);
+      const type = u.aspect || u.type;
+      if (!u.dead) couples.set(`${type}|${u.player.civ}`, [type, u.player.civ]);
     }
+    // Une carcasse se dessine avec la planche de la bête.
+    for (const res of this.world.map.resources.values()) if (res.gibier) { const type = res.corps?.aspect || res.gibier; couples.set(`${type}|`, [type]); }
     for (const b of this.world.buildings) {
       if (b.dead) continue;
       for (const q of b.queue) couples.set(`${q.id}|${b.player.civ}`, [q.id, b.player.civ]);

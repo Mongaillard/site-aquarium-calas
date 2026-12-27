@@ -243,38 +243,6 @@ const ATLAS = {
     src: 'assets/decor.webp',
     pieces: PIECES_DECOR,
   },
-  // Les animaux : cinq rangées (sud, sud-est, est, nord-est, nord) de quatre
-  // foulées ; les trois secteurs de l'ouest reprennent celles de l'est en
-  // miroir (`miroirs`). Pas de couleur d'équipe : un cochon capturé se
-  // reconnaît à son socle.
-  deer: {
-    src: 'assets/cerf.webp',
-    cellW: 82, cellH: 78, cases: 8, images: 4, cycle: 40,
-    lignes: [0, 1, 2, 3, 4, 3, 2, 1], miroirs: [false, false, false, false, false, true, true, true],
-    // De face, la planche lève deux fois la même jambe : neutre, gauche,
-    // neutre, droite. De dos, jamais de neutre : gauche, droite, gauche,
-    // droite. En trois quarts avant, un aller-retour ; le profil et les trois
-    // quarts arrière se jouent tels quels.
-    sequences: { 0: [1, 0, 1, 2], 1: [0, 1, 2, 3, 2, 1], 2: [0, 1, 2, 3], 3: [0, 1, 2, 3], 4: [0, 1, 0, 2] },
-    ancreY: 76, hauteurMonde: 39.0,
-  },
-  pig: {
-    src: 'assets/cochon.webp',
-    cellW: 74, cellH: 63, cases: 8, images: 4, cycle: 26,
-    // Cinq rangées (sud, sud-est, est, nord-est, nord) ; les trois secteurs de
-    // l'ouest reprennent les rangées de l'est en miroir.
-    lignes: [0, 1, 2, 3, 4, 3, 2, 1], miroirs: [false, false, false, false, false, true, true, true],
-    // La planche ne fait pas alterner les pieds : mesuré au contour, de face et
-    // de dos on lève surtout le même ; en trois quarts, la même jambe avant
-    // reste plantée. Chaque rangée rejoue ses images dans l'ordre d'un
-    // balancier — repos, un pied, repos, l'autre — sans saut.
-    sequences: { 0: [0, 1, 0, 3], 1: [0, 3, 2, 3, 0, 1], 2: [0, 1, 3, 2], 3: [0, 3, 2, 1, 2, 3], 4: [0, 2, 0, 3] },
-    // Rose clair sur l'herbe, c'était le dessin le plus voyant de la carte, à
-    // côté d'un cerf brun : assombri et moins rose au chargement (`etalonnage`),
-    // et dessiné à 0,85 fois sa taille d'origine (31,5).
-    ancreY: 61, hauteurMonde: 26.8,
-    etalonnage: { r: 0.82, v: 0.74, b: 0.7, contraste: 1.15 },
-  },
   spearman: {
     src: 'assets/lancier.png',
     cellW: 48, cellH: 48, cases: 8, images: 1,
@@ -332,6 +300,10 @@ const ALTERNATIVES = {
   pavoisier: { '3d': 'pavoisierAtelier', anime: 'pavoisierAtelier', peint: 'pavoisierAtelier', '3d-precalc': 'pavoisierAtelier', '3d-direct': 'pavoisierAtelier' },
   frondeur: { '3d': 'frondeurAtelier', anime: 'frondeurAtelier', peint: 'frondeurAtelier', '3d-precalc': 'frondeurAtelier', '3d-direct': 'frondeurAtelier' },
   sapeur: { '3d': 'sapeurAtelier', anime: 'sapeurAtelier', peint: 'sapeurAtelier', '3d-precalc': 'sapeurAtelier', '3d-direct': 'sapeurAtelier' },
+  // Le gibier et les cochons (js/betes.js) : leurs planches de l'atelier dans tous les styles.
+  deer: { '3d': 'deerAtelier', anime: 'deerAtelier', peint: 'deerAtelier', '3d-precalc': 'deerAtelier', '3d-direct': 'deerAtelier' },
+  doe: { '3d': 'doeAtelier', anime: 'doeAtelier', peint: 'doeAtelier', '3d-precalc': 'doeAtelier', '3d-direct': 'doeAtelier' },
+  pig: { '3d': 'pigAtelier', anime: 'pigAtelier', peint: 'pigAtelier', '3d-precalc': 'pigAtelier', '3d-direct': 'pigAtelier' },
   // La flotte : ses modèles dans tous les styles.
   bateauPeche: { '3d': 'bateauPecheAtelier', anime: 'bateauPecheAtelier', peint: 'bateauPecheAtelier', '3d-precalc': 'bateauPecheAtelier', '3d-direct': 'bateauPecheAtelier' },
   trireme: { '3d': 'triremeAtelier', anime: 'triremeAtelier', peint: 'triremeAtelier', '3d-precalc': 'triremeAtelier', '3d-direct': 'triremeAtelier' },
@@ -353,6 +325,10 @@ let style = '3d';
  * seule la fenêtre des bleus francs bascule, comme pour l'illustration.
  */
 const EN_3D = {
+  // Les bêtes n'ont pas de couleur d'équipe : un cochon capturé se reconnaît à son anneau.
+  deerAtelier: { modele: 'deer', unite: 'deer', repli: null, natif: 'bleu', aLaDemande: true },
+  doeAtelier: { modele: 'doe', unite: 'deer', repli: null, natif: 'bleu', aLaDemande: true },
+  pigAtelier: { modele: 'pig', unite: 'pig', repli: null, natif: 'bleu', aLaDemande: true },
   // Écharpe et braies bleu roi basculent ; la tunique blanche, la peau, le
   // cuir et l'or restent, comme le fer des outils (presque gris).
   villagerAtelier: {
@@ -593,37 +569,6 @@ function copie(image, l, h) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(image, 0, 0);
   return { canvas, ctx };
-}
-
-/**
- * Étalonne une planche dessinée, une fois, à son chargement : chaque canal est
- * multiplié (`r`, `v`, `b`), puis écarté du gris moyen (`contraste`). Rend une
- * toile, ou l'image telle quelle si la toile est refusée ou illisible.
- */
-function etalonner(image, l, h, e) {
-  try {
-    const { canvas, ctx } = copie(image, l, h);
-    const data = ctx.getImageData(0, 0, l, h);
-    etalonnerPixels(data.data, e);
-    ctx.putImageData(data, 0, 0);
-    return canvas;
-  } catch {
-    return image;
-  }
-}
-
-/** Le calcul d'etalonner, sur des pixels (quatre octets chacun). Pure : sert aux tests. */
-export function etalonnerPixels(p, e) {
-  const c = e.contraste ?? 1;
-  const tables = [e.r ?? 1, e.v ?? 1, e.b ?? 1].map((k) => {
-    const t = new Uint8ClampedArray(256);
-    for (let v = 0; v < 256; v++) t[v] = (v * k - 128) * c + 128;
-    return t;
-  });
-  for (let i = 0; i < p.length; i += 4) {
-    if (p[i + 3] === 0) continue;
-    p[i] = tables[0][p[i]]; p[i + 1] = tables[1][p[i + 1]]; p[i + 2] = tables[2][p[i + 2]];
-  }
 }
 
 /**
@@ -919,7 +864,7 @@ function chargerModele(cle) {
       for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas, cuit.fondu);
       const { marche } = clips;
       // Les vues intermédiaires d'un geste, quand l'atelier les a calculées (Renderer.vueDe).
-      for (const nom of ['marche', 'porter']) if (clips[`${nom}-virage`]) clips[nom].virage = clips[`${nom}-virage`];
+      for (const nom of ['marche', 'porter', 'course']) if (clips[`${nom}-virage`]) clips[nom].virage = clips[`${nom}-virage`];
       // `poses` : les gestes de travail sous les noms de Renderer.poseDe.
       const poses = {};
       for (const nom of ['repos', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande']) if (clips[nom]) poses[nom] = clips[nom];
@@ -955,7 +900,7 @@ function annoncerModeles3d(retour = false) {
  * Le nom courant de chaque modèle atlante, pour dire au joueur lequel a échoué
  * ou a été allégé (voir etatModeles3d).
  */
-const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'homme-poisson', archer: 'archer', hydra: 'hydre', spearman: 'lancier', priest: 'prêtresse', knight: 'cavalier', scout: 'éclaireur', champion: 'champion', ram: 'bélier', catapult: 'catapulte', crossbowman: 'arbalétrier', horseArcher: 'archer monté', pavoisier: 'pavoisier', frondeur: 'frondeur', sapeur: 'sapeur', bateauPeche: 'bateau de pêche', trireme: 'trirème', grandNavire: 'grand navire' };
+const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'homme-poisson', archer: 'archer', hydra: 'hydre', spearman: 'lancier', priest: 'prêtresse', knight: 'cavalier', scout: 'éclaireur', champion: 'champion', ram: 'bélier', catapult: 'catapulte', crossbowman: 'arbalétrier', horseArcher: 'archer monté', pavoisier: 'pavoisier', frondeur: 'frondeur', sapeur: 'sapeur', bateauPeche: 'bateau de pêche', trireme: 'trirème', grandNavire: 'grand navire', deer: 'cerf', doe: 'biche', pig: 'cochon' };
 /**
  * « fellah solarien » : une troupe dite avec son peuple. En français,
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
@@ -977,7 +922,7 @@ export function etatModeles3d() {
   // « ouvrier », « fellah solarien » : le modèle d'une autre civilisation porte le nom qu'elle lui donne.
   const nom = (c) => (EN_3D[c].civ
     ? duPeuple(nomDe(EN_3D[c].unite, EN_3D[c].civ).toLowerCase(), EN_3D[c].civ)
-    : NOMS_DE_MODELES[EN_3D[c].unite] || EN_3D[c].unite);
+    : NOMS_DE_MODELES[EN_3D[c].modele] || EN_3D[c].unite);
   const entrees = cles.map((c) => charges.get(c));
   if (entrees.some((e) => !e)) return { etat: 'attente' };
   const echecs = cles.filter((c) => charges.get(c).absent);
@@ -1144,11 +1089,10 @@ function chargerAtlas(cle) {
   image.decoding = 'async';
   image.onload = () => {
     const l = image.width, h = image.height;
-    const source = def.etalonnage ? etalonner(image, l, h, def.etalonnage) : image;
-    const autre = recolorer(def, source, l, h);
+    const autre = recolorer(def, image, l, h);
     entree.variantes = def.natif === 'bleu'
-      ? { bleu: source, rouge: autre }
-      : { rouge: source, bleu: autre };
+      ? { bleu: image, rouge: autre }
+      : { rouge: image, bleu: autre };
     entree.pret = true;
   };
   image.onerror = () => { charges.set(cle, { def, pret: false, absent: true }); };

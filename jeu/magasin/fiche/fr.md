@@ -1,0 +1,78 @@
+# Fiche App Store — français (France)
+
+Chaque bloc se copie tel quel dans App Store Connect. Longueurs vérifiées par `node test/magasin.test.js`.
+
+## Nom (30)
+
+```
+Au doigt et à l’œil
+```
+
+## Sous-titre (30)
+
+```
+Bâtir, commander, conquérir
+```
+
+## Texte promotionnel (170)
+
+```
+Récoltez, bâtissez, levez armée et flotte. Un vrai jeu de stratégie en temps réel, pensé pour le doigt, avec une vue à 360° pour tourner autour de votre cité.
+```
+
+## Mots-clés (100)
+
+```
+stratégie,temps réel,rts,médiéval,royaume,château,bataille,armée,village,civilisation,hors ligne
+```
+
+## Description (4000)
+
+```
+Un jeu de stratégie en temps réel comme on les aimait, taillé pour le téléphone : on touche, on commande, tout le monde obéit au doigt et à l’œil.
+
+Partez d’un village et de quelques ouvriers. Récoltez le bois, l’or et la nourriture, bâtissez votre cité, passez les âges, levez une armée, et allez raser la cité d’en face avant qu’on ne vienne raser la vôtre.
+
+DEUX PEUPLES
+• Les Atlantes, peuple de la mer : marbre blanc, toits bleus, hommes-poissons et Hydre.
+• Les Solariens, peuple du désert : grès ocre, méharistes et Sphinx.
+Chacun a ses bâtiments, ses troupes et sa façon de jouer.
+
+UNE CARTE VIVANTE
+• Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher.
+• Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre.
+• Des bâtiments et des soldats sculptés un par un, avec leurs ombres et leurs armures.
+
+DEUX VUES DANS LA MÊME PARTIE
+• La vue classique, de haut, pour commander.
+• La vue à 360° : tournez autour de votre cité, descendez au ras du sol, regardez votre flotte partir. On passe de l’une à l’autre quand on veut.
+
+DES PARTIES À VOTRE MESURE
+• Escarmouche : 5 minutes chrono.
+• Express : 10 minutes.
+• Prise de positions : tenez les trois monuments.
+• 2 contre 2, avec un allié à qui vous donnez vos consignes.
+• Classique : la grande partie, trois âges, de 20 à 30 minutes.
+
+ET ENTRE LES PARTIES
+• Une campagne racontée, « La rive d’en face », et un défi nouveau chaque jour.
+• Dix ligues à monter, des troupes à améliorer, des coffres gagnés en jouant.
+• Des collections, un blason à composer, des couleurs pour votre armée.
+
+SANS PIÈGE
+• Se joue sans connexion, partout.
+• Aucune publicité, aucun compte à créer, aucune donnée collectée.
+• La partie se garde toute seule : un appel, un arrêt de métro, et vous la reprenez où vous l’aviez laissée.
+• Une partie guidée, avec la voix, pour apprendre en quelques minutes.
+
+En français, en anglais et en espagnol.
+```
+
+## Titres des captures
+
+1. Bâtissez votre cité
+2. Tournez autour, à 360°
+3. Prenez la mer
+4. Menez votre armée
+5. Deux peuples, deux façons de jouer
+6. Une carte vivante

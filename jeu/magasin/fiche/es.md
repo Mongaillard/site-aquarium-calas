@@ -1,0 +1,78 @@
+# Ficha App Store — español (España)
+
+Chaque bloc se copie tel quel dans App Store Connect. Longueurs vérifiées par `node test/magasin.test.js`.
+
+## Nom (30)
+
+```
+Rule of Thumb
+```
+
+## Sous-titre (30)
+
+```
+Construye, manda, conquista
+```
+
+## Texte promotionnel (170)
+
+```
+Recolecta, construye, levanta tu ejército y tu flota. Estrategia en tiempo real de verdad, pensada para el dedo, con una vista de 360° para rodear tu ciudad.
+```
+
+## Mots-clés (100)
+
+```
+estrategia,tiempo real,rts,medieval,reino,castillo,batalla,ejército,aldea,civilización,sin conexión
+```
+
+## Description (4000)
+
+```
+Estrategia en tiempo real como las de antes, hecha para el móvil: tocas, mandas y todos obedecen.
+
+Empieza con una aldea y unos pocos trabajadores. Recolecta madera, oro y comida, construye tu ciudad, avanza de edad, levanta un ejército y derriba la ciudad de enfrente antes de que vengan a por la tuya.
+
+DOS PUEBLOS
+• Los atlantes, pueblo del mar: mármol blanco, tejados azules, hombres pez y la Hidra.
+• Los solarianos, pueblo del desierto: arenisca ocre, camelleros y la Esfinge.
+Cada uno tiene sus edificios, sus tropas y su forma de jugar.
+
+UN MAPA VIVO
+• Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar.
+• Un puerto, barcos de pesca, trirremes y grandes navíos de guerra.
+• Edificios y soldados esculpidos uno a uno, con sus sombras y sus armaduras.
+
+DOS VISTAS EN LA MISMA PARTIDA
+• La vista clásica, desde arriba, para mandar.
+• La vista de 360°: rodea tu ciudad, baja a ras de suelo, mira zarpar tu flota. Cambia cuando quieras.
+
+PARTIDAS A TU MEDIDA
+• Escaramuza: 5 minutos exactos.
+• Exprés: 10 minutos.
+• Toma de posiciones: conserva los tres monumentos.
+• 2 contra 2, con un aliado que sigue tus órdenes.
+• Clásico: la partida completa, tres edades, de 20 a 30 minutos.
+
+Y ENTRE PARTIDAS
+• Una campaña con historia, «La orilla de enfrente», y un desafío nuevo cada día.
+• Diez ligas que subir, tropas que mejorar, cofres que se ganan jugando.
+• Colecciones, un escudo que componer, colores para tu ejército.
+
+SIN TRAMPAS
+• Se juega sin conexión, en cualquier parte.
+• Sin publicidad, sin cuenta, sin recoger datos.
+• La partida se guarda sola: atiende una llamada, cambia de tren y sigue donde la dejaste.
+• Una partida guiada para aprender en pocos minutos.
+
+En español, inglés y francés.
+```
+
+## Titres des captures
+
+1. Construye tu ciudad
+2. Rodéala en 360°
+3. Hazte a la mar
+4. Dirige tu ejército
+5. Dos pueblos, dos formas de jugar
+6. Un mapa vivo
