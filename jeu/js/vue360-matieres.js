@@ -143,14 +143,51 @@ export function atelier(commun) {
      */
     poissons: () => matiere({
       transparent: true,
-      vertexShader: `attribute vec2 partie; attribute vec4 lieu, nage; varying vec3 p, n, teinte; varying float bas;
-        vec3 couleur(float quoi, float espece){ return espece < .5 ? (quoi < .5 ? vec3(.30, .46, .54) : quoi < 1.5 ? vec3(.90, .94, .94) : vec3(.36, .52, .60)) : (quoi < .5 ? vec3(.96, .45, .12) : quoi < 1.5 ? vec3(.99, .84, .56) : vec3(.98, .60, .24)); }
-        void main(){ float t = clamp(partie.y, 0., 1.2), c = cos(lieu.z), s = sin(lieu.z); vec3 a = position; a.z += .13 * pow(t, 1.6) * sin(nage.x - 2.6 * t); a *= lieu.w;
-          p = vec3(lieu.x + a.x * c - a.z * s, a.y - nage.z, lieu.y + a.x * s + a.z * c); n = p; teinte = couleur(partie.x, nage.y); bas = nage.z;
+      vertexShader: `attribute vec2 partie; attribute vec4 lieu, nage; varying vec3 p, lisse; varying vec4 peau; varying float bas;
+        void main(){ float t = clamp(partie.y, 0., 1.2), c = cos(lieu.z), s = sin(lieu.z); vec3 a = position; bool corps = partie.x < 1.5;
+          peau = vec4(partie.y / .86, corps ? position.y / max(1e-4, length(position.yz)) : 9., position.z, nage.y);   // où l'on est sur le poisson : sa robe se peint là
+          lisse = corps ? normalize(vec3((position.x - .15) * .22, position.yz)) : vec3(0., 1., 0.); lisse.xz = vec2(lisse.x * c - lisse.z * s, lisse.x * s + lisse.z * c); a.z += .13 * pow(t, 1.6) * sin(nage.x - 2.6 * t); a *= lieu.w;
+          p = vec3(lieu.x + a.x * c - a.z * s, a.y - nage.z, lieu.y + a.x * s + a.z * c); bas = nage.z;
           vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vec4 q = projectionMatrix * vec4(v.xy, min(v.z + .35, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
-      fragmentShader: `${AIR} varying vec3 p, n, teinte; varying float bas;
-        void main(){ float v = voileEn(p.xz); if (v > .93) discard; vec3 s = normalize(cross(dFdx(n), dFdy(n))); if (dot(s, cameraPosition - p) < 0.) s = -s;
-          vec3 c = teinte * (.60 + .52 * max(dot(s, soleil), 0.)); c = mix(c, vec3(.10, .42, .50), clamp(.12 + bas * 1.5, 0., .6)); gl_FragColor = vec4(air(c, p, v), .94 - bas * 1.2); }`,
+      fragmentShader: `${AIR} varying vec3 p, lisse; varying vec4 peau; varying float bas;
+        // Le maquereau : le dos bleu-vert zébré de noir, le flanc d'argent. Le rouget : rose, un trait d'or, le ventre pâle.
+        vec3 robe(float t, float h, float cote, float espece){
+          float oeil = (1. - smoothstep(.016, .026, abs(t - .095))) * (1. - smoothstep(.10, .17, abs(h - .42)));
+          if (espece < .5) { if (h > 2.) return vec3(.36, .46, .48); float raie = smoothstep(.05, .45, sin(t * 74. + 2.4 * sin(h * 7. + sign(cote) * .8) + 1.3 * sin(t * 23.))) * smoothstep(.22, .42, h) * smoothstep(.10, .17, t);
+            vec3 c = mix(vec3(.90, .93, .93), vec3(.70, .79, .80), smoothstep(-.35, .1, h)); c = mix(c, vec3(.24, .50, .55), smoothstep(.12, .42, h)); c = mix(c, vec3(.05, .13, .18), raie * .92); c = mix(c, vec3(.16, .28, .32), (1. - smoothstep(.10, .19, t)) * smoothstep(.1, .4, h)); return mix(c, vec3(.03), oeil); }
+          if (h > 2.) return vec3(.74, .42, .31); vec3 c = mix(vec3(.96, .86, .79), vec3(.84, .50, .40), smoothstep(-.4, .05, h)); c = mix(c, vec3(.62, .25, .19), smoothstep(.1, .6, h)); c = mix(c, vec3(.92, .74, .38), .5 * exp(-pow((h - .12) / .1, 2.)) * smoothstep(.18, .28, t));
+          return mix(c * (1. + .1 * sin(t * 92.) * sin(h * 17.)), vec3(.03), oeil); }
+        void main(){ float v = voileEn(p.xz); if (v > .93) discard; vec3 s = normalize(lisse);
+          vec3 c = robe(peau.x, peau.y, peau.z, peau.w) * (.60 + .52 * max(dot(s, soleil), 0.)) + .22 * pow(max(dot(reflect(-soleil, s), normalize(cameraPosition - p)), 0.), 24.); c = mix(c, vec3(.10, .42, .50), clamp(.12 + bas * 1.5, 0., .6)); gl_FragColor = vec4(air(c, p, v), .94 - bas * 1.2); }`,
+    }),
+
+    /**
+     * Les petits oiseaux (js/oiseaux360.js). L'aile a deux articulations : l'épaule mène, le poignet suit avec un temps de retard ;
+     * posé, elle se replie contre le flanc. Trois espèces : moineau, hirondelle, mouette.
+     */
+    oiseaux: () => matiere({
+      vertexShader: `attribute vec2 partie; attribute vec4 lieu, vol; varying vec3 p, n, teinte, lisse; varying vec2 plume;
+        vec3 couleur(float quoi, float e){
+          if (e < .5) return quoi < .5 ? vec3(.66, .50, .36) : quoi < 1.5 ? vec3(.93, .88, .79) : quoi < 2.5 ? vec3(.60, .50, .42) : quoi < 3.5 ? vec3(.30, .26, .23) : quoi < 4.5 ? vec3(.76, .55, .36) : vec3(.46, .37, .30);
+          if (e < 1.5) return quoi < .5 ? vec3(.13, .18, .30) : quoi < 1.5 ? vec3(.92, .87, .80) : quoi < 2.5 ? vec3(.15, .19, .31) : quoi < 3.5 ? vec3(.12) : quoi < 4.5 ? vec3(.15, .18, .27) : vec3(.12, .13, .18);
+          return quoi < .5 ? vec3(.80, .83, .86) : quoi < 1.5 ? vec3(.97, .97, .96) : quoi < 2.5 ? vec3(.97, .97, .96) : quoi < 3.5 ? vec3(.93, .68, .20) : quoi < 4.5 ? vec3(.74, .78, .82) : quoi < 5.5 ? vec3(.24, .25, .27) : vec3(.97, .97, .96); }
+        void main(){ float e = vol.y, l = partie.y, sens = sign(l), r = abs(l), pose = step(1.5, vol.w); vec3 a = position;
+          float longueur = e < .5 ? .70 : e < 1.5 ? .56 : .46, gros = e < .5 ? 1.42 : e < 1.5 ? .80 : .72;
+          bool aile = partie.x > 3.5 && partie.x < 5.5; lisse = partie.x > 2.5 ? vec3(0.) : normalize(vec3((position.x + .05) * .35, position.y, position.z));   // le corps est rond : sa lumière coule
+          if (aile) {
+            float bat = 1. - step(.5, vol.w), b = .44, k = .5 - .02, plie = bat * .30 * max(0., cos(vol.x - .35));
+            float a1 = mix(.14, .16 + .80 * sin(vol.x), bat), a2 = mix(.02, .08 + 1.05 * sin(vol.x - .95), bat), d1 = min(r, b) * k * (1. - plie * .5), d2 = max(0., r - b) * k * (1. - plie);
+            vec3 o = vec3(a.x * (e < .5 ? 1. : .72) - .5 * d2 * (e > .5 ? .9 : .35), a.y + d1 * sin(a1) + d2 * sin(a2), sens * (.02 + d1 * cos(a1) + d2 * cos(a2)));
+            vec3 q = vec3(.16 - r * .52 + (a.x - .05) * .35, .030 + .055 * (a.x + .1) - .03 * r, sens * (.122 * gros * (1. - .75 * r * r)));
+            a = mix(o, q, pose);
+          } else { a.x *= longueur / 1.12; a.yz *= gros; if (partie.x > 5.5 && e > .5 && e < 1.5) a.x -= .16 * pow(abs(l) * .5, 2.) - .03; if (partie.x > 5.5 && pose > .5) a.z *= .45; }
+          if (pose > .5) { float i = vol.w > 2.5 ? -.55 : .32, c = cos(i), s = sin(i); a.xy = vec2(a.x * c - a.y * s, a.x * s + a.y * c); lisse.xy = vec2(lisse.x * c - lisse.y * s, lisse.x * s + lisse.y * c); a.y += .15 * gros + (vol.w > 2.5 ? .05 : 0.); }
+          else a.y -= .05 * sin(vol.x) * (1. - step(.5, vol.w));
+          a *= vol.z; float c = cos(lieu.w), s = sin(lieu.w); p = vec3(lieu.x + a.x * c - a.z * s, lieu.y + a.y, lieu.z + a.x * s + a.z * c); n = p; lisse.xz = vec2(lisse.x * c - lisse.z * s, lisse.x * s + lisse.z * c); teinte = couleur(partie.x, e); plume = vec2(l, partie.x); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+      fragmentShader: `${AIR} varying vec3 p, n, teinte, lisse; varying vec2 plume;
+        void main(){ float v = voileEn(p.xz); if (v > .93) discard; vec3 s = normalize(cross(dFdx(n), dFdy(n))); if (dot(s, cameraPosition - p) < 0.) s = -s; if (dot(lisse, lisse) > .3) s = normalize(lisse);
+          float raie = abs(plume.x) > .02 ? .92 + .13 * smoothstep(.15, .5, abs(fract(abs(plume.x) * (plume.y > 5.5 ? 2.5 : 11.)) - .5)) : 1.;   // les plumes
+          gl_FragColor = vec4(air(teinte * raie * (.62 + .50 * max(dot(s, soleil), 0.) + .06 * s.y), p, v), 1.); }`,
     }),
 
     /** L'ombre d'un modèle, cuite avec lui : un rectangle posé au sol. */

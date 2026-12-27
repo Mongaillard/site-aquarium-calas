@@ -23,6 +23,8 @@ import { BUILDING_TYPES, TILE, UNIT_TYPES } from './config.js';
 import { caseArbre, ECHELLE_DECOR, essencesArbres } from './decor.js';
 import { TERRAIN } from './map.js';
 import { decodeGestes, decodeModele } from './modele360.js';
+import { ESPECES, Oiseaux, OMBRE_X, OMBRE_Y, PICORE, PLANE } from './oiseaux.js';
+import { Oiseaux360 } from './oiseaux360.js';
 import { Poissons } from './poissons360.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
@@ -414,11 +416,13 @@ export class Vue360 {
     this.majVegetation();
     this.majBatiments();
     this.majMer();
+    this.majOiseaux();
     this.majTroupes();
     this.majRestes();
     this.majFantome();
     for (const t of this.troupeaux.values()) t.envoyer();
     if (this.poissons) this.poissons.envoyer();
+    if (this.oiseaux) this.oiseaux.envoyer();
     for (const [cle, o] of this.objets) if (o.image !== this.image) this.retirer(cle, o);
     const pente = Math.tan(tour.el);
     for (const l of this.lots.values()) {
@@ -817,6 +821,19 @@ export class Vue360 {
         const q = (t - p.t) / SILLAGE_DUREE, r = u.radius * (0.45 + 0.95 * q);
         if (q < 1) this.marquer(3, p.x, p.z, r, r, 0, blanc, 0.9 * (1 - q) * (1 - q));
       }
+    }
+  }
+
+  /** Les petits oiseaux du décor (js/oiseaux.js) : la même liste que la vue classique, et leur ombre au sol. */
+  majOiseaux() {
+    const { rendu } = this;
+    if (!rendu.decorActif) return;
+    const l = (this.oiseaux ||= new Oiseaux360(T, this.scene, this.matieres.oiseaux()));
+    for (const o of (rendu.oiseaux ||= new Oiseaux(rendu.world)).avancer(this.temps, rendu.visibleTileRange(), (u) => rendu.isEntityVisible(u))) {
+      const x = o.x / TILE, y = o.h / TILE, z = o.y / TILE, e = ESPECES[o.espece].envergure * o.taille, pose = o.rang > PLANE;
+      if (!this.dansLeCadre(x, y, z, 1)) continue;
+      l.poser(x, y, z, o.cap, e / TILE, o.phase, o.espece, o.rang === PICORE ? 3 : pose ? 2 : o.rang === PLANE ? 1 : 0);
+      this.marquer(0, o.x + o.h * OMBRE_X, o.y + o.h * OMBRE_Y, e * (pose ? 0.26 : 0.36), e * (pose ? 0.13 : 0.17), pose ? o.cap : 0, [0.03, 0.05, 0.06], pose ? 0.4 : Math.max(0.08, 0.34 - 0.002 * o.h));
     }
   }
 

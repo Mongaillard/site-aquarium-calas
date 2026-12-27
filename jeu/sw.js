@@ -1,12 +1,12 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v101';
+const CACHE = 'age-empires-mobile-v102';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
-const VUE_360 = 'aem-vue-360-2';
+const VUE_360 = 'aem-vue-360-3';
 const ASSETS = [
   './',
   './index.html',
@@ -120,6 +120,8 @@ const ASSETS = [
   './js/render.js',
   './js/betes.js',
   './js/poissons360.js',
+  './js/oiseaux.js',
+  './js/oiseaux360.js',
   './js/rendu-mer.js',
   './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js',
   './js/lumiere.js',
@@ -508,6 +510,7 @@ const ASSETS = [
   './assets/port-ouest.webp',
   './assets/port-nord.webp',
   './assets/poissons.webp',
+  './assets/oiseaux.webp',
   './assets/sol-herbe.webp',
   './assets/sol-herbe-sombre.webp',
   './assets/sol-terre.webp',

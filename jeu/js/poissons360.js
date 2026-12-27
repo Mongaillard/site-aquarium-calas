@@ -3,7 +3,10 @@
 // atelier-blender/scripts/poissons.py), que la carte graphique fait onduler de la tête à la queue. Chargé avec la vue.
 // ---------------------------------------------------------------------------
 
-const TOURS = 9, COTES = 8;
+const COTES = 10;
+/** La silhouette, du nez à la naissance de la queue : place, demi-largeur, demi-hauteur (celle du maquereau de l'atelier). */
+const SILHOUETTE = [[0, 0.03, 0.03], [0.03, 0.28, 0.28], [0.09, 0.56, 0.54], [0.17, 0.82, 0.78], [0.27, 0.97, 0.95], [0.4, 1, 1], [0.54, 0.92, 0.93], [0.68, 0.66, 0.7], [0.8, 0.39, 0.45], [0.9, 0.2, 0.25], [1, 0.15, 0.2]];
+const TOURS = SILHOUETTE.length - 1;
 
 /**
  * Le poisson, long d'une unité, la tête vers +x, le ventre en bas : `places`, `facettes`, et pour chaque sommet
@@ -12,13 +15,12 @@ const TOURS = 9, COTES = 8;
 export function formeDePoisson() {
   const places = [], parties = [], facettes = [];
   const sommet = (x, y, z, partie) => { places.push(x, y, z); parties.push(partie, 0.5 - x); return places.length / 3 - 1; };
-  const epais = (t) => Math.max(0.012, Math.sin(Math.PI * Math.min(1, (t * 1.02) ** 0.62)) ** 0.85 * (1 - 0.55 * t ** 3) + 0.02);
   // Le corps : des anneaux de la bouche à la naissance de la queue ; le ventre est plus clair.
   for (let i = 0; i <= TOURS; i++) {
-    const t = i / TOURS, k = epais(t);
+    const [t, large, epais] = SILHOUETTE[i];
     for (let j = 0; j < COTES; j++) {
       const a = (j / COTES) * Math.PI * 2, haut = Math.sin(a);
-      sommet(0.5 - 0.86 * t, 0.145 * k * haut * (haut > 0 ? 1 : 0.85), 0.105 * k * Math.cos(a), haut < -0.2 ? 1 : 0);
+      sommet(0.5 - 0.86 * t, 0.13 * epais * haut * (haut > 0 ? 1 : 0.9), 0.095 * large * Math.cos(a), haut < -0.2 ? 1 : 0);
     }
   }
   for (let i = 0; i < TOURS; i++) for (let j = 0; j < COTES; j++) {
@@ -27,10 +29,10 @@ export function formeDePoisson() {
   }
   const voile = (...points) => { const s = points.map((p) => sommet(...p, 2)); for (let i = 1; i < s.length - 1; i++) facettes.push(s[0], s[i], s[i + 1]); };
   // La queue, dressée et un peu ouverte (on la voit aussi de dessus) ; les deux nageoires du devant ; celle du dos.
-  voile([-0.34, 0, 0], [-0.6, 0.13, 0.05], [-0.5, 0, 0]);
-  voile([-0.34, 0, 0], [-0.5, 0, 0], [-0.6, -0.1, -0.05]);
+  for (const s of [-1, 1]) { voile([-0.33, 0, 0], [-0.43, s * 0.06, 0.004], [-0.58, s * 0.13, 0.012], [-0.44, s * 0.012, 0]); voile([-0.33, 0, 0], [-0.43, 0, s * 0.032], [-0.57, 0, s * 0.085], [-0.45, 0, s * 0.01]); }
   for (const cote of [-1, 1]) voile([0.2, -0.01, cote * 0.075], [0.05, -0.05, cote * 0.225], [0.07, -0.01, cote * 0.07]);
-  voile([0.22, 0.125, 0], [0.08, 0.215, 0], [-0.08, 0.13, 0], [0.06, 0.1, 0]);
+  voile([0.21, 0.12, 0], [0.175, 0.225, 0.004], [0.08, 0.165, 0.002], [0.05, 0.12, 0]);
+  voile([-0.02, 0.105, 0], [-0.045, 0.15, 0.003], [-0.12, 0.09, 0]);
   return { places: new Float32Array(places), parties: new Float32Array(parties), facettes: new Uint16Array(facettes) };
 }
 

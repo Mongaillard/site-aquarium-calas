@@ -5,10 +5,10 @@
 import sys,os,json,zlib; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import betes as BT; BT.LEGER=True
 from betes import *; import betes_gestes as BG; from couleurs import vif; from PIL import Image
-NOM=sys.argv[1]; TEX=int(os.environ.get('TEX','768' if NOM!='cochon' else '1024')); D=os.environ.get('DOSSIER') or f'{ICI}/../jeu/assets/vue360'; FIL=2 if NOM=='cochon' else 1; BANDE=.88   # à droite, les mèches
+NOM=sys.argv[1]; TEX=int(os.environ.get('TEX','1024')); D=os.environ.get('DOSSIER') or f'{ICI}/../jeu/assets/vue360'; FIL=2 if NOM=='cochon' else 1; BANDE=.88   # à droite, les mèches
 if __name__=='__main__':
     vide(); HAUT=[]
-    if NOM=='cochon':   # le vrai pelage, brin à brin : il ne part pas dans le téléphone, mais son image oui
+    if os.environ.get('PELAGE','1')=='1':   # le vrai pelage, brin à brin : il ne part pas dans le téléphone, mais son image oui
         BT.LEGER=False; G0=bete(NOM); BT.LEGER=True; [setattr(m,'show_viewport',False) for o in G0['O'] for m in o.modifiers if m.type in('ARMATURE','CORRECTIVE_SMOOTH')]; so=G0['soies']; so.pose(); dg=bpy.context.evaluated_depsgraph_get()
         for o in G0['O']:
             if o is so.ob: continue

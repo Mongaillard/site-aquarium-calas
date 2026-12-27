@@ -152,7 +152,9 @@ const ATLAS = {
   portNordOuest: { ...bati('assets/port-nord-ouest.webp', 480, 351, 166.4, 196, 180), surDemande: true },
   portOuest: { ...bati('assets/port-ouest.webp', 433, 305, 150.1, 181, 183), surDemande: true },
   portSudOuest: { ...bati('assets/port-sud-ouest.webp', 476, 346, 165.0, 194, 232), surDemande: true },
-  poissons: { src: 'assets/poissons.webp', cellW: 44, cellH: 44, cases: 16, images: 8, largeurMonde: 22, surDemande: true },
+  poissons: { src: 'assets/poissons.webp', cellW: 64, cellH: 64, cases: 16, images: 8, largeurMonde: 22, surDemande: true },
+  // Les petits oiseaux du décor (js/oiseaux.js) : 16 caps ; trois espèces de 11 images. `echelle` : la case, en envergures.
+  oiseaux: { src: 'assets/oiseaux.webp', cellW: 48, cellH: 48, cases: 16, images: 33, largeurMonde: 20, echelle: 1.16, surDemande: true },
   // Les travaux : trois cases chacun (voir dessinBatiment) ; ceux des Solariens, en grès, sont dans IMAGES_CIV.
   chantierGrand: { ...bati('assets/chantier-grand.webp', 526, 382, 175.3, 265, 213), cases: 3 },
   chantierPetit: { ...bati('assets/chantier-petit.webp', 374, 270, 124.7, 177, 158), cases: 3 },

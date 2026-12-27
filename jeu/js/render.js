@@ -18,6 +18,7 @@ import { TERRAIN } from './map.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
 import { clamp, dist, bruitPeriodique } from './utils.js';
+import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerBancs, dessinerSillages, dessinerNaufrage, dessinerCoque, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
 
@@ -789,6 +790,7 @@ export class Renderer {
     this.drawResources(view);
     dessinerBancs(this, view);
     dessinerSillages(this, view);
+    dessinerOiseaux(this, view, false);
     this.drawRubble();
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
@@ -796,6 +798,7 @@ export class Renderer {
     this.drawProjectiles();
     this.drawEffects();
     this.drawParticules();
+    dessinerOiseaux(this, view, true);
     this.drawGhost();
     ctx.restore();
 
