@@ -36,7 +36,7 @@ if __name__=='__main__':
     en_edition(lambda:bpy.ops.mesh.normals_make_consistent(inside=False),bpy.ops.mesh.quads_convert_to_tris,lambda:bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.002,area_weight=0,correct_aspect=False,scale_to_bounds=False),bpy.ops.uv.average_islands_scale,lambda:bpy.ops.uv.pack_islands(rotate=True,margin_method='FRACTION',margin=.002,shape_method='AABB'))
     for l_ in me.uv_layers['uv'].data: l_.uv[0]*=BANDE-.01
     # la lumière : un ciel large, d'aplomb ; elle vaut quel que soit le côté où la bête se tourne
-    sc=eclaire(int(os.environ.get('ECH','48')),FIL,True); so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=3.0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
+    sc=eclaire(int(os.environ.get('ECH','2' if HAUT else '48')),FIL,True); so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=3.0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     GR=4 if HAUT else 1; im=bpy.data.images.new('cuit',TEX*GR,TEX*GR,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'
     for m in {x for q in(B,C_) for x in q.data.materials if x}: t=m.node_tree; n=t.nodes.new('ShaderNodeTexImage'); n.image=im; [setattr(q,'select',False) for q in t.nodes]; n.select=True; t.nodes.active=n
     objet('presol',[(-30,-30,-.01),(30,-30,-.01),(30,30,-.01),(-30,30,-.01)],[(0,1,2,3)],m_uni('pre',(.105,.105,.055),.95),False)
