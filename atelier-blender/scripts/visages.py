@@ -6,7 +6,10 @@
 from tenues2 import *; import os; from mathutils import Vector as V
 D=f'{S}/visages/'; ACTIF=os.environ['VISAGES']!='0' if 'VISAGES' in os.environ else not {'orc-cogneur','orc-embrocheur','orc-chasseur','mage-mage'}&set(sys.argv)   # ces quatre-là ont commencé avec l'ancienne tête : VISAGES=1 pour les refaire en entier
 _N={}
-INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.04,.86,.72),creux=(.055,.022,.014),oeil_=.72)}
+INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.04,.86,.72),creux=(.055,.022,.014),oeil_=.72),
+ 'soldat':dict(taille=(1311,763),coupe=1370,milieu=347,front=([0,60,110,150,166,176],[30,40,80,150,300,460]),ech=.00042,tete=1.12,oeil=(304.5,1526),cornee=1493,iris=dict(l=(429,304.5),r=(264,305)),rayon=33,gain=(1.24,1.08,.96),creux=(.055,.022,.014),oeil_=1.15,vernis=.10),
+ 'magicienne':dict(taille=(1291,763),coupe=1390,milieu=332,front=([0,60,110,140,156,166],[30,40,80,150,300,460]),ech=.00041,tete=1.10,oeil=(312,1536),cornee=1503,iris=dict(l=(411.5,311.5),r=(251.5,313)),rayon=33,gain=(1.26,1.12,1.02),creux=(.060,.026,.018),oeil_=.90),
+ 'gobelin':dict(taille=(1352,724),coupe=1440,milieu=372,front=([0,60,110,150,170,186],[20,24,50,90,130,200]),ech=.00056,tete=1.36,oeil=(236.5,1675),cornee=1645,iris=dict(l=(458,237),r=(285,237)),rayon=30,gain=(1.22,1.26,1.02),creux=(.016,.018,.006),oeil_=1.10)}
 def prend(A,nom,k=1.,forme=True):
     R=_N.setdefault(nom,np.load(D+nom+'.npz')); P=A['P']; e0=P[A['I']['helper-l-eye']].mean(0)*[0,1,1]   # l'oeil d'avant : le point d'appui de toutes les mesures
     if forme: P+=R['delta']*k*A.get('tete',float(R['tete']))/float(R['tete'])
@@ -54,7 +57,7 @@ def peau_ref(mat,A,nue=False,gain=None,relief_=.9,prof=.0024):
 def yeux_ref(A,X,nue=False,avance=0.):
     """chaque globe reçoit l'image de face, posée à plat : l'iris, la pupille et le blanc tombent où ils sont peints ; et il brille"""
     nom=A['vis']['nom']; I_=INFO[nom]; w,h=I_['taille']; P,I=A['P'],A['I']; O=[]; m,t,p=nt('oeil_ref'); f=t.nodes.new('ShaderNodeAttribute'); f.attribute_name='vis_f'; s=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,f.outputs['Vector'],s.inputs[0]); c=t.nodes.new('ShaderNodeCombineXYZ'); L(t,s.outputs[0],c.inputs[0]); L(t,mth(t,'ADD',mth(t,'MULTIPLY',s.outputs[1],1/3),.0 if nue else 2/3),c.inputs[1]); i=t.nodes.new('ShaderNodeTexImage'); i.image=_image(nom+'-peau'); i.interpolation='Cubic'; L(t,c.outputs[0],i.inputs[0])
-    g=t.nodes.new('ShaderNodeMix'); g.data_type='RGBA'; g.blend_type='MULTIPLY'; g.inputs['Factor'].default_value=1; L(t,i.outputs[0],g.inputs['A']); g.inputs['B'].default_value=(I_['oeil_'],)*3+(1,); L(t,g.outputs['Result'],p.inputs['Base Color']); p.inputs['Roughness'].default_value=.35; p.inputs['Specular IOR Level'].default_value=.25; p.inputs['Coat Weight'].default_value=.35; p.inputs['Coat Roughness'].default_value=.02; L(t,g.outputs['Result'],p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=.05
+    g=t.nodes.new('ShaderNodeMix'); g.data_type='RGBA'; g.blend_type='MULTIPLY'; g.inputs['Factor'].default_value=1; L(t,i.outputs[0],g.inputs['A']); g.inputs['B'].default_value=(I_['oeil_'],)*3+(1,); L(t,g.outputs['Result'],p.inputs['Base Color']); p.inputs['Roughness'].default_value=.35; p.inputs['Specular IOR Level'].default_value=.25; p.inputs['Coat Weight'].default_value=I_.get('vernis',.35); p.inputs['Coat Roughness'].default_value=.02; L(t,g.outputs['Result'],p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=.05
     v=A['vis']
     for c_ in 'lr':
         ix=I[f'helper-{c_}-eye']; e=P[ix]; o0=e.mean(0); r=(e.max(0)-e.min(0))[2]/2; sg=1 if c_=='l' else -1; k_=I_['ech']*A.get('tete',I_['tete'])/I_['tete']; ir=I_['iris'][c_]; r=I_['rayon']*k_; o0=place(A,*ir,I_['cornee']+I_['rayon']); b=boule_('oeil',o0+P3(0,-avance,0),r,m,n=4); q=np.array([(b.matrix_world@x.co)[:] for x in b.data.vertices]); u=np.stack([(q[:,0]-o0[0])/k_+ir[0],ir[1]-(q[:,2]-o0[2])/k_],1); b.data.attributes.new('vis_f','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.c_[u[:,0]/w,1-u[:,1]/h,0*u[:,0]].astype('f4').ravel()); O.append(lie(b,A['arm'],'head'))
@@ -76,6 +79,9 @@ def touffe(G,R,m,ecart,ray,serre=.55,folie=.0007,long_=(.80,1.04),fous=.04,teint
 def _facettes(A):
     P=A['P']; v=A['vis']; F=[q for g,q in A['F'] if g=='body']; n_=normales(P,F); m=lambda q:np.array([q[list(f)].mean(0) for f in F]); ar=np.array([np.linalg.norm(np.cross(P[f[2]]-P[f[0]],P[f[-1]]-P[f[1]])) for f in F]); return P,v,F,m(v['face']),m(v['profil']),m(n_),m(P),np.array([v['w'][list(f)].mean() for f in F]),ar
 def _point(P,q,R): b=R.dirichlet(np.ones(len(q))); return (P[list(q)]*b[:,None]).sum(0)
+def _semis(A,F,ar,n,R):
+    """n points au hasard sur la peau : leur face, leur place, et leur place dans les deux images"""
+    v=A['vis']; T_=np.array([(f[0],f[a],f[a+1]) for f in F for a in range(1,len(f)-1)]); qf=np.array([i for i,f in enumerate(F) for _ in range(1,len(f)-1)]); k=R.choice(len(T_),n,p=ar[qf]/ar[qf].sum()); b=R.dirichlet(np.ones(3),n)[...,None]; t=T_[k]; m=lambda Q:(Q[t]*b).sum(1); return qf[k],m(A['P']),m(v['face']),m(v['profil'])
 FIN=bool(os.environ.get('PORTRAIT'))   # de près : beaucoup de brins très fins ; dans le jeu : moins, plus gros, pour qu'ils ne scintillent pas
 def _mg(A):
     I_=INFO[A['vis']['nom']]; return lambda dx,v,p:place(A,I_['milieu']+dx,v,p)
@@ -122,6 +128,62 @@ def barbe_ref(A,mat,graine=3,long_=1.,moustache=True):
             for _ in range(2): G=[G[0]]+[(G[k-1]+2*G[k]+G[k+1])/4 for k in range(1,n-1)]+[G[-1]]
             O+=touffe(G,R,m,.0030,r*.95,serre=.35,long_=(.6,1.04))
     return [brins(A,'barbe',O,mat)]
+def _dedans(Q,poly):
+    """les points (n,2) qui tombent dans le contour"""
+    x,y=Q[:,0],Q[:,1]; k=np.zeros(len(Q),bool); p=np.array(poly,float)
+    for a,b in zip(p,np.roll(p,-1,0)): k^=((a[1]>y)!=(b[1]>y))&(x<(b[0]-a[0])*(y-a[1])/((b[1]-a[1]) or 1e-9)+a[0])
+    return k
+def _peau_bvh(A):
+    from mathutils.bvhtree import BVHTree; return BVHTree.FromPolygons([V(p) for p in A['P']],[q for g,q in A['F'] if g=='body'])
+def couche_(bv,p,d,l,h,n,R,souple=.12,vrille=.25):
+    """un cheveu couché : il part de p dans le sens d, suit la peau à la hauteur h(t), et se défait un peu"""
+    q=np.array(p); G=[]; d=np.array(d,float); e=R.normal(0,vrille,3)
+    for k in range(n):
+        c,no,_,_=bv.find_nearest(V(q)); c,no=np.array(c),np.array(no); no=no if no@(q-c)>=-1e-4 or k==0 else no; G.append(c+no*(h(k/(n-1)) if k else -.0008)); d=d+e*souple+R.normal(0,souple*.35,3); d-=no*(d@no); d/=max(np.linalg.norm(d),1e-9); q=c+no*.001+d*l/(n-1)
+    return np.array(G)
+def coiffure(A,mat,haut=True,barbe=True,graine=4):
+    """les cheveux et la barbe des têtes humaines, posés sur ceux de l'image : le soldat les a courts, la magicienne tirés en queue de cheval"""
+    nom=A['vis']['nom']; P,v,F,C,Q,Nq,Pq,Wq,ar=_facettes(A); I_=INFO[nom]; R=np.random.default_rng(graine); bv=_peau_bvh(A); s=I_['ech']; O=[]
+    def tir(zone,n):   # n racines dans la zone (contour net : on juge chaque point, pas chaque facette)
+        U=[]; m=0
+        while m<n: i,p,f_,q_=_semis(A,F,ar*(P[[f[0] for f in F],2]>v['e'][2]-.25),n*6,R); k=zone(i,f_,q_,np.abs(f_[:,0]-I_['milieu'])); U+=[(a,b,c,d) for a,b,c,d in zip(i[k],p[k],f_[k],q_[k])]; m=len(U)
+        return U[:n]
+    if nom=='soldat':
+        if haut:
+            z=lambda i,f_,q_,dx:_dedans(q_,((1478,152),(1560,150),(1592,160),(1580,205),(1612,238),(1642,270),(1650,330),(1655,385),(1700,385),(1702,335),(1722,300),(1745,285),(1800,284),(1838,320),(1846,420),(1856,470),(1890,505),(1935,520),(2060,480),(2060,-80),(1440,-80)))&((f_[:,1]<np.interp(dx,[0,60,110,128,146,156,175,190],[146,152,158,176,235,300,390,540]))|(q_[:,0]>1640)); n,r=(15000,.00042) if FIN else (1500,.0017); L_=[]
+            for i,p,_,q_ in tir(z,n):
+                hz=q_[1]; k=st(-hz,-215,-125); m_=.5+.5*math.sin(p[0]*95+1.3*math.sin(p[1]*70))*math.cos(p[1]*60+p[0]*33); cote=np.sign(p[0]) or 1; d=np.array([.25*cote*(1-k)+.55*(m_-.5)*k,-1.0*k+.30*(1-k),-.95*(1-k)+.10*k]); l=(.0060+.0200*k)*R.uniform(.7,1.15); leve=(.0022+.0095*k)*R.uniform(.35,1.1)*(.75+.5*m_)
+                G=couche_(bv,p,d,l,lambda t:leve*min(1,t*2.4)*(1+.35*t),8,R,.10); L_.append((G,r*R.uniform(.7,1.2),float(np.clip(.25+.5*m_*k+R.normal(0,.20),0,1))))
+            O.append(brins(A,'cheveux',L_,mat))
+        if barbe:
+            mous=lambda f_,dx:(f_[...,1]>436+dx*.45)&(f_[...,1]<np.interp(dx,[0,20,50,72,100],[460,464,480,500,520]))&(dx<96)
+            def z(i,f_,q_,dx):
+                h=f_[:,1]; bord=np.interp(dx,[0,40,62,80,100,125,150,175],[512,514,524,506,482,452,415,335]); k=(h>bord)&(h<np.interp(dx,[0,60,110,150,175],[636,630,604,552,470]))&(q_[:,0]<np.interp(q_[:,1],[330,450,500,560,640],[1700,1712,1716,1690,1590]))&~((dx>26)&(dx<66)&(h<548)&(h>505)); return (k&(R.random(len(h))<np.clip((h-bord)/60,.12,1))|mous(f_,dx))&(Wq[i]>.4)&(Nq[i,1]<.75)
+            n,r=(6500,.00033) if FIN else (520,.0013); L_=[]
+            for i,p,f_,_ in tir(z,n):
+                cote=np.sign(p[0]) or 1; g=st(f_[1],470,570); d=np.array([cote*(.45 if mous(f_,abs(f_[0]-347)) else .10),-.30*g-.1,-1.]); l=R.uniform(.0028,.0050)*(1+.45*g); leve=R.uniform(.0008,.0026)*(1+.6*g); G=couche_(bv,p,d,l,lambda t:leve*t**.7,6,R,.16); L_.append((G,r*R.uniform(.7,1.2),float(np.clip(.35+R.normal(0,.28),0,1))))
+            O.append(brins(A,'barbe',L_,mat))
+    if nom=='magicienne' and haut:
+        z=lambda i,f_,q_,dx:_dedans(q_,((1470,152),(1500,142),(1532,152),(1562,192),(1602,250),(1632,292),(1658,334),(1692,338),(1718,314),(1742,284),(1792,284),(1812,330),(1806,400),(1806,470),(1838,522),(1880,540),(2060,520),(2060,-80),(1440,-80)))&((f_[:,1]<np.interp(dx,[0,30,80,110,138,152,166,185],[148,140,142,166,222,280,340,560]))|(q_[:,0]>1660)); C0=place(A,332,250,1710); noeud=place(A,332,345,1982); un=noeud-C0; un/=np.linalg.norm(un); n,r=(15000,.00040) if FIN else (1300,.0017); N_=22 if FIN else 12; L_=[]
+        for i,p,_,_ in tir(z,n):
+            u=p-C0; u/=np.linalg.norm(u); a=math.acos(max(-1,min(1,u@un))); cp=R.uniform(.25,1.); vag=R.normal(0,.0010); ph=R.uniform(0,6.3); m_=.5+.5*math.sin(p[0]*120+p[2]*60); G=[]; ax=np.cross(u,un); ax/=max(np.linalg.norm(ax),1e-9)
+            for k in range(N_):
+                t=k/(N_-1); w=(math.sin((1-t)*a)*u+math.sin(t*a)*un)/max(math.sin(a),1e-6); h=bv.ray_cast(V(C0+w*.045),V(w)); base=np.array(h[0]) if h[0] is not None else C0+w*.09; base=C0+(base-C0)*min(1,np.interp(base[2],[C0[2]-.05,C0[2]-.02,C0[2]+.05],[168,184,190])*s/max(abs(base[0]),1e-6)) if base[1]<C0[1]+.055 else base;   # l'oreille reste dégagée
+                ep=(-.0008 if k==0 else (.0016+cp*(.0095+.0030*m_)*st(t,0,.35)*(1-.25*st(t,.6,1)))); q=base+w*ep+ax*(vag*math.sin(t*5+ph)*2); G.append(q*(1-st(t,.90,1.))+(noeud+(q-noeud)*.35)*st(t,.90,1.))
+            L_.append((np.array(G),r*R.uniform(.7,1.15),float(np.clip(.25+.35*m_+R.normal(0,.2),0,1))))
+        O.append(brins(A,'cheveux',L_,mat)); ng,m,r=(150,34,.00042) if FIN else (60,7,.0017); L_=[]   # la queue : elle sort du noeud, bombe un peu, et retombe dans le dos
+        for _ in range(ng):
+            a=R.uniform(0,2*pi); b=math.sqrt(R.random()); fin=R.uniform(700,930); G=[]
+            for k in range(N_):
+                t=k/(N_-1); hz=345+(fin-345)*t; la=np.interp(hz,[345,365,420,520,680,800,930],[9,14,30,46,48,38,10]); pr=np.interp(hz,[345,362,400,470,600,930],[1982,2004,2016,2010,1996,1990]); q=place(A,332+la*b*cos(a)*1.05,hz,pr+la*b*math.sin(a)*1.2); h=bv.ray_cast(V((q[0],q[1]+.5,q[2])),V((0,-1,0)))
+                if h[0] is not None: q[1]=max(q[1],h[0][1]+.020+(.5+.5*b*math.sin(a))*la*s*1.6)
+                G.append(q+np.array([math.sin(t*7+a*2)*.0022,math.cos(t*6+a)*.0016,0]))
+            L_+=touffe(G,R,m,.0042,r,serre=.35,folie=.0005,fous=0.)
+        O.append(brins(A,'queue',L_,mat))
+    return O
+def lien_ref(A,mat):
+    """l'anneau qui tient la queue de cheval"""
+    c=place(A,332,352,1992); o=revolution('lien',[(.0105,-.011),(.0150,-.009),(.0165,0),(.0150,.009),(.0105,.011)],mat,24); o.data.transform(M.Translation(V(c))@M.Rotation(math.radians(-52),4,'X')); return [lie(o,A['arm'],'head')]
 LIM=([-1.2,-.6,-.2,.2,.6,1.0,1.57,2.1,2.5,2.8],[190,226,230,226,212,204,206,206,212,226])   # le bord de la crête sur le profil de l'image, en rayon autour de (1650,330)
 def crete_ref(A,mat,k=1.,graine=2):
     """la crête de l'image : elle pousse exactement là où elle pousse sur l'image, de face (la pointe sur le front) comme de profil ; mèches dressées et rabattues vers l'arrière, réunies en touffes"""
@@ -139,6 +201,9 @@ def crete_ref(A,mat,k=1.,graine=2):
         for _ in range(N): G.append(q.copy()); d=d+np.array([0,.035,-.050])*8/N+a*8/N; d/=np.linalg.norm(d); q=q+d*l*1.55/(N-1)
         O+=touffe(G,R,22 if fin else 5,.0031 if fin else .0026,.00042 if fin else .0016,serre=.38,folie=.0005,long_=(.70,1.05),fous=.05,teinte=.35)
     return [brins(A,'crete',O,mat)]
+def crocs_ref(A,X):
+    """les deux petits crocs du gobelin : ils sortent de la lèvre du bas, au coin de la bouche"""
+    k=INFO['gobelin']['ech']*A.get('tete',1.36)/1.36; return [lie(maille(tube('croc',[place(A,372+s*u,v,p) for u,v,p in((60,446,1640),(62,437,1627),(65,428,1622),(68,419,1624))],lambda u:k*(8.5*(1-u)**.6+.6),X.ivoire_v,res=5)),A['arm'],'head') for s in(1,-1)]
 def defenses_ref(A,X,d=1.):
     """les défenses de l'image : deux cornes larges au pied, couchées du coin de la bouche vers le dehors, puis redressées ; leur ivoire est celui de l'image"""
     m,t,p=nt('defense_ref'); g=t.nodes.new('ShaderNodeAttribute'); g.attribute_name='vis_f'; i=t.nodes.new('ShaderNodeTexImage'); i.image=_image('orque-defense'); i.extension='EXTEND'; i.interpolation='Cubic'; L(t,g.outputs['Vector'],i.inputs[0]); k=t.nodes.new('ShaderNodeMix'); k.data_type='RGBA'; k.blend_type='MULTIPLY'; k.inputs['Factor'].default_value=1; k.clamp_result=False; L(t,i.outputs[0],k.inputs['A']); k.inputs['B'].default_value=(1.45,1.40,1.25,1); L(t,k.outputs['Result'],p.inputs['Base Color']); p.inputs['Roughness'].default_value=.36; p.inputs['Subsurface Weight'].default_value=.10; p.inputs['Subsurface Radius'].default_value=(.01,.006,.003)

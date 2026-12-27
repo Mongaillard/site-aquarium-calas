@@ -1,10 +1,13 @@
-# visages_peau.py <orque|mage> <image de référence> : la peau d'un visage, tirée de l'image. (Python avec opencv, hors de Blender.)
+# visages_peau.py <orque|mage|soldat|magicienne|gobelin> <image de référence> : la peau d'un visage, tirée de l'image. (Python avec opencv, hors de Blender.)
 # Écrit visages/<nom>-peau.png (la face à gauche, le profil à droite ; trois étages : telle quelle, sans la cicatrice, puis « nue » : ni peinture ni cicatrice) et <nom>-relief.png (les plis et le grain).
 import sys,os,numpy as np,cv2
 D=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'visages')
 P={'orque':dict(coupe=(1300,1983),efface=[((182,452),(203,438),(222,470),(240,494),(236,524),(190,526)),((443,452),(424,438),(405,470),(390,494),(394,524),(440,526)),((1412,446),(1428,462),(1456,524),(1440,534),(1398,530),(1398,480))],
             marque=[((412,362),(426,358),(494,462),(484,470),(430,410)),((1466,368),(1478,364),(1566,466),(1556,474),(1490,424))],peinture=True,lisse=.55,clair=((228,298,46,20,.95),(400,298,46,20,.95),(1482,304,44,20,.8),(314,505,95,13,.12))),
-   'mage':dict(coupe=(1190,1837),efface=[],marque=[],peinture=False,lisse=.40,clair=((228,258,30,12,.22),(361,258,30,12,.22),(1376,258,28,12,.2)))}
+   'mage':dict(coupe=(1190,1837),efface=[],marque=[],peinture=False,lisse=.40,clair=((228,258,30,12,.22),(361,258,30,12,.22),(1376,258,28,12,.2))),
+   'soldat':dict(coupe=(1370,2061),efface=[],marque=[((444,298),(454,276),(467,262),(473,238),(485,238),(483,264),(471,285),(453,301)),((1490,295),(1493,276),(1507,257),(1527,240),(1535,247),(1517,265),(1503,281),(1501,295))],peinture=False,lisse=.40,clair=((263,300,30,12,.12),(430,300,30,12,.12),(1508,304,26,12,.12))),
+   'magicienne':dict(coupe=(1390,2061),efface=[],marque=[],peinture=False,lisse=.35,clair=((0,0,1,1,.0),)),
+   'gobelin':dict(coupe=(1440,2172),efface=[((308,418),(332,420),(331,444),(311,445)),((424,444),(428,420),(450,418),(447,445)),((1622,419),(1646,419),(1646,446),(1622,446))],marque=[],peinture=False,lisse=.50,clair=((285,222,42,18,.45),(458,222,42,18,.45),(1665,222,36,18,.4),(372,400,60,30,.35)))}
 def bouche_trou(I,m,r=7,graine=1):
     """remplace ce qui est masqué par la peau d'autour, grain compris"""
     J=cv2.inpaint(I,cv2.dilate(m,np.ones((5,5),np.uint8)),r,cv2.INPAINT_TELEA); g=I.astype(np.float32)-cv2.GaussianBlur(I,(0,0),4); y,x=np.nonzero(m)

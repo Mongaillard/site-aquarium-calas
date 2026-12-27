@@ -86,10 +86,13 @@ def sac_o(X,p,r,mat,A,os_='pelvis',ech=(.62,1.05,1.)): return lie(boule_('sac',p
 def tete_bestiaire(X): X.or_=X.fil   # les orques n'ont pas d'or : leurs ferrures sont de fer
 # ---- le corps du gobelin : petit, sec, de grandes oreilles, un long nez, la peau plus claire et plus jaune
 OREILLES_G=deux('ears/*-ear-scale-incr',1.5)+deux('ears/*-ear-scale-horiz-incr',1.0) if 0 else deux('ears/*-ear-scale-incr',1.4)+deux('ears/*-ear-shape-pointed',.9)+deux('ears/*-ear-wing-incr',.8)
-def corps_gobelin(X,guerre=True,c=(.150,.215,.040)):
-    A=corps_orque(X,.34,.26,.28,.62,1.36,1.42,ref=False,autres=OREILLES_G+[('nose/nose-scale-vert-incr',.9),('nose/nose-hump-incr',1.1),('nose/nose-point-down',1.),('chin/chin-width-decr',.8)]); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_gobelin',c,(.30,.33,.12),(.050,.085,.020),(e[2]-.004,e[1]+.050) if guerre else None); return A
+def corps_gobelin(X,guerre=True,c=(.150,.215,.040),ref='gobelin'):
+    A=corps_orque(X,.34,.26,.28,.62,1.36,1.42,ref=ref,autres=OREILLES_G+[('nose/nose-scale-vert-incr',.9),('nose/nose-hump-incr',1.1),('nose/nose-point-down',1.),('chin/chin-width-decr',.8)]); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_gobelin',c,(.30,.33,.12),(.050,.085,.020),(e[2]-.004,e[1]+.050) if guerre and 'vis' not in A else None)
+    if 'vis' in A: X.vert=visages.peau_ref(peau_orque('peau_gobelin',(c[0]*1.42,c[1]*.90,c[2]*1.55),(.300,.275,.125),(.080,.078,.028)),A); X.ivoire_v=ivoire_('ivoire_v',(.50,.36,.17))
+    return A
 def oreilles_o(A,X,l=.150,mat=None):
     """de longues oreilles en feuille, qui partent de côté : ce qu'on voit de loin"""
+    if 'vis' in A: return []   # la tête de l'image a ses propres oreilles
     q=mesures_tete(A); O=[]
     for s in(1,-1):
         G=[]; b=P3(s*q['x']*.90,q['cy']+.004,q['yeux']+.006); n,m=12,9

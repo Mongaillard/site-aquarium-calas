@@ -1,9 +1,9 @@
 # visages_forme.py : la forme d'une tête, d'après une image de référence à trois vues (face, trois quarts, profil gauche).
 #   visages_forme.py corres <image de face> <points.npy> <P.npz>    relie les 478 points de FaceMesh aux sommets du corps (une fois pour toutes)
-#   visages_forme.py <orque|mage> [dossier des points]              calcule visages/<nom>.npz : déplacement de chaque sommet, place dans l'image de face et de profil
+#   visages_forme.py <orque|mage|soldat|magicienne|gobelin> [dossier des points]   calcule visages/<nom>.npz : déplacement de chaque sommet, place dans l'image de face et de profil
 # Les points de face viennent de FaceMesh (hors de Blender) ; les profondeurs, d'une vingtaine de points relevés sur le profil.
 import sys,os; os.environ['PORTRAIT']='1'; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-from troupe import *; from orques import VISAGE_ORQUE,CARRURE_ORQUE; from scipy.interpolate import RBFInterpolator; from mathutils.bvhtree import BVHTree
+from troupe import *; from orques import VISAGE_ORQUE,CARRURE_ORQUE; from scipy.interpolate import RBFInterpolator; from visages_mesures import PROFIL; from visages import _dedans; from mathutils.bvhtree import BVHTree
 D=f'{S}/visages/'
 # profil : (x, z) du contour au milieu du visage, du front au menton ; crâne : son contour, sous les cheveux ; cote : profondeur (x du profil) de points FaceMesh du côté gauche ;
 # oreille : (repère, face (x,z), profil (x,z)) ; larg : demi-largeur du crâne de face, par hauteur ; zz : hauteurs du profil -> hauteurs de face (les vues d'une image ne tombent jamais tout à fait d'accord)
@@ -18,14 +18,33 @@ REF={'orque':dict(ech=.000445,milieu=314,oeil=(317,1489),zz=((100,105),(227,235)
   profil=((1418,82),(1395,100),(1370,130),(1350,160),(1340,190),(1328,210),(1322,235),(1324,250),(1305,275),(1292,300),(1283,325),(1272,350),(1275,368),(1300,377),(1322,384),(1325,415),(1324,424),(1330,428),(1325,436),(1333,446),(1345,460),(1337,490),(1342,512)),
   crane=((1418,82),(1450,64),(1500,50),(1560,45),(1620,51),(1680,80),(1722,130),(1745,190),(1752,250),(1745,320),(1715,390),(1690,440)),centre=(1560,260),larg=((80,105),(120,132),(170,143),(220,146)),
   cote={473:1364,263:1413,386:1368,374:1370,362:1374,446:1425,330:1380,280:1385,425:1365,411:1400,352:1490,358:1350,291:1365,334:1345,300:1390,276:1375,336:1332,454:1535,323:1525,361:1510,288:1490,397:1465,365:1430,379:1400,378:1380,400:1365,377:1355,356:1525,389:1490,251:1455,284:1425,332:1395,297:1375,338:1358},
-  cou=((480,None,None,1697),(520,104,1600,1702),(580,None,None,1712)),oreille=(('pointe',(478,268),(1600,254)),('dos1',(485,300),(1632,290)),('dos2',(476,350),(1612,345)),('lobe',(448,390),(1560,390)),('haut',(445,285),(1558,275)),('bord',(465,271),(1575,258)),('tragus',(440,325),(1545,330))))}
+  cou=((480,None,None,1697),(520,104,1600,1702),(580,None,None,1712)),oreille=(('pointe',(478,268),(1600,254)),('dos1',(485,300),(1632,290)),('dos2',(476,350),(1612,345)),('lobe',(448,390),(1560,390)),('haut',(445,285),(1558,275)),('bord',(465,271),(1575,258)),('tragus',(440,325),(1545,330)))),
+ # les trois suivants : la profondeur de chaque point vient de la vue de trois quarts (visages_points.py)
+ 'soldat':dict(ech=.00042,milieu=347,nez=(52,408,1455,1475),bouche=(70,492,1483),iris=82.5,cornee=1493,rayon=33,oeil=(304.5,1526),zz=((100,100),(262,265),(310,304.5),(434,430),(492,489),(626,634)),profil=PROFIL['soldat'],
+  paupiere=(((44,312),(53,304),(63,298),(73,294),(83,293),(93,295),(103,299),(113,308)),((44,312),(55,313),(65,314),(75,315),(85,315),(95,313),(105,311),(113,308))),
+  crane=((1487,150),(1500,128),(1525,100),(1560,78),(1610,58),(1670,45),(1740,42),(1810,52),(1870,78),(1920,115),(1955,165),(1972,215),(1975,265),(1965,320),(1945,380),(1925,430),(1915,480)),centre=(1730,250),larg=((75,140),(105,168),(150,188),(200,196),(250,199)),
+  cou=((480,None,None,1918),(540,None,None,1923),(580,172,1800,1930),(625,174,1800,1945)),oreille=(('pointe',(560,310),(1783,295)),('dos1',(573,352),(1830,342)),('dos2',(566,402),(1812,394)),('lobe',(537,458),(1750,452)),('haut',(535,335),(1722,330)),('bord',(548,318),(1745,306)),('tragus',(535,395),(1732,385)))),
+ 'magicienne':dict(ech=.00041,milieu=332,nez=(40,412,1467,1485),bouche=(63,491,1506),iris=80,cornee=1503,rayon=33,oeil=(312,1536),zz=((150,150),(268,270),(310,312),(432,433),(489,490),(593,595)),profil=PROFIL['magicienne'],
+  paupiere=(((40,323),(48,315),(58,306),(68,300),(80,298),(90,300),(100,305),(111,315)),((40,323),(50,323),(60,324),(70,325),(80,326),(90,324),(100,322),(111,315))),
+  crane=((1478,150),(1490,130),(1515,100),(1555,70),(1610,47),(1670,36),(1730,33),(1800,42),(1860,68),(1905,108),(1935,160),(1950,215),(1950,270),(1938,330),(1915,390),(1890,440),(1875,480)),centre=(1710,250),larg=((60,118),(100,158),(150,178),(200,188),(250,190)),
+  cou=((500,None,None,1850),(545,None,None,1860),(575,121,1755,1866),(620,None,None,1878)),oreille=(('pointe',(530,293),(1763,288)),('dos1',(538,335),(1806,332)),('dos2',(530,385),(1795,378)),('lobe',(493,435),(1733,434)),('haut',(503,335),(1722,330)),('bord',(515,305),(1735,302)),('tragus',(498,385),(1716,370)))),
+ 'gobelin':dict(ech=.00056,milieu=372,nez=(64,325,1598,1621),bouche=(83,432,1662),iris=86.5,cornee=1645,rayon=30,oeil=(236.5,1675),zz=((50,47),(240,236.5),(433,431),(549,552),(700,705)),
+  profil=((1648,100),(1632,125),(1616,145),(1600,160),(1585,180),(1574,200),(1571,213),(1580,225),(1560,240),(1560,376),(1569,390),(1571,410),(1574,418),(1581,430),(1578,440),(1582,450),(1586,465),(1585,478),(1576,490),(1571,505),(1571,520),(1579,535),(1598,549)),
+  arete={168:(226,1580),6:(241,1558),197:(262,1532),195:(292,1503),5:(335,1475),4:(380,1459),1:(414,1461),19:(431,1476),94:(398,1510),2:(379,1556)},cotes_nez={351:(24,240,1592),419:(27,265,1566),281:(31,300,1535),275:(26,350,1496),274:(17,398,1482)},
+  paupiere=(((46,248),(58,236),(68,226),(78,221),(88,220),(98,221),(108,226),(118,235),(122,242)),((46,248),(58,250),(70,252),(85,254),(100,252),(112,247),(122,242))),
+  crane=((1648,100),(1670,72),(1700,48),(1740,28),(1780,17),(1820,13),(1860,14),(1900,24),(1940,40),(1980,62),(2018,92),(2050,130),(2070,170),(2078,215),(2072,255),(2055,290),(2030,315),(2000,335),(1985,348)),centre=(1830,215),larg=((50,118),(75,150),(100,165),(130,180),(155,186)),
+  cou=((420,None,None,1951),(470,None,None,1954),(510,113,1850,1965),(550,115,1850,1988)),oreille=(('pointe',(715,47),(2156,45)),('dos1',(668,148),(2068,148)),('dos2',(643,255),(2022,255)),('lobe',(543,380),(1874,383)),('haut',(558,160),(1872,163)),('bord',(613,100),(1995,99)),('tragus',(556,265),(1868,268))))}
+KT={'gobelin':1.36,'orque':1.13,'mage':1.12,'soldat':1.12,'magicienne':1.10}   # grosseur de la tête du corps qui la portera
 def source(nom,X):
     """la tête de départ : humaine, avec ses oreilles, son nez et son cou ; et le corps auquel la nouvelle tête est destinée"""
     if nom=='orque':
         garde=[(n,k) for n,k in VISAGE_ORQUE if n.startswith(('neck/','ears/','nose/'))]; A=anatomie(1.,.72,.30,details=garde+list(CARRURE_ORQUE)); grossir(A,'head',1.13); [grossir(A,'hand_'+c,1.36) for c in 'lr']; return A,corps_orque(X,ref=False)
+    if nom=='gobelin':
+        from orques2 import corps_gobelin,OREILLES_G; garde=[(n,k) for n,k in VISAGE_ORQUE if n.startswith('neck/')]; A=anatomie(.34,.26,.30,details=garde+[(n,k*.28) for n,k in CARRURE_ORQUE]+OREILLES_G+[('nose/nose-scale-vert-incr',.6)]); grossir(A,'head',1.36); [grossir(A,'hand_'+c,1.42) for c in 'lr']; return A,corps_gobelin(X,ref=False)
+    if nom=='magicienne': return corps_mage(X,.50,.40,'female',1.10),corps_mage(X,.50,.40,'female',1.10)
     return corps_mage(X),corps_mage(X)
 def corres(img,pts,npz):
-    from PIL import Image; X=matieres_tenues(); w,h=Image.open(img).size; q=np.load(pts); d=np.load(npz); P,e=d['P'],d['e']; A=corps_mage(X); F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); k=.46*1.2/h; Z=np.full(len(q),-1); i=A['N'].index('head')
+    from PIL import Image; X=matieres_tenues(); w,h=Image.open(img).size; q=np.load(pts); d=np.load(npz); P,e=d['P'],d['e']; A=corps_mage(X); F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); k=.46*1.2/h; Z=np.full(len(q),-1); Fi=np.zeros((len(q),4),int); Po=np.zeros((len(q),4)); i=A['N'].index('head')
     for j,(x,y,_) in enumerate(q):
         a=np.array([(x-w/2)*k,-1,e[2]-.03-(y-h/2)*k]); r=bv.ray_cast(V(a),V((0,1,0)))
         for _ in range(14):   # au bord du visage, un point tombe parfois à côté : on le ramène vers le milieu
@@ -33,26 +52,36 @@ def corres(img,pts,npz):
             a[0]*=.975; r=bv.ray_cast(V(a),V((0,1,0)))
         if r[0] is None: continue
         f=F[r[2]]; Z[j]=f[int(np.argmin([np.linalg.norm(P[v]-np.array(r[0])) for v in f]))]
-    np.save(D+'corres.npy',Z); print('corres',(Z>=0).sum(),'points sur',len(Z))
+        g=(list(f)+[f[0]])[:4]; c=np.linalg.lstsq(np.r_[P[g].T*100,np.ones((1,4)),np.eye(4)*.02],np.r_[np.array(r[0])*100,1,np.full(4,.005)],rcond=None)[0]; c=np.clip(c,0,1); Fi[j]=g; Po[j]=c/c.sum()   # la place exacte, entre les sommets de la facette
+    np.save(D+'corres.npy',Z); np.savez(D+'corres-fin.npz',f=Fi,p=Po); print('corres',(Z>=0).sum(),'points sur',len(Z))
+NEZ_={168,6,197,195,5,4,1,19,94,2,122,351,196,419,51,281,45,275,44,274,3,248,131,360,134,363,220,440,115,344,48,278,64,294,98,327,97,326,141,370,242,462,237,457,241,461,218,438,239,459,238,458,20,250,79,309,60,290,99,328,75,305,166,392,59,289,219,439,235,455,240,460,125,354,174,399,236,456,198,420,49,279,102,331,129,358,209,429,126,355,217,437,114,343,188,412,193,417,245,465,128,357,47,277,100,329,203,423,206,426,165,391,167,393,164,37,267,39,269,0,11,12,72,302,38,268}   # le nez de FaceMesh et ce qu'il cache : chez le gobelin, tout y est posé à la main
 PAUP={33,7,163,144,145,153,154,155,133,173,157,158,159,160,161,246,263,249,390,373,374,380,381,382,362,398,384,385,386,387,388,466,*range(468,478)}   # paupières et iris de FaceMesh
 BORD={454,323,361,288,356,389,397,352,365}   # le contour du visage : sa place de profil est trop incertaine, on laisse la joue filer d'elle-même vers l'oreille
 def forme(nom,ou):
-    R=REF[nom]; X=matieres_tenues(); matieres_orques(X); A,C=source(nom,X); P=A['P']; I=A['I']; s=R['ech']; N=A['N']; tete=A['W'][:,N.index('head')]; cou=A['W'][:,N.index('neck_01')]; Q0=C['P']; e=Q0[I['helper-l-eye']].mean(0); e0=P[I['helper-l-eye']].mean(0); body=I['body']; P=P+(np.array([0,e[1],e[2]])-np.array([0,e0[1],e0[2]]))*np.clip(tete+cou*.5,0,1)[:,None]
-    xz=lambda u,v:((u-R['milieu'])*s,e[2]-(v-R['oeil'][0])*s); y_=lambda u:e[1]+(u-R['oeil'][1])*s; zf=lambda v:(lambda q:np.interp(v,q[:,0],q[:,1]))(np.array([np.array(R['zz'][0])-400,*R['zz'],np.array(R['zz'][-1])+400],float)); K=np.load(D+'corres.npy'); q=np.load(f'{ou}/{nom}-f.npy')
+    R=REF[nom]; kt=KT[nom]/1.13 if nom=='gobelin' else 1.; bete=nom in('orque','gobelin'); PR3=np.load(f'{ou}/{nom}-d.npy') if os.path.exists(f'{ou}/{nom}-d.npy') else None; NEZ=set() if 'arete' not in R else NEZ_; X=matieres_tenues(); matieres_orques(X); A,C=source(nom,X); P=A['P']; I=A['I']; s=R['ech']; N=A['N']; tete=A['W'][:,N.index('head')]; cou=A['W'][:,N.index('neck_01')]; Q0=C['P']; e=Q0[I['helper-l-eye']].mean(0); e0=P[I['helper-l-eye']].mean(0); body=I['body']; P=P+(np.array([0,e[1],e[2]])-np.array([0,e0[1],e0[2]]))*np.clip(tete+cou*.5,0,1)[:,None]
+    xz=lambda u,v:((u-R['milieu'])*s,e[2]-(v-R['oeil'][0])*s); y_=lambda u:e[1]+(u-R['oeil'][1])*s; zf=lambda v:(lambda q:np.interp(v,q[:,0],q[:,1]))(np.array([np.array(R['zz'][0])-400,*R['zz'],np.array(R['zz'][-1])+400],float)); K=np.load(D+'corres.npy'); fin=np.load(D+'corres-fin.npz'); lieu=(lambda j:P[K[j]]) if PR3 is None else (lambda j:(P[fin['f'][j]]*fin['p'][j][:,None]).sum(0)); q=np.load(f'{ou}/{nom}-f.npy')
     # x et z, de face : les points de FaceMesh, rendus symétriques à moitié (un visage peint ne l'est jamais tout à fait)
     F=[f for g_,f in A['F'] if g_=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); src=[];but=[]; vus=set(); caches=[]
     def cache(v): h=bv.ray_cast(V((P[v,0],-1,P[v,2])),V((0,1,0))); return h[0] is not None and P[v,1]-h[0][1]>.007   # un sommet caché derrière la peau (dedans de la bouche, de l'orbite) ne vaut rien comme repère
     for j,v in enumerate(K):
-        if v<0 or v in vus: continue
-        if 'nez' in R and abs(q[j,0]-R['milieu'])>.55*R['nez'][0] and abs(q[j,0]-R['milieu'])<R['nez'][0]*1.45 and R['nez'][1]-34<q[j,1]<R['nez'][1]+40: continue
+        if v<0 or v in vus and PR3 is None: continue
+        if j in NEZ: caches.append(j); continue
+        if 'nez' in R and PR3 is None and abs(q[j,0]-R['milieu'])>.55*R['nez'][0] and abs(q[j,0]-R['milieu'])<R['nez'][0]*1.45 and R['nez'][1]-34<q[j,1]<R['nez'][1]+40: continue
         if j in PAUP and 'paupiere' in R or j in(61,291,76,306,62,292,78,308,57,287,185,409,146,375,95,324,191,415,184,408,183,407,96,325,77,307,40,270) and 'bouche' in R and abs(q[j,0]-R['milieu'])>R['bouche'][0]*.80 or cache(v): caches.append(j); continue
-        vus.add(v); src.append(P[v]); but.append(xz(*q[j,:2]))
+        vus.add(v if PR3 is None else -j-9); src.append(lieu(j)); but.append(xz(*q[j,:2]))
     # posés à la main (de face, puis profondeur sur le profil) : le coin de la bouche, l'aile du nez et son pli, le bord des paupières
     dep=lambda n:(lambda t_:(cible(t_,n,1),t_)[1])(np.zeros((len(P),3))); my=[]
     def main_(v,u,h,p):
         for m in(1,-1): w_=P[v]*[m,1,1]; src.append(w_); but.append((m*u*s,xz(0,h)[1])); my.append((w_,y_(p)))
     if 'nez' in R:
-        l_,h_,p_,cr_=R['nez']; t_=dep('nose/nose-flaring-incr')[:,0]; main_(int(np.argmax(np.where(P[:,0]>0,t_,0))),l_-4,h_,p_); t_=np.abs(dep('nose/nose-scale-horiz-incr')[:,0]); nz_=[v for v in body if t_[v]>.8*t_.max() and P[v,0]>0]; main_(nz_[np.argmax(P[nz_,0])],l_+5,h_+4,cr_)
+        l_,h_,p_,cr_=R['nez']; t_=dep('nose/nose-flaring-incr')[:,0]; main_(int(np.argmax(np.where(P[:,0]>0,t_,0))),l_-4,h_,p_); t_=np.abs(dep('nose/nose-scale-horiz-incr')[:,0]); nz_=[v for v in body if t_[v]>.8*t_.max() and P[v,0]>0]; PR3 is None and main_(nz_[np.argmax(P[nz_,0])],l_+5,h_+4,cr_)
+    if 'arete' in R:   # le grand nez crochu : son arête et ses côtés
+        for j,(h_,p_) in R['arete'].items(): v=K[j]; src.append(P[v]); but.append((0,xz(0,h_)[1])); my.append((P[v],y_(p_)))
+        for j,(u_,h_,p_) in R['cotes_nez'].items():
+            if K[j]>=0: main_(K[j],u_,h_,p_)
+        for j,h_ in((164,395),(0,414)): v=K[j]; src.append(P[v]); but.append((0,xz(0,h_)[1])); my.append((P[v],y_({395:1570,414:1572}[h_])))
+        for j,u_,h_,p_ in((267,24,412,1580),(391,40,372,1604),(423,56,372,1626),(426,72,396,1650)):
+            if K[j]>=0: main_(K[j],u_,h_,p_)
     if 'bouche' in R:
         t_=np.abs(dep('mouth/mouth-scale-horiz-incr')[:,0]); t_[[v for v in range(len(P)) if v not in set(body)]]=0; cx_=np.array([v for v in body if t_[v]>.9*t_.max() and P[v,0]>0]); c_=P[cx_].mean(0); b_=np.array([v for v in body if P[v,0]>0 and t_[v]>.3*t_.max() and not cache(v)]); v=b_[np.argmin(np.abs(P[b_,0]-c_[0])+np.abs(P[b_,2]-c_[2]))]; print('coin de la bouche',((P[v]-e)*1000).round(),'->',np.round(np.array(R['bouche'][:2])*s*1000)); main_(v,*R['bouche'])
     if 'paupiere' in R:   # le bord de l'ouverture : on le cherche autour du globe, on le pose sur le contour peint
@@ -84,7 +113,7 @@ def forme(nom,ou):
     for z,l in R['larg']:
         zw=xz(0,z)[1]; zs=e[2]+(zw-e[2])*(P[T_,2].max()-e[2])/max(cb[:,1].max()-e[2],1e-6); r=T_[(np.abs(P[T_,2]-zs)<.008)&(P[T_,0]>0)]; print('crâne',z,len(r)); v=r[np.argmax(P[r,0])]; ls.append(P[v]); lb.append((l*s,zw))
     ks,kb,ky=[],[],[]   # le cou : par hauteur, sa demi-largeur de face, son devant et sa nuque de profil
-    B_=np.array([v for v in body if e[2]-.26<P[v,2]<e[2]-.04 and abs(P[v,0])<.13])
+    B_=np.array([v for v in body if e[2]-.26*kt<P[v,2]<e[2]-.04*kt and abs(P[v,0])<.13])
     for z,l,ce,nu in R.get('cou',()):   # hauteur (px de face), demi-largeur, profondeur du point le plus large, nuque
         zw=xz(0,z)[1]; r=B_[np.abs(P[B_,2]-zw)<.007]
         if nu: mi=r[np.abs(P[r,0])<.012]; v=mi[np.argmax(P[mi,1])]; ks.append(P[v]*[0,1,1]); kb.append((0,zw)); ky.append(y_(nu))
@@ -96,19 +125,27 @@ def forme(nom,ou):
     Sx=np.concatenate([g,es,sy(es),cs,ls,sy(ls),ks]); Bx=np.concatenate([b,eb,sb(eb),np.stack([0*cb[:,0],cb[:,1]],1),lb,sb(lb),kb]); Sx,u=np.unique(Sx.round(6),axis=0,return_index=True); Bx=Bx[u]; fx=RBFInterpolator(Sx,Bx-Sx[:,[0,2]],kernel='thin_plate_spline',smoothing=2e-6,neighbors=None)
     # y, de profil : le contour du milieu, les points du côté, les oreilles, le crâne
     pr=np.array([(x,zf(z)) for x,z in R['profil']]); ms=[];mb=[]
-    for j in(10,151,9,8,168,6,197,195,5,4,1,19,94,2,164,0,11,12,13,14,15,16,17,18,200,199,175): v=K[j]; ms.append(P[v]); mb.append(y_(np.interp(q[j,1],pr[:,1],pr[:,0])))
-    for j,x in R['cote'].items():
+    for j in(10,151,9,8,168,6,197,195,5,4,1,19,94,2,164,0,11,12,13,14,15,16,17,18,200,199,175):
+        if j in NEZ: continue
+        v=K[j]; ms.append(lieu(j)); mb.append(y_(np.interp(q[j,1],pr[:,1],pr[:,0])))
+    for j,x in (R['cote'] if PR3 is None else {j:PR3[j] for j in range(len(q)) if q[j,0]>R['milieu']+8}).items():
         v=K[j]
-        if v<0 or j in caches or j in BORD: continue
-        k=.0275/.0275; y=y_(x); ms+=[P[v],P[v]*[-1,1,1]]; mb+=[y,y]
+        if v<0 or j in caches or j in BORD or j>=468 and PR3 is not None: continue
+        k=.0275/.0275; y=y_(x); ms+=[lieu(j),lieu(j)*[-1,1,1]]; mb+=[y,y]
     print('écartés',caches); ms+=[a for a,_ in my]; mb+=[b_ for _,b_ in my]
     Sy=np.concatenate([np.array(ms),es,sy(es),cs,ks]); By=np.concatenate([np.array(mb),ey,ey,cb[:,0],ky]); Sy,u=np.unique(Sy.round(6),axis=0,return_index=True); By=By[u]; fy=RBFInterpolator(Sy,(By-Sy[:,1])[:,None],kernel='thin_plate_spline',smoothing=1e-5)
-    pres=1-st(np.abs(P[:,0]),.105,.150); w=pres*st(P[:,2],e[2]-.255,e[2]-.165)*(st(tete+cou,.05,.4) if nom!='orque' else 1); wi=pres*st(P[:,2],e[2]-(.205 if nom=='orque' else .235),e[2]-(.135 if nom=='orque' else .150)); H=np.nonzero(w>0)[0]; N_=P.copy(); d=np.zeros_like(P); d[H][:,:]=0; dx=fx(P[H]); d[H,0]=dx[:,0]; d[H,2]=dx[:,1]; d[H,1]=fy(P[H])[:,0]; Nv=P+d
+    pres=1-st(np.abs(P[:,0]),.105,.150)*(1-st(tete,.5,.9)*(nom=='gobelin')); w=pres*st(P[:,2],e[2]-.255*kt,e[2]-.165*kt)*(st(tete+cou,.05,.4) if not bete else 1); wi=pres*st(P[:,2],e[2]-(.205 if bete else .235)*kt,e[2]-(.135 if bete else .150)*kt); H=np.nonzero(w>0)[0]; N_=P.copy(); d=np.zeros_like(P); d[H][:,:]=0; dx=fx(P[H]); d[H,0]=dx[:,0]; d[H,2]=dx[:,1]; d[H,1]=fy(P[H])[:,0]
+    if PR3 is not None:   # le dedans de la bouche et du nez suit la peau qui le couvre : sans quoi il la traverse
+        c_=[v for v in body if abs(P[v,0])<.044*kt and e[2]-.108*kt<P[v,2]<e[2]-.022*kt and P[v,1]<e[1]+.10*kt]; bp=[(v,bv.ray_cast(V((P[v,0],-1,P[v,2])),V((0,1,0)))[0]) for v in c_]; bp=[(v,np.array(h)) for v,h in bp if h is not None and P[v,1]-h[1]>.0025]; ve=[v for v,_ in bp]; ho=np.array([h for _,h in bp]); a_=fx(ho); d[ve,0]=a_[:,0]; d[ve,2]=a_[:,1]; d[ve,1]=fy(ho)[:,0]+.0015; print('dedans',len(ve))
+    if PR3 is not None:   # tant de repères se contredisent un peu : on lisse le déplacement (jamais la peau elle-même), pour qu'il ne plisse pas la joue
+        ar=np.array(sorted({tuple(sorted((f_[a],f_[(a+1)%len(f_)]))) for f_ in F for a in range(len(f_))})); dg=np.maximum(np.bincount(ar.ravel(),minlength=len(P)),1); lis=(w>0)*(np.bincount(ar.ravel(),minlength=len(P))>0)*R.get('lisse',.6); u_=(P[:,0]+d[:,0])/s; h_=R['oeil'][0]-(P[:,2]+d[:,2]-e[2])/s; u_=np.abs(u_); lis*=1-np.maximum.reduce([(1-st(u_,l_+4,l_+24))*st(h_,a_-20,a_)*(1-st(h_,b_,b_+16)) for l_,a_,b_ in((R['nez'][0]+6,R['oeil'][0],R['nez'][1]+26),(R['bouche'][0]+8,R['nez'][1],R['bouche'][1]+34),(R['paupiere'][0][-1][0]+10,R['oeil'][0]-26,R['oeil'][0]+22))])*(P[:,1]<e[1]+.03); lis[o]*=.3; lis[[int(np.argmin(np.linalg.norm(P-P[v]*[-1,1,1],axis=1))) for v in o]]*=.3
+        for _ in range(R.get('tours',6)): mo=np.zeros_like(d); np.add.at(mo,ar[:,0],d[ar[:,1]]); np.add.at(mo,ar[:,1],d[ar[:,0]]); d+=lis[:,None]*(mo/dg[:,None]-d)
+    Nv=P+d
     # l'oreille : une feuille. On garde le creux et l'épaisseur du modèle de part et d'autre de son plan, et l'on pose ce plan sur celui de l'image
     ro=np.array([(y_(p_[0]),xz(0,zf(p_[1]))[1],1,(f_[0]-R['milieu'])*s) for _,f_,p_ in R['oreille']]); pl_=np.linalg.lstsq(ro[:,:3],ro[:,3],rcond=None)[0]; miroir=np.array([int(np.argmin(np.linalg.norm(P-P[v]*[-1,1,1],axis=1))) for v in o])
-    for co_,m in((o,1),(miroir,-1)): B1=np.c_[P[co_][:,1:],np.ones(len(co_))]; ps=np.linalg.lstsq(B1,P[co_,0]*m,rcond=None)[0]; dl_=P[co_,0]*m-B1@ps; k_=st(P[co_,0]*m,.052,.066) if nom=='orque' else st(P[co_,0]*m,.046,.056); av_=y_(dict((n_,p_[0]) for n_,_,p_ in R['oreille'])['haut']); k_=k_*st(Nv[co_,1],av_+.001,av_+.013); vx=np.c_[Nv[co_][:,1:],np.ones(len(co_))]@pl_+dl_*.85; Nv[co_,0]=m*(Nv[co_,0]*m*(1-k_)+vx*k_)
+    for co_,m in((o,1),(miroir,-1)): B1=np.c_[P[co_][:,1:],np.ones(len(co_))]; ps=np.linalg.lstsq(B1,P[co_,0]*m,rcond=None)[0]; dl_=P[co_,0]*m-B1@ps; k_=st(P[co_,0]*m,.052*kt,.066*kt) if bete else st(P[co_,0]*m,.046,.056); av_=y_(dict((n_,p_[0]) for n_,_,p_ in R['oreille'])['haut']); k_=k_*st(Nv[co_,1],av_+.001,av_+.013); vx=np.c_[Nv[co_][:,1:],np.ones(len(co_))]@pl_+dl_*.85; Nv[co_,0]=m*(Nv[co_,0]*m*(1-k_)+vx*k_)
     # derrière la mâchoire et sous l'oreille, on lisse : le cou s'élargit sans pli
-    m_=st(cou,.10,.40)*st(P[:,1],e[1]+.045,e[1]+.075)*st(P[:,2],e[2]-.25,e[2]-.20)*(1-st(P[:,2],e[2]-.085,e[2]-.060)); m_[o]=0; ar=np.array(sorted({tuple(sorted((f_[a],f_[(a+1)%len(f_)]))) for f_ in F for a in range(len(f_))})); dg=np.bincount(ar.ravel(),minlength=len(P)); m_[dg==0]=0; dg[dg==0]=1   # (un point sans voisin — ceux qui taillent les habits — ne bouge pas)
+    m_=st(cou,.10,.40)*st(P[:,1],e[1]+.045,e[1]+.075)*st(P[:,2],e[2]-.25*kt,e[2]-.20*kt)*(1-st(P[:,2],e[2]-.085*kt,e[2]-.060*kt)); m_[o]=0; ar=np.array(sorted({tuple(sorted((f_[a],f_[(a+1)%len(f_)]))) for f_ in F for a in range(len(f_))})); dg=np.bincount(ar.ravel(),minlength=len(P)); m_[dg==0]=0; dg[dg==0]=1   # (un point sans voisin — ceux qui taillent les habits — ne bouge pas)
     for _ in range(14): mo=np.zeros_like(Nv); np.add.at(mo,ar[:,0],Nv[ar[:,1]]); np.add.at(mo,ar[:,1],Nv[ar[:,0]]); Nv+=.6*m_[:,None]*(mo/dg[:,None]-Nv)
     if nom=='orque':   # l'encolure de taureau : plus bas que l'oreille, la nuque est aussi large que la mâchoire
         zs_=np.array([xz(0,z)[1] for z in(720,650,600,550,505,465)]); oo=np.zeros(len(P),bool); oo[o]=oo[miroir]=True; kk=np.interp(Nv[:,2],zs_,[1,1.18,1.26,1.20,1.11,1.])
@@ -116,7 +153,10 @@ def forme(nom,ou):
     delta=(Nv-Q0)*w[:,None]; F_=Q0+delta
     # la place de chaque sommet dans les deux images
     uf=np.stack([R['milieu']+F_[:,0]/s,R['oeil'][0]-(F_[:,2]-e[2])/s],1); zi=lambda v:(lambda q:np.interp(v,q[:,1],q[:,0]))(np.array([np.array(R['zz'][0])-400,*R['zz'],np.array(R['zz'][-1])+400],float)); up=np.stack([R['oeil'][1]+(F_[:,1]-e[1])/s,zi(uf[:,1])],1)
-    print('écart de face (px)',np.abs(fx(Sx)+Sx[:,[0,2]]-Bx).mean()/s,'profil',np.abs(fy(Sy)[:,0]+Sy[:,1]-By).mean()/s,'déplacé (mm)',np.linalg.norm(delta[H],axis=1).mean()*1000); np.savez_compressed(D+nom+'.npz',delta=delta.astype('f4'),face=uf.astype('f4'),profil=up.astype('f4'),w=wi.astype('f4'),tete=1.13 if nom=='orque' else 1.12)
+    if nom=='gobelin':   # de profil, la grande oreille cache un morceau du crâne et du cou : ils prennent la peau d'à côté
+        cache_=_dedans(up,((1858,190),(1872,160),(1900,142),(1950,112),(2000,95),(2050,80),(2110,56),(2160,38),(2160,60),(2105,110),(2072,150),(2050,200),(2026,258),(1990,322),(1952,348),(1912,364),(1880,388),(1846,376),(1843,330),(1856,270),(1850,215))); cache_[o]=cache_[miroir]=False; cache_&=np.abs(uf[:,0]-R['milieu'])<np.interp(up[:,0],[1880,1900,1950,2000,2060],[0,176,182,176,160]); zt=np.interp(up[:,0],[1850,1872,1900,1950,2000,2050,2110,2160],[200,160,142,112,95,80,56,38]); up[cache_,1]=np.maximum(24,zt-8-(up[:,1]-zt)*.35)[cache_]; print('sous l oreille',cache_.sum())
+        lv=(np.abs(uf[:,0]-R['milieu'])<np.interp(uf[:,1],[376,400,430],[30,18,8]))&(uf[:,1]>374)&(uf[:,1]<434)&(up[:,0]>1552); sg_=np.sign(uf[:,0]-R['milieu'])+(uf[:,0]==R['milieu']); hw=np.interp(uf[:,1],[376,400,430],[34,22,12]); uf[lv,0]=(R['milieu']+sg_*(2*hw-np.abs(uf[:,0]-R['milieu'])))[lv]   # et la lèvre du haut, cachée de face par le nez
+    print('écart de face (px)',np.abs(fx(Sx)+Sx[:,[0,2]]-Bx).mean()/s,'profil',np.abs(fy(Sy)[:,0]+Sy[:,1]-By).mean()/s,'déplacé (mm)',np.linalg.norm(delta[H],axis=1).mean()*1000); np.savez_compressed(D+nom+'.npz',delta=delta.astype('f4'),face=uf.astype('f4'),profil=up.astype('f4'),w=wi.astype('f4'),tete=KT[nom])
 if __name__=='__main__':
     if sys.argv[1]=='corres': corres(*sys.argv[2:5])
     else: forme(sys.argv[1],sys.argv[2])
