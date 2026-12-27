@@ -71,7 +71,9 @@ const ACIER = { satMax: 0.2, fondu: 0.1, lumMin: 0.26, lumMax: 0.9 };
 const EN_ACIER = ['militia', 'champion', 'knight', 'magMilitia', 'magSpearman', 'magChampion', 'magPavoisier'];   // pas magKnight : sa licorne est blanche, elle prendrait la couleur
 // Le fer des Gorvaks est bien plus gris que leurs peaux et leurs fourrures, qui commencent juste au-dessus.
 const FER = { satMax: 0.07, fondu: 0.05, lumMin: 0.22, lumMax: 0.86 };
-const EN_FER = ['orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier', 'orcHydra'];
+const EN_FER = ['orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier'];
+// La peau du Troll est presque aussi grise que ses bracelets : chez lui, seul le métal bien éclairé change.
+const FER_CLAIR = { satMax: 0.05, fondu: 0.03, lumMin: 0.52, lumMax: 0.9 };
 
 /**
  * Les teintures, par matière (leur nom et leur couleur dans les menus sont
@@ -105,7 +107,7 @@ const SUR_L_ACIER = Object.freeze({
 /** Ce qu'une teinture fait de l'acier de ce modèle : `{ vers, sat, lum, satMax, fondu, lumMin, lumMax }`, ou null. */
 export function acierDeTeinture(id, modele) {
   const t = Object.prototype.hasOwnProperty.call(SUR_L_ACIER, id) ? SUR_L_ACIER[id] : null;
-  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : null;
+  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : modele === 'orcHydra' ? FER_CLAIR : null;
   return t && metal ? { ...metal, ...t } : null;
 }
 
