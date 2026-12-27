@@ -5,7 +5,7 @@
 # Les images ne servent qu'avec VISAGES=1 dans l'environnement : une troupe doit garder la même tête d'un geste à l'autre.
 from tenues2 import *; import os; from mathutils import Vector as V
 D=f'{S}/visages/'; ACTIF=bool(os.environ.get('VISAGES')); _N={}
-INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.06,.95,.86),creux=(.055,.022,.014),oeil_=.72)}
+INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.04,.86,.72),creux=(.055,.022,.014),oeil_=.72)}
 def prend(A,nom,k=1.,forme=True):
     R=_N.setdefault(nom,np.load(D+nom+'.npz')); P=A['P']; e0=P[A['I']['helper-l-eye']].mean(0)*[0,1,1]   # l'oeil d'avant : le point d'appui de toutes les mesures
     if forme: P+=R['delta']*k*A.get('tete',float(R['tete']))/float(R['tete'])
@@ -86,7 +86,7 @@ def cheveux_ref(A,mat,graine=5,haut=True):
         rho=1-R.random()**1.5*.62; sg=R.choice([-1,1]); av=np.interp(rho,[.38,.55,.66,.85,1.],[134,126,116,117,119]); a0=av-R.random()**1.3*(105 if haut else 60); a1=R.uniform(-58,-24)-12*(1-rho); couche=R.uniform(.87,.985); f1=rho*8+sg+R.normal(0,.35); G=[]
         if not haut and rho>.86: continue
         for k in range(n):
-            t=k/(n-1); a=a0+(a1-a0)*t; ra=np.interp(a,*CHEV)*couche*(rho if rho<.97 else 1)*(1+.10*math.sin(pi*t)*(1-rho)); lar=198*couche*math.sqrt(max(0,1-rho**2*(.97 if rho<.97 else 1.)))*(1+.02*math.sin(t*5)); on=(.0052*math.sin(f1+t*13)+.0022*math.sin(f1*2+t*23))*st(t,.05,.3); x=np.radians(a); ps=q_(sg*lar,330-math.sin(x)*ra,1560+cos(x)*ra); d=ps-C0; dl=np.linalg.norm(d); d/=dl; ps=ps+np.array([sg*.25,-math.sin(x)*0,0])*on*0+np.array([sg*.35,math.sin(x),cos(x)*-1])*on
+            t=k/(n-1); a=a0+(a1-a0)*t; ra=np.interp(a,*CHEV)*couche*(rho if rho<.97 else 1)*(1+.10*math.sin(pi*t)*(1-rho)); rl=rho-.22*st(t,.0,.45)*st(rho,.62,.9); lar=198*couche*math.sqrt(max(0,1-rl**2*(.97 if rho<.97 else 1.)))*(1+.02*math.sin(t*5)); on=(.0062*math.sin(f1+t*14)+.0024*math.sin(f1*2+t*23))*st(t,.05,.3); x=np.radians(a); ps=q_(sg*lar,330-math.sin(x)*ra,1560+cos(x)*ra); d=ps-C0; dl=np.linalg.norm(d); d/=dl; ps=ps+np.array([sg*.25,-math.sin(x)*0,0])*on*0+np.array([sg*.80,math.sin(x),cos(x)*-1])*on
             best=0; org=C0+d*.25; h=bv.ray_cast(V(org),V(-d))   # jamais sous la peau
             if h[0] is not None and np.linalg.norm(np.array(h[0])-C0)<.150: best=np.linalg.norm(np.array(h[0])-C0)
             d2=ps-C0; dl=np.linalg.norm(d2); mini=best+(.0015 if k==0 else .004+.004*couche); ps=C0+d2/dl*(max(dl,mini) if k else (best-.002 if best else dl)); G.append(ps)
