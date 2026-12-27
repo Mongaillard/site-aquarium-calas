@@ -1,10 +1,10 @@
 // allege.mjs <dossier des modèles> [noms…] : ajoute à chaque modèle (sauf les arbres, qui ont le leur) une seconde liste
-// de facettes, quatre à six fois plus courte, pour quand on le voit de loin. Mêmes sommets, même image : le fichier
+// de facettes, deux à trois fois plus courte, pour quand on le voit de loin. Mêmes sommets, même image : le fichier
 // ne grossit que d'un dixième. Demande meshoptimizer (npm i meshoptimizer ; MESHOPT=son dossier).
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 import { demeler } from '../../jeu/js/modele360.js';
 const { MeshoptSimplifier: S } = await import(pathToFileURL(path.join(process.env.MESHOPT || 'node_modules/meshoptimizer', 'index.js')).href); await S.ready;
-const [dossier, ...noms] = process.argv.slice(2), registre = JSON.parse(fs.readFileSync(`${dossier}/modeles.json`)), PART = +(process.env.PART || 0.16), ECART = +(process.env.ECART || 0.02);
+const [dossier, ...noms] = process.argv.slice(2), registre = JSON.parse(fs.readFileSync(`${dossier}/modeles.json`)), PART = +(process.env.PART || 0.12), ECART = +(process.env.ECART || 0.0032);
 for (const nom of noms.length ? noms : Object.keys(registre)) {
   const r = registre[nom]; if (r.vent || registre[`${nom}-loin`] || nom.endsWith('-loin') || r.i < 9000) continue;
   const brut = zlib.inflateSync(fs.readFileSync(`${dossier}/${nom}.bin`)).subarray(0, 10 * r.n + 3 * r.i), m = demeler(brut, { n: r.n, i: r.i });

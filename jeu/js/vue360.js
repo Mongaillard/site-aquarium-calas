@@ -33,7 +33,7 @@ const DOSSIER = 'assets/vue360/';
 const METRE = 25.65 / TILE;            // un mètre de l'atelier, en cases (les images du jeu ont la même échelle)
 const BATI = 13 / TILE;                // un bâtiment est réduit de moitié, comme ses images
 const COUCHE = 0.643;                  // le sol tel que les images du jeu l'écrasent (vu à 40°)
-const OUBLI = 20;                      // secondes sans servir : une image de troupe quitte la carte graphique
+const OUBLI = 10;                      // secondes sans servir : une image de troupe quitte la carte graphique
 const DEMI_TOUR = Math.PI / 4;
 
 /** Le modèle de chaque bâtiment (celui des Solariens a le même nom, précédé de « solariens- »). */
@@ -408,7 +408,9 @@ export class Vue360 {
 
   /**
    * Les carrés de sol du cadre, peints par la vue classique (Renderer.rendreTroncon) et posés à plat ; plus fins de
-   * près. `n` : combien en peindre au plus cette fois. Rend vrai s'il en manque encore.
+   * près. `n` : combien en peindre au plus cette fois — davantage si le cadre a encore des trous (on tourne vite) et que
+   * cela tient dans quelques millisecondes. Le cadre complet, ceux d'à côté se préparent un à un, sans se presser.
+   * Rend vrai s'il manque encore quelque chose dans le cadre.
    */
   majSols(n) {
     const { rendu, monde: { map }, r } = this;
@@ -420,25 +422,28 @@ export class Vue360 {
       const x = cx * TRONCON + demi, z = cy * TRONCON + demi, s = this.sols.get(`${cx}:${cy}`);
       const vu = this.dansLeCadre(x, 0, z, demi * 1.5);
       if (s) s.objet.visible = vu;
-      if (!vu || (!s && !this.carreConnu(cx, cy))) continue;
+      if (!vu && (s || Math.hypot(x - this.r.x, z - this.r.z) > this.r.d * 1.1 + TRONCON)) continue;
+      if (!s && !this.carreConnu(cx, cy)) continue;
       const loin = Math.hypot(x - this.r.px, this.r.py, z - this.r.pz);
       const fin = this.r.K * this.densite / loin > 44 ? 2 : 1;   // points d'écran par case : au-delà, le sol grossier se verrait
       if (s) s.vu = this.temps;
-      if (!s || s.perime || s.fin < fin) file.push({ cx, cy, s, fin, rang: loin + (s ? 1000 : 0) });
+      if (!s || s.perime || s.fin < fin) file.push({ cx, cy, s, fin: vu ? fin : 1, vu, rang: loin + (!vu ? 5000 : s ? 1000 : 0) });
     }
     if (!file.length) return false;
     file.sort((a, b) => a.rang - b.rang);
     const nappes = [null, rendu.nappesPour(0.5), rendu.nappesPour(1)];
+    const debut = performance.now();
     let fait = 0;
     for (const q of file) {
-      if (fait >= n) return true;
+      if (!q.vu && (fait || this.image % 4)) return false;
+      if (fait >= n && (q.s || performance.now() - debut > 7)) return q.vu;
       if (!nappes[q.fin]) continue;
       fait++;
       try { this.peindreSol(q, nappes[q.fin]); } catch { return false; }
     }
     // Trop de carrés fins gardés : les plus anciens redeviennent grossiers à leur prochain passage.
     if (this.sols.size > 90) for (const [cle, s] of this.sols) if (this.temps - s.vu > OUBLI) { this.scene.remove(s.objet); s.objet.material.dispose(); s.t.dispose(); this.sols.delete(cle); }
-    return fait < file.length;
+    return false;
   }
 
   carreConnu(cx, cy) {
@@ -461,7 +466,7 @@ export class Vue360 {
       return;
     }
     const m = new T.Mesh(auSol, this.matieres.sol(t, this.eau, new T.Vector2(cx * TRONCON, cy * TRONCON), TRONCON, RECOUVREMENT / TILE));
-    m.frustumCulled = false; this.scene.add(m);
+    m.frustumCulled = false; m.visible = this.dansLeCadre((cx + 0.5) * TRONCON, 0, (cy + 0.5) * TRONCON, TRONCON); this.scene.add(m);
     this.sols.set(`${cx}:${cy}`, { objet: m, t, fin, perime: false, vu: this.temps });
   }
 

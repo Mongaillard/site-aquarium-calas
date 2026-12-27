@@ -1,21 +1,35 @@
-# Vue à 360° : la scène d'essai
+# Vue à 360° : les modèles du jeu
 
-Un village au bord de la mer en vraie 3D, pour juger d'une caméra qui tourne, s'incline et zoome librement. Le jeu
-n'en dépend pas : c'est une page à part, rien n'est livré avec `jeu/`.
+Prépare ce que montre la vue à 360° du jeu (`jeu/js/vue360.js`, voir « Les deux vues » dans `jeu/README.md`) :
+bâtiments, chantiers, navires, arbres, or et baies de l'atelier, allégés, leur lumière cuite dans une image.
 
-- Bâtiments, arbres et navires sont les modèles de l'atelier, allégés, leur lumière cuite dans une image
-  (`scripts/maquette.py <nom> <taille> <échantillons> <cœurs>` → `sortie/maquettes/`).
-- Les troupes restent des images plates tournées vers la caméra : les planches du jeu, seize directions, chaque vue se fondant dans la suivante quand on tourne.
-- Rames immobiles ; ombres du sol cuites ; l'eau est calculée par la carte graphique.
+```bash
+cd atelier-blender
+# 1. cuire (bpy) : sortie/maquettes/<nom>.npz, .png et -ombre.png. La liste : « nom texture échantillons » par ligne.
+PY=python3 FILS=2 scripts/maquettes_tout.sh liste.txt          # REFAIRE=1 : refait celles qui existent
+# 2. convertir : jeu/assets/vue360/<nom>.bin, .webp, -ombre.webp et le registre modeles.json
+cd vue-360
+DOSSIER=../../jeu/assets/vue360 MAXI=1536 python3 convertit.py centre-ville caserne …   # petits bâtiments, navires : 1024 ; arbres, or, baies : 512
+# 3. alléger : une seconde liste de facettes par modèle, deux à trois fois plus courte, pour le lointain
+npm i meshoptimizer && ECART=.0032 PART=.12 node allege.mjs ../../jeu/assets/vue360
+```
+
+Puis changer le numéro de `VUE_360` dans `jeu/sw.js` (les téléphones gardent les modèles déjà reçus), et lancer
+`node jeu/test/tour.test.js`.
+
+- **Noms** : ceux des images du jeu ; `solariens/…`, `arbre/<essence>-0|1`, `navire/…`, `filon/or-0|1`, `filon/baies-0|1`.
+- **Toiles** (stores, bannières) : une seule face, cuite du côté le mieux éclairé.
+- **Images** : le vide entre les morceaux est rempli des couleurs voisines ; noir, il baverait sur les murs vus de loin.
+- **Allègement** : `ECART` borne la perte à moins d'un point d'écran ; plus grand, les dalles, les cyprès puis les coupoles s'en vont
 
 | Fichier | Rôle |
 |---|---|
-| `index.html`, `scene.js`, `carte.json` | la page ; `carte.json` : la forme du rivage |
-| `trois.js` | ce que la page prend de three.js 0.188 : `esbuild trois.js --bundle --minify --format=esm --outfile=trois.min.js` |
-| `sol.mjs` | photographie le sol du jeu (il devient `sol.webp`) |
-| `convertit.py <noms…>` | une maquette → `sortie/vue-360/m/<nom>.bin`, `.webp` et le registre `modeles.json` (`poids` : le total à charger, pour la barre d'attente) |
-| `planches360.py <t/>` | la marche des quatre troupes, en neuf vues (de face à de dos), tirée des planches du jeu |
-| `voir.mjs <sortie> <port> <L> <H> x,z,azimut,élévation,distance…` | photographie la page sous plusieurs angles |
+| `convertit.py <noms…>` | une maquette → `<nom>.bin` (sommets et facettes par écarts, relus par `jeu/js/modele360.js`), son image, son ombre rognée, sa ligne dans `modeles.json` |
+| `allege.mjs <dossier> [noms…]` | la version de loin, ajoutée au même fichier |
+| `trois.js` | ce que le jeu prend de three.js 0.188 : `esbuild trois.js --bundle --minify --format=esm --outfile=../../jeu/js/vendor/trois-vue.min.js` |
 
-Pour la refaire : copier `index.html`, `scene.js`, `carte.json`, `trois.min.js`, `sol.webp`, les planches de marche
-(`t/`) et les maquettes converties (`m/`) dans `sortie/vue-360/`.
+## La scène d'essai
+
+`index.html`, `scene.js`, `carte.json`, `sol.mjs`, `planches360.py`, `voir.mjs` : le village au bord de la mer qui a
+servi à juger de la caméra avant de la mettre dans le jeu. Elle lit l'ancien format des modèles : pour la refaire,
+reprendre ce dossier tel qu'il était au commit `20ffee8`.

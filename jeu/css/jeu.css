@@ -436,7 +436,7 @@ ul.help a { color: var(--gold); }
 }
 #btn-360 { width: 52px; height: 40px; font-weight: 800; font-size: 14px; letter-spacing: .02em; position: relative; overflow: hidden; }
 #btn-nord { width: 40px; height: 40px; }
-#btn-360.active { background: var(--b-jaune); color: var(--b-encre); }
+#hud #btn-360.active { background: var(--b-jaune); color: var(--b-encre); }
 #btn-360.attente span { animation: attente360 1s ease-in-out infinite alternate; }
 #btn-360.attente::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--part, 0%); background: var(--b-jaune); transition: width .2s linear; }
 @keyframes attente360 { from { opacity: 1; } to { opacity: .45; } }
@@ -853,6 +853,7 @@ img.visage {
   .cmd-icon { font-size: 17px; min-height: 22px; }
   .cmd-icon img.visage { width: 22px; height: 22px; }
   #minimap { width: 84px; height: 84px; }
+  #vues { top: calc(154px + var(--safe-top)); }
   .res { padding: 4px 7px; font-size: 12px; }
 }
 
