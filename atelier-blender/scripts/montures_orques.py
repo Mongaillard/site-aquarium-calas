@@ -18,9 +18,14 @@ def os_monture(nom):
     for c,k in(('l',1),('r',-1)): B['oreille_'+c]=(np.array(q3(*H(t,e),x*k)),np.array(q3(*H(t2,e2),x2*k)),'tete')
     return {n:(np.array(a,float),np.array(b,float),r) for n,(a,b,r) in B.items()}
 AL_OS=AL.os_du_cheval
+class SqueletteLoup(AL.Squelette):
+    """un loup porte la tête basse, à la hauteur du dos, et la queue un peu décollée : sans quoi, de loin, on voit un cheval"""
+    def pose(s,q):
+        c=q.get('cou',(0,0,0)); k=1-min(1.,max(0.,sum(c)/40.)); qa=q.get('queue',(0,)*4)      # (déjà penché, il ne s'enfonce pas davantage)
+        return super().pose({**q,'cou':(c[0]+17*k,c[1]+7*k,c[2]+3*k),'tete':q.get('tete',0)-22*k,'queue':(qa[0]+9*k,qa[1]+2*k,qa[2]-3*k,qa[3]-5*k)})
 def installe(nom):
     """les allures et le harnais parlent désormais de cette monture-là"""
-    O=MC.OS[nom]; CC.OS=O; AL.OS=O; AL.os_du_cheval=lambda:os_monture(nom); AL._cache.clear(); M3.SQ=AL.Squelette()
+    O=MC.OS[nom]; CC.OS=O; AL.OS=O; AL.os_du_cheval=lambda:os_monture(nom); AL._cache.clear(); M3.SQ=(SqueletteLoup if nom=='loup' else AL.Squelette)()
 # ---- le corps allégé et ses poids par os (perso/<nom>-poids.npz)
 def corps_leger(nom,n=36000):
     f=f'{ICI}/perso/{nom}-poids.npz'; src=f'{ICI}/perso/{nom}.npz'
@@ -56,11 +61,11 @@ def robe(nom,P,n):
     x,s,z=P[:,0],-P[:,1],P[:,2]; u,w,_=tete_u(nom,P); te=est_tete(nom,P); nz=n[:,2]; g=bosses(P,7)*.5+bosses(P,17,3.)*.35; k1=len(P)
     def mel(A,k,c): k=np.clip(k,0,1)[:,None]; A[:]=A*(1-k)+np.array(c)*k
     if nom=='loup':
-        C=np.tile(np.array((.055,.045,.038)),(k1,1)); S_=np.tile(np.array((.150,.122,.095)),(k1,1)); H=MC.tete_(MC.LOUP)
-        mel(S_,st(g,-.25,.45)*.55,(.205,.160,.115)); dos=st(nz+.35*g,.15,.75)*st(z,1.18,1.40)*(1-te); mel(S_,dos*.90,(.036,.032,.030)); mel(S_,st(s,.34,.60)*(1-te)*st(z+.10*g,1.12,1.36)*.60,(.052,.045,.040))       # le manteau noir du dos et du garrot
-        cl=np.maximum.reduce([st(-nz+.3*g,.15,.75)*(z>.70),(1-st(z+.06*g,.62,.98))*.85,st(-n[:,1],.35,.85)*0+st(s,.60,.80)*(1-st(z,1.02,1.24))*(1-te)*.8]); mel(S_,cl*.85,(.300,.245,.180))                             # le ventre, les pattes, le poitrail
-        mel(S_,(1-st(z+.05*g,.10,.26))*.6,(.120,.095,.075))
-        mel(S_,te*st(u,.02,.22)*.75,(.165,.135,.105)); mel(S_,te*st(w,.035,.075)*st(u,.06,.24)*(1-st(u,.74,.9))*.80,(.060,.050,.044)); mel(S_,te*st(-w,.010,.050)*st(u,.10,.24)*.80,(.360,.300,.230))                    # le front sombre, les joues claires
+        C=np.tile(np.array((.055,.045,.038)),(k1,1)); S_=np.tile(np.array((.300,.268,.232)),(k1,1)); H=MC.tete_(MC.LOUP)
+        mel(S_,st(g,-.25,.45)*.55,(.370,.300,.225)); dos=st(nz+.35*g,.42,.92)*st(z,1.22,1.42)*(1-te); mel(S_,dos*.88,(.060,.054,.050)); mel(S_,st(s,.30,.42)*(1-st(s,.52,.66))*(1-te)*st(z+.10*g,1.16,1.40)*.55,(.075,.066,.060)); mel(S_,st(s,.60,.76)*(1-te)*st(nz+.25*g,-.35,.55)*.45,(.420,.375,.320))       # le manteau noir du dos et du garrot
+        cl=np.maximum.reduce([st(-nz+.3*g,.15,.75)*(z>.70),(1-st(z+.06*g,.62,.98))*.85,st(-n[:,1],.35,.85)*0+st(s,.60,.80)*(1-st(z,1.02,1.24))*(1-te)*.8]); mel(S_,cl*.92,(.620,.545,.440))                             # le ventre, les pattes, le poitrail
+        mel(S_,(1-st(z+.05*g,.05,.16))*.35,(.330,.275,.215))
+        mel(S_,te*st(u,.02,.22)*.75,(.330,.285,.235)); mel(S_,te*st(w,.035,.075)*st(u,.06,.24)*(1-st(u,.74,.9))*.72,(.110,.094,.082)); mel(S_,te*st(-w,.000,.040)*st(u,.06,.20)*.92,(.700,.625,.520))                    # le front sombre, les joues claires
         oe=np.exp(-(((u-.345)/.060)**2+((w-.020)/.022)**2))*(np.abs(x)>.05)*te; mel(S_,oe*1.1,(.018,.014,.012)); mel(C,oe*1.2,(.010,.008,.007)); mel(S_,np.exp(-(((u-.31)/.05)**2+((w-.078)/.018)**2))*te*.8,(.36,.30,.22))
         # la truffe, les babines, la gueule
         mel(C,te*st(u,.915,.945)*st(w,-.012,.004),(.010,.009,.010)); li=te*st(u,.30,.40)*np.exp(-((w+.052)/.016)**2); mel(C,li,(.014,.010,.010)); mel(S_,li*.7,(.03,.025,.022))
@@ -76,8 +81,8 @@ def regle(nom,gu):
     def f(P,n):
         x,s,z=P[:,0],-P[:,1],P[:,2]; u,w,d=tete_u(nom,P); te=est_tete(nom,P); un=np.ones(len(P)); o=0*un; ja=(1-st(z,.66,.96)) if loup else (1-st(z,.48,.74)); nu=va[ar.query(P)[1]]; ec=st(n[:,2],.35,.85)*(1-te)
         if loup:
-            cou=st(s,.36,.66)*(1-te)*st(z,.92,1.10); lo=.040+.012*ec; lo=lo*(1-ja)+.024*ja; lo=lo+cou*(.044+.030*st(-n[:,1],-.2,.6)); cu=st(-s,.40,.62)*st(z,.72,.95); lo=lo+.020*cu*(1-ja*.6); jo=te*st(-u,-.26,-.06)*st(-w,-.06,.05); lo=lo*(1-te)+(.022-.011*st(u,.26,.60))*te+.040*jo; de=30000*(1+.8*te)*(1+.4*ja)*(1-.25*cou)
-            de=de*(1-te*st(u,.905,.935)*st(w,-.030,-.010))*(1-np.clip(nu*1.4,0,1)); de[z<.030]*=.1; re=.30+.10*cou-.17*te-.08*ja
+            cou=st(s,.36,.66)*(1-te)*st(z,.92,1.10); lo=.052+.012*ec; lo=lo*(1-ja)+.028*ja; lo=lo+cou*(.062+.040*st(-n[:,1],-.2,.6)); cu=st(-s,.34,.58)*st(z,.66,.92); lo=lo+.040*cu*(1-ja*.4); lo=lo+.030*st(n[:,1],.25,.8)*ja*st(z,.30,.50); jo=te*st(-u,-.26,-.06)*st(-w,-.06,.05); lo=lo*(1-te)+(.022-.011*st(u,.26,.60))*te+.040*jo; de=30000*(1+.8*te)*(1+.4*ja)*(1-.25*cou)
+            de=de*(1-te*st(u,.905,.935)*st(w,-.030,-.010))*(1-np.clip(nu*1.4,0,1)); de[z<.030]*=.1; re=.32+.18*cou+.10*cu-.17*te-.06*ja
         else:
             cr=st(n[:,2],.55,.95)*(1-st(np.abs(x),.06,.12))*st(s,-.45,.10); cou=st(s,.30,.55)*(1-te); lo=.040+.016*ec; lo=lo*(1-ja)+.020*ja-.010*(1-st(z,.10,.24)); lo=lo+.018*cou+cr*(.050+.055*st(s,.15,.50))*(1-te*.6); lo=lo*(1-te)+(.030-.018*st(u,.30,.70))*te+cr*.040*te; de=24000*(1+.6*te)*(1+.3*ja)*(1-te*st(u,.80,.90))*(1-np.clip(nu*1.4,0,1))*(1+1.2*cr); de[z<.085]*=.1; re=.34+.75*cr-.10*te
         se=np.stack([o,un,-.34-.42*np.abs(n[:,0])],1); jb=np.stack([o,un*.22,-un],1); av=np.stack([np.sign(x)*.10,un*.30,-un],1); t_=np.stack([np.sign(x)*.14,-d[0]*un,d[1]*un],1); cv=st(-n[:,1],.25,.8)*(1-te)*(1-ja)
@@ -111,7 +116,7 @@ def queue_(nom,mat):
     """la queue : un fuseau de peau que le poil couvrira"""
     O=MC.OS[nom]; Q=np.array([(O[f'queue{i}'][0],O[f'queue{i}'][1]) for i in range(1,6)]); m=22; f=np.linspace(0,4,m); C=np.stack([np.interp(f,range(5),Q[:,i]) for i in(0,1)],1)
     for _ in range(3): C[1:-1]=(C[:-2]+2*C[1:-1]+C[2:])/4
-    r=(lambda u:.030+.020*sin(pi*min(1,u*1.05)) if nom=='loup' else .020*(1-.55*u)); K=12; vs=[]; tg=np.gradient(C,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)
+    r=(lambda u:.034+.040*sin(pi*min(1,u*1.05)) if nom=='loup' else .020*(1-.55*u)); K=12; vs=[]; tg=np.gradient(C,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)
     for i,(c,t) in enumerate(zip(C,tg)):
         nn=np.array([-t[1],t[0]]); rr=r(i/(m-1))*(.35 if i==m-1 else 1); vs+=[(rr*cos(a),-(c[0]+nn[0]*rr*sin(a)),c[1]+nn[1]*rr*sin(a)) for a in np.linspace(0,2*pi,K+1)[:-1]]
     fs=[(i*K+j,i*K+(j+1)%K,(i+1)*K+(j+1)%K,(i+1)*K+j) for i in range(m-1) for j in range(K)]+[tuple(range((m-1)*K,m*K))]; V_=np.array(vs); ce=V_.reshape(m,K,3).mean(1); f0=fs[0]; nf=np.cross(V_[f0[1]]-V_[f0[0]],V_[f0[2]]-V_[f0[0]])
@@ -137,11 +142,11 @@ def monture(nom,X,dru=1.):
         a1=lie(peint(dresse(feuille(lo,la,.040,m,.62,1.7),p0-ax*.030,ax,fa),np.tile((.045,.036,.031),(126*2,1)) if 0 else np.zeros((0,3))) if 0 else dresse(feuille(lo,la,.040,m,.62,1.7),p0-ax*.030,ax,fa),arm,'oreille_'+c); q,f_=tri(a1); peint(a1,np.tile(np.array((.050,.036,.032)),(len(q),1))); O.append(a1); ce=p0+ax*lo*.4
         def rg(P_,n_,p0=p0,ax=ax,fa=fa,lo=lo):
             t=np.clip((P_-p0)@ax/lo,0,1); ded=(n_@fa)>.25; return np.where(ded,16000.,60000.),np.where(ded,.034,.018)*(1.1-.5*t),unit(np.tile(ax,(len(P_),1))+(P_-(p0+ax*(((P_-p0)@ax)[:,None])))*(-2. if 0 else 1.5)),np.where(ded,.55,.24)
-        regl.append((a1,q,f_,np.tile(np.array((.075,.060,.050) if loup else (.040,.030,.024)),(len(q),1)),rg))
+        regl.append((a1,q,f_,np.tile(np.array((.160,.135,.112) if loup else (.040,.030,.024)),(len(q),1)),rg))
     qo,Q,fq=queue_(nom,m); cousu_(qo,arm); peint(qo,np.tile(np.array((.045,.037,.032)),(len(Q),1))); O.append(qo); q1=np.array(q3(*OO['queue1'])); lq=OO['queue1'][1]-OO['queue5'][1]; uq=np.clip((q1[2]-Q[:,2])/lq,0,1)
     if loup:
-        Sq=np.tile(np.array((.150,.122,.095)),(len(Q),1)); k=st(uq,.72,.92)[:,None]; Sq=Sq*(1-k)+np.array((.028,.024,.022))*k; k=(st(Q[:,1]-(-np.interp(Q[:,2],[OO[f'queue{i}'][1] for i in(5,4,3,2,1)],[OO[f'queue{i}'][0] for i in(5,4,3,2,1)])),-.0,.03)*.75)[:,None]; Sq=Sq*(1-k)+np.array((.045,.038,.034))*k
-        regl.append((qo,Q,fq,Sq,lambda P_,n_:(np.full(len(P_),42000.),.062+.045*np.sin(pi*np.clip((q1[2]-P_[:,2])/lq*1.0+.12,0,1)),unit(np.array([0,.20,-1.])+n_*.35),np.full(len(P_),.62))))
+        Sq=np.tile(np.array((.330,.290,.245)),(len(Q),1)); k=st(uq,.72,.92)[:,None]; Sq=Sq*(1-k)+np.array((.028,.024,.022))*k; k=(st(Q[:,1]-(-np.interp(Q[:,2],[OO[f'queue{i}'][1] for i in(5,4,3,2,1)],[OO[f'queue{i}'][0] for i in(5,4,3,2,1)])),-.0,.03)*.60)[:,None]; Sq=Sq*(1-k)+np.array((.085,.075,.068))*k
+        regl.append((qo,Q,fq,Sq,lambda P_,n_:(np.full(len(P_),42000.),.078+.062*np.sin(pi*np.clip((q1[2]-P_[:,2])/lq*1.0+.12,0,1)),unit(np.array([0,.20,-1.])+n_*.35),np.full(len(P_),.62))))
     else: regl.append((qo,Q,fq,np.tile(np.array((.030,.023,.019)),(len(Q),1)),lambda P_,n_:(np.full(len(P_),26000.),.020+.090*st((q1[2]-P_[:,2])/lq,.72,.95),np.tile(unit(np.array([0,.10,-1.])),(len(P_),1)),np.full(len(P_),.25))))
     cr=lambda p,d_,l,r,mt,co=.0,ob='tete':O.append(lie(pointe(p,d_,l,r,mt,co),arm,ob)); os_=ivoire_('croc',(.78,.70,.54)); O_=MC.OS[nom]
     if loup:
