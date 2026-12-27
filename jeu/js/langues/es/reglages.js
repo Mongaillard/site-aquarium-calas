@@ -307,7 +307,7 @@ export default {
   "Tour de l’Œil": "Torre del Ojo",
   "Ils cognent fort.": "Pegan fuerte.",
   "Cogneurs, Embrocheurs et Briseurs frappent plus fort : +1 attaque.": "Aporreadores, Ensartadores y Quebrantadores golpean más fuerte: +1 de ataque.",
-  "Leurs bâtiments ont 15 % de points de vie en moins.": "Sus edificios tienen un 15% menos de puntos de vida.",
+  "Leurs bâtiments ont 8 % de points de vie en moins.": "Sus edificios tienen un 8% menos de puntos de vida.",
   "Le Troll des marais écrase un ennemi à la fois, d’un coup énorme, et démolit les murs.": "El Trol de los pantanos aplasta a un enemigo cada vez, de un golpe enorme, y derriba los muros.",
   "Technologie propre : Rage du clan, +3 attaque aux troupes blessées.": "Tecnología propia: Furia del clan, +3 de ataque para las tropas heridas.",
   "Ils frappent de loin.": "Golpean desde lejos.",

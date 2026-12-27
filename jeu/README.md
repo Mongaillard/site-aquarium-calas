@@ -169,7 +169,7 @@ choisi (« Ses atouts ») et que l'aide de la partie rappelle, et ce que les rè
 
 | | Gorvaks — « Ils cognent fort. » | Astréens — « Ils frappent de loin. » |
 | --- | --- | --- |
-| Dès le départ | Cogneurs, Embrocheurs et Briseurs : **+1** attaque ; bâtiments à **−15 %** de points de vie | Mages et Arcanistes tirent **1 case** plus loin ; troupes au corps à corps plus fragiles |
+| Dès le départ | Cogneurs, Embrocheurs et Briseurs : **+1** attaque ; bâtiments à **−8 %** de points de vie | Mages et Arcanistes tirent **1 case** plus loin ; troupes au corps à corps plus fragiles |
 | Le monstre du Temple | Le **Troll des marais** écrase un ennemi à la fois, d'un coup énorme, et démolit les murs | Le **Dragon des étoiles** crache son feu à 4 cases |
 | Technologie propre | **Rage du clan** : +3 attaque aux troupes blessées (sous la moitié de leurs points de vie) | **Chaîne d'éclairs** : chaque tir rebondit sur un deuxième ennemi |
 

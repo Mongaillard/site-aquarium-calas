@@ -307,7 +307,7 @@ export default {
   "Tour de l’Œil": "Tower of the Eye",
   "Ils cognent fort.": "They hit hard.",
   "Cogneurs, Embrocheurs et Briseurs frappent plus fort : +1 attaque.": "Bashers, Skewerers and Breakers hit harder: +1 attack.",
-  "Leurs bâtiments ont 15 % de points de vie en moins.": "Their buildings have 15% fewer hit points.",
+  "Leurs bâtiments ont 8 % de points de vie en moins.": "Their buildings have 8% fewer hit points.",
   "Le Troll des marais écrase un ennemi à la fois, d’un coup énorme, et démolit les murs.": "The Marsh Troll crushes one enemy at a time, with a huge blow, and tears down walls.",
   "Technologie propre : Rage du clan, +3 attaque aux troupes blessées.": "Unique technology: Clan Rage, +3 attack for wounded troops.",
   "Ils frappent de loin.": "They strike from afar.",

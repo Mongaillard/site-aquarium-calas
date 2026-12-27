@@ -792,11 +792,11 @@ export const CIVILISATIONS = {
     devise: 'Ils cognent fort.',
     traits: [
       'Cogneurs, Embrocheurs et Briseurs frappent plus fort : +1 attaque.',
-      'Leurs bâtiments ont 15 % de points de vie en moins.',
+      'Leurs bâtiments ont 8 % de points de vie en moins.',
       'Le Troll des marais écrase un ennemi à la fois, d’un coup énorme, et démolit les murs.',
       'Technologie propre : Rage du clan, +3 attaque aux troupes blessées.',
     ],
-    mods: { vieDesBatiments: 85 },
+    mods: { vieDesBatiments: 92 },
     troupes: {
       militia: { attack: 6 }, spearman: { attack: 5 }, champion: { attack: 10 },
       hydra: { morsures: 1, attack: 24, attackSpeed: 2.4, bonus: { building: 22 } },
