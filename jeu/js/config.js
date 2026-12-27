@@ -634,8 +634,8 @@ export const DIFFICULTIES = {
   hard: {
     id: 'hard', name: 'Difficile',
     gatherBonus: 1.25, maxVillagers: 26, armyTrigger: 6, armyStep: 5,
-    attackDelay: 100,
-    desc: 'L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal.',
+    attackDelay: 100, rempart: true,
+    desc: 'L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal, et ferme son village d’un rempart.',
   },
 };
 

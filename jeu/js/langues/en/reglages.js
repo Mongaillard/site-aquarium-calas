@@ -73,7 +73,7 @@ export default {
   "Normal": "Normal",
   "L’adversaire attaque sans prévenir au bout d’une dizaine de minutes (deux en Express, dès la première en Escarmouche), par vagues de plus en plus grosses.": "The opponent attacks without warning after about ten minutes (two in Express, from the first minute in Skirmish), in bigger and bigger waves.",
   "Difficile": "Hard",
-  "L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal.": "The opponent gathers faster and its waves grow faster; in Classic, it also attacks a little earlier than on Normal.",
+  "L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal, et ferme son village d’un rempart.": "The opponent gathers faster and its waves grow faster; in Classic, it also attacks a little earlier than on Normal, and walls in its village.",
   "Escarmouche": "Skirmish",
   "5 min chrono · toute petite carte · réserves pleines, caserne déjà bâtie · raser le bâtiment principal adverse, sinon le meilleur score": "5 min on the clock · tiny map · full stockpiles, barracks already built · raze the enemy’s main building, otherwise the best score wins",
   "Express": "Express",

@@ -190,6 +190,8 @@ function serializeAI(ai) {
     // (Prise de positions : ses soldats postés. Champ absent ailleurs.)
     ...(ai.gardes && ai.gardes.size ? { gardes: [...ai.gardes] } : {}),
     ...(ai.consigne ? { consigne: { ...ai.consigne } } : {}),
+    // (Son rempart, en Difficile : la ligne, ses portes, et où il en est — voir ai-rempart.js.)
+    ...(ai.rempart ? { rempart: structuredClone(ai.rempart) } : {}),
   };
 }
 
@@ -511,6 +513,7 @@ export function restoreWorld(data) {
     ai.zones = (saved.zones || []).map((z) => ({ ...z }));
     ai.gardes = new Map(Array.isArray(saved.gardes) ? saved.gardes : []);
     ai.consigne = saved.consigne ? { ...saved.consigne } : null;
+    if (saved.rempart) ai.rempart = structuredClone(saved.rempart);
     ai.poserZones();
   }
 

@@ -10,6 +10,7 @@ import { dist2, canAfford, RNG } from './utils.js';
 import { STATE, villagerTask, computeDamage } from './entities.js';
 import { BLOCK } from './map.js';
 import { portLePlusProche } from './mer.js';
+import { gererRempart, surLaLigne } from './ai-rempart.js';
 import { txt } from './langue.js';
 
 const JOB_RATIOS = [
@@ -602,7 +603,8 @@ export class AIPlayer {
     for (const site of this.buildings.filter((b) => !b.complete && !b.dead && this.niveauZone(b.x, b.y) > 0)) {
       this.world.cancelConstruction(site);
     }
-    const inProgress = this.buildings.filter((b) => !b.complete && !b.dead);
+    // (Son rempart a ses propres maçons : js/ai-rempart.js.)
+    const inProgress = this.buildings.filter((b) => !b.complete && !b.dead && !b.def.rempart);
     if (inProgress.length >= 2) { this.assignBuilders(inProgress); return; }
 
     const plan = this.nextBuilding();
@@ -620,7 +622,8 @@ export class AIPlayer {
         }
       }
     }
-    this.assignBuilders(this.buildings.filter((b) => !b.complete));
+    this.assignBuilders(this.buildings.filter((b) => !b.complete && !b.def.rempart));
+    gererRempart(this);
   }
 
   /** Ordre de construction, réévalué à chaque cycle selon les besoins. */
@@ -752,7 +755,7 @@ export class AIPlayer {
         [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
       }
       for (const c of candidates) {
-        if (this.badSpots.has(c.tx + ',' + c.ty)) continue;
+        if (this.badSpots.has(c.tx + ',' + c.ty) || surLaLigne(this, c, def.size)) continue;
         if (this.niveauZone((c.tx + def.size / 2) * TILE, (c.ty + def.size / 2) * TILE) > 0) continue;
         if (!this.world.canPlace(this.index, type, c.tx, c.ty, true)) continue;
         if (!this.hasRoomAround(c.tx, c.ty, def.size)) continue;

@@ -9,6 +9,7 @@ import { tracer, portailOuvert, DIRS } from '../js/remparts.js';
 import { executer } from '../js/ordres.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import { STATE } from '../js/entities.js';
+import { contour } from '../js/ai-rempart.js';
 import { TraceRempart } from '../js/trace-rempart.js';
 import { formeDe, piecesDuPlan, etatDe, tourEnLigne } from '../js/remparts-dessin.js';
 import { PLANCHES, VARIANTES } from '../js/remparts-planche.js';
@@ -498,6 +499,39 @@ console.log('\n--- Ce qu’on en montre ---');
   for (const n of ['joint', 'tourelle', 'tourPorte']) { for (let e = 0; e < 4; e++) demandees.push(n + e); for (const o of ['s', 'se', 'so']) demandees.push(`cache-${n}-${o}`); }
   demandees.push('tour', 'terre0', 'terre1', 'terre2', 'bout-s', 'bout-se', 'bout-so');
   for (const [peuple, cases] of Object.entries(PLANCHES)) check(`la planche « ${peuple} » a toutes ses pièces`, demandees.every((k) => cases[k]?.length === 6), demandees.filter((k) => !cases[k]).join());
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n--- Le rempart de l’ordinateur ---');
+{
+  const { cases, milieux } = contour(10, 20, 24, 31, 3), voisines = cases.every((k, i) => { const n = cases[(i + 1) % cases.length]; return Math.max(Math.abs(n.tx - k.tx), Math.abs(n.ty - k.ty)) === 1; });
+  check('son enceinte est un tour fermé, sans case en double', voisines && new Set(cases.map((k) => `${k.tx},${k.ty}`)).size === cases.length && milieux.length === 4, `${cases.length} cases`);
+  // Une vraie partie en Difficile, le joueur intouchable : l'enceinte se bâtit, porte comprise, et son village vit avec.
+  const partie = (difficulty) => {
+    const w = new World({ seed: 2, mapSize: 'small', difficulty }), tc = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
+    tc.maxHp = tc.hp = 1e9; return w;
+  };
+  const siens = (w) => w.buildings.filter((b) => !b.dead && b.playerIndex === 1 && b.def.rempart);
+  let w = partie('hard');
+  avance(w, 16 * 60, () => siens(w).length >= 12);
+  const avant = siens(w).length;
+  w = restoreWorld(JSON.parse(JSON.stringify(serializeWorld(w)))); w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter').hp = 1e9;
+  check('à l’Âge des Châteaux, l’ordinateur en Difficile commence son rempart', avant >= 12 && w.players[1].age === 2, `${avant} morceaux à ${(w.time / 60).toFixed(1)} min`);
+  const ia = w.ais.find((i) => i.index === 1);
+  avance(w, 10 * 60, () => ia.rempart.fait && siens(w).every((b) => b.complete));
+  const tour = siens(w), portes = tour.filter((b) => b.def.portail);
+  check('… il le reprend après une sauvegarde, sur la même ligne, et le finit avec ses portes', ia.rempart.fait && portes.length >= 2 && tour.every((b) => b.complete && ia.rempart.cases.some((k) => k.tx === b.tx && k.ty === b.ty)), `${tour.length} morceaux, ${portes.length} portes, à ${(w.time / 60).toFixed(1)} min`);
+  // (Du village d'en face jusqu'au pied du sien : le chemin est le même dans les deux sens.)
+  const [centre, dehors] = [1, 0].map((n) => w.buildings.find((b) => b.playerIndex === n && b.type === 'towncenter'));
+  const chemin = (n) => w.remparts.cheminsDe(n).find(dehors.tx - 1, dehors.ty - 1, centre.tx, centre.ty, { rect: { x0: centre.tx, y0: centre.ty, x1: centre.tx + centre.size - 1, y1: centre.ty + centre.size - 1 }, budget: 1e6 })?.at(-1);
+  // (Un chemin sans issue s'arrête au plus près : il n'arrive que s'il touche le bâtiment.)
+  const arrive = (n) => { const z = chemin(n); return !!z && z.tx >= centre.tx - 1 && z.tx <= centre.tx + centre.size && z.ty >= centre.ty - 1 && z.ty <= centre.ty + centre.size; };
+  // (Ses bûcherons abattent les arbres où la ligne s'appuyait : il bouche leur place.)
+  avance(w, 120); avance(w, 240, () => !arrive(0));
+  check('… ses troupes passent par ses portes, celles du joueur non', arrive(1) && !arrive(0), `${w.units.filter((u) => !u.dead && u.playerIndex === 1 && !u.isVillager).length} soldats, ${ia.waveCount} vagues`);
+  check('… et personne n’y est oisif', w.units.filter((u) => !u.dead && u.playerIndex === 1 && u.isVillager && u.state === STATE.IDLE).length <= 1);
+  w = partie('normal'); avance(w, 16 * 60);
+  check('en Normal, il n’en bâtit pas', siens(w).length === 0);
 }
 
 console.log(failures ? `\n❌ ${failures} test(s) en échec` : '\n✅ Les remparts tiennent');
