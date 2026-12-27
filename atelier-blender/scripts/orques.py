@@ -124,6 +124,8 @@ def cogneur(X):
         p,e,l_=avantbras(A,c,.30,.93); de=nzv(P3(1 if c=='l' else -1,-.2,.5)-e*(P3(1 if c=='l' else -1,-.2,.5)@e))
         for t in(-.28,.0,.28): O.append(lie(pointe(p+e*l_*t+de*.048,de,.050,.014,X.fil),arm,'lowerarm_'+c))
     # crête de cheveux noirs, nouée
-    zt=P[A['I']['body'],2].max(); yf=P[A['I']['helper-l-eye']].mean(0)[1]; z_=lambda C:(np.abs(C[:,0])<.022)&(C[:,2]>zt-.100)&(C[:,1]>yf+.050); pt,nn=crane(A,900 if os.environ.get('PORTRAIT') else 380,z_,2); O.append(meches(A,'crete',pt-nn*.004,nn*.8+np.array([0,.55,.35]),X.noirci,.092,.0052 if os.environ.get('PORTRAIT') else .0080,gravite=.35)); O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.noirci,.004))
+    if 'vis' in A: O+=visages.crete_ref(A,poil_('crete',(.0085,.0080,.0078)))
+    else:
+        zt=P[A['I']['body'],2].max(); yf=P[A['I']['helper-l-eye']].mean(0)[1]; z_=lambda C:(np.abs(C[:,0])<.022)&(C[:,2]>zt-.100)&(C[:,1]>yf+.050); pt,nn=crane(A,900 if os.environ.get('PORTRAIT') else 380,z_,2); O.append(meches(A,'crete',pt-nn*.004,nn*.8+np.array([0,.55,.35]),X.noirci,.092,.0052 if os.environ.get('PORTRAIT') else .0080,gravite=.35)); O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.noirci,.004))
     A['outils']={'epee':fendoir_(X),'bouclier':rondache_(X)}; A['O']=O; return A
 def nzv(v): v=np.asarray(v,float); return v/max(np.linalg.norm(v),1e-9)

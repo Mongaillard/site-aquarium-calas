@@ -774,7 +774,7 @@ const tapPalais = await page.evaluate(() => {
   for (const [ox, oy] of [[0, -30], [-20, -30], [20, -30], [0, -34]]) {
     const px = tc.x + ox, py = tc.ty * T + oy;
     const autre = g.world.entityAt(px, py, null, g.tapTolerance());
-    if (!autre || autre.kind === 'unit') { point = { x: px, y: py }; break; }
+    if (!autre || autre === tc || autre.kind === 'unit') { point = { x: px, y: py }; break; }
   }
   if (!point) point = { x: tc.x, y: tc.ty * T - 30 };
   for (const u of g.world.units) if (!u.dead && Math.hypot(u.x - point.x, u.y - point.y) < 70) u.dead = true;
@@ -1634,7 +1634,9 @@ const interfaceRelue = await page.evaluate(async () => {
   R.render(1 / 60);
   const px = (wx, wy) => { const s = g.camera.worldToScreen(wx, wy); return Array.from(R.ctx.getImageData(Math.round(s.x * R.dpr), Math.round(s.y * R.dpr), 1, 1).data.slice(0, 3)); };
   const pas = coinX === 0 ? 1 : -1, wy = coinY + (coinY === 0 ? 1 : -1) * 120;
-  r.bord = { bande: px(coinX - pas * 4, wy), dehors: px(coinX - pas * 20, wy) };
+  // (Un tas d'or ou un buisson posé au bord dépasse à bon droit : on prend le milieu de treize mesures. Le sol, lui, déborderait partout.)
+  const milieu = (d) => { const l = []; for (let k = 0; k < 13; k++) l.push(px(coinX - pas * d, wy + (coinY === 0 ? 1 : -1) * (k * 17 - 80))); return [0, 1, 2].map((c) => l.map((q) => q[c]).sort((a, b) => a - b)[6]); };
+  r.bord = { bande: milieu(4), dehors: milieu(20) };
   // Zoom minimal : la vue tient plus de 40 tronçons de sol (tous, sur une petite carte), le cache aussi.
   let cuissons = 0;
   const cuire = R.rendreTroncon;

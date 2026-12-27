@@ -45,6 +45,11 @@ UN MAPA VIVO
 • Un puerto, barcos de pesca, trirremes y grandes navíos de guerra.
 • Edificios y soldados esculpidos uno a uno, con sus sombras y sus armaduras.
 
+MURALLAS ALREDEDOR DE TU CIUDAD
+• Traza tu muralla con la punta del dedo, de orilla a orilla o alrededor de toda la aldea.
+• Coloca un portón: se abre para los tuyos y permanece cerrado al enemigo.
+• Levanta torres de vigilancia en la línea y resiste cuando lleguen los arietes.
+
 DOS VISTAS EN LA MISMA PARTIDA
 • La vista clásica, desde arriba, para mandar.
 • La vista de 360°: rodea tu ciudad, baja a ras de suelo, mira zarpar tu flota. Cambia cuando quieras.

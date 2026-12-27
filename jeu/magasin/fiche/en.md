@@ -47,6 +47,11 @@ A LIVING MAP
 • A port, fishing boats, triremes and great warships.
 • Buildings and soldiers sculpted one by one, shadows and armor included.
 
+WALLS AROUND YOUR CITY
+• Draw your wall with a fingertip, from shore to shore or all around the village.
+• Set a gate in it: it opens for your people and stays shut to the enemy.
+• Raise watchtowers along the line, and hold fast when the rams close in.
+
 TWO VIEWS IN THE SAME GAME
 • The classic view from above, to command.
 • The 360° view: circle your city, drop to ground level, watch your fleet set sail. Switch whenever you like.

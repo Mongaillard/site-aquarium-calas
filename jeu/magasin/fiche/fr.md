@@ -45,6 +45,11 @@ UNE CARTE VIVANTE
 • Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre.
 • Des bâtiments et des soldats sculptés un par un, avec leurs ombres et leurs armures.
 
+DES MURAILLES AUTOUR DE VOTRE CITÉ
+• Tracez votre mur du bout du doigt, d’une rive à l’autre ou tout autour du village.
+• Posez-y un portail : il s’ouvre pour les vôtres et reste clos à l’ennemi.
+• Dressez des tours de guet dans la ligne, et tenez bon quand les béliers approchent.
+
 DEUX VUES DANS LA MÊME PARTIE
 • La vue classique, de haut, pour commander.
 • La vue à 360° : tournez autour de votre cité, descendez au ras du sol, regardez votre flotte partir. On passe de l’une à l’autre quand on veut.
