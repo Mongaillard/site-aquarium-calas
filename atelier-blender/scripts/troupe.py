@@ -3,7 +3,7 @@
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
-from troupes_ligues import *; import gestes as G, mouvements5 as MV
+from troupes_ligues import *; from orques import *; from mages import *; import gestes as G, mouvements5 as MV, peuples_gestes
 SUR=2; PX=PXM*2*SUR          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
 CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
@@ -17,7 +17,7 @@ def pose_au_sol(o):
         l(p.outputs[0],x.inputs[0]); l(x.outputs[2],m.inputs['Value']); l(x.outputs[2],k.inputs[0]); l(m.outputs[0],k.inputs[1]); l(x.outputs[0],c.inputs[0]); l(x.outputs[1],c.inputs[1]); l(k.outputs[0],c.inputs[2]); l(e.outputs[0],q.inputs['Geometry']); l(c.outputs[0],q.inputs['Position']); l(q.outputs[0],s.inputs[0])
     o.modifiers.new('au sol','NODES').node_group=t
 def monte(nom):
-    vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; A=globals()[T_['corps']](X); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
+    vide(); X=matieres_tenues(); T_=MV.TROUPES[nom]; nom=T_.get('base',nom); A=globals()[T_['corps']](X); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
@@ -67,7 +67,7 @@ if __name__=='__main__':
         S_.save(out); os.remove(f'{out}_t.png'); print('FINI',S_.size)
     if mode=='rendu':
         # une image à la fois, cadrée large ; planches_troupes.py les assemble. Reprise : une image déjà faite n'est pas refaite.
-        import time; sc,_=eclairage(int(os.environ.get('ECH','14'))); D_=f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/sortie/troupes/{nom}"; os.makedirs(D_,exist_ok=True); camera_(sc,*CADRES.get(nom,CADRE)); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0; sc.cycles.use_denoising=bool(int(os.environ.get('NET','1')))
+        import time; sc,_=eclairage(int(os.environ.get('ECH','14'))); D_=f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/sortie/troupes/{nom}"; os.makedirs(D_,exist_ok=True); camera_(sc,*T_.get('cadre',CADRES.get(T_.get('base',nom),CADRE))); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0; sc.cycles.use_denoising=bool(int(os.environ.get('NET','1')))
         for b in sys.argv[3].split(';'):
             g_,ks=b.split(':'); g,F=geste(C,T_,g_)
             for k in ks.split('.'):

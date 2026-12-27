@@ -196,6 +196,9 @@ def fanion(l,h):
         if i in(0,9) or j in(0,13): q.material_index=1
     if getattr(X,'soleil',False):   # chez les Solariens, le soleil d'or remplace le trident
         R=min(l*.20,.115); q=(0,-.13,-h*.36); return [o,tube('barre',[(-l*.62,-.09,.02),(l*.62,-.09,.02)],.035,X.dore,res=3)]+penche([rond('sol',(0,0,0),[(R,0),(R,.02),(.001,.045)],X.dore,14)],q,'X',pi/2)+[tube('ray',[(q[0]+R*1.25*cos(a),q[1]+.01,q[2]+R*1.25*sin(a)),(q[0]+R*(2.0 if i%2 else 1.7)*cos(a),q[1]+.01,q[2]+R*(2.0 if i%2 else 1.7)*sin(a))],lambda t:R*.17*(1-t)+.006,X.dore,res=1) for i,a in enumerate(tau*i/10 for i in range(10))]+[tube('tige',[(0,-.125,-h*.60),(0,-.125,-h*.80)],.014,X.dore,res=1)]
+    if getattr(X,'orque',False): return [o,tube('barre',[(-l*.62,-.09,.02),(l*.62,-.09,.02)],.035,X.dore,res=3)]+[tube('gri',[(x-.04*l,-.13,-h*.24),(x+.02*l,-.145,-h*.44),(x+.10*l,-.13,-h*.66)],lambda t:l*.055*sin(pi*(.12+.8*t)),X.blanc,res=2) for x in(-l*.22,0,l*.20)]   # chez les orques, trois griffures
+    if getattr(X,'mage',False):   # chez les mages, l'étoile
+        R=min(l*.30,.17); q=(0,-.135,-h*.38); P=[(R*(1 if i%2==0 else .42)*sin(pi*i/5),R*(1 if i%2==0 else .42)*cos(pi*i/5)) for i in range(10)]; e_=objet('eto',[(q[0],q[1]-.03,q[2])]+[(q[0]+a,q[1],q[2]+b) for a,b in P],[(0,1+(i+1)%10,1+i) for i in range(10)],X.dore,False); return [o,tube('barre',[(-l*.62,-.09,.02),(l*.62,-.09,.02)],.035,X.dore,res=3),e_]
     y=-.135; c=-h*.46; e=min(l*.045,.030); s_=h*.20; O=[o,tube('ft',[(0,y,c-s_),(0,y,c+s_*1.15)],e,X.dore,res=2),tube('barre',[(-l*.62,-.09,.02),(l*.62,-.09,.02)],.035,X.dore,res=3)]
     return O+[tube('fd',[(0,y,c),(s*l*.20,y,c+.03),(s*l*.24,y,c+s_*.95)],e*.85,X.dore,res=2) for s in(-1,1)]
 def drapeau(p,h,l=1.15,H=.52,a=0):
