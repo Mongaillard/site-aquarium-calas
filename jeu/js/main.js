@@ -2467,6 +2467,9 @@ window.addEventListener('modeles3d', (ev) => {
 const deploiementComplet = document.querySelector('link[rel="manifest"]') !== null;
 if (deploiementComplet && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch(() => { /* hors-ligne indisponible, sans gravité */ });
+    navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((sw) => {
+      // Les troupes des Gorvaks et des Astréens arrivent après coup (sw.js, PLUS_TARD), sauf chez qui ménage ses données.
+      if (!navigator.connection?.saveData) setTimeout(() => sw.active?.postMessage('plus-tard'), 20000);
+    }).catch(() => { /* hors-ligne indisponible, sans gravité */ });
   });
 }

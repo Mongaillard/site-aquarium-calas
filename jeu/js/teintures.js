@@ -49,6 +49,9 @@ const FENETRES = {
   ram: [], catapult: [], solRam: [], solCatapult: [],
   // Le Chacal dressé et le Mercenaire atlante : un pelage fauve, des écailles turquoise — pas d'or à changer.
   solScout: [], triton: [],
+  // Les Gorvaks ne portent pas d'or : leurs os et leurs peaux n'ont pas à changer, seul leur fer change (EN_ACIER).
+  orcVillager: [], orcMilitia: [], orcSpearman: [], orcArcher: [], orcCrossbowman: [], orcHorseArcher: [], orcScout: [], orcKnight: [],
+  orcChampion: [], orcPriest: [], orcRam: [], orcCatapult: [], orcPavoisier: [], orcFrondeur: [], orcSapeur: [], orcHydra: [],
 };
 
 /**
@@ -58,7 +61,7 @@ const FENETRES = {
  * clé de MODELES.
  */
 const ACIER = { satMax: 0.2, fondu: 0.1, lumMin: 0.26, lumMax: 0.9 };
-const EN_ACIER = ['militia', 'champion', 'knight'];
+const EN_ACIER = ['militia', 'champion', 'knight', 'orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier', 'orcHydra'];
 
 /**
  * Les teintures, par matière (leur nom et leur couleur dans les menus sont

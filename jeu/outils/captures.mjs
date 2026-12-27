@@ -32,8 +32,8 @@ const SCENES = {
   1: { graine: 11, cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
   2: { graine: 11, cite: true, vise: ['cite', 30, -50], zoom: 0.95, tour: [-0.9, 0.46] },
   3: { graine: 11, cite: true, flotte: true, avance: 9, vise: ['port', 0, -20], zoom: 1.0, tour: [0.35, 0.5] },
-  4: { graine: 11, bataille: true, avance: 4, vise: ['bataille', 14, -62], zoom: 1.5 },
-  5: { graine: 11, civ: 'solarien', cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
+  4: { graine: 11, adverse: 'orque', bataille: true, avance: 4, vise: ['bataille', 14, -62], zoom: 1.5 },
+  5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
   6: { graine: 11, harde: true, vise: ['harde', 0, 0], zoom: 1.6 },
 };
 
@@ -128,7 +128,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // La même carte à chaque fois : le hasard de la page est tiré d'une graine.
       await p.addInitScript((graine) => { let a = graine * 7919; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, s.graine);
       await p.goto(`${base}/index.html?edition=magasin&langue=${langue}`);
-      await p.evaluate(([civ, relief]) => localStorage.setItem('aem.reglages', JSON.stringify({ civ, civAdverse: civ === 'solarien' ? 'atlante' : 'solarien', relief, mode: 'classique' })), [s.civ || 'atlante', s.relief || 'cote']);
+      await p.evaluate(([civ, civAdverse, relief]) => localStorage.setItem('aem.reglages', JSON.stringify({ civ, civAdverse, relief, mode: 'classique' })), [s.civ || 'atlante', s.adverse || 'solarien', s.relief || 'cote']);
       enRoute.clear();   // (ce que le rechargement abandonne ne finit jamais)
       await p.reload(); await p.waitForSelector('#btn-play'); await p.waitForTimeout(400);
       await p.evaluate(() => document.querySelector('#btn-play').click());

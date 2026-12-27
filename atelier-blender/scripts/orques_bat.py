@@ -42,7 +42,7 @@ def crane_mesh():
     plus((.27,.34,.47),(.19,.15,.075),.08,inc=-6,lac=-22); plus((.36,.22,.20),(.12,.24,.085),.09,lac=18); plus((.25,.40,.06),(.075,.30,.085),.08)                    # arcades, pommettes, os de la mâchoire
     moins((.225,.44,.33),(.135,.20,.110),.05,lac=-16); moins((.075,.90,.25),(.060,.16,.085),.04,inc=20,lac=6); moins((.40,-.05,.20),(.10,.22,.13),.08); moins((0,.30,-.10),(.16,.56,.13),.06)      # orbites, nez, tempes, palais
     b=np.array([[perlin.noise(V((x*5,y*5,z*5)))*.012 for z in ax[2][::3]] for x in ax[0][::3] for y in ax[1][::3]]).reshape(len(ax[0][::3]),len(ax[1][::3]),-1); from scipy.ndimage import zoom; f=f+zoom(b,[a/b_ for a,b_ in zip(f.shape,b.shape)],order=1)
-    vs,fs,_,_=marching_cubes(f,0,spacing=(e,)*3); vs=vs+[a[0] for a in ax]; me=bpy.data.meshes.new('crane'); me.from_pydata([tuple(v) for v in vs],[],[tuple(int(i) for i in t[::-1]) for t in fs]); me.materials.append(X.osse); [setattr(q,'use_smooth',True) for q in me.polygons]; _CR['c']=me; return me
+    vs,fs,_,_=marching_cubes(f,0,spacing=(e,)*3); vs=vs+[a[0] for a in ax]; me=bpy.data.meshes.new('crane'); me.from_pydata([tuple(v) for v in vs],[],[tuple(int(i) for i in t[::-1]) for t in fs]); me.materials.append(X.osse); [setattr(q,'use_smooth',True) for q in me.polygons]; me.use_fake_user=True; _CR['c']=me; return me
 def crane_g(p,s=1.,a=0,cornes=1.,yeux=False,pen=0.,dents=True):
     o=bpy.data.objects.new('crane',crane_mesh()); bpy.context.collection.objects.link(o); O=[o]
     if dents: O+=[defense_((k*.20,-.80,.02),(k*.24,-.86,-.36),(k*.03,-.10,0),.055,n=8) for k in(-1,1)]+[defense_((k*x,y,.0),(k*x,y-.02,-.12-.04*(i%2)),(0,0,0),.032,n=5) for i,(x,y) in enumerate(((.07,-.88),(.14,-.86),(.25,-.66),(.28,-.52),(.30,-.38))) for k in(-1,1)]

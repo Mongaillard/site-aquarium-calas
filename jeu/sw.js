@@ -7,6 +7,10 @@ const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
 const VUE_360 = 'aem-vue-360-3';
+// De même les troupes des Gorvaks et des Astréens (PLUS_TARD, plus bas) : trente-deux de plus alourdiraient de moitié la
+// première ouverture. Elles se prennent à la première partie qui les montre ou, le jeu ouvert, une par une et sans hâte
+// (js/main.js le demande), pour se jouer elles aussi sans réseau. Une planche refaite : changer ce numéro.
+const PEUPLES = 'aem-peuples-1';
 const ASSETS = [
   './',
   './index.html',
@@ -572,6 +576,9 @@ const ASSETS = [
   './assets/portrait-milicien.webp',
   './assets/position.webp',
 ];
+const PLUS_TARD = [
+];
+const plusTard = new Set(PLUS_TARD.map((f) => new URL(f, self.location.href).pathname));
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -582,14 +589,23 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       // Les unités en 3D déjà cuites (js/modele3d.js) survivent aux mises à
       // jour : leur clé porte l'empreinte du modèle et la version de la cuisson.
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'aem-modeles-3d' && k !== MUSIQUE && k !== VUE_360).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'aem-modeles-3d' && k !== MUSIQUE && k !== VUE_360 && k !== PEUPLES).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
+// « Le jeu est ouvert, la voie est libre » : ce qui manque des troupes de PLUS_TARD, l'une après l'autre. Au premier refus
+// (plus de réseau, plus de place), on s'arrête là ; la prochaine ouverture reprendra.
+self.addEventListener('message', (event) => {
+  if (event.data !== 'plus-tard') return;
+  event.waitUntil(caches.open(PEUPLES).then(async (cache) => {
+    for (const f of PLUS_TARD) if (!await cache.match(f)) await cache.add(f);
+  }).catch(() => { /* la prochaine fois */ }));
+});
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const { pathname } = new URL(event.request.url), aPart = pathname.includes('/assets/musique/') ? MUSIQUE : pathname.includes('/assets/vue360/') ? VUE_360 : null;
+  const { pathname } = new URL(event.request.url), aPart = pathname.includes('/assets/musique/') ? MUSIQUE : pathname.includes('/assets/vue360/') ? VUE_360 : plusTard.has(pathname) ? PEUPLES : null;
   if (aPart) {
     event.respondWith(caches.open(aPart).then((cache) => cache.match(event.request).then((garde) => garde || fetch(event.request).then((reponse) => {
       if (reponse && reponse.status === 200 && reponse.type === 'basic') cache.put(event.request, reponse.clone());

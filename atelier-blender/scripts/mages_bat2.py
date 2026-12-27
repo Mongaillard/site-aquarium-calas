@@ -82,9 +82,9 @@ def ferme(etape=3):
         O+=flotte(ici([rond('ar',(0,0,0),[(.10,0),(.17,.03),(.18,.26),(.14,.32)],X.dore,18),tube('arb',[(.15,0,.08),(.34,0,.30),(.42,0,.32)],.026,X.dore,res=2),tube('ara',[(-.15,0,.28),(-.32,0,.22),(-.17,0,.05)],.020,X.dore,res=2)]+jet((.43,0,.30),(.72,0,-.55),.02,.016,12,.8),(0,0,0),0,1.25),(1.05,-1.15,1.05),-.35)
         O+=lanterne((-.95,1.35,0),1.0,0)+(charrette((1.55,-3.25,0),.12,'legumes')+meule((3.0,1.55,0),.42,.62) if etape==3 else [])
     return O+arbres([(-2.25,3.05,2.0)])+lavandes([(-3.1,-1.2,.26),(3.1,-1.6,.26),(-3.05,1.4,.26)])+rocm([(3.15,.2,.18),(-1.6,-3.2,.16)],5)+herbem2(55,lambda x,y:abs(x+.35)<.4 and y<0)
-def tour_guet():
+def tour_guet(cour=True):   # sans sa cour : prise dans un rempart (remparts_peuples.py)
     """la tour de l'œil : fût rond très élancé, griffes d'or, grand cristal qui flotte et qui frappe"""
-    graine(626); O=solm2(56); H=4.95; r=.98; k=.80; rz=lambda z:r*(1-(1-k)*z/H)
+    graine(626); O=solm2(56) if cour else []; H=4.95; r=.98; k=.80; rz=lambda z:r*(1-(1-k)*z/H)
     O+=[cyl('soc',(0,0,0),1.62,1.58,.34,X.murr2,40),rond('soc2',(0,0,.30),[(1.55,0),(1.66,0),(1.66,.09),(1.3,.09)],X.blanc,44),rond('fut',(0,0,.34),[(r+.22,0),(r+.16,.25),(r+.02,.62)]+[(rz(z),z) for z in np.linspace(.66,H-.34,9)],X.murr,40)]+[rond('cor',(0,0,z),[(rz(z)-.02,-.07),(rz(z)+.07,-.02),(rz(z)+.07,.05),(rz(z)-.02,.08)],X.blanc,40) for z in(1.95,3.55)]
     R=1.34; O+=[amas('cons',[(((rz(H)+.12)*cos(b),(rz(H)+.12)*sin(b),H-.16),(.17,.055,.16),b) for b in np.linspace(0,tau,15)[:-1]],X.blanc,.02),rond('cou',(0,0,H),[(rz(H)-.05,-.05),(R-.05,0),(R,.07),(R,.58),(R-.06,.62),(R-.22,.62),(R-.22,.20),(.02,.20)],X.murr,44),rond('fr',(0,0,H+.15),[(R+.002,0),(R+.02,.005),(R+.02,.24),(R+.002,.245)],X.drap,44)]+[rond('fi',(0,0,H+z),[(R,0),(R+.032,.0),(R+.032,.045),(R,.045)],X.dore,44) for z in(.105,.385)]
     O+=[o for i in range(12) for o in ici(penche(etoile_plate((0,0,0),.080,0,X.dore,5,.02),(0,0,0),'X',G),((R+.02)*cos(tau*i/12),(R+.02)*sin(tau*i/12),H+.27),tau*i/12+G)]
@@ -92,6 +92,7 @@ def tour_guet():
     for i in range(5): b=tau*i/5+.3; O.append(tube('gri',[(R*.80*cos(b),R*.80*sin(b),H+.45),(R*1.02*cos(b),R*1.02*sin(b),H+1.15),(R*.90*cos(b),R*.90*sin(b),H+1.85),(R*.42*cos(b),R*.42*sin(b),H+2.30)],lambda u:.105*(1.05-.92*u),X.dore,res=4))
     O+=gemme_((0,0,H+.62),2.15,X.gemme,.24)+penche([anneau('hal',(0,0,-.02),.92,.985,.04,X.dore,48)],(0,0,H+1.45),'X',.25)+[o for i in range(3) for o in gemme_((.98*cos(tau*i/3+.6),.98*sin(tau*i/3+.6),H+1.28+.18*i),.34,X.gemmev)]
     O+=porte_m(.66,1.22,(0,-r-.16,.36))+ici(marches(.95,3,.36,.24),(0,-1.60,0))+[o for b in(-G,0.) for o in ici(fanion(.52,1.75),((rz(3.9)+.02)*cos(b),(rz(3.9)+.02)*sin(b),H-.30),b+G)]+[o for b,z in((-.62,1.15),(-.62,2.45),(-2.3,2.45),(.75,2.45),(-.80,3.75)) for o in fenetre_m(.22,.62,((rz(z)+.01)*cos(b),(rz(z)+.01)*sin(b),z),b+G)]
+    if not cour: return O
     for x,y in((-1.15,-2.65),(1.15,-2.65),(2.55,-1.10),(-2.55,-1.10)): O+=borne((x,y,0),.80,.32)
     O+=muretm((-2.45,-1.25),(-1.30,-2.55))+muretm((1.30,-2.55),(2.45,-1.25))+muretm((2.55,-.92),(2.55,.95))+cercle_runes((0,-2.45,0),.62,.3)[:0]+lanterne((-1.65,-1.35,0),1.05,.5)+lanterne((1.75,-1.35,0),1.05,-.5)+grappe((2.05,1.55,0),.85,5)+grappe((-2.35,.65,0),.70,5,X.gemmev)+ratelier(1.25,(1.95,.15,0),G,5)
     O+=dallage(lambda x,y:.95 if abs(x+.1*sin(y*3))<.62 and y<-1.9 else (.8 if 1.6<math.hypot(x,y)<2.25 else 0),-2.4,2.5,-3.3,2.3,.36,X.pave)+arbres([(-2.25,1.85,2.6),(-.75,2.75,2.9),(1.15,2.75,2.6)])+lavandes([(-2.85,-.35,.32),(1.85,-2.45,.28),(-1.95,-2.25,.28),(2.95,1.35,.30)])
