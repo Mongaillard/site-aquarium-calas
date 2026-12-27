@@ -312,7 +312,7 @@ export default {
   "Technologie propre : Rage du clan, +3 attaque aux troupes blessées.": "Unique technology: Clan Rage, +3 attack for wounded troops.",
   "Ils frappent de loin.": "They strike from afar.",
   "Mages et Arcanistes tirent 1 case plus loin.": "Mages and Arcanists shoot 1 tile farther.",
-  "Leurs troupes au corps à corps ont moins de points de vie.": "Their melee troops have fewer hit points.",
+  "Mages, Arcanistes et troupes au corps à corps ont moins de points de vie.": "Mages, Arcanists and melee troops have fewer hit points.",
   "Le Dragon des étoiles crache son feu à 4 cases.": "The Star Dragon breathes its fire 4 tiles away.",
   "Technologie propre : Chaîne d’éclairs, chaque tir rebondit sur un deuxième ennemi.": "Unique technology: Chain Lightning, every shot bounces to a second enemy.",
   "Gobelin|Gobelins": { "one": "Goblin", "other": "Goblins" },

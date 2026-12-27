@@ -312,7 +312,7 @@ export default {
   "Technologie propre : Rage du clan, +3 attaque aux troupes blessées.": "Tecnología propia: Furia del clan, +3 de ataque para las tropas heridas.",
   "Ils frappent de loin.": "Golpean desde lejos.",
   "Mages et Arcanistes tirent 1 case plus loin.": "Magos y Arcanistas disparan 1 casilla más lejos.",
-  "Leurs troupes au corps à corps ont moins de points de vie.": "Sus tropas de cuerpo a cuerpo tienen menos puntos de vida.",
+  "Mages, Arcanistes et troupes au corps à corps ont moins de points de vie.": "Magos, Arcanistas y tropas cuerpo a cuerpo tienen menos puntos de vida.",
   "Le Dragon des étoiles crache son feu à 4 cases.": "El Dragón de las estrellas escupe su fuego a 4 casillas.",
   "Technologie propre : Chaîne d’éclairs, chaque tir rebondit sur un deuxième ennemi.": "Tecnología propia: Cadena de rayos, cada disparo rebota en un segundo enemigo.",
   "Gobelin|Gobelins": { "one": "Goblin", "other": "Goblins" },

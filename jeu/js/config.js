@@ -836,12 +836,12 @@ export const CIVILISATIONS = {
     devise: 'Ils frappent de loin.',
     traits: [
       'Mages et Arcanistes tirent 1 case plus loin.',
-      'Leurs troupes au corps à corps ont moins de points de vie.',
+      'Mages, Arcanistes et troupes au corps à corps ont moins de points de vie.',
       'Le Dragon des étoiles crache son feu à 4 cases.',
       'Technologie propre : Chaîne d’éclairs, chaque tir rebondit sur un deuxième ennemi.',
     ],
     troupes: {
-      archer: { range: 6, hp: 28 }, crossbowman: { range: 7, hp: 36 },
+      archer: { range: 6, hp: 22 }, crossbowman: { range: 7, hp: 36 },
       militia: { hp: 40 }, spearman: { hp: 40 }, knight: { hp: 90 }, champion: { hp: 78 },
       hydra: { morsures: 1, attack: 15, attackType: 'pierce', range: 4, projectile: true, hp: 240, bonus: { building: 6 } },
     },
