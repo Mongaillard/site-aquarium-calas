@@ -103,5 +103,17 @@
       } catch (e) { cache.erreur = String((e && e.message) || e); }
     }
     dire('cache', cache);
+
+    // La vue à 360° : elle s'ouvre pendant la partie, dans le WebKit de l'iPhone (carte graphique, paquets, images).
+    await attendre(6000);   // la compilation automatique capture d'abord la vue classique
+    const t0 = performance.now();
+    if (g && g.basculerVue) await g.basculerVue(true).catch((e) => erreurs.push(`vue 360 : ${String((e && e.message) || e)}`));
+    await attendre(3000);
+    const v = g && g.vue, formes = v && v.formes ? [...v.formes.values()] : [];
+    dire('vue360', {
+      ouverte: !!(g && g.camera && g.camera.tour), secondes: Math.round((performance.now() - t0) / 100) / 10 - 3,
+      modeles: formes.filter((f) => f.pret).length, absents: formes.filter((f) => f.absent).length,
+      ips: await imagesParSeconde(), erreurs: erreurs.slice(),
+    });
   });
 })();
