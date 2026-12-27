@@ -23,7 +23,7 @@ def ivoire_(nom='ivoire',c=(.62,.53,.36)):
     m,t,p=nt(nom); q=lambda f:tuple(min(1,x*f) for x in c); n=bruitr(t,30,4,(1,1,.25)); k=ramp(t,n,[(.28,(c[0]*.42,c[1]*.34,c[2]*.24)),(.48,c),(.75,q(1.25))]); k=mixc(t,plage(t,bruitr(t,8,4),.55,.75,0,.55),k,(.22,.14,.065)); k=creuse(t,k,.10,.7,(.10,.060,.028)); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.42; relief(t,p,(n,.45,.004)); return m
 def matieres_orques(X):
     matieres_deux(X); X.vert=peau_orque(); X.ivoire=ivoire_(); X.ambre=m_uni('ambre',(.95,.42,.030),.12,0,.15); X.noir_=m_uni('noir',(.006,.005,.004),.15,0,.05); X.ferbrut=metal_('ferbrut',(.30,.29,.28),.46,.45,patine=(.16,.070,.030),martele=.75,vieux=1.1); X.fil=metal_('fil',(.62,.60,.56),.30,.35,patine=(.20,.10,.05),martele=.3,vieux=.7)
-    X.bois2=bois_('bois2',(.20,.105,.050),.75,.6); X.peaubete=cuir_('peaubete',(.200,.105,.048),.75,.6); X.fondpoil=etoffe('fondpoil',(.052,.036,.025),.6,.95,ombre=(.4,.36,.34),ech=22); X.fourrure=poil_('fourrure',(.085,.052,.030)); X.loup=poil_('loup',(.16,.14,.12)); X.noirci=poil_('noirci',(.018,.014,.012)); X.teint=etoffe('teint',BLEU,1.1,ombre=(.30,.32,.42),ech=9); X.equipe=[X.bleu,X.teint,X.peint,X.crin,X.braies]; return X
+    X.bois2=bois_('bois2',(.20,.105,.050),.75,.6); ossement_(X); X.peaubete=cuir_('peaubete',(.200,.105,.048),.75,.6); X.fondpoil=etoffe('fondpoil',(.052,.036,.025),.6,.95,ombre=(.4,.36,.34),ech=22); X.fourrure=poil_('fourrure',(.085,.052,.030)); X.loup=poil_('loup',(.16,.14,.12)); X.noirci=poil_('noirci',(.018,.014,.012)); X.teint=etoffe('teint',BLEU,1.1,ombre=(.30,.32,.42),ech=9); X.equipe=[X.bleu,X.teint,X.peint,X.crin,X.braies]; return X
 def sculpte_tete(A,k=1.):
     """ce que les curseurs ne donnent pas : crâne bas et fuyant, mâchoire plus large que le front, arcade froncée, mufle avancé"""
     P,W=A['P'],A['W'][:,A['N'].index('head')]; I=A['I']; e=P[I['helper-l-eye']].mean(0); ze,xe,ye=e[2],e[0],e[1]; w=st(W,.35,.95)*k; x,y,z=P[:,0].copy(),P[:,1].copy(),P[:,2].copy(); av=st(ye+.075-y,0,.07); oreille=st(np.abs(x),.088,.100)
@@ -57,7 +57,7 @@ def peinture_(A,X,**k):
     e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_peinte',guerre=(e[2]-.004,e[1]+.050),**k)
 def fourrure_(A,o,n,mat,long=.05,r=.0075,sens=(0,0,-1),leve=.55,graine=3,zone=None,gravite=.45,fou=.10):
     """un tapis de poils sur un vêtement déjà cousu : chaque mèche suit les os du morceau d'étoffe où elle pousse"""
-    me=o.data; Q=np.array([v.co for v in me.vertices]); F=[tuple(p.vertices) for p in me.polygons]; C=np.array([Q[list(f)].mean(0) for f in F]); k=np.ones(len(F),bool) if zone is None else zone(C); F=[f for f,b in zip(F,k) if b]; N=np.array([np.cross(Q[f[2]]-Q[f[0]],Q[f[-1]]-Q[f[1]]) for f in F]); S_=np.linalg.norm(N,axis=1); N/=np.maximum(S_[:,None],1e-12); R=np.random.default_rng(graine); fin=6 if os.environ.get('PORTRAIT') else 1; n*=fin; ix=R.choice(len(F),n,p=S_/S_.sum()); pts=[];di=[];pro=[]
+    me=o.data; Q=np.array([v.co for v in me.vertices]); F=[tuple(p.vertices) for p in me.polygons]; C=np.array([Q[list(f)].mean(0) for f in F]); k=np.ones(len(F),bool) if zone is None else zone(C); F=[f for f,b in zip(F,k) if b]; N=np.array([np.cross(Q[f[2]]-Q[f[0]],Q[f[-1]]-Q[f[1]]) for f in F]); S_=np.linalg.norm(N,axis=1); N/=np.maximum(S_[:,None],1e-12); R=np.random.default_rng(graine); fin=6 if os.environ.get('PORTRAIT') else 1; import tenues; r*=.62 if tenues.DROIT else 1; n=int(n*1.5) if tenues.DROIT else n; n*=fin; ix=R.choice(len(F),n,p=S_/S_.sum()); pts=[];di=[];pro=[]
     for j in ix: f=F[j]; w=R.dirichlet(np.ones(len(f))); p=(Q[list(f)]*w[:,None]).sum(0); pts.append(p); di.append(N[j]*leve+np.array(sens,float)*(1-leve)+R.normal(0,.10,3)); pro.append(f[int(w.argmax())])
     G=[{o.vertex_groups[g.group].name:g.weight for g in me.vertices[i].groups} for i in pro]; m=meches(A,'poils',pts,di,mat,long,r/fin**.5,graine,gravite=gravite,fou=fou); m.vertex_groups.clear(); pas=len(m.data.vertices)//n; B_={}
     for i,g in enumerate(G):
@@ -85,8 +85,14 @@ def rondache_(X,r=.36):
         for t in np.linspace(0,1,9): x=-.25+.50*t; w=.030*math.sin(pi*min(1,.12+t*.95))**.7; y=a+.05*math.sin(t*2.2)+.02*k; g.append([(x,y-w,b(x,0)*.7+.046),(x,y+w,b(x,0)*.7+.046)])
         O.append(grille('griffe',g,X.peint,False))
     return _joint('bouclier',O)
+def ossement_(X):
+    import tenues,ossements
+    if tenues.DROIT: X.osv=ossements.matiere_os(); X.cornev=ossements.matiere_os('corne',(.150,.100,.062))
 def crane_(X,e=1.):
     """un petit crâne de bête, trophée de ceinture ou d'épaule ; face -Y"""
+    import tenues
+    if tenues.DROIT:
+        import ossements; return [o for o in ossements.crane_bete(X.osv,X.cornev,.118*e,.62,incline=rad(46))]
     O=[boule_('boite',(0,0,0),.050*e,X.ivoire,(1,1.1,.9),3),boule_('museau',(0,-.055*e,-.022*e),.030*e,X.ivoire,(.85,1.4,.75),2)]+[boule_('orbite',(s*.022*e,-.043*e,.004*e),.015*e,X.noir_,(1,.8,1),2) for s in(-1,1)]+[boule_('nez',(s*.008*e,-.095*e,-.016*e),.006*e,X.noir_,n=1) for s in(-1,1)]
     return O+[pointe((s*.040*e,.005*e,.028*e),(s*.8,.1,.6),.095*e,.014*e,X.ivoire,.35) for s in(-1,1)]+[pointe((s*.016*e,-.082*e,-.038*e),(0,-.1,-1),.026*e,.0055*e,X.ivoire) for s in(-1,1)]
 def pose_(o,T_):

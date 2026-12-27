@@ -150,7 +150,7 @@ def tend(o,P,murs,passes,k):
     return ecarte(P,murs)
 def tout(A,X,nom):
     from humain import peau; from scipy.spatial import cKDTree; from mathutils.bvhtree import BVHTree
-    O=A['O']; zc=A.get('mes',{}).get('zc',1.03); arme=lambda o:o.type=='MESH' and any(m.type=='ARMATURE' for m in o.modifiers)
+    O=A['O']; zc=A.get('mes',{}).get('zc',1.03); arme=lambda o:o.type=='MESH' and any(m.type=='ARMATURE' and m.object==A['arm'] for m in o.modifiers)   # pas la monture : son pelage s'appelle aussi « robe »
     poilus=any(base(o)=='poils' for o in O); V_=[o for o in O if arme(o) and base(o) in RANG and matiere(o) not in FOURRURES and not (base(o) in('hanches','mantelet') and poilus)]
     # une jupe ou un pan très court posé au bord d'un autre : c'est un galon
     haut=lambda o:np.ptp(pts(o)[:,2]); V2=[o for o in V_ if not (base(o) in('jupe','pan') and haut(o)<.055)]; B=[o for o in O if arme(o) and base(o) in LARGEUR and (o in V_ and o not in V2 or base(o) not in('jupe','pan'))]; V2.sort(key=lambda o:RANG[base(o)])
@@ -164,7 +164,7 @@ def tout(A,X,nom):
     dense=lambda c:np.concatenate([c[:-1]+(c[1:]-c[:-1])*t for t in(0,.25,.5,.75)]); K_=[(o,i,cKDTree(dense(c))) for o,L in bord.items() for i,c in enumerate(L)]; choix={}
     for b in B:
         P=pts(b); r=min(K_,key=lambda k:np.quantile(k[2].query(P)[0],.6)); e=np.quantile(r[2].query(P)[0],.6)
-        if e<.07: choix.setdefault(r[0],{}).setdefault((bord[r[0]][r[1]].mean(0).round(3).tobytes(),r[1]),[]).append((LARGEUR[base(b)],b.data.materials[0])); O.remove(b); bpy.data.objects.remove(b)
+        if e<(.12 if base(b)=='galon-pagne' else .07): choix.setdefault(r[0],{}).setdefault((bord[r[0]][r[1]].mean(0).round(3).tobytes(),r[1]),[]).append((LARGEUR[base(b)],b.data.materials[0])); O.remove(b); bpy.data.objects.remove(b)
     fil=hashlib.md5((nom+str(PIECES)).encode()); os.makedirs(D,exist_ok=True); Q0,Q1={},{}
     bcoarse={o:[c.mean(0) for c in bord.get(o,[])] for o in V2}
     for o in V2:
@@ -181,7 +181,9 @@ def tout(A,X,nom):
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:
             t0=time.time(); P_=tend(o,P,M_,5,14) if RANG[b]==6 and b!='mantelet' else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
-            if not np.isfinite(q).all() or np.quantile(mv,.98)>.25: print('  ! chute refusée :',o.name,float(np.quantile(mv,.98))); q=P
+            if not np.isfinite(q).all() or np.quantile(mv,.98)>.25:   # la pièce a glissé : on la retient mieux, et à défaut on garde la coupe posée
+                print('  ! glisse :',o.name,round(float(np.quantile(mv,.98)),2),flush=True); fige(o,P_); q=lache(o,np.maximum(t,np.clip((z-zc)/.04,0,1)*(z.max()>zc+.12)+np.clip((z-z.max()+.12)/.05,0,1)).clip(0,1),am*.5,ra*2,im,M_); mv=np.linalg.norm(q-P,axis=1)
+                if not np.isfinite(q).all() or np.quantile(mv,.98)>.25: print('  ! chute refusée :',o.name); q=P_
             np.savez_compressed(f+'.tmp.npz',q=q.astype('f4')); os.replace(f+'.tmp.npz',f)
         Q0[o],Q1[o]=P,q; fige(o,q); murs.append(double(o)); cuir=matiere(o) in('cuir','cuirn','violetc','peaubete')
         for (_,i),L in choix.get(o,{}).items():
@@ -198,7 +200,7 @@ def tout(A,X,nom):
         P=pts(ce[0]); c=P.mean(0); U=np.concatenate([Q1[o] for o in au]); U=U[np.abs(U[:,2]-c[2])<.035]; an=np.linspace(-np.pi,np.pi,49)[:-1]; pol=lambda Q:(np.arctan2(Q[:,1]-c[1],Q[:,0]-c[0]),np.hypot(Q[:,0]-c[0],Q[:,1]-c[1])); a1,r1=pol(U); a2,r2=pol(P); f=[]
         for a in an:
             e=lambda x:np.abs((x-a+np.pi)%(2*np.pi)-np.pi)<.10; f.append((np.quantile(r1[e(a1)],.985)+.0075)-(np.quantile(r2[e(a2)],.15) if e(a2).any() else np.interp(a,np.sort(a2),r2[np.argsort(a2)])) if e(a1).any() else np.nan)
-        f=np.array(f); f=np.where(np.isfinite(f),f,np.nanmedian(f)); f=np.clip(f,-.035,.02)
+        f=np.array(f); f=np.where(np.isfinite(f),f,np.nanmedian(f) if np.isfinite(f).any() else 0.); f=np.clip(f,-.035,.02)
         for _ in range(2): f=.25*np.roll(f,1)+.5*f+.25*np.roll(f,-1)
         for o in O:
             if o.type!='MESH' or base(o) not in('ceinture','jonc','plaque','gemme','rosace','grimoire','fiole','bourse','sac','boucle','trophee','grenade'): continue
@@ -207,6 +209,14 @@ def tout(A,X,nom):
             a,_=pol(Q); 
             if base(o) not in('ceinture','jonc'): a=np.full(len(Q),pol(Q.mean(0)[None])[0][0])
             k=np.interp(a,np.r_[an,np.pi],np.r_[f,f[0]]); Q[:,0]+=np.cos(a)*k; Q[:,1]+=np.sin(a)*k; o.data.vertices.foreach_set('co',Q.astype('f4').ravel()); o.data.update()
+    # la fourrure cousue sur une étoffe et les breloques de son bord tombent avec elle
+    for e in O:
+        if e.type!='MESH' or base(e) not in('poils','pointe','frange') or not arme(e): continue
+        Q=pts(e); L_=[(float(np.quantile(k.query(Q[::7])[0],.25)),o,k) for o,k in ((o,cKDTree(Q0[o])) for o in V2 if RANG[base(o)] in(2,3,4,5,8))]
+        if not L_: continue
+        d,o,k=min(L_,key=lambda x:x[0])
+        if d>.016: continue
+        dd,ii=k.query(Q,8); w=1/(dd+.006); w/=w.sum(1,keepdims=True); Q=Q+((Q1[o]-Q0[o])[ii]*w[...,None]).sum(1); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()
     # les étoiles brodées suivent leur étoffe
     R=[(o,cKDTree(pts(o))) for o in O if o.type=='MESH' and base(o) in RIGIDES]; T=[(o,cKDTree(Q0[o])) for o in V2]
     for e in O:

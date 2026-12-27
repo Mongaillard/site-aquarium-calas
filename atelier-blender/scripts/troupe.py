@@ -53,7 +53,8 @@ def geste(C,T_,nom):
 if __name__=='__main__':
     nom,mode=sys.argv[1:3]; X,A,C,O,T_=monte(nom); arm=A['arm']
     piv=bpy.data.objects.new('pivot',None); piv.scale=(T_.get('echelle',1),)*3; bpy.context.scene.collection.objects.link(piv); arm.parent=piv
-    for o in A['O']+list(O.values()): o.parent=piv
+    for o in A['O']+list(O.values()):
+        if o.parent_type!='BONE': o.parent=piv   # les cheveux restent accrochés à la tête (elle suit le pivot avec le squelette)
     def met(p,D,ph,k):
         piv.rotation_euler=(0,0,0); bpy.context.view_layer.update(); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); piv.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
     if mode=='essai':

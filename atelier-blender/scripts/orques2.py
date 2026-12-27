@@ -5,6 +5,7 @@ from math import sin,cos,pi
 T_ab=lambda C,D:(tors_(D)>.45)&(C[:,2]>.96)
 # ---- pièces communes
 import visages
+from mathutils.bvhtree import BVHTree
 from coiffes import Tour,foulard_,calotte_,lunettes_
 def jambes_o(A,X,mat=None,guetre=True,haut=.42,poil=None,n=2200):
     """braies de peau, bottes, guêtres de fourrure lacées"""
@@ -44,8 +45,24 @@ def crete_o(A,X,mat,n=380,l=.092,larg=.022,leve=.8):
     if 'vis' in A: return visages.crete_ref(A,poil_('crete',(.0085,.0080,.0078)) if mat is X.noirci else mat,l/.092)
     q=mesures_tete(A); zt=A['P'][A['I']['body'],2].max(); yf=A['P'][A['I']['helper-l-eye']].mean(0)[1]; z_=lambda C:(np.abs(C[:,0])<larg)&(C[:,2]>zt-.100)&(C[:,1]>yf+.050); fin=bool(os.environ.get('PORTRAIT')); p,n_=crane(A,n*3 if fin else n,z_,2)
     return [meches(A,'crete',p-n_*.004,n_*leve+np.array([0,.55,.35]),mat,l,.0052 if fin else .0080,gravite=.35),peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),mat,.004)]
+def queue_vraie(A,X,mat,l=.26,n=170):
+    """les mêmes, cheveu par cheveu : tirés sur le crâne, serrés dans un anneau d'os, puis lâchés sur la nuque en mèches torsadées"""
+    from visages import touffe,brins,FIN,normales; t=Tour(A,-6); P=A['P']; F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); R=np.random.default_rng(5); I=t.T; zq=t.zt-.030; ry=t.peau(pi/2,zq); nq=np.array(I@V((0,ry+.014,zq))); O=[]; m=mat if mat is not X.noirci else poil_('crin-orque',(.0105,.0095,.0090))
+    def dehors(p,d):
+        h=bv.find_nearest(V(p)); k=(V(p)-h[0]).dot(h[1]); return np.array(h[0]+h[1]*d) if k<d else np.array(p)
+    for i in range(130 if FIN else 90):   # le crâne
+        a=R.uniform(0,2*pi); av=max(0,-sin(a)); z0=zq-R.uniform(.004,.030+.030*(1-av)); p=np.array(I@V((cos(a)*t.peau(a,z0),sin(a)*t.peau(a,z0),z0))); G=[dehors(p*(1-u)+nq*u+P3(0,0,.010*sin(pi*u)),.0035+.0030*sin(pi*u)) for u in np.linspace(0,1,16)]; G[-1]=nq+R.normal(0,.0035,3); O+=touffe(G,R,40 if FIN else 9,.0060,.00042 if FIN else .0013,serre=.30,folie=.0006,teinte=.3)
+    k=max(14,n//8)
+    for i in range(k):   # la queue
+        a=2*pi*i/k; q=nq+P3(cos(a)*.010,.004,sin(a)*.010); d=np.array([cos(a)*.42+R.normal(0,.10),.95,.42+.30*sin(a)]); G=[]; lg=l*R.uniform(.72,1.12)
+        for j in range(16): G.append(q.copy()); d=d+np.array([0,-.030,-.155]); d/=np.linalg.norm(d); q=dehors(q+d*lg/15,.010+.018*R.random())
+        O+=touffe(G,R,70 if FIN else 12,.0052,.00045 if FIN else .0016,serre=.45,folie=.0018,fous=.06,teinte=.35)
+    b=_joint('bague',[revolution('b',[(.017,-.013),(.0225,-.010),(.0235,0),(.0225,.010),(.017,.013)],getattr(X,'osv',X.ivoire),20)]); b.data.transform(M.Translation(V(nq))@M.Rotation(rad(-62),4,'X')); A['coiffe']=A.get('coiffe') or None
+    if A['coiffe'] is None: A.pop('coiffe')
+    return [brins(A,'queue',O,m),lie(b,A['arm'],'head')]
 def queue_o(A,X,mat,n=170,l=.26):
     """les cheveux ramenés en une longue queue serrée d'os"""
+    if 'vis' in A: return queue_vraie(A,X,mat,l,n)
     q=mesures_tete(A); R=random.Random(5); y=q['cy']+q['ry']*.86; z=q['zt']-.020; ra=[(R.gauss(0,.012),y+R.gauss(0,.008),z+R.gauss(0,.010)) for _ in range(n*(3 if os.environ.get('PORTRAIT') else 1))]; O=[meches(A,'queue',ra,[(R.gauss(0,.16),.70+R.gauss(0,.10),.45) for _ in ra],mat,l,.0085,gravite=.62)]
     b=_joint('bague',[revolution('b',[(.020,-.020),(.028,-.012),(.028,.012),(.020,.020)],X.ivoire,14)]); b.data.transform(M.Translation((0,y+.018,z+.012))@M.Rotation(rad(-58),4,'X')); O.append(lie(b,A['arm'],'head')); z_=lambda C:(C[:,2]>q['zt']-.055)|((C[:,1]>q['cy'])&(C[:,2]>q['yeux']+.010)); p,nn=crane(A,420,z_,3); d=np.array([0,y,z])-p; d-=nn*(d*nn).sum(1,keepdims=True); d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6); O+=[meches(A,'cheveux',p+nn*.002,d+nn*.10,mat,.070,.0085,gravite=.05,fou=.05),peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),mat,.004)]; return O
 def cornes_o(A,X,l=.30,r=.030,ecart=.94,z=.052,ouvre=1.,monte=.35,courbe=1.1,y=0.,mat=None,pts=None):
@@ -56,7 +73,11 @@ def cornes_o(A,X,l=.30,r=.030,ecart=.94,z=.052,ouvre=1.,monte=.35,courbe=1.1,y=0
     return O
 def coiffe_crane(A,X,e=1.,cornes=None,recul=.014,haut=.0):
     """le crâne d'une bête porté en casque : la boîte sur la tête, les orbites au-dessus des yeux de l'orque, les crocs sur le front"""
-    q=mesures_tete(A); Rx,Ry=q['x']+.022,q['ry']+.024; h=q['zt']-q['yeux']+.010; n=40; os_=X.ivoire; X.ivoire=ivoire_('vieil_os',(.47,.385,.245)); pr=[(-.030,1.02),(.0,1.05),(h*.30,1.06),(h*.55,.98),(h*.78,.76),(h*.93,.46),(h*1.0,.15),(h*1.02,.004)]
+    q=mesures_tete(A); import tenues
+    if tenues.DROIT and 'vis' in A:   # le vrai crâne, évidé à la forme de la tête
+        import ossements; t=Tour(A,-6); lx=max(t.rayon(a_,.075) for a_ in (0,pi)); ly=(t.rayon(-pi/2,.075)+t.rayon(pi/2,.075))/2; k=(lx+.030)/.385; cy_=t.pose; O=ossements.crane_bete(X.osv,X.cornev,k,cornes if isinstance(cornes,(int,float)) and cornes else (.8 if cornes else 0),((0,-.16,.02),((lx+.007)/k,(ly+.012)/k,(t.zt-.052+.010)/k)),'casque%.3f'%k)
+        [o.data.transform(M.Translation((0,.16*k*-1+.0,.052))) for o in O]; return [lie(o,A['arm'],'head') for o in t.pose(O)]
+    Rx,Ry=q['x']+.022,q['ry']+.024; h=q['zt']-q['yeux']+.010; n=40; os_=X.ivoire; X.ivoire=ivoire_('vieil_os',(.47,.385,.245)); pr=[(-.030,1.02),(.0,1.05),(h*.30,1.06),(h*.55,.98),(h*.78,.76),(h*.93,.46),(h*1.0,.15),(h*1.02,.004)]
     def pt(z,r,j): a=2*pi*j/n-pi/2; av=max(0,-sin(a)); return (Rx*r*cos(a)*(1-.10*av),Ry*r*sin(a)*(1+.16*av**3*(1-z/h*.6)),z+(.030*av**2 if z<.01 else 0))
     vs=[pt(z,r,j) for z,r in pr for j in range(n)]; o=objet('timbre',vs,[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(pr)-1) for j in range(n)],X.ivoire); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.014; m.offset=1; cs=[maille(o)]
     g=[]; k=13   # le museau, qui avance en auvent au-dessus du front
