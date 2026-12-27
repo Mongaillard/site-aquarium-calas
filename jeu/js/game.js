@@ -22,6 +22,7 @@ import { Remparts } from './remparts.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
+import { repartir, tenirLesParts } from './parts.js';
 
 const PATHS_PER_TICK = 10;
 const FOG_INTERVAL = 0.25;
@@ -605,6 +606,7 @@ export class World {
     }
 
     for (const player of this.players) this.updateAgeProgress(player, dt);
+    for (const player of this.players) if (player.parts) tenirLesParts(this, player, dt);
     for (const ai of this.ais) ai.update(dt);
 
     this.accessResetTimer = (this.accessResetTimer || 0) - dt;
@@ -1257,6 +1259,8 @@ export class World {
         && source.kind === 'unit' && source.isVillager && entity.state === STATE.IDLE) {
       entity.attackEntity(source, true);
     }
+    if (entity.enGarde && entity.state === STATE.MOVE && source && !source.dead && source.kind === 'unit' && !source.isAnimal
+        && !this.allies(source.playerIndex, entity.playerIndex)) this.seDefendreEnMarche(entity, source);
     // Occupés sur un bâtiment, les soldats ne regardaient plus autour d'eux :
     // on les tuait dans le dos. Frappée par une troupe ennemie, l'unité se
     // retourne — et avec elle ses camarades qui la voient, eux aussi sur un
@@ -1407,7 +1411,7 @@ export class World {
 
   /** Un villageois vient de se retrouver sans travail (gisement épuisé). */
   notifyIdleWorker(unit) {
-    if (unit.playerIndex !== this.humanIndex) return;
+    if (unit.playerIndex !== this.humanIndex || this.players[unit.playerIndex].parts) return;   // (les parts vont le reprendre)
     this.pushEvent({ type: 'idleWorker', unit, x: unit.x, y: unit.y });
   }
 
@@ -1424,6 +1428,9 @@ export class World {
     else this.spreadGatherOrder([villager], target.tx, target.ty, type);
     return true;
   }
+
+  /** Répartit les ouvriers d'un joueur selon des parts ({food, wood, gold}, en %), et les tient ensuite ; null les lâche (js/parts.js). */
+  repartirOuvriers(playerIndex, parts) { return repartir(this, playerIndex, parts); }
 
   /** Chantiers d'un joueur : bâtiments posés mais pas encore terminés. */
   constructionSites(playerIndex) {
@@ -1925,7 +1932,33 @@ export class World {
       }
     }
     this.formationMove(units, worldX, worldY, options.aggressive);
+    // Partis l'esprit libre, les soldats se défendront en chemin ; rappelés d'un combat, ils rentrent sans se retourner.
+    if (options.garde) for (const u of units) u.enGarde = !u.isVillager && !u.isAnimal && !u.def.peche && u.state === STATE.MOVE;
     return { kind: 'move' };
+  }
+
+  /** Y en a-t-il un, dans ce groupe, qui se bat ou qu'on vient de frapper ? L'ordre de marche qui suit est alors un repli. */
+  auCombat(units) {
+    return units.some((u) => u.state === STATE.ATTACK || this.time - u.lastHitAt < 3);
+  }
+
+  /**
+   * Une troupe en marche est frappée par une autre : elle rend les coups, ses
+   * camarades de marche aussi, puis tous reprennent leur chemin. (Une tour qu'on
+   * longe ne les arrête pas : seule une troupe se combat en passant.)
+   */
+  seDefendreEnMarche(unit, assaillant) {
+    this.grid.forEachNear(unit.x, unit.y, VUE_MAX, (u) => {
+      if (u.kind !== 'unit' || u.dead || u.garrisonedIn || u.playerIndex !== unit.playerIndex) return;
+      if (!u.enGarde || u.state !== STATE.MOVE || !u.destination || u.stance === 'passive') return;
+      const but = u.destination;
+      u.enGarde = false;
+      if (u === unit && !u.def.heal && u.stance !== 'standGround') {
+        u.attackEntity(assaillant, true);
+        if (u.target === assaillant) { u.rallyAfterFight = but; return; }
+      }
+      u.state = STATE.ATTACK_MOVE;
+    });
   }
 
   /**

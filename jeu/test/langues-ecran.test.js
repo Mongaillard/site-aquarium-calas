@@ -199,7 +199,7 @@ const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 console.log('--- Le cahier ---');
 {
-  const r = await verifierCahier('en', 'ecran', ['js/ui.js']);
+  const r = await verifierCahier('en', 'ecran', ['js/ui.js', 'js/barre-bas.js']);
   // (Une phrase que l'assemblage aura confiée à un autre cahier ne manque pas : le dictionnaire entier la porte.)
   const assemble = (await import('../js/langues/en.js')).default;
   const manquantes = r.manquantes.filter((cle) => !Object.prototype.hasOwnProperty.call(assemble, cle));
@@ -230,7 +230,8 @@ console.log('\n--- En français, rien ne bouge ---');
     && egal(f.ouvriers.map((o) => [o.chantiers, o.enRoute]), [['aucun chantier ouvert', ''], ['1 chantier ouvert', '2 en déplacement'], ['3 chantiers ouverts', '1 en déplacement · 5 à l’abri']]),
     JSON.stringify(f.ouvriers.map((o) => [o.chantiers, o.enRoute])));
   check('le panneau de sélection : rien en main, un chantier sans ouvrier puis servi, une bête, un ennemi, plusieurs unités',
-    f.rienEnMain === 'Touchez une unité pour la sélectionner · appui long pour un rectangle'
+    f.rienEnMain === ''   // (la barre pour bâtir prend la place : js/barre-bas.js)
+   
     && f.chantier.endsWith('37 % · aucun ouvrier — touchez le chantier avec des villageois') && f.chantierServi.endsWith('37 % · 3 ouvriers')
     && f.cochon.startsWith('Cochon (sauvage)') && f.cochon.endsWith('100 de nourriture · sauvage — approchez un villageois')
     && f.ennemi.startsWith('Fellah (ennemi)') && /^\d+ unités sélectionnées/.test(f.plusieurs), [f.chantier, f.chantierServi, f.cochon, f.ennemi, f.plusieurs].join(' | '));
@@ -294,7 +295,7 @@ console.log('\n--- En anglais, les mêmes écrans ---');
     && egal(a.ouvriers.map((o) => [o.chantiers, o.enRoute]), [['no site open', ''], ['1 site open', '2 on the move'], ['3 sites open', '1 on the move · 5 sheltered']]),
     JSON.stringify(a.ouvriers.map((o) => [o.chantiers, o.enRoute])));
   check('le panneau de sélection : le pourcentage à l’anglaise, les ouvriers accordés, la bête, l’ennemi',
-    a.rienEnMain === 'Tap a unit to select it · long press for a box'
+    a.rienEnMain === ''
     && a.chantier.endsWith('37% · no worker — select villagers and tap the site') && a.chantierServi.endsWith('37% · 3 workers')
     && a.cochon.startsWith('Pig (wild)') && a.cochon.endsWith('100 food · wild — bring a villager close')
     && a.ennemi.startsWith('Fellah (enemy)') && /^\d+ units selected/.test(a.plusieurs), [a.chantier, a.chantierServi, a.cochon, a.ennemi, a.plusieurs].join(' | '));

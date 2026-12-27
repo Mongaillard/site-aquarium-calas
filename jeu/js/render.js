@@ -3119,13 +3119,22 @@ export class Renderer {
       ctx.globalAlpha = 0.8; ctx.drawImage(port.variantes.bleu, p.x, p.y, p.l, p.h); ctx.globalAlpha = 1;
       return;
     }
-    ctx.globalAlpha = 0.55;
+    const sprite = spriteDe(this.ghost.type, this.world.players[this.world.humanIndex]?.civ);
+    const illustre = !!(sprite && sprite.pret && !def.rive);
+    ctx.globalAlpha = illustre ? 0.42 : 0.55;
     ctx.fillStyle = this.ghost.valid ? '#7ad17a' : '#e06a5b';
     ctx.fillRect(x, y, w, w);
     ctx.globalAlpha = 1;
     ctx.strokeStyle = this.ghost.valid ? '#ffffff' : '#ff4d4d';
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, w);
+    if (illustre) {   // le vrai bâtiment, tel qu'il sera : on voit ce qu'il cachera et contre quoi il se tiendra
+      const p = cadreBatiment(sprite.def, { x: x + w / 2, y: y + w / 2, ty: this.ghost.ty, size: def.size });
+      ctx.globalAlpha = this.ghost.valid ? 0.86 : 0.45;
+      ctx.drawImage(imagePourJoueur(sprite, this.world.bordDe(this.world.humanIndex)), 0, 0, sprite.def.cellW, sprite.def.cellH, p.x, p.y, p.l, p.h);
+      ctx.globalAlpha = 1;
+      return;
+    }
     this.dessinerIcone(def.icon, x + w / 2, y + w / 2, w * 0.5, 'rgba(20,28,38,0.85)');
   }
 

@@ -766,6 +766,108 @@ img.visage {
 .cmd-label { font-size: 11px; font-weight: 600; text-align: center; line-height: 1.15; }
 .cmd-cost { font-size: 10px; color: var(--muted); white-space: nowrap; }
 
+/* --- Rien en main : bâtir, répartir les ouvriers (js/barre-bas.js) ------------ */
+
+#barre-base { display: none; gap: 8px; }
+#bottombar.repos > :not(#barre-base) { display: none; }
+#bottombar.repos #barre-base { display: flex; }
+.bb-onglets { flex: 0 0 auto; display: flex; flex-direction: column; gap: 7px; }
+.bb-onglets button {
+  flex: 1;
+  width: 66px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 3px;
+  font-size: 11.5px;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.bb-cartes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 5px;
+  margin-right: calc(-8px - var(--safe-right));   /* la rangée file jusqu'au bord : on voit qu'elle continue */
+  padding-right: calc(8px + var(--safe-right));
+}
+.bb-cartes::-webkit-scrollbar { display: none; }
+.bb-cartes.hidden, .bb-parts.hidden { display: none; }
+.bb-carte {
+  position: relative;
+  flex: 0 0 74px;
+  height: 95px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 3px 5px;
+  cursor: pointer;
+  /* À l'horizontale, la rangée défile ; vers le haut, la vignette part avec le doigt. */
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.bb-image { height: 46px; display: flex; align-items: center; justify-content: center; }
+.bb-image img { height: 46px; max-width: 66px; object-fit: contain; pointer-events: none; }
+.bb-nom { font-size: 11px; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.bb-prix { font-size: 11px; line-height: 1; white-space: nowrap; }
+.bb-carte.disabled .bb-image { opacity: .45; }
+.bb-signe { position: absolute; top: 3px; right: 3px; display: none; }
+.bb-carte.actif .annuler, .bb-carte.verrou .cadenas { display: flex; }
+
+/* Qui récolte quoi : trois couleurs, deux curseurs. Le doigt n'a pas à viser : la barre entière prend le curseur le plus proche. */
+.bb-parts { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 2px 10px 5px 8px; }
+.pt-barre { position: relative; display: flex; height: 46px; touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.pt-part { flex: 0 0 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; overflow: hidden; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pt-part.etroite { flex-direction: column; gap: 0; font-size: 12px; }
+.pt-part.nulle > * { display: none; }
+.pt-curseur { position: absolute; top: -5px; bottom: -5px; width: 18px; margin-left: -9px; padding: 0; touch-action: none; cursor: ew-resize; }
+.pt-bas { display: flex; align-items: center; gap: 8px; min-height: 40px; }
+.pt-etat { flex: 1; font-size: 12px; line-height: 1.2; }
+.pt-agir { min-height: 40px; min-width: 92px; padding: 0 12px; font-size: 14px; cursor: pointer; }
+
+/* --- Les groupes d'armée : à droite, au-dessus de la barre des ouvriers --------- */
+
+#groupes {
+  position: absolute;
+  right: calc(8px + var(--safe-right));
+  bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 56px);
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  pointer-events: none;
+}
+.groupe {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.groupe.hidden { display: none; }
+.groupe .gr-visage { display: flex; pointer-events: none; }
+.groupe img.visage { width: 38px; height: 38px; }
+.groupe em { font-style: normal; font-size: 24px; line-height: 1; }
+.groupe i, .groupe b { position: absolute; font-style: normal; font-size: 11px; line-height: 16px; min-width: 17px; padding: 0 3px; text-align: center; }
+.groupe i { left: -5px; top: -5px; }
+.groupe b { right: -5px; bottom: -5px; }
+.groupe b:empty { display: none; }
+
 /* --- Panneaux superposés -------------------------------------------------- */
 
 .overlay {
@@ -890,6 +992,14 @@ img.visage {
   .cmd.compact { min-width: 48px; }
   .cmd-icon { font-size: 17px; min-height: 22px; }
   .cmd-icon img.visage { width: 22px; height: 22px; }
+  .bb-onglets button { min-height: 32px; font-size: 10.5px; }
+  .bb-carte { height: 72px; flex-basis: 78px; padding: 2px 3px 3px; }
+  .bb-image, .bb-image img { height: 32px; }
+  .bb-nom { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10.5px; }
+  .pt-barre { height: 34px; }
+  .pt-bas, .pt-agir { min-height: 30px; }
+  #groupes { flex-direction: row-reverse; bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 8px); }
+  .groupe { width: 44px; height: 44px; }
   #minimap { width: 84px; height: 84px; }
   #vues { top: calc(154px + var(--safe-top)); }
   .res { padding: 4px 7px; font-size: 12px; }

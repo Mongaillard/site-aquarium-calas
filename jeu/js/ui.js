@@ -18,6 +18,7 @@ import { ficheCiv, spriteDe, imagePourJoueur } from './sprites.js';
 import { resumeIncident } from './save.js';
 import { EN_MAGASIN } from './edition.js';
 import { butsDe } from './scenarios.js';
+import { BarreBas, BarreGroupes } from './barre-bas.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -30,7 +31,7 @@ const decimal = (v) => nombreLocal(Math.round(v * 100) / 100);
 const pixelsParPoint = (v) => txt`${decimal(v)} pixel${v >= 2 ? 's' : ''} par point`;
 
 /** Remplace les marqueurs de coût (`<i data-cout="wood">`) par leur pictogramme. */
-function poserIconesDeCout(racine) {
+export function poserIconesDeCout(racine) {
   for (const marqueur of racine.querySelectorAll('[data-cout]')) {
     marqueur.innerHTML = iconeSVG(marqueur.dataset.cout, 12, 'inline');
   }
@@ -338,6 +339,9 @@ export class UI {
       this.game.audio.play('click');
       this.game.lacherSelection();
     }, opts);
+    // Rien en main : la barre pour bâtir et répartir les ouvriers. À droite de l'écran, les groupes d'armée.
+    this.barre = new BarreBas(this.game, this);
+    this.groupes = new BarreGroupes(this.game, this);
     this.nodes.autoWorkers.addEventListener('change', (e) => {
       this.game.setAutoWorkers(e.target.checked);
       this.renderWorkerRows();
@@ -438,6 +442,8 @@ export class UI {
 
     this.refreshWorkerBar();
     this.refreshSelection();
+    this.barre.rafraichir();
+    this.groupes.rafraichir();
     this.refreshDisabledStates();
     if (!this.nodes.workerMenu.classList.contains('hidden')) this.renderWorkerRows();
     if (!this.nodes.buildMenu.classList.contains('hidden')) this.refreshBuildMenu();
@@ -630,6 +636,9 @@ export class UI {
       + '#' + (first.kind === 'building' && this.game.demolitionEnAttente(first) ? 'armee' : '');
   }
 
+  /** Les quatre attitudes sont-elles dépliées ? (Une autre sélection les replie.) */
+  attitudesOuvertes(selection) { return !!this.attitudesDe && this.attitudesDe === selection.map((e) => e.id).join(); }
+
   refreshSelection(force = false) {
     const selection = this.game.selection.filter((e) => !e.dead);
     const signature = this.signature(selection);
@@ -640,9 +649,11 @@ export class UI {
     // bouton recréé perd l'appui.
     this.nodes.lacher.classList.toggle('hidden', selection.length === 0);
 
+    this.nodes.bottombar.classList.toggle('repos', selection.length === 0);   // (la feuille de style montre alors la barre de js/barre-bas.js)
+
     if (selection.length === 0) {
       if (this.selectionSignature !== 'none' || force) {
-        this.nodes.selection.innerHTML = `<div class="hint">${txt('Touchez une unité pour la sélectionner · appui long pour un rectangle')}</div>`;
+        this.nodes.selection.innerHTML = '';
         this.nodes.commands.innerHTML = '';
         this.commandNodes = [];
         this.commandButtons = [];
@@ -812,13 +823,20 @@ export class UI {
     }
     if (units.length > 0) {
       // Attitudes, comme dans AoE : c'est elles qui décident si l'unité engage
-      // d'elle-même et jusqu'où elle poursuit.
+      // d'elle-même et jusqu'où elle poursuit. Un seul bouton, qui dit celle du
+      // moment ; touché, il laisse la place aux quatre : côte à côte avec les
+      // ordres, elles poussaient la moitié des boutons hors de l'écran.
       const current = units.every((u) => u.stance === units[0].stance) ? units[0].stance : null;
-      for (const stance of Object.values(STANCES)) {
+      const quatre = Object.values(STANCES).map((stance) => ({
+        icon: stance.icon, label: stance.short, title: stance.name + ' — ' + stance.desc,
+        toggled: current === stance.id,
+        action: () => { this.attitudesDe = null; this.game.setStance(stance.id); },
+      }));
+      if (this.attitudesOuvertes(selection)) buttons.splice(0, buttons.length, ...quatre);
+      else {
         buttons.push({
-          icon: stance.icon, label: stance.short, title: stance.name + ' — ' + stance.desc,
-          compact: true, toggled: current === stance.id,
-          action: () => this.game.setStance(stance.id),
+          icon: current ? STANCES[current].icon : 'aggressive', label: txt('Attitude'), cost: current ? STANCES[current].short : '',
+          action: () => { this.attitudesDe = selection.map((e) => e.id).join(); },
         });
       }
     }
@@ -967,6 +985,9 @@ export class UI {
   }
 
   // --- Menu de construction -------------------------------------------------
+
+  /** Ne manque-t-il que des ressources pour le poser ? (Sinon il est à débloquer : un cadenas le dit.) */
+  manqueDeRessources(def) { return this.raisonConstruction(def) === txt('Ressources insuffisantes'); }
 
   /** Pourquoi ce bâtiment ne peut pas être posé maintenant ('' s'il le peut). */
   raisonConstruction(def) {
@@ -1285,7 +1306,10 @@ export class UI {
         <li>${txt`<b>Appui long puis glisser</b> : sélection rectangulaire`}</li>
         <li>${txt`<b>${ic('forging')} Armée</b>, au bout de la barre des ouvriers : un toucher prend tous vos soldats, où qu'ils soient ; un second amène la vue sur eux. La <b>${ic('fermer')} croix</b> du panneau lâche la sélection`}</li>
         <li>${txt`<b>« Vous êtes attaqué ! »</b> : touchez le message pour aller voir ; l'endroit pulse en rouge sur la mini-carte`}</li>
-        <li>${txt`Avec une sélection, <b>toucher</b> le sol, un arbre, une mine ou un ennemi donne l'ordre correspondant. Un appui au sol se suit jusqu'au bout, même en plein combat : c'est le geste pour replier vos troupes`}</li>
+        <li>${txt`Avec une sélection, <b>toucher</b> le sol, un arbre, une mine ou un ennemi donne l'ordre correspondant. Un appui au sol se suit jusqu'au bout, même en plein combat : c'est le geste pour replier vos troupes. Attaqués en chemin, vos soldats se défendent, puis repartent`}</li>
+        <li>${txt`<b>${ic('chantier')} Bâtir</b>, dans la barre du bas : tirez un bâtiment sur le terrain et levez le doigt là où le poser ; les ${this.game.ouvrier(2)} les plus proches y vont. Un appui long sur une vignette dit à quoi elle sert`}</li>
+        <li>${txt`<b>${ic('ouvriers')} Ouvriers</b>, dans la barre du bas : partagez-les en pourcentage entre nourriture, bois et or. Les nouveaux prennent leur poste d'eux-mêmes ; vos ordres au doigt passent avant`}</li>
+        <li>${txt`<b>Groupes</b> : avec des soldats en main, touchez le <b>+</b> à droite de l'écran pour les garder ensemble. Un toucher les reprend, un second va les voir ; un appui long remplace le groupe, ou le défait`}</li>
         <li>${txt`<b>Réparer</b> : des ${this.game.ouvrier(2)} sélectionnés, touchez un de vos bâtiments abîmés. <b>Soigner</b> : sélectionnez votre ${nomDe('priest', this.game.civ)}, puis touchez un allié blessé. (Double tap pour sélectionner à la place.)`}</li>
         <li>${txt`<b>${ic('chantier')} Construire</b> : choisissez un bâtiment, puis touchez l'emplacement. Les ${this.game.ouvrier(2)} sélectionnés s'y mettent <b>tous</b> — à plusieurs, ça va bien plus vite. Enchaînez les poses : elles se mettent <b>en file</b> et l'ouvrier passe à la suivante en terminant`}</li>
         <li>${txt`<b>Affecter quelqu'un à un chantier</b> : touchez un ${this.game.ouvrier()}, puis touchez le chantier — le même geste que pour l'envoyer au bois ou à la nourriture. La ligne <b>${ic('chantier')} Chantiers</b> de la barre <b>${ic('ouvriers')} Ouvriers</b> fait pareil avec ses <b>+ / −</b>, et un chantier sélectionné a son bouton <b>${ic('ouvriers')} +1 ouvrier</b>. (Double tap sur un chantier pour le sélectionner sans y envoyer personne.)`}</li>

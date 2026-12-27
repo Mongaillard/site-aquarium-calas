@@ -294,6 +294,7 @@ export class Unit extends Entity {
     this.groupSpeed = 0;   // un ordre individuel rend sa vitesse à l'unité
     this.buildQueue.length = 0;
     this.repathAttempts = 0;
+    this.enGarde = false;   // (voir World.seDefendreEnMarche)
     this.guardPoint = { x, y };   // le poste devient le point d'arrivée
     this.state = aggressive ? STATE.ATTACK_MOVE : STATE.MOVE;
     this.requestPathTo(x, y);
@@ -759,7 +760,8 @@ export class Unit extends Entity {
     // Un ordre de marche, lui, se suit jusqu'au bout quelle que soit
     // l'attitude : au doigt, toucher le sol est le seul moyen de sortir ses
     // troupes d'un combat, et une unité agressive y retournait au premier pas.
-    // L'attitude reprend ses droits à l'arrivée (updateIdle).
+    // L'attitude reprend ses droits à l'arrivée (updateIdle). Une troupe partie
+    // hors de tout combat rend tout de même les coups : World.seDefendreEnMarche.
     if (aggressive) {
       const dest = this.destination;
       if (this.tryAcquireTarget(dt)) {

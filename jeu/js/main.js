@@ -540,6 +540,7 @@ class Game {
 
     this.input.updateKeyboardPan(realDt);
     this.buildMode?.trace?.animer(realDt);
+    this.avancerAuBord(realDt);
     if (this.idleNoticeCooldown > 0) this.idleNoticeCooldown -= realDt;
     this.processEvents();
     this.pruneSelection();
@@ -1014,7 +1015,8 @@ class Game {
       (e) => e.kind === 'unit' && e.playerIndex === this.world.humanIndex);
     if (units.length === 0) return;
     if (this.guide) this.guide.noter('ordre');
-    const result = this.world.commandUnits(units, worldX, worldY, { tolerance: this.tapTolerance(), cible });
+    // Hors combat, les soldats rendront les coups en chemin ; en plein combat, le même geste reste un repli.
+    const result = this.world.commandUnits(units, worldX, worldY, { tolerance: this.tapTolerance(), cible, garde: !this.world.auCombat(units) });
     // Retour explicite : sur un petit écran, on ne voit pas d'un coup d'œil
     // que le groupe s'est étalé sur plusieurs arbres.
     if (result && result.kind === 'gather' && result.res && result.res.banc) {
@@ -1236,10 +1238,55 @@ class Game {
 
   menerLeDoigt(x, y, glisse) {
     const { trace } = this.buildMode;
-    if (!trace) this.updateGhost(x, y); else if (glisse) trace.suivre(x, y);
+    if (trace) { if (glisse) trace.suivre(x, y); return; }
+    this.updateGhost(x, y);
+    if (glisse) this.ui.setBuildHint('');   // le doigt a compris : la consigne laisse voir le terrain
   }
 
-  leverLeDoigt() { this.buildMode?.trace?.finir(); }
+  /** Le doigt se lève après avoir glissé : le rempart garde sa ligne, un bâtiment se pose là où on l'a mené. */
+  leverLeDoigt(x, y) {
+    if (!this.buildMode) return;
+    if (this.buildMode.trace) this.buildMode.trace.finir(); else if (x !== undefined) this.confirmBuild(x, y);
+  }
+
+  // --- Un bâtiment tiré de la barre du bas (js/barre-bas.js) : il suit le doigt, en points d'écran.
+
+  /** `barre` : le doigt est encore sur la barre — lâché là, rien ne se bâtit. */
+  tirerLeBatiment(clientX, clientY, barre = false) {
+    if (!this.buildMode) return;
+    const r = this.canvas.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
+    if (!this.tirage && !barre && !this.buildMode.trace) this.ui.setBuildHint(txt`${ficheDe(this.buildMode.type, this.civ).name} : levez le doigt là où bâtir`);
+    this.tirage = barre ? null : { x, y };
+    if (!this.buildMode.trace) this.updateGhost(x, y);
+  }
+
+  lacherLeBatiment(clientX, clientY) {
+    this.tirage = null;
+    if (!this.buildMode || this.buildMode.trace) return;   // (un rempart se trace ensuite, au doigt)
+    const r = this.canvas.getBoundingClientRect();
+    this.confirmBuild(clientX - r.left, clientY - r.top);
+  }
+
+  /** Le bâtiment tiré approche d'un bord : la carte avance d'elle-même. */
+  avancerAuBord(dt) {
+    if (!this.tirage || !this.buildMode) return;
+    const { x, y } = this.tirage, l = this.camera.viewWidth, bord = 38, haut = 96, pas = 460 * dt;
+    const dx = x < bord ? 1 : x > l - bord ? -1 : 0, dy = y < haut ? 1 : 0;
+    if (!dx && !dy) return;
+    this.camera.panByScreen(dx * pas, dy * pas);
+    if (!this.buildMode.trace) this.updateGhost(x, y);
+  }
+
+  /** Qui récolte quoi, en pourcentage ; null : on ne tient plus de parts (js/parts.js). */
+  repartirOuvriers(parts) {
+    const r = this.world.repartirOuvriers(this.world.humanIndex, parts);
+    if (!r) return;
+    if (!parts) { this.ui.toast(txt`Répartition arrêtée : vos ${this.ouvrier(2)} restent à leur poste`); return; }
+    this.audio.play('order');
+    this.vibrate(10);
+    const labels = { food: txt('nourriture'), wood: txt('bois'), gold: txt('or') };
+    for (const t of r.manque) this.ui.toast(txt`Plus de ${labels[t]} à portée — construisez une ferme ou explorez`, 'warn');
+  }
 
   /** Un second doigt se pose, ou le système reprend la main : le geste en cours ne trace rien. */
   lacherLeTrace() { this.buildMode?.trace?.lacher(); }
@@ -1292,6 +1339,15 @@ class Game {
     this.buildMode.ty = clamp(ty, 0, this.world.map.h - def.size);
     this.buildMode.valid = this.world.canPlace(
       this.world.humanIndex, this.buildMode.type, this.buildMode.tx, this.buildMode.ty);
+    // Un arbre, un mur sous un coin du bâtiment : sous un pouce, une case se rate d'un rien. Il se cale à côté, à deux cases au plus.
+    if (!this.buildMode.valid && !def.rive && !def.rempart) {
+      let mieux = null, pres = Infinity;
+      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+        const x = this.buildMode.tx + dx, y = this.buildMode.ty + dy, d = Math.hypot(x + def.size / 2 - worldX / TILE, y + def.size / 2 - worldY / TILE);
+        if (d < pres && this.world.canPlace(this.world.humanIndex, this.buildMode.type, x, y)) { pres = d; mieux = { x, y }; }
+      }
+      if (mieux) { this.buildMode.tx = mieux.x; this.buildMode.ty = mieux.y; this.buildMode.valid = true; }
+    }
     // Un port ne tient que sur une rive : un doigt posé à côté l'y amène, sur la place libre la plus proche.
     if (def.rive && !this.buildMode.valid) {
       const place = portLePlusProche(this.world.map, this.buildMode.tx, this.buildMode.ty, 7,
@@ -1359,6 +1415,7 @@ class Game {
 
   cancelBuild() {
     this.buildMode = null;
+    this.tirage = null;
     this.renderer.ghost = null;
     this.ui.closeBuildMenu();
     this.ui.setBuildHint('');
@@ -1578,6 +1635,8 @@ class Game {
     // On libère en priorité quelqu'un qui n'a rien dans les bras.
     const target = group.find((v) => v.carry.amount < 1) || group[0];
     target.stop();
+    // (Des parts tenues le renverraient aussitôt au travail : la main du joueur passe avant.)
+    if (this.world.players[this.world.humanIndex].parts) this.repartirOuvriers(null);
     this.audio.play('click');
     return true;
   }
@@ -2563,7 +2622,6 @@ window.addEventListener('modeles3d', (ev) => {
   if (!currentGame || !currentGame.running || styleUnites() !== '3d') return;
   const e = etatModeles3d();
   if (e.etat === 'pret' && e.alleges && e.alleges.length) currentGame.ui.toast(txt`Personnages 3D allégés faute de mémoire (${e.alleges.join(', ')})`, 'warn');
-  else if (e.etat === 'pret') currentGame.ui.toast(txt('Tes personnages 3D sont prêts'));
   else if (e.etat === 'absent') currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
 });
 

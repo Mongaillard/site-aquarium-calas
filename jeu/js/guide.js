@@ -200,9 +200,15 @@ export const ETAPES = [
       if (g.jeu.buildMode) return txt`Touche le terrain là où tu veux poser ta ${maison}.`;
       if (g.jeu.menuOuvert('construire')) return txt`Touche « ${maison} » dans la liste.`;
       if (ouvriersEnMain(g).length) return txt('Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Touche « Construire ».');
-      return txt('Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Pour bâtir, choisis d’abord un ouvrier.');
+      if (g.jeu.selection.length) return txt('Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Lâche d’abord ce que tu as en main : touche la croix.');
+      return txt`Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. En bas, fais glisser « ${maison} » sur le terrain.`;
     },
-    debut: (g) => { g.memo.maisons = mesMaisons(g); g.jeu.setSelection([]); g.voir(ouvrierAMontrer(g)); },
+    debut: (g) => {
+      g.memo.maisons = mesMaisons(g);
+      g.jeu.setSelection([]);
+      if (g.jeu.ui && g.jeu.ui.barre) g.jeu.ui.barre.ouvrir('batir');
+      g.voir(ouvrierAMontrer(g));
+    },
     cible: (g) => {
       if (g.jeu.buildMode) {
         g.memo.place = g.memo.place || placeLibre(g.monde, g.moi, g.jeu.buildMode.type, monCentre(g) || g.jeu.camera, { de: 5 });
@@ -210,7 +216,8 @@ export const ETAPES = [
       }
       if (g.jeu.menuOuvert('construire')) return surLEcran(`#build-list [data-type="${CIBLE}"]`);
       if (ouvriersEnMain(g).length) return { commande: (b) => b.icon === 'chantier', geste: 'toucher' };
-      return surLeMonde(ouvrierAMontrer(g));
+      // Rien en main : la vignette de la maison, dans la barre du bas (js/barre-bas.js).
+      return surLEcran(g.jeu.selection.length ? '#btn-lacher' : `#barre-base [data-type="${CIBLE}"]`);
     },
     faite: (g) => mesMaisons(g) > g.memo.maisons,
   },

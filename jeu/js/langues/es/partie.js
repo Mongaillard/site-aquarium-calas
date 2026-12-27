@@ -112,7 +112,6 @@ export default {
   "3D en direct : WebGL indisponible ici — le rendu précalculé le remplace": "3D en directo: WebGL no está disponible aquí — lo sustituye el renderizado precalculado",
   "Vitesse : {0} ({1})": "Velocidad: {0} ({1})",
   "Personnages 3D allégés faute de mémoire ({0})": "Personajes 3D aligerados por falta de memoria ({0})",
-  "Tes personnages 3D sont prêts": "Tus personajes 3D están listos",
   "Personnages 3D indisponibles ici ({0}) : dessins à la place": "Personajes 3D no disponibles aquí ({0}): se usan dibujos",
   "Personnages 3D indisponibles ici : dessins à la place": "Personajes 3D no disponibles aquí: se usan dibujos",
 
@@ -255,7 +254,6 @@ export default {
   "Touche le terrain là où tu veux poser ta {0}.": "Toca el terreno donde quieras colocar tu {0}.",
   "Touche « {0} » dans la liste.": "Toca «{0}» en la lista.",
   "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Touche « Construire ».": "Con la madera, la comida y el oro, construye tu ciudad y forma tu ejército. Toca «Construir».",
-  "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Pour bâtir, choisis d’abord un ouvrier.": "Con la madera, la comida y el oro, construye tu ciudad y forma tu ejército. Para construir, primero elige un trabajador.",
   "Touche « {0} » : ta {1} le forme.": "Toca «{0}»: tu {1} lo forma.",
   "À présent, un soldat. Touche ta {0}.": "Ahora, un soldado. Toca tu {0}.",
   "Ton but : ne laisser à l’adversaire ni bâtiment principal, ni bâtiment militaire. Touche ce bâtiment ennemi : tes soldats l’attaquent.": "Tu objetivo: no dejarle al adversario ni edificio principal ni edificio militar. Toca este edificio enemigo: tus soldados lo atacan.",
@@ -427,4 +425,12 @@ export default {
   "Portail verrouillé : personne ne passe": "Puerta cerrada con llave: nadie pasa",
   "Portail déverrouillé": "Puerta sin llave",
   "Votre rempart est fermé. Ajoutez un portail pour que les vôtres puissent sortir.": "Tu muralla está cerrada. Añade una puerta para que los tuyos puedan salir.",
+  // Bâtir en glissant, répartir les ouvriers (js/main.js, js/guide.js, js/parts.js)
+  "{0} : levez le doigt là où bâtir": "{0}: levanta el dedo donde quieras construir",
+  "Répartition arrêtée : vos {0} restent à leur poste": "Reparto detenido: tus {0} siguen en su puesto",
+  "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Lâche d’abord ce que tu as en main : touche la croix.": "Con la madera, la comida y el oro, construye tu ciudad y forma tu ejército. Primero suelta lo que tienes seleccionado: toca la cruz.",
+  "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. En bas, fais glisser « {0} » sur le terrain.": "Con la madera, la comida y el oro, construye tu ciudad y forma tu ejército. Abajo, arrastra «{0}» al terreno.",
+  "Plus de nourriture à portée — construisez une ferme": "No queda comida cerca — construye una granja",
+  "Plus de bois à portée — explorez la carte": "No queda madera cerca — explora el mapa",
+  "Plus d’or à portée — explorez la carte": "No queda oro cerca — explora el mapa",
 };

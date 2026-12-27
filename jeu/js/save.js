@@ -18,6 +18,7 @@ import { entityDef, DEFAULT_RELIEF } from './config.js';
 import { formatTime } from './utils.js';
 import { migrerProfil, regulariser, profilNeuf } from './progression.js';
 import { txt, accord, LOCALE } from './langue.js';
+import { partsLisibles } from './parts.js';
 
 export const SAVE_KEY = 'aem.partie';
 export const SAVE_VERSION = 1;
@@ -84,6 +85,7 @@ function serializePlayer(p) {
     techs: [...p.techs],
     defeated: p.defeated,
     autoWorkers: p.autoWorkers,
+    ...(p.parts ? { parts: { ...p.parts } } : {}),
     mods: { ...p.mods },
     stats: { ...p.stats, gathered: { ...p.stats.gathered } },
   };
@@ -111,7 +113,7 @@ function serializeUnit(u) {
     repathCooldown: u.repathCooldown, repathAttempts: u.repathAttempts, approcheSuspendue: u.approcheSuspendue,
     meilleurReste: Number.isFinite(u.meilleurReste) ? u.meilleurReste : null, sansProgres: u.sansProgres,
     stuckTime: u.stuckTime, blockedTime: u.blockedTime,
-    autoTarget: u.autoTarget, groupSpeed: u.groupSpeed,
+    autoTarget: u.autoTarget, groupSpeed: u.groupSpeed, ...(u.enGarde ? { enGarde: true } : {}),
     rallyAfterFight: point(u.rallyAfterFight),
     // Bâtiment délaissé le temps d'une riposte : par numéro, comme la cible.
     reprise: u.reprise ? { ...u.reprise, batiment: refId(u.reprise.batiment), ...(u.reprise.breche ? { breche: serializeBreche(u.reprise.breche) } : {}) } : null,
@@ -225,6 +227,8 @@ export function serializeWorld(world, extra = {}) {
     difficulty: world.difficultyId,
     time: world.time,
     humanIndex: world.humanIndex,
+    // Les groupes d'armée du joueur (js/barre-bas.js) : des identifiants, que la reprise rétablit.
+    ...((world.groupes || []).some((g) => g.length) ? { groupes: world.groupes.map((g) => [...g]) } : {}),
     rng: world.rng.s,
     // Minuteries internes : sans elles, la partie rechargée ne rafraîchirait pas
     // le brouillard au même instant et divergerait doucement.
@@ -292,6 +296,7 @@ export function restoreWorld(data) {
   if (data.scenario && !world.scenario) return null;
   world.time = data.time || 0;
   world.humanIndex = data.humanIndex || 0;
+  if (Array.isArray(data.groupes)) world.groupes = data.groupes.map((g) => (Array.isArray(g) ? g.filter(Number.isInteger) : []));
   world.rng.s = data.rng >>> 0;
   world.fogTimer = data.fogTimer || 0;
   world.popWarnCooldown = data.popWarnCooldown || 0;
@@ -336,6 +341,7 @@ export function restoreWorld(data) {
     p.techs = new Set(saved.techs);
     p.defeated = saved.defeated;
     p.autoWorkers = saved.autoWorkers;
+    p.parts = partsLisibles(saved.parts) ? { ...saved.parts } : null;
     p.mods = { ...p.mods, ...saved.mods };
     // (Une statistique née depuis la sauvegarde garde sa valeur de départ.)
     p.stats = { ...p.stats, ...saved.stats, gathered: { ...saved.stats.gathered } };
@@ -411,6 +417,7 @@ export function restoreWorld(data) {
     u.blockedTime = saved.blockedTime;
     u.autoTarget = saved.autoTarget;
     u.groupSpeed = saved.groupSpeed;
+    u.enGarde = !!saved.enGarde;
     u.rallyAfterFight = saved.rallyAfterFight ? { ...saved.rallyAfterFight } : null;
     u.pendingJob = null;   // rattaché plus bas : il peut désigner une ferme
     u.failedDropoffs = saved.failedDropoffs ? new Set(saved.failedDropoffs) : null;

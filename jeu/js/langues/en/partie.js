@@ -112,7 +112,6 @@ export default {
   "3D en direct : WebGL indisponible ici — le rendu précalculé le remplace": "Live 3D: WebGL unavailable here — the pre-rendered version takes over",
   "Vitesse : {0} ({1})": "Speed: {0} ({1})",
   "Personnages 3D allégés faute de mémoire ({0})": "3D characters scaled down for lack of memory ({0})",
-  "Tes personnages 3D sont prêts": "Your 3D characters are ready",
   "Personnages 3D indisponibles ici ({0}) : dessins à la place": "3D characters unavailable here ({0}): drawings instead",
   "Personnages 3D indisponibles ici : dessins à la place": "3D characters unavailable here: drawings instead",
 
@@ -255,7 +254,6 @@ export default {
   "Touche le terrain là où tu veux poser ta {0}.": "Tap the ground where you want to place your {0}.",
   "Touche « {0} » dans la liste.": "Tap “{0}” in the list.",
   "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Touche « Construire ».": "With wood, food and gold, build your city and train your army. Tap “Build”.",
-  "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Pour bâtir, choisis d’abord un ouvrier.": "With wood, food and gold, build your city and train your army. To build, first select a worker.",
   "Touche « {0} » : ta {1} le forme.": "Tap “{0}”: your {1} trains it.",
   "À présent, un soldat. Touche ta {0}.": "Now for a soldier. Tap your {0}.",
   "Ton but : ne laisser à l’adversaire ni bâtiment principal, ni bâtiment militaire. Touche ce bâtiment ennemi : tes soldats l’attaquent.": "Your goal: leave the enemy neither a main building nor a military building. Tap this enemy building: your soldiers attack it.",
@@ -427,4 +425,12 @@ export default {
   "Portail verrouillé : personne ne passe": "Gate locked: no one gets through",
   "Portail déverrouillé": "Gate unlocked",
   "Votre rempart est fermé. Ajoutez un portail pour que les vôtres puissent sortir.": "Your wall is closed. Add a gate so your people can get out.",
+  // Bâtir en glissant, répartir les ouvriers (js/main.js, js/guide.js, js/parts.js)
+  "{0} : levez le doigt là où bâtir": "{0}: lift your finger where you want to build",
+  "Répartition arrêtée : vos {0} restent à leur poste": "Assignment stopped: your {0} stay at their posts",
+  "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. Lâche d’abord ce que tu as en main : touche la croix.": "With wood, food and gold, build your city and train your army. First, deselect what you have in hand: tap the cross.",
+  "Avec le bois, les vivres et l’or, bâtis ta cité et forme ton armée. En bas, fais glisser « {0} » sur le terrain.": "With wood, food and gold, build your city and train your army. At the bottom, drag “{0}” onto the ground.",
+  "Plus de nourriture à portée — construisez une ferme": "No food in reach — build a farm",
+  "Plus de bois à portée — explorez la carte": "No wood in reach — explore the map",
+  "Plus d’or à portée — explorez la carte": "No gold in reach — explore the map",
 };

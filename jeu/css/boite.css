@@ -845,6 +845,43 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
 #hud .cmd.danger .cmd-cost { color: var(--b-papier); }
 #hud .cmd-verrou svg { fill: var(--b-encre); }
 
+/* --- Rien en main : les vignettes à tirer sur le terrain, les parts, les groupes ------ */
+
+#hud .bb-onglets button,
+#hud .bb-carte,
+#hud .pt-agir,
+#hud .groupe {
+  border: 2px solid var(--b-encre);
+  border-radius: 11px;
+  background: var(--b-blanc);
+  box-shadow: 0 3px 0 var(--b-encre);
+  color: var(--b-encre);
+  font-weight: 900;
+}
+#hud .bb-onglets button:active,
+#hud .pt-agir:active,
+#hud .groupe:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--b-encre); }
+#hud .bb-onglets button.actif,
+#hud .bb-carte.actif,
+#hud .pt-agir.principal,
+#hud .groupe.actif { background: var(--b-jaune); }
+#hud .bb-carte.disabled { background: var(--b-sable); box-shadow: none; }
+#hud .bb-carte.disabled:not(.verrou) .bb-prix { color: var(--error); }
+#hud .bb-prix { color: var(--b-gris); font-weight: 800; }
+#hud .bb-signe { padding: 2px; border: 2px solid var(--b-encre); border-radius: 8px; background: var(--b-papier); }
+#hud .pt-barre { border: 2px solid var(--b-encre); border-radius: 11px; background: var(--b-blanc); box-shadow: 0 3px 0 var(--b-encre); }
+#hud .pt-part { color: var(--b-encre); font-weight: 900; }
+#hud .pt-part.food { background: #ffb39a; border-radius: 9px 0 0 9px; }
+#hud .pt-part.wood { background: #b7dc8a; }
+#hud .pt-part.gold { background: var(--b-jaune); border-radius: 0 9px 9px 0; }
+#hud .pt-barre:not(.tenues) .pt-part { opacity: .62; }
+#hud .pt-curseur { border: 2px solid var(--b-encre); border-radius: 8px; background: var(--b-papier); box-shadow: 0 3px 0 var(--b-encre); }
+#hud .pt-etat { color: var(--b-gris); font-weight: 800; }
+#hud .groupe.libre { border-style: dashed; background: var(--b-papier); }
+#hud .groupe i,
+#hud .groupe b { border: 2px solid var(--b-encre); border-radius: 8px; background: var(--b-papier); color: var(--b-encre); font-weight: 900; }
+#hud .groupe b { background: var(--b-blanc); }
+
 /* --- Les menus qui montent du bas : Construire, Ouvriers ---------------------------- */
 
 #build-menu .sheet,

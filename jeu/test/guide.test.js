@@ -90,7 +90,7 @@ check('… panneau ouvert : étape faite, et la suivante attend qu’on le ferme
 menus.ouvriers = false;
 check('… panneau fermé : étape faite', !bloque() && etape() === 'batir');
 
-check('bâtir : d’abord un ouvrier', bloque() && !!guide.cible().monde);
+check('bâtir : la vignette de la maison, dans la barre du bas', bloque() && guide.cible().element === '#barre-base [data-type="house"]');
 jeu.setSelection([ouvriers()[2]]);
 check('… puis le bouton « Construire »', bloque() && typeof guide.cible().commande === 'function' && guide.cible().commande({ icon: 'chantier' }));
 menus.construire = true;

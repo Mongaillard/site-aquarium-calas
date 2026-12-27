@@ -206,7 +206,7 @@ export class InputController {
 
     const duration = performance.now() - pointer.time;
     const isTap = duration < TAP_MAX_MS * 2.2 && pointer.drift <= TAP_MAX_MOVE;
-    if (!isTap) { this.mode = 'idle'; this.game.leverLeDoigt?.(); return; }
+    if (!isTap) { this.mode = 'idle'; this.game.leverLeDoigt?.(pointer.x, pointer.y); return; }
 
     if (this.game.buildMode) {
       this.game.confirmBuild(pointer.x, pointer.y);

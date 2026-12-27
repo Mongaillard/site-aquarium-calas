@@ -32,10 +32,11 @@
 // ---------------------------------------------------------------------------
 
 import { UNIT_TYPES, BUILDING_TYPES, TECHS, STANCES } from './config.js';
+import { partsLisibles } from './parts.js';
 
 /** Les types d'ordre, et ce que chacun doit porter. */
 export const ORDRES = {
-  aller: 'unites, x, y [, agressif]',        // se déplacer — ou récolter, attaquer, bâtir : selon ce qui est sous le point
+  aller: 'unites, x, y [, agressif] [, garde]',   // se déplacer — ou récolter, attaquer, bâtir : selon ce qui est sous le point
   former: 'batiment, troupe',                 // mettre une troupe en file
   batir: 'batiment (le type), tx, ty [, unites]',
   rempart: 'cases, portails ([[tx, ty], …]) [, unites]',   // une ligne de mur et ses portails (js/remparts.js)
@@ -43,6 +44,7 @@ export const ORDRES = {
   age: 'batiment',                            // passer à l'âge suivant
   recherche: 'batiment, tech',
   attitude: 'unites, attitude',
+  repartition: 'parts ({food, wood, gold}, en %, ou null)',   // qui récolte quoi (js/parts.js)
   ralliement: 'batiment, x, y',
   consigne: 'allie, consigne [, x, y]',       // par équipes : à un allié tenu par l'ordinateur
 };
@@ -87,7 +89,7 @@ export function executer(world, ordre) {
     case 'aller': {
       const unites = lesSiennes(world, place, ordre.unites, 'unit');
       if (!unites.length || !fini(ordre.x) || !fini(ordre.y)) return refus('rien à déplacer');
-      world.commandUnits(unites, ordre.x, ordre.y, { aggressive: !!ordre.agressif });
+      world.commandUnits(unites, ordre.x, ordre.y, { aggressive: !!ordre.agressif, garde: !!ordre.garde });
       return { ok: true };
     }
     case 'former': {
@@ -133,6 +135,10 @@ export function executer(world, ordre) {
       world.setStance(unites, ordre.attitude);
       return { ok: true };
     }
+    case 'repartition':
+      if (ordre.parts !== null && !partsLisibles(ordre.parts)) return refus('parts illisibles');
+      world.repartirOuvriers(place, ordre.parts);
+      return { ok: true };
     case 'ralliement': {
       const b = batiment();
       if (!b || !fini(ordre.x) || !fini(ordre.y)) return refus('ralliement illisible');

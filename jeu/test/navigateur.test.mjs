@@ -767,16 +767,11 @@ const tapPalais = await page.evaluate(() => {
   g.setSelection([]);
   g.camera.centerOn(tc.x, tc.y);
   // Un point sur les dômes, hors tolérance de l'emprise (le sommet du palais
-  // est à 37 px au-dessus du bord nord), et libre de tout autre bâtiment. Les
+  // est à 37 px au-dessus du bord nord), débarrassé de tout autre bâtiment. Les
   // unités que la suite a laissées traîner là sont écartées : sous le doigt,
   // une unité passe avant le bâtiment, à juste titre.
-  let point = null;
-  for (const [ox, oy] of [[0, -30], [-20, -30], [20, -30], [0, -34]]) {
-    const px = tc.x + ox, py = tc.ty * T + oy;
-    const autre = g.world.entityAt(px, py, null, g.tapTolerance());
-    if (!autre || autre === tc || autre.kind === 'unit') { point = { x: px, y: py }; break; }
-  }
-  if (!point) point = { x: tc.x, y: tc.ty * T - 30 };
+  // (Toujours l'axe du palais : de côté, le doigt tomberait à côté des dômes.)
+  const point = { x: tc.x, y: tc.ty * T - 30 };
   for (const u of g.world.units) if (!u.dead && Math.hypot(u.x - point.x, u.y - point.y) < 70) u.dead = true;
   // (Une bête ou un bâtiment de la suite peut encore couvrir le point : on l'écarte aussi.)
   const degager = (x, y, garde) => { for (let k = 0; k < 12; k++) { const e = g.world.entityAt(x, y, null, g.tapTolerance()); if (!e || e === garde) return; if (e.kind === 'unit') e.dead = true; else g.world.killEntity(e, null, true); } };
@@ -1370,6 +1365,10 @@ const stanceCheck = await page.evaluate(() => {
 });
 check('attitude par défaut : agressif', stanceCheck.stance === 'aggressive', stanceCheck.stance);
 await page.waitForTimeout(250);
+const avantDepli = await page.$$eval('#command-panel .cmd .cmd-label', (els) => els.map((e) => e.textContent));
+check('les attitudes tiennent dans un bouton', avantDepli.includes('Attitude') && !avantDepli.includes('Tenir'), avantDepli.join(', '));
+await page.click(`#command-panel .cmd:nth-of-type(${avantDepli.indexOf('Attitude') + 1})`);
+await page.waitForTimeout(250);
 const stanceButtons = await page.$$eval('#command-panel .cmd .cmd-label',
   (els) => els.map((e) => e.textContent));
 check('les quatre attitudes sont proposées',
@@ -1381,6 +1380,60 @@ await page.click(`#command-panel .cmd:nth-of-type(${standIndex + 1})`);
 await page.waitForTimeout(200);
 const newStance = await page.evaluate(() => window.__jeu.selection[0].stance);
 check('changement d’attitude au doigt', newStance === 'standGround', newStance);
+
+// La barre du bas (rien en main) : bâtir en tirant une vignette sur le terrain, répartir les ouvriers, garder un groupe.
+{
+  const barre = await page.context().newCDPSession(page);
+  const doigt = (type, x, y) => barre.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  const tirer = async (de, vers, pas = 10) => {
+    await doigt('touchStart', ...de);
+    for (let i = 1; i <= pas; i++) { await doigt('touchMove', de[0] + (vers[0] - de[0]) * i / pas, de[1] + (vers[1] - de[1]) * i / pas); await page.waitForTimeout(16); }
+    await page.waitForTimeout(80);
+  };
+  const milieu = async (sel) => { const r = await page.locator(sel).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const maisons = () => page.evaluate(() => window.__jeu.world.buildings.filter((b) => b.playerIndex === 0 && b.type === 'house').length);
+  // Une place libre bien en vue, et de quoi bâtir.
+  const place = await page.evaluate(() => {
+    const g = window.__jeu, w = g.world, T = 32, tc = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
+    g.setSelection([]); g.ui.closeBuildMenu(); g.cancelBuild();
+    w.players[0].resources = { food: 2000, wood: 2000, gold: 2000 };
+    for (let r = 4; r <= 12; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      if (!w.canPlace(0, 'house', tc.tx + dx, tc.ty + dy)) continue;
+      g.camera.x = (tc.tx + dx + 1) * T; g.camera.y = (tc.ty + dy + 1) * T; g.camera.clamp && g.camera.clamp();
+      const e = g.camera.worldToScreen((tc.tx + dx + 1) * T, (tc.ty + dy + 1) * T);
+      return [Math.round(e.x), Math.round(e.y)];
+    }
+    return null;
+  });
+  await page.waitForTimeout(300);
+  check('rien en main : la barre pour bâtir prend la place du panneau', await page.isVisible('#barre-base') && !(await page.isVisible('#command-panel')));
+  const avant = await maisons(), vignette = await milieu('#barre-base [data-type="house"]');
+  await tirer(vignette, [vignette[0] + 14, vignette[1] - 34]); await doigt('touchEnd'); await page.waitForTimeout(150);
+  check('une vignette relâchée sur la barre ne pose rien', await maisons() === avant && !(await page.evaluate(() => !!window.__jeu.buildMode)));
+  await tirer(vignette, [place[0], place[1] + 44]);
+  const enLAir = await page.evaluate(() => window.__jeu.buildMode && window.__jeu.buildMode.type);
+  await doigt('touchEnd'); await page.waitForTimeout(250);
+  const pose = await page.evaluate(() => { const g = window.__jeu, m = g.world.buildings.filter((b) => b.playerIndex === 0 && b.type === 'house').pop(); return { mode: !!g.buildMode, batisseurs: g.world.units.filter((u) => u.playerIndex === 0 && u.buildTarget === m).length }; });
+  check('une vignette tirée sur le terrain y pose la maison au lever du doigt', enLAir === 'house' && await maisons() === avant + 1 && !pose.mode, JSON.stringify({ enLAir, avant, apres: await maisons(), ...pose }));
+
+  await page.tap('#barre-base [data-onglet="parts"]'); await page.waitForTimeout(150);
+  const r = await page.locator('.pt-barre').boundingBox();
+  await tirer([r.x + r.width * 0.5, r.y + r.height / 2], [r.x + r.width * 0.3, r.y + r.height / 2]); await doigt('touchEnd'); await page.waitForTimeout(200);
+  const parts = await page.evaluate(() => ({ ...window.__jeu.world.players[0].parts }));
+  check('les parts se règlent au doigt, et font cent', parts.food === 30 && parts.food + parts.wood + parts.gold === 100, JSON.stringify(parts));
+  await page.tap('.pt-agir'); await page.waitForTimeout(150);
+  check('« Arrêter » rend la main', await page.evaluate(() => !window.__jeu.world.players[0].parts));
+  await page.tap('#barre-base [data-onglet="batir"]');
+
+  await page.evaluate(() => { const g = window.__jeu; window.__bande = [0, 1, 2].map((i) => g.world.spawnUnit(0, 'militia', g.camera.x + i * 26, g.camera.y + 40)); g.setSelection(window.__bande); });
+  await page.waitForTimeout(250);
+  await page.tap('#groupes .groupe.libre'); await page.waitForTimeout(150);
+  await page.evaluate(() => window.__jeu.setSelection([])); await page.waitForTimeout(200);
+  await page.tap('#groupes .groupe[data-groupe="0"]'); await page.waitForTimeout(200);
+  check('un groupe se garde d’un toucher et se reprend d’un autre', await page.evaluate(() => window.__jeu.selection.length === 3 && window.__bande.every((u) => window.__jeu.selection.includes(u))));
+  await page.evaluate(() => { const g = window.__jeu; for (const u of window.__bande) g.world.killEntity(u, null, true); delete window.__bande; g.world.groupes = undefined; g.setSelection([]); });
+  await barre.detach();
+}
 
 // Garnison : bouton « Abriter » puis appui sur le Centre-Ville
 const garrisoned = await page.evaluate(async () => {
@@ -1944,10 +1997,10 @@ async function ouvrirPartie(viewport) {
     g.focusTownCenter();
     g.setSelection(g.world.units.filter((u) => u.playerIndex === 0 && u.isVillager));
     g.startBuildMode('house');
+    g.world.canPlace = () => false;   // nulle part où bâtir
     document.getElementById('alerts').innerHTML = '';
   });
-  const tc = await p.evaluate(() => { const g = window.__jeu; const b = g.world.buildings.find((x) => x.type === 'towncenter' && x.playerIndex === 0); return g.camera.worldToScreen(b.x, b.y); });
-  await p.touchscreen.tap(tc.x, tc.y);
+  await p.touchscreen.tap(140, 290);   // en pleine carte, loin de tout bouton
   await p.waitForTimeout(250);
   const m = await p.evaluate(() => {
     const rec = (a, b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
