@@ -29,6 +29,8 @@ const AIR = `
     return max(v, smoothstep(0., .6, max(b.x, b.y)));
   }
   vec3 mer(vec3 p){ float n = texture2D(bruit, p.xz * .021 + temps * vec2(.0011, .0006)).b; return mix(nue, horizon, .15 + .55 * n); }
+  /* Le bord de la carte se perd dans les nuages, sans ligne droite : 0 au sol, 1 dans la brume. */
+  float brume(vec2 q){ vec2 r = max(-q, q - carte.xy); return smoothstep(-2., -.7, max(r.x, r.y) + (texture2D(bruit, q * .09).b - .5) * 1.6); }
   /* L'air entre l'œil et ce point : ombre des nuages, brouillard, brume au loin. */
   vec3 air(vec3 c, vec3 p, float v){
     c *= 1. - .17 * smoothstep(.50, .72, texture2D(bruit, p.xz * .0135 + temps * vec2(.0028, .0011)).b) * (1. - smoothstep(.1, .5, v));
@@ -62,9 +64,7 @@ export function atelier(commun) {
             float e = pow(max(dot(reflect(-soleil, w), d), 0.), 260.) * (1. - smoothstep(.05, .4, v));
             c = mix(c * (1. + (a.x + b.y) * .28 * m), ciel, f * m) + e * .85 * m;
           }
-          // Le bord de la carte se perd dans les nuages, sans ligne droite.
-          vec2 r = max(-p.xz, p.xz - carte.xy); float l = max(r.x, r.y) + (texture2D(bruit, p.xz * .09).b - .5) * 1.6;
-          gl_FragColor = vec4(mix(air(c, p, v), air(mer(p), p, 1.), smoothstep(-2., -.7, l)), 1.);
+          gl_FragColor = vec4(mix(air(c, p, v), air(mer(p), p, 1.), brume(p.xz)), 1.);
         }`,
     }),
 
@@ -109,7 +109,7 @@ export function atelier(commun) {
         void main(){
           vec4 q = texture2D(peinture, t); ${f.r.troue ? 'if (q.a < .5) discard;' : ''} vec3 c = q.rgb;
           if (p.y > coupe || force < trame()) discard;
-          float v = voileEn(p.xz);
+          float v = voileEn(clamp(p.xz, vec2(.5), carte.xy - .5));   // ce qui dépasse du bord reste ce qu'il est
           ${vent ? `c *= .86 + .30 * s; if (max(1. - smoothstep(5., 6.5, distance(p, cameraPosition)), efface) > trame()) discard;` : `
           if (adverse > .5) { float h = max(c.r, max(c.g, c.b)), b = min(c.r, min(c.g, c.b)); if (c.b >= h && c.g < c.b - (h - b) * .16 && c.r < c.b - (h - b) * .25 && (h - b) > .32 * (1. - abs(h + b - 1.))) c = vec3(h, b, b); }`}
           ${mobile ? 'vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, cameraPosition - p) < 0.) n = -n; c *= .70 + .52 * max(dot(n, soleil), 0.);' : ''}
@@ -124,7 +124,7 @@ export function atelier(commun) {
       uniforms: { o: { value: texture }, part: { value: 1 } },
       vertexShader: `varying vec2 t; varying vec3 p; void main(){ t = uv; ${INSTANCE} vec4 w = M * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `${AIR} uniform sampler2D o; uniform float part; varying vec2 t; varying vec3 p;
-        void main(){ float v = voileEn(p.xz), a = texture2D(o, t).a * ${force} * part * (1. - smoothstep(.55, .85, v)) * (1. - smoothstep(portee * .5, portee * .9, distance(p.xz, cible.xz))); if (a < .01) discard; gl_FragColor = vec4(.05, .07, .10, a); }`,
+        void main(){ float v = voileEn(p.xz), a = texture2D(o, t).a * ${force} * part * (1. - smoothstep(.55, .85, v)) * (1. - brume(p.xz)) * (1. - smoothstep(portee * .5, portee * .9, distance(p.xz, cible.xz))); if (a < .01) discard; gl_FragColor = vec4(.05, .07, .10, a); }`,
     }),
 
     /**
@@ -149,7 +149,7 @@ export function atelier(commun) {
           vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vec4 q = projectionMatrix * vec4(v.xy, min(v.z + .18, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
       fragmentShader: `${AIR} uniform sampler2D planche; varying vec2 t; varying vec3 p; varying float force;
         void main(){ vec4 c = texture2D(planche, t); float v = voileEn(p.xz); ${ombre
-          ? 'float a = c.r * force * (1. - smoothstep(.5, .8, v)); if (a < .01) discard; gl_FragColor = vec4(.03, .05, .03, a);'
+          ? 'float a = c.r * force * (1. - smoothstep(.5, .8, v)) * (1. - brume(p.xz)); if (a < .01) discard; gl_FragColor = vec4(.03, .05, .03, a);'
           : 'if (c.a < .02 || v > .93) discard; gl_FragColor = vec4(air(c.rgb / c.a, p, v), c.a * force);'} }`,
     }),
 
@@ -166,7 +166,7 @@ export function atelier(commun) {
           else if (g < 2.5) { a = bord * smoothstep(1. - f.z - e, 1. - f.z, d); if (f.w < .999 && fract(atan(t.x, -t.y) / 6.2831853) > f.w) a = 0.; }
           else if (g < 3.5) a = pow(max(1. - d, 0.), 1.4);
           else a = bord;
-          float v = voileEn(p.xz); a *= k.a * (1. - smoothstep(.6, .9, v)); if (a < .01) discard; gl_FragColor = vec4(air(c, p, v), a); }`,
+          float v = voileEn(p.xz); a *= k.a * (1. - smoothstep(.6, .9, v)); if (g < .5) a *= 1. - brume(p.xz); if (a < .01) discard; gl_FragColor = vec4(air(c, p, v), a); }`,
     }),
   };
 }
