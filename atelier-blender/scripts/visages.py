@@ -131,7 +131,7 @@ def crete_ref(A,mat,k=1.,graine=2):
         q=F[i]; b=R.dirichlet(np.ones(len(q))); p=(P[list(q)]*b[:,None]).sum(0); m=(no[list(q)]*b[:,None]).sum(0); m/=np.linalg.norm(m); cf=(f_[list(q)]*b[:,None]).sum(0); cp=(p_[list(q)]*b[:,None]).sum(0); t=np.arctan2(330-cp[1],cp[0]-1650); t+=2*pi*(t<-2); xf=abs(cf[0]-314)
         if np.hypot(cp[0]-1650,330-cp[1])<np.interp(t,*LIM)+R.normal(0,2) or not front(xf,cf[1]+R.normal(0,1.5),t) or xf>np.interp(t,[-.95,-.5,.3,1.0,1.6],[34,52,84,126,160])+R.normal(0,3): continue
         u=min(1,xf/115); tou=.22*sin(p[0]*330+t*29)+.16*sin(p[0]*610-t*51); avant=st(t,1.5,2.6); bas=1-st(t,-.6,.7)
-        w=m*[.32,1,1]+np.array([tou*.5+R.normal(0,.05),.30+.25*avant+tou*.6+R.normal(0,.05),.55*avant+.15-.75*bas+R.normal(0,.05)]); ra.append(p-m*.003); di.append(w); lo.append(k*(.043-.015*u**2)*(1-.42*bas)*(1-.18*avant)*R.uniform(.70,1.12))
+        w=m*[.32,1,1]+np.array([tou*.5+R.normal(0,.05),.46+.20*avant+tou*.6+R.normal(0,.05),.55*avant+.15-.75*bas+R.normal(0,.05)]); ra.append(p-m*.003); di.append(w); lo.append(k*(.0275-.007*u**2)*(1-.42*bas)*(1-.18*avant)*R.uniform(.70,1.12))
     O=[]; N=14 if fin else 8
     for p,d,l in zip(ra,di,lo):
         d=np.array(d)/np.linalg.norm(d); G=[]; q=np.array(p); a=R.normal(0,.035,3)
@@ -147,7 +147,7 @@ def defenses_ref(A,X,d=1.):
     for sg in(1,-1):
         vs=[];fs=[];uv=[]; bosses=R.normal(0,1,(4,3))
         for a in range(N):
-            u=1-(1-a/(N-1))**1.25; q=f(u); dq=f(u,1); ax=np.array([dq[0],-dq[1]]); ax/=np.linalg.norm(ax); la=np.array([ax[1],-ax[0]]); ray=max(.4,q[3])*(.82+.18*d)
+            u=1-(1-a/(N-1))**1.25; q=f(u); dq=f(u,1); ax=np.array([dq[0],-dq[1]]); ax/=np.linalg.norm(ax); la=np.array([ax[1],-ax[0]]); ray=max(.4,q[3])*(.82+.18*d)*1.22
             for j in range(K):
                 h=2*pi*j/K; w=1+.022*sum(math.sin(b_[0]*3+u*(9+4*i)+h*(i+1)+b_[1]) for i,b_ in enumerate(bosses)); du,dv_=la*cos(h)*ray*w; o_=place(A,q[0]+du,q[1]-dv_,q[2]+math.sin(h)*ray*.92*w); vs.append((o_[0]*sg,o_[1],o_[2])); uv.append(((q[0]+du-360)/100,1-(q[1]-dv_-430)/110,0))
         for a in range(N-1):

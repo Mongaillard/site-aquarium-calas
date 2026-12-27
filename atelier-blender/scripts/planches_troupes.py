@@ -40,7 +40,7 @@ def palette(P,camp=110,reste=230):
 def planche(nom,geste,infos):
     # « marche-virage » : les vues à mi-chemin (0h à 3h, rendu_virages.sh), dans leur planche à part
     base,_,demi=geste.partition('-'); VK=[f'{k}h' for k in range(K-1)] if demi else [str(k) for k in range(K)]; n=infos['images']; I=[[finit(*lit(f"{R}/sortie/troupes/{nom}/{base}_{k}_{i:02d}.png")) for i in range(n)] for k in VK]; A=[np.stack([o[...,3] for o in l]).max(0)>0 for l in I]; ys=np.where(np.any(A,axis=(0,2)))[0]; y0,y1=ys.min()-MARGE,ys.max()+1+MARGE; h_,l_=A[0].shape; ax,ay=ANCRES.get((l_,h_)) or ANCRES[l_]; col=[];X=0;xs=[]
-    assert y0>=0 and y1<=A[0].shape[0],(nom,geste,'cadre trop petit')
+    assert ys.min()>=0 and y1<=h_+MARGE,(nom,geste,'cadre trop petit'); y0,y1=max(y0,0),min(y1,h_)   # une hampe tombée peut frôler le bas du cadre : la marge s'arrête là
     for k in range(len(VK)): q=np.where(A[k].any(0))[0]; g,d=ax-min(q.min(),ax)+MARGE,max(q.max()+1,ax)-ax+MARGE; assert ax-g>=0 and ax+d<=A[0].shape[1],(nom,geste,k,'cadre trop étroit'); xs.append((ax-g,ax+d)); col.append(dict(x=X,l=int(g+d),ancre=int(g))); X+=int(g+d)
     h=int(y1-y0); P=np.zeros((h*n,X,4),np.uint8)
     for k in range(len(VK)):

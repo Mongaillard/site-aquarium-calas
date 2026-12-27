@@ -110,6 +110,9 @@ def forme(nom,ou):
     # derrière la mâchoire et sous l'oreille, on lisse : le cou s'élargit sans pli
     m_=st(cou,.10,.40)*st(P[:,1],e[1]+.045,e[1]+.075)*st(P[:,2],e[2]-.25,e[2]-.20)*(1-st(P[:,2],e[2]-.085,e[2]-.060)); m_[o]=0; ar=np.array(sorted({tuple(sorted((f_[a],f_[(a+1)%len(f_)]))) for f_ in F for a in range(len(f_))})); dg=np.bincount(ar.ravel(),minlength=len(P)); dg[dg==0]=1
     for _ in range(14): mo=np.zeros_like(Nv); np.add.at(mo,ar[:,0],Nv[ar[:,1]]); np.add.at(mo,ar[:,1],Nv[ar[:,0]]); Nv+=.6*m_[:,None]*(mo/dg[:,None]-Nv)
+    if nom=='orque':   # l'encolure de taureau : plus bas que l'oreille, la nuque est aussi large que la mâchoire
+        zs_=np.array([xz(0,z)[1] for z in(720,650,600,550,505,465)]); oo=np.zeros(len(P),bool); oo[o]=oo[miroir]=True; kk=np.interp(Nv[:,2],zs_,[1,1.18,1.26,1.20,1.11,1.])
+        ma=(1-st(np.abs(Nv[:,0]),.085,.135))*np.maximum(st(P[:,1],e[1]+.040,e[1]+.085),st(-Nv[:,2],-zs_[3],-zs_[2]))*st(cou+tete,.05,.5); ma[oo]=0; Nv[:,0]*=1+(kk-1)*ma
     delta=(Nv-Q0)*w[:,None]; F_=Q0+delta
     # la place de chaque sommet dans les deux images
     uf=np.stack([R['milieu']+F_[:,0]/s,R['oeil'][0]-(F_[:,2]-e[2])/s],1); zi=lambda v:(lambda q:np.interp(v,q[:,1],q[:,0]))(np.array([np.array(R['zz'][0])-400,*R['zz'],np.array(R['zz'][-1])+400],float)); up=np.stack([R['oeil'][1]+(F_[:,1]-e[1])/s,zi(uf[:,1])],1)
