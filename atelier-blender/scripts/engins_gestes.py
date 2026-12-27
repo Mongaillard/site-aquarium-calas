@@ -5,3 +5,4 @@ GESTES={'belier':{'marche':dict(n=8,duree=.9,foulee=tau*.42*.90/8),'repos':dict(
  'hydre':{'marche':dict(n=14,duree=1.3,foulee=.50/.64*.86),'repos':dict(n=10,duree=2.8),'attaque':dict(n=14,duree=1.5,lacher=.62,boucle=False),'touche':dict(n=4,duree=.4,boucle=False),'mort':dict(n=13,duree=1.5,boucle=False)}}
 # les engins des orques et des mages (engins_peuples.py) : les gestes, les durées et l'instant du coup des engins atlantes
 GESTES.update({'orc-belier':GESTES['belier'],'mage-belier':GESTES['belier'],'orc-lance-rocs':GESTES['catapulte'],'mage-canon':GESTES['catapulte']})
+GESTES['mage-dragon']=GESTES['hydre']   # dragon.py : le Dragon des étoiles tient la place de l'Hydre

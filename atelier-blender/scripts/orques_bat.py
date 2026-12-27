@@ -4,11 +4,11 @@ from vivant import *
 from atlantes import flanc, ratelier_epees, tas_charbon, foyer, chevalet, pile_planches, buche, brouette_, epee
 from mathutils import noise as perlin
 G=pi/2
-def m_peau(nom,c=(.33,.200,.105),ech=1.15,peint=None):
+def m_peau(nom,c=(.33,.200,.105),ech=1.15,peint=None,use=(.36,.50,.25)):
     """des peaux de bêtes cousues bord à bord : chacune sa couleur, coutures sombres, coulures"""
     m,t,p=nt(nom); co=t.nodes.new('ShaderNodeTexCoord').outputs['Object']; n=bruit(t,2.2,4); mv=t.nodes.new('ShaderNodeMixRGB'); mv.inputs[0].default_value=.18; L(t,co,mv.inputs[1]); L(t,n.outputs['Color'],mv.inputs[2]); v=t.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=ech; L(t,mv.outputs[0],v.inputs['Vector']); d=t.nodes.new('ShaderNodeTexVoronoi'); d.feature='DISTANCE_TO_EDGE'; d.inputs['Scale'].default_value=ech; L(t,mv.outputs[0],d.inputs['Vector']); s=t.nodes.new('ShaderNodeSeparateColor'); L(t,v.outputs['Color'],s.inputs[0]); q=lambda f:tuple(min(1,x*f) for x in c)
     k=ramp(t,s.outputs[0],[(0,q(.50)),(.30,(c[0]*.95,c[1]*.80,c[2]*.70)),(.55,c),(.80,(c[0]*1.30,c[1]*1.36,c[2]*1.45)),(1,q(.72))]); a=bruit(t,5,6); k=mixc(t,plage(t,a.outputs[0],.42,.72,0,.55),k,q(.42)); k=mixc(t,plage(t,bruit(t,1.1,3).outputs[0],.55,.72,0,.35),k,q(1.7))
-    if peint: k=mixc(t,plage(t,a.outputs[0],.36,.50,.25,1),k,peint)
+    if peint: k=mixc(t,plage(t,a.outputs[0],*use,1),k,peint)
     k=mixc(t,plage(t,d.outputs['Distance'],.0,.035,.92,0),k,q(.10)); L(t,creuse(t,k,.40,.75,q(.13)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.78; bosse(t,p,plage(t,d.outputs['Distance'],0,.09,0,1),.8,.05,None); return coulures(m,.40,q(.30))
 def m_os(nom='os_'):
     """vieil os : ivoire jauni, brun dans les creux, taches de mousse, longues fentes"""

@@ -15,15 +15,18 @@ def rampe(x,P):
     return P[-1][1]
 unit=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 # ---- matières
-def m_peau():
+def m_peau(nom='peau-h',DOS=((.30,.56,.30),(.030,.40,.25),(.008,.245,.175),(.004,.075,.070),(.002,.026,.030)),ecl=(.10,.56,.34),joint=(.003,.030,.026),VEN=((.16,.10,.045),(.62,.50,.27),(.78,.67,.40),(.50,.38,.18)),creux_=(.004,.030,.026),astres=None):
     """écailles : une mosaïque à demi régulière le long du corps, chaque écaille un peu différente ; ventre clair rayé de plaques"""
-    m,t,p=nt('peau-h'); N=t.nodes.new; at=lambda n:(lambda q:(setattr(q,'attribute_name',n),q)[1])(N('ShaderNodeAttribute')); uv=at('uv'); ve=at('ventre'); ta=at('tache')
+    m,t,p=nt(nom); N=t.nodes.new; at=lambda n:(lambda q:(setattr(q,'attribute_name',n),q)[1])(N('ShaderNodeAttribute')); uv=at('uv'); ve=at('ventre'); ta=at('tache')
     vo=N('ShaderNodeTexVoronoi'); vo.voronoi_dimensions='2D'; vo.inputs['Randomness'].default_value=.60; L(t,uv.outputs['Vector'],vo.inputs['Vector']); vo.inputs['Scale'].default_value=1
     bo=N('ShaderNodeTexVoronoi'); bo.voronoi_dimensions='2D'; bo.feature='DISTANCE_TO_EDGE'; bo.inputs['Randomness'].default_value=.60; bo.inputs['Scale'].default_value=1; L(t,uv.outputs['Vector'],bo.inputs['Vector'])
-    s=N('ShaderNodeSeparateColor'); L(t,vo.outputs['Color'],s.inputs[0]); dos=ramp(t,ta.outputs['Fac'],[(.0,(.30,.56,.30)),(.22,(.030,.40,.25)),(.46,(.008,.245,.175)),(.68,(.004,.075,.070)),(1.,(.002,.026,.030))]); dos=mixc(t,plage(t,s.outputs[0],.25,.95,0,.36),dos,(.10,.56,.34)); dos=mixc(t,plage(t,bo.outputs[0],.0,.13,.80,0),dos,(.003,.030,.026))
-    x=N('ShaderNodeSeparateXYZ'); L(t,uv.outputs['Vector'],x.inputs[0]); fr=N('ShaderNodeMath'); fr.operation='FRACT'; q=N('ShaderNodeMath'); q.operation='MULTIPLY'; q.inputs[1].default_value=.62; L(t,x.outputs[0],q.inputs[0]); L(t,q.outputs[0],fr.inputs[0]); ven=ramp(t,fr.outputs[0],[(.0,(.16,.10,.045)),(.14,(.62,.50,.27)),(.75,(.78,.67,.40)),(1.,(.50,.38,.18))])
-    c=mixc(t,plage(t,ve.outputs['Fac'],.42,.56,0,1),dos,ven); L(t,creuse(t,c,.16,.62,(.004,.030,.026)),p.inputs['Base Color'])
-    h1=plage(t,bo.outputs[0],.0,.24,0,1); h=N('ShaderNodeMix'); L(t,plage(t,ve.outputs['Fac'],.42,.56,0,1),h.inputs[0]); L(t,h1,h.inputs[2]); L(t,fr.outputs[0],h.inputs[3]); bosse(t,p,h.outputs[0],.75,.030); p.inputs['Roughness'].default_value=.52; p.inputs['Coat Weight'].default_value=.10; p.inputs['Coat Roughness'].default_value=.25; return m
+    s=N('ShaderNodeSeparateColor'); L(t,vo.outputs['Color'],s.inputs[0]); dos=ramp(t,ta.outputs['Fac'],list(zip((.0,.22,.46,.68,1.),DOS))); dos=mixc(t,plage(t,s.outputs[0],.25,.95,0,.36),dos,ecl); dos=mixc(t,plage(t,bo.outputs[0],.0,.13,.80,0),dos,joint)
+    x=N('ShaderNodeSeparateXYZ'); L(t,uv.outputs['Vector'],x.inputs[0]); fr=N('ShaderNodeMath'); fr.operation='FRACT'; q=N('ShaderNodeMath'); q.operation='MULTIPLY'; q.inputs[1].default_value=.62; L(t,x.outputs[0],q.inputs[0]); L(t,q.outputs[0],fr.inputs[0]); ven=ramp(t,fr.outputs[0],list(zip((.0,.14,.75,1.),VEN)))
+    c=mixc(t,plage(t,ve.outputs['Fac'],.42,.56,0,1),dos,ven); L(t,creuse(t,c,.16,.62,creux_),p.inputs['Base Color'])
+    h1=plage(t,bo.outputs[0],.0,.24,0,1); h=N('ShaderNodeMix'); L(t,plage(t,ve.outputs['Fac'],.42,.56,0,1),h.inputs[0]); L(t,h1,h.inputs[2]); L(t,fr.outputs[0],h.inputs[3]); bosse(t,p,h.outputs[0],.75,.030); p.inputs['Roughness'].default_value=.52; p.inputs['Coat Weight'].default_value=.10; p.inputs['Coat Roughness'].default_value=.25; 
+    if astres:   # une écaille sur quinze porte un point de lumière
+        mu=N('ShaderNodeMath'); mu.operation='MULTIPLY'; L(t,plage(t,s.outputs[1],.930,.945,0,1),mu.inputs[0]); L(t,plage(t,vo.outputs['Distance'],.06,.20,1,0),mu.inputs[1]); mv=N('ShaderNodeMath'); mv.operation='MULTIPLY'; L(t,mu.outputs[0],mv.inputs[0]); L(t,plage(t,ve.outputs['Fac'],.42,.56,1,0),mv.inputs[1]); fo=N('ShaderNodeMath'); fo.operation='MULTIPLY'; fo.inputs[1].default_value=2.6; L(t,mv.outputs[0],fo.inputs[0]); p.inputs['Emission Color'].default_value=(*astres,1); L(t,fo.outputs[0],p.inputs['Emission Strength'])
+    return m
 def m_crete():
     """la membrane des crêtes, au bleu du camp : claire au bord, sombre à l'attache, laissant passer un peu de jour"""
     m,t,p=nt('crete-h'); N=t.nodes.new; a=N('ShaderNodeAttribute'); a.attribute_name='bord'; c=ramp(t,a.outputs['Fac'],[(.0,(.003,.030,.22)),(.55,(.006,.085,.56)),(1.,(.012,.17,.86))]); L(t,c,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.42; p.inputs['Transmission Weight'].default_value=0; p.inputs['Subsurface Weight'].default_value=.0; return m
@@ -177,8 +180,8 @@ class Hydre:
         for o in s.mob: o.parent=s.cap
         bpy.context.view_layer.update()
     def tourne(s,k): s.cap.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
-if __name__=='__main__':
-    import time; from engins import terre; t0=time.time(); mode=sys.argv[1]; matieres_hydre(); N=Hydre(); D_=f'{R_}/sortie/troupes/hydre'; os.makedirs(D_,exist_ok=True)
+def principal(nom='hydre',mat=matieres_hydre,Bete=Hydre,CADRE=CADRE):
+    import time; from engins import terre; t0=time.time(); mode=sys.argv[1]; mat(); N=Bete(); D_=f'{R_}/sortie/troupes/{nom}'; os.makedirs(D_,exist_ok=True)
     if mode in('essai','rendu'):
         sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); terre(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True; camera_jeu(sc,*CADRE,PX)
     if mode=='essai':
@@ -189,13 +192,14 @@ if __name__=='__main__':
         S_=Image.new('RGB',(sum(q.width for q in r),r[0].height)); x=0
         for q in r: S_.paste(q,(x,0)); x+=q.width
         S_.save(out); os.remove(out+'_t.png'); print('FINI',S_.size)
-    if mode=='ombre': from engins import ombres_portees; ombres_portees('hydre',GESTES['hydre'],lambda g,i:(N.tourne(0),N.pose(g,i)))
+    if mode=='ombre': from engins import ombres_portees; ombres_portees(nom,GESTES[nom],lambda g,i:(N.tourne(0),N.pose(g,i)))
     if mode=='rendu':
         for b in sys.argv[2].split(';'):
             g,ks=b.split(':')
-            for i in range(GESTES['hydre'][g]['n']):
+            for i in range(GESTES[nom][g]['n']):
                 F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in ks.split('.')]; F=[q for q in F if not os.path.exists(q[1])]
                 if not F: continue
                 N.pose(g,i)
                 for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
         print('FINI hydre',sys.argv[2],round(time.time()-t0),'s')
+if __name__=='__main__': principal()

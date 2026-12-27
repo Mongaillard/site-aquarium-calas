@@ -15,7 +15,7 @@ def vise(O,p,d,h=(0,0,1)):
     return O
 # ---- chez les orques
 def mat_orq():
-    import orques_bat as OB; matieres_engins(); OB.matieres_orq(); X.ferb=X.ferbrut; X.chene_=X.pieu; X.clair_=X.boisc2; X.sombre=X.poutre; X.cordage=X.corde if hasattr(X,'corde') else X.cordage; X.pierre_e=X.roche; X.coussin=X.peinte
+    import orques_bat as OB; matieres_engins(); OB.matieres_orq(); X.ferb=X.ferbrut; X.chene_=X.pieu; X.clair_=X.boisc2; X.sombre=X.poutre; X.cordage=X.corde if hasattr(X,'corde') else X.cordage; X.pierre_e=X.roche; X.peinte=OB.m_peau('peinte-e',(.33,.200,.105),1.3,(.010,.075,.42),(.345,.365,0)); X.coussin=X.peinte; X.equipe=list(X.equipe)+[X.peinte]   # la peinture s'écaille net : un bleu à demi usé resterait bleu chez l'ennemi
 def roue_o(r,g,cote,l=.075):
     """une roue pleine : trois madriers côte à côte, deux traverses, un bandage de fer à pointes, une tête de clou de moyeu"""
     O=[]; n=9; y=[-r+2*r*(i+.5)/5 for i in range(5)]; d=r*.95
@@ -103,7 +103,7 @@ def lance_rocs():
     return O,anime
 # ---- chez les mages
 def mat_mag():
-    import mages_bat as MB; matieres_engins(); MB.matieres_mag(); X.chene_=varie(m_bois('boisb',(.50,.375,.270)),.20,.01,.10); X.clair_=varie(m_bois('boisbc',(.62,.505,.395)),.16,.01,.10); X.sombre=varie(m_bois('boisv',(.185,.095,.170)),.20); X.ferb=X.argt=m_uni('argt',(.60,.62,.70),.26,1,.2,5); X.bronze=X.dore; X.cordage=m_uni('corde-m',(.66,.58,.44),.85,0,.3,30); X.equipe=list(X.equipe)+[X.coussin]
+    import mages_bat as MB; matieres_engins(); MB.matieres_mag(); X.chene_=varie(m_bois('boisb',(.50,.375,.270)),.20,.01,.10); X.clair_=varie(m_bois('boisbc',(.62,.505,.395)),.16,.01,.10); X.sombre=varie(m_bois('boisv',(.185,.095,.170)),.20); X.ardoise=varie(m_uni('ardoise-e',(.150,.030,.280),.38,0,.30,3.5),.40,.012,.14); X.ferb=X.argt=m_uni('argt',(.60,.62,.70),.26,1,.2,5); X.bronze=X.dore; X.cordage=m_uni('corde-m',(.66,.58,.44),.85,0,.3,30); X.equipe=list(X.equipe)+[X.coussin]
 def ecu_m(p,r,a,pen=0):
     """un bouclier rond du camp, une étoile d'or et un cristal au milieu"""
     from mages_bat import etoile_plate
