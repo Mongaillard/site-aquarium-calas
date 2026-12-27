@@ -13,6 +13,7 @@ if __name__=='__main__':
         for o in G0['O']:
             if o is so.ob: continue
             me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); q=bpy.data.objects.new('haut',me); bpy.context.scene.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); HAUT.append(q)
+            if o.name.startswith('bois'): import bmesh; b_=bmesh.new(); b_.from_mesh(me); bmesh.ops.recalc_face_normals(b_,faces=b_.faces); b_.to_mesh(me); b_.free()   # (retournés, ils seraient noirs)
         HAUT.append(so.rubans(.0013)); [bpy.data.objects.remove(o) for o in G0['O']]; bpy.data.objects.remove(G0['arm'])
     H=bete(NOM); arm=H['arm']; sc=bpy.context.scene; dg=bpy.context.evaluated_depsgraph_get(); os_=[b.name for b in arm.data.bones]; P=[]
     pose_bete(H,BG.pose(NOM,'debout',0)); bpy.context.view_layer.update()
