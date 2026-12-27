@@ -110,6 +110,8 @@ img, a { -webkit-user-drag: none; }
   touch-action: none;
   display: block;
 }
+/* La lumière dorée d'une fin d'après-midi, assortie à celle de la vue à 360° ; pas en finesse « Légère » (reglerFinesse, js/render.js). */
+#game.dore { filter: sepia(.09) saturate(1.16) contrast(1.06); }
 
 /* --- Écran d'accueil ------------------------------------------------------ */
 

@@ -18,11 +18,12 @@ export function communs(w, h, marge) {
     temps: { value: 0 }, cible: { value: new T.Vector3() }, portee: { value: 60 }, soleil: { value: SOLEIL },
     horizon: { value: new T.Color(0.79, 0.88, 0.93) }, zenith: { value: new T.Color(0.30, 0.58, 0.90) }, nue: { value: new T.Color(0.60, 0.70, 0.78) },
     carte: { value: new T.Vector3(w, h, marge) }, voile: { value: null }, bruit: { value: bruit() },
+    dore: { value: 1 },   // la lumière dorée : 0, les images telles quelles ; 1, le soleil d'une fin d'après-midi
   };
 }
 
 const AIR = `
-  uniform vec3 cible, horizon, zenith, nue, soleil, carte; uniform float temps, portee; uniform sampler2D voile, bruit;
+  uniform vec3 cible, horizon, zenith, nue, soleil, carte; uniform float temps, portee, dore; uniform sampler2D voile, bruit;
   /* Le brouillard de guerre sous ce point du sol : 0 en vue, 0,55 exploré, 1 jamais vu — et hors de la carte. */
   float voileEn(vec2 q){
     float v = texture2D(voile, (q + carte.z) / (carte.xy + 2. * carte.z)).r; vec2 b = max(-q, q - carte.xy);
@@ -31,12 +32,24 @@ const AIR = `
   vec3 mer(vec3 p){ float n = texture2D(bruit, p.xz * .021 + temps * vec2(.0011, .0006)).b; return mix(nue, horizon, .15 + .55 * n); }
   /* Le bord de la carte se perd dans les nuages, sans ligne droite : 0 au sol, 1 dans la brume. */
   float brume(vec2 q){ vec2 r = max(-q, q - carte.xy); float n = (texture2D(bruit, q * .017).b - .5) * 2.6 + (texture2D(bruit, q.yx * .041 + .37).b - .5) * 1.4; return smoothstep(-3.4, -.4, max(r.x, r.y) + clamp(n, -1.6, .4)); }
-  /* L'air entre l'œil et ce point : ombre des nuages, brouillard, brume au loin. */
+  /* L'air éclairé dans la direction d : blond du côté du soleil, bleuté à l'opposé. */
+  vec3 lointain(vec3 d){ float s = dot(normalize(d.xz + 1e-4), normalize(soleil.xz)) * .5 + .5; return mix(horizon, mix(horizon * vec3(.93, .97, 1.03), vec3(1., .87, .66), s * s), dore); }
+  /* Ce que le soleil touche se dore, ce qui est à l'ombre bleuit — l'herbe garde son vert ; les couleurs gagnent en profondeur. */
+  vec3 soleiller(vec3 c){
+    float l = dot(c, vec3(.30, .59, .11)), vert = clamp((c.g - max(c.r, c.b)) * 7., 0., 1.);
+    vec3 g = c * mix(vec3(.93, .97, 1.07), mix(vec3(1.11, 1.04, .91), vec3(1.02, 1.05, .93), vert), smoothstep(.12, .62, l));
+    g = mix(vec3(dot(g, vec3(.30, .59, .11))), g, 1.07); g = clamp(mix(g, g * g * (3. - 2. * g), .20), 0., 1.);
+    return mix(c, g, dore);
+  }
+  /* L'air entre l'œil et ce point : lumière, ombre des nuages, brouillard, brume au loin. */
   vec3 air(vec3 c, vec3 p, float v){
+    c = soleiller(c);
     c *= 1. - .17 * smoothstep(.50, .72, texture2D(bruit, p.xz * .0135 + temps * vec2(.0028, .0011)).b) * (1. - smoothstep(.1, .5, v));
     c = mix(c, c * vec3(.47, .52, .60) + vec3(.035, .05, .07), smoothstep(.0, .5, v));
     c = mix(c, mer(p), smoothstep(.60, .97, v));
-    return mix(c, horizon, smoothstep(portee * .62, portee, distance(p.xz, cible.xz)));
+    float r = distance(p.xz, cible.xz) / portee; vec3 h = lointain(p - cameraPosition);
+    c = mix(c, h, dore * .24 * smoothstep(.20, .80, r));
+    return mix(c, h, smoothstep(.62, 1., r));
   }`;
 
 /** Fabrique une matière qui partage les réglages communs. */
@@ -62,7 +75,7 @@ export function atelier(commun) {
             vec3 w = normalize(vec3(o.x * .55, 1., o.y * .55)), d = normalize(cameraPosition - p);
             float f = pow(1. - max(dot(w, d), 0.), 4.) * .62; vec3 ciel = mix(horizon, zenith, clamp(reflect(-d, w).y * 1.6, 0., 1.));
             float e = pow(max(dot(reflect(-soleil, w), d), 0.), 260.) * (1. - smoothstep(.05, .4, v));
-            c = mix(c * (1. + (a.x + b.y) * .28 * m), ciel, f * m) + e * .85 * m;
+            c = mix(c * (1. + (a.x + b.y) * .28 * m), ciel, f * m) + e * mix(vec3(.85), vec3(1.25, 1.02, .70), dore) * m;
           }
           gl_FragColor = vec4(mix(air(c, p, v), air(mer(p), p, 1.), brume(p.xz)), 1.);
         }`,
@@ -77,7 +90,14 @@ export function atelier(commun) {
     ciel: () => matiere({
       side: T.BackSide, depthWrite: false, depthTest: false,
       vertexShader: 'varying vec3 d; void main(){ d = position; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = q.xyww; }',
-      fragmentShader: `${AIR} varying vec3 d; void main(){ float h = normalize(d).y; gl_FragColor = vec4(mix(horizon, zenith, smoothstep(.02, .55, h)), 1.); }`,
+      fragmentShader: `${AIR} varying vec3 d; void main(){
+        vec3 q = normalize(d); vec3 c = mix(lointain(q), zenith, smoothstep(.02, .55, q.y));
+        /* Le soleil dans son halo, et des nuages éclairés de son côté. */
+        float s = max(dot(q, normalize(soleil * vec3(1., .42, 1.))), 0.); vec2 n = q.xz / max(q.y + .12, .05);
+        float f = texture2D(bruit, n * .045 + temps * vec2(.0009, .0004)).b * .62 + texture2D(bruit, n * .13 + temps * vec2(.0014, .0002)).b * .38;
+        c = mix(c, mix(vec3(.93, .95, .99), vec3(1., .94, .84), s), dore * .75 * smoothstep(.50, .72, f) * smoothstep(.03, .22, q.y));
+        c += dore * (vec3(1., .80, .48) * pow(s, 12.) * .34 + vec3(1., .94, .80) * pow(s, 420.));
+        gl_FragColor = vec4(c, 1.); }`,
     }),
 
     /**

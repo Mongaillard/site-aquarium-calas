@@ -14,6 +14,16 @@ def ecrit(cle,P,U,img,lots=None):
     octets=lambda s_,n_: b''.join(((s_>>(8*q))&255).astype(np.uint8).tobytes() for q in range(n_)); brut=b''.join(octets(e[:,c],2) for c in range(5))+octets(r,3); open(f'{D}/{cle}.bin','wb').write(zlib.compress(brut,9)); J[cle]=dict(n=len(k),i=int(inv.size),min=[round(float(x),4) for x in lo],max=[round(float(x),4) for x in hi],image=img)
     if lots is not None: g=lots[0][bon]; J[cle]['pieces']={str(n):[int(np.searchsorted(g,i))*3,int((g==i).sum())*3] for i,n in enumerate(lots[1])}   # nom -> [première facette, combien], en points
     return len(inv),os.path.getsize(f'{D}/{cle}.bin')//1024
+def enfonce(P,U,im):
+    """Les faces que rien n'éclaire (cachées sous une autre, cuites noires) descendent de 4 cm : à fleur de celle qui les couvre, elles perçaient par endroits."""
+    from scipy.spatial import cKDTree
+    B=np.array([[1/3,1/3,1/3],[.6,.2,.2],[.2,.6,.2],[.2,.2,.6]]); S=np.einsum('kj,njc->nkc',B,U); l=im[np.clip((S[...,1]*im.shape[0]).astype(int),0,im.shape[0]-1),np.clip((S[...,0]*im.shape[1]).astype(int),0,im.shape[1]-1),:3].max((1,2))
+    n=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); a=np.linalg.norm(n,axis=1); n/=np.maximum(a,1e-9)[:,None]; noir=l<6; clair=np.where(~noir&(a>1e-5))[0]; q=np.repeat(clair,np.minimum(np.ceil(a[clair]/2/.0025),400).astype(int)+1)
+    r=np.random.default_rng(1).random((len(q),2)); r=np.where(r.sum(1,keepdims=True)>1,1-r,r); X=P[q,0]+r[:,:1]*(P[q,1]-P[q,0])+r[:,1:]*(P[q,2]-P[q,0]); t=cKDTree(X); P=P.copy(); k=0
+    for i in np.where(noir&(a/2>.0002))[0]:
+        v=[np.array(j) for j in t.query_ball_point(np.einsum('kj,jc->kc',B,P[i]),.06)]; C=np.einsum('kj,jc->kc',B,P[i])
+        if any(len(j) and ((n[q[j]]@n[i]>.98)&(np.abs((X[j]-c)@n[i])<.02)).any() for j,c in zip(v,C)): P[i]-=n[i]*.04; k+=1
+    print('enfoncées',k,end=' '); return P
 def remplit(c,plein):
     """Le vide de l'image, rempli de proche en proche : on réduit en ne comptant que le plein, puis on redescend."""
     c=c.astype(np.float32)*plein[...,None]; w=plein.astype(np.float32); etages=[]
@@ -27,6 +37,7 @@ for nom in sys.argv[1:]:
     else: lots=None
     P=np.stack([P[...,0],P[...,2],-P[...,1]],-1)   # Blender (z en haut) -> la scène (y en haut)
     im=Image.open(f'{R}/{nom}.png').convert('RGBA'); a=np.array(im)
+    if nom.split('/')[0] in('orques','mages'): loin_=np.array([1.,0,0])*(0 if lots is None else lots[0][:,None,None]*100.); P=enfonce(P+loin_,U,a)-loin_   # un rempart : chaque pièce à l'écart des autres
     k_=Image.new('L',im.size,0); d_=ImageDraw.Draw(k_); [d_.polygon([(float(x)*im.width,float(y)*im.height) for x,y in t],fill=255) for t in U]; vide=a[...,3]<8; perce=(np.array(k_)>0)&vide   # dans une facette et pourtant vide : le bord effrangé de la terre battue
     m=a[...,3]>8; a[m,:3]=(vif(np.clip(a[m,:3]*1.05/255,0,1),'arbre' if nom.startswith('arbre') else 'filon' if nom.startswith('filon') else 'navire' if nom.startswith('navire') else 'bati')*255).round()
     # tout le vide prend la couleur de ce qui est autour (de plus en plus floue en s'éloignant) : noir, il baverait sur les murs vus de loin

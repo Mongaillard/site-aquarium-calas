@@ -692,6 +692,7 @@ export class Renderer {
   reglerFinesse(plafond) {
     const vive = plafond >= 3;
     if (vive !== this.eauVive) { this.eauVive = vive; this.viderTroncons('0:'); }   // les tronçons portent les images du ressac
+    this.ctx.canvas.classList?.toggle('dore', vive);   // la lumière dorée (css/jeu.css), la même qu'à 360° (js/vue360-matieres.js)
     const voulu = this.dprForce || Math.min(window.devicePixelRatio || 1, plafond);
     this.cadence = { n: 0, duree: 0, suite: 0, temoin: 0, haut: 0, attente: 0, echecs: 0, souillee: false, fige: this.dprForce > 0 || plafond < 3 };
     if (voulu !== this.dpr) { this.dpr = voulu; this.resize(); }

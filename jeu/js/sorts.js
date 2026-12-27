@@ -247,15 +247,18 @@ export class Sorts {
     if (n === 'eclair') {
       this.flash(x, y, h, 24, vif, 0.24, 15); this.flash(x, y, h, 10, clair, 0.16);
       for (let i = 0; i < 4; i++) { const a = Math.random() * TOUR, r = 12 + Math.random() * 12; this.arcs.push({ x, y, h, x2: x + Math.cos(a) * r, y2: y + Math.sin(a) * r, h2: 0, vie: 0.16 + Math.random() * 0.14, max: 0.3, graine: Math.random() * 90 }); }
+      this.gerbe('filante', 6, x, y, h, { v: 130, haut: 75, vie: 0.27, r: 1.2, frein: 2.2, poids: 90, couleurs: [vif, clair] });
       this.gerbe('lueur', 6, x, y, h, { v: 46, haut: 40, vie: 0.35, r: 2.2, poids: 110, couleurs: [clair, vif] });
     } else if (n === 'rayon') {
       this.flash(x, y, h, 26, vif, 0.28, 24); this.flash(x, y, h, 11, clair, 0.2); this.onde(x, y, 20, vif, 0.34, 2.4);
+      this.gerbe('filante', 6, x, y, h, { v: 140, haut: 65, vie: 0.27, r: 1.2, frein: 2.2, poids: 60, couleurs: [vif, clair] });
       this.gerbe('lueur', 8, x, y, h, { v: 58, haut: 30, vie: 0.32, r: 2, frein: 3, couleurs: [clair, vif] });
     } else if (n === 'etoile') {
       this.flash(x, y, h, 17, vif, 0.22, 12);
       this.gerbe('etoile', 7, x, y, h, { v: 44, haut: 34, vie: 0.5, r: 2.8, poids: 70, couleurs: [clair, vif, '#ffe9a8'] });
     } else if (n === 'comete') {
       this.flash(x, y, h, 21, vif, 0.24, 13); this.onde(x, y, 17, vif, 0.32, 2.2);
+      this.gerbe('filante', 6, x, y, h, { v: 130, haut: 75, vie: 0.27, r: 1.2, frein: 2.2, poids: 90, couleurs: [vif, clair] });
       this.gerbe('lueur', 8, x, y, h, { v: 48, haut: 34, vie: 0.42, r: 2.4, poids: 80, couleurs: [clair, vif] });
     } else {   // le feu du dragon
       this.flash(x, y, h, 34, vif, 0.34); this.flash(x, y, h, 15, clair, 0.2); this.onde(x, y, 26, '#ff7ad9', 0.42, 3);
@@ -281,6 +284,8 @@ export class Sorts {
         const [clair, vif] = COULEURS.globe;
         this.flash(x, y, 12, r * 2.3, vif, 0.5); this.flash(x, y, 12, r * 1.1, clair, 0.28, r * 1.5); this.onde(x, y, r * 1.15, vif, 0.5, 5); this.onde(x, y, r * 0.75, clair, 0.34, 3);
         for (let i = 0; i < 6; i++) { const a = (i / 6) * TOUR + Math.random(); this.arcs.push({ x, y, h: 16, x2: x + Math.cos(a) * r, y2: y + Math.sin(a) * r, h2: 0, vie: 0.2 + Math.random() * 0.2, max: 0.4, graine: Math.random() * 90 }); }
+        this.gerbe('filante', 16, x, y, 10, { v: 190, haut: 150, vie: 0.4, r: 1.7, frein: 2, poids: 150, couleurs: [vif, '#7fdcff', clair] });
+        this.gerbe('fumee', 7, x, y, 5, { v: 30, haut: 26, vie: 1.1, r: 7, enfle: 16, frein: 2, force: 0.34, couleurs: ['#7fb8d2', '#8f9fd0', '#c4dbe6'] });
         this.gerbe('lueur', 14, x, y, 8, { v: 80, haut: 70, vie: 0.6, r: 3.4, poids: 130, couleurs: [clair, vif] }); this.gerbe('etoile', 6, x, y, 8, { v: 50, haut: 80, vie: 0.8, r: 3, poids: 90, couleurs: [clair, '#ffe9a8'] });
       } else {
         this.onde(x, y, r * 1.1, '#d8c39c', 0.45, 4, false);
@@ -294,6 +299,7 @@ export class Sorts {
     const lourd = par === 'ram' || (par === 'hydra' && civ === 'orque') || (par === 'champion' && civ === 'mage');
     if (par === 'sapeur' && civ === 'orque') {   // la charge de l'artificier
       this.flash(x, y, 12, 34, '#ff8a2a', 0.26); this.flash(x, y, 12, 15, '#fff0c0', 0.16, 16);
+      this.gerbe('filante', 12, x, y, 9, { v: 165, haut: 130, vie: 0.36, r: 1.6, frein: 2, poids: 160, couleurs: ['#ffb347', '#ff7a1c', '#ffe3a0'] });
       this.gerbe('lueur', 7, x, y, 8, { v: 40, haut: 40, vie: 0.35, r: 6, couleurs: ['#ff9a38', '#ff5a1c'] }); this.gerbe('fumee', 6, x, y, 8, { v: 26, haut: 30, vie: 0.9, r: 6, enfle: 14, frein: 1.8, force: 0.55, couleurs: ['#3c3733', '#5a524b'] });
       this.gerbe('eclat', 6, x, y, 8, { v: 70, haut: 70, vie: 0.6, r: 1.6, poids: 200, couleurs: ['#8a7a60', '#5f5342'] });
     } else if (par === 'sapeur' && civ === 'mage') {   // la fiole de l'alchimiste
@@ -352,7 +358,7 @@ export class Sorts {
     for (const g of this.grains) if (g.genre === 'fumee' || g.genre === 'eclat') this.dessinerGrain(ctx, P, g);
     for (const [p, v] of this.vols) if (!enLumiere(v.nature) && w.isVisible(p.x, p.y)) this.dessinerMatiere(ctx, P, p, v);
     ctx.globalCompositeOperation = 'lighter';
-    for (const g of this.grains) if (g.genre === 'lueur' || g.genre === 'etoile') this.dessinerGrain(ctx, P, g);
+    for (const g of this.grains) if (g.genre === 'lueur' || g.genre === 'etoile' || g.genre === 'filante') this.dessinerGrain(ctx, P, g);
     for (const r of this.rubans) this.dessinerRuban(ctx, P, r);
     for (const [p, v] of this.vols) if (enLumiere(v.nature) && w.isVisible(p.x, p.y)) this.dessinerMagie(ctx, P, p, v);
     for (const c of this.charges) this.dessinerCharge(ctx, P, c);
@@ -370,7 +376,14 @@ export class Sorts {
     const s = P(g.x, g.y, g.h), t = g.vie / g.max;
     if (!s) return;
     const r = (g.r + g.enfle * (1 - t)) * s.k;
-    if (g.genre === 'lueur') lueur(ctx, s.x, s.y, r * (0.5 + 0.5 * t) * 1.7, g.couleur, t * g.force);
+    if (g.genre === 'filante') {   // une étincelle étirée le long de sa course, de plus en plus fine
+      const q = Math.min(g.max - g.vie, 0.17) * (0.45 + 0.55 * t), a = P(g.x - g.vx * q, g.y - g.vy * q, g.h - g.vh * q);
+      if (!a) return;
+      const dx = s.x - a.x, dy = s.y - a.y, l = Math.hypot(dx, dy) || 1;
+      const pointe = (w, c, f, d) => { const px = (-dy / l) * w, py = (dx / l) * w; ctx.globalAlpha = f; ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a.x + dx * d, a.y + dy * d); ctx.lineTo(s.x + px, s.y + py); ctx.lineTo(s.x + (dx / l) * w * 2, s.y + (dy / l) * w * 2); ctx.lineTo(s.x - px, s.y - py); ctx.closePath(); ctx.fill(); };
+      ctx.globalCompositeOperation = 'source-over'; pointe(r, g.couleur, Math.min(1, t * 1.8) * g.force, 0);
+      ctx.globalCompositeOperation = 'lighter'; pointe(r * 0.5, '#ffffff', Math.min(1, t * 1.6), 0.35);
+    } else if (g.genre === 'lueur') lueur(ctx, s.x, s.y, r * (0.5 + 0.5 * t) * 1.7, g.couleur, t * g.force);
     else if (g.genre === 'fumee') lueur(ctx, s.x, s.y, r, g.couleur, Math.min(1, t * 1.6) * g.force, 0.9, false);
     else {
       ctx.globalAlpha = Math.min(1, t * 2) * g.force; ctx.fillStyle = g.couleur;
