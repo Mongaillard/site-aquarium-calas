@@ -82,6 +82,8 @@
     // (simulateur sans carte graphique), et une partie perdue pendant qu'elle
     // attend ne s'enregistrerait plus à l'arrière-plan — l'essai qui suit le vérifie.
     if (g && g.world && g.world.ais) for (const ia of g.world.ais) ia.update = () => {};
+    // Et le chrono s'arrête, pour la même raison : une escarmouche de cinq minutes finissait avant la fin de l'essai.
+    if (g && g.world) g.world.mode = { ...g.world.mode, timeLimit: 0 };
 
     // Le son : ce que WebKit rend pour un .mp4 servi par l'application, et ce que le jeu en a décodé.
     let brut = null;
