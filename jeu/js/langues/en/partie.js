@@ -412,4 +412,17 @@ export default {
 
   // L’accueil : sous les deux peuples, les traits de celui qu’on a choisi (js/main.js).
   "Ses atouts": "Their strengths",
+
+  // Tracer un rempart, ses portails (js/main.js, js/remparts.js).
+  "{0} : touchez un de vos murs, ou l’endroit où ouvrir (2 doigts pour déplacer la vue)": "{0}: tap one of your walls, or the spot to open (2 fingers to move the view)",
+  "Glissez le doigt pour tracer le rempart (2 doigts pour déplacer la vue)": "Drag your finger to draw the wall (2 fingers to move the view)",
+  "Les cases en rouge sont impossibles : le mur les saute": "Red tiles are impossible: the wall skips them",
+  "Continuez la ligne, ou touchez « Bâtir »": "Keep drawing, or tap “Build”",
+  "Touchez le mur pour y ouvrir un portail": "Tap the wall to put a gate in it",
+  "Rempart lancé en partie ({0} sur {1}) : ressources insuffisantes pour la suite": "Wall partly started ({0} of {1}): not enough resources for the rest",
+  "Rempart lancé — {0} {1}": "Wall started — {0} {1}",
+  "Un portail demande un mur de chaque côté, sur une ligne droite": "A gate needs a wall on each side, in a straight line",
+  "Portail verrouillé : personne ne passe": "Gate locked: no one gets through",
+  "Portail déverrouillé": "Gate unlocked",
+  "Votre rempart est fermé. Ajoutez un portail pour que les vôtres puissent sortir.": "Your wall is closed. Add a gate so your people can get out.",
 };

@@ -92,13 +92,14 @@ export class InputController {
       };
       this.torsion = 0;
       this.game.setSelectionBox(null);
+      this.game.lacherLeTrace?.();
       return;
     }
 
     if (this.pointers.size === 1) {
       this.mode = 'idle';
       if (this.game.buildMode) {
-        this.game.updateGhost(p.x, p.y);
+        this.game.poserLeDoigt(p.x, p.y);
         return;
       }
       if (e.pointerType === 'mouse') {
@@ -161,7 +162,7 @@ export class InputController {
     }
 
     if (this.game.buildMode) {
-      this.game.updateGhost(p.x, p.y);
+      this.game.menerLeDoigt(p.x, p.y, pointer.drift > TAP_MAX_MOVE);
       return;
     }
 
@@ -205,7 +206,7 @@ export class InputController {
 
     const duration = performance.now() - pointer.time;
     const isTap = duration < TAP_MAX_MS * 2.2 && pointer.drift <= TAP_MAX_MOVE;
-    if (!isTap) { this.mode = 'idle'; return; }
+    if (!isTap) { this.mode = 'idle'; this.game.leverLeDoigt?.(); return; }
 
     if (this.game.buildMode) {
       this.game.confirmBuild(pointer.x, pointer.y);
@@ -229,6 +230,7 @@ export class InputController {
     this.pointers.delete(e.pointerId);
     this.cancelLongPress();
     this.game.setSelectionBox(null);
+    this.game.lacherLeTrace?.();
     if (this.pointers.size < 2) this.mode = this.pointers.size === 1 ? 'pan' : 'idle';
   }
 

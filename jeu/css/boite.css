@@ -747,6 +747,18 @@ body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"]
   font-weight: 900;
 }
 
+#hud #barre-rempart button {
+  border: 2px solid var(--b-encre);
+  border-radius: 10px;
+  background: var(--b-papier);
+  box-shadow: 0 3px 0 var(--b-encre);
+  color: var(--b-encre);
+  font-weight: 900;
+}
+#hud #barre-rempart .principal { background: var(--b-jaune); }
+#hud #barre-rempart .principal.disabled { background: #d9cfb4; color: rgba(40, 32, 20, .55); }
+#hud #barre-rempart button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--b-encre); }
+
 /* --- La barre des ouvriers ---------------------------------------------------- */
 
 /* (Sa marge du bas loge l'ombre des pastilles : la barre défile, et rognerait ce qui dépasse.) */

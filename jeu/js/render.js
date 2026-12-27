@@ -21,6 +21,7 @@ import { clamp, dist, bruitPeriodique } from './utils.js';
 import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerBancs, dessinerSillages, dessinerNaufrage, dessinerCoque, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
+import { dessinerMur, dessinerPortail, rangerPortail, rangDuRempart, dessinerSolDesRemparts, dessinerApercu, tourEnLigne, dessinerTourEnLigne } from './remparts-dessin.js';
 
 /** Prise de positions : la couleur d'une position que personne ne tient. */
 /** Un monstre-chef est dessiné une fois et demie plus grand que sa troupe (voir Renderer.enGrand). */
@@ -792,6 +793,7 @@ export class Renderer {
     dessinerSillages(this, view);
     dessinerOiseaux(this, view, false);
     this.drawRubble();
+    dessinerSolDesRemparts(this, view);
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
     this.drawEntities();
@@ -799,11 +801,17 @@ export class Renderer {
     this.drawEffects();
     this.drawParticules();
     dessinerOiseaux(this, view, true);
-    this.drawGhost();
+    if (!this.ghost?.trace) this.drawGhost();
     ctx.restore();
 
     this.eclairer(view);   // sous le brouillard : une case oubliée n'a pas de soleil
     this.drawFog();
+    if (this.ghost?.trace) {   // le tracé d'un rempart passe par-dessus le brouillard : on voit où il s'arrête
+      ctx.save();
+      ctx.setTransform(this.versToile.echelle, 0, 0, this.versToile.echelle, this.versToile.x, this.versToile.y);
+      this.drawGhost();
+      ctx.restore();
+    }
     this.drawSelectionBox();
   }
 
@@ -1795,6 +1803,8 @@ export class Renderer {
       if (e.x < view.left - pad || e.x > view.right + pad
           || e.y < view.top - pad || e.y > view.bottom + pad) continue;
       if (e.playerIndex !== this.world.humanIndex && !this.isEntityVisible(e)) continue;
+      if (e.type === 'tower') tourEnLigne(this.world, e);
+      if (e.def.portail) { rangerPortail(list, e, this.voisinDuRempart(e)); continue; }   // en biais, il se range en trois fois (js/remparts-dessin.js)
       list.push(e);
     }
     // Arbres et buissons illustrés : plus hauts que leur case, ils se classent
@@ -1852,11 +1862,13 @@ export class Renderer {
       }
     }
     this.preparer3d(list);
-    const rang = (e) => (e.kind === 'building' ? e.ty * TILE + 8 : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 : e.kind === 'decor' ? e.d.y - 1 : e.y);
+    this.auDessus = [];
+    const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 : e.kind === 'decor' ? e.d.y - 1 : e.y);
     list.sort((a, b) => rang(a) - rang(b));
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (e.kind === 'building') this.drawBuilding(e);
+      else if (e.kind === 'porte') { const haut = dessinerPortail(this, e.b, e.part, e); if (!e.part) this.decorerRempart(e.b, haut); }
       else if (e.kind === 'vegetation') this.dessinerVegetation(e.res, e.sprite);
       else if (e.kind === 'decor') this.dessinerPiece(e.d, e.sprite);
       else if (e.kind === 'position') this.dessinerMonument(e.pos);
@@ -1876,6 +1888,7 @@ export class Renderer {
         this.drawUnit(e);
       }
     }
+    this.finirRemparts();
   }
 
   /** Où l'étendard du joueur se plante : au sol, à l'angle sud-est de son bâtiment principal — jamais sur un toit. */
@@ -2003,7 +2016,31 @@ export class Renderer {
     return this.world.isVisible(e.x, e.y);
   }
 
+  /** Qui prolonge ce morceau de rempart : la pièce de son camp sur une case voisine, ou rien. */
+  voisinDuRempart(b) {
+    const { remparts } = this.world, equipe = remparts.equipeDe(b.playerIndex);
+    return (x, y) => remparts.tenant(x, y, equipe);
+  }
+
+  /** Ce que porte un morceau de rempart : sa vie s'il est entamé, l'avancement s'il se bâtit, le cadenas d'un portail fermé à clé, sa sélection. */
+  decorerRempart(b, haut) { this.auDessus.push([b, haut]); }   // (posé tout à la fin : un mur nord-sud cacherait la barre de son voisin)
+
+  finirRemparts() { for (const [b, haut] of this.auDessus) this.marquerRempart(b, haut); this.auDessus.length = 0; }
+
+  marquerRempart(b, haut) {
+    const x = b.tx * TILE, y = b.ty * TILE;
+    if (!b.complete) { if (b.fonde) this.jaugeDeChantier(b, x + 4, y + TILE + 2, TILE - 8, b.player.color); }
+    else if (b.hp < b.maxHp) this.drawHealthBar(b.x, haut - 6, TILE * 0.8, b.hp / b.maxHp);
+    if (b.verrouille && this.camera.zoom > 0.4 && b.playerIndex === this.world.humanIndex) {
+      this.ctx.fillStyle = 'rgba(12,18,26,0.8)';
+      this.ctx.beginPath(); this.ctx.arc(b.x, haut - 4, 9, 0, Math.PI * 2); this.ctx.fill();
+      this.dessinerIcone('cadenas', b.x, haut - 4, 12, '#ffd166');
+    }
+    if (b.selected) this.drawBuildingSelection(b, TILE, x, y);
+  }
+
   drawBuilding(b) {
+    if (b.def.rempart) { this.decorerRempart(b, dessinerMur(this, b, this.voisinDuRempart(b))); return; }
     const ctx = this.ctx;
     const skin = BUILDING_SKINS[b.type] || BUILDING_SKINS.house;
     const color = b.player.color;
@@ -2013,7 +2050,7 @@ export class Renderer {
 
     const dessin = dessinBatiment(b);
     if (dessin) {
-      const haut = this.dessinerBatimentSprite(b, dessin);
+      const haut = (b.enLigne && b.complete && dessinerTourEnLigne(this, b)) || this.dessinerBatimentSprite(b, dessin);
       this.decorerBatiment(b, w, x, y, color, haut);
       return;
     }
@@ -3119,6 +3156,8 @@ export class Renderer {
 
   drawGhost() {
     if (!this.ghost) return;
+    if (this.ghost.trace) { dessinerApercu(this, this.ghost.trace.plan, this.ghost.trace.cheres()); return; }
+    if (this.ghost.plan) { dessinerApercu(this, this.ghost.plan); return; }
     const ctx = this.ctx;
     const def = BUILDING_TYPES[this.ghost.type];
     const w = def.size * TILE;
@@ -3259,7 +3298,7 @@ export class Renderer {
       if (e.dead || e.garrisonedIn || (e.isAnimal && e.playerIndex < 0)) continue;
       if (e.playerIndex !== this.world.humanIndex && !this.isEntityVisible(e)) continue;
       ctx.fillStyle = e.player.color.main;
-      const s = e.kind === 'building' ? Math.max(3, e.size * scale) : Math.max(2, scale * 1.2);
+      const s = e.kind === 'building' ? (e.def.rempart ? Math.max(1.5, scale) : Math.max(3, e.size * scale)) : Math.max(2, scale * 1.2);
       ctx.fillRect(e.x / TILE * scale - s / 2, e.y / TILE * scale - s / 2, s, s);
     }
 

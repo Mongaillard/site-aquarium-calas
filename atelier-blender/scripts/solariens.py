@@ -277,10 +277,10 @@ def ferme(etape=3):
         if etape==3: O+=[*meule((2.95,1.15,0),.42,.68),*meule((3.0,.30,0),.34,.52)]+dromadaire((1.75,1.75,.10),pi*.92,.92,True)+[brins(20,.12,.60,.25,X.ble,.020,.3,(-2.95+.16*i,-3.0,0)) for i in range(3)]+etagere_vases((1.55,-3.05,0),.1,3)+[rond('cor',(1.05,-3.05,0),[(.18,0),(.24,.20),(.22,.21),(.001,.26)],X.roseau,16)]
     return O+dattiers([(-2.95,2.25,2.3),(-.2,3.25,2.8)] if etape else [(-2.95,2.75,2.2)])+buissons([(-3.05,-.5,.32,None),(3.05,-2.35,.32,'blanc')])+alfas([(3.05,-1.05,.34),(-3.05,-2.95,.34)])+rochers([(3.05,2.25,.22),(-3.15,.95,.20),(.95,-3.2,.14)],5)+touffes(3.6,40,5,lambda x,y:abs(x-cx)<.5 and y<0)
 def piquets_s(P): from chantier import piquets; return piquets(P)
-def tour_guet():
+def tour_guet(cour=True):
     """la haute tour en talus, son balcon de voiles, son feu et son grand drapeau"""
-    graine(306); O=sol2s(6); y0,y1,w=-.55,2.15,1.35; h=4.35; k=.30; yc=(y0+y1)/2; p=math.atan(k/h)
-    O+=[boite('emb',-1.85,1.85,y0-.42,y1+.40,0,.34,X.mur2,.04),boite('emc',-1.90,1.90,y0-.47,y1+.45,.31,.42,X.creme,.025),talus('fut',-w,w,y0,y1,.40,h,k,X.mur,.03)]+[tube('tor',[(x,y,.42),(x-k*np.sign(x),y+k*(1 if y<yc else -1),h)],.060,X.creme,res=3) for x in(-w,w) for y in(y0,y1)]
+    graine(306); O=sol2s(6) if cour else []; y0,y1,w=-.55,2.15,1.35; h=4.35; k=.30; yc=(y0+y1)/2; p=math.atan(k/h)
+    O+=([boite('emb',-1.85,1.85,y0-.42,y1+.40,0,.34,X.mur2,.04),boite('emc',-1.90,1.90,y0-.47,y1+.45,.31,.42,X.creme,.025)] if cour else [])+[talus('fut',-w,w,y0,y1,.40,h,k,X.mur,.03)]+[tube('tor',[(x,y,.42),(x-k*np.sign(x),y+k*(1 if y<yc else -1),h)],.060,X.creme,res=3) for x in(-w,w) for y in(y0,y1)]
     f=lambda z:k*(z-.40)/(h-.40)
     for z,e in((1.55,.17),(3.45,.17)): O+=frise(-w+f(z),w-f(z),y0+f(z),y1-f(z),z,e)
     O+=portail(0,.42,.62,.86,y0+.05)+degres(.95,3,.42,.20,(0,y0-.45,0))+baie(-.62,2.35,.22,.52,y0+f(2.5)-.01,False)+baie(.62,2.35,.22,.52,y0+f(2.5)-.01,False)
@@ -295,6 +295,7 @@ def tour_guet():
     for x in(-w+.10,w-.10):
         for y in(y0+.10,y1-.10): O+=[boite('pic',x-.16,x+.16,y-.16,y+.16,zt,zt+.42,X.creme,.02)]+pointe((x,y,zt+.42),.24)
     O+=coupe_feu((.0,yc,zt),.95)+drapeau((-.55,yc+.62,zt),2.05,1.35,.56,VENT_S)
+    if not cour: return O   # prise dans un rempart (remparts.py)
     # au pied : veilleurs de granit, vases, palmes
     for s in(-1,1): O+=veilleur((s*1.05,y0-.80,0),0,1.05,'anubis','granit')
     O+=store(1.25,.72,1.0,1.28,(1.88,.95,0),G)+ratelier(1.05,(2.35,.95,0),G,5)+vase((2.10,-.35,0),.52)+vase((2.42,-.15,0),.38,False)+etendard((-1.95,-1.95,0),.1,1.45,.42)+coupe_feu((1.95,-1.75,0),.85)

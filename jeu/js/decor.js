@@ -20,7 +20,7 @@
 // les arbres suivent ce sol-là (solDeBase, solApparent, caseArbre), et ce que
 // les bâtiments recouvrent n'est pas dessiné (filtrerDecor).
 // ---------------------------------------------------------------------------
-import { TILE } from './config.js';
+import { TILE, BUILDING_TYPES } from './config.js';
 import { TERRAIN } from './map.js';
 import { PIECES_DECOR } from './decor-pieces.js';
 
@@ -372,6 +372,7 @@ export function largeurTerre(a, phases) {
  * lui, avance ses pontons : au plus large de ses huit sens.
  */
 export function debordImage(type, size) {
+  if (BUILDING_TYPES[type]?.rempart) return 5;   // un mur ne déborde de sa case que de son talus
   return type === 'towncenter' ? 48 : type === 'port' ? 52 : size >= 3 ? 31 : 22;
 }
 
@@ -417,7 +418,7 @@ export function solApparent(base, map, batiments, joueurs) {
   const sol = Uint8Array.from(base.sol);
   const cours = [];
   for (const b of batiments) {
-    if (b.dead || b.enVue === false || !peupleDuDesert(joueurs[b.playerIndex]?.civ)) continue;
+    if (b.dead || b.enVue === false || BUILDING_TYPES[b.type]?.rempart || !peupleDuDesert(joueurs[b.playerIndex]?.civ)) continue;
     const c = courBatiment(b);
     cours.push(c);
     for (let ty = Math.max(0, c.ty0); ty <= Math.min(h - 1, c.ty1); ty++) {

@@ -143,6 +143,10 @@ const ATLAS = {
   miningcamp: bati('assets/camp-mineurs.webp', 338, 283, 109.3, 170, 170),
   farm: bati('assets/ferme.webp', 388, 279, 117.7, 179, 164),
   tower: bati('assets/tour-guet.webp', 419, 366, 142.5, 171, 264),
+  // Les remparts (js/remparts-dessin.js) : la planche des murs, les vignettes du menu, et la tour de guet prise dans la ligne.
+  mur: bati('assets/mur.webp', 436, 210, 145.3, 218, 182),
+  portail: bati('assets/portail.webp', 298, 263, 99.3, 149, 233),
+  remparts: { ...bati('assets/remparts.webp', 1024, 2442, 341.3, 0, 0), surDemande: true, planche: 'atlante' },
   // Le port : une image par cap (PORTS), et les poissons des bancs (16 caps, 4 battements de queue, js/rendu-mer.js).
   port: bati('assets/port.webp', 425, 382, 147.4, 210, 252),
   portSudEst: { ...bati('assets/port-sud-est.webp', 524, 405, 181.7, 264, 291), surDemande: true },
@@ -463,6 +467,9 @@ const IMAGES_CIV = {
       miningcamp: bati('assets/solariens/camp-mineurs.webp', 338, 324, 112.7, 170, 211),
       farm: bati('assets/solariens/ferme.webp', 368, 310, 122.7, 180, 197),
       tower: bati('assets/solariens/tour-guet.webp', 388, 388, 133.2, 162, 285),
+      mur: bati('assets/solariens/mur.webp', 422, 202, 140.7, 211, 175),
+      portail: bati('assets/solariens/portail.webp', 284, 230, 94.7, 142, 201),
+      remparts: { ...bati('assets/solariens/remparts.webp', 1024, 2243, 341.3, 0, 0), surDemande: true, planche: 'solarien' },
       port: bati('assets/solariens/port.webp', 450, 382, 156.0, 235, 252),
       portSudEst: { ...bati('assets/solariens/port-sud-est.webp', 561, 405, 194.5, 301, 291), surDemande: true },
       portEst: { ...bati('assets/solariens/port-est.webp', 532, 374, 184.4, 284, 253), surDemande: true },

@@ -412,4 +412,17 @@ export default {
 
   // L’accueil : sous les deux peuples, les traits de celui qu’on a choisi (js/main.js).
   "Ses atouts": "Sus ventajas",
+
+  // Tracer un rempart, ses portails (js/main.js, js/remparts.js).
+  "{0} : touchez un de vos murs, ou l’endroit où ouvrir (2 doigts pour déplacer la vue)": "{0}: toca uno de tus muros o el lugar donde abrir (2 dedos para mover la vista)",
+  "Glissez le doigt pour tracer le rempart (2 doigts pour déplacer la vue)": "Desliza el dedo para trazar la muralla (2 dedos para mover la vista)",
+  "Les cases en rouge sont impossibles : le mur les saute": "Las casillas rojas son imposibles: el muro las salta",
+  "Continuez la ligne, ou touchez « Bâtir »": "Sigue la línea o toca «Levantar»",
+  "Touchez le mur pour y ouvrir un portail": "Toca el muro para abrir una puerta",
+  "Rempart lancé en partie ({0} sur {1}) : ressources insuffisantes pour la suite": "Muralla iniciada en parte ({0} de {1}): faltan recursos para el resto",
+  "Rempart lancé — {0} {1}": "Muralla iniciada — {0} {1}",
+  "Un portail demande un mur de chaque côté, sur une ligne droite": "Una puerta necesita un muro a cada lado, en línea recta",
+  "Portail verrouillé : personne ne passe": "Puerta cerrada con llave: nadie pasa",
+  "Portail déverrouillé": "Puerta sin llave",
+  "Votre rempart est fermé. Ajoutez un portail pour que les vôtres puissent sortir.": "Tu muralla está cerrada. Añade una puerta para que los tuyos puedan salir.",
 };

@@ -213,4 +213,10 @@ export default {
   "Infanterie : +10 points de vie.": "Infantería: +10 puntos de vida.",
   "Marche du Soleil": "Marcha del Sol",
   "Toute l’armée : +10 % de vitesse.": "Todo el ejército: +10% de velocidad.",
+
+  // Les remparts (js/config.js).
+  "Mur": "Muro",
+  "Glissez le doigt pour tracer le rempart. L’ennemi doit le contourner ou l’abattre.": "Desliza el dedo para trazar la muralla. El enemigo debe rodearla o derribarla.",
+  "Portail": "Puerta",
+  "S’ouvre pour les vôtres et reste fermé à l’ennemi. À poser sur un mur, ou seul avec ses deux montants.": "Se abre para los tuyos y queda cerrada al enemigo. Colócala sobre un muro, o sola con sus dos montantes.",
 };

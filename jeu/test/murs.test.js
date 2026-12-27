@@ -9,6 +9,9 @@ import { tracer, portailOuvert, DIRS } from '../js/remparts.js';
 import { executer } from '../js/ordres.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import { STATE } from '../js/entities.js';
+import { TraceRempart } from '../js/trace-rempart.js';
+import { formeDe, piecesDuPlan, etatDe, tourEnLigne } from '../js/remparts-dessin.js';
+import { PLANCHES, VARIANTES } from '../js/remparts-planche.js';
 
 const DT = 1 / TICKS_PER_SECOND;
 let failures = 0;
@@ -433,6 +436,68 @@ console.log('\n--- Alliés, ordres, sauvegarde ---');
     for (let k = 0; k < 12; k++) if (r.canPlace(0, 'mur', tc.tx - 3 + k, tc.ty + 5)) return [tc.tx - 3 + k, tc.ty + 5];
     return [0, 0];
   })()));
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n--- Le tracé au doigt ---');
+{
+  // Un écran d'un pixel par pixel monde, posé sur l'arène : le doigt parle en cases.
+  const w = plaine();
+  const jeu = {
+    world: w, avis: 0, vibrate() {}, ui: { hauteurDuBas: () => 100 }, traceChange() { this.avis++; },
+    camera: { viewWidth: 800, viewHeight: 700, x: M * TILE, y: M * TILE, screenToWorld(x, y) { return { x: this.x + x, y: this.y + y }; }, panByScreen(dx, dy) { this.x -= dx; this.y -= dy; } },
+  };
+  const ecran = (t, decalage = 16) => t * TILE + decalage;
+  const glisser = (t, pts) => { t.commencer(ecran(pts[0][0]), ecran(pts[0][1])); for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 20; k++) t.suivre(ecran(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * k / 20), ecran(pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * k / 20)); t.finir(); };
+  const t = new TraceRempart(jeu);
+  check('un tracé neuf est vide, et ne coûte rien', t.vide && t.bilan().total === 0);
+  glisser(t, [[2, 4], [10, 4], [10, 9]]);
+  check('le doigt glisse : une ligne et son coude, case à case', texte(t.cases()) === texte([...ligne(M + 2, M + 10, M + 4), ...[5, 6, 7, 8, 9].map((y) => c(M + 10, M + y))]), texte(t.cases()));
+  check('… au prix de ses morceaux', t.bilan().total === 14 && t.bilan().cout.wood === 14 * BUILDING_TYPES.mur.cost.wood);
+  check('un toucher sur la ligne y met un portail', t.toucher(ecran(5), ecran(4)) === 'portail' && t.plan.portails === 1 && t.plan.murs === 13);
+  check('… pas au coude, où rien ne le porterait', t.toucher(ecran(10), ecran(4)) === 'impossible' && t.plan.portails === 1);
+  check('… un second toucher l’enlève', t.toucher(ecran(5), ecran(4)) === 'retire' && t.plan.portails === 0);
+  t.defaire();
+  check('« Défaire » rend le portail, puis enlève le dernier geste', t.plan.portails === 1 && (t.defaire(), t.plan.portails === 0) && t.bilan().total === 14);
+  check('un toucher plus loin prolonge la ligne jusque-là', t.toucher(ecran(10), ecran(12)) === 'ligne' && t.bilan().total === 17);
+  t.commencer(ecran(1), ecran(1)); t.suivre(ecran(4), ecran(1)); t.lacher();
+  check('un second doigt se pose : ce geste-là ne trace rien', t.bilan().total === 17);
+  // Le mur s'arrête à une case d'un autre : il le rejoint.
+  const v = new TraceRempart(jeu);
+  debout(w, 0, ligne(M + 2, M + 6, M + 15));
+  glisser(v, [[8, 15], [13, 15]]);
+  check('une ligne qui s’arrête à une case d’un mur le rejoint', texte(v.cases()) === texte(ligne(M + 7, M + 13, M + 15)), texte(v.cases()));
+  w.players[0].resources.wood = 3 * BUILDING_TYPES.mur.cost.wood;
+  check('les ressources n’en paient que trois : le bilan le dit', v.bilan().payes === 3 && v.cheres().size === 4);
+  const x = jeu.camera.x;
+  v.commencer(400, 300); v.suivre(790, 300); for (let i = 0; i < 10; i++) v.animer(0.05);
+  check('le doigt au bord de l’écran fait avancer la vue, et la ligne avec', jeu.camera.x > x + 50 && v.plan.cases.length > 20, `${Math.round(jeu.camera.x - x)} px, ${v.plan.cases.length} cases`);
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n--- Ce qu’on en montre ---');
+{
+  const w = plaine(), forme = (b) => formeDe(w.remparts, b, (x, y) => w.remparts.tenant(x, y, w.remparts.equipeDe(0))), en = (x, y) => w.remparts.en(M + x, M + y);
+  debout(w, 0, [...ligne(M + 2, M + 8, M + 4), c(M + 9, M + 5), c(M + 10, M + 6), c(M + 10, M + 7), c(M + 10, M + 8), c(M + 2, M + 5), c(M + 2, M + 6)], [c(M + 5, M + 4)]);
+  check('un tronçon droit est une bande sans nœud', ['3,4', '7,4'].every((k) => { const [x, y] = k.split(',').map(Number), f = forme(en(x, y)); return k === '3,4' ? f.bande === 'eo' || f.noeud : f.noeud === null && f.bande === 'eo'; }));
+  check('au bord d’un portail, une tour de porte', forme(en(4, 4)).noeud === 'tourPorte' && forme(en(6, 4)).noeud === 'tourPorte');
+  check('… dont le bras vers le portail est laissé au portail', !(forme(en(4, 4)).bits & 4) && !(forme(en(6, 4)).bits & 64));
+  check('un coude ouvert porte un bastion, un angle droit et un bout une tourelle', forme(en(8, 4)).noeud === 'joint' && forme(en(2, 4)).noeud === 'tourelle' && forme(en(10, 8)).noeud === 'tourelle');
+  check('une diagonale est une bande elle aussi', forme(en(9, 5)).bande === 'd1' && forme(en(10, 7)).bande === 'ns');
+  const tour = w.spawnBuilding(0, 'tower', M + 3, M + 8, true), seule = w.spawnBuilding(0, 'tower', M + 14, M + 12, true);
+  check('une tour seule garde sa cour', !tourEnLigne(w, tour) && !tourEnLigne(w, seule));
+  debout(w, 0, [c(M + 2, M + 7)]);
+  check('… et devient un bastion dès qu’un mur la touche', tourEnLigne(w, tour) && !tourEnLigne(w, seule));
+  const site = w.spawnBuilding(0, 'mur', M + 12, M + 2, false);
+  check('un morceau dit où il en est : tracé, assises, presque fini, achevé, abîmé', etatDe(site) === -1 && (site.fonde = true, etatDe(site) === 2) && etatDe(en(3, 4)) === 0 && (en(3, 4).hp = 10, etatDe(en(3, 4)) === 1));
+  const plan = w.remparts.plan(0, ligne(M + 14, M + 18, M + 4), [c(M + 16, M + 4)]), pieces = piecesDuPlan(w.remparts, plan, w.players[0], 0, w.remparts.equipeDe(0));
+  check('l’aperçu montre les mêmes pièces que le rempart bâti', pieces.length === 5 && pieces.map((p) => (p.def.portail ? 'P' : p.forme_.noeud || p.forme_.bande)).join() === 'tourelle,tourPorte,P,tourPorte,tourelle', pieces.map((p) => p.forme_.noeud || p.forme_.bande).join());
+  // La planche de chaque peuple porte toutes les pièces que le dessin peut demander.
+  const demandees = [];
+  for (const o of ['eo', 'ns', 'd1', 'd2']) { VARIANTES.forEach((n, e) => { for (let v = 0; v < n; v++) demandees.push(`${o}${e}${v}`); }); for (let i = 0; i < 5; i++) demandees.push(`porte-${o}${i}`); }
+  for (const n of ['joint', 'tourelle', 'tourPorte']) { for (let e = 0; e < 4; e++) demandees.push(n + e); for (const o of ['s', 'se', 'so']) demandees.push(`cache-${n}-${o}`); }
+  demandees.push('tour', 'terre0', 'terre1', 'terre2', 'bout-s', 'bout-se', 'bout-so');
+  for (const [peuple, cases] of Object.entries(PLANCHES)) check(`la planche « ${peuple} » a toutes ses pièces`, demandees.every((k) => cases[k]?.length === 6), demandees.filter((k) => !cases[k]).join());
 }
 
 console.log(failures ? `\n❌ ${failures} test(s) en échec` : '\n✅ Les remparts tiennent');
