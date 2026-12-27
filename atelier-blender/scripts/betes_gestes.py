@@ -32,7 +32,7 @@ _g={}
 def broute(nom,t):
     """la tête au sol, il arrache l'herbe par petits coups ; au milieu, il relève la tête, écoute, et s'y remet"""
     if nom not in _g:
-        if nom=='cochon': b=plante(BASE(tangage=5.,z=-.030),{'av_l':(.05,0),'av_r':(-.05,0),'ar_l':(-.04,0),'ar_r':(.03,0)}); descend(b,.055,(1.,.45,.15),14.); h=plante(BASE(cou=(4,2,0)),{'av_l':(.05,0),'av_r':(-.05,0),'ar_l':(-.04,0),'ar_r':(.03,0)}); h['tete']=4
+        if nom=='cochon': b=plante(BASE(tangage=7.,z=-.050),{'av_l':(.09,0),'av_r':(-.03,0),'ar_l':(-.05,0),'ar_r':(.04,0)}); descend(b,.022,(.8,.7,.5),20.); h=plante(BASE(cou=(4,2,0)),{'av_l':(.05,0),'av_r':(-.05,0),'ar_l':(-.04,0),'ar_r':(.03,0)}); h['tete']=4
         else: P={'av_l':(.20,0),'av_r':(-.10,0),'ar_l':(-.05,0),'ar_r':(.08,0)}; b=plante(BASE(tangage=8.,z=-.060),P); descend(b,.050,(1.,.16,.02),43.); h=plante(BASE(z=-.012,cou=(-4,-2,0),tete=3),P)
         b['oreille']=8. if nom!='cochon' else 0.; b.setdefault('tete_l',0); h.setdefault('tete_l',0); b['cou_l']=(0,0,0); h['cou_l']=(0,0,0); _g[nom]=(b,h)
     b,h=_g[nom]; w=2*pi*t
@@ -45,7 +45,7 @@ def tombe(nom,t):
     if c: L=dict(omoplate_l=0,bras_l=-8,avbras_l=6,canon_av_l=12,paturon_av_l=16,omoplate_r=0,bras_r=6,avbras_r=-10,canon_av_r=16,paturon_av_r=14,cuisse_l=8,jambe_l=2,canon_ar_l=6,paturon_ar_l=10,cuisse_r=-6,jambe_r=8,canon_ar_r=-6,paturon_ar_r=12)
     else: L=dict(omoplate_l=-4,bras_l=-10,avbras_l=-14,canon_av_l=34,paturon_av_l=26,omoplate_r=0,bras_r=8,avbras_r=-16,canon_av_r=22,paturon_av_r=20,cuisse_l=10,jambe_l=4,canon_ar_l=2,paturon_ar_l=20,cuisse_r=-12,jambe_r=20,canon_ar_r=-18,paturon_ar_r=18)
     q['membres']={n:q['membres'].get(n,0)*(1-v)+L.get(n,0)*v for n in {**q['membres'],**L}}; e=v*(1-.4*fin); q['ecart']={'cuisse_l':-9*v,'omoplate_l':-6*v,'cuisse_r':5*v,'omoplate_r':3*v} if 0 else {}
-    q['cou']=(10*a*(1-v)-8*v,4*a-10*v,-8*v) if not c else (4*a-2*v,0,0); q['tete']=(8*a-6*v)*(1 if not c else .4); s_=1-lis(t,.70,.98); q['cou_l']=(-s_*v*14,-s_*v*12,-s_*v*8) if not c else (0,0,0); q['tete_l']=0; q['oreille']=20*a; q['queue_l']=(0,)*4; return q
+    q['cou']=(10*a*(1-v)-8*v,4*a-10*v,-8*v) if not c else (4*a-2*v,0,0); q['tete']=(8*a-6*v)*(1 if not c else .4); s_=1-lis(t,.70,.98); q['cou_l']=(-s_*v*14,-s_*v*12,-s_*v*8) if not c else tuple(fin*x for x in(7,6,5)); q['tete_l']=0 if not c else 3*fin; q['oreille']=20*a if not c else 8*a; q['queue_l']=(0,)*4; return q
 def pose(nom,geste,t):
     if BT.BETE!=nom: BT.installe(nom)
     if geste=='debout': return plante(BASE())
