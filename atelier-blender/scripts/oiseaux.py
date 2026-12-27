@@ -1,6 +1,6 @@
 # oiseaux.py : la planche des petits oiseaux du décor (jeu/assets/oiseaux.webp) — 16 caps en colonnes ; pour chaque espèce, 11 rangées :
 # 8 battements d'ailes, le vol plané, debout, le bec au sol. Trois espèces : moineau, hirondelle, mouette. Plume par plume.
-#   oiseaux.py [echantillons]            tout, puis assemble la planche
+#   oiseaux.py [echantillons]            tout ; puis monte_poissons.py assemble la planche
 #   oiseaux.py vue <sortie.png>          contrôle, en grand
 from batis import *
 from vivant import *
@@ -80,6 +80,4 @@ if __name__=='__main__':
             for o in O: bpy.data.objects.remove(o)
     if vue:
         q=Image.new('RGB',(7*c,3*c),(104,128,52)); [q.paste(Image.open(f),((j%7)*c,(j//7)*c),Image.open(f)) for j,f in enumerate(P)]; q.save(sys.argv[2])
-    else:
-        q=Image.new('RGBA',(CAPS*c,3*RANGS*c)); [q.paste(Image.open(f),((j%CAPS)*c,(j//CAPS)*c)) for j,f in enumerate(P)]; q.save(f'{D}/planche.png'); q.save(f'{S}/../jeu/assets/oiseaux.webp',quality=74,method=6,alpha_quality=80)
     print('FINI oiseaux',flush=True)

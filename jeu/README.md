@@ -1188,6 +1188,7 @@ Ce que montre la vue à 360° :
 | Bâtiments, chantiers, navires, arbres, or, baies | les modèles de l'atelier Blender, lumière déjà cuite dans leur image (`assets/vue360/`) ; une version allégée de chacun sert au loin |
 | Cerfs, biches, cochons | de vrais corps, pliés par leur squelette (`Troupeau`, `js/vue360.js`) : les gestes de l'atelier, fondus d'une image à l'autre et d'un geste au suivant |
 | Poissons | un petit corps en volume qui ondule de la tête à la queue, vu à travers l'eau (`js/poissons360.js`) |
+| Oiseaux | un petit corps et deux ailes à deux articulations, que la carte graphique fait battre (`js/oiseaux360.js`) |
 | Troupes | les planches de la vue classique, dressées face à l'œil : la direction affichée est celle de la troupe *moins* celle de la caméra, l'ombre exacte est dépliée au sol |
 | Sol, routes, rivages | les tronçons peints par la vue classique, posés à plat ; l'eau y ondule et brille |
 | Brouillard de guerre | le même masque ; ce qu'on n'a jamais vu est une mer de nuages |
@@ -1220,6 +1221,7 @@ jeu/
 │   ├── map.js            génération procédurale, terrain, ressources, blocage
 │   ├── mer.js            la mer : plans d'eau, bancs de poissons, rives où poser un port, cartes marines
 │   ├── rendu-mer.js      le dessin de la mer : bancs qui tournent, sillages, poses des navires, naufrages
+│   ├── oiseaux.js        les petits oiseaux du décor : ils picorent, s'envolent à l'approche d'une troupe, passent au-dessus de la carte (rien à voir avec la partie)
 │   ├── pathfinding.js    A* 8 directions, budget de nœuds (le lissage se fait en marchant)
 │   ├── entities.js       unités (machine à états), animaux, bâtiments, projectiles
 │   ├── game.js           le monde : ordres, économie, combat, troupeau, brouillard, victoire

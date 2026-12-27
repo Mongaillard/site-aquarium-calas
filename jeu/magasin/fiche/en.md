@@ -41,7 +41,7 @@ TWO PEOPLES
 Each has its own buildings, troops and way of playing.
 
 A LIVING MAP
-• Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net.
+• Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net, sparrows that take flight as you approach.
 • A port, fishing boats, triremes and great warships.
 • Buildings and soldiers sculpted one by one, shadows and armor included.
 

@@ -39,7 +39,7 @@ DOS PUEBLOS
 Cada uno tiene sus edificios, sus tropas y su forma de jugar.
 
 UN MAPA VIVO
-• Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar.
+• Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar, gorriones que alzan el vuelo a tu paso.
 • Un puerto, barcos de pesca, trirremes y grandes navíos de guerra.
 • Edificios y soldados esculpidos uno a uno, con sus sombras y sus armaduras.
 

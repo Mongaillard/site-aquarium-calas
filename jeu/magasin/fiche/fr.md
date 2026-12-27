@@ -39,7 +39,7 @@ DEUX PEUPLES
 Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 
 UNE CARTE VIVANTE
-• Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher.
+• Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
 • Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre.
 • Des bâtiments et des soldats sculptés un par un, avec leurs ombres et leurs armures.
 

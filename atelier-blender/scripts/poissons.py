@@ -1,5 +1,5 @@
 # poissons.py : la planche des petits poissons d'un banc (jeu/assets/poissons.webp) — 16 caps en colonnes, 4 battements de queue en rangées, deux espèces.
-#   poissons.py [echantillons]
+#   poissons.py [echantillons] puis monte_poissons.py ; ou poissons.py vue <sortie.png>
 from batis import *
 from vivant import *
 import port, navires as NV
@@ -53,6 +53,5 @@ if __name__=='__main__':
                 P.append(f'{D}/{"v" if vue else ""}{e}_{f}_{k:02d}.png'); sc.render.filepath=P[-1]; bpy.ops.render.render(write_still=True)
             for o in O: bpy.data.objects.remove(o)
     n=4 if vue else 16; q=Image.new('RGBA',(n*c,len(P)//n*c),(28,78,88,255) if vue else (0,0,0,0)); [q.alpha_composite(Image.open(f).convert('RGBA'),((j%n)*c,(j//n)*c)) for j,f in enumerate(P)]
-    if vue: q.convert('RGB').save(sys.argv[2])
-    else: q.save(f'{S}/../jeu/assets/poissons.webp',quality=82,method=6,alpha_quality=85)
+    if vue: q.convert('RGB').save(sys.argv[2])   # (la planche du jeu : monte_poissons.py)
     print('FINI poissons',flush=True)
