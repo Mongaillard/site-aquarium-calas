@@ -25,8 +25,8 @@ T_.update({'orc-pisteur':comme('eclaireur','pisteur'),'orc-chevaucheur':comme('a
 T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
  'orc-gobelin':comme('villageois','gobelin',echelle=.88),'orc-embrocheur':comme('lancier','embrocheur',echelle=1.06),'orc-chasseur':comme('archer','chasseur',echelle=1.04),'orc-perforeur':comme('arbaletrier','perforeur',echelle=1.05),
  'orc-gros-bouclier':comme('pavoisier','grosbouclier',echelle=1.12),'orc-caillasseur':comme('frondeur','caillasseur',echelle=.88),'orc-artificier':comme('sapeur','artificier',echelle=.92),'orc-briseur':comme('sapeur','briseur',echelle=1.20,cadre=(520,580,250,370)),
- 'orc-chamane':comme('pretresse','chamane',echelle=1.02),'orc-troll':comme('milicien','troll',echelle=1.95,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(780,780,390,510)),
+ 'orc-chamane':comme('pretresse','chamane',echelle=1.02),'orc-troll':comme('milicien','troll',echelle=1.95,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(780,860,390,580)),
  'mage-novice':comme('villageois','novice'),'mage-garde':comme('milicien','garde_runique',echelle=1.02),'mage-hallebardier':comme('lancier','hallebardier',echelle=1.02),'mage-arcaniste':comme('arbaletrier','arcaniste'),
- 'mage-guerisseuse':comme('pretresse','guerisseuse'),'mage-egide':comme('pavoisier','porte_egide',echelle=1.05),'mage-apprenti':comme('frondeur','apprenti',echelle=.92),'mage-alchimiste':comme('sapeur','alchimiste'),
+ 'mage-guerisseuse':comme('pretresse','guerisseuse'),'mage-egide':comme('pavoisier','porte_egide',echelle=1.05),'mage-apprenti':comme('frondeur','apprenti',echelle=.92),'mage-alchimiste':comme('sapeur','alchimiste',cadre=(400,440,200,290)),
  'mage-golem':comme('milicien','golem',echelle=1.30,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(520,580,250,370)),
  'mage-mage':comme('pretresse','mage',portrait=(MV._R0,(1.50,.80,16,6)))})
