@@ -69,7 +69,7 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
 console.log('\n--- Le chargement ---');
 {
   const sw = lire('sw.js'), main = lire('js/main.js');
-  check('la caméra est gardée hors ligne, la 3D seulement à la demande', sw.includes("'./js/tour.js'") && !/^\s*'\.\/js\/vue360\.js'/m.test(sw) && /await import\('\.\/vue360\.js'\)/.test(main) && !/^import .*vue360/m.test(main));
+  check('le code est gardé hors ligne ; la vue et three.js ne se chargent qu’à la demande', ["'./js/tour.js'", "'./js/vue360.js'", "'./js/vue360-matieres.js'", "'./js/modele360.js'"].every((f) => sw.includes(f)) && !/'\.\/js\/vendor\/trois-vue/.test(sw) && /await import\('\.\/vue360\.js'\)/.test(main) && !/^import .*vue360/m.test(main));
   check('les modèles ont leur cache à part, que les mises à jour du jeu ne vident pas', /const VUE_360 = 'aem-vue-360-\d+'/.test(sw) && /k !== VUE_360/.test(sw) && sw.includes('/assets/vue360/'));
 }
 console.log(echecs ? `\n❌ ${echecs} test(s) en échec` : '\n✅ La vue à 360° tient debout');

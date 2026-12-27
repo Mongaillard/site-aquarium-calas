@@ -195,7 +195,7 @@ function jeuDesOrdres(w, ui = fausseInterface()) {
   const page = { removeEventListener() {}, getElementById: () => ({ classList: { add() {} } }) };
   const Jeu = methodesDe('../js/main.js', [
     'desarmer', 'lacherSelection', 'selectArmy', 'stopSelection', 'toggleAttackMove', 'toggleRally', 'toggleGarrison',
-    'startBuildMode', 'cancelBuild', 'destroy',
+    'startBuildMode', 'cancelBuild', 'destroy', 'jeterVue360',
   ], { nomDe, ficheDe, BUILDING_TYPES, toucherArmee, rendreVariantes() {}, document: page, window: page });
   const jeu = new Jeu();
   Object.assign(jeu, {

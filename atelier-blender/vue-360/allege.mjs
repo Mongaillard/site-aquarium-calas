@@ -5,12 +5,38 @@ import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:p
 import { demeler } from '../../jeu/js/modele360.js';
 const { MeshoptSimplifier: S } = await import(pathToFileURL(path.join(process.env.MESHOPT || 'node_modules/meshoptimizer', 'index.js')).href); await S.ready;
 const [dossier, ...noms] = process.argv.slice(2), registre = JSON.parse(fs.readFileSync(`${dossier}/modeles.json`)), PART = +(process.env.PART || 0.12), ECART = +(process.env.ECART || 0.0032);
+const PLAFOND = +(process.env.PLAFOND || 0.48);
+// Des dalles à demi enfouies sous le sable : un sol un peu trop allégé les laisserait percer, noires.
+const DELICATS = { archerie: 0.0018, caserne: 0.0018 };
+
+/**
+ * L'allègement mange les pièces minces — palmes, feuilles, haubans : celles qui ont perdu près de la moitié de leur
+ * surface sont rendues entières, les plus voyantes d'abord (surface par facette), tant que la liste tient sous `limite`.
+ */
+function rends(tout, reste, places, P, limite) {
+  const n = places.length / 4, chef = new Int32Array(n).map((_, i) => i), ici = new Map();
+  const tete = (i) => { while (chef[i] !== i) i = chef[i] = chef[chef[i]]; return i; }, unir = (a, b) => { a = tete(a); b = tete(b); if (a !== b) chef[a] = b; };
+  for (let i = 0; i < n; i++) { const c = `${places[i * 4]},${places[i * 4 + 1]},${places[i * 4 + 2]}`; if (ici.has(c)) unir(i, ici.get(c)); else ici.set(c, i); }
+  for (let i = 0; i < tout.length; i += 3) { unir(tout[i], tout[i + 1]); unir(tout[i], tout[i + 2]); }
+  const aire = (l, i) => { const [a, b, c] = [l[i] * 3, l[i + 1] * 3, l[i + 2] * 3], u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+  const pieces = new Map(), piece = (l, i) => { const t = tete(l[i]); let q = pieces.get(t); if (!q) pieces.set(t, q = { avant: 0, apres: 0, tout: [], reste: [] }); return q; };
+  for (let i = 0; i < tout.length; i += 3) { const q = piece(tout, i); q.avant += aire(tout, i); q.tout.push(tout[i], tout[i + 1], tout[i + 2]); }
+  for (let i = 0; i < reste.length; i += 3) { const q = piece(reste, i); q.apres += aire(reste, i); q.reste.push(reste[i], reste[i + 1], reste[i + 2]); }
+  let total = reste.length;
+  for (const q of [...pieces.values()].filter((x) => x.apres < 0.55 * x.avant).sort((a, b) => b.avant / b.tout.length - a.avant / a.tout.length)) {
+    if (total + q.tout.length - q.reste.length > limite) break;
+    total += q.tout.length - q.reste.length; q.reste = q.tout;
+  }
+  return Uint32Array.from([...pieces.values()].flatMap((q) => q.reste));
+}
+
 for (const nom of noms.length ? noms : Object.keys(registre)) {
   const r = registre[nom]; if (r.vent || registre[`${nom}-loin`] || nom.endsWith('-loin') || r.i < 9000) continue;
   const brut = zlib.inflateSync(fs.readFileSync(`${dossier}/${nom}.bin`)).subarray(0, 10 * r.n + 3 * r.i), m = demeler(brut, { n: r.n, i: r.i });
   const P = new Float32Array(r.n * 3), U = new Float32Array(r.n * 2);
   for (let i = 0; i < r.n; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] = r.min[c] + m.places[i * 4 + c] / 65535 * (r.max[c] - r.min[c]); for (let c = 0; c < 2; c++) U[i * 2 + c] = m.points[i * 2 + c] / 65535; }
-  const [f, e] = S.simplifyWithAttributes(new Uint32Array(m.facettes), P, 3, U, 2, [0.5, 0.5], null, Math.floor(r.i * PART / 3) * 3, ECART, ['Prune']);
+  let [f, e] = S.simplifyWithAttributes(new Uint32Array(m.facettes), P, 3, U, 2, [0.5, 0.5], null, Math.floor(r.i * PART / 3) * 3, Math.min(ECART, DELICATS[nom] || 1), ['Prune']);
+  f = rends(m.facettes, f, m.places, P, r.i * PLAFOND);
   const d = Buffer.alloc(f.length * 3); let avant = 0;
   for (let i = 0; i < f.length; i++) { const x = f[i] - avant, z = x < 0 ? -2 * x - 1 : 2 * x; avant = f[i]; d[i] = z & 255; d[f.length + i] = (z >> 8) & 255; d[2 * f.length + i] = z >> 16; }
   const tout = zlib.deflateSync(Buffer.concat([brut, d]), { level: 9 }), ancien = fs.statSync(`${dossier}/${nom}.bin`).size;

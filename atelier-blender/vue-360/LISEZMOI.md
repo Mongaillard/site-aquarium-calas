@@ -11,7 +11,7 @@ PY=python3 FILS=2 scripts/maquettes_tout.sh liste.txt          # REFAIRE=1 : ref
 cd vue-360
 DOSSIER=../../jeu/assets/vue360 MAXI=1536 python3 convertit.py centre-ville caserne …   # petits bâtiments, navires : 1024 ; arbres, or, baies : 512
 # 3. alléger : une seconde liste de facettes par modèle, deux à trois fois plus courte, pour le lointain
-npm i meshoptimizer && ECART=.0032 PART=.12 node allege.mjs ../../jeu/assets/vue360
+npm i meshoptimizer && node allege.mjs ../../jeu/assets/vue360
 ```
 
 Puis changer le numéro de `VUE_360` dans `jeu/sw.js` (les téléphones gardent les modèles déjà reçus), et lancer
@@ -20,7 +20,8 @@ Puis changer le numéro de `VUE_360` dans `jeu/sw.js` (les téléphones gardent 
 - **Noms** : ceux des images du jeu ; `solariens/…`, `arbre/<essence>-0|1`, `navire/…`, `filon/or-0|1`, `filon/baies-0|1`.
 - **Toiles** (stores, bannières) : une seule face, cuite du côté le mieux éclairé.
 - **Images** : le vide entre les morceaux est rempli des couleurs voisines ; noir, il baverait sur les murs vus de loin.
-- **Allègement** : `ECART` borne la perte à moins d'un point d'écran ; plus grand, les dalles, les cyprès puis les coupoles s'en vont
+- **Allègement** : `ECART` borne la perte à moins d'un point d'écran ; plus grand, les dalles, les cyprès puis les coupoles
+  s'en vont. Les pièces minces qui disparaîtraient quand même (palmes, feuilles) sont rendues entières
 
 | Fichier | Rôle |
 |---|---|

@@ -119,7 +119,7 @@ const ASSETS = [
   './assets/polices/nunito.woff2',
   './js/render.js',
   './js/rendu-mer.js',
-  './js/tour.js',
+  './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js',
   './js/lumiere.js',
   // Importés par render.js et sprites.js : sans eux, le graphe de modules
   // échoue hors ligne et le jeu ne démarre pas.
@@ -516,7 +516,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const chemin = new URL(event.request.url).pathname, aPart = chemin.includes('/assets/musique/') ? MUSIQUE : chemin.includes('/assets/vue360/') ? VUE_360 : null;
+  const { pathname } = new URL(event.request.url), aPart = pathname.includes('/assets/musique/') ? MUSIQUE : pathname.includes('/assets/vue360/') ? VUE_360 : null;
   if (aPart) {
     event.respondWith(caches.open(aPart).then((cache) => cache.match(event.request).then((garde) => garde || fetch(event.request).then((reponse) => {
       if (reponse && reponse.status === 200 && reponse.type === 'basic') cache.put(event.request, reponse.clone());

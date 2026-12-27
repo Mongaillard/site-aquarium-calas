@@ -383,7 +383,7 @@ export class UI {
   }
 
   update(dt) {
-    const { tour } = this.game.camera;   // la boussole suit la vue à chaque image
+    const tour = this.game?.camera?.tour;   // la boussole suit la vue à chaque image
     if (tour) el('btn-nord').firstElementChild.style.transform = `rotate(${(tour.az * 180 / Math.PI).toFixed(1)}deg)`;
     this.hudTimer -= dt;
     if (this.hudTimer > 0) return;
