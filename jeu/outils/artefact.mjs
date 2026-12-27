@@ -34,11 +34,13 @@ const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
   nature: /^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, bateaux: /^(bateau-peche|trireme)/, 'grand-navire': /^grand-navire/,
   bourg: /^(centre-ville|caserne)/, vivres: /^(maison|moulin|ferme|champ)/, camps: /^camp-/, chantiers: /^chantier-/, armee: /^(archerie|ecurie|forge)/, siege: /^(atelier-siege|temple|tour-guet)/, port: /^port-/,
 };
+// Un paquet s'ouvre sur son nom de format : c'est un contenant, pas l'image ou le modèle qui y vient en premier.
+const ENTETE = Buffer.from('AEM-PAQUET-360\n\0');
 const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), rangs = {};
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
   const nom = f.slice(VUE.length), peuple = nom.startsWith('solariens-') ? 'solariens-' : '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
   if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
-  const p = (paquets[`paquet-${peuple}${lot}.bin`] ||= { morceaux: [], taille: 0 }), octets = fs.readFileSync(path.join(base, f));
+  const p = (paquets[`paquet-${peuple}${lot}.bin`] ||= { morceaux: [ENTETE], taille: ENTETE.length }), octets = fs.readFileSync(path.join(base, f));
   rangs[nom] = [`paquet-${peuple}${lot}.bin`, p.taille, octets.length]; p.morceaux.push(octets); p.taille += octets.length;
   fs.rmSync(path.join(base, f));
 }
