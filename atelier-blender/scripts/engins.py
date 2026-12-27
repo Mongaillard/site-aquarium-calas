@@ -244,7 +244,7 @@ def ombres_portees(nom,gestes,pose):
             e.to_mesh_clear()
         return np.concatenate(Q)
     for g,q in gestes.items():
-        if Om.VIRAGE and g!='marche': continue
+        if Om.VIRAGE and g not in('marche','course'): continue
         S=[]
         for i in range(q['n']): pose(g,i); P=points(); S.append([Om.ombre(P,k) for k in Om.VUES])
         S=np.array(S); np.savez_compressed(f'{R_}/sortie/ombres/{nom}-{g}{Om.SUITE}.npz',s=(S*255).round().astype(np.uint8)); print(g,S.shape,round(time.time()-t0),'s',flush=True)

@@ -49,8 +49,8 @@ def planche(nom,geste,infos):
     return {**infos,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':len(VK)},os.path.getsize(f)
 def fait(a): nom,g,d=a; q,t=planche(nom,g,d); print(g,q['cellW'],q['cellH'],t//1024,'ko',flush=True); return g,q,t
 if __name__=='__main__':
-    from multiprocessing import Pool; from mouvements5 import TROUPES; from engins_gestes import GESTES; TROUPES={**TROUPES,**{e:dict(gestes=q) for e,q in GESTES.items()}}; nom=sys.argv[1]; L=[]
-    TG=TROUPES[nom]['gestes']; TG={**TG,**{f'{g}-virage':TG[g] for g in('marche','porter') if g in TG and len(glob.glob(f'{R}/sortie/troupes/{nom}/{g}_*h_??.png'))==4*TG[g]['n']}}
+    from multiprocessing import Pool; from mouvements5 import TROUPES; from engins_gestes import GESTES; import betes_gestes; TROUPES={**TROUPES,**{e:dict(gestes=q) for e,q in {**GESTES,**betes_gestes.GESTES}.items()}}; nom=sys.argv[1]; L=[]
+    TG=TROUPES[nom]['gestes']; TG={**TG,**{f'{g}-virage':TG[g] for g in('marche','porter','course') if g in TG and len(glob.glob(f'{R}/sortie/troupes/{nom}/{g}_*h_??.png'))==4*TG[g]['n']}}
     for g,q in TG.items():
         d=dict(images=q['n'],duree=q['duree'],boucle=q.get('boucle',True))
         d.update({k:q[k] for k in('lacher','garde') if k in q})

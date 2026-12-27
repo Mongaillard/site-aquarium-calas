@@ -51,6 +51,9 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/engins.py <belier\|catapulte> rendu\|ombre` | les engins de siège, pièce par pièce ; détruits, ils s'effondrent (`effondre`). Gestes dans `engins_gestes.py`, puis `planches_troupes.py` et `planches_ombres.py` comme une troupe |
 | `scripts/hydre.py rendu\|ombre` | l'Hydre : un volume fondu remis en facettes à chaque pose, écailles et plastron par calcul, sept têtes sculptées une fois |
 | `vue-360/` | les modèles de la vue à 360° du jeu (voir son LISEZMOI) ; `scripts/maquette.py` les cuit |
+| `scripts/betes_corps.py <cerf\|biche\|cochon>`, `rendu_betes.sh` | le gibier et les cochons : le corps sculpté, puis toutes les images et leurs ombres ; ensuite `planches_troupes.py <nom>` et `planches_ombres.py <nom>` |
+| `scripts/betes360.py <nom>` | la même bête en peu de facettes, avec son squelette et ses gestes, pour la vue à 360° |
+| `scripts/icone.py <sortie.png> 1400` puis `icone_fond.py <sortie.png>` | l'icône de l'application, celles de la page et l'écran de lancement |
 | `scripts/poissons.py` puis `monte_poissons.py` | les poissons des bancs : seize caps, quatre battements de queue, deux espèces |
 | `scripts/vue_mer.mjs` | photos et films d'une rive : pêche, bataille, naufrage |
 | `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |

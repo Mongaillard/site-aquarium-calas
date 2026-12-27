@@ -5,6 +5,7 @@ import numpy as np
 from math import pi,sin,cos,radians,degrees
 from gestes import rx,ry,rz
 from cheval_corps import OS,XAV,XAR
+P0,R0,B0=complex(.10,1.30),complex(.10,1.36),complex(-.20,1.42)   # le tronc, les reins, le bassin : là où ils pivotent (betes.py y met ceux d'une autre bête)
 c_=lambda p:complex(*p); rot=lambda d:np.exp(-1j*radians(d)); ang=lambda a,b:-degrees(np.angle(b/a))
 AV=dict(haut=c_(OS['omoplate']),epaule=c_(OS['epaule']),coude=c_(OS['coude']),genou=c_(OS['genou']),boulet=c_(OS['boulet_av']),couronne=c_(OS['couronne_av']),pince=c_(OS['pince_av']))
 AR=dict(hanche=c_(OS['hanche']),grasset=c_(OS['grasset']),jarret=c_(OS['jarret']),boulet=c_(OS['boulet_ar']),couronne=c_(OS['couronne_ar']),pince=c_(OS['pince_ar']))
@@ -51,9 +52,9 @@ def tronc(nom,t):
     a=2*pi*(t-.17); return dict(z=-.055+.050*cos(2*pi*(t-.90)),s=.02*sin(a),tangage=-5.0*cos(a),roulis=1.2*sin(w),lacet=0.,rein=1.5*cos(2*pi*(t-.96)),bassin=5*cos(2*pi*(t-.96)),cou=(13+3.5*cos(a+.2),2+2.5*cos(a),-4+2.*cos(a-.2)),tete=-8+3.5*cos(a-.6),queue=(44+7*cos(a+2.6),8+9*cos(a+2.0),-8+10*cos(a+1.4),-16+11*cos(a+.8)),queue_l=(4*sin(w),6*sin(w-.8),7*sin(w-1.5),8*sin(w-2.2)),crin=24+14*cos(a+1.8),oreille=34.)
 def repere_tronc(q):
     """passe d'un point du monde (s, z) au repère du tronc"""
-    p0=complex(.10,1.30); return lambda P:p0+(P-p0-complex(q['s'],q['z']))/rot(q['tangage'])
+    p0=P0; return lambda P:p0+(P-p0-complex(q['s'],q['z']))/rot(q['tangage'])
 def hanche(q):
-    r0=complex(-.10,1.36); r0=complex(.10,1.36); b0=complex(-.20,1.42); b=r0+rot(q['rein'])*(b0-r0); be=q['rein']+q['bassin']; return b+rot(be)*(AR['hanche']-b0),be
+    r0,b0=R0,B0; b=r0+rot(q['rein'])*(b0-r0); be=q['rein']+q['bassin']; return b+rot(be)*(AR['hanche']-b0),be
 CLES_AV=('om','bras','avbras','canon_av','paturon_av','sabot_av'); CLES_AR=('cuisse','jambe','canon_ar','paturon_ar','sabot_ar')
 _cache={}
 def membre(nom,m):
