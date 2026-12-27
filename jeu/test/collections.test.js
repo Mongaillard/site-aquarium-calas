@@ -355,6 +355,16 @@ console.log('\n--- Les teintures ---');
     ['ram', 'catapult', 'solRam', 'solCatapult', 'solScout', 'triton'].every((modele) => MODELES[modele] && Object.keys(TEINTURES).every((m) => reglesDeTeinture(m, modele).length === 0 && acierDeTeinture(m, modele) === null))
     && !egal(essai('jade', 'solHydra', [[214, 150, 84]])[0], [214, 150, 84]) && egal(essai('jade', 'solMilitia', [[214, 150, 84]])[0], [214, 150, 84])
     && ['solHydra', 'militia', 'champion', 'knight'].every((modele) => MODELES[modele]));
+  // Les Gorvaks et les Astréens : chaque troupe change, leur peau et le tissu du camp jamais.
+  const CUIR_ = [148, 88, 40], FER_ = [120, 118, 114], PEAU_VERTE = [112, 122, 66], FOURRURE = [92, 78, 62], PRUNE = [96, 62, 128], NUIT = [62, 54, 78];
+  const deux = (prefixe) => ['Villager', 'Militia', 'Spearman', 'Archer', 'Crossbowman', 'HorseArcher', 'Scout', 'Knight', 'Champion', 'Priest', 'Pavoisier', 'Frondeur', 'Sapeur', 'Hydra'].map((t) => prefixe + t);
+  check('les quatorze troupes des Gorvaks changent de cuir, leur fer aussi quand elles en portent ; peau verte, fourrure et tissu du camp ne bougent pas',
+    deux('orc').every((modele) => Object.keys(TEINTURES).every((m) => !egal(essai(m, modele, [CUIR_])[0], CUIR_)
+      && egal(essai(m, modele, [PEAU_VERTE], [FOURRURE], [TISSU, ALPHA_EQUIPE]), [PEAU_VERTE, FOURRURE, TISSU])))
+    && !egal(essai('jade', 'orcChampion', [FER_])[0], FER_) && egal(essai('jade', 'orcArcher', [FER_])[0], FER_));
+  check('les quatorze troupes des Astréens changent d’étoffe et d’or ; peau et tissu du camp ne bougent pas',
+    deux('mag').every((modele) => Object.keys(TEINTURES).every((m) => { const [a, b, c] = essai(m, modele, [PRUNE], [OR_], [NUIT]); return !egal(a, PRUNE) && !egal(b, OR_) && !egal(c, NUIT)
+      && egal(essai(m, modele, [PEAU], [TISSU, ALPHA_EQUIPE]), [PEAU, TISSU]); })));
   check('une matière inconnue ne teint rien, et rien ne lève d’erreur', reglesDeTeinture('rubis', 'militia').length === 0 && acierDeTeinture('rubis', 'militia') === null
     && teindrePixels(new Uint8ClampedArray([...OR_, 255]), [], null) === 0 && teindrePixels(new Uint8ClampedArray(0), reglesDeTeinture('jade', 'militia')) === 0);
 }

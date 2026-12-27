@@ -42,6 +42,8 @@ const OR = [
  * clé de MODELES : leurs fenêtres remplacent celles de l'or. Une liste vide :
  * ce modèle ne se teint pas.
  */
+const CUIR = [{ teinte: [14, 40], satMin: 0.3, lumMin: 0.12, lumMax: 0.8, fondu: 0 }];
+const ETOFFE = [...OR, { teinte: [250, 304], satMin: 0.08, lumMin: 0.08, lumMax: 0.86, fondu: 0 }];
 const FENETRES = {
   // Le Sphinx est d'or de la tête aux pattes : c'est tout son corps qui change de matière.
   solHydra: [{ teinte: [20, 64], satMin: 0.34, lumMin: 0.2, lumMax: 0.9, fondu: 0 }],
@@ -50,8 +52,13 @@ const FENETRES = {
   // Le Chacal dressé et le Mercenaire atlante : un pelage fauve, des écailles turquoise — pas d'or à changer.
   solScout: [], triton: [],
   // Les Gorvaks ne portent pas d'or : leurs os et leurs peaux n'ont pas à changer, seul leur fer change (EN_ACIER).
-  orcVillager: [], orcMilitia: [], orcSpearman: [], orcArcher: [], orcCrossbowman: [], orcHorseArcher: [], orcScout: [], orcKnight: [],
-  orcChampion: [], orcPriest: [], orcRam: [], orcCatapult: [], orcPavoisier: [], orcFrondeur: [], orcSapeur: [], orcHydra: [],
+  // Gorvaks : le cuir et le bois peints ; leur peau verte (teinte 45 à 140) n'est jamais touchée, ni leur fourrure terne.
+  ...Object.fromEntries(['orcVillager', 'orcMilitia', 'orcSpearman', 'orcArcher', 'orcCrossbowman', 'orcHorseArcher', 'orcScout', 'orcKnight',
+    'orcChampion', 'orcPriest', 'orcPavoisier', 'orcFrondeur', 'orcSapeur', 'orcHydra'].map((m) => [m, CUIR])),
+  orcRam: [], orcCatapult: [], magRam: [], magCatapult: [],
+  // Astréens : l'étoffe violette, avec l'or de leurs galons.
+  ...Object.fromEntries(['magVillager', 'magMilitia', 'magSpearman', 'magArcher', 'magCrossbowman', 'magHorseArcher', 'magScout', 'magKnight',
+    'magChampion', 'magPriest', 'magPavoisier', 'magFrondeur', 'magSapeur', 'magHydra'].map((m) => [m, ETOFFE])),
 };
 
 /**
@@ -61,7 +68,10 @@ const FENETRES = {
  * clé de MODELES.
  */
 const ACIER = { satMax: 0.2, fondu: 0.1, lumMin: 0.26, lumMax: 0.9 };
-const EN_ACIER = ['militia', 'champion', 'knight', 'orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier', 'orcHydra'];
+const EN_ACIER = ['militia', 'champion', 'knight', 'magMilitia', 'magSpearman', 'magKnight', 'magChampion', 'magPavoisier'];
+// Le fer des Gorvaks est bien plus gris que leurs peaux et leurs fourrures, qui commencent juste au-dessus.
+const FER = { satMax: 0.07, fondu: 0.05, lumMin: 0.22, lumMax: 0.86 };
+const EN_FER = ['orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier', 'orcHydra'];
 
 /**
  * Les teintures, par matière (leur nom et leur couleur dans les menus sont
@@ -95,7 +105,8 @@ const SUR_L_ACIER = Object.freeze({
 /** Ce qu'une teinture fait de l'acier de ce modèle : `{ vers, sat, lum, satMax, fondu, lumMin, lumMax }`, ou null. */
 export function acierDeTeinture(id, modele) {
   const t = Object.prototype.hasOwnProperty.call(SUR_L_ACIER, id) ? SUR_L_ACIER[id] : null;
-  return t && EN_ACIER.includes(modele) ? { ...ACIER, ...t } : null;
+  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : null;
+  return t && metal ? { ...metal, ...t } : null;
 }
 
 /** Les règles d'une teinture pour un modèle (clé de MODELES) : ses fenêtres, ou celles de l'or, et ce que la teinture y change. [] : rien à teindre. */

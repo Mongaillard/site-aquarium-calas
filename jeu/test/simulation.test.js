@@ -1523,8 +1523,10 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     const fiche = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
     // Une roue qui avance d'un rayon, une patte courte et lourde : un cycle bien plus bref que la foulée d'un homme.
-    const engin = ['ram', 'catapult'].includes(cle), lourd = engin || cle === 'hydra', court = cle === 'pig';
-    if (!(fiche.cycle > (lourd ? 5 : court ? 15 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(cle) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
+    // Une troupe des Gorvaks ou des Astréens se juge comme celle dont elle tient le rôle ; le Golem, tout en pierre, bouge lentement.
+    const role = cle.replace(/^(?:orc|mag)([A-Z])/, (_, c) => c.toLowerCase());
+    const engin = ['ram', 'catapult'].includes(role), lourd = engin || role === 'hydra' || cle === 'magChampion', court = cle === 'pig';
+    if (!(fiche.cycle > (lourd ? 5 : court ? 15 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(role) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
     for (const [geste, c] of Object.entries(fiche.clips)) {
       const f = `${m.planches}-${geste}.webp`, o = readFileSync(new URL(`../${f}`, import.meta.url)), dit = (quoi) => fautes.push(`${cle}.${geste} : ${quoi}`);
@@ -1560,7 +1562,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     }
   }
   check('troupes livrées toutes faites (à pied, à cheval, sur l’eau, engins, Hydre et gibier) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 23 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+    faites.length === 47 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })

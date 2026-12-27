@@ -605,6 +605,7 @@ function fausseInterface(w) {
       ui.nodes[cle] = noeud(); ui.nodes[cle].classList.p = ui.nodes[cle];
     }
     ui.refreshWorkerBar = ui.refreshSelection = ui.refreshDisabledStates = () => {};
+    ui.barre = ui.groupes = { rafraichir() {} };   // la barre du bas et les groupes ont leurs propres essais
     ui.update(1);
     return ui;
   };
