@@ -151,7 +151,8 @@ def bete(nom,X=None):
         if coch:
             q=lie(PO.oreille(k,m,LEGER),arm,'oreille_'+c); O.append(q); ORE.append((q,k))
         else:
-            mo=m_uni('oreille-cerf',(.170,.090,.048),.8,0,.25); mi=m_uni('oreille-dedans',(.36,.25,.18),.8,0,.2); q=lie(dresse(feuille(.238,.060,.040,mo,base=.40),tuple(p0),tuple(ax),(k*.55,-1.,.10)),arm,'oreille_'+c); q2=lie(dresse(feuille(.215,.048,.035,mi,base=.40,epais=.003),tuple(p0+V((k*.002,-.0075,.004))),tuple(ax),(k*.55,-1.,.10)),arm,'oreille_'+c); O+=[q,q2]; ORE+=[(q,(.205,.112,.060) if nom=='biche' else (.140,.076,.042),CV.regle_oreille(np.array(p0),False)),(q2,(.46,.37,.27),CV.regle_oreille(np.array(p0),True))]
+            ax=V((k*.60,.26,.76)); fa=(k*.85,-.62,.05)   # dressées, un peu en arrière, le cornet ouvert vers l'extérieur et l'avant : de tout côté, on voit une feuille
+            mo=m_uni('oreille-cerf',(.170,.090,.048),.8,0,.25); mi=m_uni('oreille-dedans',(.36,.25,.18),.8,0,.2); q=lie(dresse(feuille(.225,.071,.048,mo,base=.46,pointe=2.1),tuple(p0),tuple(ax),fa),arm,'oreille_'+c); q2=lie(dresse(feuille(.204,.059,.042,mi,base=.46,pointe=2.1,epais=.003),tuple(p0+V(fa).normalized()*.0078+V((0,0,.004))),tuple(ax),fa),arm,'oreille_'+c); O+=[q,q2]; ORE+=[(q,(.205,.112,.060) if nom=='biche' else (.140,.076,.042),CV.regle_oreille(np.array(p0),False)),(q2,(.46,.37,.27),CV.regle_oreille(np.array(p0),True))]
     Rn=random.Random(4); rg=np.random.default_rng(5); poids_o=lambda i:{N[j]:float(W[i,j]) for j in np.argsort(-W[i])[:3] if W[i,j]>.05}
     def seme(sel,nb,lg,vers,r,mat,g,raide=.35):
         if LEGER: nb,r,lg=nb//(9 if lg>.025 else 60),r*2.3,lg*1.2   # (le poil ras du cochon : quelques brins seulement)
