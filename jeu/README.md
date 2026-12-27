@@ -21,6 +21,8 @@ python3 -m http.server 8080    # puis ouvrir http://localhost:8080/index.html
 
 Sur un téléphone : ouvrez l'URL, puis « Ajouter à l'écran d'accueil ». Le
 *service worker* met tout en cache, le jeu fonctionne ensuite **hors ligne**.
+Les troupes des Gorvaks et des Astréens, trente-deux de plus, arrivent après coup, une fois le jeu ouvert
+(`PLUS_TARD`, `sw.js`) : la première ouverture n'en est pas alourdie.
 
 ## Formats de partie, vitesse et sauvegarde
 

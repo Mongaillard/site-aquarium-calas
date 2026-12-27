@@ -10,7 +10,8 @@ def ajoute(g):
 RY=.33                                # où est chaque rang de troncs
 def fut_(x,y,h,r,t=(0,0),pointu=True):
     q=V((x,y,0)); t=V((*t,0)); O=[tube('pieu',[q,q+V((0,0,h*.5))+t*.5,q+V((0,0,h-r*2.4))+t],r,X.pieu,res=3)]
-    return O+([tube('bout',[q+V((0,0,h-r*2.45))+t,q+V((0,0,h+r*.7))+t*1.1],lambda u:r*(1-u*.93),X.boisc2,res=3)] if pointu else [tube('bout',[q+V((0,0,h-r*2.45))+t,q+V((0,0,h-r*2.40+U(.05,.22)))+t],r*.93,X.aubier,res=3)])
+    return O+([tube('bout',[q+V((0,0,h-r*2.45))+t,q+V((0,0,h+r*.7))+t*1.1],lambda u:r*(1-u*.93),X.boisc2,res=3)] if pointu else sciage(q+V((0,0,h-r*2.4))+t,r))
+def sciage(p,r): return [cyl('sci',tuple(V(p)+V((0,0,-.03))),r*.99,r*.97,.045,X.boisc2,16),cyl('cer',tuple(V(p)+V((0,0,.012))),r*.60,r*.58,.008,X.planche,14)]   # le bout scié d'un tronc debout
 def orq_rang(x0,x1,y,h=HAUT if 'HAUT' in globals() else 3.2,pointu=True,garde=lambda x:True):
     n=max(1,round((x1-x0)/.345)); d=(x1-x0)/n; return [o for i in range(n) for x in(x0+(i+.5)*d,) if garde(x) for o in fut_(x,y,(h(x) if callable(h) else h)*U(.94,1.07),d*.53*U(.90,1.06),(U(-.03,.03),U(-.03,.03)),pointu)]
 def orq_talus(x0,x1,pierres=True):
@@ -46,7 +47,7 @@ def orq_module(l,v,e):
     return O
 def orq_tour_(a,h,e):
     """une tour carrée de troncs : angles en défenses, plate-forme, garde de pieux courts"""
-    q=a-.16; c=[(-q,-q),(q,-q),(q,q),(-q,q)]; O=[o for i in range(4) for o in ici(orq_rang(-q,q,-q,h,False),(0,0,0),i*G)]+[boite('rem',-q,q,-q,q,0,h-.5,X.noir,0)]+[tube('ang',[(x,y,0),(x*.99,y*.99,h+.95)],lambda u:.17*(1.05-.15*u),X.pieu,res=3) for x,y in c]
+    q=a-.16; c=[(-q,-q),(q,-q),(q,q),(-q,q)]; O=[o for i in range(4) for o in ici(orq_rang(-q,q,-q,h,False),(0,0,0),i*G)]+[boite('rem',-q,q,-q,q,0,h-.5,X.noir,0)]+[tube('ang',[(x,y,0),(x*.99,y*.99,h+.95)],lambda u:.17*(1.05-.15*u),X.pieu,res=3) for x,y in c]+[o for x,y in c for o in sciage((x*.99,y*.99,h+.95),.155)]
     O+=[roc((x,y,.08),(U(.24,.36),U(.20,.28),U(.18,.28)),4300+i*3) for i in range(4) for k in(-.55,0,.55) for x,y in((k*a*1.2,-a-.06),) for x,y in((x*cos(i*G)-y*sin(i*G),x*sin(i*G)+y*cos(i*G)),)]
     z=h; O+=OB.plateforme(-a-.20,a+.20,-a-.20,a+.20,z)+quatre(lambda:[tube('lon',[(-a-.1,-a-.05,w),(a+.1,-a-.05,w)],.062,X.boisc2,res=2) for w in(h*.32,h*.72)])
     for i in range(4):
@@ -83,7 +84,7 @@ def orq_vantail(l,h):
 def orq_porte(l,o,e):
     w=l-2*1.0; b=min(2.05,w-.42); h=2.72; H_=3.45; E_=.60
     if e>1: return [x for s in(-1,1) for x in ici(orq_rang(-(w-b)/4,(w-b)/4,0,(1.2,2.7)[e-2],False),(s*(b/2+(w-b)/4),0,0))]+(tas_bois((0,-1.2,0),.1,1.5) if e==2 else [tube('ceb',[(s*b*.5,y,0),(s*b*.5,y,2.9)],.075,X.pieu,res=2) for s in(-1,1) for y in(-.3,.3)]+[tube('tir',[(-b/2-.2,y,2.8),(b/2+.2,y,2.8)],.08,X.pieu,res=2) for y in(-.3,.3)])
-    O=[x for s in(-1,1) for y in(-E_+.15,E_-.15) for x in ici(orq_rang(-(w-b)/4,(w-b)/4,y,H_,False),(s*(b/2+(w-b)/4),0,0))]+[tube('jam',[(s*(b/2+.10),y,0),(s*(b/2+.06),y,H_+.35)],.17,X.pieu,res=3) for s in(-1,1) for y in(-E_,E_)]
+    O=[x for s in(-1,1) for y in(-E_+.15,E_-.15) for x in ici(orq_rang(-(w-b)/4,(w-b)/4,y,H_,False),(s*(b/2+(w-b)/4),0,0))]+[tube('jam',[(s*(b/2+.10),y,0),(s*(b/2+.06),y,H_+.35)],.17,X.pieu,res=3) for s in(-1,1) for y in(-E_,E_)]+[o for s in(-1,1) for y in(-E_,E_) for o in sciage((s*(b/2+.06),y,H_+.35),.17)]
     O+=[x for y in(-E_+.02,0,E_-.02) for z in(h+.20,) for x in rondin((-w/2-.05,y,z),(w/2+.05,y,z),.20)]+[boite('nu',-b/2,b/2,-.02,.02,h-.02,h+.1,X.noir,0)]+OB.plateforme(-w/2,w/2,-E_-.18,E_+.18,H_+.02)+[x for y in(-E_-.12,E_+.12) for x in OB.pieux_z([(-w/2+.1,y),(w/2-.1,y)],H_+.05,.62)]
     O+=deux(lambda:OB.crane_g((0,-E_-.30,h+.30),1.12,0,1.12,not e)+[defense_((s*(b/2+.16),-E_-.62,0),(s*b*.20,-E_-.62,h+.05),(s*.46,-.06,.12),.155) for s in(-1,1)])
     if (w-b)/2>.62: O+=deux(lambda:[x for s in(-1,1) for x in peau_pendue(.80,1.45,(s*(b/2+(w-b)/4+.10),-E_-.12,H_-.25))])
@@ -91,7 +92,7 @@ def orq_porte(l,o,e):
 def orq_tour():
     a=30/MONDE; b=30/sin(ELEV)/MONDE; h=2.95; q,r=a-.20,b-.20; O=[boite('rem',-q,q,-r,r,0,h-.12,X.noir,0)]
     for l,d,g,m in((q,r,0,0),(r,q,1,0),(q,r,2,0),(r,q,3,0)): O+=ici(orq_rang(-l,l,-d,h,False)+[tube('lon',[(-l-.1,-d-.20,z),(l+.1,-d-.20,z)],.066,X.boisc2,res=2) for z in(.95,2.25)]+OB.pieux_z([(-l,-d-.06),(l,-d-.06)],h-.10,.80),(0,0,0),g*G)
-    O+=OB.plateforme(-a,a,-b,b,h)+[tube('ang',[(x*q,y*r,0),(x*q,y*r,h+1.15)],.19,X.pieu,res=3) for x in(-1,1) for y in(-1,1)]+[defense_((x*q*1.06,y*r*1.03,h-.3),(x*(q+.95),y*(r+.75),h+1.05),(x*.25,y*.25,-.28),.13) for x in(-1,1) for y in(-1,1)]
+    O+=OB.plateforme(-a,a,-b,b,h)+[tube('ang',[(x*q,y*r,0),(x*q,y*r,h+1.15)],.19,X.pieu,res=3) for x in(-1,1) for y in(-1,1)]+[o for x in(-1,1) for y in(-1,1) for o in sciage((x*q,y*r,h+1.15),.19)]+[defense_((x*q*1.06,y*r*1.03,h-.3),(x*(q+.95),y*(r+.75),h+1.05),(x*.25,y*.25,-.28),.13) for x in(-1,1) for y in(-1,1)]
     O+=[roc((x,-b-.10,.09),(U(.28,.40),U(.22,.30),U(.20,.32)),4600+i) for i,x in enumerate(np.linspace(-a,a,8))]+[x for s in(-1,1) for x in peau_pendue(.95,1.75,(s*a*.52,-b-.10,h-.20))]+OB.crane_g((0,-b-.42,h-.75),1.05,0,1.1)
     H=5.35; O+=OB.guet((0,.10,0),H,1.02)+OB.crane_g((.30,-1.18,H-.30),.80,0,1.1,True)+brasero((.2,.35,H+.05),.42)+[defense_((1.12*cos(t),1.12*sin(t)+.1,H-.25),(1.90*cos(t),1.90*sin(t)+.1,H+.80),(.30*cos(t),.30*sin(t),-.28),.11) for t in(-2.4,-.75,.85,2.35)]
     return O+brasero((-1.55,-2.75,h+.05),.55)+brasero((1.55,-2.75,h+.05),.55)+tonneau((1.45,2.55,h+.05),.20,.52)+drapeau((-.90,.95,H+1.3),2.1,1.05,.50,VENT)
