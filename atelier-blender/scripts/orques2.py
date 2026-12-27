@@ -4,6 +4,7 @@ from orques import *; from orques import nzv; from troupes_ligues import _devant
 from math import sin,cos,pi
 T_ab=lambda C,D:(tors_(D)>.45)&(C[:,2]>.96)
 # ---- pièces communes
+import visages
 def jambes_o(A,X,mat=None,guetre=True,haut=.42,poil=None,n=2200):
     """braies de peau, bottes, guêtres de fourrure lacées"""
     O=[peau(A,'braies',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<1.02)&(C[:,2]>.24),mat or X.peaubete,lambda Q:.012+.016*st(Q[:,2],.36,.46)*(1-st(Q[:,2],.62,.92))+plis(Q,14,.012,(1,1,.55),3.),1,0,[((0,0,.32),(0,0,1))],groupes=('helper-tights',))]+bottes_(A,X,haut-.06,X.cuirn)
@@ -39,6 +40,7 @@ def gilet_o(A,X,mat,d=.020,bas=.98,ouvert=False,larg=.190,col=1.490,creux=-.42):
     if ouvert: c+=[((k*.012,0,1.30),(k*.86,0,.36),(lambda k:lambda q:q.x*k>-.0 and q.y<.02)(k)) for k in(1,-1)][:0]
     return [peau(A,'gilet',lambda C,D:(tors_(D)>.45)&(C[:,2]>bas),mat,lambda Q:d+plis(Q,14,.012,(1,1,.6)),1,.010,c,groupes=('helper-tights',))]
 def crete_o(A,X,mat,n=380,l=.092,larg=.022,leve=.8):
+    if 'vis' in A: return visages.crete_ref(A,poil_('crete',(.0085,.0080,.0078)) if mat is X.noirci else mat,l/.092)
     q=mesures_tete(A); zt=A['P'][A['I']['body'],2].max(); yf=A['P'][A['I']['helper-l-eye']].mean(0)[1]; z_=lambda C:(np.abs(C[:,0])<larg)&(C[:,2]>zt-.100)&(C[:,1]>yf+.050); fin=bool(os.environ.get('PORTRAIT')); p,n_=crane(A,n*3 if fin else n,z_,2)
     return [meches(A,'crete',p-n_*.004,n_*leve+np.array([0,.55,.35]),mat,l,.0052 if fin else .0080,gravite=.35),peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),mat,.004)]
 def queue_o(A,X,mat,n=170,l=.26):
@@ -85,7 +87,7 @@ def tete_bestiaire(X): X.or_=X.fil   # les orques n'ont pas d'or : leurs ferrure
 # ---- le corps du gobelin : petit, sec, de grandes oreilles, un long nez, la peau plus claire et plus jaune
 OREILLES_G=deux('ears/*-ear-scale-incr',1.5)+deux('ears/*-ear-scale-horiz-incr',1.0) if 0 else deux('ears/*-ear-scale-incr',1.4)+deux('ears/*-ear-shape-pointed',.9)+deux('ears/*-ear-wing-incr',.8)
 def corps_gobelin(X,guerre=True,c=(.150,.215,.040)):
-    A=corps_orque(X,.34,.26,.28,.62,1.36,1.42,autres=OREILLES_G+[('nose/nose-scale-vert-incr',.9),('nose/nose-hump-incr',1.1),('nose/nose-point-down',1.),('chin/chin-width-decr',.8)]); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_gobelin',c,(.30,.33,.12),(.050,.085,.020),(e[2]-.004,e[1]+.050) if guerre else None); return A
+    A=corps_orque(X,.34,.26,.28,.62,1.36,1.42,ref=False,autres=OREILLES_G+[('nose/nose-scale-vert-incr',.9),('nose/nose-hump-incr',1.1),('nose/nose-point-down',1.),('chin/chin-width-decr',.8)]); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_gobelin',c,(.30,.33,.12),(.050,.085,.020),(e[2]-.004,e[1]+.050) if guerre else None); return A
 def oreilles_o(A,X,l=.150,mat=None):
     """de longues oreilles en feuille, qui partent de côté : ce qu'on voit de loin"""
     q=mesures_tete(A); O=[]
@@ -240,7 +242,7 @@ def chamane(X):
     A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
 def troll(X):
     """la créature : énorme, voûté, la peau de pierre moussue ; un crâne au cou, un tronc d'arbre pour massue"""
-    matieres_orques(X); X.ecorce=bois_('ecorce',(.115,.075,.045),.85,.6); A=corps_orque(X,1.25,1.25,1.5,1.25,1.06,1.62,autres=[('neck/neck-scale-vert-decr',.8),('stomach/stomach-tone-decr',1.),('nose/nose-scale-vert-incr',1.2)]+deux('arms/*-upperarm-scale-horiz-incr',.6)+deux('arms/*-lowerarm-scale-horiz-incr',.8)); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_troll',(.125,.135,.078),(.250,.230,.140),(.036,.042,.022),(e[2]-.004,e[1]+.050),.26,2.2); X.mousse=poil_('mousse',(.070,.100,.022)); arm=A['arm']; B=A['B']; zc=.960; q=mesures_tete(A)
+    matieres_orques(X); X.ecorce=bois_('ecorce',(.115,.075,.045),.85,.6); A=corps_orque(X,1.25,1.25,1.5,1.25,1.06,1.62,ref=False,autres=[('neck/neck-scale-vert-decr',.8),('stomach/stomach-tone-decr',1.),('nose/nose-scale-vert-incr',1.2)]+deux('arms/*-upperarm-scale-horiz-incr',.6)+deux('arms/*-lowerarm-scale-horiz-incr',.8)); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_troll',(.125,.135,.078),(.250,.230,.140),(.036,.042,.022),(e[2]-.004,e[1]+.050),.26,2.2); X.mousse=poil_('mousse',(.070,.100,.022)); arm=A['arm']; B=A['B']; zc=.960; q=mesures_tete(A)
     O=peau_o(A,X,True)+visage_orque(A,X,1.9,False); O+=pagne_o(A,X,zc,X.teint,.150,.500,.036)+hanches_o(A,X,zc,X.fourrure,.700,3000,.075)+ceinture_o(A,X,zc,1.4,.110,.046)
     O+=[bande(A,'cordage',(0,0,1.235),(s*.60,0,.80),.050,X.corde,.014,lambda C,D:(tors_(D)>.5)&(C[:,2]>.94)&(C[:,2]<1.50),groupes=('body',),epais=.020) for s in(1,)]
     O+=col_o(A,X,X.fourrure,2600,.080)+spalle_o(A,X,'l',pointes=5,plaques=((-.24,.12,.075),(.02,.34,.066)))+brassards(A,X,.30,.90,X.ferbrut,.016,X.fil)

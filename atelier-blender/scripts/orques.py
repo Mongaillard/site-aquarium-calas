@@ -1,6 +1,6 @@
 # orques.py : le peuple des orques. Le corps humain de humain.py poussé à bout (mâchoire, arcades, cou de taureau, bras énormes),
 # une peau verte tannée, des défenses ; puis chaque troupe et son attirail de peaux, d'os et de fer noir.
-from troupes_ligues import *; from tenues import _joint; from troupes_ligues import _devant
+from troupes_ligues import *; from tenues import _joint; from troupes_ligues import _devant; import visages
 def deux(n,k): return [(n.replace('*',c),k) for c in 'lr']
 VISAGE_ORQUE=[('chin/chin-prognathism-incr',1.25),('chin/chin-width-incr',1.25),('chin/chin-bones-incr',1.),('chin/chin-prominent-incr',.4),('chin/chin-height-incr',.5),('head/head-square',.7),('head/head-scale-depth-incr',.4),
  ('nose/nose-scale-horiz-incr',1.2),('nose/nose-width1-incr',1.),('nose/nose-width2-incr',1.),('nose/nose-width3-incr',.8),('nose/nose-flaring-incr',1.2),('nose/nose-base-up',1.),('nose/nose-point-up',.6),('nose/nose-compression-compress',.9),('nose/nose-point-width-incr',.9),('nose/nose-nostrils-width-incr',.8),
@@ -32,14 +32,18 @@ def sculpte_tete(A,k=1.):
     br=np.exp(-((z-ze-.016)/.013)**2)*av; P[:,1]-=w*br*.010*(1+.5*np.exp(-(x/.022)**2)); P[:,2]-=w*br*(.015*np.exp(-(x/.024)**2)-.008*st(np.abs(x),.035,.065))      # arcade : plus bas au milieu
     ri=np.exp(-((z-ze-.022)/.030)**2)*np.exp(-(x/.030)**2)*av; P[:,1]-=w*ri*.0035*np.sin((z-ze)*520)      # rides du front
     return A
-def corps_orque(X,muscle=1.,poids=.72,carrure=1.,visage=1.,tete=1.13,main=1.36,sexe='male',autres=()):
-    A=anatomie(muscle,poids,.30,details=[(n,k*visage) for n,k in VISAGE_ORQUE]+[(n,k*carrure) for n,k in CARRURE_ORQUE]+list(autres),sexe=sexe); sculpte_tete(A,visage); grossir(A,'head',tete); [grossir(A,'hand_'+c,main) for c in 'lr']; squelette(A); return A
+def corps_orque(X,muscle=1.,poids=.72,carrure=1.,visage=1.,tete=1.13,main=1.36,sexe='male',autres=(),ref=True):
+    A=anatomie(muscle,poids,.30,details=[(n,k*visage) for n,k in VISAGE_ORQUE]+[(n,k*carrure) for n,k in CARRURE_ORQUE]+list(autres),sexe=sexe); sculpte_tete(A,visage); grossir(A,'head',tete); [grossir(A,'hand_'+c,main) for c in 'lr']; A['tete']=tete; ref and visages.ACTIF and visages.prend(A,'orque',visage); squelette(A); return A
 def visage_orque(A,X,defense=1.,anneau=True,crocs=True):
     """yeux d'ambre sous l'arcade, défenses qui sortent de la lèvre du bas, un anneau à l'oreille"""
     from mathutils.bvhtree import BVHTree; I,P=A['I'],A['P']; O=[]; arm=A['arm']; e0=P[I['helper-l-eye']].mean(0); F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); dev=lambda x,z:float((bv.ray_cast(V((x,-1,z)),V((0,1,0)))[0] or V((x,e0[1],z)))[1])
     for c,s in(('l',1),('r',-1)):
         e=P[I[f'helper-{c}-eye']]; m=e.mean(0); r=(e.max(0)-e.min(0))[2]/2; O+=[lie(boule_('oeil',m,r*1.0,X.ambre,n=3),arm,'head'),lie(boule_('pupille',m+P3(0,-r*.70,0),r*.42,X.noir_,(.7,1,1.2),2),arm,'head')]
     L_=np.concatenate([P[I[g]] for g in I if 'teeth' in g]) if any('teeth' in g for g in I) else None; zb=float(L_[:,2].mean()) if L_ is not None else e0[2]-.095; A['bouche']=zb; xb=float(np.abs(L_[:,0]).max()) if L_ is not None else .035
+    if 'vis' in A:   # la tête de l'image : ses yeux, et deux défenses épaisses au coin de la bouche
+        [bpy.data.objects.remove(o) for o in O]; O=visages.yeux_ref(A,X,getattr(X,'nue',False)); q=lambda u,v,p:visages.place(A,u,v,p); d=defense
+        if defense: O+=visages.defenses_ref(A,X,d)
+        defense=0
     if defense:
         for s in(1,-1):
             x=s*xb*.70; y=dev(x,zb-.004); d=defense; O.append(lie(maille(tube('defense',[(x*.96,y+.012,zb-.020),(x*1.05,y-.007,zb-.007),(x*1.18,y-.017,zb+.014*d),(x*1.30,y-.017,zb+.034*d),(x*1.30,y-.009,zb+.053*d)],lambda u:.0105*(1.12-1.02*u**1.4)*(.8+.2*d),X.ivoire,res=4)),arm,'head'))
@@ -48,6 +52,7 @@ def visage_orque(A,X,defense=1.,anneau=True,crocs=True):
         q=[p for p,w in zip(P[I['body']],A['W'][I['body'],A['N'].index('head')]) if w>.8 and p[0]>0]; q=np.array(q); o=q[q[:,0]>q[:,0].max()-.03]; b=o[o[:,2].argmin()]; O.append(lie(maille(tube('anneau',[(b[0]-.004,b[1]+.016*cos(a),b[2]-.008+.016*sin(a)) for a in np.linspace(0,2*pi,13)[:-1]],.0032,X.or_,ferme=True,res=2)),arm,'head'))
     return O
 def peinture_(A,X,**k):
+    if 'vis' in A: X.ivoire_v=ivoire_('ivoire_v',(.50,.36,.17)); X.vert=visages.peau_ref(peau_orque('peau_peinte',**{'c':(.096,.120,.036),'ventre':(.160,.172,.076),**k}),A,getattr(X,'nue',False)); return
     e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_peinte',guerre=(e[2]-.004,e[1]+.050),**k)
 def fourrure_(A,o,n,mat,long=.05,r=.0075,sens=(0,0,-1),leve=.55,graine=3,zone=None,gravite=.45,fou=.10):
     """un tapis de poils sur un vêtement déjà cousu : chaque mèche suit les os du morceau d'étoffe où elle pousse"""

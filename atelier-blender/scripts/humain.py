@@ -70,6 +70,7 @@ def peau(A,nom,garde,mat,decolle=0,sub=1,epais=0,coupes=(),lisse=0,forme=None,gr
         if len(q):
             g=o.vertex_groups.new(name=n)
             for i in q: g.add([int(i)],float(Wq[i,j]),'REPLACE')
+    if 'vis' in A and tuple(groupes)==('body',): __import__('visages').attributs(me,A,use)   # une tête peinte d'après une image (visages.py)
     bm=bmesh.new(); bm.from_mesh(me); bm.normal_update()
     if lisse: [bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True) for _ in range(lisse)]; bm.normal_update()
     d=decolle(np.array([v.co for v in bm.verts])) if callable(decolle) else np.full(len(bm.verts),decolle)
