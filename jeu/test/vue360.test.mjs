@@ -71,15 +71,19 @@ try {
   }
   const cible = await page.evaluate(() => {
     const g = window.__jeu, v = g.vue; g.setSelection([]);
-    for (const u of g.world.units) { if (u.playerIndex !== 0 || u.dead) continue; const p = v.tour.versEcran(u.x, u.y, 14); if (p.x > 20 && p.x < g.camera.viewWidth - 80 && p.y > 220 && p.y < g.camera.viewHeight - 190 && v.viser(p.x, p.y).quoi === u) return { x: p.x, y: p.y, id: u.id }; }
+    // La plus isolée d'abord : deux villageois côte à côte, qui bougent le temps de l'appui, se confondraient.
+    const miens = g.world.units.filter((u) => u.playerIndex === 0 && !u.dead), voisin = (u) => Math.min(...miens.map((o) => (o === u ? 1e9 : Math.hypot(o.x - u.x, o.y - u.y))));
+    for (const u of miens.sort((a, b) => voisin(b) - voisin(a))) { const p = v.tour.versEcran(u.x, u.y, 14); if (p.x > 20 && p.x < g.camera.viewWidth - 80 && p.y > 220 && p.y < g.camera.viewHeight - 190 && v.viser(p.x, p.y).quoi === u) return { x: p.x, y: p.y, id: u.id }; }
     return null;
   });
   if (cible) await page.touchscreen.tap(cible.x, cible.y);
   await page.waitForTimeout(300);
   check('un appui choisit la troupe touchée', !!cible && await page.evaluate((id) => window.__jeu.selection.length === 1 && window.__jeu.selection[0].id === id, cible.id));
   const ordre = await page.evaluate(() => {
-    const g = window.__jeu, v = g.vue;
-    for (let i = 0; i < 300; i++) { const x = 40 + (i * 71) % 300, y = 250 + (i * 43) % 260, q = v.viser(x, y, { gisements: true }); if (!q.quoi && g.world.map.isWalkable(Math.floor(q.x / 32), Math.floor(q.y / 32)) && document.elementFromPoint(x, y) === g.canvas) return { x, y, wx: q.x, wy: q.y }; }
+    // Un vrai coin de sol : à moins d'une case d'un arbre ou d'un bâtiment, le jeu comprend « va récolter » ou « choisis-le ».
+    const g = window.__jeu, v = g.vue, w = g.world, u = g.selection[0], pres = (x, y, q, d) => Math.hypot(x - q.x, y - q.y) < d;
+    const libre = (q) => !(u && pres(u.x, u.y, q, 90)) && ![...w.map.resources.values()].some((r) => pres((r.tx + 0.5) * 32, (r.ty + 0.5) * 32, q, 80)) && ![...w.units, ...w.buildings].some((e) => e !== u && !e.dead && pres(e.x, e.y, q, 80 + (e.size || 0) * 20));
+    for (let i = 0; i < 300; i++) { const x = 40 + (i * 71) % 300, y = 250 + (i * 43) % 260, q = v.viser(x, y, { gisements: true }); if (!q.quoi && libre(q) && g.world.map.isWalkable(Math.floor(q.x / 32), Math.floor(q.y / 32)) && document.elementFromPoint(x, y) === g.canvas) return { x, y, wx: q.x, wy: q.y }; }
     return null;
   });
   if (ordre) await page.touchscreen.tap(ordre.x, ordre.y);
