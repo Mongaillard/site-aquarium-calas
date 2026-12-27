@@ -75,8 +75,8 @@ def coiffe_crane(A,X,e=1.,cornes=None,recul=.014,haut=.0):
     """le crâne d'une bête porté en casque : la boîte sur la tête, les orbites au-dessus des yeux de l'orque, les crocs sur le front"""
     q=mesures_tete(A); import tenues
     if tenues.DROIT and 'vis' in A:   # le vrai crâne, évidé à la forme de la tête
-        import ossements; t=Tour(A,-6); lx=max(t.rayon(a_,.075) for a_ in (0,pi)); ly=(t.rayon(-pi/2,.075)+t.rayon(pi/2,.075))/2; k=(lx+.030)/.385; cy_=t.pose; O=ossements.crane_bete(X.osv,X.cornev,k,cornes if isinstance(cornes,(int,float)) and cornes else (.8 if cornes else 0),((0,-.16,.02),((lx+.007)/k,(ly+.012)/k,(t.zt-.052+.010)/k)),'casque%.3f'%k)
-        [o.data.transform(M.Translation((0,.16*k*-1+.0,.052))) for o in O]; return [lie(o,A['arm'],'head') for o in t.pose(O)]
+        import ossements; bas=.022; t=Tour(A,-11); lx=max(t.rayon(a_,.075) for a_ in (0,pi)); ly=(t.rayon(-pi/2,.075)+t.rayon(pi/2,.075))/2; k=(lx+.030)/.385; cy_=t.pose; O=ossements.crane_bete(X.osv,X.cornev,k,cornes if isinstance(cornes,(int,float)) and cornes else (.8 if cornes else 0),((0,-.16,.02),((lx+.007)/k,(ly+.012)/k,(t.zt-bas+.010)/k)),'casque%.3f'%k)
+        [o.data.transform(M.Translation((0,.16*k*-1+.0,bas))) for o in O]; return [lie(o,A['arm'],'head') for o in t.pose(O)]
     Rx,Ry=q['x']+.022,q['ry']+.024; h=q['zt']-q['yeux']+.010; n=40; os_=X.ivoire; X.ivoire=ivoire_('vieil_os',(.47,.385,.245)); pr=[(-.030,1.02),(.0,1.05),(h*.30,1.06),(h*.55,.98),(h*.78,.76),(h*.93,.46),(h*1.0,.15),(h*1.02,.004)]
     def pt(z,r,j): a=2*pi*j/n-pi/2; av=max(0,-sin(a)); return (Rx*r*cos(a)*(1-.10*av),Ry*r*sin(a)*(1+.16*av**3*(1-z/h*.6)),z+(.030*av**2 if z<.01 else 0))
     vs=[pt(z,r,j) for z,r in pr for j in range(n)]; o=objet('timbre',vs,[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(pr)-1) for j in range(n)],X.ivoire); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.014; m.offset=1; cs=[maille(o)]
