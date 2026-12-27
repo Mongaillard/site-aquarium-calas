@@ -6,7 +6,7 @@ const CACHE = 'age-empires-mobile-v102';
 const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
-const VUE_360 = 'aem-vue-360-4';
+const VUE_360 = 'aem-vue-360-5';
 // De même les troupes des Gorvaks et des Astréens (PLUS_TARD, plus bas) : trente-deux de plus alourdiraient de moitié la
 // première ouverture. Elles se prennent à la première partie qui les montre ou, le jeu ouvert, une par une et sans hâte
 // (js/main.js le demande), pour se jouer elles aussi sans réseau. Une planche refaite : changer ce numéro.

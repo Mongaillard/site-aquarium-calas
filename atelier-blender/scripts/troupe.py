@@ -17,7 +17,7 @@ def pose_au_sol(o):
         l(p.outputs[0],x.inputs[0]); l(x.outputs[2],m.inputs['Value']); l(x.outputs[2],k.inputs[0]); l(m.outputs[0],k.inputs[1]); l(x.outputs[0],c.inputs[0]); l(x.outputs[1],c.inputs[1]); l(k.outputs[0],c.inputs[2]); l(e.outputs[0],q.inputs['Geometry']); l(c.outputs[0],q.inputs['Position']); l(q.outputs[0],s.inputs[0])
     o.modifiers.new('au sol','NODES').node_group=t
 def monte(nom):
-    import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=nom[:4] in('orc-','mage') and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
+    import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=nom[:4] in('orc-','mage') and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
     if neuf: couture.tout(A,X,nom0)
     coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))

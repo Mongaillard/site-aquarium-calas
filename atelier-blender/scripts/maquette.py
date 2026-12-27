@@ -21,6 +21,12 @@ def endroit(me):
     """tuiles et faîtières : des demi-tuyaux de 12 points, dont l'extérieur doit regarder dehors (l'envers d'un toit s'enlève)"""
     b=__import__('bmesh').new(); b.from_mesh(me); b.verts.ensure_lookup_table(); axe=[sum((b.verts[i+q].co for q in(0,5,6,11)),V((0,0,0)))/4 for i in range(0,len(b.verts)-11,12)]; q=[f for f in b.faces if f.normal.dot(f.calc_center_median()-axe[min(v.index for v in f.verts)//12])<0]
     __import__('bmesh').ops.reverse_faces(b,faces=q); b.to_mesh(me); b.free(); me.update()
+def dehors(me):
+    """un solide fermé dont les facettes regardent dedans (un crâne sculpté par calcul) : on le retourne, sinon « ce que personne ne verra » l'emporterait en entier"""
+    e=np.empty(len(me.loops),np.int32); me.loops.foreach_get('edge_index',e)
+    if not len(e) or (np.bincount(e,minlength=len(me.edges))!=2).mean()>.004: return   # (une ou deux facettes peuvent manquer au bord du calcul)
+    c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); c=c-c.mean(0); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); t=t.reshape(-1,3)
+    if np.einsum('ij,ij->i',c[t[:,0]],np.cross(c[t[:,1]],c[t[:,2]])).sum()<0: me.flip_normals(); me.update()
 def rassemble(O):
     """tout en un maillage ; chaque point garde ses coordonnées d'origine, dont les matières se servent"""
     dg=bpy.context.evaluated_depsgraph_get(); P=[];N0=[]
@@ -29,6 +35,7 @@ def rassemble(O):
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
         if not len(me.polygons): continue
         o.name.split('.')[0] in('tuiles','fait') and len(me.vertices)%12==0 and endroit(me)
+        dehors(me)
         me=allege(o,me); n=len(me.vertices); c=np.empty(n*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); a,b=c.min(0),c.max(0); g=(c-a)/np.maximum(b-a,1e-5); no=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',no)
         for nom,v in(('co0',c),('gen0',g),('no0',no.reshape(-1,3))): at=me.attributes.new(nom,'FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',v.reshape(-1).astype(np.float32))
         q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q)
