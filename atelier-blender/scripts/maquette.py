@@ -65,7 +65,7 @@ if __name__=='__main__':
     [rattache(m) for m in {x for x in me.materials if x and x.node_tree}]
     # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
     from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=g_.normal(size=(14,3)); R_[:,2]=np.abs(R_[:,2])*.8; R_=[V(r).normalized() for r in R_]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
-    etoffe={i for i,m in enumerate(me.materials) if GENRE=='remparts' and m in(X.drap,X.dore)}; mort=[]
+    etoffe={i for i,m in enumerate(me.materials) if GENRE=='remparts' and m and m in(X.drap,X.dore,getattr(X,'peinte',None))}; mort=[]
     for q in bm.faces:
         if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
         n_=q.normal; c0=q.calc_center_median(); P_=[c0]+([c0.lerp(v_.co,k_) for v_ in q.verts for k_ in(.55,.93)] if q.calc_area()>.02 else [c0.lerp(v_.co,.85) for v_ in q.verts]); vu=False

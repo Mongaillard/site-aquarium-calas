@@ -3,7 +3,8 @@
 # Toutes les pièces sont posées sur un damier, cuites ensemble, sur une seule image ; convertit.py en fait un seul fichier où chacune a sa plage de
 # facettes. Une case de mur est faite de deux BRAS, du milieu au bord : un pan entier est cuit d'un bloc puis coupé en son milieu.
 import json; from remparts import *; import remparts as R_
-R_.VUE=1.0; MAILLE=12.0; COLS=8                       # ici le sol n'est pas écrasé : une case est carrée
+for q_ in(R_,*(sys.modules[q['porte'].__module__] for q in PEUPLES.values())): q_.VUE=1.0
+MAILLE=12.0; COLS=8                       # ici le sol n'est pas écrasé : une case est carrée
 LONG={'eo':T,'ns':T,'d1':T*math.sqrt(2),'d2':T*math.sqrt(2)}; ANGLE={'eo':0.0,'ns':-pi/2,'d1':-pi/4,'d2':pi/4}
 BRAS={'eo':(2,6),'ns':(4,0),'d1':(3,7),'d2':(1,5)}    # la direction (DIRS du jeu : 0 nord, puis dans le sens de la montre) du bras où va l'axe, et de l'autre
 VARIE={0:(0,1,3),1:(0,),2:(0,),3:(1,)}                # les pans retenus, par état
@@ -12,9 +13,9 @@ def ou(): k=len(CASES); return ((k%COLS)-(COLS-1)/2)*MAILLE,(3.0-k//COLS)*MAILLE
 def case(nom,O,coupe=None,pan=0): x,y=ou(); CASES.append((nom,x,y,coupe,pan)); return ici(O,(x,y,0))
 def porte_nue(p,l,e):
     """le portail sans ses battants, et comment ils y pendent"""
-    vus=[]; vrai=R_.battant; R_.battant=lambda *a:(vus.append(a),[])[1]
+    G=p['porte'].__globals__; vus=[]; vrai=G['battant']; G['battant']=lambda *a:(vus.append(a),[])[1]     # (là où ce peuple est écrit : remparts.py ou un fichier à lui)
     try: return p['porte'](l,0,e),vus
-    finally: R_.battant=vrai
+    finally: G['battant']=vrai
 def piquets(): h=.62; r=.72; c=[(-r,-r),(r,-r),(r,r),(-r,r)]; return [tube('pq',[(x,y,0),(x*1.02,y*1.02,h)],.055,X.poutre,res=2) for x,y in c]+[tube('fic',[(x,y,h*.80) for x,y in c+c[:1]],.016,X.creme if hasattr(X,'creme') else X.blanc,res=2)]
 def etale(nom,sc):
     d=nom[:-len('remparts')]; p=next(q for q in PEUPLES.values() if q['dossier']==d); p['matieres'](); soleil_de_face(sc); O=[]
