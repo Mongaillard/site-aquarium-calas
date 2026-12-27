@@ -5,6 +5,8 @@
 //
 // Copie ce que le jeu charge vraiment (la liste du cache hors ligne, sw.js), sans service worker ni manifeste — une
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
+// Une version ne tient que 512 fichiers : les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
+// dans le même (relus par `octets`, js/vue360.js).
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -27,6 +29,23 @@ if (page.includes('rel="manifest"') || page.includes('note-autonome') || !page.i
 const base = path.resolve(sortie); fs.mkdirSync(base, { recursive: true });
 for (const f of fichiers) { const d = path.join(base, f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(RACINE, f), d); }
 fs.writeFileSync(path.join(base, 'index.html'), page);
+
+const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
+  nature: /^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, bateaux: /^(bateau-peche|trireme)/, 'grand-navire': /^grand-navire/,
+  bourg: /^(centre-ville|caserne)/, vivres: /^(maison|moulin|ferme|champ)/, camps: /^camp-/, chantiers: /^chantier-/, armee: /^(archerie|ecurie|forge)/, siege: /^(atelier-siege|temple|tour-guet)/, port: /^port-/,
+};
+const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), rangs = {};
+for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
+  const nom = f.slice(VUE.length), peuple = nom.startsWith('solariens-') ? 'solariens-' : '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
+  if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
+  const p = (paquets[`paquet-${peuple}${lot}.bin`] ||= { morceaux: [], taille: 0 }), octets = fs.readFileSync(path.join(base, f));
+  rangs[nom] = [`paquet-${peuple}${lot}.bin`, p.taille, octets.length]; p.morceaux.push(octets); p.taille += octets.length;
+  fs.rmSync(path.join(base, f));
+}
+for (const [n, p] of Object.entries(paquets)) fs.writeFileSync(path.join(base, VUE, n), Buffer.concat(p.morceaux));
+fs.writeFileSync(path.join(base, VUE, 'modeles.json'), JSON.stringify({ ...registre, paquets: rangs }));
+fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !f.startsWith(VUE)), `${VUE}modeles.json`, ...Object.keys(paquets).map((n) => VUE + n)].sort());
+if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 
 // Répartis en envois ; la page est dans le premier, qui crée l'artefact.
 const envois = [[]]; let poids = 0;

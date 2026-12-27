@@ -133,7 +133,7 @@ export class Vue360 {
     const { map } = this.monde;
     this.commun = communs(map.w, map.h, FOG_MARGE);
     this.matieres = atelier(this.commun);
-    this.registre = {}; this.formes = new Map(); this.images = new Map();
+    this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
     this.essences = null; this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
 
@@ -182,18 +182,32 @@ export class Vue360 {
     try { this.dessiner(0); } finally { this.camera.tour = null; }
   }
 
+  /**
+   * Les octets d'un fichier de la vue. Un hébergement qui compte les fichiers les reçoit en paquets (outils/artefact.mjs) :
+   * le registre dit alors lequel, et où. Un paquet ne reste en mémoire que le temps d'y prendre ce qu'on vient chercher.
+   */
+  async octets(fichier) {
+    const lire = async (f) => { const r = await fetch(DOSSIER + f); if (!r.ok) throw new Error(`${f} : ${r.status}`); return r.arrayBuffer(); };
+    const rang = this.registre.paquets?.[fichier];
+    if (!rang) return lire(fichier);
+    const [paquet, debut, taille] = rang;
+    if (!this.paquets.has(paquet)) { this.paquets.set(paquet, lire(paquet)); setTimeout(() => this.paquets.delete(paquet), 20000); }
+    return (await this.paquets.get(paquet)).slice(debut, debut + taille);
+  }
+
   /** L'image d'un fichier de la vue, sur la carte graphique. */
   peinture(nom) {
-    if (!this.images.has(nom)) this.images.set(nom, new Promise((ok, non) => {
-      const im = new Image();
-      im.onload = () => {
-        const t = new T.Texture(im);
-        t.flipY = false; t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true;
-        ok(t);
-      };
-      im.onerror = () => non(new Error(`${nom} : image absente`));
-      im.src = `${DOSSIER}${nom}.webp`;
-    }));
+    if (!this.images.has(nom)) this.images.set(nom, (async () => {
+      const fichier = `${nom}.webp`; let im;
+      if (this.registre.paquets?.[fichier]) im = await createImageBitmap(new Blob([await this.octets(fichier)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+      else {
+        im = new Image();
+        await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error(`${nom} : image absente`)); im.src = DOSSIER + fichier; });
+      }
+      const t = new T.Texture(im);
+      t.flipY = false; t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+      return t;
+    })());
     return this.images.get(nom);
   }
 
@@ -204,10 +218,9 @@ export class Vue360 {
       f = { pret: false, attente: null, g: null };
       this.formes.set(nom, f);
       f.attente = (async () => {
-        const r = this.registre[nom], [rep, image, ombre] = await Promise.all([
-          fetch(`${DOSSIER}${nom}.bin`), this.peinture(r.image), r.ombre ? this.peinture(`${nom}-ombre`) : null]);
-        if (!rep.ok) throw new Error(`${nom} : ${rep.status}`);
-        const m = await decodeModele(await rep.arrayBuffer(), r), g = new T.BufferGeometry();
+        const r = this.registre[nom], [octets, image, ombre] = await Promise.all([
+          this.octets(`${nom}.bin`), this.peinture(r.image), r.ombre ? this.peinture(`${nom}-ombre`) : null]);
+        const m = await decodeModele(octets, r), g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(m.places, 4, true)); g.setAttribute('uv', new T.BufferAttribute(m.points, 2, true)); g.setIndex(new T.BufferAttribute(m.facettes, 1));
         let loin = null;   // les mêmes sommets, bien moins de facettes : pour quand on le voit de loin
         if (m.legeres) { loin = new T.BufferGeometry(); loin.setAttribute('position', g.attributes.position); loin.setAttribute('uv', g.attributes.uv); loin.setIndex(new T.BufferAttribute(m.legeres, 1)); }
