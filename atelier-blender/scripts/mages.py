@@ -1,6 +1,7 @@
 # mages.py : le peuple des mages. Longues robes violettes, manteaux du camp, étoiles brodées d'or, chapeaux et capuches, bâtons à cristal.
 from pretresse import *; from tenues import _joint; from pretresse import _plus_proches; from troupes_ligues import _devant
 from math import sin,cos,pi
+import visages
 def cristal_(nom='cristal',c=(.035,.30,.95),force=1.05):
     """un cristal qui luit : cœur clair, arêtes profondes"""
     m,t,p=nt(nom); n=bruitr(t,18,3); f=t.nodes.new('ShaderNodeLayerWeight'); f.inputs[0].default_value=.45; k=ramp(t,f.outputs['Facing'],[(.05,tuple(min(1,x*1.1+.22) for x in c)),(.45,c),(.95,tuple(x*.35 for x in c))]); k=mixc(t,plage(t,n,.45,.7,0,.45),k,tuple(min(1,x*.8+.18) for x in c)); L(t,k,p.inputs['Base Color']); L(t,k,p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=force; p.inputs['Roughness'].default_value=.10; p.inputs['Coat Weight'].default_value=.6; return m
@@ -60,14 +61,15 @@ def baton_cristal(X,l=1.86,bois=None,r=.0165):
     c=[]; k=6; zs=((0,.02),(.040,.085),(.044,.150),(0,.262)); vs=[(rr*cos(2*pi*j/k),rr*sin(2*pi*j/k),z0+z) for rr,z in zs[1:3] for j in range(k)]+[(0,0,z0+zs[0][1]),(0,0,z0+zs[3][1])]; O.append(objet('cristal',vs,[(j,(j+1)%k,k+(j+1)%k,k+j) for j in range(k)]+[((j+1)%k,j,2*k) for j in range(k)]+[(k+j,k+(j+1)%k,2*k+1) for j in range(k)],X.cristal,False))
     O+=[revolution('bague',[(r,z-.012),(r+.009,z),(r,z+.012)],X.or_,14) for z in(l*.44,l*.62)]+[tube('cuir',[(0,0,z) for z in np.linspace(l*.45,l*.61,8)],lambda u:r+.0045+.002*sin(u*60),X.cuirn,res=3)]
     return _joint('trident',O)
-def corps_mage(X,muscle=.45,poids=.42,sexe='male',tete=1.12,details=()):
-    A=anatomie(muscle,poids,.75,sexe=sexe,details=details); grossir(A,'head',tete); [grossir(A,'hand_'+c,1.20) for c in 'lr']; squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
+def corps_mage(X,muscle=.45,poids=.42,sexe='male',tete=1.12,details=(),ref=None):
+    A=anatomie(muscle,poids,.75,sexe=sexe,details=details); grossir(A,'head',tete); [grossir(A,'hand_'+c,1.20) for c in 'lr']; A['tete']=tete; ref and visages.ACTIF and visages.prend(A,ref); squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
 def barbe_longue(A,X,mat,long_=.17,n=900):
     q=mesures_tete(A); y,cy=q['yeux'],q['cy']; f=4 if os.environ.get('PORTRAIT') else 1; z_=lambda C:(C[:,2]>y-.150)&(C[:,2]<y-.062)&(C[:,1]<cy+.008)&~((np.abs(C[:,0])<.020)&(C[:,2]>y-.090)&(C[:,2]<y-.070)); p,n_=crane(A,n*f,z_,5); ce=np.stack([-p[:,0]*3.2,0*p[:,0]-.30,0*p[:,0]-1.05],1)
     O=[meches(A,'barbe',p-n_*.004,n_*.40+ce,mat,long_,.0080/f**.45,gravite=.40,fou=.045,racine=.6)]; z_=lambda C:(C[:,2]>y-.070)&(C[:,2]<y-.050)&(C[:,1]<cy-.05)&(np.abs(C[:,0])<.038); p,n_=crane(A,110*f,z_,6); O.append(meches(A,'moustache',p-n_*.002,n_*.40+np.stack([np.sign(p[:,0])*.95,0*p[:,0]-.1,0*p[:,0]-.75],1),mat,.075,.0060/f**.45,gravite=.55,fou=.04)); return O
 # ---- le mage : robe violette galonnée, mantelet et chapeau du camp, longue barbe grise, bâton à cristal
 def mage(X):
-    matieres_mages(X); A=corps_mage(X); arm=A['arm']; B=A['B']; P=A['P']; O=[]; ep,zc=A['mes']['ep'],A['mes']['zc']
+    matieres_mages(X); A=corps_mage(X,ref='mage'); arm=A['arm']; B=A['B']; P=A['P']; O=[]; ep,zc=A['mes']['ep'],A['mes']['zc']; vis='vis' in A
+    if vis: X.chair=visages.peau_ref(X.chair,A); X.barbe=poil_('barbe',(.33,.305,.278))
     O.append(peau(A,'peau',lambda C,D:(D['head']+D['neck_01']>.3)|(mains_(D)+D['lowerarm_l']+D['lowerarm_r']>.3)|(C[:,2]<.16),X.chair))
     O.append(peau(A,'corsage',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.40)&(C[:,2]>zc-.10),X.violet,lambda Q:.018+plis(Q,18,.010,(1,1,.3)),1,.007,[((0,0,ep+.075),(0,-.35,-1))]+[((k*.33,0,1.2),(-k,0,.0)) for k in(1,-1)],groupes=('helper-tights',)))
     o,G=robe_(A,X.violet,zc+.012,.045,16,.044,.34,d=.018); O.append(o); pw=_plus_proches(A,'helper-skirt',6)
@@ -86,7 +88,7 @@ def mage(X):
     # mantelet du camp : une pèlerine courte, ourlée d'or, semée d'étoiles
     pe=peau(A,'mantelet',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.23)&(D['head']<.2),X.manteau,lambda Q:.040+.045*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),1,.010,[((0,0,ep-.150),(0,0,1)),((0,0,ep+.088),(0,-.35,-1))]+[((k*.300,0,ep-.05),(-k,0,.35)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O.append(pe); O.append(bande(A,'ourlet-m',(0,0,ep-.150),(0,0,1),.024,X.or_,lambda Q:.044+.045*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.30)&(np.abs(C[:,0])<.33),epais=.012,lisse=3))
     O+=brode(A,pe,[(x,z,k) for x,z,k in((-.13,ep-.07,1),(.13,ep-.07,1),(-.06,ep-.115,.6),(.06,ep-.115,.6),(.205,ep-.055,.7),(-.205,ep-.055,.7))],.024,X.or_); O+=brode(A,pe,[(-.14,ep-.05,1),(.0,ep-.03,1.5),(.14,ep-.05,1),(.07,ep-.11,.7),(-.07,ep-.11,.7)],.026,X.or_,vers=(0,-1,0))
-    O+=barbe_longue(A,X,X.gris); q=mesures_tete(A); X.cheveux=X.gris; fin=4 if os.environ.get('PORTRAIT') else 1; z_=lambda C:((C[:,1]>q['cy']-.030)&(C[:,2]<q['yeux']+.05)&(C[:,2]>q['yeux']-.10)&~((np.abs(C[:,0])>q['x']*.9)&(C[:,1]<q['cy']+.02)&(C[:,2]<q['yeux']-.01))); p,nn=crane(A,460*fin,z_,2); O.append(meches(A,'cheveux',p-nn*.004,nn*.45+np.array([0,.25,-1.]),X.gris,.125,.0085/fin**.45,gravite=.5,fou=.04,racine=.6)); O+=visage(A,X,((-.026,-.010),(-.010,-.002),(.010,.002),(.030,-.006)),.0058)
+    O+=visages.barbe_ref(A,X.barbe) if vis else barbe_longue(A,X,X.gris); q=mesures_tete(A); X.cheveux=X.gris; fin=4 if os.environ.get('PORTRAIT') else 1; z_=lambda C:((C[:,1]>q['cy']-.030)&(C[:,2]<q['yeux']+.05)&(C[:,2]>q['yeux']-.10)&~((np.abs(C[:,0])>q['x']*.9)&(C[:,1]<q['cy']+.02)&(C[:,2]<q['yeux']-.01))); p,nn=crane(A,460*fin,z_,2); O.append(meches(A,'cheveux',p-nn*.004,nn*.45+np.array([0,.25,-1.]),X.gris,.125,.0085/fin**.45,gravite=.5,fou=.04,racine=.6)); O+=visages.yeux_ref(A,X) if vis else visage(A,X,((-.026,-.010),(-.010,-.002),(.010,.002),(.030,-.006)),.0058)
     O+=chapeau_(A,X,X.manteau,X.or_); A['outils']={'trident':baton_cristal(X)}; A['O']=O; return A
 def lie_(o,arm,os_):
     """comme lie, pour un objet qui a déjà son repère de matière"""
