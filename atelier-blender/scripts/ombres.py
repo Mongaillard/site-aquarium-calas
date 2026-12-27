@@ -25,7 +25,7 @@ if __name__=='__main__':
     if nom=='champion':
         from champion import *; arm,co=construire2(2500); arm.scale=(TAILLE,)*3; GG={g:images(g) for g in IM}; poser_=lambda f:(poser(arm,*f))
     else:
-        import troupe as TR; X,A,C,O,T_=TR.monte(nom); W,H,AX,AY=GRANDE if T_.get('base',nom) in('eclaireur','cavalier','archer-monte','triton','pretresse') or T_.get('echelle',1)>1.2 else (W,H,AX,AY); ECHELLE=T_.get('echelle',1); GG={g:TR.geste(C,T_,g)[1] for g in T_['gestes'] if not qui or g in qui}
+        import troupe as TR; X,A,C,O,T_=TR.monte(nom); W,H,AX,AY=GRANDE if T_.get('base',nom) in('eclaireur','cavalier','archer-monte','triton','pretresse') or T_.get('echelle',1)>=1.2 else (W,H,AX,AY); ECHELLE=T_.get('echelle',1); GG={g:TR.geste(C,T_,g)[1] for g in T_['gestes'] if not qui or g in qui}
         def poser_(f): p,d,ph=f; TR.G.applique(A['arm'],C,d,ph); TR.tient(O,C,p,d,ph)
     for o in bpy.data.objects:
         for m in o.modifiers:

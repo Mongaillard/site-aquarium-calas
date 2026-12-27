@@ -2,7 +2,7 @@
 #   planches_troupes.py <nom>  ->  jeu/assets/troupes/<nom>-<geste>.webp et <nom>.json
 # Une colonne par direction (sud, sud-est, est, nord-est, nord), une rangée par image ; une opacité paire dit la couleur d'équipe (`fondu`).
 import sys,os,json,glob; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image; from couleurs import vif
-R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JEU=os.environ.get('JEU') or os.path.join(os.path.dirname(R),'jeu'); K=5; MARGE=2; ANCRES={200:(100,125),300:(150,135),320:(160,190),400:(200,195),390:(195,175),310:(155,195),380:(190,210),430:(215,250),(390,320):(195,195),(310,320):(155,205)}; PXM=25.65; CONTOUR=.16; BORD=int(os.environ.get('BORD','96')); FINESSE=int(os.environ.get('FINESSE','12'))   # le liseré : une ombre légère d'un pixel, pas un trait d'encre ; FINESSE : les degrés du fondu
+R=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); JEU=os.environ.get('JEU') or os.path.join(os.path.dirname(R),'jeu'); K=5; MARGE=2; ANCRES={(390,390):(195,255),(260,290):(125,185),200:(100,125),300:(150,135),320:(160,190),400:(200,195),390:(195,175),310:(155,195),380:(190,210),430:(215,250),(390,320):(195,195),(310,320):(155,205)}; PXM=25.65; CONTOUR=.16; BORD=int(os.environ.get('BORD','96')); FINESSE=int(os.environ.get('FINESSE','12'))   # le liseré : une ombre légère d'un pixel, pas un trait d'encre ; FINESSE : les degrés du fondu
 def lit(f):
     """moyenne de quatre points par pixel, en lumière ; couleur non prémultipliée"""
     a=np.asarray(Image.open(f).convert('RGBA'),dtype=float)/255; h,w=a.shape[0]//2,a.shape[1]//2; al=a[...,3:]; c=np.where(a[...,:3]<=.04045,a[...,:3]/12.92,((a[...,:3]+.055)/1.055)**2.4)*al; m=lambda x:x.reshape(h,2,w,2,-1).mean((1,3)); c,al=m(c),m(al); c=c/np.maximum(al,1e-6); return np.where(c<=.0031308,c*12.92,1.055*c**(1/2.4)-.055),al[...,0]
@@ -40,7 +40,7 @@ def palette(P,camp=110,reste=230):
 def planche(nom,geste,infos):
     # « marche-virage » : les vues à mi-chemin (0h à 3h, rendu_virages.sh), dans leur planche à part
     base,_,demi=geste.partition('-'); VK=[f'{k}h' for k in range(K-1)] if demi else [str(k) for k in range(K)]; n=infos['images']; I=[[finit(*lit(f"{R}/sortie/troupes/{nom}/{base}_{k}_{i:02d}.png")) for i in range(n)] for k in VK]; A=[np.stack([o[...,3] for o in l]).max(0)>0 for l in I]; ys=np.where(np.any(A,axis=(0,2)))[0]; y0,y1=ys.min()-MARGE,ys.max()+1+MARGE; h_,l_=A[0].shape; ax,ay=ANCRES.get((l_,h_)) or ANCRES[l_]; col=[];X=0;xs=[]
-    assert ys.min()>=0 and y1<=h_+MARGE,(nom,geste,'cadre trop petit'); y0,y1=max(y0,0),min(y1,h_)   # une hampe tombée peut frôler le bas du cadre : la marge s'arrête là
+    assert ys.min()>0 and y1<=h_+MARGE,(nom,geste,'cadre trop petit'); y0,y1=max(y0,0),min(y1,h_)   # une hampe tombée peut frôler le bas du cadre : la marge s'arrête là
     for k in range(len(VK)): q=np.where(A[k].any(0))[0]; g,d=ax-min(q.min(),ax)+MARGE,max(q.max()+1,ax)-ax+MARGE; assert ax-g>=0 and ax+d<=A[0].shape[1],(nom,geste,k,'cadre trop étroit'); xs.append((ax-g,ax+d)); col.append(dict(x=X,l=int(g+d),ancre=int(g))); X+=int(g+d)
     h=int(y1-y0); P=np.zeros((h*n,X,4),np.uint8)
     for k in range(len(VK)):
