@@ -454,6 +454,28 @@ tourne de lui-même vers le large, dans l'un de ses huit sens (`capDuPort`,
 L'ordinateur arme une flotte sur « Côte ». Un port n'est pas un bâtiment
 militaire : il ne fait pas tenir un camp vaincu à terre.
 
+### Les remparts
+
+Dès l'Âge Féodal, la carte « Mur » du menu de construction ouvre un tracé : on
+fait glisser le doigt, coudes compris, et la ligne se dessine avec son prix. Elle
+s'appuie d'elle-même sur l'eau, les arbres et les rochers ; les cases impossibles
+sont en rouge et sautées. Un toucher sur la ligne y met un **portail** ; au doigt
+levé près d'un mur ou d'un arbre voisin, la ligne le rejoint. « Bâtir » paie, et les
+villageois montent les morceaux à la suite. Au bord de l'écran, la vue avance.
+
+- le **mur** : 6 bois, 500 points de vie ;
+- le **portail** : 40 bois et 10 or, 900 points de vie. Il se pose sur un mur bâti ou
+  dans la ligne, s'oriente seul, s'ouvre devant les siens et leurs alliés, reste
+  fermé à l'ennemi. Un bouton le verrouille : plus personne ne passe ;
+- la **tour de guet** se pose dans la ligne, à la place de deux cases de mur, avec le
+  même prix et la même force qu'ailleurs.
+
+L'ennemi que le rempart arrête en fait le tour ou, s'il n'y a pas d'autre chemin,
+le perce là où il passe au plus court ; béliers et sapeurs y vont bien plus vite. Un mur se répare et se
+démolit comme un bâtiment, mais ne compte pas pour éviter la défaite. En Difficile,
+l'ordinateur ferme lui-même son village à l'Âge des Châteaux
+(`js/ai-rempart.js`) ; percé, il ne relève pas sa brèche.
+
 ### L'IA adverse
 
 Trois difficultés, qui ne trichent pas sur les ressources : seuls changent la
@@ -1262,6 +1284,7 @@ jeu/
 │   ├── remparts.js       les règles des remparts : raccords, portail, verrou, brèche, tracé
 │   ├── remparts-dessin.js   … leurs images dans la vue classique ; remparts-planche.js, la table de ces images (écrite par l'atelier)
 │   ├── trace-rempart.js  … le tracé au doigt
+│   ├── ai-rempart.js     … l'enceinte que l'ordinateur bâtit en Difficile
 │   ├── remparts360.js    … les remparts de la vue à 360°
 │   ├── modele360.js      … un modèle comprimé de l'atelier, relu
 │   ├── tour.js           la caméra qui tourne et s'incline, et ce que le doigt désigne
