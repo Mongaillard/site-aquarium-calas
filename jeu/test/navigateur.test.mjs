@@ -1191,15 +1191,16 @@ const decorRivage = await page.evaluate(async () => {
 check('l’atlas du décor est chargé : soixante-quinze pièces en seize classes', decorRivage.pret && decorRivage.pieces === 75 && decorRivage.classes === 16, `${decorRivage.pieces} pièces, ${decorRivage.classes} classes`);
 check('la carte est décorée, et ça se voit', decorRivage.total > 0 && decorRivage.diff > 2000, `${decorRivage.total} pièces (${decorRivage.autour} autour du point de vue), ${decorRivage.diff} pixels changés`);
 
-// Le troupeau : cerf et cochon illustrés, cinq rangées pour huit orientations
-// (les trois de l'ouest sont celles de l'est retournées), des hardes sur la
-// carte, et la chasse au doigt.
+// Le troupeau : cerf, biche et cochon de l'atelier (marche, galope, broute,
+// tombe), des hardes sur la carte, et la chasse au doigt.
 const troupeau = await page.evaluate(async () => {
   const g = window.__jeu; const w = g.world;
   const mod = await import('./js/sprites.js');
-  const cerf = mod.spriteDe('deer'), cochon = mod.spriteDe('pig');
+  // (Leurs planches arrivent pendant la partie : on les attend.)
+  const lues = () => ['deer', 'doe', 'pig'].map((t) => mod.spriteDe(t));
+  for (let i = 0; i < 100 && lues().some((e) => !e || !e.def.clips); i++) await new Promise((ok) => setTimeout(ok, 100));
+  const gestes = Object.fromEntries(['deer', 'doe', 'pig'].map((t, i) => [t, lues()[i] && lues()[i].def.clips ? Object.keys(lues()[i].def.clips).sort().join() : 'absent']));
   const betes = w.units.filter((u) => u.isAnimal);
-  const ouest = mod.caseDirection(Math.PI, 8), est = mod.caseDirection(0, 8);
   const v = w.units.find((u) => u.playerIndex === 0 && u.isVillager && !u.garrisonedIn && !u.dead);
   const proie = w.units.filter((u) => u.type === 'deer' && !u.dead).sort((a, b) => Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y))[0];
   w.fog.explored.fill(1); w.fog.visible.fill(1); w.fog.dirty = true;
@@ -1215,34 +1216,13 @@ const troupeau = await page.evaluate(async () => {
   const panneau = (g.ui.nodes.selection.querySelector('.name') || {}).textContent || '';
   g.setSelection([]); v.stop();
   return {
-    cerf: !!cerf, cochon: !!cochon, cases: cerf && cerf.def.cases, images: cerf && cerf.def.images,
-    ouestMiroir: !!cerf && cerf.def.miroirs[ouest] === true && cerf.def.lignes[ouest] === cerf.def.lignes[est] && !cerf.def.miroirs[est],
+    gestes, biches: betes.filter((b) => b.aspect === 'doe').length,
     betes: betes.length, cochons: betes.filter((b) => b.type === 'pig').length, etat, cible, panneau, diag,
   };
 });
-check('le cerf et le cochon portent leur illustration : huit orientations, quatre foulées', troupeau.cerf && troupeau.cochon && troupeau.cases === 8 && troupeau.images === 4, `${troupeau.cases} orientations × ${troupeau.images}`);
-check('l’ouest est l’est en miroir', troupeau.ouestMiroir === true);
-// Le cochon en huit orientations : cinq rangées, les trois de l'ouest en
-// miroir ; et ses pas remis en balancier — de face, la boucle lève un pied
-// puis l'autre.
-const cochon8 = await page.evaluate(async () => {
-  const mod = await import('./js/sprites.js');
-  const def = mod.spriteDe('pig').def;
-  const so = mod.caseDirection(3 * Math.PI / 4, 8), se = mod.caseDirection(Math.PI / 4, 8), o = mod.caseDirection(Math.PI, 8), e = mod.caseDirection(0, 8), n = mod.caseDirection(-Math.PI / 2, 8);
-  const suite = [];
-  for (let d = 0; d < def.cycle; d += 0.5) { const i = mod.imageDeMarche(def, d, true, 0); if (suite[suite.length - 1] !== i) suite.push(i); }
-  return { cases: def.cases, lignes: def.lignes.length, soCommeSe: def.lignes[so] === def.lignes[se] && def.miroirs[so] && !def.miroirs[se], oCommeE: def.lignes[o] === def.lignes[e] && def.miroirs[o], nord: def.lignes[n], face: suite, repos: mod.imageDeMarche(def, 999, false, 0) };
-});
-check('le cochon marche en huit orientations, les trois de l’ouest en miroir', cochon8.cases === 8 && cochon8.lignes === 8 && cochon8.soCommeSe && cochon8.oCommeE && cochon8.nord === 4, JSON.stringify(cochon8));
-check('de face, il lève un pied puis l’autre, et se repose sur la foulée neutre', JSON.stringify(cochon8.face) === '[0,1,0,3]' && cochon8.repos === 0, cochon8.face.join(''));
-const cerf8 = await page.evaluate(async () => {
-  const mod = await import('./js/sprites.js');
-  const def = mod.spriteDe('deer').def;
-  const suite = [];
-  for (let d = 0; d < def.cycle; d += 0.5) { const i = mod.imageDeMarche(def, d, true, 0); if (suite[suite.length - 1] !== i) suite.push(i); }
-  return { cases: def.cases, face: suite, repos: mod.imageDeMarche(def, 999, false, 0), dos: def.sequences[4] };
-});
-check('le cerf aussi : de face neutre, gauche, neutre, droite ; de dos gauche et droite en alternance', cerf8.cases === 8 && JSON.stringify(cerf8.face) === '[1,0,1,2]' && cerf8.repos === 1 && JSON.stringify(cerf8.dos) === '[0,1,0,2]', JSON.stringify(cerf8));
+const GALOPE = 'course,course-virage,marche,marche-virage,mort,repos';
+check('le cerf, la biche et le cochon viennent de l’atelier, avec tous leurs gestes', troupeau.gestes.deer === GALOPE && troupeau.gestes.doe === GALOPE && troupeau.gestes.pig === 'marche,marche-virage,mort,repos', JSON.stringify(troupeau.gestes));
+check('les hardes mêlent cerfs et biches', troupeau.biches > 0 && troupeau.biches < troupeau.betes - troupeau.cochons, `${troupeau.biches} biches`);
 check('des hardes vivent sur la carte', troupeau.betes >= 12 && troupeau.cochons >= 6, `${troupeau.betes} animaux dont ${troupeau.cochons} cochons`);
 check('touché avec un villageois en main, un cerf déclenche la chasse', troupeau.etat === 'attack' && troupeau.cible, `${troupeau.etat}, cible ${troupeau.cible}, ${JSON.stringify(troupeau.diag)}`);
 check('le panneau nomme le cerf sauvage', /Cerf/.test(troupeau.panneau) && /sauvage/.test(troupeau.panneau), troupeau.panneau.trim());
@@ -1516,18 +1496,18 @@ const relecture = await page.evaluate(async () => {
   await attendre(300);
   const apres = g.renderer.troncons.get(cle);
   r.sol = { avant: !!avant, refait: !!apres && apres !== avant, terrain: `${terrain0} → ${w.map.terrain[i]}` };
-  // Une carcasse se dessine avec le profil de l'animal (la rangée « est » de
-  // son atlas) : un numéro de rangée fixe désignait la vue de trois quarts.
+  // Une bête abattue tombe là où elle était, tournée comme elle : la dernière image de sa chute est la carcasse.
   const mod = await import('./js/sprites.js');
-  const cerf = w.units.find((u) => u.type === 'deer' && !u.dead);
+  const cerf = w.units.find((u) => u.type === 'deer' && !u.dead), { aspect, x: xb, y: yb } = cerf;
+  cerf.facing = Math.PI / 2;
   w.killEntity(cerf, null);
-  const carcasse = [...w.map.resources.values()].find((res) => res.gibier === 'deer');
-  const def = mod.spriteDe('deer').def;
-  const ctx = g.renderer.ctx, dessiner = ctx.drawImage;
-  let rangee = null;
-  ctx.drawImage = function (image, sx, sy, ...reste) { if (rangee === null) rangee = sy / def.cellH; return dessiner.call(this, image, sx, sy, ...reste); };
-  try { if (carcasse) g.renderer.dessinerCarcasse(carcasse); } finally { ctx.drawImage = dessiner; }
-  r.carcasse = { rangee, profil: def.lignes[mod.caseDirection(0, def.cases)] };
+  const carcasse = [...w.map.resources.values()].find((res) => res.gibier === 'deer' && res.corps && res.corps.x === xb && res.corps.y === yb);
+  const { mort } = mod.spriteDe(aspect).def.clips, poser = g.renderer.poserImage3D;
+  if (carcasse) carcasse.corps.t = undefined;
+  let pose = null;
+  g.renderer.poserImage3D = function (clip, bord, vue, image, x, y) { pose = { chute: clip === mort, vue, image: Math.floor(image), derniere: mort.images - 1, ici: x === xb }; return poser.call(this, clip, bord, vue, image, x, y); };
+  try { if (carcasse) g.renderer.dessinerCarcasse(carcasse); } finally { delete g.renderer.poserImage3D; }
+  r.carcasse = { ...pose, attendue: mod.caseDirection(Math.PI / 2, 8) };
   g.setSelection([]);
   return r;
 });
@@ -1539,8 +1519,8 @@ check('la charge d’un villageois s’affiche avec l’icône de la ressource',
 check('le coin transparent de l’illustration du palais ne le sélectionne pas, ses dômes si', relecture.coin !== 'towncenter' && relecture.dome === 'towncenter',
   `coin : ${relecture.coin} · dômes : ${relecture.dome}`);
 check('un gisement d’or épuisé refait le sol en cache', relecture.sol.avant && relecture.sol.refait, JSON.stringify(relecture.sol));
-check('une carcasse se dessine avec le profil de l’animal', relecture.carcasse.rangee === relecture.carcasse.profil,
-  `rangée ${relecture.carcasse.rangee}, profil ${relecture.carcasse.profil}`);
+check('une carcasse est la bête elle-même, tombée là où elle était, tournée comme elle', relecture.carcasse.chute && relecture.carcasse.ici && relecture.carcasse.vue === relecture.carcasse.attendue && relecture.carcasse.image === relecture.carcasse.derniere,
+  JSON.stringify(relecture.carcasse));
 
 // ---------------------------------------------------------------------------
 // Second passage sur le rendu et l'interface (septembre) : chaque défaut

@@ -1523,8 +1523,8 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     const fiche = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
     // Une roue qui avance d'un rayon, une patte courte et lourde : un cycle bien plus bref que la foulée d'un homme.
-    const engin = ['ram', 'catapult'].includes(cle), lourd = engin || cle === 'hydra';
-    if (!(fiche.cycle > (lourd ? 5 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(cle) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
+    const engin = ['ram', 'catapult'].includes(cle), lourd = engin || cle === 'hydra', court = cle === 'pig';
+    if (!(fiche.cycle > (lourd ? 5 : court ? 15 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(cle) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
     for (const [geste, c] of Object.entries(fiche.clips)) {
       const f = `${m.planches}-${geste}.webp`, o = readFileSync(new URL(`../${f}`, import.meta.url)), dit = (quoi) => fautes.push(`${cle}.${geste} : ${quoi}`);

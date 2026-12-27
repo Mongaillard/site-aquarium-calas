@@ -30,7 +30,7 @@ const L = 440, H = 956, JEU = { l: 392, h: 792 };
 /** Les scènes : le peuple, le relief, la carte ; ce qu'on y pose ; d'où on la regarde. */
 const SCENES = {
   1: { graine: 11, cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
-  2: { graine: 11, cite: true, vise: ['cite', 0, 0], zoom: 0.95, tour: [-0.9, 0.46] },
+  2: { graine: 11, cite: true, vise: ['cite', 30, -50], zoom: 0.95, tour: [-0.9, 0.46] },
   3: { graine: 11, cite: true, flotte: true, avance: 9, vise: ['port', 0, -20], zoom: 1.0, tour: [0.35, 0.5] },
   4: { graine: 11, bataille: true, avance: 4, vise: ['bataille', 14, -62], zoom: 1.5 },
   5: { graine: 11, civ: 'solarien', cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
@@ -119,16 +119,17 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.mkdirSync(SORTIE, { recursive: true });
   try {
     for (const langue of langues.split(',')) for (const n of numeros.split(',').map(Number)) {
-      const s = { ...SCENES[n], ...(process.env.SCENE ? JSON.parse(process.env.SCENE) : {}) }, ctx = await nav.newContext({ viewport: { width: JEU.l - 10, height: JEU.h - 10 }, deviceScaleFactor: FINESSE, hasTouch: true, isMobile: true, locale: { fr: 'fr-FR', en: 'en-US', es: 'es-ES' }[langue] }), p = await ctx.newPage();
+      const s = { ...SCENES[n], ...(process.env.SCENE ? JSON.parse(process.env.SCENE) : {}) }, ctx = await nav.newContext({ viewport: { width: JEU.l - 10, height: JEU.h - 10 }, deviceScaleFactor: FINESSE, hasTouch: true, isMobile: true, serviceWorkers: 'block', locale: { fr: 'fr-FR', en: 'en-US', es: 'es-ES' }[langue] }), p = await ctx.newPage();
       p.on('pageerror', (e) => console.log('ERREUR', e.message));
       // Ce qui est en route : on ne photographie que quand plus rien n'arrive.
-      let enRoute = 0, dernier = Date.now(); const bouge = (k) => (r) => { if (r.resourceType() !== 'media') { enRoute += k; dernier = Date.now(); } };
-      p.on('request', bouge(1)); p.on('requestfinished', bouge(-1)); p.on('requestfailed', bouge(-1));
-      const calme = async () => { const debut = Date.now(); while (Date.now() - debut < 90000 && (enRoute > 0 || Date.now() - dernier < 3000)) await p.waitForTimeout(200); };
+      const enRoute = new Set(); let dernier = Date.now(); const fini = (r) => { if (enRoute.delete(r)) dernier = Date.now(); };
+      p.on('request', (r) => { if (r.resourceType() !== 'media') { enRoute.add(r); dernier = Date.now(); } }); p.on('requestfinished', fini); p.on('requestfailed', fini);
+      const calme = async () => { const debut = Date.now(); while (Date.now() - debut < 90000 && (enRoute.size || Date.now() - dernier < 3000)) await p.waitForTimeout(200); };
       // La même carte à chaque fois : le hasard de la page est tiré d'une graine.
       await p.addInitScript((graine) => { let a = graine * 7919; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, s.graine);
       await p.goto(`${base}/index.html?edition=magasin&langue=${langue}`);
       await p.evaluate(([civ, relief]) => localStorage.setItem('aem.reglages', JSON.stringify({ civ, civAdverse: civ === 'solarien' ? 'atlante' : 'solarien', relief, mode: 'classique' })), [s.civ || 'atlante', s.relief || 'cote']);
+      enRoute.clear();   // (ce que le rechargement abandonne ne finit jamais)
       await p.reload(); await p.waitForSelector('#btn-play'); await p.waitForTimeout(400);
       await p.evaluate(() => document.querySelector('#btn-play').click());
       await p.waitForFunction(() => window.__jeu); await p.waitForTimeout(900);
@@ -136,7 +137,13 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       const dit = await p.evaluate(mettreEnScene, s);
       await p.evaluate(() => { const w = window.__jeu.world; w.avancer = w.update; w.update = () => {}; });
       if (s.tour) { await p.evaluate(() => window.__jeu.basculerVue(true)); await p.evaluate(([az, el]) => { const t = window.__jeu.vue.tour; t.az = t.versAz = az; t.el = t.versEl = el; }, s.tour); }
-      await p.waitForTimeout(1500); await calme();
+      const t0 = Date.now(); await p.waitForTimeout(1500); await calme();
+      // Les troupes solariennes se préparent dans la page, au premier lancement : on attend qu'elles soient toutes prêtes.
+      const etat = () => p.evaluate(async () => (await import('./js/sprites.js')).etatModeles3d());
+      for (let e = await etat(), i = 0; ['cuisson', 'attente'].includes(e.etat) && i < 300; i++) { await p.waitForTimeout(1000); e = await etat(); if (process.env.BAVARD && i % 10 === 0) console.log(JSON.stringify(e)); }
+      if (process.env.BAVARD) console.log(JSON.stringify(await etat()));
+      await calme();
+      if (process.env.BAVARD) console.log(langue, n, 'images là en', Math.round((Date.now() - t0) / 1000), 's ; encore en route :', enRoute.size);
       // Puis la partie avance à la main de quelques secondes : les gestes sont en cours, et chaque image est entière.
       await p.evaluate((duree) => { const g = window.__jeu, w = g.world; w.update = w.avancer; g.running = false; g.accumulator = 0; for (let i = 0; i < duree * 30; i++) { g.accumulator += 1 / 30; while (g.accumulator >= 0.05) { w.update(0.05); g.accumulator -= 0.05; } if (i < duree * 30 - 40 || (i % 3 && i < duree * 30 - 4)) continue; w.lisser(g.accumulator / 0.05); g.renderer.sousPas = g.accumulator; g.renderer.render(i % 3 ? 1 / 30 : 0.1); w.delisser(); } g.ui.update(0.1); g.renderer.drawMinimap(); }, s.avance || 3);
       provisoire.set('/_jeu.png', await p.screenshot());
