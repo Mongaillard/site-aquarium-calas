@@ -274,6 +274,8 @@ export function rempartSousLeDoigt(b, x, y) {
 
 /** Vers où tombe l'ombre d'un point haut d'un pixel monde (le soleil de l'atelier). */
 const OMBRE = { x: 0.5, y: 0.045 };
+/** La pénombre : la même ombre, de la plus courte à la plus longue. Nette au pied du mur, fondue au loin. */
+const PENOMBRE = [0.82, 0.91, 1, 1.09, 1.18];
 const DEMI = 7;       // demi-épaisseur d'un mur, au sol
 const HAUTEURS = [42, 38, 13, 30];
 const FLOU = 2.5;     // pixels monde par pixel de la petite toile des ombres
@@ -282,7 +284,7 @@ const FLOU = 2.5;     // pixels monde par pixel de la petite toile des ombres
 function ombrer(chemin, x0, y0, x1, y1, demi, hauteur) {
   const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (-(y1 - y0) / l) * demi, ny = ((x1 - x0) / l) * demi * 0.8;
   const pied = [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]];
-  const dx = OMBRE.x * hauteur, dy = OMBRE.y * hauteur;
+  const dx = OMBRE.x * hauteur * chemin.etale, dy = OMBRE.y * hauteur * chemin.etale;
   // Un même sens de parcours pour tous : les morceaux qui se recouvrent se remplissent d'un seul tenant.
   const poly = (p) => { const s = p.reduce((t, q, i) => { const r = p[(i + 1) % p.length]; return t + q[0] * r[1] - r[0] * q[1]; }, 0); (s < 0 ? p.reverse() : p).forEach((q, i) => (i ? chemin.lineTo(q[0], q[1]) : chemin.moveTo(q[0], q[1]))); chemin.closePath(); };
   poly(pied.map((q) => [q[0] + dx, q[1] + dy]));
@@ -322,16 +324,15 @@ export function dessinerSolDesRemparts(rendu, vue) {
   }
   ctx.globalAlpha = 1;
   for (const b of vus) if (etatDe(b) < 0) piquets(ctx, b, b.def.portail ? { bits: 0 } : forme(rendu, b));
-  const ombre = new Path2D();
+  const ombres = PENOMBRE.map((etale) => Object.assign(new Path2D(), { etale }));
   for (const b of vus) {
     const etat = etatDe(b);
     if (etat < 0) continue;
     const f = b.def.portail ? { bits: (1 << b.axe) | (1 << (b.axe + 4)), noeud: null } : forme(rendu, b);
-    pieds(ombre, b, f, HAUTEURS[etat] * (b.def.portail ? 1.25 : 1));
+    for (const o of ombres) pieds(o, b, f, HAUTEURS[etat] * (b.def.portail ? 1.25 : 1));
   }
   for (const b of tours) {   // le bastion, puis le fût qui le dépasse
-    ombrer(ombre, b.x - 30, b.y, b.x + 30, b.y, 37, 46);
-    ombrer(ombre, b.x - 14, b.y, b.x + 14, b.y, 14, 100);
+    for (const o of ombres) { ombrer(o, b.x - 30, b.y, b.x + 30, b.y, 37, 46); ombrer(o, b.x - 14, b.y, b.x + 14, b.y, 14, 100); }
   }
   // Peinte en petit puis agrandie : ses bords sont doux, comme ceux des ombres de l'atelier.
   const t = rendu.versToile, k = 1 / (FLOU * t.echelle), toile = rendu.ombreDesRemparts || (rendu.ombreDesRemparts = document.createElement('canvas'));
@@ -342,7 +343,9 @@ export function dessinerSolDesRemparts(rendu, vue) {
   // (Accrochée au monde, pas à l'écran : ses bords ne frémissent pas quand la vue glisse.)
   const x0 = Math.floor(-t.x / t.echelle / FLOU), y0 = Math.floor(-t.y / t.echelle / FLOU);
   g.setTransform(1 / FLOU, 0, 0, 1 / FLOU, -x0, -y0);
-  g.fillStyle = 'rgb(22,25,40)'; g.fill(ombre);
+  g.fillStyle = 'rgb(22,25,40)'; g.globalAlpha = 1 / ombres.length; g.globalCompositeOperation = 'lighter';
+  for (const o of ombres) g.fill(o);
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 0.42;
   ctx.drawImage(toile, x0 * FLOU, y0 * FLOU, l * FLOU, h * FLOU);
   ctx.globalAlpha = 1;

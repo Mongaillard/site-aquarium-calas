@@ -717,7 +717,7 @@ export class UI {
         <div class="info">
           <div class="name">${fiche.name}${mine ? '' : first.isAnimal && first.playerIndex < 0 ? ` <span class="enemy">${txt('(sauvage)')}</span>` : allie ? ` <span class="allie">${txt('(allié)')}</span>` : ` <span class="enemy">${txt('(ennemi)')}</span>`}</div>
           <div class="hp"><span style="width:${Math.round((first.hp / first.maxHp) * 100)}%"></span></div>
-          <div class="stats">${ic('pointsDeVie')} ${Math.ceil(first.hp)}/${first.maxHp} · ${rows.join(' · ')}</div>
+          <div class="stats">${ic('pointsDeVie')} ${[`${Math.ceil(first.hp)}/${first.maxHp}`, ...rows].join(' · ')}</div>
         </div>`;
       const portraitEnnemi = node.querySelector('.portrait img.ennemi');
       if (portraitEnnemi) teinterPortrait(portraitEnnemi, first.type);
