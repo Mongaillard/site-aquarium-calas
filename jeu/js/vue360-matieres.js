@@ -110,7 +110,7 @@ export function atelier(commun) {
           vec4 q = texture2D(peinture, t); ${f.r.troue ? 'if (q.a < .5) discard;' : ''} vec3 c = q.rgb;
           if (p.y > coupe || force < trame()) discard;
           float v = voileEn(clamp(p.xz, vec2(.5), carte.xy - .5));   // ce qui dépasse du bord reste ce qu'il est
-          ${vent ? `c *= .86 + .30 * s; if (max(1. - smoothstep(5., 6.5, distance(p, cameraPosition)), efface) > trame()) discard;` : `
+          ${vent ? `c = c * (.93 + .30 * s) + vec3(.060, .064, .034); if (max(1. - smoothstep(5., 6.5, distance(p, cameraPosition)), efface) > trame()) discard;` : `
           if (adverse > .5) { float h = max(c.r, max(c.g, c.b)), b = min(c.r, min(c.g, c.b)); if (c.b >= h && c.g < c.b - (h - b) * .16 && c.r < c.b - (h - b) * .25 && (h - b) > .32 * (1. - abs(h + b - 1.))) c = vec3(h, b, b); }`}
           ${mobile ? 'vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, cameraPosition - p) < 0.) n = -n; c *= .70 + .52 * max(dot(n, soleil), 0.);' : ''}
           if (spectre > 0.) { if (trame() > .62) discard; c = mix(c, spectre > 1.5 ? vec3(1., .35, .3) : vec3(.55, 1., .6), .35); v = 0.; }

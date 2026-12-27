@@ -7,7 +7,7 @@ const { MeshoptSimplifier: S } = await import(pathToFileURL(path.join(process.en
 const [dossier, ...noms] = process.argv.slice(2), registre = JSON.parse(fs.readFileSync(`${dossier}/modeles.json`)), PART = +(process.env.PART || 0.12), ECART = +(process.env.ECART || 0.0032);
 const PLAFOND = +(process.env.PLAFOND || 0.48);
 // Des dalles à demi enfouies sous le sable : un sol un peu trop allégé les laisserait percer, noires.
-const DELICATS = { archerie: 0.0018, caserne: 0.0018 };
+const DELICATS = { archerie: 0.001, caserne: 0.0018, ecurie: 0, 'solariens-archerie': 0.0012, 'solariens-temple': 0 };   // 0 : entier à toute distance
 
 /**
  * L'allègement mange les pièces minces — palmes, feuilles, haubans : celles qui ont perdu près de la moitié de leur
@@ -33,10 +33,11 @@ function rends(tout, reste, places, P, limite) {
 for (const nom of noms.length ? noms : Object.keys(registre)) {
   const r = registre[nom]; if (r.vent || registre[`${nom}-loin`] || nom.endsWith('-loin') || r.i < 9000) continue;
   const brut = zlib.inflateSync(fs.readFileSync(`${dossier}/${nom}.bin`)).subarray(0, 10 * r.n + 3 * r.i), m = demeler(brut, { n: r.n, i: r.i });
+  if (DELICATS[nom] === 0) { fs.writeFileSync(`${dossier}/${nom}.bin`, zlib.deflateSync(brut, { level: 9 })); delete r.loin; continue; }
   const P = new Float32Array(r.n * 3), U = new Float32Array(r.n * 2);
   for (let i = 0; i < r.n; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] = r.min[c] + m.places[i * 4 + c] / 65535 * (r.max[c] - r.min[c]); for (let c = 0; c < 2; c++) U[i * 2 + c] = m.points[i * 2 + c] / 65535; }
-  let [f, e] = S.simplifyWithAttributes(new Uint32Array(m.facettes), P, 3, U, 2, [0.5, 0.5], null, Math.floor(r.i * PART / 3) * 3, Math.min(ECART, DELICATS[nom] || 1), ['Prune']);
-  f = rends(m.facettes, f, m.places, P, r.i * PLAFOND);
+  let [f, e] = S.simplifyWithAttributes(new Uint32Array(m.facettes), P, 3, U, 2, [0.5, 0.5], null, Math.floor(r.i * PART / 3) * 3, Math.min(ECART, DELICATS[nom] ?? 1), ['Prune']);
+  f = rends(m.facettes, f, m.places, P, Math.max(r.i * PLAFOND, f.length + r.i * 0.15));
   const d = Buffer.alloc(f.length * 3); let avant = 0;
   for (let i = 0; i < f.length; i++) { const x = f[i] - avant, z = x < 0 ? -2 * x - 1 : 2 * x; avant = f[i]; d[i] = z & 255; d[f.length + i] = (z >> 8) & 255; d[2 * f.length + i] = z >> 16; }
   const tout = zlib.deflateSync(Buffer.concat([brut, d]), { level: 9 }), ancien = fs.statSync(`${dossier}/${nom}.bin`).size;
