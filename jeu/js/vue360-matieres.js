@@ -30,7 +30,7 @@ const AIR = `
   }
   vec3 mer(vec3 p){ float n = texture2D(bruit, p.xz * .021 + temps * vec2(.0011, .0006)).b; return mix(nue, horizon, .15 + .55 * n); }
   /* Le bord de la carte se perd dans les nuages, sans ligne droite : 0 au sol, 1 dans la brume. */
-  float brume(vec2 q){ vec2 r = max(-q, q - carte.xy); return smoothstep(-2., -.7, max(r.x, r.y) + (texture2D(bruit, q * .09).b - .5) * 1.6); }
+  float brume(vec2 q){ vec2 r = max(-q, q - carte.xy); float n = (texture2D(bruit, q * .017).b - .5) * 2.6 + (texture2D(bruit, q.yx * .041 + .37).b - .5) * 1.4; return smoothstep(-3.4, -.4, max(r.x, r.y) + clamp(n, -1.6, .4)); }
   /* L'air entre l'œil et ce point : ombre des nuages, brouillard, brume au loin. */
   vec3 air(vec3 c, vec3 p, float v){
     c *= 1. - .17 * smoothstep(.50, .72, texture2D(bruit, p.xz * .0135 + temps * vec2(.0028, .0011)).b) * (1. - smoothstep(.1, .5, v));
