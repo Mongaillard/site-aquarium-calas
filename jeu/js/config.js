@@ -693,7 +693,7 @@ export const DEFAULT_CIV = 'atlante';
  *   tech    : sa technologie propre (TECHS) ;
  *   armee, prefere : ce que son ordinateur forme, âge par âge, et le bâtiment
  *             militaire qu'il bâtirait d'abord (js/ai.js) — absents, il joue comme toujours.
- * Les deux peuples sont réglés l'un contre l'autre par des parties entre
+ * Les peuples sont réglés les uns contre les autres par des parties entre
  * ordinateurs (`npm run peuples`, outils/peuples.mjs) : aucun ne doit l'emporter
  * nettement. Ce que ces mesures ont écarté, le 13/10/2026, sur 80 parties
  * Express chacune : une portée en plus pour le bâtiment principal des Atlantes

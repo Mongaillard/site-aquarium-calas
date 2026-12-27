@@ -1749,7 +1749,7 @@ function avecProgression(options, classee) {
   // Par équipes : jamais classée (tant que l'allié est l'ordinateur, le
   // résultat ne dit rien du joueur). Ce que la progression donne « au joueur »
   // vaut pour son équipe, ce qu'elle donne « à l'adversaire » pour celle d'en
-  // face ; de même les deux peuples choisis à l'accueil.
+  // face ; de même les peuples choisis à l'accueil.
   const equipes = (GAME_MODES[options.mode] || {}).equipes;
   if (equipes) {
     const r = reglagesDePartie(lireProgression(), 'libre');
@@ -2045,7 +2045,7 @@ function capitaleDe(civ) {
 }
 
 /**
- * Sous les deux peuples : ce qui fait jouer autrement celui qu'on a choisi — sa devise, puis ses traits
+ * Sous les peuples : ce qui fait jouer autrement celui qu'on a choisi — sa devise, puis ses traits
  * (js/config.js, CIVILISATIONS). Le choix d'un peuple n'est plus seulement une affaire d'images.
  */
 function refreshTraits() {

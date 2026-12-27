@@ -331,6 +331,26 @@ MODELES.solHydra = {
   clips: { marche: 'marche', repos: 'repos', attaque: 'attaque_morsure', touche: 'coup_recu', mort: 'mort' },
 };
 
+// Les Gorvaks (orques) et les Astréens (mages) sont nés dans l'atelier Blender (../atelier-blender, orques*.py, mages*.py,
+// montures_orques.py, cavaliers_mages.py, engins_peuples.py, dragon.py) : chaque troupe a ses planches, et ses gestes
+// sont ceux de l'Atlante du même rôle — sauf le Troll et le Golem, qui ont les leurs (peuples_gestes.py).
+const PLANCHES_DES_PEUPLES = {
+  orcVillager: 'orc-gobelin', orcMilitia: 'orc-cogneur', orcSpearman: 'orc-embrocheur', orcArcher: 'orc-chasseur',
+  orcCrossbowman: 'orc-perforeur', orcHorseArcher: 'orc-chevaucheur', orcScout: 'orc-pisteur', orcKnight: 'orc-sanglier',
+  orcChampion: 'orc-briseur', orcPriest: 'orc-chamane', orcRam: 'orc-belier', orcCatapult: 'orc-lance-rocs',
+  orcPavoisier: 'orc-gros-bouclier', orcFrondeur: 'orc-caillasseur', orcSapeur: 'orc-artificier', orcHydra: 'orc-troll',
+  magVillager: 'mage-novice', magMilitia: 'mage-garde', magSpearman: 'mage-hallebardier', magArcher: 'mage-mage',
+  magCrossbowman: 'mage-arcaniste', magHorseArcher: 'mage-monte', magScout: 'mage-messager', magKnight: 'mage-chevalier',
+  magChampion: 'mage-golem', magPriest: 'mage-guerisseuse', magRam: 'mage-belier', magCatapult: 'mage-canon',
+  magPavoisier: 'mage-egide', magFrondeur: 'mage-apprenti', magSapeur: 'mage-alchimiste', magHydra: 'mage-dragon',
+};
+for (const [cle, nom] of Object.entries(PLANCHES_DES_PEUPLES)) {
+  MODELES[cle] = {
+    src: `assets/troupes/${nom}.json`, planches: `assets/troupes/${nom}`,
+    gestes: MODELES[/Villager$/.test(cle) ? 'villager' : 'militia'].gestes,
+  };
+}
+
 export const DENSITE = 2;   // px d'atlas par px monde (le style « net » de l'Atelier)
 /**
  * Vrai si ces atlas viennent d'une cuisson allégée (chute à demi-finesse, ou

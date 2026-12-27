@@ -52,7 +52,7 @@ if __name__=='__main__':
         # un navire tourne : la lumière cuite vient d'en haut, de partout ; le côté du soleil se calcule en direct
         so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     else:
-        matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
+        matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); NOM.startswith('orques/') and orques_bat.matieres_orq(); NOM.startswith('mages/') and mages_bat.matieres_mag(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
         if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].partition('-'); O=arbre3(g_,int(i_))
         elif GENRE=='filon': g_,_,i_=NOM.split('/')[1].partition('-'); O=piece(g_,int(i_))   # filon/or-0, filon/baies-1
         else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)

@@ -54,7 +54,7 @@ console.log('--- Le français ---');
     && FICHES.militia.bat === 'Les {spearman:p}, et les tireurs dès qu’il arrive au contact.'
     && FICHES_CIV.solarien.hydra.role === 'Un monstre qui encaisse comme une escouade et frappe tous les ennemis devant lui.');
   check('… chaque phrase est celle qui est écrite dans le module, à la lettre près',
-    fiches.length === TROUPES.length + 1 && fiches.every((f) => CLES.every((cle) => source.includes(`${cle}: '${f[cle]}',`))));
+    fiches.length === TROUPES.length + 3 && egal(Object.keys(FICHES_CIV), ['solarien', 'orque', 'mage']) && fiches.every((f) => CLES.every((cle) => source.includes(`${cle}: '${f[cle]}',`))));
   check('… et une fiche lue garde ses noms français et son espace insécable devant « : »',
     ficheDeTroupe('ram', 'solarien')[2].texte === 'Les Lanciers (+6), les Méharistes (+5) et les Sapeurs (+8)\u00a0: au contact, il est sans défense.'
     && egal(ficheDeTroupe('ram', 'atlante').map((r) => r.titre), ['Rôle', 'Bat', 'Craint', 'Conseil']));

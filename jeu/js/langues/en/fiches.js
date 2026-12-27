@@ -107,4 +107,14 @@ export default {
   "Un monstre qui encaisse comme une escouade et frappe tous les ennemis devant lui.": "A monster that soaks up damage like a whole squad and strikes every enemy in front of it.",
   "Les tireurs en nombre qui le visent ensemble, et le harcèlement : il est lent, et ne se soigne pas seul.": "Massed ranged units all aiming at it, and hit-and-run attacks: it’s slow, and it doesn’t heal on its own.",
   "Lance-le là où l’ennemi se serre, des {priest:p} derrière : sa patte les touche tous. Il occupe 3 places.": "Send it where enemies bunch up, with a {priest} or two behind: its paw hits them all. It takes 3 population slots.",
+  // hydra, chez les gorvaks
+  "Un géant qui encaisse comme une escouade et assomme un ennemi à chaque coup.": "A giant that soaks up damage like a whole squad and knocks out one enemy with every blow.",
+  "Les bâtiments (+22), les {knight:p} et les {champion:p} : un seul coup leur fait très mal.": "Buildings (+22), {knight:p} and {champion:p}: a single blow hurts them badly.",
+  "Les troupes nombreuses et bon marché : il n’en frappe qu’une à la fois, lentement. Et les tireurs, qui le visent de loin.": "Cheap troops in large numbers: it only hits one at a time, and slowly. And ranged units, which shoot it from afar.",
+  "Envoie-le sur les murs et les tours, des {militia:p} autour de lui contre la foule. Il occupe 3 places.": "Send it at walls and towers, with {militia:p} around it to handle the crowd. It takes 3 population slots.",
+  // hydra, chez les astréens
+  "Un dragon qui encaisse comme une escouade et crache son feu à 4 cases.": "A dragon that soaks up damage like a whole squad and breathes fire 4 tiles away.",
+  "L’infanterie et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "Infantry and siege engines, which it burns before they can close in.",
+  "Les {knight:p} qui lui foncent dessus, et les tireurs qui portent plus loin que lui.": "{knight:p} charging straight at it, and ranged units that outrange it.",
+  "Garde-le derrière tes {champion:p} : il frappe par-dessus leurs têtes. Il occupe 3 places.": "Keep it behind your {champion:p}: it strikes over their heads. It takes 3 population slots.",
 };

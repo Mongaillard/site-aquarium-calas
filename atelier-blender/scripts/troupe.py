@@ -68,12 +68,14 @@ if __name__=='__main__':
     if mode=='rendu':
         # une image à la fois, cadrée large ; planches_troupes.py les assemble. Reprise : une image déjà faite n'est pas refaite.
         import time; sc,_=eclairage(int(os.environ.get('ECH','14'))); D_=f"{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/sortie/troupes/{nom}"; os.makedirs(D_,exist_ok=True); camera_(sc,*T_.get('cadre',CADRES.get(T_.get('base',nom),CADRE))); t0=time.time(); lim=float(os.environ.get('LIMITE','1e9')); n=0; sc.cycles.use_denoising=bool(int(os.environ.get('NET','1')))
+        # la pose ne se calcule qu'une fois : pour les autres vues, la caméra et les lumières tournent autour (le modèle reste en mémoire, trois fois moins de travail)
+        for o in [o for o in sc.objects if o.type in('LIGHT','CAMERA')]: o.parent=_
         for b in sys.argv[3].split(';'):
             g_,ks=b.split(':'); g,F=geste(C,T_,g_)
-            for k in ks.split('.'):
-                for i,(p,D,ph) in enumerate(F):
-                    f=f'{D_}/{g_}_{k}_{i:02d}.png'
-                    if os.path.exists(f): continue
-                    if time.time()-t0>lim: print('SUITE',n); sys.exit()
-                    met(p,D,ph,k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f); n+=1
+            for i,(p,D,ph) in enumerate(F):
+                R=[(k,f'{D_}/{g_}_{k}_{i:02d}.png') for k in ks.split('.')]; R=[(k,f) for k,f in R if not os.path.exists(f)]
+                if not R: continue
+                if time.time()-t0>lim: print('SUITE',n); sys.exit()
+                met(p,D,ph,'0')
+                for k,f in R: _.rotation_euler=(0,0,-cran(k)*pi/4); bpy.context.view_layer.update(); serre(sc); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f); n+=1
         print('FINI',n)

@@ -270,7 +270,7 @@ def principal():
                 F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in ks.split('.')]; F=[q for q in F if not os.path.exists(q[1])]
                 if not F: continue
                 N.pose(g,i)
-                for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
+                for k,f in F: N.tourne(k); serre(sc); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
         print('FINI',nom,sys.argv[3],round(time.time()-t0),'s')
     if mode=='ombre': ombres_portees(nom,N.d['gestes'],lambda g,i:(N.tourne(0),N.pose(g,i)))
 if __name__=='__main__': principal()

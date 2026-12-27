@@ -981,7 +981,7 @@ const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'ho
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
  * place, et c'est la phrase entière qui se traduit.
  */
-const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien` };
+const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen` };
 const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${troupe} ${civ}`);
 
 /**

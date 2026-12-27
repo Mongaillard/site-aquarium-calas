@@ -129,7 +129,9 @@ export const FICHES = {
 /**
  * Les fiches qu'un peuple réécrit : ce n'est pas la même créature — le Sphinx
  * des Solariens n'est pas « elle », il ne mord pas : sa patte balaie tout ce
- * qui se tient devant lui (World.balayer), et il ne se soigne pas seul.
+ * qui se tient devant lui (World.balayer), et il ne se soigne pas seul. Le
+ * Troll des Gorvaks n'assomme qu'un ennemi à la fois ; le Dragon des Astréens
+ * tire de loin.
  */
 export const FICHES_CIV = {
   solarien: {
@@ -138,6 +140,22 @@ export const FICHES_CIV = {
       bat: 'Les mêlées serrées, l’infanterie légère, les bâtiments (+9).',
       craint: 'Les tireurs en nombre qui le visent ensemble, et le harcèlement : il est lent, et ne se soigne pas seul.',
       conseil: 'Lance-le là où l’ennemi se serre, des {priest:p} derrière : sa patte les touche tous. Il occupe 3 places.',
+    },
+  },
+  orque: {
+    hydra: {
+      role: 'Un géant qui encaisse comme une escouade et assomme un ennemi à chaque coup.',
+      bat: 'Les bâtiments (+22), les {knight:p} et les {champion:p} : un seul coup leur fait très mal.',
+      craint: 'Les troupes nombreuses et bon marché : il n’en frappe qu’une à la fois, lentement. Et les tireurs, qui le visent de loin.',
+      conseil: 'Envoie-le sur les murs et les tours, des {militia:p} autour de lui contre la foule. Il occupe 3 places.',
+    },
+  },
+  mage: {
+    hydra: {
+      role: 'Un dragon qui encaisse comme une escouade et crache son feu à 4 cases.',
+      bat: 'L’infanterie et les engins, qu’il brûle avant qu’ils n’arrivent au contact.',
+      craint: 'Les {knight:p} qui lui foncent dessus, et les tireurs qui portent plus loin que lui.',
+      conseil: 'Garde-le derrière tes {champion:p} : il frappe par-dessus leurs têtes. Il occupe 3 places.',
     },
   },
 };

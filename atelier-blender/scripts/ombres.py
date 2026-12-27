@@ -15,14 +15,17 @@ def ombre(P,k):
     # (Le jeu retourne en miroir les vues 1 à 3 pour faire 7 à 5 : l'ombre est donc celle du corps retourné.)
     a=min(k,8-k)*np.pi/4; x=P[:,0]*np.cos(a)-P[:,1]*np.sin(a); y=P[:,0]*np.sin(a)+P[:,1]*np.cos(a); x=-x if k>4 else x; z=np.maximum(P[:,2],0); e=PXM*D*F/2
     def pose(x,y,p=None):
-        i=np.round(AX*D*F/2+x*e).astype(int); j=np.round(AY*D*F/2-y*np.sin(EL)*e).astype(int); g=np.zeros((H*D*F//2,W*D*F//2)); ok=(i>=0)&(j>=0)&(i<g.shape[1])&(j<g.shape[0]); assert not len(ok) or ok.mean()>.999,'case trop petite'; np.maximum.at(g,(j[ok],i[ok]),1 if p is None else p[ok]); return g
+        i=np.round(AX*D*F/2+x*e).astype(int); j=np.round(AY*D*F/2-y*np.sin(EL)*e).astype(int); g=np.zeros((H*D*F//2,W*D*F//2)); ok=(i>=0)&(j>=0)&(i<g.shape[1])&(j<g.shape[0]); assert not len(ok) or ok.mean()>.999,'case trop petite'; 
+        if p is None: g[j[ok],i[ok]]=1
+        else: q=np.argsort(p[ok],kind='stable'); g[j[ok][q],i[ok][q]]=p[ok][q]   # le plus fort reste : même résultat que maximum.at, bien plus vite
+        return g
     f=F//2; red=lambda g:g.reshape(H*D,f,W*D,f).mean((1,3)); s=red(pose(x+SOL[0]*z,y+SOL[1]*z)); b=z<.22; c=red(pose(x[b],y[b],(1-z[b]/.22)**1.5)); return flou(s,.55),flou(c,1.7*D/2)
 if __name__=='__main__':
-    import bpy; nom=sys.argv[1]; W,H,AX,AY=GRANDE if nom in('eclaireur','cavalier','archer-monte','triton','pretresse') else (W,H,AX,AY); qui=sys.argv[2].split(',') if len(sys.argv)>2 else None; os.makedirs(f'{R}/sortie/ombres',exist_ok=True)
+    import bpy; nom=sys.argv[1]; qui=sys.argv[2].split(',') if len(sys.argv)>2 else None; os.makedirs(f'{R}/sortie/ombres',exist_ok=True)
     if nom=='champion':
         from champion import *; arm,co=construire2(2500); arm.scale=(TAILLE,)*3; GG={g:images(g) for g in IM}; poser_=lambda f:(poser(arm,*f))
     else:
-        import troupe as TR; X,A,C,O,T_=TR.monte(nom); ECHELLE=T_.get('echelle',1); GG={g:TR.geste(C,T_,g)[1] for g in T_['gestes'] if not qui or g in qui}
+        import troupe as TR; X,A,C,O,T_=TR.monte(nom); W,H,AX,AY=GRANDE if T_.get('base',nom) in('eclaireur','cavalier','archer-monte','triton','pretresse') or T_.get('echelle',1)>1.2 else (W,H,AX,AY); ECHELLE=T_.get('echelle',1); GG={g:TR.geste(C,T_,g)[1] for g in T_['gestes'] if not qui or g in qui}
         def poser_(f): p,d,ph=f; TR.G.applique(A['arm'],C,d,ph); TR.tient(O,C,p,d,ph)
     for o in bpy.data.objects:
         for m in o.modifiers:

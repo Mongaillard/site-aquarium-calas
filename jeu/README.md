@@ -28,12 +28,14 @@ Six réglages se choisissent sur l'écran d'accueil, avant de lancer la partie :
 votre civilisation, celle de l'adversaire, le format, la difficulté, la taille
 de la carte et la vitesse de jeu.
 
-**Deux civilisations.** Les **Atlantes** (peuple de la mer : marbre blanc, toits
-bleus, tridents) et les **Solariens** (peuple du désert : grès ocre, toits en
-terrasse, disques solaires). Une civilisation change ce que l'on voit, ce que
-l'interface nomme — et la façon de jouer (voir « Les deux peuples se jouent
+**Quatre civilisations.** Les **Atlantes** (peuple de la mer : marbre blanc, toits
+bleus, tridents), les **Solariens** (peuple du désert : grès ocre, toits en
+terrasse, disques solaires), les **Gorvaks** (des orques, peuple des marais : os, peaux de
+bêtes et rondins) et les **Astréens** (des mages, peuple des étoiles : tours blanches, toits
+violets, cristaux). Une civilisation change ce que l'on voit, ce que
+l'interface nomme — et la façon de jouer (voir « Les peuples se jouent
 autrement », plus bas) ; les prix, les âges et les bâtiments restent les mêmes
-pour les deux. Les Solariens ont leurs treize bâtiments (Palais du
+pour tous. Les Solariens ont leurs treize bâtiments (Palais du
 Soleil, Cour des Gardes, Grenier à dômes, Temple du Soleil…) et toutes leurs
 troupes à eux : le Fellah (l'ouvrier), le Garde à coiffe rayée, le Lancier,
 l'Archer, l'Arbalétrier au crâne rasé sous son bandeau, l'Archer monté sur un
@@ -46,14 +48,17 @@ autre nom, autre portrait, sa propre fiche : `FICHES_CIV`, `js/fiches-troupes.js
 Seul le Mercenaire atlante garde, à dessein, l'allure atlante. Les troupes
 solariennes n'ont que leur modèle 3D : le style choisi au
 menu de pause n'agit que sur les troupes atlantes, et son message le dit
-(`troupesSelonStyle`, `js/sprites.js`). Seuls l'ouvrier et l'éclaireur sont
+(`troupesSelonStyle`, `js/sprites.js`). Les Gorvaks et les Astréens ont tout à eux aussi —
+bâtiments, chantiers, port, seize troupes chacun, montures, machines et créature (le **Troll des
+marais**, le **Dragon des étoiles**) —, nés dans l'atelier Blender : leurs planches sont livrées
+toutes faites (`PLANCHES_DES_PEUPLES`, `js/modele3d.js`). Seuls l'ouvrier et l'éclaireur sont
 préparés au lancement ; le modèle
 d'une autre troupe se prépare quand on la commande (`prevoirTroupe`,
 `js/sprites.js`), pour ne pas cuire dix modèles avant la première minute. La civilisation
 est un champ du joueur (`player.civ`, voir `CIVILISATIONS` dans `js/config.js`),
 gardé par la sauvegarde ; l'image d'un type se cherche par `spriteDe(type, civ)`
 (`IMAGES_CIV`, `js/sprites.js`) avec repli sur l'image atlante, son nom par
-`nomDe(type, civ)`. Le tissu bleu roi des deux peuples est la couleur d'équipe :
+`nomDe(type, civ)`. Le tissu bleu roi de chaque peuple est la couleur d'équipe :
 le joueur 1 le porte en rouge, quelle que soit sa civilisation.
 
 | Format | Durée | Ce qui change |
@@ -149,7 +154,7 @@ identifiant en lettres seules : le profil n'en garde pas d'autre), le chapitre d
 `campagne.chapitres`, ses phrases dans les cahiers `partie` des langues. Tests :
 `node test/campagne.test.js`.
 
-### Les deux peuples se jouent autrement
+### Les peuples se jouent autrement
 
 Tout est dans `CIVILISATIONS` (`js/config.js`) : une devise, des traits que l'accueil montre sous le peuple
 choisi (« Ses atouts ») et que l'aide de la partie rappelle, et ce que les règles en font.
@@ -160,17 +165,23 @@ choisi (« Ses atouts ») et que l'aide de la partie rappelle, et ce que les rè
 | Le monstre du Temple | L'**Hydre** mord trois ennemis et **se soigne seule** : 3 points de vie par seconde, cinq secondes après le dernier coup reçu | Le **Sphinx** frappe **tous** les ennemis devant lui (`World.balayer`), et ne se soigne pas |
 | Technologie propre (Forge, Âge Féodal, 200 nourriture et 100 or) | **Écailles profondes** : +10 points de vie à l'infanterie | **Marche du Soleil** : +10 % de vitesse à toute l'armée |
 
+| | Gorvaks — « Ils cognent fort. » | Astréens — « Ils frappent de loin. » |
+| --- | --- | --- |
+| Dès le départ | Cogneurs, Embrocheurs et Briseurs : **+1** attaque ; bâtiments à **−15 %** de points de vie | Mages et Arcanistes tirent **1 case** plus loin ; troupes au corps à corps plus fragiles |
+| Le monstre du Temple | Le **Troll des marais** écrase un ennemi à la fois, d'un coup énorme, et démolit les murs | Le **Dragon des étoiles** crache son feu à 4 cases |
+| Technologie propre | **Rage du clan** : +3 attaque aux troupes blessées (sous la moitié de leurs points de vie) | **Chaîne d'éclairs** : chaque tir rebondit sur un deuxième ennemi |
+
 L'ordinateur solarien forme davantage de montures à l'Âge des Châteaux ; aux deux premiers âges, il forme
 ce que forment les autres. Le monstre-chef d'un scénario reste la troupe du jeu : ni soin ni balayage —
 sauf celui de la campagne, qui est le monstre de son peuple (`chef.duPeuple`).
 
-**L'équilibre se mesure**, il ne se devine pas : `npm run peuples` fait jouer Atlantes contre Solariens entre
-deux ordinateurs, chaque carte deux fois en échangeant les places. Sans aucun trait, le résultat est
+**L'équilibre se mesure**, il ne se devine pas : `npm run peuples` fait jouer les peuples deux à deux, entre
+ordinateurs, chaque carte deux fois en échangeant les places. Sans aucun trait, le résultat est
 exactement moitié-moitié. Les traits ci-dessus tiennent dans l'écart du bruit ; ceux qui en sortaient ont
 été écartés — une portée en plus pour le bâtiment principal des Atlantes (98 % de victoires en Express) ou
 une tour offerte au départ (100 %) : l'ordinateur ne sait pas attaquer ce qui tire ; des chantiers 20 % plus
 rapides pour les Solariens (70 %). C'est une mesure entre ordinateurs : elle dit que les règles ne penchent
-pas, pas que les deux peuples sont aussi agréables à jouer — cela se juge en jouant.
+pas, pas que les peuples sont aussi agréables à jouer — cela se juge en jouant.
 
 ## Comment on joue
 

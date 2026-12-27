@@ -33,9 +33,11 @@ Un jeu de stratégie en temps réel comme on les aimait, taillé pour le télép
 
 Partez d’un village et de quelques ouvriers. Récoltez le bois, l’or et la nourriture, bâtissez votre cité, passez les âges, levez une armée, et allez raser la cité d’en face avant qu’on ne vienne raser la vôtre.
 
-DEUX PEUPLES
+QUATRE PEUPLES
 • Les Atlantes, peuple de la mer : marbre blanc, toits bleus, hommes-poissons et Hydre.
 • Les Solariens, peuple du désert : grès ocre, méharistes et Sphinx.
+• Les Gorvaks, orques des marais : os et peaux de bêtes, loups, sangliers de guerre et Troll.
+• Les Astréens, mages des étoiles : tours blanches, toits violets, éclairs et Dragon.
 Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 
 UNE CARTE VIVANTE
@@ -74,5 +76,5 @@ En français, en anglais et en espagnol.
 2. Tournez autour, à 360°
 3. Prenez la mer
 4. Menez votre armée
-5. Deux peuples, deux façons de jouer
+5. Quatre peuples, quatre façons de jouer
 6. Une carte vivante

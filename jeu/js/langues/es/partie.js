@@ -226,6 +226,8 @@ export default {
   "trirème": "trirreme",
   "grand navire": "gran navío",
   "{0} solarien": "{0} solariano",
+  "{0} gorvak": "{0} gorvak",
+  "{0} astréen": "{0} astréano",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 

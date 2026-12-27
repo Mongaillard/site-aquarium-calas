@@ -22,7 +22,7 @@ const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js
 
 // Sans service worker, la page ne marche pas hors ligne : la note de l'accueil qui le promet s'en va aussi.
 let page = lire('index.html').replace(/\s*<link rel="manifest"[^>]*>/, '').replace(/\s*<p class="credits" id="note-autonome"[^]*?<\/p>/, '');
-const phrase = 'Un jeu de stratégie en temps réel jouable au doigt, dans l’esprit des grands classiques du genre : on récolte, on bâtit une cité atlante ou solarienne, on lève une armée et une flotte, et l’on affronte l’ordinateur. Deux vues, à passer d’un appui : la plongeante, et une à 360° en vraie 3D qui tourne et s’incline sous deux doigts. Décors et troupes réalistes en images calculées. Jeu de construction de base et de bataille, RTS mobile, en français.';
+const phrase = 'Un jeu de stratégie en temps réel jouable au doigt, dans l’esprit des grands classiques du genre : on récolte, on bâtit la cité de l’un des quatre peuples, on lève une armée et une flotte, et l’on affronte l’ordinateur. Deux vues, à passer d’un appui : la plongeante, et une à 360° en vraie 3D qui tourne et s’incline sous deux doigts. Décors et troupes réalistes en images calculées. Jeu de construction de base et de bataille, RTS mobile, en français.';
 page = page.replace(/(<title>[^<]*<\/title>)/, `$1\n  <meta name="claude:search" content="${phrase}">`);
 if (page.includes('rel="manifest"') || page.includes('note-autonome') || !page.includes('claude:search')) { console.error('index.html : en-tête inattendu'); process.exit(1); }
 
@@ -38,7 +38,7 @@ const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
 const ENTETE = Buffer.from('AEM-PAQUET-360\n\0');
 const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), rangs = {};
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
-  const nom = f.slice(VUE.length), peuple = nom.startsWith('solariens-') ? 'solariens-' : '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
+  const nom = f.slice(VUE.length), peuple = nom.match(/^(solariens|orques|mages)-/)?.[0] ?? '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
   if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
   const p = (paquets[`paquet-${peuple}${lot}.bin`] ||= { morceaux: [ENTETE], taille: ENTETE.length }), octets = fs.readFileSync(path.join(base, f));
   rangs[nom] = [`paquet-${peuple}${lot}.bin`, p.taille, octets.length]; p.morceaux.push(octets); p.taille += octets.length;

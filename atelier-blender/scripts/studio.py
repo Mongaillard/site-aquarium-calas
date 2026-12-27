@@ -50,3 +50,11 @@ def reflets(sc,bas=(.17,.165,.14),clair=1.15):
 def sol_rebond(sc,c=(.115,.150,.040)):
     """le pré sous les pieds, invisible à l'image : il renvoie un peu de vert et assombrit tout ce qui regarde le sol ; sans lui, le corps semble flotter"""
     o=objet('pre',[(-4,-4,-.004),(4,-4,-.004),(4,4,-.004),(-4,4,-.004)],[(0,1,2,3)],m_uni('pre',c,.95),False); o.visible_camera=False; o.visible_glossy=False; return o
+def serre(sc,marge=7):
+    """ne calcule que la partie de l'image où il y a quelque chose : l'enveloppe des objets visibles, vue par la caméra (l'image garde sa taille)"""
+    dg=bpy.context.evaluated_depsgraph_get(); co=sc.camera; M=co.matrix_world.normalized().inverted(); L_,H_=sc.render.resolution_x,sc.render.resolution_y; k=max(L_,H_)/co.data.ortho_scale; X_=[];Y_=[]
+    for o in sc.objects:
+        if o.type not in('MESH','CURVE','CURVES') or o.hide_render or not o.visible_camera or o.is_shadow_catcher: continue
+        e=o.evaluated_get(dg); m=M@e.matrix_world
+        for c in e.bound_box: p=m@V(c); X_.append(L_/2+p.x*k); Y_.append(H_/2+p.y*k)
+    r=sc.render; r.use_border=True; r.use_crop_to_border=False; f=lambda v,n:min(1,max(0,v/n)); r.border_min_x,r.border_max_x=f(min(X_)-marge,L_),f(max(X_)+marge,L_); r.border_min_y,r.border_max_y=f(min(Y_)-marge,H_),f(max(Y_)+marge,H_); return r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y

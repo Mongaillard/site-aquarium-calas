@@ -33,9 +33,11 @@ Estrategia en tiempo real como las de antes, hecha para el móvil: tocas, mandas
 
 Empieza con una aldea y unos pocos trabajadores. Recolecta madera, oro y comida, construye tu ciudad, avanza de edad, levanta un ejército y derriba la ciudad de enfrente antes de que vengan a por la tuya.
 
-DOS PUEBLOS
+CUATRO PUEBLOS
 • Los atlantes, pueblo del mar: mármol blanco, tejados azules, hombres pez y la Hidra.
 • Los solarianos, pueblo del desierto: arenisca ocre, camelleros y la Esfinge.
+• Los gorvaks, orcos de los pantanos: hueso y pieles, lobos, jabalíes de guerra y el Trol.
+• Los astreanos, magos de las estrellas: torres blancas, tejados violetas, relámpagos y el Dragón.
 Cada uno tiene sus edificios, sus tropas y su forma de jugar.
 
 UN MAPA VIVO
@@ -74,5 +76,5 @@ En español, inglés y francés.
 2. Rodéala en 360°
 3. Hazte a la mar
 4. Dirige tu ejército
-5. Dos pueblos, dos formas de jugar
+5. Cuatro pueblos, cuatro formas de jugar
 6. Un mapa vivo

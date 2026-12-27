@@ -107,4 +107,14 @@ export default {
   "Un monstre qui encaisse comme une escouade et frappe tous les ennemis devant lui.": "Un monstruo que aguanta como un escuadrón y golpea a todos los enemigos que tiene delante.",
   "Les tireurs en nombre qui le visent ensemble, et le harcèlement : il est lent, et ne se soigne pas seul.": "Muchos tiradores apuntándole a la vez y el hostigamiento: avanza despacio y no se cura solo.",
   "Lance-le là où l’ennemi se serre, des {priest:p} derrière : sa patte les touche tous. Il occupe 3 places.": "Lánzalo donde el enemigo se apiña, con {priest:p} detrás: su zarpa los golpea a todos. Ocupa 3 plazas.",
+  // hydra, chez les gorvaks
+  "Un géant qui encaisse comme une escouade et assomme un ennemi à chaque coup.": "Un gigante que aguanta como un escuadrón y tumba a un enemigo con cada golpe.",
+  "Les bâtiments (+22), les {knight:p} et les {champion:p} : un seul coup leur fait très mal.": "Edificios (+22), {knight:p} y {champion:p}: un solo golpe les hace mucho daño.",
+  "Les troupes nombreuses et bon marché : il n’en frappe qu’une à la fois, lentement. Et les tireurs, qui le visent de loin.": "Las tropas baratas en gran número: solo golpea a una cada vez, y despacio. Y los tiradores, que le apuntan desde lejos.",
+  "Envoie-le sur les murs et les tours, des {militia:p} autour de lui contre la foule. Il occupe 3 places.": "Envíalo contra los muros y las torres, con {militia:p} a su alrededor para contener a la multitud. Ocupa 3 plazas.",
+  // hydra, chez les astréens
+  "Un dragon qui encaisse comme une escouade et crache son feu à 4 cases.": "Un dragón que aguanta como un escuadrón y escupe su fuego a 4 casillas.",
+  "L’infanterie et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "La infantería y las máquinas, que quema antes de que lleguen al cuerpo a cuerpo.",
+  "Les {knight:p} qui lui foncent dessus, et les tireurs qui portent plus loin que lui.": "{knight:p} que cargan contra él y los tiradores con más alcance que él.",
+  "Garde-le derrière tes {champion:p} : il frappe par-dessus leurs têtes. Il occupe 3 places.": "Mantenlo detrás de tus {champion:p}: ataca por encima de sus cabezas. Ocupa 3 plazas.",
 };

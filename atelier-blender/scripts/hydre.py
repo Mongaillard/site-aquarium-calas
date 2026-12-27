@@ -200,6 +200,6 @@ def principal(nom='hydre',mat=matieres_hydre,Bete=Hydre,CADRE=CADRE):
                 F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in ks.split('.')]; F=[q for q in F if not os.path.exists(q[1])]
                 if not F: continue
                 N.pose(g,i)
-                for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
+                for k,f in F: N.tourne(k); serre(sc); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
         print('FINI hydre',sys.argv[2],round(time.time()-t0),'s')
 if __name__=='__main__': principal()

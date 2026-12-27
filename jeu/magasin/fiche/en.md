@@ -35,9 +35,11 @@ Real-time strategy the way you loved it, made for your phone: you touch, you com
 
 Start with a village and a handful of workers. Gather wood, gold and food, build your city, advance through the ages, raise an army, and tear down the city across the map before it comes for yours.
 
-TWO PEOPLES
+FOUR PEOPLES
 • The Atlanteans, people of the sea: white marble, blue roofs, fish-men and the Hydra.
 • The Solarians, people of the desert: ochre sandstone, camel riders and the Sphinx.
+• The Gorvaks, orcs of the marshes: bone and hide, wolves, war boars and the Troll.
+• The Astreans, mages of the stars: white towers, purple roofs, lightning and the Dragon.
 Each has its own buildings, troops and way of playing.
 
 A LIVING MAP
@@ -76,5 +78,5 @@ In English, French and Spanish.
 2. Circle it in 360°
 3. Take to the sea
 4. Lead your army
-5. Two peoples, two ways to play
+5. Four peoples, four ways to play
 6. A living map
