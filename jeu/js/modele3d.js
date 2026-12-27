@@ -346,7 +346,7 @@ const SUR_MAX = 4;
 /**
  * Directions cuites : sud, sud-est, est, nord-est, nord. Les trois autres
  * (nord-ouest, ouest, sud-ouest) sont leur MIROIR, retourné au dessin — comme
- * dans Age of Empires. À quarante pixels, personne ne voit qu'un soldat tourné
+ * dans les jeux du genre. À quarante pixels, personne ne voit qu'un soldat tourné
  * vers l'ouest tient son épée de la main gauche ; en échange, les atlas pèsent
  * 37 % de moins en mémoire (c'est elle qui manque d'abord sur un téléphone) et
  * se cuisent d'autant plus vite.

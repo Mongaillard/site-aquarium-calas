@@ -997,7 +997,7 @@ export class World {
    * Gisement du même type réellement exploitable autour d'une case : un arbre
    * au cœur d'une forêt n'a aucune case voisine libre, donc personne ne peut
    * venir l'abattre. On reporte alors l'ordre sur le plus proche accessible,
-   * comme le fait Age of Empires quand on clique au milieu d'un bois.
+   * comme le font les jeux du genre quand on clique au milieu d'un bois.
    */
   findReachableResource(tx, ty, type, maxRadius = 10) {
     const map = this.map;

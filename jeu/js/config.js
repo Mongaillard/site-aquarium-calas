@@ -16,7 +16,7 @@ export const POP_MAX = 60;
 export const RESOURCES = ['food', 'wood', 'gold'];
 
 /**
- * Attitudes de combat, reprises d'Age of Empires : elles décident si une unité
+ * Attitudes de combat, celles des jeux du genre : elles décident si une unité
  * engage d'elle-même, jusqu'où elle poursuit et si elle revient à son poste.
  *   chase : distance maximale de poursuite (en cases) depuis le point de garde
  */
