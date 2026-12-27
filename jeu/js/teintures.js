@@ -68,7 +68,7 @@ const FENETRES = {
  * clé de MODELES.
  */
 const ACIER = { satMax: 0.2, fondu: 0.1, lumMin: 0.26, lumMax: 0.9 };
-const EN_ACIER = ['militia', 'champion', 'knight', 'magMilitia', 'magSpearman', 'magKnight', 'magChampion', 'magPavoisier'];
+const EN_ACIER = ['militia', 'champion', 'knight', 'magMilitia', 'magSpearman', 'magChampion', 'magPavoisier'];   // pas magKnight : sa licorne est blanche, elle prendrait la couleur
 // Le fer des Gorvaks est bien plus gris que leurs peaux et leurs fourrures, qui commencent juste au-dessus.
 const FER = { satMax: 0.07, fondu: 0.05, lumMin: 0.22, lumMax: 0.86 };
 const EN_FER = ['orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier', 'orcHydra'];

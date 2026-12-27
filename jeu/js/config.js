@@ -904,6 +904,7 @@ export const CIVILISATIONS = {
       pavoisier: 'assets/portrait-mage-egide.webp',
       frondeur: 'assets/portrait-mage-apprenti.webp',
       sapeur: 'assets/portrait-mage-alchimiste.webp',
+      hydra: 'assets/portrait-mage-dragon.webp',
     },
   },
 };
