@@ -190,6 +190,7 @@ export class Unit extends Entity {
     this.blockedTime = 0;   // temps passé sans pouvoir atteindre sa cible
     this.fleeUntil = 0;     // mise à l'abri en cours (piloté par l'IA)
     this.rallyAfterFight = null;  // destination d'un déplacement interrompu par un combat
+    this.breche = null;           // mur que l'on perce pour atteindre sa cible : { cible, auto, revoir } (voir percer)
     this.reprise = null;          // bâtiment délaissé le temps d'une riposte : { batiment, auto, x, y }
     this.posteAvantAbri = null;   // poste quitté au son de la cloche, repris en sortant
     this.spawnTime = world.time;
@@ -198,7 +199,8 @@ export class Unit extends Entity {
   get isVillager() { return this.type === 'villager'; }
 
   /** La carte qu'elle arpente : la terre, ou l'une des deux cartes marines pour un navire (js/mer.js). */
-  get carte() { return this.def.naval ? this.world.map[this.def.naval] : this.world.map; }
+  // (Et, pour une équipe qui a des portails, la terre où ils sont ouverts : voir Remparts.carteDe.)
+  get carte() { return this.def.naval ? this.world.map[this.def.naval] : this.world.remparts.carteDe(this.playerIndex); }
 
   speedPx() {
     // (L'ouvrier a sa brouette ; l'armée, la technologie de son peuple — en pour cent.)
@@ -247,6 +249,7 @@ export class Unit extends Entity {
     if (this.garrisonedIn) return false;
     this.groupSpeed = 0;
     this.posteAvantAbri = null;
+    this.breche = null;
     return true;
   }
 
@@ -310,6 +313,7 @@ export class Unit extends Entity {
     // destination abandonnée depuis longtemps.
     this.rallyAfterFight = null;
     this.reprise = null;   // et le bâtiment délaissé d'une riposte (voir riposter)
+    this.breche = null;
     this.target = target;
     this.resourceTile = null;
     this.destination = null;
@@ -346,7 +350,7 @@ export class Unit extends Entity {
    */
   riposter(assaillant) {
     const reprise = this.reprise
-      || { batiment: this.target, auto: this.autoTarget, x: this.x, y: this.y };
+      || { batiment: this.target, auto: this.autoTarget, x: this.x, y: this.y, ...(this.breche ? { breche: this.breche } : {}) };
     const rally = this.rallyAfterFight;
     this.attackEntity(assaillant, true);
     if (this.target !== assaillant) return;
@@ -369,7 +373,50 @@ export class Unit extends Entity {
     const rally = this.rallyAfterFight;
     this.attackEntity(reprise.batiment, reprise.auto);
     this.rallyAfterFight = rally;
+    this.breche = reprise.breche || null;
     return true;
+  }
+
+  /**
+   * Plus aucun chemin ne mène là où elle va : elle s'en prend au mur ennemi
+   * qui barre la route (voir Remparts.percee). Sa cible l'attend de l'autre
+   * côté (`cible`, ou null pour une marche offensive : sa destination est
+   * alors son ralliement) ; elle y revient la brèche ouverte.
+   */
+  percer(mur, cible, ralliement = null) {
+    const auto = this.autoTarget;
+    const rally = ralliement || this.rallyAfterFight;
+    const { reprise, guardPoint } = this;
+    this.attackEntity(mur, true);
+    // (Ce n'est pas un ordre nouveau : ni le poste, ni le ralliement, ni l'initiative n'en sont changés.)
+    this.autoTarget = auto;
+    this.guardPoint = guardPoint;
+    this.rallyAfterFight = rally;
+    this.reprise = reprise;
+    this.breche = { cible, auto, revoir: this.world.time + 1.5 };
+  }
+
+  /**
+   * La route de sa cible est-elle barrée par un mur ? Alors elle le perce.
+   * Prise d'initiative et sans mur ennemi en cause, elle renonce : inutile
+   * d'attendre au pied de son propre rempart un ennemi qui passe dehors.
+   * @returns {boolean} vrai si elle a changé d'occupation.
+   */
+  murDevant(cible) {
+    const remparts = this.world.remparts;
+    if (remparts.nombre === 0 || this.breche || this.def.naval) return false;
+    const mur = remparts.percee(this, cible.x, cible.y, cible.kind === 'building' ? cible : null);
+    // (Un soldat du joueur qui s'est trouvé une cible tout seul ne se met pas à saper les murs : on le lui demande.)
+    if (mur && (!this.autoTarget || this.player.isAI || this.rallyAfterFight)) { this.percer(mur, cible); return true; }
+    if (this.autoTarget && !remparts.peutRejoindre(this, cible.x, cible.y, cible.kind === 'building' ? cible : null)) {
+      this.scanCooldown = 3;
+      const rally = this.rallyAfterFight;
+      this.rallyAfterFight = null;
+      if (rally) this.moveTo(rally.x, rally.y, true); else this.returnToGuard();
+      this.scanCooldown = 3;
+      return true;
+    }
+    return false;
   }
 
   /** Rejoint son poste après un engagement. */
@@ -540,13 +587,20 @@ export class Unit extends Entity {
     this.state = STATE.IDLE;
     if (this.nextQueuedBuild()) return;
     if (site.type === 'farm') this.gatherFarm(site);
-    else this.world.notifyIdleWorker(this);
+    else if (!this.suivreLeMur(site)) this.world.notifyIdleWorker(this);
+  }
+
+  /** Un morceau de mur fini, sa file vide : au suivant, s'il en reste un tout près (voir Remparts.suite). */
+  suivreLeMur(fini) {
+    const suite = fini.def.rempart ? this.world.remparts.suite(this, fini) : null;
+    if (suite) this.buildAt(suite, true);
+    return !!suite;
   }
 
   /** Passe au chantier suivant de la file. Renvoie false si elle est vide. */
   nextQueuedBuild() {
     while (this.buildQueue.length > 0) {
-      const next = this.buildQueue.shift();
+      const [next] = this.buildQueue.splice(this.world.remparts.prochain(this), 1);
       if (next && !next.dead && !next.complete) { this.buildAt(next, true); return true; }
     }
     return false;
@@ -714,6 +768,10 @@ export class Unit extends Entity {
       }
     }
     if (this.followPath(dt)) {
+      // Au pied d'un mur ennemi, sans chemin pour la suite : on le perce, et l'on reprend la marche.
+      const dest = aggressive && this.world.remparts.nombre > 0 ? this.destination : null;
+      const mur = dest && dist(this.x, this.y, dest.x, dest.y) > TILE * 1.2 ? this.world.remparts.percee(this, dest.x, dest.y) : null;
+      if (mur) { this.percer(mur, null, dest); return; }
       this.state = STATE.IDLE;
       this.destination = null;
       this.groupSpeed = 0;
@@ -724,7 +782,28 @@ export class Unit extends Entity {
   updateAttack(dt) {
     const target = this.target;
     // Le bâtiment délaissé est tombé entre-temps : il n'y a plus rien à reprendre.
-    if (this.reprise && this.reprise.batiment.dead) this.reprise = null;
+    if (this.reprise && this.reprise.batiment.dead) { if (this.reprise.breche) this.breche = this.reprise.breche; this.reprise = null; }
+    // Un mur que l'on perçait : est-il tombé, ou la route s'est-elle ouverte ailleurs ? On revient à sa cible.
+    if (this.breche && !this.reprise && (!target || target.dead || this.world.time >= this.breche.revoir)) {
+      const { cible, auto } = this.breche, rally = this.rallyAfterFight;
+      this.breche.revoir = this.world.time + 1.5;
+      const vers = cible && !cible.dead && !cible.garrisonedIn ? cible : null;
+      const tombe = !target || target.dead;
+      const libre = tombe || !(vers || rally)
+        || this.world.remparts.peutRejoindre(this, (vers || rally).x, (vers || rally).y, vers && vers.kind === 'building' ? vers : null);
+      if (libre && vers) {
+        const poste = this.guardPoint;
+        this.attackEntity(vers, true);
+        this.autoTarget = auto; this.rallyAfterFight = rally; this.guardPoint = poste;
+        return;
+      }
+      if (libre && !vers) {
+        this.breche = null;
+        if (rally) { this.moveTo(rally.x, rally.y, true); return; }
+        if (!tombe) this.target = null;   // (sa cible est tombée entre-temps : rien à aller chercher derrière ce mur)
+        return;
+      }
+    }
     // Une soigneuse a fini quand son patient est guéri (ou n'est plus des siens).
     const gueri = this.def.heal && target && (target.hp >= target.maxHp || target.playerIndex !== this.playerIndex);
     if (!target || target.dead || target.garrisonedIn || gueri) {
@@ -789,6 +868,7 @@ export class Unit extends Entity {
       // ligne droite. Un chemin s'arrête sur une case voisine, ce qui peut
       // rester hors d'allonge — sans cela, l'unité reste plantée devant sa
       // cible sans jamais la toucher.
+      if (!this.pathPending && this.repathCooldown <= 0 && this.murDevant(target)) return;
       if (!this.pathPending) this.stepToward(target.x, target.y, dt);
       if (this.repathCooldown <= 0) {
         this.repathCooldown = 0.6;
@@ -1081,7 +1161,7 @@ export class Unit extends Entity {
       // Bâtir une ferme vaut ordre de la cultiver : c'est la suite directe de
       // l'ordre du joueur, pas une réaffectation décidée par le jeu.
       if (finished.type === 'farm') this.gatherFarm(finished);
-      else this.world.notifyIdleWorker(this);
+      else if (!this.suivreLeMur(finished)) this.world.notifyIdleWorker(this);
       return;
     }
     if (site.edgeDistanceTo(this.x, this.y) > TILE * 1.1) {
@@ -1094,6 +1174,7 @@ export class Unit extends Entity {
           site.unreachable = true;   // le chantier sera annulé par son propriétaire
           this.state = STATE.IDLE;
           this.target = null;
+          if (site.def.rempart) this.nextQueuedBuild();   // (un morceau hors d'atteinte n'arrête pas toute la ligne)
           return;
         }
         if (this.repathCooldown <= 0) {
@@ -1109,6 +1190,7 @@ export class Unit extends Entity {
     this.faceTowards(site.x, site.y);
     this.gatherAnim = 0.4;
     site.activeBuilders++;
+    if (site.def.rempart && !site.fonde) this.world.remparts.fonder(site);   // (jusque-là, on marchait dessus)
     if (!site.complete) site.addBuildProgress(dt * (this.def.construction || 1));   // (ouvrier de haut niveau : il bâtit plus vite)
     else site.hp = Math.min(site.maxHp, site.hp + site.maxHp * 0.02 * dt); // réparation
   }
@@ -1615,15 +1697,22 @@ export class Building extends Entity {
     this.builderCount = 0;       // relevé du tick précédent (rendement)
     this.assignedBuilders = 0;   // ouvriers affectés, y compris en chemin
     this.createdAt = world.time;
-    if (!def.walkable) this.occupyTiles();
+    // Un mur n'est d'abord qu'un tracé au sol : il ne ferme sa case qu'au premier coup de pioche (voir Remparts.fonder).
+    if (def.rempart) { this.fonde = complete; this.verrouille = false; this.axe = 2; }
+    if (!def.walkable && (!def.rempart || complete)) this.occupyTiles();
     // Un port regarde l'eau : son cap se lit sur la carte, il n'est jamais sauvegardé.
     if (def.rive) { this.cap = Math.max(0, capDuPort(world.map, tx, ty)); this.plan = world.map.planDuPort(tx, ty); }
+  }
+
+  /** Ce que ses cases ferment, et à qui : à tous — sauf un portail, ouvert à son équipe tant qu'il n'est pas verrouillé. */
+  get fermeture() {
+    return this.def.portail && !this.verrouille ? BLOCK.PORTAIL << Math.max(0, this.player.equipe || 0) : BLOCK.BUILDING;
   }
 
   occupyTiles() {
     const map = this.world.map;
     for (let y = this.ty; y < this.ty + this.size; y++) {
-      for (let x = this.tx; x < this.tx + this.size; x++) map.block(x, y, BLOCK.BUILDING);
+      for (let x = this.tx; x < this.tx + this.size; x++) map.block(x, y, this.fermeture);
     }
     if (this.def.rive) releverLaMer(map, this.tx - 2, this.ty - 2, this.tx + this.size + 1, this.ty + this.size + 1);
   }
@@ -1631,7 +1720,7 @@ export class Building extends Entity {
   releaseTiles() {
     const map = this.world.map;
     for (let y = this.ty; y < this.ty + this.size; y++) {
-      for (let x = this.tx; x < this.tx + this.size; x++) map.unblock(x, y, BLOCK.BUILDING);
+      for (let x = this.tx; x < this.tx + this.size; x++) map.unblock(x, y, this.fermeture);
     }
     if (this.def.rive) releverLaMer(map, this.tx - 2, this.ty - 2, this.tx + this.size + 1, this.ty + this.size + 1);
   }
@@ -1678,7 +1767,7 @@ export class Building extends Entity {
 
   /** Point d'apparition des unités : juste sous le bâtiment, sur une case libre. */
   spawnPoint() {
-    const map = this.world.map;
+    const map = this.world.remparts.carteDe(this.playerIndex);
     const milieu = Math.floor(this.size / 2);
     // Une case OUVERTE : la case libre la plus proche peut être une poche murée
     // par les bâtiments voisins, d'où l'unité formée — ou sortie de l'abri — ne

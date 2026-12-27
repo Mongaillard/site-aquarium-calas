@@ -393,7 +393,7 @@ export class AIPlayer {
 
   /** Dans la base : à moins de treize cases d'un de ses bâtiments (la mesure de findThreat) ? */
   presDeLaBase(e) {
-    return this.buildings.some((m) => dist2(m.x, m.y, e.x, e.y) < (TILE * 13) ** 2);
+    return this.buildings.some((m) => !m.def.rempart && dist2(m.x, m.y, e.x, e.y) < (TILE * 13) ** 2);
   }
 
   /**
@@ -791,7 +791,7 @@ export class AIPlayer {
   laisseLesAcces(type, tx, ty) {
     const def = BUILDING_TYPES[type];
     if (def.walkable) return true;   // une ferme se traverse : elle ne mure rien
-    const map = this.world.map;
+    const map = this.world.remparts.carteDe(this.index);
     const ouvert = (bx, by, size) => {
       for (let y = by - 1; y <= by + size; y++) {
         for (let x = bx - 1; x <= bx + size; x++) {
@@ -815,7 +815,7 @@ export class AIPlayer {
     }
     for (const b of this.world.buildings) {
       if (!ok) break;
-      if (b.dead || b.def.walkable) continue;
+      if (b.dead || b.def.walkable || b.def.rempart) continue;
       // Seuls les voisins proches peuvent avoir été murés par cette emprise.
       if (b.tx > tx + def.size + 2 || b.tx + b.size < tx - 2 || b.ty > ty + def.size + 2 || b.ty + b.size < ty - 2) continue;
       ok = ouvert(b.tx, b.ty, b.size);
@@ -1236,6 +1236,7 @@ export class AIPlayer {
       if (e.kind === 'building' || e.garrisonedIn || e.def.naval) continue;   // (un navire n'entre pas dans la base : sa flotte s'en charge)
       let dedans = false;
       for (const b of this.buildings) {
+        if (b.def.rempart) continue;   // (la base se mesure à ses bâtiments, pas à son enceinte)
         const d = dist2(e.x, e.y, b.x, b.y);
         if (d >= (TILE * 13) ** 2) continue;
         dedans = true;
@@ -1406,7 +1407,7 @@ export class AIPlayer {
     for (const u of soldats) if (dist2(u.x, u.y, tc.x, tc.y) < dist2(guide.x, guide.y, tc.x, tc.y)) guide = u;
     const rect = cible.kind === 'building'
       ? { x0: cible.tx, y0: cible.ty, x1: cible.tx + cible.size - 1, y1: cible.ty + cible.size - 1 } : null;
-    const chemin = world.pathfinder.find(Math.floor(guide.x / TILE), Math.floor(guide.y / TILE),
+    const chemin = world.remparts.cheminsDe(this.index).find(Math.floor(guide.x / TILE), Math.floor(guide.y / TILE),
       Math.floor(cible.x / TILE), Math.floor(cible.y / TILE), { rect, adjacent: !rect, smooth: false, cout }) || [];
     const tombes = new Set();
     for (const z of this.zones) {
@@ -1468,7 +1469,7 @@ export class AIPlayer {
     if (adversaires.length <= 1) return adversaires.length ? adversaires[0].index : (this.index === 0 ? 1 : 0);
     const tc = this.townCenter;
     const centreDe = (p) => world.buildings.find((b) => !b.dead && b.playerIndex === p.index && b.type === 'towncenter')
-      || world.buildings.find((b) => !b.dead && b.playerIndex === p.index);
+      || world.buildings.find((b) => !b.dead && b.playerIndex === p.index && !b.def.rempart);
     let choix = null, plusPres = Infinity;
     for (const debout of [true, false]) {
       for (const p of adversaires) {
@@ -1491,7 +1492,8 @@ export class AIPlayer {
     // tient encore et dont le bâtiment principal est le plus près du sien — les
     // deux alliés, voisins, tombent ainsi sur le même adversaire sans se concerter.
     const enemyIndex = this.adversaireVise();
-    const targets = world.buildings.filter((b) => !b.dead && b.playerIndex === enemyIndex);
+    // (Un mur n'est jamais le but : on le perce s'il barre la route, voir Unit.percer.)
+    const targets = world.buildings.filter((b) => !b.dead && b.playerIndex === enemyIndex && !b.def.rempart);
     if (targets.length === 0) {
       const units = world.units.filter((u) => !u.dead && !u.isAnimal && u.playerIndex === enemyIndex);
       return units[0] || null;
@@ -1557,7 +1559,7 @@ export class AIPlayer {
   /** Plus de base : tout le monde au combat. */
   lastStand() {
     const enemyIndex = this.adversaireVise();
-    const target = this.world.entities.find((e) => !e.dead && !e.isAnimal && e.playerIndex === enemyIndex);
+    const target = this.world.entities.find((e) => !e.dead && !e.isAnimal && e.playerIndex === enemyIndex && !e.def.rempart);
     if (!target) return;
     for (const u of this.units) if (u.state === STATE.IDLE && !u.def.heal) u.attackEntity(target);
   }

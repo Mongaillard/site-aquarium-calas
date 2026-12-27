@@ -446,7 +446,23 @@ export const BUILDING_TYPES = {
     attack: 6, attackType: 'pierce', range: 7, attackSpeed: 1.6, projectile: true,
     bonus: { siege: 4 },
     garrison: { capacity: 5, classes: ['villager', 'infantry', 'archer'], heal: 8, arrows: true },
+    surMur: true,
     desc: 'Défense fixe qui tire sur les ennemis à portée.',
+  },
+  // `rempart` : une case de mur, ou la porte qui s'y ouvre (js/remparts.js). Un mur se trace d'un trait, il ne se pose
+  // pas une case à la fois ; il ne compte pas parmi les bâtiments qui évitent la défaite, et personne ne s'en prend à lui
+  // de sa propre initiative. (`surMur`, sur la tour : elle peut prendre la place de deux cases de mur.)
+  mur: {
+    id: 'mur', name: 'Mur', icon: 'mur',
+    cost: { wood: 6 }, buildTime: 5, hp: 500, size: 1,
+    meleeArmor: 3, pierceArmor: 9, los: 2, age: 1, rempart: true,
+    desc: 'Glissez le doigt pour tracer le rempart. L’ennemi doit le contourner ou l’abattre.',
+  },
+  portail: {
+    id: 'portail', name: 'Portail', icon: 'portail',
+    cost: { wood: 40, gold: 10 }, buildTime: 18, hp: 900, size: 1,
+    meleeArmor: 3, pierceArmor: 9, los: 3, age: 1, rempart: true, portail: true,
+    desc: 'S’ouvre pour les vôtres et reste fermé à l’ennemi. À poser sur un mur, ou seul avec ses deux montants.',
   },
 };
 
