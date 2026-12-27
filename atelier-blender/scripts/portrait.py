@@ -14,7 +14,7 @@ POSES={'villageois':(dict(bassin_r=(0,0,-4),dos=(2,0,0),regard=(-2,2,-12),main_l
  'pretresse':(dict(MV._R0,dos=(-1,0,-2),regard=(-4,2,-8),main_l=('pend',14,4,16)),(1.42,.66,16,8))}   # à cheval : une pose du geste, et le recul vers l'avant du cheval
 def tenue_(nom,C,p):
     nom=MV.TROUPES[nom].get('base',nom)
-    if nom=='arbaletrier': return MV.arbalete(C,{**MV._B0,**p})
+    if nom=='arbaletrier': return MV.arbalete(C,{**__import__('mouvements4')._B0,**p})
     if nom in('pavoisier','frondeur'): return (MV._pav if nom=='pavoisier' else MV.fronde)(C,{**(MV._P0 if nom=='pavoisier' else MV._F0),**p})
     if nom=='sapeur': return MV._pic(C,{**MV._S0,**p},(-.245,-.255,1.185),(41,186),main_l=('pend',16,2,16))
     if 'hampe' in p: r=MV.lance(C,p); return MV._tri(r) if nom in('triton','pretresse') else r
