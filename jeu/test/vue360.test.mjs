@@ -38,7 +38,7 @@ try {
   const vue = () => page.evaluate(() => { const g = window.__jeu, c = g.camera; return { trois: !!c.tour, az: c.tour && c.tour.az, el: c.tour && c.tour.el, x: c.x, y: c.y, zoom: c.zoom, temps: g.world.time ?? g.world.tick }; });
 
   // (Sans carte graphique, les images sont rares ici : on attend que la caméra ait fini son mouvement, pas une durée.)
-  const posee = async () => { await page.waitForTimeout(150); await page.waitForFunction(() => { const t = window.__jeu.camera.tour; return t && !t.enMouvement; }, null, { timeout: 20000 }); };
+  const posee = async () => { await page.waitForTimeout(150); await page.waitForFunction(() => { const t = window.__jeu.camera.tour; return t && !t.enMouvement; }, null, { timeout: 90000 }); };
 
   console.log('\n--- Entrer ---');
   check('la partie commence dans la vue classique, le bouton 360° est là', !(await vue()).trois && await page.isVisible('#btn-360') && !(await page.isVisible('#btn-nord')));
