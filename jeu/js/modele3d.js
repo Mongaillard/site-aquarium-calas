@@ -584,10 +584,18 @@ async function lirePlanches(m) {
     return r;
   };
   const cuit = await (await lire(m.src)).json();
+  // Un hébergement qui compte les fichiers reçoit les images d'une troupe en un seul (outils/artefact.mjs) : `paquet`, et la place de chacune.
+  let tout = null;
+  const image = async (suite) => {
+    const place = cuit.paquet?.places[suite];
+    if (!place) return (await lire(`${m.planches}-${suite}.webp`)).blob();
+    tout ||= lire(cuit.paquet.fichier).then((r) => r.arrayBuffer());
+    return new Blob([(await tout).slice(place[0], place[0] + place[1])], { type: 'image/webp' });
+  };
   await Promise.all(m.gestes.map(async (geste) => {
     const c = cuit.clips[geste];
     if (!c) throw new Error(txt`animation « ${geste} » absente de ${m.src}`);
-    const bmp = await createImageBitmap(await (await lire(`${m.planches}-${geste}.webp`)).blob());
+    const bmp = await createImageBitmap(await image(geste));
     c.canvas = document.createElement('canvas');
     c.canvas.width = bmp.width; c.canvas.height = bmp.height;
     const ctx = c.canvas.getContext('2d');
@@ -599,7 +607,7 @@ async function lirePlanches(m) {
   // sa place (`ombre`). Sans elles la troupe garde l'ovale des autres.
   if (cuit.ombre) {
     try {
-      const bmp = await createImageBitmap(await (await lire(`${m.planches}-ombre.webp`)).blob());
+      const bmp = await createImageBitmap(await image('ombre'));
       const c = document.createElement('canvas');
       c.width = bmp.width; c.height = bmp.height;
       c.getContext('2d').drawImage(bmp, 0, 0);

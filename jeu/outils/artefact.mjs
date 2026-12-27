@@ -6,7 +6,7 @@
 // Copie ce que le jeu charge vraiment (la liste du cache hors ligne, sw.js), sans service worker ni manifeste — une
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
 // Une version ne tient que 512 fichiers : les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
-// dans le même (relus par `octets`, js/vue360.js).
+// dans le même (relus par `octets`, js/vue360.js), et les images d'une troupe en un seul fichier (`lirePlanches`, js/modele3d.js).
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,9 +44,18 @@ for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json')
   rangs[nom] = [`paquet-${peuple}${lot}.bin`, p.taille, octets.length]; p.morceaux.push(octets); p.taille += octets.length;
   fs.rmSync(path.join(base, f));
 }
+// Chaque troupe : ses planches bout à bout, leurs places dans sa fiche.
+const TROUPES = 'assets/troupes/', retires = new Set(), ajoutes = [];
+for (const fiche of fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('.json'))) {
+  const nom = fiche.slice(0, -5), siens = fichiers.filter((x) => x.startsWith(`${nom}-`) && x.endsWith('.webp') && !fichiers.some((y) => y.endsWith('.json') && y.length > fiche.length && y.startsWith(`${nom}-`) && x.startsWith(`${y.slice(0, -5)}-`)));
+  const morceaux = [ENTETE], places = {}; let taille = ENTETE.length;
+  for (const f of siens) { const octets = fs.readFileSync(path.join(base, f)); places[f.slice(nom.length + 1, -5)] = [taille, octets.length]; morceaux.push(octets); taille += octets.length; retires.add(f); fs.rmSync(path.join(base, f)); }
+  fs.writeFileSync(path.join(base, `${nom}.bin`), Buffer.concat(morceaux)); ajoutes.push(`${nom}.bin`);
+  fs.writeFileSync(path.join(base, fiche), JSON.stringify({ ...JSON.parse(lire(fiche)), paquet: { fichier: `${nom}.bin`, places } }));
+}
 for (const [n, p] of Object.entries(paquets)) fs.writeFileSync(path.join(base, VUE, n), Buffer.concat(p.morceaux));
 fs.writeFileSync(path.join(base, VUE, 'modeles.json'), JSON.stringify({ ...registre, paquets: rangs }));
-fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !f.startsWith(VUE)), `${VUE}modeles.json`, ...Object.keys(paquets).map((n) => VUE + n)].sort());
+fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !f.startsWith(VUE) && !retires.has(f)), ...ajoutes, `${VUE}modeles.json`, ...Object.keys(paquets).map((n) => VUE + n)].sort());
 if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 
 // Répartis en envois ; la page est dans le premier, qui crée l'artefact.

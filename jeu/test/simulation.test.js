@@ -1559,8 +1559,8 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (om.colonnes.some((k) => k.x < 0 || k.x + k.l > lo) || om.y < 0 || om.y + om.cellH * c.images > ho) dit('hors de la planche');
     }
   }
-  check('troupes livrées toutes faites (à pied, à cheval, sur l’eau, engins et Hydre) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 20 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+  check('troupes livrées toutes faites (à pied, à cheval, sur l’eau, engins, Hydre et gibier) : fiches et planches concordent, gardées hors ligne',
+    faites.length === 23 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
   check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
     cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
       && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })
