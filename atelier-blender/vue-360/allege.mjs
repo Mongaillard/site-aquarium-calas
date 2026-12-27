@@ -36,8 +36,14 @@ for (const nom of noms.length ? noms : Object.keys(registre)) {
   if (DELICATS[nom] === 0) { fs.writeFileSync(`${dossier}/${nom}.bin`, zlib.deflateSync(brut, { level: 9 })); delete r.loin; continue; }
   const P = new Float32Array(r.n * 3), U = new Float32Array(r.n * 2);
   for (let i = 0; i < r.n; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] = r.min[c] + m.places[i * 4 + c] / 65535 * (r.max[c] - r.min[c]); for (let c = 0; c < 2; c++) U[i * 2 + c] = m.points[i * 2 + c] / 65535; }
-  let [f, e] = S.simplifyWithAttributes(new Uint32Array(m.facettes), P, 3, U, 2, [0.5, 0.5], null, Math.floor(r.i * PART / 3) * 3, Math.min(ECART, DELICATS[nom] ?? 1), ['Prune']);
-  f = rends(m.facettes, f, m.places, P, Math.max(r.i * PLAFOND, f.length + r.i * 0.15));
+  const simplifie = (tout) => S.simplifyWithAttributes(tout, P, 3, U, 2, [0.5, 0.5], null, Math.floor(tout.length * PART / 3) * 3, Math.min(ECART, DELICATS[nom] ?? 1), ['Prune']);
+  const allege = (tout) => { const [f, e] = simplifie(tout); return [rends(tout, f, m.places, P, Math.max(tout.length * PLAFOND, f.length + tout.length * 0.15)), e]; };
+  let f, e = 0;
+  if (r.pieces) {   // un rempart : chaque pièce à part, qu'elle garde sa plage de facettes
+    const suite = []; r.loins = {};
+    for (const [n, [debut, nombre]] of Object.entries(r.pieces)) { const [g, q] = nombre ? allege(new Uint32Array(m.facettes.subarray(debut, debut + nombre))) : [[], 0]; r.loins[n] = [suite.length, g.length]; for (const x of g) suite.push(x); e = Math.max(e, q); }
+    f = Uint32Array.from(suite);
+  } else [f, e] = allege(new Uint32Array(m.facettes));
   const d = Buffer.alloc(f.length * 3); let avant = 0;
   for (let i = 0; i < f.length; i++) { const x = f[i] - avant, z = x < 0 ? -2 * x - 1 : 2 * x; avant = f[i]; d[i] = z & 255; d[f.length + i] = (z >> 8) & 255; d[2 * f.length + i] = z >> 16; }
   const tout = zlib.deflateSync(Buffer.concat([brut, d]), { level: 9 }), ancien = fs.statSync(`${dossier}/${nom}.bin`).size;

@@ -130,8 +130,62 @@ try {
   await page.waitForTimeout(700);
   check('le chantier s’ouvre là où le doigt l’a posé', !!pose && await page.evaluate(([n, p]) => { const b = window.__jeu.world.buildings; return b.length === n + 1 && b[n].tx === p.tx && b[n].ty === p.ty; }, [nb, pose]));
 
-  console.log('\n--- Deux doigts ---');
+  console.log('\n--- Les remparts ---');
   const cdp = await contexte.newCDPSession(page);
+  // Un pré plat au milieu de l'écran, la vue tournée : le doigt y trace un coude.
+  const pre = await page.evaluate(() => {
+    const g = window.__jeu, w = g.world, m = w.map, h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter'); g.cancelBuild();
+    let mieux = null;
+    for (let y = 3; y < m.h - 9; y++) for (let x = 3; x < m.w - 11; x++) {
+      let libre = true; for (let j = 0; j < 7 && libre; j++) for (let i = 0; i < 8; i++) if (m.isBlocked(x + i, y + j) || m.terrain[(y + j) * m.w + x + i] === 4) { libre = false; break; }
+      const d = Math.hypot(x + 4 - h.x / 32, y + 3 - h.y / 32); if (libre && (!mieux || d < mieux.d)) mieux = { x, y, d };
+    }
+    w.fog.explored.fill(1); w.fog.visible.fill(1); w.fog.dirty = true; w.fog.update = () => {};
+    g.camera.zoom = 1; g.camera.x = (mieux.x + 4) * 32; g.camera.y = (mieux.y + 3) * 32; g.camera.tour.aller(0.5, 0.74);
+    g.startBuildMode('mur');
+    return mieux;
+  });
+  await posee();
+  const versDoigt = (cases) => page.evaluate(([p, cases]) => cases.map(([x, y]) => { const e = window.__jeu.camera.tour.versEcran((p.x + x + 0.5) * 32, (p.y + y + 0.5) * 32); return [e.x, e.y]; }), [pre, cases]);
+  const chemin = await versDoigt([[1, 5], [1, 3], [1, 1], [3, 1], [6, 1]]);
+  const doigt = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
+  await doigt('touchStart', chemin[0]);
+  for (let i = 1; i < chemin.length; i++) for (let k = 1; k <= 6; k++) { await doigt('touchMove', [0, 1].map((c) => chemin[i - 1][c] + (chemin[i][c] - chemin[i - 1][c]) * k / 6)); await page.waitForTimeout(12); }
+  await doigt('touchEnd'); await page.waitForTimeout(300);
+  const [milieu] = await versDoigt([[1, 3]]);
+  await page.touchscreen.tap(...milieu); await page.waitForTimeout(400);
+  const plan = await page.evaluate((p) => { const t = window.__jeu.buildMode?.trace, c = t ? t.plan.cases : []; return { cases: c.map((k) => [k.tx - p.x, k.ty - p.y, k.etat].join()), cout: t && t.plan.bilan?.cout }; }, pre);
+  check('le doigt trace le rempart sur le sol qu’il touche, coude compris', ['1,5', '1,4', '1,2', '1,1', '2,1', '5,1', '6,1'].every((c) => plan.cases.includes(`${c},mur`)), plan.cases.join(' '));
+  check('toucher la ligne y met un portail', plan.cases.some((c) => c.startsWith('1,3,') && c !== '1,3,mur'), plan.cases.join(' '));
+  const vu = (voir) => page.waitForFunction((voir) => { const r = window.__jeu.vue.remparts; return [...r.series].some(([cle, s]) => cle.includes(`/${voir}/bras`) && (s.pres.m.count || s.loin?.m.count)); }, voir, { timeout: 40000 }).then(() => true, () => false);
+  check('l’aperçu montre le vrai rempart, en transparence', await vu(2));
+  await photo('rempart-trace');
+  await page.tap('#barre-rempart [data-r="batir"]');
+  await page.waitForFunction(() => window.__jeu.world.buildings.some((b) => b.type === 'portail'), null, { timeout: 5000 }).catch(() => {});
+  const porte = await page.evaluate(() => {
+    const w = window.__jeu.world, L = w.buildings.filter((b) => b.def.rempart);
+    for (const b of L) { b.fonde = true; b.hp = b.maxHp; b.addBuildProgress(1e4); }
+    window.__porte = L.find((b) => b.type === 'portail');
+    return { n: L.length, finis: L.filter((b) => b.complete).length, axe: window.__porte?.axe };
+  });
+  check('« Bâtir » pose toute la ligne, portail compris', porte.n === plan.cases.length && porte.finis === porte.n && porte.axe === 0, JSON.stringify(porte));
+  check('le rempart se dresse en volume, sa terre et son ombre au sol', await vu(0) && await page.evaluate(() => window.__jeu.vue.remparts.nappe?.visible === true));
+  // Un des nôtres au bord du portail : les deux battants tournent sur leurs gonds ; il s'en va, ils se referment.
+  await page.evaluate(() => { const w = window.__jeu.world, b = window.__porte; for (const u of w.units) if (Math.hypot(u.x - b.x, u.y - b.y) < 160) u.x += 400; window.__passant = w.spawnUnit(0, 'militia', b.x + 34, b.y); });
+  const battant = (ouvert) => page.waitForFunction((o) => {
+    const s = [...window.__jeu.vue.remparts.series].find(([c]) => /\/0\/vantail-ns-g$/.test(c))?.[1], m = s && (s.pres.m.count ? s.pres.m : s.loin?.m.count ? s.loin.m : null);
+    return !!m && (Math.abs(m.instanceMatrix.array[2] / m.instanceMatrix.array[5]) > 0.9) === o && window.__porte.battant === (o ? 1 : 0);
+  }, ouvert, { timeout: 40000 }).then(() => true, () => false);
+  check('le portail s’ouvre pour un des nôtres : ses battants tournent', await battant(true));
+  await photo('portail-ouvert');
+  await page.evaluate(() => { window.__porte.verrouille = true; window.__jeu.setSelection([]); });
+  check('verrouillé, il se referme', await battant(false));
+  const sommet = await page.evaluate(() => { const b = window.__porte, e = window.__jeu.camera.tour.versEcran(b.x, b.y, 40); return [e.x, e.y]; });
+  await page.touchscreen.tap(...sommet); await page.waitForTimeout(500);
+  check('toucher le haut du portail choisit le portail', await page.evaluate(() => { const g = window.__jeu, l = [...(g.selection || [])]; return l.length === 1 && l[0] === window.__porte; }));
+  await photo('portail-verrouille');
+  await page.evaluate(() => { window.__passant.x += 300; window.__jeu.setSelection([]); });
+  console.log('\n--- Deux doigts ---');
   const doigts = (type, liste) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: liste.map(([x, y], id) => ({ x, y, id })) });
   const geste = async (f, pas = 14) => { await doigts('touchStart', f(0)); for (let i = 1; i <= pas; i++) { await doigts('touchMove', f(i / pas)); await page.waitForTimeout(16); } await doigts('touchEnd', []); await page.waitForTimeout(500); };
   const autour = (a, r = 90, cx = 200, cy = 400) => [[cx + Math.cos(a) * r, cy + Math.sin(a) * r], [cx - Math.cos(a) * r, cy - Math.sin(a) * r]];

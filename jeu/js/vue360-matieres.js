@@ -199,6 +199,15 @@ export function atelier(commun) {
         void main(){ float v = voileEn(p.xz), a = texture2D(o, t).a * ${force} * part * (1. - smoothstep(.55, .85, v)) * (1. - brume(p.xz)) * (1. - smoothstep(portee * .5, portee * .9, distance(p.xz, cible.xz))); if (a < .01) discard; gl_FragColor = vec4(.05, .07, .10, a); }`,
     }),
 
+    /** Ce que les remparts posent au sol — leur terre battue et leur ombre d'un seul tenant : une image peinte par le jeu, à plat. */
+    nappe: (texture) => matiere({
+      transparent: true, depthWrite: false, premultipliedAlpha: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+      uniforms: { o: { value: texture } },
+      vertexShader: 'varying vec2 t; varying vec3 p; void main(){ t = uv; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: `${AIR} uniform sampler2D o; varying vec2 t; varying vec3 p;
+        void main(){ float v = voileEn(p.xz); vec4 q = texture2D(o, t); if (q.a < .01) discard; float a = q.a * (1. - smoothstep(.55, .85, v)) * (1. - brume(p.xz)); gl_FragColor = vec4(air(q.rgb / q.a, p, v) * a, a); }`,
+    }),
+
     /**
      * Des images dressées face à l'œil, posées par leur pied. Seule leur PROFONDEUR est celle d'un corps debout : le bas,
      * peint sous le pied, n'est pas avalé par le sol, et la tête passe devant ce que le corps cache vraiment.

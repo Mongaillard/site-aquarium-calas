@@ -6,7 +6,7 @@ const CACHE = 'age-empires-mobile-v102';
 const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
-const VUE_360 = 'aem-vue-360-3';
+const VUE_360 = 'aem-vue-360-4';
 const ASSETS = [
   './',
   './index.html',
@@ -127,7 +127,7 @@ const ASSETS = [
   './js/oiseaux.js',
   './js/oiseaux360.js',
   './js/rendu-mer.js',
-  './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js',
+  './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js', './js/remparts360.js',
   './js/lumiere.js',
   // Importés par render.js et sprites.js : sans eux, le graphe de modules
   // échoue hors ligne et le jeu ne démarre pas.

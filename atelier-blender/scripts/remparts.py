@@ -15,6 +15,7 @@ import solariens as SO
 from chantier import mur_brut,tas_pierres,tas_bois
 T=32/MONDE; P=T/sin(ELEV)            # une case : sa largeur, et sa profondeur au sol — vue de 40°, elle paraît carrée à l'écran
 ORI={'eo':(T,0.0),'ns':(P,-pi/2),'d1':(math.hypot(T,P),-math.atan2(P,T)),'d2':(math.hypot(T,P),math.atan2(P,T))}   # longueur d'un pan, et où il va : est, sud, sud-est, nord-est
+VUE=sin(ELEV)                        # de combien la vue classique écrase le sol en profondeur (la vue à 360°, remparts360.py, y met 1)
 HAUT=3.20; EP=.46; N_=.98            # le mur : sa hauteur, sa demi-épaisseur ; le demi-côté d'un nœud
 G=pi/2
 def deux(f): return f()+ici(f(),(0,0,0),pi)                 # la même pièce sur les deux faces du mur
@@ -110,7 +111,7 @@ def battant(f,b,h,s,o,E_):
     """un des deux battants : fermé, il est au milieu du passage ; ouvert, il se rabat vers le dedans (+Y) et dépasse du mur"""
     a=o*1.88; return ici(f(b/2-.02,h),(s*b/2,E_*.35+o*(E_*.55),0),(pi if s>0 else 0)+(a if s<0 else -a))
 def atl_tour():
-    import atlantes; a=30/MONDE; b=30/sin(ELEV)/MONDE; h=3.55; O=[boite('bas',-a,a,-b,b,0,h,X.mur,.04),boite('bap',-a-.12,a+.12,-b-.12,b+.12,0,.50,X.mur2,.05),boite('bfr',-a-.03,a+.03,-b-.03,b+.03,h-.46,h-.22,X.drap,0),boite('bfi',-a-.055,a+.055,-b-.055,b+.055,h-.51,h-.46,X.dore,.008),boite('bpl',-a-.18,a+.18,-b-.18,b+.18,h-.02,h+.14,X.blanc,.03)]+dalles(a-.20,b-.20,h+.14)
+    import atlantes; a=30/MONDE; b=30/VUE/MONDE; h=3.55; O=[boite('bas',-a,a,-b,b,0,h,X.mur,.04),boite('bap',-a-.12,a+.12,-b-.12,b+.12,0,.50,X.mur2,.05),boite('bfr',-a-.03,a+.03,-b-.03,b+.03,h-.46,h-.22,X.drap,0),boite('bfi',-a-.055,a+.055,-b-.055,b+.055,h-.51,h-.46,X.dore,.008),boite('bpl',-a-.18,a+.18,-b-.18,b+.18,h-.02,h+.14,X.blanc,.03)]+dalles(a-.20,b-.20,h+.14)
     c=[(-a-.04,-b-.04),(a+.04,-b-.04),(a+.04,b+.04),(-a-.04,b+.04)]
     for i in range(4): O+=creneaux(c[i],c[(i+1)%4],h+.12,X.mur,.46,.34,.14,.46,True)
     for x in(-a*.52,a*.52): O+=ici(fanion(.72,1.9),(x,-b+.01,h-.52))
@@ -179,7 +180,7 @@ def sol_porte(l,o,e):
     if (w-b)/2>.62: O+=deux(lambda:[o_ for s in(-1,1) for o_ in ici(fanion(.46,1.4),(s*(b/2+.10+(w-b)/4),-E_+.01,h-.10))])
     return O+[x for s in(-1,1) for x in battant(sol_vantail,b,h-.02,s,o,E_)]+[boite('seuil',-b/2,b/2,-E_-.25,E_+.25,0,.05,X.pave2,.02)]
 def sol_tour():
-    a=30/MONDE; b=30/sin(ELEV)/MONDE; h=3.35; k=.14; O=[SO.talus('bas',-a,a,-b,b,0,h,k,X.mur,.04),SO.talus('bap',-a-.12,a+.12,-b-.12,b+.12,0,.40,.02,X.mur2,.04)]+SO.frise(-a+k*.9,a-k*.9,-b+k*.9,b-k*.9,h-.40,.18)+SO.corniche(-a+k,a-k,-b+k,b-k,h,.26,.16); z=h+.36; q=a-.06; r=b-.06
+    a=30/MONDE; b=30/VUE/MONDE; h=3.35; k=.14; O=[SO.talus('bas',-a,a,-b,b,0,h,k,X.mur,.04),SO.talus('bap',-a-.12,a+.12,-b-.12,b+.12,0,.40,.02,X.mur2,.04)]+SO.frise(-a+k*.9,a-k*.9,-b+k*.9,b-k*.9,h-.40,.18)+SO.corniche(-a+k,a-k,-b+k,b-k,h,.26,.16); z=h+.36; q=a-.06; r=b-.06
     O+=[o for c,d in(((-q,-r),(q,-r)),((q,-r),(q,r)),((q,r),(-q,r)),((-q,r),(-q,-r))) for o in SO.merlons(c,d,z,X.creme,.38,.44,.20)]; p=math.atan(k/h)
     for x in(-a*.55,a*.55): O+=penche(fanion(.70,1.7),(x,-b+k*.8+.01,h-.55),'X',-p)
     O+=dalles(a-.42,b-.42,z+.08,X.creme)+SO.coupe_feu((-1.45,-2.45,z+.09),.62)+SO.coupe_feu((1.45,-2.45,z+.09),.62)+ici(caisse((0,0,0),.40,.2),(1.35,2.45,z+.09))

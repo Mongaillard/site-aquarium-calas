@@ -18,6 +18,8 @@ Puis changer le numéro de `VUE_360` dans `jeu/sw.js` (les téléphones gardent 
 `node jeu/test/tour.test.js`.
 
 - **Noms** : ceux des images du jeu ; `solariens/…`, `arbre/<essence>-0|1`, `navire/…`, `filon/or-0|1`, `filon/baies-0|1`.
+- **Remparts** (`remparts`, `solariens/remparts`, `<dossier>/remparts` pour un nouveau peuple ; `MAXI=2048`) : un seul modèle porte toutes les pièces,
+  chacune une plage de facettes (`pieces`, `loins` dans `modeles.json`) que le jeu répète le long de la ligne ; `gonds` dit où tournent les battants.
 - **Toiles** (stores, bannières) : une seule face, cuite du côté le mieux éclairé.
 - **Images** : le vide entre les morceaux est rempli des couleurs voisines ; noir, il baverait sur les murs vus de loin.
 - **Allègement** : `ECART` borne la perte à moins d'un point d'écran ; plus grand, les dalles, les cyprès puis les coupoles

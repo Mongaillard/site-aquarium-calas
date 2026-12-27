@@ -66,7 +66,7 @@ export function etatDe(b) {
 }
 
 /** La forme d'un morceau du monde, gardée tant que rien ne se pose ni ne tombe. */
-function forme(rendu, b) {
+export function forme(rendu, b) {
   if (b.forme_) return b.forme_;   // un morceau de l'aperçu : la sienne est faite
   const { remparts } = rendu.world;
   if (b.formeVersion !== remparts.version) {
@@ -214,18 +214,24 @@ export function dessinerMur(rendu, b, voisin) {
 }
 
 const BATTANTS = 4;   // par seconde : un quart de seconde pour ouvrir
+/** De combien ce portail est ouvert à l'écran, de 0 à 1 : ses battants suivent la partie sans saut. `image` : le numéro de l'image en cours. */
+export function battantDe(world, b, image, dt) {
+  if (b.forme_ || etatDe(b) > 1) return 0;
+  const but = portailOuvert(world, b) ? 1 : 0;
+  if (b.battant === undefined) b.battant = but;
+  if (b.battantVu !== image) {
+    b.battantVu = image;
+    b.battant += Math.sign(but - b.battant) * Math.min(Math.abs(but - b.battant), BATTANTS * (dt || 1 / 60));
+  }
+  return b.battant;
+}
+
 /** Laquelle des cinq images du portail : fermé, entrouvert, ouvert, et les deux chantiers. */
 function imageDePorte(rendu, b) {
   const etat = etatDe(b);
   if (etat > 1) return etat + 1;
-  if (b.forme_) return 0;
-  const but = portailOuvert(rendu.world, b) ? 1 : 0;
-  if (b.battant === undefined) b.battant = but;
-  if (b.battantVu !== rendu.frame) {
-    b.battantVu = rendu.frame;
-    b.battant += Math.sign(but - b.battant) * Math.min(Math.abs(but - b.battant), BATTANTS * (rendu.dt || 1 / 60));
-  }
-  return b.battant < 0.25 ? 0 : b.battant < 0.8 ? 1 : 2;
+  const o = battantDe(rendu.world, b, rendu.frame, rendu.dt);
+  return o < 0.25 ? 0 : o < 0.8 ? 1 : 2;
 }
 
 /**
@@ -304,7 +310,7 @@ function pieds(chemin, b, f, hauteur) {
  * piquets d'un tracé, et l'ombre de tout le rempart, remplie d'un seul tenant —
  * deux morceaux voisins ne s'assombrissent pas l'un l'autre.
  */
-export function dessinerSolDesRemparts(rendu, vue) {
+export function dessinerSolDesRemparts(rendu, vue, { sansPiquets = false } = {}) {
   const { remparts } = rendu.world;
   if (!remparts.nombre) return;
   const vus = [];
@@ -323,7 +329,7 @@ export function dessinerSolDesRemparts(rendu, vue) {
     piece(rendu, p, 'terre' + reste(b.tx * 7 + b.ty * 5, 3), b.x, b.y + 1);
   }
   ctx.globalAlpha = 1;
-  for (const b of vus) if (etatDe(b) < 0) piquets(ctx, b, b.def.portail ? { bits: 0 } : forme(rendu, b));
+  if (!sansPiquets) for (const b of vus) if (etatDe(b) < 0) piquets(ctx, b, b.def.portail ? { bits: 0 } : forme(rendu, b));
   const ombres = PENOMBRE.map((etale) => Object.assign(new Path2D(), { etale }));
   for (const b of vus) {
     const etat = etatDe(b);

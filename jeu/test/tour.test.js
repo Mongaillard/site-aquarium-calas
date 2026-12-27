@@ -52,18 +52,28 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
   check('chaque navire a son modèle', Object.keys(UNIT_TYPES).filter((t) => UNIT_TYPES[t].naval).every((t) => registre[navires[t]]));
   const autres = ['cypres', 'sapin', 'olivier', 'parasol', 'saule', 'chene'].flatMap((e) => [`${e}-0`, `${e}-1`, `${e}-0-loin`, `${e}-1-loin`]).concat(['or-0', 'or-1', 'baies-0', 'baies-1'], ['champ', 'chantier-petit', 'chantier-grand'].flatMap((n) => [0, 1, 2].map((i) => `${n}-${i}`)));
   check('arbres, or, baies et chantiers ont les leurs', autres.every((n) => registre[n]), autres.filter((n) => !registre[n]).join(', '));
-  let faux = [], poids = 0, lourd = 0;
+  let faux = [], poids = 0, lourd = 0, kit = 0;
   for (const [nom, r] of Object.entries(registre)) {
     const f = path.join(JEU, 'assets/vue360', `${nom}.bin`);
     try {
       const m = demeler(new Uint8Array(zlib.inflateSync(fs.readFileSync(f))), r), max = m.facettes.reduce((a, b) => Math.max(a, b), 0);
       if (max !== r.n - 1 || m.facettes.length !== r.i || (r.loin && (!m.legeres || m.legeres.some((v) => v >= r.n)))) faux.push(nom);
       if (!fs.existsSync(path.join(JEU, 'assets/vue360', `${r.image}.webp`)) || (r.ombre && !fs.existsSync(path.join(JEU, 'assets/vue360', `${nom}-ombre.webp`)))) faux.push(`${nom} (image)`);
-      poids += r.poids || 0; lourd = Math.max(lourd, r.poids || 0);
+      poids += r.poids || 0; if (r.pieces) kit = Math.max(kit, r.poids || 0); else lourd = Math.max(lourd, r.poids || 0);
     } catch (e) { faux.push(`${nom} : ${e.message}`); }
   }
   check(`les ${Object.keys(registre).length} modèles se relisent, image et ombre comprises`, faux.length === 0, faux.slice(0, 5).join(' | '));
-  check('leur poids reste raisonnable', lourd < 1.7e6 && poids < 40e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd`);
+  // Un rempart sort d'un seul modèle : toutes les pièces que js/remparts360.js peut demander y sont, de près comme de loin.
+  const pieces = [0, 1, 2, 3].flatMap((e) => [0, ...(e ? [] : [1, 2])].flatMap((v) => [0, 1, 2, 3, 4, 5, 6, 7].map((d) => `bras${e}${v}-${d}`))).concat([0, 1, 2, 3, 4, 5, 6, 7].map((d) => `bout-${d}`),
+    ['eo', 'ns', 'd1', 'd2'].flatMap((o) => [`porte0-${o}`, `porte2-${o}`, `porte3-${o}`, `vantail-${o}-g`, `vantail-${o}-d`]), ['joint', 'tourelle', 'tourPorte'].flatMap((n) => [0, 1, 2, 3].map((e) => n + e)), ['tour', 'piquets']);
+  for (const kit of ['remparts', 'solariens-remparts']) {
+    const r = registre[kit] || {}, dans = (t, n, max) => t && t[n] && t[n][1] > 0 && t[n][1] % 3 === 0 && t[n][0] + t[n][1] <= max;
+    const manque = pieces.filter((n) => !dans(r.pieces, n, r.i) || !dans(r.loins, n, r.loin));
+    check(`${kit} : les ${pieces.length} pièces y sont, de près et de loin`, manque.length === 0, manque.slice(0, 6).join(', '));
+    const gonds = Object.values(r.gonds || {});
+    check(`${kit} : les huit battants ont leurs gonds et s'ouvrent`, gonds.length === 8 && gonds.every(([x, z, , , a]) => Math.hypot(x, z) > 0.8 && Math.abs(a) > 1.5), JSON.stringify(r.gonds));
+  }
+  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 2.6e6 && poids < 40e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
 }
 
 console.log('\n--- Le chargement ---');

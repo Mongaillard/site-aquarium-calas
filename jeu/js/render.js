@@ -2027,14 +2027,18 @@ export class Renderer {
 
   finirRemparts() { for (const [b, haut] of this.auDessus) this.marquerRempart(b, haut); this.auDessus.length = 0; }
 
+  pastilleCadenas(x, y) {
+    this.ctx.fillStyle = 'rgba(12,18,26,0.8)';
+    this.ctx.beginPath(); this.ctx.arc(x, y, 9, 0, Math.PI * 2); this.ctx.fill();
+    this.dessinerIcone('cadenas', x, y, 12, '#ffd166');
+  }
+
   marquerRempart(b, haut) {
     const x = b.tx * TILE, y = b.ty * TILE;
     if (!b.complete) { if (b.fonde) this.jaugeDeChantier(b, x + 4, y + TILE + 2, TILE - 8, b.player.color); }
     else if (b.hp < b.maxHp) this.drawHealthBar(b.x, haut - 6, TILE * 0.8, b.hp / b.maxHp);
     if (b.verrouille && this.camera.zoom > 0.4 && b.playerIndex === this.world.humanIndex) {
-      this.ctx.fillStyle = 'rgba(12,18,26,0.8)';
-      this.ctx.beginPath(); this.ctx.arc(b.x, haut - 4, 9, 0, Math.PI * 2); this.ctx.fill();
-      this.dessinerIcone('cadenas', b.x, haut - 4, 12, '#ffd166');
+      this.pastilleCadenas(b.x, haut - 4);
     }
     if (b.selected) this.drawBuildingSelection(b, TILE, x, y);
   }
