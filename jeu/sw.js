@@ -1,9 +1,12 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v99';
+const CACHE = 'age-empires-mobile-v100';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
+// De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
+// Un modèle refait garde son nom : changer ce numéro les fait reprendre.
+const VUE_360 = 'aem-vue-360-1';
 const ASSETS = [
   './',
   './index.html',
@@ -116,6 +119,7 @@ const ASSETS = [
   './assets/polices/nunito.woff2',
   './js/render.js',
   './js/rendu-mer.js',
+  './js/tour.js',
   './js/lumiere.js',
   // Importés par render.js et sprites.js : sans eux, le graphe de modules
   // échoue hors ligne et le jeu ne démarre pas.
@@ -505,15 +509,16 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       // Les unités en 3D déjà cuites (js/modele3d.js) survivent aux mises à
       // jour : leur clé porte l'empreinte du modèle et la version de la cuisson.
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'aem-modeles-3d' && k !== MUSIQUE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== 'aem-modeles-3d' && k !== MUSIQUE && k !== VUE_360).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  if (new URL(event.request.url).pathname.includes('/assets/musique/')) {
-    event.respondWith(caches.open(MUSIQUE).then((cache) => cache.match(event.request).then((garde) => garde || fetch(event.request).then((reponse) => {
+  const chemin = new URL(event.request.url).pathname, aPart = chemin.includes('/assets/musique/') ? MUSIQUE : chemin.includes('/assets/vue360/') ? VUE_360 : null;
+  if (aPart) {
+    event.respondWith(caches.open(aPart).then((cache) => cache.match(event.request).then((garde) => garde || fetch(event.request).then((reponse) => {
       if (reponse && reponse.status === 200 && reponse.type === 'basic') cache.put(event.request, reponse.clone());
       return reponse;
     }))));

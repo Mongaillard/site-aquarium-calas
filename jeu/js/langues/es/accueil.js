@@ -30,6 +30,8 @@ export default {
   "Affectation des ouvriers": "Asignación de trabajadores",
   "Réaffectation automatique": "Reasignación automática",
   "Quand un gisement s'épuise, l'ouvrier repart seul sur le suivant. Désactivé, il rapporte son chargement puis attend vos ordres.": "Cuando un yacimiento se agota, el trabajador pasa solo al siguiente. Si está desactivada, lleva su carga y espera tus órdenes.",
+  "Remettre le nord en haut": "Volver a poner el norte arriba",
+  "Vue à 360°": "Vista de 360°",
   "Affecter les ouvriers": "Asignar trabajadores",
   "Donner une consigne à votre allié": "Dar una orden a tu aliado",
   "Les positions : à qui elles sont": "Las posiciones: de quién son",

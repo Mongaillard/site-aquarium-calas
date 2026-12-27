@@ -308,6 +308,10 @@ export class UI {
     const opts = { signal: this.game.ecouteurs?.signal };
     el('btn-menu').addEventListener('click', () => this.game.togglePause(), opts);
     el('btn-sound').addEventListener('click', () => this.game.toggleSound(), opts);
+    // Les deux vues : le bouton passe de l'une à l'autre, la boussole remet le nord en haut.
+    el('btn-360').addEventListener('click', () => this.game.basculerVue(), opts);
+    el('btn-nord').addEventListener('click', () => { const { tour } = this.game.camera; if (tour) tour.aller(0); }, opts);
+    this.etatVue360('classique');
     // Par équipes, avec un allié tenu par l'ordinateur : le bouton des consignes. (Le HUD survit à la partie : on le remet dans l'état de celle qui commence.)
     const allie = el('btn-allie');
     if (allie) {
@@ -367,7 +371,20 @@ export class UI {
 
   // --- Rafraîchissement périodique -----------------------------------------
 
+  /** Le bouton des deux vues : « classique », « 360 », ou « attente » tandis que les modèles se chargent (`part` : 0 à 1). */
+  etatVue360(etat, part = 0) {
+    const b = el('btn-360'), trois = etat === '360';
+    b.classList.toggle('active', trois);
+    b.classList.toggle('attente', etat === 'attente');
+    b.style.setProperty('--part', `${Math.round(part * 100)}%`);
+    b.setAttribute('aria-pressed', String(trois));
+    b.setAttribute('aria-label', trois ? txt('Revenir à la vue classique') : txt('Vue à 360°'));
+    el('btn-nord').classList.toggle('hidden', !trois);
+  }
+
   update(dt) {
+    const { tour } = this.game.camera;   // la boussole suit la vue à chaque image
+    if (tour) el('btn-nord').firstElementChild.style.transform = `rotate(${(tour.az * 180 / Math.PI).toFixed(1)}deg)`;
     this.hudTimer -= dt;
     if (this.hudTimer > 0) return;
     this.hudTimer = 0.1;           // 10 Hz : largement assez pour du texte

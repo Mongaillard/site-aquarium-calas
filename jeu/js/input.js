@@ -6,8 +6,11 @@
 //   tap court           → sélection, ou ordre contextuel si une unité est choisie
 //   double tap          → sélectionne toutes les unités du même type à l'écran
 //   appui long + glisse → sélection rectangulaire
-//   2 doigts            → zoom (pincement) et déplacement
-// Souris : clic gauche = sélection / rectangle, clic droit = ordre, molette = zoom.
+//   2 doigts            → zoom (pincement) et déplacement ; les tourner ouvre la vue à 360°
+// Dans la vue à 360°, deux doigts zooment, tournent la vue (en pivotant ou en
+// glissant de côté) et l'inclinent (en glissant vers le haut ou le bas).
+// Souris : clic gauche = sélection / rectangle, clic droit = ordre, molette = zoom,
+// molette enfoncée = tourner la vue à 360°.
 // ---------------------------------------------------------------------------
 
 const TAP_MAX_MS = 260;
@@ -17,6 +20,9 @@ const TAP_MAX_MS = 260;
 const TAP_MAX_MOVE = 16;
 const LONG_PRESS_MS = 380;
 const DOUBLE_TAP_MS = 320;
+// Deux doigts qui tournent d'un quart d'angle droit pendant un pincement : on veut la vue à 360°, pas zoomer.
+const TORSION = 0.42;
+const tourCourt = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class InputController {
   constructor(canvas, game) {
@@ -67,6 +73,7 @@ export class InputController {
       time: performance.now(), moved: 0, drift: 0, button: e.button, type: e.pointerType,
     });
 
+    if (e.pointerType === 'mouse' && e.button === 1) { e.preventDefault(); this.mode = 'tourner'; return; }
     // Clic droit souris : ordre immédiat.
     if (e.pointerType === 'mouse' && e.button === 2) {
       this.game.commandAt(p.x, p.y);
@@ -81,7 +88,9 @@ export class InputController {
         dist: Math.hypot(a.x - b.x, a.y - b.y),
         midX: (a.x + b.x) / 2,
         midY: (a.y + b.y) / 2,
+        angle: Math.atan2(b.y - a.y, b.x - a.x),
       };
+      this.torsion = 0;
       this.game.setSelectionBox(null);
       return;
     }
@@ -126,8 +135,23 @@ export class InputController {
       if (this.pinchStart.dist > 0) {
         this.camera.zoomBy(dist / this.pinchStart.dist, midX, midY);
       }
-      this.camera.panByScreen(midX - this.pinchStart.midX, midY - this.pinchStart.midY);
-      this.pinchStart = { dist, midX, midY };
+      const angle = Math.atan2(b.y - a.y, b.x - a.x), { tour } = this.camera, glisseX = midX - this.pinchStart.midX, glisseY = midY - this.pinchStart.midY;
+      // (Deux doigts presque joints : leur angle ne veut rien dire.)
+      const torsion = dist > 50 ? tourCourt(angle - this.pinchStart.angle) : 0;
+      if (tour) {
+        // En pose de bâtiment, un doigt promène le fantôme : deux doigts déplacent la vue, comme en vue classique.
+        if (this.game.buildMode) { this.camera.panByScreen(glisseX, glisseY); tour.tourner(torsion); } else tour.tourner(torsion - glisseX * 0.0045, glisseY * 0.0055);
+      } else {
+        this.camera.panByScreen(glisseX, glisseY);
+        this.torsion += torsion;
+        if (Math.abs(this.torsion) > TORSION && this.game.basculerVue) { this.game.basculerVue(true, this.torsion); this.torsion = 0; }
+      }
+      this.pinchStart = { dist, midX, midY, angle };
+      return;
+    }
+
+    if (this.mode === 'tourner') {
+      if (this.camera.tour) this.camera.tour.tourner(-dx * 0.006, dy * 0.006);
       return;
     }
 

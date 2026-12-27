@@ -1170,6 +1170,40 @@ encore directement les fonctions du monde) et à écrire l'échange lui-même.
 
 Le monument des positions est une illustration (`assets/position.webp`) à la bannière bleu roi : elle sert telle quelle au joueur bleu, sa fenêtre de bleu bascule au rouge pour l'autre camp (comme pour les troupes) et devient une toile écrue quand personne ne tient la position (`banniereNeutre`, `js/render.js`).
 
+## Les deux vues
+
+La partie se joue dans **deux vues**, à passer d'une à l'autre à tout moment sans l'interrompre (`Game.basculerVue`,
+`js/main.js`) : même endroit, même zoom, mêmes gestes.
+
+- **La vue classique** (`js/render.js`) : plongeante, des images calculées d'avance posées sur une carte plate.
+- **La vue à 360°** (`js/vue360.js`) : la même partie en vraie 3D (WebGL, three.js). On y entre par le bouton « 360° »
+  sous la mini-carte, ou en tournant deux doigts. Deux doigts la font tourner, s'incliner et zoomer ; la boussole
+  remet le nord en haut ; à la souris, molette enfoncée. Un doigt déplace, choisit, commande et bâtit comme d'habitude.
+
+Ce que montre la vue à 360° :
+
+| Quoi | Comment |
+|---|---|
+| Bâtiments, chantiers, navires, arbres, or, baies | les modèles de l'atelier Blender, lumière déjà cuite dans leur image (`assets/vue360/`) ; une version allégée de chacun sert au loin |
+| Troupes et bêtes | les planches de la vue classique, dressées face à l'œil : la direction affichée est celle de la troupe *moins* celle de la caméra, l'ombre exacte est dépliée au sol |
+| Sol, routes, rivages | les tronçons peints par la vue classique, posés à plat ; l'eau y ondule et brille |
+| Brouillard de guerre | le même masque ; ce qu'on n'a jamais vu est une mer de nuages |
+| Barres de vie, ordres, cadre de sélection | les dessins de la vue classique, sur une toile transparente par-dessus |
+
+`js/tour.js` tient la caméra (angle, inclinaison, passage écran ↔ carte) et dit **ce que le doigt désigne** : un corps
+dressé cache le sol qui est derrière lui, on ne peut donc pas s'en tenir au point du sol sous le doigt
+(`Tour.viser`, `Game.pointVise`). `js/vue360-matieres.js` porte les matières (sol, modèles, images dressées ou
+couchées, marques), `js/modele360.js` relit un modèle comprimé.
+
+Rien de tout cela n'est chargé tant qu'on n'ouvre pas la vue : three.js et les modèles de ce qui est à l'écran viennent
+alors (barre dans le bouton), les autres à mesure ; ils sont gardés dans un cache à part (`aem-vue-360-…` dans `sw.js`
+— **changer son numéro quand un modèle change**). Si le téléphone peine, la vue réduit d'elle-même sa finesse ; s'il
+ne sait pas faire de 3D ou que la mémoire graphique manque, la partie continue en vue classique. Une minute après le
+retour en vue classique, elle rend sa mémoire.
+
+Refaire les modèles : `atelier-blender/vue-360/LISEZMOI.md`.
+Tests : `node test/tour.test.js`, et dans un navigateur `node test/vue360.test.mjs`.
+
 ## Architecture
 
 ```
@@ -1204,6 +1238,10 @@ jeu/
 │   ├── decor.js          plantation du décor (rivages, campagne)
 │   ├── decor-pieces.js   table des pièces de decor.webp (générée)
 │   ├── icones.js         pictogrammes vectoriels (game-icons.net)
+│   ├── vue360.js         la vue à 360° : la partie en cours en vraie 3D (chargée à la demande)
+│   ├── vue360-matieres.js  … ses matières (nuanceurs) : sol et eau, modèles, images dressées, marques au sol
+│   ├── modele360.js      … un modèle comprimé de l'atelier, relu
+│   ├── tour.js           la caméra qui tourne et s'incline, et ce que le doigt désigne
 │   ├── input.js          gestes tactiles et souris
 │   ├── ui.js             HUD, sélection contextuelle, menus
 │   ├── audio.js          sons : échantillons (assets/sons) joués par Web Audio, synthèse en repli

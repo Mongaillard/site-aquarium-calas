@@ -162,6 +162,11 @@
   <div id="minimap-wrap">
     <canvas id="minimap" width="160" height="160"></canvas>
   </div>
+  <!-- Les deux vues : la classique, et la partie en vraie 3D (js/vue360.js). -->
+  <div id="vues">
+    <button id="btn-nord" class="icon-btn hidden" aria-label="Remettre le nord en haut" data-txt-attr="aria-label"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2l5 10H7z" fill="#e2574c"/><path d="M12 22L7 12h10z" fill="currentColor"/></svg></button>
+    <button id="btn-360" class="icon-btn" aria-label="Vue à 360°" aria-pressed="false" data-txt-attr="aria-label"><span>360°</span></button>
+  </div>
 
   <div id="alerts"></div>
   <div id="build-hint" class="hidden"></div>

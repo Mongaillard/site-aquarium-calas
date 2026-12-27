@@ -1,0 +1,76 @@
+// La vue à 360°, sans navigateur : la caméra (js/tour.js), les modèles livrés (assets/vue360) et ce qui les relit.
+// Lancement : node jeu/test/tour.test.js
+import fs from 'node:fs';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+import { BUILDING_TYPES, UNIT_TYPES } from '../js/config.js';
+import { demeler } from '../js/modele360.js';
+import { INCLINAISON, Tour } from '../js/tour.js';
+
+const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const lire = (f) => fs.readFileSync(path.join(JEU, f), 'utf8');
+let echecs = 0;
+const check = (quoi, ok, detail = '') => { console.log(`[${ok ? '  OK  ' : ' FAIL '}] ${quoi}${detail ? ` — ${detail}` : ''}`); if (!ok) echecs++; };
+
+console.log('\n--- La caméra ---');
+const camera = () => ({ x: 1000, y: 900, zoom: 0.8, viewWidth: 390, viewHeight: 760 });
+{
+  let pire = 0;
+  for (const az of [0, 1.1, -2.7]) for (const el of [0.45, INCLINAISON, 1.2]) {
+    const t = new Tour(camera()); t.az = az; t.el = el;
+    for (let i = 0; i < 40; i++) { const sx = 10 + (i * 97) % 370, sy = 320 + (i * 61) % 420, m = t.versMonde(sx, sy), e = t.versEcran(m.x, m.y); pire = Math.max(pire, Math.hypot(e.x - sx, e.y - sy)); }
+  }
+  check('un point de l’écran, passé au sol puis ramené à l’écran, retombe sur lui-même', pire < 1e-6, `${pire.toExponential(1)} px`);
+  const t = new Tour(camera()); t.az = 0; t.el = INCLINAISON;
+  const c = t.versEcran(1000, 900), est = t.versEcran(1100, 900), nord = t.versEcran(1000, 800);
+  check('la caméra regarde le même point que la vue classique, l’est à droite, le nord en haut', Math.abs(c.x - 195) < 1e-6 && est.x > c.x && nord.y < c.y, JSON.stringify(c));
+  check('au même zoom, les choses y ont la même taille', Math.abs((est.x - c.x) - 80) < 1, `${(est.x - c.x).toFixed(2)} px pour 100 px de carte à 0,8`);
+  t.aller(Math.PI * 1.9); for (let i = 0; i < 400; i++) t.avancer(1 / 60);
+  check('pour aller à un angle, elle prend le plus court chemin', Math.abs(t.az + Math.PI * 0.1) < 1e-3, t.az.toFixed(3));
+}
+
+console.log('\n--- Sous le doigt ---');
+{
+  const t = new Tour(camera()); t.az = 0.6; t.el = 0.6;
+  const mur = { x0: 960, y0: 860, x1: 1056, y1: 956, haut: 70, quoi: 'mur' }, devant = { x: 1000, y: 1010, haut: 30, large: 10, quoi: 'devant' };
+  const haut = t.versEcran(1008, 908, 60), q = t.viser(haut.x, haut.y, { murs: [mur] });
+  check('le toit d’un bâtiment désigne le bâtiment, pas le sol derrière lui', q.quoi === 'mur' && q.x === 1008 && q.y === 908, JSON.stringify(q));
+  const p = t.versEcran(1000, 1010, 15);
+  check('une troupe se touche sur tout son corps', t.viser(p.x, p.y, { troupes: [devant], murs: [mur] }).quoi === 'devant');
+  const az = t.az, loin = 200, cache = { x: 1008 - Math.sin(az) * loin, y: 908 - Math.cos(az) * loin, haut: 5, large: 8, quoi: 'cachée' }, k = t.versEcran(cache.x, cache.y, 2), v = t.viser(k.x, k.y, { troupes: [cache], murs: [{ ...mur, haut: 260 }] });
+  check('une troupe cachée derrière un mur ne se touche pas à travers lui', v.quoi === 'mur', String(v.quoi));
+}
+
+console.log('\n--- Les modèles livrés ---');
+const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('js/vue360.js');
+{
+  const table = (nom) => Object.fromEntries([...source.match(new RegExp(`const ${nom} = \\{([^}]*)\\}`))[1].matchAll(/(\w+): '([^']+)'/g)].map((m) => [m[1], m[2]]));
+  const bati = table('MODELES'), navires = table('NAVIRES');
+  check('chaque bâtiment du jeu a son modèle', Object.keys(BUILDING_TYPES).every((t) => bati[t] && registre[bati[t]]), Object.keys(BUILDING_TYPES).filter((t) => !registre[bati[t]]).join(', '));
+  check('… et chez les Solariens le leur', Object.keys(BUILDING_TYPES).every((t) => registre[`solariens-${bati[t]}`]), Object.keys(BUILDING_TYPES).filter((t) => !registre[`solariens-${bati[t]}`]).join(', '));
+  check('chaque navire a son modèle', Object.keys(UNIT_TYPES).filter((t) => UNIT_TYPES[t].naval).every((t) => registre[navires[t]]));
+  const autres = ['cypres', 'sapin', 'olivier', 'parasol', 'saule', 'chene'].flatMap((e) => [`${e}-0`, `${e}-1`, `${e}-0-loin`, `${e}-1-loin`]).concat(['or-0', 'or-1', 'baies-0', 'baies-1'], ['champ', 'chantier-petit', 'chantier-grand'].flatMap((n) => [0, 1, 2].map((i) => `${n}-${i}`)));
+  check('arbres, or, baies et chantiers ont les leurs', autres.every((n) => registre[n]), autres.filter((n) => !registre[n]).join(', '));
+  let faux = [], poids = 0, lourd = 0;
+  for (const [nom, r] of Object.entries(registre)) {
+    const f = path.join(JEU, 'assets/vue360', `${nom}.bin`);
+    try {
+      const m = demeler(new Uint8Array(zlib.inflateSync(fs.readFileSync(f))), r), max = m.facettes.reduce((a, b) => Math.max(a, b), 0);
+      if (max !== r.n - 1 || m.facettes.length !== r.i || (r.loin && (!m.legeres || m.legeres.some((v) => v >= r.n)))) faux.push(nom);
+      if (!fs.existsSync(path.join(JEU, 'assets/vue360', `${r.image}.webp`)) || (r.ombre && !fs.existsSync(path.join(JEU, 'assets/vue360', `${nom}-ombre.webp`)))) faux.push(`${nom} (image)`);
+      poids += r.poids || 0; lourd = Math.max(lourd, r.poids || 0);
+    } catch (e) { faux.push(`${nom} : ${e.message}`); }
+  }
+  check(`les ${Object.keys(registre).length} modèles se relisent, image et ombre comprises`, faux.length === 0, faux.slice(0, 5).join(' | '));
+  check('leur poids reste raisonnable', lourd < 1.7e6 && poids < 40e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd`);
+}
+
+console.log('\n--- Le chargement ---');
+{
+  const sw = lire('sw.js'), main = lire('js/main.js');
+  check('la caméra est gardée hors ligne, la 3D seulement à la demande', sw.includes("'./js/tour.js'") && !/^\s*'\.\/js\/vue360\.js'/m.test(sw) && /await import\('\.\/vue360\.js'\)/.test(main) && !/^import .*vue360/m.test(main));
+  check('les modèles ont leur cache à part, que les mises à jour du jeu ne vident pas', /const VUE_360 = 'aem-vue-360-\d+'/.test(sw) && /k !== VUE_360/.test(sw) && sw.includes('/assets/vue360/'));
+}
+console.log(echecs ? `\n❌ ${echecs} test(s) en échec` : '\n✅ La vue à 360° tient debout');
+process.exit(echecs ? 1 : 0);

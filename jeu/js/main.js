@@ -25,6 +25,7 @@ import { txt, accord, traduireLaPage } from './langue.js';
 import { installerProgression, reglerPeuple, htmlBandeau, htmlFinDePartie, htmlAujourdhui, jourLocal, versLaLigueSuivante, phraseDuCoffreDeRecrue } from './progression-ecrans.js';
 import { etatTemoin, lireTemoin, ecrireTemoin, fermerTemoin, releverTemoin, incidentNonLu, marquerIncidentsLus, phraseIncident } from './save.js';
 import { Camera, Renderer } from './render.js';
+import { INCLINAISON } from './tour.js';
 import { InputController } from './input.js';
 import { Guide, partieGuidee } from './guide.js';
 import { rivalDeLaLigue, ficheDuRival } from './rivaux.js';
@@ -66,6 +67,7 @@ const FINESSE_KEY = 'aem.finesse.v1';
 // La partie guidée a été jouée, passée ou remise à plus tard : l'accueil ne la propose plus d'office.
 const GUIDE_KEY = 'aem.guide';
 /** Intervalle de sauvegarde automatique, en secondes réelles. */
+const ZOOM_MAX_360 = 2.4;     // la vue à 360° laisse approcher davantage : ses bâtiments ont le détail pour
 const AUTOSAVE_INTERVAL = 30;
 /** Intervalle du témoin de coupure (js/save.js), en secondes réelles. */
 const TEMOIN_INTERVAL = 5;
@@ -293,6 +295,84 @@ class Game {
     }
   }
 
+  // --- Les deux vues --------------------------------------------------------
+
+  /**
+   * Passe de la vue classique à la vue à 360° (js/vue360.js), ou l'inverse, sans interrompre la partie : même endroit,
+   * même zoom, mêmes gestes. La première fois, ses modèles se chargent d'abord ; on continue de jouer en attendant.
+   * `elan` : le tour déjà donné par les doigts quand c'est le geste qui la demande.
+   */
+  async basculerVue(vers = !this.camera.tour, elan = 0) {
+    if (this.tutoriel || vers === !!this.camera.tour || this.vueEnRoute) return;
+    if (!vers) { this.quitterVue360(); return; }
+    clearTimeout(this.rangementVue);
+    if (!this.vue) {
+      this.vueEnRoute = true;
+      this.ui.etatVue360('attente');
+      this.ui.toast(txt('La vue à 360° se prépare…'));
+      let vue = null;
+      try {
+        const { Vue360 } = await import('./vue360.js');
+        if (!this.running) return;
+        vue = new Vue360(this.renderer);
+        await vue.preparer((part) => this.ui.etatVue360('attente', part));
+        if (!this.running) { vue.jeter(); return; }
+        vue.surPerte = () => { this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
+        this.vue = this.renderer.vue360 = vue;
+      } catch (erreur) {
+        console.warn('Vue à 360° :', erreur);
+        if (vue) vue.jeter();
+        if (this.running) { this.ui.etatVue360('classique'); this.ui.toast(txt('La vue à 360° n’a pas pu s’ouvrir sur ce téléphone'), 'error'); }
+        return;
+      } finally { this.vueEnRoute = false; }
+    }
+    const cam = this.camera, { tour } = this.vue;
+    // On arrive par le dessus, là où la vue classique et celle-ci se ressemblent le plus, puis la caméra s'incline.
+    tour.az = 0; tour.el = 1.05;
+    tour.aller(elan, INCLINAISON);
+    cam.tour = tour;
+    this.zoomMax = cam.maxZoom;
+    cam.maxZoom = ZOOM_MAX_360;
+    cam.clampPosition();
+    this.vue.montrer(true);
+    this.vueDessinee = '';
+    this.ui.etatVue360('360');
+    if (!this.gestesDits.has('vue360')) {
+      this.gestesDits.add('vue360');
+      this.ui.toast(txt('Deux doigts : tourner, incliner, zoomer'));
+    }
+  }
+
+  /** Retour à la vue classique : la caméra se remet face au nord, puis l'image se fond dans l'autre. `net` : tout de suite. */
+  quitterVue360(net = false) {
+    const cam = this.camera, vue = this.vue;
+    if (!cam.tour || !vue) return;
+    const finir = () => {
+      if (!cam.tour || !this.running) return;
+      cam.tour = null;
+      cam.maxZoom = this.zoomMax;
+      cam.zoom = clamp(cam.zoom, cam.minZoom, cam.maxZoom);
+      cam.clampPosition();
+      vue.montrer(false);
+      this.vueDessinee = '';
+      this.ui.etatVue360('classique');
+      // Un aller-retour est immédiat ; restée une minute de côté, la vue rend sa mémoire.
+      clearTimeout(this.rangementVue);
+      this.rangementVue = setTimeout(() => { if (!cam.tour) this.jeterVue360(); }, 60000);
+    };
+    if (net) { finir(); return; }
+    cam.tour.aller(0, 1.0);
+    setTimeout(finir, 420);
+  }
+
+  jeterVue360() {
+    clearTimeout(this.rangementVue);
+    if (!this.vue) return;
+    this.renderer.vue360 = null;
+    this.vue.jeter();
+    this.vue = null;
+  }
+
   /** Après un changement de finesse : le zoom de départ suit, sauf si le joueur l'a déjà réglé. */
   recalerZoom() {
     if (this.camera.zoom !== this.zoomInitial) return;
@@ -391,7 +471,8 @@ class Game {
     const figee = this.paused || !!this.world.gameOver;
     if (figee) {
       const cam = this.camera;
-      const vue = `${cam.x}|${cam.y}|${cam.zoom}|${this.canvas.width}|${this.canvas.height}|${styleUnites()}|${this.selection.length}`;
+      if (cam.tour && cam.tour.enMouvement) this.vueDessinee = '';   // la vue à 360° tourne encore
+      const vue = `${cam.x}|${cam.y}|${cam.zoom}|${cam.tour ? `${cam.tour.az}|${cam.tour.el}` : ''}|${this.canvas.width}|${this.canvas.height}|${styleUnites()}|${this.selection.length}`;
       if (vue === this.vueDessinee && this.sansImage < 1 / IMAGES_FIGEES) return false;
       this.vueDessinee = vue;
     } else {
@@ -689,8 +770,18 @@ class Game {
 
   setSelectionBox(box) { this.renderer.selectionBox = box; }
 
+  /**
+   * Ce que le doigt désigne dans la vue à 360° : un corps dressé y cache le sol qui est derrière lui. Rend un point de la
+   * carte que les règles d'un appui comprennent — le pied de la troupe touchée, le milieu du bâtiment ou de la case du
+   * gisement —, sinon le sol sous le doigt.
+   */
+  pointVise(screenX, screenY) {
+    const enMain = this.selection.some((e) => e.kind === 'unit' && e.playerIndex === this.world.humanIndex);
+    return this.vue.viser(screenX, screenY, { gisements: enMain });
+  }
+
   tapAt(screenX, screenY, isDouble) {
-    const p = this.camera.screenToWorld(screenX, screenY);
+    const p = this.camera.tour ? this.pointVise(screenX, screenY) : this.camera.screenToWorld(screenX, screenY);
     this.audio.resume();
 
     // Par équipes : « Attaque ici » attend ce toucher — c'est le point donné à l'allié.
@@ -845,7 +936,7 @@ class Game {
     const ownUnits = this.selection.filter(
       (e) => e.kind === 'unit' && e.playerIndex === this.world.humanIndex);
     if (ownUnits.length === 0) return;
-    const p = this.camera.screenToWorld(screenX, screenY);
+    const p = this.camera.tour ? this.pointVise(screenX, screenY) : this.camera.screenToWorld(screenX, screenY);
     this.issueOrder(p.x, p.y);
   }
 
@@ -860,6 +951,10 @@ class Game {
    * peintre : bord nord le plus au sud, puis ordre de création.
    */
   batimentIllustreSous(x, y, playerIndex = null) {
+    if (this.camera.tour) {   // le point désigné est déjà le milieu du bâtiment touché (pointVise)
+      return this.world.buildings.find((b) => !b.dead && (playerIndex === null || b.playerIndex === playerIndex)
+        && x >= b.tx * TILE && x < (b.tx + b.size) * TILE && y >= b.ty * TILE && y < (b.ty + b.size) * TILE) || null;
+    }
     let meilleur = null;
     for (const b of this.world.buildings) {
       if (b.dead || (playerIndex !== null && b.playerIndex !== playerIndex)) continue;
@@ -947,11 +1042,12 @@ class Game {
   }
 
   boxSelect(box) {
-    const a = this.camera.screenToWorld(box.x0, box.y0);
-    const b = this.camera.screenToWorld(box.x1, box.y1);
+    // (Vue à 360° : un rectangle d'écran n'en est plus un au sol. On compare à l'écran.)
+    const auSol = !this.camera.tour, coin = (x, y) => (auSol ? this.camera.screenToWorld(x, y) : { x, y });
+    const a = coin(box.x0, box.y0), b = coin(box.x1, box.y1);
     const minX = Math.min(a.x, b.x), maxX = Math.max(a.x, b.x);
     const minY = Math.min(a.y, b.y), maxY = Math.max(a.y, b.y);
-    const inBox = (e) => e.x >= minX && e.x <= maxX && e.y >= minY && e.y <= maxY;
+    const inBox = (e) => { const p = auSol ? e : this.camera.tour.versEcran(e.x, e.y, 10); return p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY; };
     const mine = this.world.humanIndex;
     // Un rectangle sélectionne ce qu'il contient, sans filtrage malin : le
     // contraire surprend (un seul éclaireur retenu sur une dizaine de
@@ -966,10 +1062,12 @@ class Game {
   }
 
   selectSameTypeOnScreen(entity) {
-    const view = this.renderer.visibleTileRange();
+    const view = this.renderer.visibleTileRange(), cam = this.camera;
+    const aLEcran = cam.tour
+      ? (u) => { const p = cam.tour.versEcran(u.x, u.y); return p.z > 0 && p.x >= 0 && p.x <= cam.viewWidth && p.y >= 0 && p.y <= cam.viewHeight; }
+      : (u) => u.x >= view.left && u.x <= view.right && u.y >= view.top && u.y <= view.bottom;
     const same = this.world.units.filter((u) => !u.dead
-      && u.playerIndex === entity.playerIndex && u.type === entity.type
-      && u.x >= view.left && u.x <= view.right && u.y >= view.top && u.y <= view.bottom);
+      && u.playerIndex === entity.playerIndex && u.type === entity.type && aLEcran(u));
     this.setSelection(same.length ? same : [entity]);
     if (this.guide) this.guide.noter('double');
     this.ui.toast(`${same.length} ${nomDe(entity.type, entity.player.civ, same.length)}`);
@@ -1599,6 +1697,8 @@ class Game {
     window.removeEventListener('pagehide', this.onLeave);
     this.ecouteurs.abort();
     this.running = false;
+    this.camera.tour = null;
+    this.jeterVue360();
     this.renderer.viderTroncons();   // le sol de cette partie ne servira plus : sa mémoire tout de suite
     try { rendreVariantes(); } catch { /* idem */ }   // ni les copies de l'autre camp (refaites au premier dessin)
     this.ui.hideModal();

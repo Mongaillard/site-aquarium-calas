@@ -1,0 +1,198 @@
+// ---------------------------------------------------------------------------
+// Les matières de la vue à 360° (js/vue360.js) : ce que la carte graphique
+// calcule pour chaque point — le sol et l'eau, les modèles de l'atelier, les
+// images dressées (troupes, décor), ce qui est posé à plat (ombres, anneaux,
+// écume). Toutes partagent l'air : brouillard de guerre, brume du lointain,
+// ombre des nuages.
+//
+// La lumière est déjà peinte dans les images : on les montre telles quelles.
+// ---------------------------------------------------------------------------
+
+import * as T from './vendor/trois-vue.min.js';
+
+export const SOLEIL = new T.Vector3(-0.5, 1, -0.06).normalize();
+
+/** Ce que toutes les matières lisent ; la scène le tient à jour. */
+export function communs(w, h, marge) {
+  return {
+    temps: { value: 0 }, cible: { value: new T.Vector3() }, portee: { value: 60 }, soleil: { value: SOLEIL },
+    horizon: { value: new T.Color(0.79, 0.88, 0.93) }, zenith: { value: new T.Color(0.30, 0.58, 0.90) }, nue: { value: new T.Color(0.60, 0.70, 0.78) },
+    carte: { value: new T.Vector3(w, h, marge) }, voile: { value: null }, bruit: { value: bruit() },
+  };
+}
+
+const AIR = `
+  uniform vec3 cible, horizon, zenith, nue, soleil, carte; uniform float temps, portee; uniform sampler2D voile, bruit;
+  /* Le brouillard de guerre sous ce point du sol : 0 en vue, 0,55 exploré, 1 jamais vu — et hors de la carte. */
+  float voileEn(vec2 q){
+    float v = texture2D(voile, (q + carte.z) / (carte.xy + 2. * carte.z)).r; vec2 b = max(-q, q - carte.xy);
+    return max(v, smoothstep(0., .6, max(b.x, b.y)));
+  }
+  vec3 mer(vec3 p){ float n = texture2D(bruit, p.xz * .021 + temps * vec2(.0011, .0006)).b; return mix(nue, horizon, .15 + .55 * n); }
+  /* L'air entre l'œil et ce point : ombre des nuages, brouillard, brume au loin. */
+  vec3 air(vec3 c, vec3 p, float v){
+    c *= 1. - .17 * smoothstep(.50, .72, texture2D(bruit, p.xz * .0135 + temps * vec2(.0028, .0011)).b) * (1. - smoothstep(.1, .5, v));
+    c = mix(c, c * vec3(.47, .52, .60) + vec3(.035, .05, .07), smoothstep(.0, .5, v));
+    c = mix(c, mer(p), smoothstep(.60, .97, v));
+    return mix(c, horizon, smoothstep(portee * .62, portee, distance(p.xz, cible.xz)));
+  }`;
+
+/** Fabrique une matière qui partage les réglages communs. */
+export function atelier(commun) {
+  const matiere = ({ uniforms = {}, ...o }) => new T.ShaderMaterial({ ...o, uniforms: { ...commun, ...uniforms }, side: o.side ?? T.DoubleSide });
+  const INSTANCE = `mat4 M = modelMatrix;
+    #ifdef USE_INSTANCING
+      M = M * instanceMatrix;
+    #endif
+    `;
+
+  return {
+    /** Un carré de sol : le tronçon peint par le jeu (`coin` : son angle nord-ouest, en cases). L'eau y ondule et brille. */
+    sol: (texture, eau, coin, cote, bord) => matiere({
+      uniforms: { sol: { value: texture }, eau: { value: eau }, coin: { value: coin }, cadre: { value: new T.Vector2(cote, bord) } },
+      vertexShader: 'uniform vec2 coin, cadre; varying vec3 p; void main(){ p = vec3(coin.x + uv.x * cadre.x, 0., coin.y + uv.y * cadre.x); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
+      fragmentShader: `${AIR} uniform sampler2D sol, eau; uniform vec2 coin, cadre; varying vec3 p;
+        void main(){
+          float v = voileEn(p.xz), m = smoothstep(.55, .98, texture2D(eau, p.xz / carte.xy).r);
+          vec2 a = texture2D(bruit, p.xz * .11 + vec2(temps * .013, temps * .009)).rg - .5, b = texture2D(bruit, p.xz * .23 + vec2(-temps * .021, temps * .015)).rg - .5, o = a + b * .6;
+          vec3 c = texture2D(sol, (p.xz - coin + cadre.y + o * .42 * m) / (cadre.x + 2. * cadre.y)).rgb;
+          if (m > 0.) {
+            vec3 w = normalize(vec3(o.x * .55, 1., o.y * .55)), d = normalize(cameraPosition - p);
+            float f = pow(1. - max(dot(w, d), 0.), 4.) * .62; vec3 ciel = mix(horizon, zenith, clamp(reflect(-d, w).y * 1.6, 0., 1.));
+            float e = pow(max(dot(reflect(-soleil, w), d), 0.), 260.) * (1. - smoothstep(.05, .4, v));
+            c = mix(c * (1. + (a.x + b.y) * .28 * m), ciel, f * m) + e * .85 * m;
+          }
+          // Le bord de la carte se perd dans les nuages, sans ligne droite.
+          vec2 r = max(-p.xz, p.xz - carte.xy); float l = max(r.x, r.y) + (texture2D(bruit, p.xz * .09).b - .5) * 1.6;
+          gl_FragColor = vec4(mix(air(c, p, v), air(mer(p), p, 1.), smoothstep(-2., -.7, l)), 1.);
+        }`,
+    }),
+
+    /** Sous le sol peint et au-delà de la carte : la mer de nuages de ce qu'on n'a jamais vu. */
+    fond: () => matiere({
+      vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
+      fragmentShader: `${AIR} varying vec3 p; void main(){ gl_FragColor = vec4(air(nue, p, 1.), 1.); }`,
+    }),
+
+    ciel: () => matiere({
+      side: T.BackSide, depthWrite: false, depthTest: false,
+      vertexShader: 'varying vec3 d; void main(){ d = position; vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = q.xyww; }',
+      fragmentShader: `${AIR} varying vec3 d; void main(){ float h = normalize(d).y; gl_FragColor = vec4(mix(horizon, zenith, smoothstep(.02, .55, h)), 1.); }`,
+    }),
+
+    /**
+     * Un modèle de l'atelier. `vent` : un arbre — il se balance, et s'efface en pointillé devant une troupe qu'il cache
+     * (`instanceColor.x`, tenu par la vue) ou trop près de l'œil ;
+     * `mobile` : il tourne (un navire), un peu de lumière en plus du côté du soleil. `adverse` : le bleu passe au rouge ;
+     * `coupe` : rien au-dessus de cette hauteur (un port qui se bâtit) ; `spectre` : la place d'un bâtiment à poser.
+     */
+    modele: (f, { vent = 0, mobile = false } = {}) => matiere({
+      uniforms: {
+        bas: { value: new T.Vector3(...f.r.min) }, etendue: { value: new T.Vector3(...f.r.max).sub(new T.Vector3(...f.r.min)) }, vent: { value: vent },
+        peinture: { value: f.image }, adverse: { value: 0 }, coupe: { value: 1e3 }, spectre: { value: 0 }, force: { value: 1 },
+      },
+      vertexShader: `uniform vec3 bas, etendue; uniform float vent, temps; varying vec2 t; varying vec3 p; varying float s, efface;
+        void main(){ vec3 a = bas + position.xyz * etendue; t = uv; ${INSTANCE}
+          #ifdef USE_INSTANCING
+            s = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9, 78.2))) * 43758.5);
+          #else
+            s = .5;
+          #endif
+          #ifdef USE_INSTANCING_COLOR
+            efface = instanceColor.x;
+          #else
+            efface = 0.;
+          #endif
+          vec4 w = M * vec4(a, 1.); w.x += vent * a.y * a.y * sin(temps * 1.3 + w.x * .7 + w.z * .5) * .010; p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `${AIR} uniform sampler2D peinture; uniform float adverse, coupe, spectre, force; varying vec2 t; varying vec3 p; varying float s, efface;
+        float trame(){ return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); }
+        void main(){
+          vec4 q = texture2D(peinture, t); ${f.r.troue ? 'if (q.a < .5) discard;' : ''} vec3 c = q.rgb;
+          if (p.y > coupe || force < trame()) discard;
+          float v = voileEn(p.xz);
+          ${vent ? `c *= .86 + .30 * s; if (max(1. - smoothstep(5., 6.5, distance(p, cameraPosition)), efface) > trame()) discard;` : `
+          if (adverse > .5) { float h = max(c.r, max(c.g, c.b)), b = min(c.r, min(c.g, c.b)); if (c.b >= h && c.g < c.b - (h - b) * .16 && c.r < c.b - (h - b) * .25 && (h - b) > .32 * (1. - abs(h + b - 1.))) c = vec3(h, b, b); }`}
+          ${mobile ? 'vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, cameraPosition - p) < 0.) n = -n; c *= .70 + .52 * max(dot(n, soleil), 0.);' : ''}
+          if (spectre > 0.) { if (trame() > .62) discard; c = mix(c, spectre > 1.5 ? vec3(1., .35, .3) : vec3(.55, 1., .6), .35); v = 0.; }
+          gl_FragColor = vec4(air(c, p, v), 1.);
+        }`,
+    }),
+
+    /** L'ombre d'un modèle, cuite avec lui : un rectangle posé au sol. */
+    ombre: (texture, force) => matiere({
+      transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4,
+      uniforms: { o: { value: texture }, part: { value: 1 } },
+      vertexShader: `varying vec2 t; varying vec3 p; void main(){ t = uv; ${INSTANCE} vec4 w = M * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `${AIR} uniform sampler2D o; uniform float part; varying vec2 t; varying vec3 p;
+        void main(){ float v = voileEn(p.xz), a = texture2D(o, t).a * ${force} * part * (1. - smoothstep(.55, .85, v)) * (1. - smoothstep(portee * .5, portee * .9, distance(p.xz, cible.xz))); if (a < .01) discard; gl_FragColor = vec4(.05, .07, .10, a); }`,
+    }),
+
+    /**
+     * Des images dressées face à l'œil, posées par leur pied. Seule leur PROFONDEUR est celle d'un corps debout : le bas,
+     * peint sous le pied, n'est pas avalé par le sol, et la tête passe devant ce que le corps cache vraiment.
+     */
+    panneaux: (texture, seuil) => matiere({
+      transparent: true, uniforms: { planche: { value: texture }, pente: { value: 1 } },
+      vertexShader: `attribute vec4 pied, cadre, pose; uniform float pente; varying vec2 t; varying vec3 p; varying float force;
+        void main(){ vec2 c = vec2(uv.x, 1. - uv.y); t = cadre.xy + c * cadre.zw; p = pied.xyz; force = abs(pied.w);
+          vec4 v = viewMatrix * vec4(p, 1.); float y = pose.y - c.y * pose.w; v.xy += vec2(pose.x + c.x * pose.z, y); gl_Position = projectionMatrix * v;
+          float d = (pied.w < 0. ? .24 : .22) + (y < 0. ? -y / pente : min(y * pente, 1.4)); vec4 q = projectionMatrix * vec4(v.xy, min(v.z + d, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
+      fragmentShader: `${AIR} uniform sampler2D planche; varying vec2 t; varying vec3 p; varying float force;
+        void main(){ vec4 c = texture2D(planche, t); if (c.a < ${seuil} || force < .01) discard; float v = voileEn(p.xz); if (v > .93) discard; gl_FragColor = vec4(air(c.rgb / c.a, p, v), c.a * force); }`,
+    }),
+
+    /** Des images couchées au sol (poissons, carcasses) — ou des ombres, quand `ombre` : la planche n'a alors qu'une valeur par point. */
+    couches: (texture, ombre) => matiere({
+      transparent: true, depthWrite: false, uniforms: { planche: { value: texture } },
+      vertexShader: `attribute vec4 pied, cadre, pose; varying vec2 t; varying vec3 p; varying float force;
+        void main(){ t = cadre.xy + uv * cadre.zw; vec2 l = pose.xy + uv * pose.zw; float c = cos(pied.z), s = sin(pied.z); p = vec3(pied.x + l.x * c - l.y * s, .02, pied.y + l.x * s + l.y * c); force = pied.w;
+          vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vec4 q = projectionMatrix * vec4(v.xy, min(v.z + .18, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
+      fragmentShader: `${AIR} uniform sampler2D planche; varying vec2 t; varying vec3 p; varying float force;
+        void main(){ vec4 c = texture2D(planche, t); float v = voileEn(p.xz); ${ombre
+          ? 'float a = c.r * force * (1. - smoothstep(.5, .8, v)); if (a < .01) discard; gl_FragColor = vec4(.03, .05, .03, a);'
+          : 'if (c.a < .02 || v > .93) discard; gl_FragColor = vec4(air(c.rgb / c.a, p, v), c.a * force);'} }`,
+    }),
+
+    /** Les marques tracées au sol, sans image : 0 tache molle, 1 anneau de camp, 2 trait (ou arc), 3 écume, 4 disque. */
+    marques: () => matiere({
+      transparent: true, depthWrite: false,
+      vertexShader: `attribute vec4 lieu, forme, teinte; varying vec2 t; varying vec3 p; varying vec4 f, k; varying float g;
+        void main(){ t = uv * 2. - 1.; f = forme; k = teinte; g = lieu.w; vec2 l = t * forme.xy; float c = cos(lieu.z), s = sin(lieu.z); p = vec3(lieu.x + l.x * c - l.y * s, .025, lieu.y + l.x * s + l.y * c);
+          vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vec4 q = projectionMatrix * vec4(v.xy, min(v.z + .20, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
+      fragmentShader: `${AIR} varying vec2 t; varying vec3 p; varying vec4 f, k; varying float g;
+        void main(){ float d = length(t), e = fwidth(d) * .75, a; vec3 c = k.rgb; float bord = 1. - smoothstep(1. - e, 1. + .2 * e, d);
+          if (g < .5) a = 1. - smoothstep(.25, 1., d);
+          else if (g < 1.5) { float o = smoothstep(1. - f.z - e, 1. - f.z, d), n = smoothstep(1. - f.z * .30 - e, 1. - f.z * .30, d) + 1. - smoothstep(1. - f.z * .7 - e, 1. - f.z * .7, d); a = bord * mix(.18, 1., o); c = mix(c, vec3(.03, .05, .02), o * n * .55); }
+          else if (g < 2.5) { a = bord * smoothstep(1. - f.z - e, 1. - f.z, d); if (f.w < .999 && fract(atan(t.x, -t.y) / 6.2831853) > f.w) a = 0.; }
+          else if (g < 3.5) a = pow(max(1. - d, 0.), 1.4);
+          else a = bord;
+          float v = voileEn(p.xz); a *= k.a * (1. - smoothstep(.6, .9, v)); if (a < .01) discard; gl_FragColor = vec4(air(c, p, v), a); }`,
+    }),
+  };
+}
+
+/** De petites vagues, en carreau sans couture : la pente du flot (rouge, vert), et un moutonnement pour les nuages (bleu). */
+function bruit(N = 128) {
+  const h = new Float32Array(N * N), n = new Float32Array(N * N);
+  let g = 7;
+  const al = () => (g = (g * 16807) % 2147483647) / 2147483647;
+  const ajouter = (sur, a, b, w) => {
+    const f = al() * 6.283;
+    for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) sur[i] += w * Math.sin((2 * Math.PI * (a * x + b * y)) / N + f);
+  };
+  for (let i = 0; i < 46; i++) { const a = 1 + Math.floor(al() * 11), b = Math.floor(al() * 23) - 11; ajouter(h, a, b, 1 / (2 + Math.hypot(a, b))); }
+  for (let i = 0; i < 26; i++) { const a = 1 + Math.floor(al() * 5), b = Math.floor(al() * 11) - 5; ajouter(n, a, b, 1 / (1 + Math.hypot(a, b))); }
+  let bas = Infinity, haut = -Infinity;
+  for (const v of n) { bas = Math.min(bas, v); haut = Math.max(haut, v); }
+  const d = new Uint8Array(N * N * 4), octet = (v) => Math.max(0, Math.min(255, v));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x;
+    d[4 * i] = octet(128 + (h[y * N + ((x + 1) % N)] - h[i]) * 190);
+    d[4 * i + 1] = octet(128 + (h[((y + 1) % N) * N + x] - h[i]) * 190);
+    d[4 * i + 2] = octet(255 * (n[i] - bas) / (haut - bas));
+    d[4 * i + 3] = 255;
+  }
+  const t = new T.DataTexture(d, N, N);
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return t;
+}

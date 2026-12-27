@@ -30,6 +30,8 @@ export default {
   "Affectation des ouvriers": "Worker assignment",
   "Réaffectation automatique": "Automatic reassignment",
   "Quand un gisement s'épuise, l'ouvrier repart seul sur le suivant. Désactivé, il rapporte son chargement puis attend vos ordres.": "When a deposit runs out, the worker moves on to the next one by himself. When off, he brings back his load and then waits for your orders.",
+  "Remettre le nord en haut": "Put north back at the top",
+  "Vue à 360°": "360° view",
   "Affecter les ouvriers": "Assign workers",
   "Donner une consigne à votre allié": "Give your ally an order",
   "Les positions : à qui elles sont": "The points: who holds them",

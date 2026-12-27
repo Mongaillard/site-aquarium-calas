@@ -695,7 +695,7 @@ body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"]
    téléphone il recouvrait la quatrième pastille. Il se range sous la mini-carte, à sa largeur. */
 #hud #btn-allie {
   position: absolute;
-  top: calc(174px + var(--safe-top));
+  top: calc(222px + var(--safe-top));
   right: calc(8px + var(--safe-right));
   display: flex;
   align-items: center;
@@ -709,8 +709,8 @@ body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"]
 #hud #btn-allie::after { content: "Allié"; }
 /* (Dans une autre langue, le code pose le libellé : js/ui.js.) */
 #hud #btn-allie[data-libelle]::after { content: attr(data-libelle); }
-@media (min-width: 720px) { #hud #btn-allie { top: calc(220px + var(--safe-top)); width: 160px; } }
-@media (orientation: landscape) and (max-height: 480px) { #hud #btn-allie { top: calc(154px + var(--safe-top)); width: 94px; height: 34px; } }
+@media (min-width: 720px) { #hud #btn-allie { top: calc(268px + var(--safe-top)); width: 160px; } }
+@media (orientation: landscape) and (max-height: 480px) { #hud #btn-allie { top: calc(196px + var(--safe-top)); width: 94px; height: 34px; } }
 
 /* La mini-carte : une vignette encadrée d'encre. */
 #hud #minimap-wrap {

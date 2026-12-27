@@ -2,7 +2,7 @@
 # d'un seul bloc, avec une seule image où la lumière est déjà cuite -> sortie/maquettes/<nom>.npz (sommets, facettes) , <nom>.png et <nom>-ombre.png
 import sys; NOM=sys.argv[1]; TEX=int(sys.argv[2]) if len(sys.argv)>2 else 2048; ECH=int(sys.argv[3]) if len(sys.argv)>3 else 24; FILS=int(sys.argv[4]) if len(sys.argv)>4 else 4
 from batiments import *
-GENRE=NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire') else 'batiment'; FEUILLES=2600   # arbre/pin-0, navire/trireme, ou un bâtiment
+GENRE=NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire','filon') else 'batiment'; FEUILLES=2600   # arbre/pin-0, filon/or-0, navire/trireme, ou un bâtiment
 import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
 # ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
@@ -54,6 +54,7 @@ if __name__=='__main__':
     else:
         matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
         if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].partition('-'); O=arbre3(g_,int(i_))
+        elif GENRE=='filon': g_,_,i_=NOM.split('/')[1].partition('-'); O=piece(g_,int(i_))   # filon/or-0, filon/baies-1
         else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)
         bpy.context.view_layer.update(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in avant and o not in set(O)]
     dit('monté',len(O)); B=rassemble(O); me=B.data; dit('un bloc',len(me.polygons),'facettes')
@@ -68,7 +69,33 @@ if __name__=='__main__':
             if d is None: continue
             if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; break
         if not vu: mort.append(q)
-    __import__('bmesh').ops.delete(bm,geom=mort,context='FACES'); bm.to_mesh(me); bm.free(); me.update(); dit('caché, ôté',len(mort),'reste',len(me.polygons))
+    __import__('bmesh').ops.delete(bm,geom=mort,context='FACES')
+    # une toile (store, bannière) n'a qu'une face, vue des deux côtés : c'est la mieux éclairée des deux qu'on cuit, pas son envers à l'ombre
+    bm.faces.ensure_lookup_table(); faite=set(); R2=[V((-.42,-.05,.9)).normalized()]*4+R_; aire=0
+    for q0 in bm.faces:
+        if q0 in faite: continue
+        pile,morceau,ouvert=[q0],[],False; faite.add(q0)
+        while pile:
+            q=pile.pop(); morceau.append(q)
+            for e in q.edges:
+                if len(e.link_faces)==1: ouvert=True
+                for w in e.link_faces:
+                    if w not in faite: faite.add(w); pile.append(w)
+        A_=[q.calc_area() for q in morceau]
+        if not ouvert or q0.material_index in feuille or len(morceau)>4000 or sum(A_)<.004: continue
+        libre=lambda c0,n_,r,cote: bvh.ray_cast(c0+n_*(.004*cote),r)[0] is None
+        grandes=[morceau[i] for i in np.argsort(A_)[::-1][:6]]
+        if any(q.normal.dot(R2[0])>.1 and libre(q.calc_center_median(),q.normal,R2[0],1) for q in grandes[:3]): continue   # déjà au soleil
+        bilan=0
+        for q in grandes:
+            c0=q.calc_center_median(); n_=q.normal; ar=q.calc_area()
+            for r,poids in[(R2[0],4)]+[(r,1) for r in R_[:9]]:
+                k_=r.dot(n_)
+                if abs(k_)>.05 and libre(c0,n_,r,1 if k_>0 else -1): bilan+=poids*k_*ar
+        if bilan<-1e-4: [q.normal_flip() for q in morceau]; aire+=sum(q.calc_area() for q in morceau)
+    dit('toiles retournées, m²',round(aire,2))
+    if os.environ.get('SI_PLIS') and aire<.12: dit('FINI','rien à refaire',NOM); os._exit(0)
+    bm.to_mesh(me); bm.free(); me.update(); dit('caché, ôté',len(mort),'reste',len(me.polygons))
     # l'équipe : une marque par facette
     eq=[i for i,m in enumerate(me.materials) if m in X.equipe]; mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.quads_convert_to_tris(); bpy.ops.object.mode_set(mode='OBJECT'); mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi); [me.uv_layers.remove(u) for u in list(me.uv_layers)]; me.uv_layers.new(name='uv')

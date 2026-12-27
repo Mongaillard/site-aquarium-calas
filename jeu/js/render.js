@@ -22,7 +22,7 @@ import { Lumiere } from './lumiere.js';
 
 /** Prise de positions : la couleur d'une position que personne ne tient. */
 /** Un monstre-chef est dessiné une fois et demie plus grand que sa troupe (voir Renderer.enGrand). */
-const TAILLE_DU_CHEF = 1.5;
+export const TAILLE_DU_CHEF = 1.5;
 const POSITION_NEUTRE = { main: '#b9b3a6', light: '#e8e3d8', dark: '#6f6a60' };
 /**
  * L'illustration du monument d'une position, en trois bannières : bleue
@@ -53,7 +53,7 @@ function banniereNeutre(image, l, h) {
   ctx.putImageData(data, 0, 0);
   return toile;
 }
-function imagesDePosition() {
+export function imagesDePosition() {
   if (positionImages || positionDemandee || typeof Image === 'undefined') return positionImages;
   positionDemandee = true;
   const image = new Image();
@@ -83,14 +83,14 @@ const ANNEAU_VOILE = 0.18;         // opacité de son remplissage
 const ANNEAU_ENCRE = 'rgba(8, 14, 6, 0.42)';   // le filet sombre qui le cerne (0,6 px de chaque côté)
 // Demi-largeur de l'empreinte, en rayons de l'unité : de face, puis ce que le
 // profil y ajoute (un cheval, un engin ou l'Hydre sont longs ; un homme, non).
-const EMPREINTE_A_PIED = [1.05, 0];
-const EMPREINTES = { cavalry: [1.05, 0.5], siege: [1.4, 0.35], monster: [1.5, 0.45], animal: [1, 0.45] };
+export const EMPREINTE_A_PIED = [1.05, 0];
+export const EMPREINTES = { cavalry: [1.05, 0.5], siege: [1.4, 0.35], monster: [1.5, 0.45], animal: [1, 0.45] };
 // Ce qu'une vue (0 à 7, demies comprises, voir vueDe) montre du profil : rien de face ou de dos, tout de côté.
 const profilVue = (k) => Math.abs(Math.sin(k * Math.PI / 4));
 // Une troupe pivote en passant par toutes ses vues : retard sur son cap (s), vitesse la plus grande (rad/s), et durée du
 // fondu d'une vue à la suivante (s). Un engin ou l'Hydre tourne pesamment ; un navire vire de bord bien plus lentement.
 const PIVOT = { retard: 0.09, vitesse: 11, fondu: 0.07 }, PIVOT_LOURD = { retard: 0.16, vitesse: 4.5, fondu: 0.12 }, PIVOT_NAVAL = { retard: 0.32, vitesse: 1.9, fondu: 0.26 };
-const pivotDe = (d) => (d.naval ? PIVOT_NAVAL : d.class === 'siege' || d.class === 'monster' ? PIVOT_LOURD : PIVOT);
+export const pivotDe = (d) => (d.naval ? PIVOT_NAVAL : d.class === 'siege' || d.class === 'monster' ? PIVOT_LOURD : PIVOT);
 const tourCourt = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const EMPREINTE_VITESSE = 30;      // px monde par seconde : l'empreinte rejoint sa largeur sans sauter
 
@@ -170,7 +170,7 @@ const VAGUES_LARGE = 0.95;         // d'où part un rouleau, en cases du bord
 // Une teinte très lente, à l'échelle de l'écran, qui jaunit ou assombrit
 // l'herbe et la terre par grandes plages : sans elle, on voit la nappe se répéter.
 const TEINTE_N = 96, TEINTE_TEXEL = 14;
-const TRONCON = 8;                 // cases de côté d'un tronçon de sol pré-rendu
+export const TRONCON = 8;                 // cases de côté d'un tronçon de sol pré-rendu
 const TRONCONS_MAX = 40;           // tronçons gardés en cache (≈ 1,1 Mo chacun en fin)
 // Tronçons PÉRIMÉS (le sol a changé dessous) refaits dans une même image :
 // les autres restent affichés tels quels et attendent leur tour.
@@ -178,7 +178,7 @@ const RECUISSONS_PAR_IMAGE = 1;
 // Recouvrement entre tronçons voisins, en pixels monde : à zoom fractionnaire,
 // deux images posées bord à bord laissent une couture anticrénelée ; en les
 // faisant se chevaucher sur les MÊMES texels, il n'y a plus de bord à voir.
-const RECOUVREMENT = 8;
+export const RECOUVREMENT = 8;
 // Le brouillard de guerre : une brume bleu nuit, de la famille de l'interface,
 // au bord fondu. Le masque compte FOG_K points par case, et chaque point pèse
 // les cases voisines comme le feraient deux moyennes glissantes de rayon
@@ -195,12 +195,12 @@ const RECOUVREMENT = 8;
 // clarté) : à 42 %, la limite de ce qui est en vue, déjà fondue, se lisait
 // moins bien qu'avant. Hors des bords de la carte, la même teinte : un seul
 // vide, pas deux.
-const FOG_K = 3;
+export const FOG_K = 3;
 const FOG_RAYON = 2;
 // Le masque déborde de la carte de FOG_MARGE cases, où se prolonge la case du
 // bord : un arbre du premier rang, haut de trois cases, reste voilé jusqu'à la
 // cime, et le bord de la carte ne laisse pas filtrer un liseré de sol.
-const FOG_MARGE = 3;
+export const FOG_MARGE = 3;
 const FOG_BLOC = 8;                // cases de côté d'un bloc de masque repeint d'un coup
 const FOG_BLOCS_PAR_IMAGE = 64;    // blocs repeints au plus dans une image ; le reste à la suivante
 export const BROUILLARD = {
@@ -236,6 +236,9 @@ export class Camera {
     this.maxZoom = 1.7;
     this.viewWidth = 1;
     this.viewHeight = 1;
+    // La vue à 360° ouverte (js/tour.js) : la même place et le même zoom, vus par une caméra qui tourne et s'incline.
+    // Toutes les conversions passent alors par elle ; null en vue classique.
+    this.tour = null;
   }
 
   setViewport(width, height) {
@@ -258,13 +261,14 @@ export class Camera {
   }
 
   panByScreen(dx, dy) {
-    this.x -= dx / this.zoom;
-    this.y -= dy / this.zoom;
+    if (this.tour) this.tour.pousser(dx, dy);
+    else { this.x -= dx / this.zoom; this.y -= dy / this.zoom; }
     this.clampPosition();
   }
 
   clampPosition() {
     const map = this.world.map;
+    if (this.tour) { this.x = clamp(this.x, 0, map.pixelWidth); this.y = clamp(this.y, 0, map.pixelHeight); return; }
     const halfW = this.viewWidth / (2 * this.zoom);
     const halfH = this.viewHeight / (2 * this.zoom);
     const margin = TILE * 4;
@@ -279,6 +283,7 @@ export class Camera {
   }
 
   worldToScreen(x, y) {
+    if (this.tour) return this.tour.versEcran(x, y);
     return {
       x: (x - this.x) * this.zoom + this.viewWidth / 2,
       y: (y - this.y) * this.zoom + this.viewHeight / 2,
@@ -286,6 +291,7 @@ export class Camera {
   }
 
   screenToWorld(sx, sy) {
+    if (this.tour) return this.tour.versMonde(sx, sy);
     return {
       x: (sx - this.viewWidth / 2) / this.zoom + this.x,
       y: (sy - this.viewHeight / 2) / this.zoom + this.y,
@@ -294,7 +300,7 @@ export class Camera {
 }
 
 /** L'image entière à montrer pour une position dans un geste : la plus proche ; une boucle se referme, un geste s'arrête sur la dernière. */
-function rangImage(clip, image) {
+export function rangImage(clip, image) {
   const i = Math.round(image), n = clip.images;
   return clip.boucle ? ((i % n) + n) % n : clamp(i, 0, n - 1);
 }
@@ -304,7 +310,7 @@ function rangImage(clip, image) {
  * fraction d'image. Une boucle répartit ses images sur un tour et recommence ;
  * un geste va de la première à la dernière, puis y reste.
  */
-function positionImage(clip, t) {
+export function positionImage(clip, t) {
   if (clip.boucle) return ((((t / clip.duree) % 1) + 1) % 1) * clip.images;
   return clamp(t / clip.duree, 0, 1) * (clip.images - 1);
 }
@@ -670,6 +676,7 @@ export class Renderer {
     this.width = w;
     this.height = h;
     this.camera.setViewport(w, h);
+    if (this.vue360) this.vue360.tailler();
   }
 
   /**
@@ -703,6 +710,7 @@ export class Renderer {
    */
   surveillerCadence(dt) {
     const c = this.cadence;
+    if (this.camera.tour) { c.souillee = true; return; }   // la vue à 360° a son propre garde-fou
     if (c.fige || (this.dpr <= 2 && !c.temoin)) return;
     // L'attente d'abord : l'à-coup du sol qui se recuit après un changement de
     // toile ne doit pas souiller la fenêtre qui suit.
@@ -754,6 +762,7 @@ export class Renderer {
     this.dt = Math.min(0.05, dt);
     this.suivreEffets();
     this.majParticules(this.dt);
+    if (this.camera.tour && this.vue360) { this.vue360.dessiner(this.dt); return; }   // la vue à 360° (js/vue360.js) a ses propres toiles
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.globalAlpha = 1;   // un dessin interrompu à l'image d'avant ne voile pas celle-ci
     ctx.fillStyle = FOND_HORS_CARTE;   // hors de la carte : la teinte du brouillard
@@ -799,6 +808,12 @@ export class Renderer {
     const halfW = this.width / (2 * cam.zoom);
     const halfH = this.height / (2 * cam.zoom);
     const map = this.world.map;
+    if (cam.tour) {   // ce que l'écran couvre au sol n'est plus un rectangle : celui qui l'entoure
+      const c = cam.tour.coins(), xs = c.map((p) => p.x), ys = c.map((p) => p.y);
+      const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
+      const case_ = (v, max) => clamp(Math.floor(v / TILE), 0, max - 1);
+      return { x0: case_(left, map.w), x1: case_(right, map.w), y0: case_(top, map.h), y1: case_(bottom, map.h), left, right, top, bottom };
+    }
     return {
       x0: clamp(Math.floor((cam.x - halfW) / TILE) - 1, 0, map.w - 1),
       x1: clamp(Math.ceil((cam.x + halfW) / TILE) + 1, 0, map.w - 1),
@@ -915,6 +930,7 @@ export class Renderer {
           const toile = this.troncons.get(`${niveau}:${cx}:${cy}`);
           if (toile) toile.perime = true;
         }
+        if (this.vue360) this.vue360.perimerSol(cx, cy);
       }
     }
   }
@@ -1515,6 +1531,7 @@ export class Renderer {
     for (let ty = y0; ty <= y1; ty++) {
       for (const d of decor.cuits[ty]) {
         if (d.cache) continue;   // sous un bâtiment, ou de l'herbe dans une cour de sable (filtrerDecor)
+        if (this.decorAPlat && !this.decorAPlat(d.piece)) continue;   // la vue à 360° ne cuit que ce qui est couché (js/vue360.js)
         const p = d.piece, e = ECHELLE_DECOR * d.echelle;
         if (d.x + (p.w - p.ax) * e < X0 || d.x - p.ax * e > X0 + cote || d.y + (p.h - p.ay) * e < Y0 || d.y - p.ay * e > Y0 + cote) continue;
         this.dessinerPiece(d, atlas, ctx);
@@ -2123,28 +2140,7 @@ export class Renderer {
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(x + 2, y + 2, w - 4, w - 4);
       ctx.setLineDash([]);
-      const pw = w - 8;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)';
-      ctx.fillRect(x + 4, y + w + 2, pw, 4);
-      ctx.fillStyle = '#7ad17a';
-      ctx.fillRect(x + 4, y + w + 2, pw * b.progressRatio, 4);
-      // Nombre d'ouvriers sur le chantier : sans ça, on ne voit pas qu'on
-      // peut en mettre plusieurs pour aller plus vite.
-      const ouvriers = b.assignedBuilders || b.builderCount;
-      if (ouvriers > 0 && this.camera.zoom > 0.45) {
-        ctx.fillStyle = 'rgba(12,18,26,0.8)';
-        ctx.beginPath();
-        ctx.arc(x + w - 6, y + w + 4, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = color.light;
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 9px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(String(ouvriers), x + w - 6, y + w + 4);
-      }
+      this.jaugeDeChantier(b, x + 4, y + w + 2, w - 8, color);
     } else if (b.hp < b.maxHp) {
       this.drawHealthBar(b.x, haut - 6, w * 0.8, b.hp / b.maxHp);
       if (b.hp / b.maxHp < 0.4) {
@@ -2156,23 +2152,37 @@ export class Renderer {
     }
 
     // Garnison : un fanion indique combien d'unités sont à l'abri.
-    if (b.garrison && b.garrison.length > 0 && this.camera.zoom > 0.4) {
-      const bx = x + w - 9, by = y + 2;
-      ctx.fillStyle = 'rgba(12,18,26,0.85)';
-      ctx.beginPath();
-      ctx.arc(bx, by + 6, 8, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = color.light;
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 9px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(b.garrison.length), bx, by + 6);
-    }
+    if (b.garrison && b.garrison.length > 0 && this.camera.zoom > 0.4) this.pastilleNombre(b.garrison.length, x + w - 9, y + 8, color, 0.85);
 
     if (b.selected) this.drawBuildingSelection(b, w, x, y);
+  }
+
+  /** L'avancement d'un chantier : la barre et, au bout, le nombre d'ouvriers — sans lui, on ne voit pas qu'on peut en mettre plusieurs. */
+  jaugeDeChantier(b, x, y, large, color) {
+    const ctx = this.ctx;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(x, y, large, 4);
+    ctx.fillStyle = '#7ad17a';
+    ctx.fillRect(x, y, large * b.progressRatio, 4);
+    const ouvriers = b.assignedBuilders || b.builderCount;
+    if (ouvriers > 0 && this.camera.zoom > 0.45) this.pastilleNombre(ouvriers, x + large - 2, y + 2, color, 0.8);
+  }
+
+  /** Un nombre dans une pastille sombre cerclée à la couleur du camp. */
+  pastilleNombre(n, x, y, color, opacite) {
+    const ctx = this.ctx;
+    ctx.fillStyle = `rgba(12,18,26,${opacite})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = color.light;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 9px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), x, y);
   }
 
   drawBuildingSelection(b, w, x, y) {
@@ -2189,19 +2199,25 @@ export class Renderer {
       ctx.moveTo(b.x, b.y);
       ctx.lineTo(b.rally.x, b.rally.y);
       ctx.stroke();
-      ctx.fillStyle = '#ffd166';
-      ctx.beginPath();
-      ctx.moveTo(b.rally.x, b.rally.y - 14);
-      ctx.lineTo(b.rally.x + 10, b.rally.y - 10);
-      ctx.lineTo(b.rally.x, b.rally.y - 6);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.moveTo(b.rally.x, b.rally.y - 14);
-      ctx.lineTo(b.rally.x, b.rally.y);
-      ctx.stroke();
+      this.drapeauDeRalliement(b.rally.x, b.rally.y);
     }
+  }
+
+  drapeauDeRalliement(x, y) {
+    const ctx = this.ctx;
+    ctx.lineWidth = 1.5;
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 14);
+    ctx.lineTo(x + 10, y - 10);
+    ctx.lineTo(x, y - 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(x, y - 14);
+    ctx.lineTo(x, y);
+    ctx.stroke();
   }
 
   /**
@@ -2260,23 +2276,9 @@ export class Renderer {
       // donnerait deux rythmes superposés.
       const anime = (sprite.def.images || 1) > 1;
       this.dessinerSprite(u, sprite, anime ? u.x : x, anime ? u.y : y, anim);
-      // Une troupe cuite est deux fois plus haute que les anciennes : la
-      // pastille de charge et la barre de vie lui barraient le torse. Elles
-      // passent au-dessus de sa tête, sans le balancement de la marche codée.
-      let sommet = null;
-      if (sprite.def.cuit3d) {
-        const c = sprite.def.clips.repos;
-        sommet = u.y + r * 0.45 - c.hauteurMonde * (c.ancreY / c.cellH);
-      }
-      if ((u.isVillager || u.def.peche) && u.carry.amount > 0.5) {
-        if (sommet === null) this.dessinerCharge(u, x, y, r);
-        else this.dessinerCharge(u, this.calerX(u.x), this.calerY(sommet) + 2 + r * 1.1, r);
-      }
-      if (u.hp < u.maxHp) this.drawHealthBar(u.x, sommet === null ? u.y - r * 2.6 : sommet - 5, r * 1.7, u.hp / u.maxHp);
-      this.eclatsDeTravail(u, x, y, r);
+      this.dessinerMarques(u, sprite, x, y);
       return;
     }
-
     if (u.def.naval) {
       dessinerCoque(ctx, u, u.x, u.y + r * 0.45);
       if (u.hp < u.maxHp) this.drawHealthBar(u.x, u.y - u.def.longueur * 0.6, r * 1.7, u.hp / u.maxHp);
@@ -2360,6 +2362,25 @@ export class Renderer {
     if (u.isVillager && u.carry.amount > 0.5) this.dessinerCharge(u, x, y, r);
     this.eclatsDeTravail(u, x, y, r);
     if (u.hp < u.maxHp) this.drawHealthBar(x, y - r * 1.9, r * 1.7, u.hp / u.maxHp);
+  }
+
+  /** Ce qu'une troupe illustrée porte au-dessus d'elle : la pastille de sa charge, sa barre de vie, les éclats de son travail. */
+  dessinerMarques(u, sprite, x, y) {
+    const r = u.radius;
+    // Une troupe cuite est deux fois plus haute que les anciennes : la
+    // pastille de charge et la barre de vie lui barraient le torse. Elles
+    // passent au-dessus de sa tête, sans le balancement de la marche codée.
+    let sommet = null;
+    if (sprite.def.cuit3d) {
+      const c = sprite.def.clips.repos;
+      sommet = u.y + r * 0.45 - c.hauteurMonde * (c.ancreY / c.cellH);
+    }
+    if ((u.isVillager || u.def.peche) && u.carry.amount > 0.5) {
+      if (sommet === null) this.dessinerCharge(u, x, y, r);
+      else this.dessinerCharge(u, this.calerX(u.x), this.calerY(sommet) + 2 + r * 1.1, r);
+    }
+    if (u.hp < u.maxHp) this.drawHealthBar(u.x, sommet === null ? u.y - r * 2.6 : sommet - 5, r * 1.7, u.hp / u.maxHp);
+    this.eclatsDeTravail(u, x, y, r);
   }
 
   /**
@@ -2978,7 +2999,7 @@ export class Renderer {
       const a = angle + (Math.random() - 0.5) * spread;
       const v = speed * (0.45 + Math.random() * 0.9);
       this.particles.push({
-        x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.35,
+        x, y, x0: x, y0: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - speed * 0.35,   // (x0, y0 : d'où elle part, pour la vue à 360°)
         life, max: life, color, gravity, size,
       });
     }
@@ -3000,14 +3021,15 @@ export class Renderer {
 
   drawParticules() {
     const ctx = this.ctx;
-    for (const p of this.particles) {
-      const t = p.life / p.max;
-      ctx.globalAlpha = Math.min(1, t * 1.6);
-      ctx.fillStyle = p.color;
-      const s = p.size * (0.6 + t * 0.6);
-      ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
-    }
+    for (const p of this.particles) this.dessinerParticule(p);
     ctx.globalAlpha = 1;
+  }
+
+  dessinerParticule(p) {
+    const ctx = this.ctx, t = p.life / p.max, s = p.size * (0.6 + t * 0.6);
+    ctx.globalAlpha = Math.min(1, t * 1.6);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
   }
 
   /** Un mort ou un coup encaissé projette de la matière : on le voit de loin. */
@@ -3030,61 +3052,63 @@ export class Renderer {
   }
 
   drawEffects() {
+    for (const fx of this.world.effects) this.dessinerEffet(fx);
+  }
+
+  dessinerEffet(fx) {
     const ctx = this.ctx;
-    for (const fx of this.world.effects) {
-      // Comme les projectiles et les sons : un combat hors de vue ne se montre pas.
-      if ((fx.kind === 'hit' || fx.kind === 'death' || fx.kind === 'impact' || fx.kind === 'soin' || fx.kind === 'balayage') && !this.world.isVisible(fx.x, fx.y)) continue;
-      const t = 1 - fx.life / fx.max;
-      if (fx.kind === 'hit') {
-        ctx.strokeStyle = `rgba(255,220,120,${1 - t})`;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(fx.x, fx.y, 4 + t * 10, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (fx.kind === 'balayage') {
-        // Le coup de patte du Sphinx : un arc clair devant lui, qui s'ouvre et s'efface.
-        ctx.strokeStyle = `rgba(255,236,170,${(1 - t) * 0.9})`;
-        ctx.lineWidth = 5 * (1 - t) + 1.5;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.ellipse(fx.x, fx.y, fx.rayon * (0.55 + t * 0.45), fx.rayon * (0.55 + t * 0.45) * 0.72, 0, fx.angle - 1.25, fx.angle + 1.25);
-        ctx.stroke();
-        ctx.lineCap = 'butt';
-      } else if (fx.kind === 'impact') {
-        // Le boulet d'une catapulte : l'onde de son rayon, qui s'efface.
-        ctx.strokeStyle = `rgba(230,200,150,${(1 - t) * 0.9})`;
-        ctx.lineWidth = 3 * (1 - t) + 1;
-        ctx.beginPath();
-        ctx.ellipse(fx.x, fx.y, fx.rayon * (0.35 + t * 0.65), fx.rayon * (0.35 + t * 0.65) * 0.6, 0, 0, Math.PI * 2);
-        ctx.stroke();
-      } else if (fx.kind === 'soin') {
-        // Un soin : une croix claire qui monte au-dessus du patient.
-        const y = fx.y - 10 - t * 14;
-        ctx.globalAlpha = 1 - t;
-        ctx.fillStyle = '#8ff0c0';
-        ctx.fillRect(fx.x - 1.5, y - 5, 3, 10);
-        ctx.fillRect(fx.x - 5, y - 1.5, 10, 3);
-        ctx.globalAlpha = 1;
-      } else if (fx.kind === 'ping') {
-        // Retour visuel d'un ordre donné au doigt.
-        ctx.strokeStyle = fx.color || '#9bf6a0';
-        ctx.lineWidth = 2.5;
-        ctx.globalAlpha = 1 - t;
-        ctx.beginPath();
-        ctx.arc(fx.x, fx.y, 6 + t * 22, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(fx.x, fx.y, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      } else if (fx.kind === 'death') {
-        ctx.globalAlpha = (1 - t) * 0.7;
-        ctx.fillStyle = fx.color || '#555';
-        ctx.beginPath();
-        ctx.ellipse(fx.x, fx.y + t * 4, 9 * (1 - t * 0.4), 5 * (1 - t * 0.4), 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
+    // Comme les projectiles et les sons : un combat hors de vue ne se montre pas.
+    if ((fx.kind === 'hit' || fx.kind === 'death' || fx.kind === 'impact' || fx.kind === 'soin' || fx.kind === 'balayage') && !this.world.isVisible(fx.x, fx.y)) return;
+    const t = 1 - fx.life / fx.max;
+    if (fx.kind === 'hit') {
+      ctx.strokeStyle = `rgba(255,220,120,${1 - t})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 4 + t * 10, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fx.kind === 'balayage') {
+      // Le coup de patte du Sphinx : un arc clair devant lui, qui s'ouvre et s'efface.
+      ctx.strokeStyle = `rgba(255,236,170,${(1 - t) * 0.9})`;
+      ctx.lineWidth = 5 * (1 - t) + 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y, fx.rayon * (0.55 + t * 0.45), fx.rayon * (0.55 + t * 0.45) * 0.72, 0, fx.angle - 1.25, fx.angle + 1.25);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    } else if (fx.kind === 'impact') {
+      // Le boulet d'une catapulte : l'onde de son rayon, qui s'efface.
+      ctx.strokeStyle = `rgba(230,200,150,${(1 - t) * 0.9})`;
+      ctx.lineWidth = 3 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y, fx.rayon * (0.35 + t * 0.65), fx.rayon * (0.35 + t * 0.65) * 0.6, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (fx.kind === 'soin') {
+      // Un soin : une croix claire qui monte au-dessus du patient.
+      const y = fx.y - 10 - t * 14;
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = '#8ff0c0';
+      ctx.fillRect(fx.x - 1.5, y - 5, 3, 10);
+      ctx.fillRect(fx.x - 5, y - 1.5, 10, 3);
+      ctx.globalAlpha = 1;
+    } else if (fx.kind === 'ping') {
+      // Retour visuel d'un ordre donné au doigt.
+      ctx.strokeStyle = fx.color || '#9bf6a0';
+      ctx.lineWidth = 2.5;
+      ctx.globalAlpha = 1 - t;
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 6 + t * 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(fx.x, fx.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (fx.kind === 'death') {
+      ctx.globalAlpha = (1 - t) * 0.7;
+      ctx.fillStyle = fx.color || '#555';
+      ctx.beginPath();
+      ctx.ellipse(fx.x, fx.y + t * 4, 9 * (1 - t * 0.4), 5 * (1 - t * 0.4), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
 
@@ -3250,7 +3274,11 @@ export class Renderer {
     const halfH = this.height / (2 * cam.zoom) / TILE * scale;
     ctx.strokeStyle = 'rgba(255,255,255,0.9)';
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(cam.x / TILE * scale - halfW, cam.y / TILE * scale - halfH, halfW * 2, halfH * 2);
+    if (cam.tour) {   // ce que l'écran couvre au sol : un trapèze, tourné comme la vue
+      ctx.beginPath();
+      for (const p of cam.tour.coins()) ctx.lineTo(p.x / TILE * scale, p.y / TILE * scale);
+      ctx.closePath(); ctx.stroke();
+    } else ctx.strokeRect(cam.x / TILE * scale - halfW, cam.y / TILE * scale - halfH, halfW * 2, halfH * 2);
     this.reperesAlerte(ctx, scale);
   }
 

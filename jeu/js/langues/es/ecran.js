@@ -6,6 +6,8 @@
 // retours à la ligne dans la clé (« \n » et le retrait) : le français ne bouge pas.
 export default {
   // --- Les réglages repliés de l'accueil (resumeReglages) ---
+  "Revenir à la vue classique": "Volver a la vista clásica",
+  "Vue à 360°": "Vista de 360°",
   "{0} en face": "vs {0}",
   "carte {0}": "mapa {0}",
   "vitesse {0}": "velocidad {0}",

@@ -12,11 +12,12 @@ import { spriteDe } from './sprites.js';
 /** Le plan de l'eau vu par la caméra (40° au-dessus de l'horizon). */
 const COUCHE = 0.643;
 /** La planche des poissons : 16 caps en colonnes, 4 battements de queue en rangées, deux espèces à la suite. */
-const CAPS_POISSON = 16, NAGES = 4;
-const SILLAGE_DUREE = 2.6, SILLAGE_PAS = 0.16;
+export const CAPS_POISSON = 16, NAGES = 4;
+export const SILLAGE_DUREE = 2.6;
+const SILLAGE_PAS = 0.16;
 
 /** Un nombre stable entre 0 et 1 pour ce banc, ce poisson, ce tirage. */
-const alea = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
+export const alea = (a, b, c) => { const s = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return s - Math.floor(s); };
 
 /** Une tache d'écume à bord fondu, peinte une fois. */
 let tacheEcume;
@@ -106,6 +107,20 @@ function sauter(ctx, planche, x, y, sens, q, taille) {
   ctx.restore();
 }
 
+/** Un point d'écume de plus derrière ce navire s'il a avancé (`x`, `y` : à l'image ; `z` : sa vraie place au sol, vers le sud). */
+export function suivreSillage(u, t) {
+  const demi = u.def.longueur / 2;
+  let s = u._sillage;
+  if (!s || t < s.t) s = u._sillage = { t, x: u.x, y: u.y, points: [] };
+  if (t - s.t >= SILLAGE_PAS) {
+    const avance = Math.hypot(u.x - s.x, u.y - s.y);
+    if (avance > 1.5 && avance < TILE * 3) s.points.push({ x: u.x - Math.cos(u.facing) * demi * 0.86, y: u.y + u.radius * 0.45 - Math.sin(u.facing) * demi * 0.86 * COUCHE, z: u.y - Math.sin(u.facing) * demi * 0.86, t });
+    s.t = t; s.x = u.x; s.y = u.y;
+    while (s.points.length && t - s.points[0].t > SILLAGE_DUREE) s.points.shift();
+  }
+  return s;
+}
+
 /**
  * Les sillages : chaque navire en route laisse derrière lui une traînée
  * d'écume qui s'élargit et s'efface. Tenus par le rendu seul, navire par navire.
@@ -115,16 +130,9 @@ export function dessinerSillages(rendu, view) {
   if (!tache) return;
   for (const u of rendu.world.units) {
     if (!u.def.naval) continue;
-    let s = u._sillage;
     const demi = u.def.longueur / 2;
     if (u.dead) continue;
-    if (!s || t < s.t) s = u._sillage = { t, x: u.x, y: u.y, points: [] };
-    if (t - s.t >= SILLAGE_PAS) {
-      const avance = Math.hypot(u.x - s.x, u.y - s.y);
-      if (avance > 1.5 && avance < TILE * 3) s.points.push({ x: u.x - Math.cos(u.facing) * demi * 0.86, y: u.y + u.radius * 0.45 - Math.sin(u.facing) * demi * 0.86 * COUCHE, t });
-      s.t = t; s.x = u.x; s.y = u.y;
-      while (s.points.length && t - s.points[0].t > SILLAGE_DUREE) s.points.shift();
-    }
+    const s = suivreSillage(u, t);
     if (u.x < view.left - demi * 3 || u.x > view.right + demi * 3 || u.y < view.top - demi * 3 || u.y > view.bottom + demi * 3) continue;
     if (u.playerIndex !== rendu.world.humanIndex && !rendu.isEntityVisible(u)) continue;
     for (const p of s.points) {
