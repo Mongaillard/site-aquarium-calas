@@ -29,12 +29,12 @@ const L = 440, H = 956, JEU = { l: 392, h: 792 };
 
 /** Les scènes : le peuple, le relief, la carte ; ce qu'on y pose ; d'où on la regarde. */
 const SCENES = {
-  1: { graine: 11, cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
+  1: { graine: 11, cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
   2: { graine: 11, cite: true, vise: ['cite', 30, -50], zoom: 0.95, tour: [-0.9, 0.46] },
   3: { graine: 11, cite: true, flotte: true, avance: 9, vise: ['port', 0, -20], zoom: 1.0, tour: [0.35, 0.5] },
-  4: { graine: 11, adverse: 'orque', bataille: true, avance: 4, vise: ['bataille', 14, -62], zoom: 1.5 },
-  5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['cite', 0, -60], zoom: 0.74 },
-  6: { graine: 11, harde: true, vise: ['harde', 0, 0], zoom: 1.6 },
+  4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 4, -34], zoom: 1.35 },
+  5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
+  6: { graine: 11, harde: true, vise: ['harde', -14, 14], zoom: 1.6 },
 };
 
 /** Dans la page : pose la scène, renvoie où regarder. (Aucune variable du dehors : tout passe par `s`.) */
@@ -73,7 +73,7 @@ async function mettreEnScene(s) {
     lieux.bataille = { x: X, y: Y };
     const rang = (j, sens, liste) => liste.forEach(([t, dx, dy]) => { const u = w.spawnUnit(j, t, X + sens * dx * T, Y + dy * T); if (u) { u.facing = sens < 0 ? 0 : Math.PI; u.hp = Math.round(u.maxHp * (0.55 + 0.45 * Math.abs(Math.sin(dx * 9 + dy * 5)))); } });
     rang(0, -1, [['champion', 1.2, -1.7], ['militia', 1.3, -0.7], ['champion', 1.1, 0.3], ['militia', 1.3, 1.3], ['spearman', 1.5, 2.2], ['knight', 1.6, -2.8], ['knight', 2.4, 3.1], ['archer', 3.2, -1.2], ['archer', 3.3, 0], ['archer', 3.2, 1.2], ['hydra', 2.8, -4.4], ['militia', 1.4, 4.2], ['spearman', 1.7, -4.9], ['priest', 4.2, 0.4], ['archer', 3.3, 2.4], ['catapult', 5, -2.2]]);
-    rang(1, 1, [['champion', 1.1, -1.4], ['militia', 1.2, -0.4], ['spearman', 1.2, 0.7], ['champion', 1.1, 1.7], ['knight', 1.5, 2.8], ['knight', 1.7, -2.5], ['militia', 1.6, 3.6], ['archer', 3.2, -0.8], ['archer', 3.2, 0.6], ['archer', 3.3, 1.8], ['militia', 1.6, -3.8], ['spearman', 1.5, 4.6], ['champion', 1.3, -4.9], ['archer', 3.2, -2.2], ['archer', 3.4, 3.1]]);
+    rang(1, 1, [['champion', 1.1, -1.4], ['militia', 1.2, -0.4], ['spearman', 1.2, 0.7], ['champion', 1.1, 1.7], ['knight', 1.5, 2.8], ['knight', 1.7, -2.5], ['militia', 1.6, 3.6], ['archer', 3.2, -0.8], ['archer', 3.2, 0.6], ['archer', 3.3, 1.8], ['militia', 1.6, -3.8], ['spearman', 1.5, 4.6], ['champion', 1.3, -4.9], ['archer', 3.2, -2.2], ['archer', 3.4, 3.1], ['hydra', 2.6, -4.2]]);
   }
   if (s.harde) {
     const c = proche(mx, my, 6, 24, 0), X = (c[0] + 3) * T, Y = (c[1] + 3) * T;
