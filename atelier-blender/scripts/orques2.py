@@ -110,7 +110,7 @@ def tete_bestiaire(X): X.or_=X.fil   # les orques n'ont pas d'or : leurs ferrure
 OREILLES_G=deux('ears/*-ear-scale-incr',1.5)+deux('ears/*-ear-scale-horiz-incr',1.0) if 0 else deux('ears/*-ear-scale-incr',1.4)+deux('ears/*-ear-shape-pointed',.9)+deux('ears/*-ear-wing-incr',.8)
 def corps_gobelin(X,guerre=True,c=(.150,.215,.040),ref='gobelin'):
     A=corps_orque(X,.34,.26,.28,.62,1.36,1.42,ref=ref,autres=OREILLES_G+[('nose/nose-scale-vert-incr',.9),('nose/nose-hump-incr',1.1),('nose/nose-point-down',1.),('chin/chin-width-decr',.8)]); e=A['P'][A['I']['helper-l-eye']].mean(0); X.vert=peau_orque('peau_gobelin',c,(.30,.33,.12),(.050,.085,.020),(e[2]-.004,e[1]+.050) if guerre and 'vis' not in A else None)
-    if 'vis' in A: X.vert=visages.peau_ref(peau_orque('peau_gobelin',(c[0]*1.42,c[1]*.90,c[2]*1.55),(.300,.275,.125),(.080,.078,.028)),A); X.ivoire_v=ivoire_('ivoire_v',(.50,.36,.17))
+    if 'vis' in A: X.vert=visages.peau_ref(peau_orque('peau_gobelin',(c[0]*1.14,c[1]*.76,c[2]*1.12),(.240,.231,.090),(.064,.066,.020)),A); X.ivoire_v=ivoire_('ivoire_v',(.50,.36,.17))
     return A
 def oreilles_o(A,X,l=.150,mat=None):
     """de longues oreilles en feuille, qui partent de côté : ce qu'on voit de loin"""
@@ -134,7 +134,7 @@ def gobelin(X):
     O+=brassards(A,X,.46,.93,X.cuirn,.012,X.ferbrut); O+=crete_o(A,X,X.noirci,150,.075,.014) if 'vis' not in A else []; A['O']=O; return A
 def caillasseur(X):
     """un gobelin à la fronde, une marmite de fer sur la tête"""
-    matieres_orques(X); A=corps_gobelin(X,c=(.170,.200,.045)); arm=A['arm']; zc=1.010; q=mesures_tete(A); O=peau_o(A,X,True)+oreilles_o(A,X,.165)+visage_orque(A,X,.55,False,False)
+    matieres_orques(X); A=corps_gobelin(X); arm=A['arm']; zc=1.010; q=mesures_tete(A); O=peau_o(A,X,True)+oreilles_o(A,X,.165)+visage_orque(A,X,.55,False,False)
     O+=gilet_o(A,X,X.teint,.020,.97,larg=.215,col=1.470); O+=hanches_o(A,X,zc,X.loup,.780,2200,.050,.030)+pagne_o(A,X,zc,X.teint,.115,.600,.034)+ceinture_o(A,X,zc,0,.066,.044,False)
     O.append(bande(A,'bandouliere',(0,0,1.250),(.80,0,.60),.050,X.cuir,.034,lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.40)&(C[:,2]>.98)&(np.abs(C[:,0])<.23),epais=.010))
     X.pierre_=m_uni('caillou',(.30,.285,.26),.8,0,.35,9); sac=_joint('besace',[boule_('sac',(0,0,0),.118,X.cuir,(.66,1.05,1.0),3),boule_('rabat',(.010,.012,.034),.121,X.cuirn,(.66,.92,.66),3)]+[boule_('caillou',(x,y,.098+z),.038,X.pierre_,(1.1,.9,.8),1) for x,y,z in((-.01,-.05,0),(.018,-.080,-.016),(-.02,-.02,.006),(.02,.03,-.006))]); sac.data.transform(M.Translation((.250,.0,zc-.125))); O.append(lie(sac,arm,'pelvis'))
