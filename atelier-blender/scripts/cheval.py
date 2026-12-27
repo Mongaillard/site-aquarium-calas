@@ -97,6 +97,9 @@ def sabot(x,s,coul,mat,dx=0):
     for z,r,d in pr:
         for j in range(n): a=2*pi*j/n; f=1 if cos(a)>0 else .80; vs.append((x+r*.92*math.sin(a),-(s+d-.052+r*1.04*cos(a)*f),z))
     fs=[(i*n+j,(i+1)*n+j,(i+1)*n+(j+1)%n,i*n+(j+1)%n) for i in range(len(pr)-1) for j in range(n)]+[tuple(range(n)),tuple(range((len(pr)-1)*n,len(pr)*n))[::-1]]; return objet('sabot',vs,fs,mat)
+def poil_ras(nom,c,fond):
+    """un poil court et serré ; le creux du cornet est sombre et rosé"""
+    m,t,p=nt(nom); n=bruitr(t,34,4,(1,1,.22),.7); k=ramp(t,n,[(.28,tuple(x*.66 for x in c)),(.52,c),(.76,tuple(min(1,x*1.12) for x in c))]); k=creuse(t,k,.045,.92,tuple(x*.30 for x in fond)); L(t,creuse(t,k,.018,.70,tuple(x*.16 for x in fond)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.75; p.inputs['Specular IOR Level'].default_value=.2; relief(t,p,(n,.35,.0025)); return m
 def oreille(k,m_dehors,m_dedans):
     """une oreille en cornet, ouverte vers l'avant et le côté"""
     n,m=11,9; vs=[]
@@ -118,7 +121,7 @@ def cheval(X,robe='bai',crin_cote=-1,long=1.,dru=1.):
         s,z=hh(.195,.040); q=bv.ray_cast(V((.4*k,-s,z)),V((-k,0,0))); ce=q[0]+V((-k*.012,0,0)); O.append(lie(boule_('oeil',tuple(ce),.022,oeil,(.9,1.15,.95)),arm,'tete')); e=hh(.12,.075)
         for h0,ry_ in((.55,1.),(-.75,.8)):   # les paupières
             pts=[tuple(ce+V((k*(.0215-.35*abs(u)*.030),-(d[0]*u*.032),d[1]*u*.032))+V((0,-n[0]*h0*.021*(1-u*u),n[1]*h0*.021*(1-u*u)))) for u in np.linspace(-1,1,9)]; O.append(lie(maille(tube('paupiere',pts,.0052,pau,res=2)),arm,'tete'))
-    mo=m_uni('oreille-dehors',tuple(R['poil']),.6); [O.append(lie(oreille(k,mo,mo),arm,'oreille_'+c)) for c,k in(('l',1),('r',-1))]
+    mo=poil_ras('oreille-dehors',tuple(R['poil']),tuple(R['mufle'])); [O.append(lie(oreille(k,mo,mo),arm,'oreille_'+c)) for c,k in(('l',1),('r',-1))]
     cr=poil_('crin-'+robe,R['crin']); H['crin']=cr; O+=crins(H,X,cr,crin_cote,long,dru); H['O']=O; H['sq']=AL.Squelette(); H['bv']=bv; return H
 class _C: pass
 def pose_cheval(H,q):

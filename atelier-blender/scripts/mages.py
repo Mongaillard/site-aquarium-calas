@@ -2,7 +2,8 @@
 from pretresse import *; from tenues import _joint; from pretresse import _plus_proches; from troupes_ligues import _devant
 from math import sin,cos,pi
 import visages
-from coiffes import Tour,chapeau_,bandeau_,cercle_or
+import tenues
+from coiffes import Tour,pelerine_,calotte_,lunettes_,chapeau_,bandeau_,cercle_or
 def cristal_(nom='cristal',c=(.035,.30,.95),force=1.05):
     """un cristal qui luit : cœur clair, arêtes profondes"""
     m,t,p=nt(nom); n=bruitr(t,18,3); f=t.nodes.new('ShaderNodeLayerWeight'); f.inputs[0].default_value=.45; k=ramp(t,f.outputs['Facing'],[(.05,tuple(min(1,x*1.1+.22) for x in c)),(.45,c),(.95,tuple(x*.35 for x in c))]); k=mixc(t,plage(t,n,.45,.7,0,.45),k,tuple(min(1,x*.8+.18) for x in c)); L(t,k,p.inputs['Base Color']); L(t,k,p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=force; p.inputs['Roughness'].default_value=.10; p.inputs['Coat Weight'].default_value=.6; return m
@@ -70,8 +71,8 @@ def mage(X):
     for i,(x,y) in enumerate(((.185,-.105),(.215,-.060))): O.append(lie(revolution('fiole',[(.001,-.060),(.016,-.056),(.021,-.036),(.016,-.014),(.008,-.004),(.008,.012),(.011,.016)],X.cristal if i else X.turquoise_,14),arm,'pelvis')); O[-1].data.transform(M.Translation((x,y,zc-.050)))
     O+=manches_larges(A,X,X.violet,X.or_)
     # mantelet du camp : une pèlerine courte, ourlée d'or, semée d'étoiles
-    pe=peau(A,'mantelet',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.23)&(D['head']<.2),X.manteau,lambda Q:.040+.045*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),1,.010,[((0,0,ep-.150),(0,0,1)),((0,0,ep+.088),(0,-.35,-1))]+[((k*.300,0,ep-.05),(-k,0,.35)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O.append(pe); O.append(bande(A,'ourlet-m',(0,0,ep-.150),(0,0,1),.024,X.or_,lambda Q:.044+.045*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.30)&(np.abs(C[:,0])<.33),epais=.012,lisse=3))
-    O+=brode(A,pe,[(x,z,k) for x,z,k in((-.13,ep-.07,1),(.13,ep-.07,1),(-.06,ep-.115,.6),(.06,ep-.115,.6),(.205,ep-.055,.7),(-.205,ep-.055,.7))],.024,X.or_); O+=brode(A,pe,[(-.14,ep-.05,1),(.0,ep-.03,1.5),(.14,ep-.05,1),(.07,ep-.11,.7),(-.07,ep-.11,.7)],.026,X.or_,vers=(0,-1,0))
+    pe=pelerine_(A,X.manteau,ep) if tenues.DROIT else peau(A,'mantelet',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.23)&(D['head']<.2),X.manteau,lambda Q:(.026 if tenues.DROIT else .040)+(.008 if tenues.DROIT else .045)*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),1,.010,[((0,0,ep-.150),(0,0,1)),((0,0,ep+.088),(0,-.35,-1))]+[((k*.300,0,ep-.05),(-k,0,.35)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O.append(pe); O.append(bande(A,'ourlet-m',(0,0,ep-.150),(0,0,1),.024,X.or_,lambda Q:.044+(.008 if tenues.DROIT else .045)*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.30)&(np.abs(C[:,0])<.33),epais=.012,lisse=3))
+    O+=brode(A,pe,[(x,z,k) for x,z,k in (((-.105,ep-.055,1),(.105,ep-.055,1),(.195,ep-.030,.7),(-.195,ep-.030,.7),(-.05,ep-.080,.6),(.05,ep-.080,.6)) if tenues.DROIT else ((-.13,ep-.07,1),(.13,ep-.07,1),(-.06,ep-.115,.6),(.06,ep-.115,.6),(.205,ep-.055,.7),(-.205,ep-.055,.7)))],.024,X.or_); O+=brode(A,pe,[(-.14,ep-.05,1),(.0,ep-.03,1.5),(.14,ep-.05,1),(.07,ep-.11,.7),(-.07,ep-.11,.7)],.026,X.or_,vers=(0,-1,0))
     O+=visages.barbe_ref(A,X.barbe) if vis else barbe_longue(A,X,X.gris); q=mesures_tete(A); X.cheveux=X.gris; fin=4 if os.environ.get('PORTRAIT') else 1; z_=lambda C:((C[:,1]>q['cy']-.030)&(C[:,2]<q['yeux']+.05)&(C[:,2]>q['yeux']-.10)&~((np.abs(C[:,0])>q['x']*.9)&(C[:,1]<q['cy']+.02)&(C[:,2]<q['yeux']-.01))); p,nn=crane(A,460*fin,z_,2)
     if vis: O+=visages.cheveux_ref(A,X.barbe,haut=False)+visages.sourcils_ref(A,X.barbe)
     else: O.append(meches(A,'cheveux',p-nn*.004,nn*.45+np.array([0,.25,-1.]),X.gris,.125,.0085/fin**.45,gravite=.5,fou=.04,racine=.6))

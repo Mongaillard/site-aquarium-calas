@@ -35,8 +35,8 @@ def ceinture_m(A,X,zc,d=.040,gemme=True,mat=None,bord=None):
     if gemme: O+=[rosace(A,X,zc+.018,yb-.004,'pelvis',1.0),lie(boule_('gemme',(0,yb-.028,zc+.018),.021,X.cristal,(1,.6,1),3),A['arm'],'pelvis')]
     return O
 def mantelet_(A,X,ep,mat=None,bord=None,bas=.150,etoiles=True,d=.040):
-    f=lambda Q:d+.045*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.); pe=peau(A,'mantelet',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-bas-.08)&(D['head']<.2),mat or X.manteau,f,1,.010,[((0,0,ep-bas),(0,0,1)),((0,0,ep+.088),(0,-.35,-1))]+[((k*.300,0,ep-.05),(-k,0,.35)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O=[pe,bande(A,'ourlet-m',(0,0,ep-bas),(0,0,1),.024,bord or X.or_,lambda Q:.004+f(Q),lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-bas-.15)&(np.abs(C[:,0])<.33),epais=.012,lisse=3)]
-    if etoiles: O+=brode(A,pe,[(x,z,k) for x,z,k in((-.13,ep-.07,1),(.13,ep-.07,1),(-.06,ep-.115,.6),(.06,ep-.115,.6),(.205,ep-.055,.7),(-.205,ep-.055,.7))],.024,X.or_)+brode(A,pe,[(-.14,ep-.05,1),(.0,ep-.03,1.5),(.14,ep-.05,1),(.07,ep-.11,.7),(-.07,ep-.11,.7)],.026,X.or_,vers=(0,-1,0))
+    f=lambda Q:(d-.012 if tenues.DROIT else d)+(.008 if tenues.DROIT else .045)*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.); pe=pelerine_(A,mat or X.manteau,ep,bas) if tenues.DROIT else peau(A,'mantelet',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-bas-.08)&(D['head']<.2),mat or X.manteau,f,1,.010,[((0,0,ep-bas),(0,0,1)),((0,0,ep+.088),(0,-.35,-1))]+[((k*.300,0,ep-.05),(-k,0,.35)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O=[pe,bande(A,'ourlet-m',(0,0,ep-bas),(0,0,1),.024,bord or X.or_,lambda Q:.004+f(Q),lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-bas-.15)&(np.abs(C[:,0])<.33),epais=.012,lisse=3)]
+    if etoiles: O+=brode(A,pe,[(x,z,k) for x,z,k in (((-.105,ep-.055,1),(.105,ep-.055,1),(.195,ep-.030,.7),(-.195,ep-.030,.7),(-.05,ep-.080,.6),(.05,ep-.080,.6)) if tenues.DROIT else ((-.13,ep-.07,1),(.13,ep-.07,1),(-.06,ep-.115,.6),(.06,ep-.115,.6),(.205,ep-.055,.7),(-.205,ep-.055,.7)))],.024,X.or_)+brode(A,pe,[(-.14,ep-.05,1),(.0,ep-.03,1.5),(.14,ep-.05,1),(.07,ep-.11,.7),(-.07,ep-.11,.7)],.026,X.or_,vers=(0,-1,0))
     return O
 def capuche_(A,X,mat,bord,camail=True,etoiles=False,ouvre=.86):
     """la capuche de l'archer, dans l'étoffe voulue"""
@@ -81,6 +81,12 @@ def cape_m(A,X,mat,bord,haut=1.460,bas=.42,etoile=True,w0=.175,w1=.31):
     return O
 def tunique_m(A,X,mat,zc,bord=None,k=.62,bas=.720,col=1.50):
     """tunique à manches courtes et jupe"""
+    import tenues
+    if tenues.DROIT:   # d'une seule pièce, manches comprises
+        B=A['B']; ub={c:(np.array(B['upperarm_'+c][0]),np.array(B['upperarm_'+c][1])) for c in 'lr'}; bras=lambda D:D['upperarm_l']+D['upperarm_r']+D['clavicle_l']+D['clavicle_r']
+        O=[peau(A,'tunique',lambda C,D:T_ab2(C,D)|((bras(D)>.4)&(C[:,2]>1.10)),mat,lambda Q:.014+.012*st(np.abs(Q[:,0]),.18,.30),1,.005,[(ub[c][0]*(1-k)+ub[c][1]*k,ub[c][0]-ub[c][1],(lambda s:lambda q:q.x*s>.17)(1 if c=='l' else -1)) for c in 'lr']+[((0,0,col),(0,-.35,-1))],lisse=2,groupes=('helper-tights',))]
+        for c in 'lr': e=ub[c][1]-ub[c][0]; e/=np.linalg.norm(e); O.append(bande(A,'galon',ub[c][0]*(1.04-k)+ub[c][1]*(k-.04),e,.026,bord or X.or_,.030,(lambda c:lambda C,D:D['upperarm_'+c]>.5)(c),epais=.006))
+        return O+[peau(A,'jupe',lambda C,D:C[:,2]>.45,mt,d,1,.005,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1))],forme=jupe_(zc,.018,.13,9),groupes=('helper-skirt',)) for z0,z1,mt,d in((bas,zc+.02,mat,.022),(bas-.024,bas+.008,bord or X.or_,.025))]
     return manches_(A,mat,k,.020,bord,col)+[peau(A,'tunique',T_ab2,mat,lambda Q:.016+plis(Q,16,.012,(1,1,.45)),1,.007,[((k_*.200,0,1.36),(-k_,0,.10)) for k_ in(1,-1)]+[((0,0,col),(0,-.35,-1))],groupes=('helper-tights',))]+[peau(A,'jupe',lambda C,D:C[:,2]>.45,mt,d,1,.007,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1))],forme=jupe_(zc,.050,.13,9),groupes=('helper-skirt',)) for z0,z1,mt,d in((bas,zc+.02,mat,.022),(bas-.024,bas+.008,bord or X.or_,.025))]
 def braies_m(A,X,mat): return [peau(A,'braies',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<.90)&(C[:,2]>.24),mat,lambda Q:.012+.024*st(Q[:,2],.40,.50)*(1-st(Q[:,2],.62,.92))+plis(Q,13,.014,(1,1,.55),3.),1,0,[((0,0,.34),(0,0,1))],groupes=('helper-tights',))]
 def peau_m(A,X,jambes=False): return [peau(A,'peau',(lambda C,D:C[:,2]>-1) if jambes else (lambda C,D:(D['head']+D['neck_01']>.3)|(mains_(D)+bras_(D)>.3)),X.chair)]
@@ -183,8 +189,7 @@ def alchimiste(X):
     for i,x in enumerate((-.215,-.165,-.110,.110,.165,.215)): y=_devant(O[-3] if 0 else [o for o in O if o.name.startswith('ceinture')][0],zc+.01,x,.05)-.022; O.append(lie(fiole_(X,(x,y,zc-.030),cz[i%4],1.35),arm,'pelvis'))
     # au dos, un alambic de cuivre et son ballon
     a=_joint('alambic',[revolution('cuve',[(.001,-.140),(.075,-.140),(.095,-.110),(.100,-.020),(.085,.040),(.040,.075),(.022,.095),(.001,.095)],X.bronze,24),boule_('ballon',(.105,-.010,.045),.055,cz[2],n=3),tube('serpentin',[(0,0,.090),(.020,0,.150),(.070,-.004,.165),(.105,-.010,.130),(.105,-.010,.095)],.0095,X.bronze,res=2)]+[revolution('cercle',[(r,z-.010),(r+.008,z),(r,z+.010)],X.or_,24) for r,z in((.096,-.095),(.100,-.030))]); a.data.transform(M.Translation((-.030,.225,1.225))@M.Rotation(rad(6),4,'X')); O.append(lie(a,arm,'spine_03')); O.append(peau(A,'gants',lambda C,D:mains_(D)>.30,X.cuirn,.0060,1)); O+=brassards(A,X,.40,.95,X.violetc,.014,X.bronze)
-    O+=(visages.barbe_ref(A,X.gris,long_=.55) if 'vis' in A else barbe_longue(A,X,X.gris,.10,520))+cheveux_(A,X,X.gris,460,.090); O.append(peau(A,'bonnet',lambda C,D:(D['head']>.8)&((C[:,2]>q['yeux']+.045)|((C[:,1]>q['cy']+.02)&(C[:,2]>q['yeux']-.010))),X.manteau,lambda Q:.018+plis(Q,14,.012,(1,1,1.)),1,.010,lisse=3)); zg=q['yeux']+.006; Ry=q['ry']; l_=_joint('lunettes',[tube('sangle',[((q['x']+.026)*cos(a),q['cy']+(Ry+.026)*sin(a),zg+.012) for a in np.linspace(-.10,pi+.10,25)],.0085,X.cuirn,res=2)]); O.append(lie(l_,arm,'head'))
-    for s in(1,-1): v=_joint('verre',[revolution('monture',[(.022,-.014),(.033,-.012),(.035,.012),(.029,.026),(.024,.024)],X.bronze,20),boule_('verre',(0,0,.006),.025,X.cristal,(1,1,.45),2)]); v.data.transform(M.Translation((s*.034,q['cy']-Ry-.016,zg+.002))@M.Rotation(rad(12*s),4,'Z')@M.Rotation(pi/2,4,'X')); O.append(lie(v,arm,'head'))
+    O+=(visages.barbe_ref(A,X.gris,long_=.55) if 'vis' in A else barbe_longue(A,X,X.gris,.10,520))+cheveux_(A,X,X.gris,460,.090); bo=calotte_(A,X,X.manteau,.056,-15,bord=X.or_); O+=bo+lunettes_(A,X,X.cuirn,X.bronze,X.cristal,.060,-8,dessous=bo)
     O+=visage(A,X); A['outils']={'pic':baton_alchimiste(X)}; A['O']=O; return A
 # ---- le golem : des blocs de pierre taillée que des runes tiennent ensemble
 def golem(X):

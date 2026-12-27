@@ -17,7 +17,25 @@ def prend(A,nom,k=1.,forme=True):
         F=[f for g,f in A['F'] if g=='body']; n=normales(P,F); q=R['face']; dv=np.zeros(len(P))
         for m in(1,-1): u=(q[:,0]-314)*m+314; dv=np.maximum(dv,np.exp(-(((u-414)/20)**2+((q[:,1]-524-.45*(u-414))/9)**2)))
         P+=n*(.0050*dv*(n[:,1]<.2)*(R['w']>.5)*(P[:,1]<P[A['I']['helper-l-eye'],1].mean()+.03))[:,None]
-    A['vis']=dict(nom=nom,face=R['face'],profil=R['profil'],w=R['w'],e=e0); return A
+    A['vis']=dict(nom=nom,face=R['face'],profil=R['profil'],w=R['w'],e=e0)
+    if nom=='gobelin' and forme: _dome(A,R['w']); _cou(A,.034)
+    return A
+def _dome(A,w,haut=.42):
+    """le sommet du crâne s'arrondit : à chaque hauteur, le tour rejoint celui d'un œuf"""
+    P=A['P']; I=np.array(sorted({i for g,f in A['F'] if g=='body' for i in f})); K=I[(w[I]>.5)&(np.abs(P[I,0])<.13)]; zt=P[K,2].max(); ze=A['vis']['e'][2]; H=(zt-ze)*.80; m=P[:,2]>zt-H; Q=P[K][P[K][:,2]>zt-H]; cy=(Q[:,1].min()+Q[:,1].max())/2; u=(zt-Q[:,2])/H; B=np.linspace(0,1,13)
+    def tour(ax,c): v=np.abs(Q[:,ax]-c); v=np.array([v[np.abs(u-b)<.07].max() if (np.abs(u-b)<.07).any() else 0 for b in B]); return v,v[-3:].mean()
+    for ax,c in((0,0.),(1,cy)):
+        v,W=tour(ax,c); cible=W*np.sqrt(np.maximum(1-(1-B)**2.05,0)); f=np.clip(cible/np.maximum(v,1e-4),.55,1.); f=np.interp(np.clip((zt-P[:,2])/H,0,1),B,np.convolve(np.r_[f[0],f,1.],[.25,.5,.25],'valid')); k=m&(w>.5)&(np.abs(P[:,0])<.14); P[k,ax]=c+(P[k,ax]-c)*f[k]
+    k=m&(w>.5)&(np.abs(P[:,0])<.14); r=np.hypot(P[:,0]/.10,(P[:,1]-cy)/.12); P[k,2]+=.010*np.exp(-r[k]**2*1.6)*np.clip(1-(zt-P[k,2])/(H*.5),0,1)
+def _cou(A,d):
+    """un cou plus long : la tête monte, le squelette avec"""
+    N=A['N']; B=A['B']; t=[i for i,n in enumerate(N) if n=='head' or _descend_(B,n,'head')]; wt=A['W'][:,t].sum(1); wc=A['W'][:,N.index('neck_01')] if 'neck_01' in N else 0; v=np.array([0,-.10*d,d]); A['P']+=(wt+.5*wc)[:,None]*v
+    for n in N:
+        if n=='head' or _descend_(B,n,'head'): B[n]=[np.array(x)+v for x in B[n][:2]]+list(B[n][2:])
+    if 'neck_01' in B: B['neck_01'][1]=np.array(B['neck_01'][1])+v
+    A['vis']['e']=A['vis']['e']+v*[0,1,1]
+def _descend_(B,n,q):
+    from humain import _descend; return _descend(B,n,q)
 def pose_humaine(A,X,ref,nue=False):
     """une tête d'image sur un corps d'homme ou de femme : la forme, puis la peau ; nue : sans la cicatrice du soldat"""
     if ref and ACTIF: prend(A,ref); A['vis']['nue']=nue; X.chair=peau_ref(X.chair,A,nue)

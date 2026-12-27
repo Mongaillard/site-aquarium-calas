@@ -25,20 +25,40 @@ def trame_(t,pas=.0045):
     a=t.nodes.new('ShaderNodeMath'); a.operation='MULTIPLY'; L(t,r[0],a.inputs[0]); L(t,r[1],a.inputs[1]); return a.outputs[0]
 def cellules(t,ech,trait='F1',alea=1.):
     v=t.nodes.new('ShaderNodeTexVoronoi'); v.feature=trait; v.inputs['Scale'].default_value=ech; v.inputs['Randomness'].default_value=alea; L(t,repos_(t),v.inputs['Vector']); return v.outputs['Distance']
+def tissu_(nom,c,sale=None,rug=.9):
+    """une étoffe dont les plis sont dans la forme : il ne reste ici que le fil, l'usure des arêtes et l'ombre des creux"""
+    m,t,p=nt(nom); q=lambda f:tuple(min(1,x*f) for x in c); u=bruitr(t,4,4,rug=.6); k=ramp(t,u,[(.30,q(.80)),(.52,c),(.74,q(1.18))]); fil=trame_(t,.0026); k=mixc(t,plage(t,fil,-.6,.6,.18,0),k,q(.62)); k=mixc(t,plage(t,bruitr(t,38,3,(1,1,.5),.7),.52,.74,0,.20),k,q(.66))
+    k=usure(t,k,tuple(min(1,x*1.45+.018) for x in c),.55,.505,.545)
+    g=t.nodes.new('ShaderNodeNewGeometry'); k=mixc(t,plage(t,g.outputs['Pointiness'],.435,.495,.62,0),k,q(.36))   # le fond des plis
+    if sale: a=t.nodes.new('ShaderNodeMath'); a.operation='MULTIPLY'; L(t,plage(t,hauteur(t),sale[0]-.10,sale[0]+.12,1,0),a.inputs[0]); L(t,plage(t,bruitr(t,14,3),.35,.6,.25,.95),a.inputs[1]); k=mixc(t,a.outputs[0],k,sale[1])
+    L(t,creuse(t,k,.055,.55,q(.22)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=rug; p.inputs['Specular IOR Level'].default_value=.18; p.inputs['Sheen Weight'].default_value=.06; p.inputs['Sheen Roughness'].default_value=.45; p.inputs['Sheen Tint'].default_value=(*(min(1,x*1.6+.12) for x in c),1); relief(t,p,(bruitr(t,30,3,(1,1,.6)),.30,.0045),(bruitr(t,90,2),.22,.0014),(fil,.16,.0005)); return m
 def etoffe(nom,c,plis=.9,rug=.85,var=.30,ombre=(.35,.35,.45),sale=None,ech=7,etire=(1,1,.24),creux=.06):
     """une étoffe : plis larges (relief), trame, taches et passé du soleil, creux et dessous plus sombres ; `sale` : (hauteur, couleur) la poussière du bas"""
+    if DROIT: return tissu_(nom,c,sale)
     m,t,p=nt(nom); q=lambda f:tuple(min(1,x*f) for x in c); n=bruitr(t,ech,2.5,etire); ab=t.nodes.new('ShaderNodeMath'); ab.operation='PINGPONG'; ab.inputs[1].default_value=.16; L(t,n,ab.inputs[0]); n=plage(t,ab.outputs[0],0,.16,.18,.82); u=bruitr(t,5,5,rug=.65); k=ramp(t,u,[(.28,q(1-var*1.35)),(.52,c),(.76,q(1+var))])
     k=dessus(t,k,tuple(min(1,x*1.25+.010) for x in c),.25); k=mixc(t,plage(t,n,.18,.62,.88,0),k,tuple(x*o*.70 for x,o in zip(c,ombre))); k=mixc(t,plage(t,n,.72,.82,0,.45),k,tuple(min(1,x*1.4+.020) for x in c))
     k=mixc(t,plage(t,bruitr(t,13,4,rug=.7),.58,.78,0,.22),k,tuple(x*.60+.008 for x in c))
     if sale: a=t.nodes.new('ShaderNodeMath'); a.operation='MULTIPLY'; L(t,plage(t,hauteur(t),sale[0]-.10,sale[0]+.12,1,0),a.inputs[0]); L(t,plage(t,bruitr(t,14,3),.35,.6,.25,.95),a.inputs[1]); k=mixc(t,a.outputs[0],k,sale[1])
     k=creuse(t,k,.24,.62,tuple(x*.24 for x in c)); L(t,creuse(t,k,creux,.8,tuple(x*.10 for x in c)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=rug; p.inputs['Specular IOR Level'].default_value=.22; p.inputs['Sheen Weight'].default_value=.10; p.inputs['Sheen Roughness'].default_value=.5; relief(t,p,(n,min(1,plis*1.1),.055),(bruitr(t,26,2,(1,1,.3)),.30,.010),(trame_(t),.25,.0012)); return m
+def cuir2_(nom,c,rug=.5,var=.45,crac=1.):
+    """un cuir vu de près : grain serré, plis de marche, arêtes claires et creux gras"""
+    m,t,p=nt(nom); q=lambda f:tuple(min(1,x*f) for x in c); n=bruitr(t,9,5,rug=.62); k=ramp(t,n,[(.28,q(1-var*.95)),(.50,c),(.74,q(1+var*1.1))]); k=mixc(t,plage(t,bruitr(t,34,4,rug=.7),.54,.76,0,.35),k,q(.50)); pl=bruitr(t,22,3,(1,1,.35)); g=cellules(t,210,'DISTANCE_TO_EDGE')
+    k=usure(t,k,tuple(min(1,x*2.0+.035) for x in c),.70,.505,.55); k=creuse(t,k,.05,.60,q(.18)); L(t,k,p.inputs['Base Color']); L(t,plage(t,n,.3,.7,rug*1.30,rug*.75),p.inputs['Roughness']); p.inputs['Specular IOR Level'].default_value=.35; relief(t,p,(pl,.40,.006),(plage(t,g,0,.16,0,1),.30*crac,.0010),(bruitr(t,70,3),.25,.0016)); return m
+def chair2_(nom,c):
+    """la peau : sang sous la surface, taches, veines à peine, pores et rides fines"""
+    m,t,p=nt(nom); n=bruitr(t,6,5,rug=.6); k=ramp(t,n,[(.28,(c[0]*.72,c[1]*.56,c[2]*.50)),(.50,c),(.76,(c[0]*1.16,c[1]*1.16,c[2]*1.14))]); k=mixc(t,plage(t,bruitr(t,24,4,rug=.7),.50,.74,0,.45),k,(c[0]*.98,c[1]*.66,c[2]*.60)); k=mixc(t,plage(t,bruitr(t,85,2),.63,.74,0,.45),k,(c[0]*.55,c[1]*.42,c[2]*.36))
+    v=t.nodes.new('ShaderNodeMath'); v.operation='PINGPONG'; v.inputs[1].default_value=.5; L(t,bruitr(t,7,2,(1,1,.45)),v.inputs[0]); ve=plage(t,v.outputs[0],.462,.495,0,1); k=mixc(t,plage(t,ve,0,1,0,.16),k,(c[0]*.55,c[1]*.70,c[2]*.85))
+    k=creuse(t,k,.05,.60,(c[0]*.34,c[1]*.19,c[2]*.15)); L(t,k,p.inputs['Base Color']); L(t,plage(t,bruitr(t,26,3),.3,.7,.60,.42),p.inputs['Roughness']); p.inputs['Specular IOR Level'].default_value=.35; p.inputs['Subsurface Weight'].default_value=.12; p.inputs['Subsurface Radius'].default_value=(.02,.008,.004)
+    relief(t,p,(ve,.22,.0016),(cellules(t,260,'DISTANCE_TO_EDGE'),.25,.0006),(bruitr(t,44,4,(1,1,2.2),.7),.30,.0022)); return m
 def cuir_(nom,c,rug=.5,var=.45,crac=1.):
     """un cuir : marbrures, craquelures, arêtes usées"""
+    if DROIT: return cuir2_(nom,c,rug,var,crac)
     m,t,p=nt(nom); q=lambda f:tuple(min(1,x*f) for x in c); n=bruitr(t,13,5,rug=.65); k=ramp(t,n,[(.28,q(1-var*1.2)),(.50,c),(.74,q(1+var*1.7))]); fi=cellules(t,42,'DISTANCE_TO_EDGE'); k=mixc(t,plage(t,fi,0,.09,.45*crac,0),k,q(.35)); k=usure(t,k,tuple(min(1,x*2.3+.03) for x in c),.75); k=creuse(t,k,.18,.55,q(.20)); L(t,creuse(t,k,.035,.85,q(.08)),p.inputs['Base Color']); L(t,plage(t,n,.3,.7,rug*1.35,rug*.65),p.inputs['Roughness']); relief(t,p,(bruitr(t,30,4),.50,.009),(plage(t,fi,0,.12,0,1),.40*crac,.0035)); return m
 def bois_(nom,c,rug=.6,var=.55):
     """un bois poli par la main : fil dans la longueur, nœuds, veines sombres"""
     m,t,p=nt(nom); q=lambda f:tuple(min(1,x*f) for x in c); n=bruitr(t,46,4,(1,1,.07)); k=ramp(t,n,[(.30,q(1-var*1.1)),(.48,c),(.70,q(1+var))]); k=mixc(t,plage(t,bruitr(t,7,4),.50,.72,0,.55),k,q(.42)); k=usure(t,k,q(2.0),.6); L(t,creuse(t,k,.04,.8,q(.10)),p.inputs['Base Color']); L(t,plage(t,n,.3,.7,rug*1.2,rug*.75),p.inputs['Roughness']); relief(t,p,(n,.45,.004)); return m
 def chair(nom,c=(.50,.265,.165)):
+    if DROIT: return chair2_(nom,c)
     m,t,p=nt(nom); n=bruitr(t,7,4); k=ramp(t,n,[(.30,(c[0]*.78,c[1]*.62,c[2]*.55)),(.55,c),(.78,(c[0]*1.20,c[1]*1.16,c[2]*1.12))]); k=dessus(t,k,(c[0]*1.18,c[1]*1.02,c[2]*.90),.35); k=creuse(t,k,.16,.50,(c[0]*.42,c[1]*.26,c[2]*.20)); L(t,creuse(t,k,.030,.80,(c[0]*.26,c[1]*.13,c[2]*.10)),p.inputs['Base Color']); L(t,plage(t,bruitr(t,20,3),.3,.7,.56,.38),p.inputs['Roughness']); p.inputs['Subsurface Weight'].default_value=.12; p.inputs['Subsurface Radius'].default_value=(.02,.008,.004); relief(t,p,(bruitr(t,60,3),.18,.003)); return m
 def metal_(nom,c,rug=.3,var=.35,creux=.02,patine=None,martele=.35,vieux=1.):
     """un métal battu : martelage, voile de patine, rayures, arêtes polies"""
@@ -102,7 +122,9 @@ def st(x,a,b): t=np.clip((np.asarray(x)-a)/(b-a),0,1); return t*t*(3-2*t)
 bras_=lambda D: sum(D[f'{n}_{c}'] for n in('upperarm','lowerarm','hand') for c in 'lr')
 def avantbras(A,c,k0,k1):   # deux plans le long de l'avant-bras
     a,b=A['B']['lowerarm_'+c][:2]; d=(b-a)/np.linalg.norm(b-a); l=np.linalg.norm(b-a); return a+d*l*(k0+k1)/2,d,l*abs(k1-k0)
+DROIT=False   # vrai : les pièces sont coupées droites, leurs plis viendront en tombant (couture.py)
 def plis(Q,ech,amp,etire=(1,1,.3),graine=0.):
+    if DROIT: return np.zeros(len(Q))
     from mathutils import noise; return np.array([noise.noise(V((q[0]*ech*etire[0]+graine,q[1]*ech*etire[1],q[2]*ech*etire[2]))) for q in Q])*amp
 def ourlet(A,o,zone,mat,r=.009,os_='head',n=54):
     """un bourrelet cousu au bord ouvert d'un vêtement, là où zone(point) est vrai"""
