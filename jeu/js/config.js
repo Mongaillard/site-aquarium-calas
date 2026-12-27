@@ -853,7 +853,7 @@ export const CIVILISATIONS = {
       archer: { name: 'Mage', desc: 'Lance des éclairs, de plus loin qu’un archer. Très fragile au corps à corps.' },
       crossbowman: { name: 'Arcaniste', desc: 'Concentre un trait de lumière qui perce l’armure de l’infanterie, de plus loin que le Mage. Lent à recharger.' },
       horseArcher: { name: 'Mage monté', pluriel: 'Mages montés', desc: 'Mage à cheval : rapide, il frappe puis s’esquive — idéal pour harceler. Craint les lances.' },
-      scout: { name: 'Messager' },
+      scout: { name: 'Messagère' },
       knight: { name: 'Chevalier des étoiles', pluriel: 'Chevaliers des étoiles' },
       champion: { name: 'Golem', desc: 'Un colosse de pierre animé par un cristal : il tient la ligne devant les Mages.' },
       priest: { name: 'Guérisseuse' },
