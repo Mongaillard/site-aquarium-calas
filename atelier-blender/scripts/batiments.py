@@ -108,7 +108,7 @@ def caserne():
 # nom : (fonction, largeur, hauteur, ancre x, ancre y) en unités ; l'ancre est le centre de l'emprise
 from chantier import chantier
 from atlantes import PLANS_ATLANTES
-import solariens, orques_bat, mages_bat
+import solariens, orques_bat, orques_bat2, mages_bat, mages_bat2
 import port as PORT
 PLANS={**PLANS_ATLANTES,**{'solariens/'+k:v for k,v in solariens.PLANS_SOLARIENS.items()},'centre-ville':(centre_ville,17.4,14.8,7.6,9.0),'caserne':(caserne,17.0,15.8,7.6,10.3),
  **{f'chantier-grand-{e}':(lambda e=e:chantier(3.55,e),15.4,11.6,7.2,6.2) for e in range(3)},**{f'chantier-petit-{e}':(lambda e=e:chantier(2.25,e),11.0,9.4,5.2,5.0) for e in range(3)}}
@@ -117,7 +117,7 @@ def _port(phi,x,y):
     a=phi*pi/180; t=M.Rotation(-TOUR,4,'Z')@V((x,y,0)); return lambda: ici(PORT.port(.1-a),tuple(t),a-TOUR)
 PLANS|={k:(_port(*q),17.4,15.6,8.7,9.0) for k,q in {'port':(10,0,.2),'port-sud-est':(50,-.67,1.04),'port-est':(80,-.75,0),'port-nord-est':(130,-.67,-1.04),'port-nord':(170,0,-.2),'port-nord-ouest':(-130,.67,-1.04),'port-ouest':(-80,.75,0),'port-sud-ouest':(-50,.67,1.04)}.items()}
 PLANS|={'orques/'+k:v for k,v in orques_bat.PLANS_ORQUES.items()}|{'mages/'+k:v for k,v in mages_bat.PLANS_MAGES.items()}
-PLANS|={'solariens/'+k:v for k,v in PLANS.items() if k.startswith(('chantier','port'))}   # les mêmes travaux, en grès
+PLANS|={q+'/'+k:v for q in('solariens','orques','mages') for k,v in list(PLANS.items()) if k.startswith(('chantier','port')) and q+'/'+k not in PLANS}   # les mêmes travaux, en grès
 def masque(noms,mats):   # tout en noir, l'équipe en blanc : une image à part, sans lumière
     for m in list(bpy.data.materials):
         if not m.node_tree: continue

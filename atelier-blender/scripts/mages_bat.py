@@ -11,14 +11,15 @@ def m_mur_rond(nom,a,b,l=.62,h=.34,joint=(.18,.165,.19)):
     L(t,creuse(t,c,.55,.82,(.060,.050,.070)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.82; p.inputs['Specular IOR Level'].default_value=.3; q=t.nodes.new('ShaderNodeMath'); q.operation='SUBTRACT'; L(t,plage(t,bruit(t,8,5).outputs[0],.3,.7,0,.35),q.inputs[0]); L(t,br.outputs[1],q.inputs[1]); bosse(t,p,q.outputs[0],.9,.05); return coulures(m,.35,(.16,.15,.17))
 def m_gemme(nom,c,force=.9):
     """cristal : cœur lumineux, arêtes claires, facettes franches"""
-    m,t,p=nt(nom); w=t.nodes.new('ShaderNodeLayerWeight'); w.inputs[0].default_value=.42; n=bruit(t,2.6,3); k=ramp(t,n.outputs[0],[(.32,tuple(x*.55 for x in c)),(.68,tuple(min(1,x*1.35+.03) for x in c))]); k=mixc(t,plage(t,w.outputs['Facing'],.30,.95,0,.75),k,tuple(min(1,x*.7+.45) for x in c)); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.08; L(t,k,p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=force; return m
+    m,t,p=nt(nom); w=t.nodes.new('ShaderNodeLayerWeight'); w.inputs[0].default_value=.42; n=bruit(t,2.6,3); k=ramp(t,n.outputs[0],[(.32,tuple(x*.55 for x in c)),(.68,tuple(min(1,x*1.35+.03) for x in c))]); k=mixc(t,plage(t,w.outputs['Facing'],.30,.95,0,.75),k,tuple(min(1,x*.85+.20) for x in c)); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.08; L(t,k,p.inputs['Emission Color']); p.inputs['Emission Strength'].default_value=force; return m
 def matieres_mag():
     """les mêmes outils, d'autres matières : calcaire pâle bleuté, ardoise violette, or, verre de lune"""
     X.mage=True; A_,B_=(.455,.435,.440),(.665,.640,.625); X.mur=m_mur('lune',A_,B_,.70,.34,(.190,.175,.195),.35); X.mur2=m_mur('lune2',(.330,.315,.345),(.480,.460,.485),.66,.32,(.135,.125,.150),.6); X.murr=m_mur_rond('luner',A_,B_); X.murr2=m_mur_rond('luner2',(.330,.315,.345),(.480,.460,.485))
     X.blanc=X.creme=coulures(m_enduit('albatre',(.760,.735,.700)),.22,(.25,.23,.26)); X.claveau=varie(m_enduit('clavm',(.640,.610,.600)),.18); X.pave=varie(m_enduit('pavm',(.430,.415,.450)),.24,.012,.2); X.pave2=varie(m_enduit('pavm2',(.600,.575,.590)),.18); X.brute=varie(m_enduit('brutm',(.58,.555,.550)),.22)
     X.ardoise=varie(m_uni('ardoisev',(.110,.030,.270),.38,0,.30,3.5),.40,.022,.14); t,p,c=couleur_de(X.ardoise); L(t,creuse(t,c,.10,.70,(.018,.006,.050)),p.inputs['Base Color']); X.faite=X.dore; X.poutre=m_bois('poutrem',(.130,.070,.052)); X.planche=varie(m_bois('planchem',(.185,.095,.070)),.28)
     X.gemme=m_gemme('gemme',(.040,.42,.95),.85); X.gemmev=m_gemme('gemmev',(.36,.10,.88),.75); X.cristal=X.gemme; X.runes=m_gemme('runes',(.10,.55,1.0),2.2); X.vitre=m_gemme('vitre',(.95,.52,.13),1.15); X.nuit=m_uni('nuit',(.030,.018,.085),.45,0,.25,3)
-    X.chene=F('argent',(.040,.090,.050),(.090,.165,.085),(.190,.290,.150)); X.sauge=F('saug',(.10,.045,.20),(.22,.11,.40),(.42,.26,.68)); X.statue=X.blanc; X.roche=m_roche('rocm',(.330,.315,.345),part=.2); X.nue=m_roche('num',(.38,.365,.40),part=.1); X.mosaique=m_mosaique('mosam',(.050,.10,.45),(.20,.42,.82),(.55,.50,.60),4)
+    X.chene=F('argent',(.040,.090,.050),(.090,.165,.085),(.190,.290,.150)); X.sauge=F('saug',(.10,.045,.20),(.22,.11,.40),(.42,.26,.68)); X.statue=X.blanc; X.roche=m_roche('rocm',(.330,.315,.345),part=.2); X.nue=m_roche('num',(.38,.365,.40),part=.1); X.lune=clair(F('lune_b',(.34,.27,.16),(.60,.50,.30),(.82,.72,.50)))
+    m,t,p=nt('verre_s'); p.inputs['Base Color'].default_value=(.55,.80,.95,1); p.inputs['Roughness'].default_value=.05; p.inputs['Alpha'].default_value=.30; X.verre=m; X.equipe=list(X.equipe)+[X.gemme,X.runes]; X.mosaique=m_mosaique('mosam',(.050,.10,.45),(.20,.42,.82),(.55,.50,.60),4)
 # ---- les toits
 def fleche_toit(p,r,h,rangs=None,courbe=0.,dir_=0.,evase=.24,orne=True,crist=False,mat=None):
     """un toit pointu couvert d'écailles, évasé en bas et dont la pointe se courbe comme un chapeau de mage"""
@@ -78,7 +79,7 @@ def tour_ronde(p,r,h,toit=1.9,courbe=.35,dir_=0.,etages=(.42,),ban=(-G,0.),fen=6
         if any(abs(((b-q+pi)%tau)-pi)<.30 for q in ban): continue
         for q in(.20,.62) if h>3 else(.30,): zz=h*q; O+=fenetre_m(.20,.56,(rz(zz)*cos(b),rz(zz)*sin(b),zz),b+G,lum)
     return ici(O,p)
-def corps_m(x0,x1,y0,y1,z0,h,pignon=1.05,ax='y',fr=True):
+def corps_m(x0,x1,y0,y1,z0,h,pignon=1.05,ax='y',fr=True,orne=True):
     """un corps de logis pâle : cordon, frise bleue étoilée, toit raide d'écailles violettes, crête d'or"""
     O=[boite('cps',x0,x1,y0,y1,z0,z0+h,X.mur,.03),boite('cpp',x0-.07,x1+.07,y0-.07,y1+.07,z0,z0+.26,X.mur2,.03),boite('cpc',x0-.08,x1+.08,y0-.08,y1+.08,z0+h-.06,z0+h+.06,X.blanc,.025)]
     if fr: O+=[boite('cpf',x0-.03,x1+.03,y0-.03,y1+.03,z0+h-.32,z0+h-.10,X.drap,0),boite('cpg',x0-.05,x1+.05,y0-.05,y1+.05,z0+h-.36,z0+h-.315,X.dore,.008)]
@@ -87,8 +88,8 @@ def corps_m(x0,x1,y0,y1,z0,h,pignon=1.05,ax='y',fr=True):
         cx=(x0+x1)/2; w=(x1-x0)/2; zp=z+pignon; k=pignon/w
         O+=[biseaute('pig',[(x0,y,z-.05),(x1,y,z-.05),(cx,y,zp-.06),(x0,y+.12,z-.05),(x1,y+.12,z-.05),(cx,y+.12,zp-.06)],[(0,1,2),(5,4,3),(0,3,4,1),(1,4,5,2),(2,5,3,0)],X.mur,.01) for y in(y0,y1-.12)]
         O+=pan_tuiles((x1+d,y0-d,z-d*k),(x1+d,y1+d,z-d*k),(cx,y1+d,zp),(cx,y0-d,zp),.175,.27)+pan_tuiles((x0-d,y1+d,z-d*k),(x0-d,y0-d,z-d*k),(cx,y0-d,zp),(cx,y1+d,zp),.175,.27)+[tube('fai',[(cx,y0-d-.05,zp+.05),(cx,y1+d+.05,zp+.05)],.050,X.dore,res=2)]
-        for y in(y0-d,y1+d): O+=[tube('riv',[(x0-d-.02,y,z-d*k),(cx,y,zp+.03),(x1+d+.02,y,z-d*k)],.052,X.blanc,res=2)]+etoile3((cx,y,zp+.26),.17,0)
-        O+=[tube('cret',[(cx,y,zp+.05),(cx,y,zp+.22)],.018,X.dore,res=1) for y in np.linspace(y0+.1,y1-.1,max(3,int((y1-y0)/.30)))]
+        for y in(y0-d,y1+d): O+=[tube('riv',[(x0-d-.02,y,z-d*k),(cx,y,zp+.03),(x1+d+.02,y,z-d*k)],.052,X.blanc,res=2)]+(etoile3((cx,y,zp+.26),.17,0) if orne else [])
+        O+=[tube('cret',[(cx,y,zp+.05),(cx,y,zp+.22)],.018,X.dore,res=1) for y in np.linspace(y0+.1,y1-.1,max(3,int((y1-y0)/.30))) if orne]
         return O
     cx,cy=(x0+x1)/2,(y0+y1)/2; return ici(corps_m(y0-cy,y1-cy,x0-cx,x1-cx,0,h,pignon,'y',fr),(cx,cy,z0),G)
 def coupole_m(p,r,h=None,fente=None):
@@ -156,4 +157,4 @@ def centre_ville():
 def rosace_m(r):
     """la rose : vitrail allumé, huit pétales d'or"""
     O=[penche([cyl('rs',(0,0,0),r,r,.02,X.vitre,32),anneau('rc',(0,0,0),r*.96,r*1.20,.09,X.blanc,40),anneau('rd',(0,0,.02),r*.90,r*.98,.05,X.dore,40)]+[tube('rp',[(0,0,.03),(r*.93*cos(tau*i/8),r*.93*sin(tau*i/8),.03)],.016,X.dore,res=1) for i in range(8)]+[anneau('ri',(0,0,.02),r*.34,r*.40,.03,X.dore,24)],(0,0,0),'X',G)]; return O[0]
-PLANS_MAGES={'centre-ville':(centre_ville,17.4,18.6,7.6,11.9)}
+PLANS_MAGES={'centre-ville':(centre_ville,17.4,19.4,7.6,12.6)}

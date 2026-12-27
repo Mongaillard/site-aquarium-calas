@@ -11,10 +11,11 @@ def rgb(h,s,l):
     c=(1-abs(2*l-1))*s; x=c*(1-abs((h/60)%2-1)); m=l-c/2; k=(h//60).astype(int)%6; z=0*c; T=[(c,x,z),(x,c,z),(z,c,x),(z,x,c),(x,z,c),(c,z,x)]; return np.stack([np.choose(k,[t[i] for t in T])+m for i in range(3)],-1)*255
 def prepare(nom):
     I=Image.open(D+nom+'.png').convert('RGBA'); E=np.asarray(Image.open(D+nom+'-equipe.png').convert('RGBA')).astype(float); eq=E[...,0]/255*(E[...,3]/255); A=np.asarray(I).astype(float); mx=A[...,:3].max(-1); w=1-np.clip((mx-3)/16,0,1); w*=eq<.05; a=A[...,3]*(1-w*(1-OMBRE)); a=np.where(w>.5,np.clip((a-13)*1.09,0,255),a); a[a<5]=0
-    R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.9,60,0))).astype(float); R=vif(np.clip(R*1.04,0,255)/255,'bati')*255; h,s,l=hsl(R); fen=(h>=FEN[0])&(h<=FEN[1])
-    hors=(eq<.35)&fen&(s>.24); s2=np.where(hors,.24,s)                                  # la pierre à l'ombre du ciel reste de la pierre
+    R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.9,60,0))).astype(float); R=vif(np.clip(R*1.04,0,255)/255,'bati')*255; h,s,l=hsl(R); h0=h; fen=(h>=FEN[0])&(h<=FEN[1])
+    if nom.startswith('mages/'): h=np.where((eq<.35)&(h>232)&(h<264)&(s>.2),264,h)   # l'ardoise violette à l'ombre reste violette, jamais bleue
+    fen=(h>=FEN[0])&(h<=FEN[1]); hors=(eq<.35)&fen&(s>.24); s2=np.where(hors,.24,s)                                  # la pierre à l'ombre du ciel reste de la pierre
     ded=(eq>=.35)&(h>150)&(h<275)&(s>.18); h2=np.where(ded,np.clip(h,200,232),h); s2=np.where(ded,np.maximum(s2,.36),s2)   # une tuile est toujours une tuile
-    R=np.where((hors|ded)[...,None],rgb(h2,s2,l),R); I=Image.fromarray(np.dstack([np.clip(R,0,255),a]).round().astype(np.uint8),'RGBA'); return I,*P[nom][2:]
+    R=np.where((hors|ded|(h2!=h0))[...,None],rgb(h2,s2,l),R); I=Image.fromarray(np.dstack([np.clip(R,0,255),a]).round().astype(np.uint8),'RGBA'); return I,*P[nom][2:]
 def monte(nom):
     I,ax,ay,pxm=prepare(nom)
     b=I.getbbox(); I=I.crop(b); ax-=b[0]; ay-=b[1]; os.makedirs(os.path.dirname(J+nom) or '.',exist_ok=True); I.save(J+nom+'.webp',quality=90,method=6,exact=False)

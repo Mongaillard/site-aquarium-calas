@@ -19,6 +19,9 @@ def matieres_orq():
     X.orque=True; X.mur=m_mur('moellon',(.150,.128,.105),(.255,.220,.180),.62,.38,(.045,.036,.028),.8); X.mur2=m_mur('moellon2',(.120,.102,.085),(.200,.172,.142),.80,.46,(.036,.030,.022),1.); X.blanc=X.creme=varie(m_os(),.20); X.claveau=X.blanc; X.pave=varie(m_enduit('pavn',(.235,.200,.160)),.30,.012,.2); X.pave2=varie(m_enduit('pavn2',(.30,.255,.200)),.24); X.brute=varie(m_enduit('brutn',(.22,.185,.145)),.30)
     X.sable=m_uni('boue',(.180,.112,.062),.92,0,.42,2.2); X.roche=m_roche('rocn',(.190,.165,.138),part=.35); X.nue=m_roche('nun',(.21,.180,.150),part=.2); X.peau=m_peau('peau'); X.peau2=m_peau('peau2',(.215,.125,.070),1.6); X.peinte=m_peau('peinte',(.33,.200,.105),1.3,(.012,.075,.40)); X.ferbrut=m_uni('ferbrut',(.115,.105,.100),.52,1,.5,6); X.rouille=m_uni('rouille',(.20,.085,.035),.7,.6,.4,6); X.dore=m_uni('cuivre',(.55,.265,.10),.42,1,.35,5); X.faite=X.ferbrut
     X.osse=X.blanc; X.pieu=varie(m_bois('pieu',(.185,.105,.056)),.40); X.poutre=m_bois('poutre',(.120,.066,.034)); X.planche=varie(m_bois('planche',(.155,.086,.044)),.36); X.boisc2=varie(m_bois('boisc2',(.245,.145,.075)),.32); X.viande=m_uni('viande',(.36,.050,.030),.45,0,.45,7); X.statue=X.blanc; X.mousse_=F('mou',(.045,.085,.018),(.090,.140,.030),(.160,.215,.055)); X.equipe=list(X.equipe)+[X.peinte]
+    X.pied_=m_uni('pied_',(.62,.54,.40),.7,0,.25,5); X.feuv=m_feu('feuv',((.75,1.0,.35),(.25,.95,.10),(.05,.60,.05),(.01,.22,.03))); X.soupe=m_uni('soupe',(.16,.26,.035),.25,0,.5,9); X.vase_=m_uni('vase_',(.085,.062,.034),.18,0,.4,3)
+    for n_,c1,c2 in(('chap',(.42,.075,.030),(.78,.62,.42)),('chap2',(.36,.20,.060),(.62,.46,.22))):
+        m,t,p=nt(n_); v=t.nodes.new('ShaderNodeTexVoronoi'); v.inputs['Scale'].default_value=9; L(t,t.nodes.new('ShaderNodeTexCoord').outputs['Object'],v.inputs['Vector']); L(t,mixc(t,plage(t,v.outputs['Distance'],.16,.24,1,0),mixc(t,plage(t,bruit(t,5,5).outputs[0],.35,.70,0,.6),c1,tuple(x*.45 for x in c1)),c2),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.42; setattr(X,n_,m)
 # ---- l'os
 def defense_(a,b,fleche=(0,0,.4),r=.16,mat=None,n=12,pointe_=.96):
     """une côte ou une défense de géant : du pied a à la pointe b, bombée de `fleche`"""
@@ -77,7 +80,7 @@ def tente(p,r,h,a=0,porte=.62,mats=8,mat=None,bande=True,os_=False):
     vs=[q for l in fn for q in l]; fs=[];mi=[]
     for j in range(m):
         for i in range(n):
-            q=((i+.5)/n*tau+pi)%tau-pi; z=(j+.5)/m*h; larg=porte*.5*(1-z/(porte*2.1))/max(.2,r*(1-z/h))
+            q=((i+.5)/n*tau+pi)%tau-pi; z=(j+.5)/m*h; larg=porte*.5*(1-z/(max(porte,.01)*2.1))/max(.2,r*(1-z/h))
             if porte and abs(q)<larg and z<porte*2.0: continue
             fs.append((j*n+i,j*n+(i+1)%n,(j+1)*n+(i+1)%n,(j+1)*n+i)); mi.append(1 if bande and j in(5,6,7) else 0)
     o=objet('tente',vs,fs,mat); o.data.materials.append(X.peinte); o.data.polygons.foreach_set('material_index',mi); e=o.modifiers.new('e','SOLIDIFY'); e.thickness=.05; e.offset=-1; O=[o]

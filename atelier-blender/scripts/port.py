@@ -32,7 +32,7 @@ def quai(x0,x1,y0,y1,h):
     for a_,b_ in(((x0,y0),(x1,y0)),((x1,y0),(x1,y1)),((x1,y1),(x0,y1)),((x0,y1),(x0,y0))):
         d=V((b_[0]-a_[0],b_[1]-a_[1],0)); l=d.length; u=d/l; n=round(l/.62); ang=math.atan2(u.y,u.x)
         for i in range(n): q=V((a_[0],a_[1],0))+u*(l*(i+.5)/n); c.append(((q.x,q.y,h-.015),(l/n/2-.012,.17,.055),ang))
-    return O+[amas('cou',c,X.blanc,.022)]
+    return O+[amas('cou',c,X.brute if getattr(X,'orque',False) else X.blanc,.022)]
 def etal_poissons(p,a=0): return ici([boite('ep0',-.62,.62,-.28,.28,.42,.47,X.pontb,.012)]+[tube('ep1',[(x,y,0),(x,y,.43)],.035,X.poutre,res=2) for x in(-.55,.55) for y in(-.22,.22)]+[o for i in range(11) for o in ici(NV.poisson((0,0,0),.26,0,0),(-.50+.10*i,U(-.05,.05)-.10,.50),pi/2+U(-.15,.15))]+[o for x in(-.36,.12,.50) for o in ici(NV.panier((0,0,0),.15,.13,8),(x,.13,.47),0,.85)],p,a)
 def sechoir(p,a=0,l=1.7,h=1.05):
     """les filets sèchent, les poissons aussi"""
@@ -41,12 +41,8 @@ def sechoir(p,a=0,l=1.7,h=1.05):
     for i in range(n):
         for j in range(m): O.append(tube('fi',[f(i/n,j/m),f((i+1)/n,(j+1)/m)] if (i+j)%2 else [f((i+1)/n,j/m),f(i/n,(j+1)/m)],.010,X.filet,res=1))
     return ici(O+spheres([f(i/8,1) for i in range(9)],.050,X.liege),p,a)
-def port(vent=-TOUR+.1):
-    graine(77); random.seed(77); O=[]; H=.52
-    # la terre, derrière ; le môle ; les pontons
-    r=autour(4.75,5.0,.36,5); O+=terre_battue(lambda a:min(r(a),.55/max(.001,-sin(a))) if sin(a)<0 else r(a),.72)
-    O+=quai(-3.75,3.75,-1.55,3.45,H)+dallage(lambda x,y:1 if abs(x)<3.55 and -1.38<y<3.25 else 0,-3.6,3.6,-1.4,3.3,.40,X.pave,H+.012)
-    O+=jetee(-2.95,-1.75,-1.50,-4.75,H-.06)+jetee(1.75,2.95,-1.50,-4.75,H-.06)+jetee(-1.75,1.75,-1.50,-2.35,H-.06)
+def halle_mer(H):
+    O=[]
     # la halle : deux nefs, arcades vers l'eau, toits de tuiles bleues, tour du phare
     b=1.55; O+=[boite('hal',-3.05,1.05,.70,2.95,H,H+b,X.mur,.03)]+bandeau(-3.05,1.05,.70,2.95,H+b-.05)+toit_croupe(-3.05,1.05,.70,2.95,H+b+.24,.95,.24)
     for x in(-2.42,-1.36,-.30): O+=vantaux(x,H,.66,1.08,.69,x!=-1.36)+arc_claveaux(x,H,.66,1.08,.69,.13,.07,7)
@@ -60,6 +56,31 @@ def port(vent=-TOUR+.1):
     O+=[tube('phl',[(px+.46*cos(tau*i/6+.3),py+.46*sin(tau*i/6+.3),H+3.36),(px+.46*cos(tau*i/6+.3),py+.46*sin(tau*i/6+.3),H+4.20)],.045,X.blanc,res=3) for i in range(6)]+[o for o in coupole((px,py,H+4.20),.66,.62,22,7,8,.62)]+[cyl('phf',(px,py,H+3.36),.26,.30,.20,X.fer,16)]+ici(flammes((0,0,0),.20,.52,11),(px,py,H+3.52))
     for an,z in((-pi/2,.75),(-pi/2,2.35),(0,1.2),(0,2.5),(pi/2,1.0)): r=.88-.055*z; O+=ici(fenetre(0,0,.20,.40,0),(px+r*cos(an),py+r*sin(an),H+z),an+pi/2)
     O+=ici(vantaux(0,0,.50,.95,0)+arc_claveaux(0,0,.50,.95,0,.11,.07,7),(px,py-1.0,H))
+    return O
+def halle_orque(H):
+    """la halle des orques : côtes et peaux face à l'eau, tour de guet à brasier en guise de phare"""
+    import orques_bat as OB; O=[]
+    O+=ici(OB.grande_halle(-1.25,1.25,-2.05,2.05,0,2.15,6,X.peau,(1,3)),(-1.0,1.85,H),pi/2)+[boite('nuit',-2.95,.95,1.0,1.1,H,H+1.2,X.noir,0)]
+    O+=ici(OB.crane_g((0,0,0),1.05,0,1.1,True),(1.25,1.85,H+1.25),pi/2)+[OB.defense_((x,.35,H),(x,1.55,H+2.25),(0,-.45,.25),.13) for x in(-2.55,-1.0,.55)]
+    O+=ici(OB.guet((0,0,0),2.75,.66),(2.55,2.15,H))+ici(brasero((0,0,0),.5),(2.55,2.15,H+2.8))+OB.toile_peau((-3.35,.05,H+1.35),(-1.75,.05,H+1.35),(-1.75,.95,H+1.75),(-3.35,.95,H+1.75),.10,X.peinte)
+    return O+ici(OB.tas_cranes((0,0,0),4,.26),(1.55,.55,H))+ici(OB.sechoir((0,0,0),0,1.4),(1.35,.05,H))
+def halle_mage(H):
+    """la halle des mages : logis pâle à toit violet, phare à cristal"""
+    import mages_bat as MB; O=MB.corps_m(-3.05,1.05,.75,2.95,H,1.55,1.35,'x')
+    for x in(-2.42,-1.36,-.30): O+=MB.porte_m(.70,1.20,(x,.74,H+.02))
+    O+=[o for x in(-1.89,-.83) for o in ici(fanion(.36,1.05),(x,.70,H+1.40))]+[o for x in(-2.2,-.6) for o in __import__('mages_bat2').lucarne_m((x,1.05,H+2.15),0,.54)]
+    px,py=2.35,2.15; T=MB.tour_ronde((px,py,H),.80,2.75,.9,0,0,(.5,),(-pi/2,),6,.14,dec=.4); O+=[o for o in T if o.name.split('.')[0] not in('ecailles','dessous','ourlet','cercle','bague','etl')]
+    z=H+2.75+.54+.62+.14; O+=[cyl('sommet',(px,py,z-.06),.92,.92,.10,X.blanc,36)]+[tube('gri',[(px+.72*cos(b),py+.72*sin(b),z),(px+.88*cos(b),py+.88*sin(b),z+.55),(px+.62*cos(b),py+.62*sin(b),z+1.05)],lambda u:.075*(1.05-.85*u),X.dore,res=3) for b in np.linspace(0,tau,7)[:-1]]+MB.gemme_((px,py,z+.10),1.55,X.gemme,.26)
+    return O
+def port(vent=-TOUR+.1):
+    graine(77); random.seed(77); O=[]; H=.52
+    # la terre, derrière ; le môle ; les pontons
+    r=autour(4.75,5.0,.36,5); O+=terre_battue(lambda a:min(r(a),.55/max(.001,-sin(a))) if sin(a)<0 else r(a),.72)
+    O+=quai(-3.75,3.75,-1.55,3.45,H)+dallage(lambda x,y:1 if abs(x)<3.55 and -1.38<y<3.25 else 0,-3.6,3.6,-1.4,3.3,.40,X.pave,H+.012)
+    O+=jetee(-2.95,-1.75,-1.50,-4.75,H-.06)+jetee(1.75,2.95,-1.50,-4.75,H-.06)+jetee(-1.75,1.75,-1.50,-2.35,H-.06)
+    if getattr(X,'orque',False): O+=halle_orque(H)
+    elif getattr(X,'mage',False): O+=halle_mage(H)
+    else: O+=halle_mer(H)
     # la grue, les amarres, la vie du quai
     O+=grue((.95,-.75,H),-pi/2-.35)+etal_poissons((-2.60,-.42,H),.05)+ici(auvent(1.7,.85,1.05,1.45,8),(-2.60,-.10,H))+sechoir((3.35,.10,H),pi/2+.10,1.6,1.0)
     O+=caisse((-.95,-.85,H),.42,.2,0)+caisse((-.50,-.95,H),.38,-.25,2)+caisse((-.80,-.82,H+.42),.32,.5)+tonneau((-1.32,-1.02,H),.20,.52)+tonneau((.10,.18,H),.20,.52)+tonneau((.52,.30,H),.19,.50)+jarre((-3.35,.60,H),.55)+jarre((-3.42,.18,H),.42,X.lin)+sac((.35,-1.10,H),.32)+sac((.12,-1.22,H),.28)+ici(NV.panier((0,0,0),.16,.15,12),(-1.62,-.25,H),0,1.35)+ici(NV.panier((0,0,0),.16,.15,12),(-1.25,.18,H),0,1.25)+ici(NV.panier((0,0,0),.16,.15,12),(2.35,-3.2,H),0,1.25)
@@ -72,6 +93,8 @@ def port(vent=-TOUR+.1):
     O+=rocaille([(-4.35,.9,.36),(-4.45,2.6,.42),(-3.4,4.35,.34),(4.4,1.4,.36),(4.3,3.1,.44),(1.2,4.5,.32),(-4.15,-1.35,.30),(4.2,-1.2,.34),(-3.95,-2.0,.20),(3.95,-1.95,.22)],6)
     for x,y,k in((-3.9,3.75,2.3),(-2.6,4.15,2.9),(.35,4.2,2.7),(3.75,3.95,2.1)):
         if getattr(X,'soleil',False): import solariens; O+=solariens.palmier((x,y,0),k*.92)
+        elif getattr(X,'mage',False): import mages_bat; O+=mages_bat.bouleau((x,y,0),k*1.05,int(abs(x*3)))
+        elif getattr(X,'orque',False): import orques_bat as OB; O+=OB.totem((x,y,0),1.9,.1) if x<-3 or x>3 else OB.pieux([(x-.9,y),(x+.9,y)],1.05,.11)
         else: O+=cypres_((x,y,0),k,.26)
     for x,y,l,f in((-4.25,1.75,.46,'bleu'),(4.3,2.2,.42,'blanc'),(-1.2,4.15,.46,'blanc'),(1.9,4.05,.44,'bleu'),(-4.3,.0,.36,None)): O+=buisson_((x,y,0),l,f)
     O+=verdure([q for q in bord(4.75,4.55,80,.88,1.08,lambda x,y:y<-.1,5)]); return O
