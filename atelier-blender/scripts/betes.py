@@ -3,7 +3,7 @@
 #   betes.py <cerf|biche|cochon> vues <geste> <instant> <sortie.png>     quatre vues de contrôle
 #   betes.py <nom> essai <geste>[:direction.direction],… <sortie.png>    planche de contrôle d'un geste, sous la caméra du jeu
 #   betes.py <nom> rendu <geste:direction.…>[;…]                         les images définitives, dans sortie/troupes/<nom>
-from tenues import *; import allures as AL, gestes as G, cheval_corps as CC, betes_corps as BC, cheval as CH, porc as PO
+from tenues import *; import allures as AL, gestes as G, cheval_corps as CC, betes_corps as BC, cheval as CH, porc as PO, cervides as CV
 from math import pi,sin,cos
 LEGER=False   # vrai : la même bête en peu de facettes, pour la vue à 360° (betes360.py)
 ICI=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); st_=st
@@ -42,8 +42,8 @@ def installe(nom):
 # ---- la peau : le corps allégé, cousu aux os
 COUTURE=dict(cerf=dict(cuisse=(1.16,1.38),bras=(1.10,1.27),tronc=(.76,.96)),cochon=dict(cuisse=(.53,.77),bras=(.47,.69),tronc=(.35,.49))); COUTURE['biche']=COUTURE['cerf']
 def corps_leger(nom,n=26000):
-    if nom=='cochon': n=60000
-    if LEGER: n=2900
+    n=60000 if nom=='cochon' else 46000
+    if LEGER: n=2900 if nom!='cochon' else 4200
     f=f'{ICI}/perso/{nom}-poids{"-360" if LEGER else ""}.npz'; src=f'{ICI}/perso/{nom}.npz'
     if not os.path.exists(src): import subprocess; subprocess.check_call([sys.executable,f'{ICI}/scripts/betes_corps.py',nom])
     if os.path.exists(f) and os.path.getmtime(f)>os.path.getmtime(src): d=np.load(f); return d['P'].astype(float),d['F'],d['W'].astype(float),[str(x) for x in d['N']]
@@ -60,8 +60,13 @@ def corps_leger(nom,n=26000):
     for b in('cuisse','bras'): h=[i for i,x in enumerate(N) if x.startswith(b)]; W[:,h]*=(1-st_(P[:,2],*K[b]))[:,None]
     W/=np.maximum(W.sum(1,keepdims=True),1e-9); tr=st_(P[:,2],*K['tronc'])[:,None]
     for i in range(60): f_=.6 if i<6 else .6*tr; W=W*(1-f_)+(A@W)*f_
+    s,z=-P[:,1],P[:,2]
+    if nom!='cochon':   # l'encolure plie de partout, depuis le poitrail ; la tête est d'une pièce dès l'angle de la mâchoire
+        a_=np.array(BC.CERF['cou1']); ax=np.array(BC.CERF['nuque'])-a_; lc=np.linalg.norm(ax); ax/=lc; q=(s-a_[0])*ax[0]+(z-a_[1])*ax[1]; r=(s-a_[0])*ax[1]-(z-a_[1])*ax[0]; q1=q+.73*r*(1-st_(q,.15,.60)); u,w,_=CV.reperes(P); c4=np.maximum(st_(q,.76,.90),st_(u,-.02,.14)*st_(w,-.24,-.13)*(z>1.6)); c=[np.ones(len(P)),st_(q1,-.06,.30),st_(q1,.22,.54),st_(q1,.46,.78),c4,np.zeros(len(P))]; c[3]=np.maximum(c[3],c4); c[2]=np.maximum(c[2],c[3]); c[1]=np.maximum(c[1],c[2])
+        jb=[i for i,x in enumerate(N) if x.startswith(('omoplate','bras'))]; W[:,jb]*=(1-st_(q1,.06,.26))[:,None]; ch=[N.index(x) for x in('pelvis','cou1','cou2','cou3','tete')]; reste=1-W[:,[i for i in range(len(N)) if i not in ch]].sum(1); av=st_(s,.16,.30)
+        for i,k in enumerate(ch): W[:,k]=W[:,k]*(1-av)+np.maximum(reste,0)*(c[i]-c[i+1])*av
     if nom=='cochon':   # une encolure courte et massive : chaque tranche suit son os, et la tête est d'une pièce dès l'angle de la mâchoire
-        s,z=-P[:,1],P[:,2]; q=s-.27*(z-.72)*st_(s,.40,.62); jb=[i for i,x in enumerate(N) if x.startswith(('omoplate','bras'))]; W[:,jb]*=(1-st_(s,.48,.60))[:,None]; ch=[N.index(x) for x in('pelvis','cou1','cou2','cou3','tete')]; reste=1-W[:,[i for i in range(len(N)) if i not in ch]].sum(1); c=[np.ones(len(P)),st_(q,.32,.50),st_(q,.43,.60),st_(q,.52,.69),st_(q,.60,.75),np.zeros(len(P))]; av=st_(s,.26,.36)
+        q=s-.27*(z-.72)*st_(s,.40,.62); jb=[i for i,x in enumerate(N) if x.startswith(('omoplate','bras'))]; W[:,jb]*=(1-st_(s,.48,.60))[:,None]; ch=[N.index(x) for x in('pelvis','cou1','cou2','cou3','tete')]; reste=1-W[:,[i for i in range(len(N)) if i not in ch]].sum(1); c=[np.ones(len(P)),st_(q,.32,.50),st_(q,.43,.60),st_(q,.52,.69),st_(q,.60,.75),np.zeros(len(P))]; av=st_(s,.26,.36)
         for i,k in enumerate(ch): W[:,k]=W[:,k]*(1-av)+np.maximum(reste,0)*(c[i]-c[i+1])*av
     W/=W.sum(1,keepdims=True); bpy.data.objects.remove(o); bpy.data.objects.remove(arm); np.savez_compressed(f,P=P.astype('f4'),F=F.astype('i4'),W=W.astype('f4'),N=np.array(N)); return P,F,W,N
 def normales(P,F):
@@ -135,7 +140,7 @@ def bete(nom,X=None):
     installe(nom); P,F,W,N=corps_leger(nom); B=os_bete(nom); H=dict(P=P.copy(),W=W,N=N,B={n:[a.copy(),b.copy(),p] for n,(a,b,p) in B.items()},Ft=F,F=[('body',tuple(map(int,f))) for f in F],I={'body':np.arange(len(P))}); arm=squelette(H); arm.name='squelette-bete'; O=[]; coch=nom=='cochon'
     R=dict(poil=(.43,.195,.140) if coch else (.265,.112,.040)); m=CH.robe_(nom,R) if not coch else PO.peau_porc()
     if not coch: p=m.node_tree.nodes['Principled BSDF']; m.node_tree.links.remove(p.inputs['Roughness'].links[0]); p.inputs['Roughness'].default_value=.62; p.inputs['Sheen Weight'].default_value=.08; p.inputs['Specular IOR Level'].default_value=.28
-    o=peau(H,'robe',lambda C,D:np.ones(len(C),bool),m,0,0); o.modifiers['os'].use_deform_preserve_volume=False; Q=np.array([v.co for v in o.data.vertices]); nn=normales(P,F); C,Sx=(teinte_bete(nom,P,nn),None) if not coch else PO.robe(P,nn); a=o.data.color_attributes.new('robe','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[C,np.ones(len(C))].astype('f4').ravel()); sm=o.modifiers.new('lisse','CORRECTIVE_SMOOTH'); sm.factor=.5; sm.iterations=5; sm.rest_source='ORCO'; O.append(o); H['robe']=o
+    o=peau(H,'robe',lambda C,D:np.ones(len(C),bool),m,0,0); o.modifiers['os'].use_deform_preserve_volume=False; Q=np.array([v.co for v in o.data.vertices]); nn=normales(P,F); C,Sx=(CV.robe(nom,P,nn),)*2 if not coch else PO.robe(P,nn); a=o.data.color_attributes.new('robe','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[C,np.ones(len(C))].astype('f4').ravel()); sm=o.modifiers.new('lisse','CORRECTIVE_SMOOTH'); sm.factor=.5; sm.iterations=5; sm.rest_source='ORCO'; O.append(o); H['robe']=o
     from mathutils.bvhtree import BVHTree; bv=BVHTree.FromPolygons([V(p) for p in P],[list(map(int,f)) for f in F]); OO=BC.OS[nom]; h=BC.tete_(OO); a_,b_=np.array(OO['nuque']),np.array(OO['nez']); d=(b_-a_)/np.linalg.norm(b_-a_); n=np.array([-d[1],d[0]]); xav,xar=BC.ECARTS[nom]
     corne=cuir_('corne-bete',(.150,.095,.062) if coch else (.045,.032,.024),.45,.5,.4); oeil=m_uni('oeil-bete',(.012,.006,.004) if not coch else (.020,.010,.007),.05,0,.6); pau=m_uni('paupiere-bete',(.30,.135,.10) if coch else (.040,.022,.014),.5)
     ORE=[]
@@ -146,7 +151,7 @@ def bete(nom,X=None):
         if coch:
             q=lie(PO.oreille(k,m,LEGER),arm,'oreille_'+c); O.append(q); ORE.append((q,k))
         else:
-            mo=m_uni('oreille-cerf',(.245,.118,.052),.7,0,.25); mi=m_uni('oreille-dedans',(.50,.36,.25),.8,0,.2); q=feuille(.205,.046,.030,mo,base=.40); O.append(lie(dresse(q,tuple(p0),tuple(ax),(k*.55,-1.,.10)),arm,'oreille_'+c)); q=feuille(.185,.036,.026,mi,base=.40,epais=.003); O.append(lie(dresse(q,tuple(p0+V((k*.002,-.0075,.004))),tuple(ax),(k*.55,-1.,.10)),arm,'oreille_'+c))
+            mo=m_uni('oreille-cerf',(.170,.090,.048),.8,0,.25); mi=m_uni('oreille-dedans',(.36,.25,.18),.8,0,.2); q=lie(dresse(feuille(.238,.060,.040,mo,base=.40),tuple(p0),tuple(ax),(k*.55,-1.,.10)),arm,'oreille_'+c); q2=lie(dresse(feuille(.215,.048,.035,mi,base=.40,epais=.003),tuple(p0+V((k*.002,-.0075,.004))),tuple(ax),(k*.55,-1.,.10)),arm,'oreille_'+c); O+=[q,q2]; ORE+=[(q,(.205,.112,.060) if nom=='biche' else (.140,.076,.042),CV.regle_oreille(np.array(p0),False)),(q2,(.46,.37,.27),CV.regle_oreille(np.array(p0),True))]
     Rn=random.Random(4); rg=np.random.default_rng(5); poids_o=lambda i:{N[j]:float(W[i,j]) for j in np.argsort(-W[i])[:3] if W[i,j]>.05}
     def seme(sel,nb,lg,vers,r,mat,g,raide=.35):
         if LEGER: nb,r,lg=nb//(9 if lg>.025 else 60),r*2.3,lg*1.2   # (le poil ras du cochon : quelques brins seulement)
@@ -165,6 +170,8 @@ def bete(nom,X=None):
             for kk in range(5): di=di+np.array([0,.02,-.25]); di/=np.linalg.norm(di); p=p+di*.011*Rn.uniform(.8,1.2); q.append(p)
             tf.append(q)
         O.append(touffes('bout',tf,so_,.0016 if not LEGER else .004,lambda p,u:{'queue1':1.},arm,9))
+        if LEGER:   # de loin, quelques mèches dressées sur l'échine cassent le contour trop lisse
+            e_=(nn[:,2]>.62)&(np.abs(x_)<.075)&(s_>-.50)&(s_<.62); no_=Sx.mean(1)<.16; O.append(seme(e_&~no_,1100,.030,(0,.9,-.10),.0019,so_,6,.16)); O.append(seme(e_&no_,500,.030,(0,.9,-.10),.0019,poil_('soie-sombre',(.062,.047,.038)),7,.16))
         if not LEGER:
             tri=lambda o:(np.array([v.co for v in o.data.vertices]),[tuple(f.vertices) for f in o.data.polygons]); L_=[(o,P,[tuple(f) for f in F],Sx,PO.regle_corps)]
             for q,k in ORE: a_,b_=tri(q); L_.append((q,a_,b_,np.tile(np.array((.60,.46,.31) if k<0 else (.10,.08,.065)),(len(a_),1)),PO.regle_oreille(q,k)))
@@ -172,14 +179,18 @@ def bete(nom,X=None):
     else:
         if nom=='cerf':
             bo=cuir_('bois-de-cerf',(.300,.190,.105),.55,.6,.7); [O.append(lie(q,arm,'tete')) for k in(1,-1) for q in bois_de_cerf(k,bo)]
-            cr=poil_('criniere-cerf',(.115,.052,.022)); cou=(s_>.40)&(s_<.80)&(z_>1.08)&(z_<1.84)&(P@np.array([0,-1,0])*.9+(-P[:,2])*.5>-.42); O.append(seme(cou&(nn@np.array([0,-1,-.35])>-.15),1700,.100,(0,.10,-.9),.0036,cr,6,.42)); O.append(seme((s_>.30)&(s_<.70)&(z_>1.30)&(z_<1.86)&(np.abs(nn[:,0])>.45),1000,.075,(0,.35,-.8),.0033,cr,7,.32))
-        cl=poil_('queue-cerf',(.46,.30,.165)); Q=np.array([OO['queue%d'%i] for i in range(1,6)]); L_=[]
-        for i in range(190 if not LEGER else 26):
+            cr=poil_('criniere-cerf',(.088,.044,.023)); cou=(s_>.40)&(s_<.80)&(z_>1.08)&(z_<1.84)&(P@np.array([0,-1,0])*.9+(-P[:,2])*.5>-.42); LEGER and O.append(seme(cou&(nn@np.array([0,-1,-.35])>-.15),1300,.070,(0,.10,-.9),.0030,cr,6,.18))
+        cl=poil_('queue-cerf',(.36,.215,.115)); Q=np.array([OO['queue%d'%i] for i in range(1,6)]); L_=[]
+        for i in range(520 if not LEGER else 26):
             a=Rn.random()*.72; k4=a*4; j=min(3,int(k4)); b=Q[j]+(Q[j+1]-Q[j])*(k4-j); an=Rn.uniform(0,2*pi); w=.018*(1-a*.5); p=np.array([cos(an)*w*1.25,-b[0]+math.sin(an)*w,b[1]]); dd=Q[j+1]-Q[j]; dd=dd/np.linalg.norm(dd); di=np.array([cos(an)*.55,-dd[0]+math.sin(an)*.45,dd[1]]); q=[p]
             for kk in range(5): di=di*.75+np.array([0,-dd[0]*.4,dd[1]*.4]); di/=np.linalg.norm(di); p=p+di*.075*Rn.uniform(.8,1.2)/5*1.3; q.append(p)
             L_.append(q)
         def pq(p,u): k4=np.clip((OO['queue1'][1]-p[2])/(OO['queue1'][1]-OO['queue5'][1])*4,0,3.99); j=int(k4); return {f'queue{j+1}':1.}
-        O.append(touffes('queue',L_,cl,.0062 if not LEGER else .016,pq,arm,9))
+        O.append(touffes('queue',L_,cl,.0026 if not LEGER else .016,pq,arm,9))
+        if not LEGER:
+            tri=lambda o:(np.array([v.co for v in o.data.vertices]),[tuple(f.vertices) for f in o.data.polygons]); L_=[(o,P,[tuple(f) for f in F],Sx,CV.regle(nom))]
+            for q,te_,rg_ in ORE: a_,b_=tri(q); L_.append((q,a_,b_,np.tile(np.array(te_),(len(a_),1)),rg_))
+            H['soies']=PO.Soies(L_,PO.matiere_soies()); O.append(H['soies'].ob); print('soies :',H['soies'].n)
     H['O']=O; H['sq']=AL.Squelette(); H['bv']=bv; H['arm']=arm; return H
 def pose_bete(H,q):
     D,ph=H['sq'].pose(q); c=CH._C(); c.B=H['sq'].B; G.applique(H['arm'],c,D,ph); H['soies'].pose() if 'soies' in H else None; return D,ph
@@ -201,7 +212,7 @@ if __name__=='__main__':
     if mode in('essai','rendu','ombre'):
         import time,betes_gestes as BG; t0=time.time(); piv=bpy.data.objects.new('pivot',None); piv.scale=(ECHELLE[nom],)*3; bpy.context.scene.collection.objects.link(piv); H['arm'].parent=piv
         for o in H['O']: o.parent=piv
-        if 'soies' in H: H['soies'].gros(.0011)   # à la taille du jeu, un brin plus épais : la mèche se voit encore
+        if 'soies' in H: H['soies'].gros(float(os.environ.get('BRIN','.0011')))   # à la taille du jeu, un brin plus épais : la mèche se voit encore
         def met(g,i): pose_bete(H,BG.pose_image(nom,g,i)); bpy.context.view_layer.update()
         def tourne(k): piv.rotation_euler=(0,0,(int(k[:-1])+.5 if str(k).endswith('h') else int(k))*pi/4); bpy.context.view_layer.update()
     if mode in('essai','rendu'):

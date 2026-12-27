@@ -5,9 +5,16 @@
 import sys,os,json,zlib; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import betes as BT; BT.LEGER=True
 from betes import *; import betes_gestes as BG; from couleurs import vif; from PIL import Image
-NOM=sys.argv[1]; TEX=int(os.environ.get('TEX','768')); D=os.environ.get('DOSSIER') or f'{ICI}/../jeu/assets/vue360'; FIL=2 if NOM=='cochon' else 1; BANDE=.88   # à droite, les mèches
+NOM=sys.argv[1]; TEX=int(os.environ.get('TEX','768' if NOM!='cochon' else '1024')); D=os.environ.get('DOSSIER') or f'{ICI}/../jeu/assets/vue360'; FIL=2 if NOM=='cochon' else 1; BANDE=.88   # à droite, les mèches
 if __name__=='__main__':
-    vide(); H=bete(NOM); arm=H['arm']; sc=bpy.context.scene; dg=bpy.context.evaluated_depsgraph_get(); os_=[b.name for b in arm.data.bones]; P=[]
+    vide(); HAUT=[]
+    if NOM=='cochon':   # le vrai pelage, brin à brin : il ne part pas dans le téléphone, mais son image oui
+        BT.LEGER=False; G0=bete(NOM); BT.LEGER=True; [setattr(m,'show_viewport',False) for o in G0['O'] for m in o.modifiers if m.type in('ARMATURE','CORRECTIVE_SMOOTH')]; so=G0['soies']; so.pose(); dg=bpy.context.evaluated_depsgraph_get()
+        for o in G0['O']:
+            if o is so.ob: continue
+            me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); q=bpy.data.objects.new('haut',me); bpy.context.scene.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); HAUT.append(q)
+        HAUT.append(so.rubans(.0013)); [bpy.data.objects.remove(o) for o in G0['O']]; bpy.data.objects.remove(G0['arm'])
+    H=bete(NOM); arm=H['arm']; sc=bpy.context.scene; dg=bpy.context.evaluated_depsgraph_get(); os_=[b.name for b in arm.data.bones]; P=[]
     pose_bete(H,BG.pose(NOM,'debout',0)); bpy.context.view_layer.update()
     for o in H['O']:
         [setattr(m,'show_viewport',False) for m in o.modifiers if m.type in('ARMATURE','CORRECTIVE_SMOOTH')]
@@ -30,15 +37,21 @@ if __name__=='__main__':
     for l_ in me.uv_layers['uv'].data: l_.uv[0]*=BANDE-.01
     # la lumière : un ciel large, d'aplomb ; elle vaut quel que soit le côté où la bête se tourne
     sc=eclaire(int(os.environ.get('ECH','48')),FIL,True); so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=3.0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
-    im=bpy.data.images.new('cuit',TEX,TEX,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'
+    GR=4 if HAUT else 1; im=bpy.data.images.new('cuit',TEX*GR,TEX*GR,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'
     for m in {x for q in(B,C_) for x in q.data.materials if x}: t=m.node_tree; n=t.nodes.new('ShaderNodeTexImage'); n.image=im; [setattr(q,'select',False) for q in t.nodes]; n.select=True; t.nodes.active=n
     objet('presol',[(-30,-30,-.01),(30,-30,-.01),(30,30,-.01),(-30,30,-.01)],[(0,1,2,3)],m_uni('pre',(.105,.105,.055),.95),False)
     def cuit(q,**k):
         bpy.ops.object.select_all(action='DESELECT'); q.select_set(True); bpy.context.view_layer.objects.active=q; bpy.ops.object.bake(margin=4,margin_type='EXTEND',**k)
     sc.cycles.max_bounces=4; sc.render.bake.view_from='ABOVE_SURFACE'
-    C_.hide_render=True; cuit(B,type='COMBINED',use_clear=True)                                                            # la peau, sans l'ombre de ses propres poils
+    if HAUT:
+        C_.hide_render=True; [setattr(B,'visible_'+x,False) for x in('diffuse','glossy','transmission','shadow','camera')]; bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in HAUT+[B]]; bpy.context.view_layer.objects.active=B
+        bpy.ops.object.bake(type='COMBINED',use_clear=True,margin=4*GR,margin_type='EXTEND',use_selected_to_active=True,cage_extrusion=.034,max_ray_distance=.085); [bpy.data.objects.remove(q) for q in HAUT]
+    else: C_.hide_render=True; cuit(B,type='COMBINED',use_clear=True)                                                            # la peau, sans l'ombre de ses propres poils
     C_.hide_render=False; B.hide_render=True; cuit(C_,type='DIFFUSE',pass_filter={'COLOR'},use_clear=False)                # les mèches : leur couleur seule
-    px=np.array(im.pixels[:],np.float32).reshape(TEX,TEX,4); px[:,int(BANDE*TEX-3):,:3]*=.80; im.pixels.foreach_set(px.ravel())
+    px=np.empty((TEX*GR)**2*4,np.float32); im.pixels.foreach_get(px); px=px.reshape(TEX*GR,TEX*GR,4)
+    if GR>1:   # photographié en grand (un seul rayon par point), puis réduit
+        px=np.minimum(px,1.4).reshape(TEX,GR,TEX,GR,4); a_=px[...,3:]; c_=(px[...,:3]*a_).sum((1,3))/np.maximum(a_.sum((1,3)),1e-6); px=np.concatenate([c_,(a_.max((1,3))>0).astype(np.float32)],2); im=bpy.data.images.new('reduit',TEX,TEX,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'
+    px[:,int(BANDE*TEX-3):,:3]*=.80; im.pixels.foreach_set(px.ravel())
     tmp=f'{ICI}/sortie/maquettes/bete-{NOM}.png'; os.makedirs(os.path.dirname(tmp),exist_ok=True); im.save_render(tmp,scene=sc)   # développée comme les autres images du jeu
     B.hide_render=False; B=joint_([B,C_]); me=B.data; en_edition(bpy.ops.mesh.quads_convert_to_tris)
     # hors des morceaux, la couleur du plus proche : rien de noir ne bave sur les bords

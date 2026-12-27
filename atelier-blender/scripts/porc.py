@@ -71,24 +71,30 @@ def queue(mat,leger=False):
 class Soies:
     """le pelage : chaque soie garde sa place dans sa facette de peau, et la suit quand la bête bouge"""
     PTS=5
-    def __init__(so,surfaces,mat,graine=11,dru=1.):
+    def __init__(so,surfaces,mat,graine=11,dru=float(os.environ.get('DRU','1'))):
         """surfaces : (objet, sommets au repos, facettes, couleur des soies par sommet, fonction(points, normales) -> densité, longueur, sens, redressement)"""
         R=np.random.default_rng(graine); so.S=[]; TE=[]; RA=[]; K=so.PTS; tt=np.linspace(0,1,K)
         for ob,P,F,S,regle in surfaces:
             F=np.array([(f[0],f[i],f[i+1]) for f in F for i in range(1,len(f)-1)]); a,b,c=(P[F[:,i]] for i in range(3)); g=np.cross(b-a,c-a); ar=np.linalg.norm(g,axis=1)/2; nn=unit(g); ce=(a+b+c)/3; de,lo,se,re=regle(ce,nn); q=ar*de; n=R.poisson(q*dru); i=np.repeat(np.arange(len(F)),n); m=len(i)
             u,v=R.random((2,m)); k=u+v>1; u[k],v[k]=1-u[k],1-v[k]; ra=a[i]+(b[i]-a[i])*u[:,None]+(c[i]-a[i])*v[:,None]; N=nn[i]; D=se[i]+R.normal(size=(m,3))*.13; D=unit(D-(D*N).sum(1,keepdims=True)*N); L_=lo[i]*R.uniform(.62,1.25,m); rd=re[i]*R.uniform(.6,1.5,m)
             # la courbe : elle sort de la peau, puis se couche ; quelques mèches s'écartent ensemble
-            me=bosses(ra[:]*1.,38,5.)[:,None]*.55; Y=np.cross(N,D); Q=[]
+            me=bosses(ra[:]*1.,38,5.)[:,None]*np.clip(L_/.045,.55,1.15)[:,None]; Y=np.cross(N,D); Q=[]
             for t in tt: Q.append((D*t+Y*me*t*t*.6)*L_[:,None]+N*(rd*L_*(t-.62*t*t))[:,None])
-            Q=np.stack(Q,1); E1,E2=b[i]-a[i],c[i]-a[i]; G=np.stack([E1,E2,N],2); so.S.append((ob,F[i],u,v,np.einsum('nij,nkj->nki',np.linalg.inv(G),Q))); k=S[F[i]].mean(1)*R.uniform(.70,1.28,(m,1))*R.normal(1,.05,(m,3))*(1+.42*bosses(ra*np.array([1,.45,1]),26,2.)+.30*bosses(ra,9,6.))[:,None]; TE.append(np.clip(k,.004,.95)); RA.append(np.outer(np.full(m,1.)*R.uniform(.75,1.2,m),(1-tt**2.2)*.9+.1))
+            Q=np.stack(Q,1); E1,E2=b[i]-a[i],c[i]-a[i]; G=np.stack([E1,E2,N],2); so.S.append((ob,F[i],u,v,np.einsum('nij,nkj->nki',np.linalg.inv(G),Q),np.linalg.norm(Q[:,-1],axis=1))); k=S[F[i]].mean(1)*R.uniform(.70,1.28,(m,1))*R.normal(1,.05,(m,3))*(1+.42*bosses(ra*np.array([1,.45,1]),26,2.)+.30*bosses(ra,9,6.))[:,None]; TE.append(np.clip(k,.004,.95)); RA.append(np.outer(np.full(m,1.)*R.uniform(.75,1.2,m),(1-tt**2.2)*.9+.1))
         so.n=sum(len(q[2]) for q in so.S); cu=bpy.data.hair_curves.new('soies'); cu.add_curves([K]*so.n); so.cu=cu; so.ob=bpy.data.objects.new('soies',cu); bpy.context.scene.collection.objects.link(so.ob); cu.materials.append(mat); te=np.repeat(np.concatenate(TE),K,0)*np.tile(np.linspace(.72,1.18,K),so.n)[:,None]
         cu.attributes.new('teinte','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[te,np.ones(len(te))].astype('f4').ravel()); so.ra=np.concatenate(RA).ravel(); so.gros(.00068)
         bpy.context.scene.cycles_curves.shape='RIBBONS'; bpy.context.scene.cycles_curves.subdivisions=2
     def gros(so,r): a=so.cu.attributes.get('radius') or so.cu.attributes.new('radius','FLOAT','POINT'); a.data.foreach_set('value',(so.ra*r).astype('f4'))
+    def rubans(so,r):
+        """les mêmes soies en rubans de facettes, à plat sur la peau : de quoi les photographier dans l'image d'un modèle léger"""
+        K=so.PTS; Q=np.empty(so.n*K*3,'f4'); so.cu.position_data.foreach_get('vector',Q); Q=Q.reshape(-1,K,3).astype(float); N=[]
+        for ob,F,u,v,_,_ in so.S: P=np.array([p.co for p in ob.data.vertices]); a,b,c=(P[F[:,i]] for i in range(3)); N.append(unit(np.cross(b-a,c-a)))
+        T_=unit(np.gradient(Q,axis=1)); L_=unit(np.cross(T_,np.concatenate(N)[:,None])); w=(so.ra.reshape(-1,K)*r)[...,None]; X=np.stack([Q-L_*w,Q+L_*w],2).reshape(-1,3); h=(np.arange(so.n)[:,None]*K+np.arange(K-1)[None]).ravel()*2; fs=np.stack([h,h+1,h+3,h+2],1); me=bpy.data.meshes.new('rubans'); me.vertices.add(len(X)); me.vertices.foreach_set('co',X.astype('f4').ravel()); me.loops.add(fs.size); me.loops.foreach_set('vertex_index',fs.ravel().astype('i4')); me.polygons.add(len(fs)); me.polygons.foreach_set('loop_start',np.arange(len(fs),dtype='i4')*4); me.update(calc_edges=True)
+        te=np.empty(so.n*K*4,'f4'); so.cu.attributes['teinte'].data.foreach_get('color',te); me.color_attributes.new('teinte','FLOAT_COLOR','POINT').data.foreach_set('color',np.repeat(te.reshape(-1,4),2,0).ravel()); me.materials.append(so.cu.materials[0]); o=bpy.data.objects.new('rubans',me); bpy.context.scene.collection.objects.link(o); return o
     def pose(so):
         bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); W=[]
-        for ob,F,u,v,Q in so.S:
-            e=ob.evaluated_get(dg); me=e.to_mesh(); P=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',P); P=P.reshape(-1,3).astype(float); e.to_mesh_clear(); a,b,c=(P[F[:,i]] for i in range(3)); E1,E2=b-a,c-a; N=unit(np.cross(E1,E2)); W.append((a+E1*u[:,None]+E2*v[:,None]+N*.0006)[:,None]+Q[:,:,:1]*E1[:,None]+Q[:,:,1:2]*E2[:,None]+Q[:,:,2:]*N[:,None])
+        for ob,F,u,v,Q,l0 in so.S:
+            e=ob.evaluated_get(dg); me=e.to_mesh(); P=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',P); P=P.reshape(-1,3).astype(float); e.to_mesh_clear(); a,b,c=(P[F[:,i]] for i in range(3)); E1,E2=b-a,c-a; N=unit(np.cross(E1,E2)); X=Q[:,:,:1]*E1[:,None]+Q[:,:,1:2]*E2[:,None]+Q[:,:,2:]*N[:,None]; l=np.linalg.norm(X[:,-1],axis=1); X*=np.clip(1.08*l0/np.maximum(l,1e-6),0,1)[:,None,None]; W.append((a+E1*u[:,None]+E2*v[:,None]+N*.0006)[:,None]+X)   # la peau s'étire, pas le poil
         so.cu.position_data.foreach_set('vector',np.concatenate(W).astype('f4').ravel()); so.cu.update_tag()
 def regle_corps(P,n):
     x,s,z=P[:,0],-P[:,1],P[:,2]; u,w=repere_tete(P); te=st(u,-.05,.15)*(s>.62); pa=(1-st(z,.29,.45))*(1-te); dos=st(n[:,2],.35,.85)*(1-te)*(1-pa); ve=st(-n[:,2],.25,.8)*(1-pa)*(1-te); d=np.array(BC.COCHON['nuque'])-np.array(BC.COCHON['nez']); d=unit(d)

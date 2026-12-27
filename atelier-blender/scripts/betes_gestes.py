@@ -33,7 +33,7 @@ def broute(nom,t):
     """la tête au sol, il arrache l'herbe par petits coups ; au milieu, il relève la tête, écoute, et s'y remet"""
     if nom not in _g:
         if nom=='cochon': b=plante(BASE(tangage=7.,z=-.050),{'av_l':(.09,0),'av_r':(-.03,0),'ar_l':(-.05,0),'ar_r':(.04,0)}); descend(b,.022,(.8,.7,.5),20.); h=plante(BASE(cou=(4,2,0)),{'av_l':(.05,0),'av_r':(-.05,0),'ar_l':(-.04,0),'ar_r':(.03,0)}); h['tete']=4
-        else: P={'av_l':(.20,0),'av_r':(-.10,0),'ar_l':(-.05,0),'ar_r':(.08,0)}; b=plante(BASE(tangage=8.,z=-.060),P); descend(b,.050,(1.,.16,.02),43.); h=plante(BASE(z=-.012,cou=(-4,-2,0),tete=3),P)
+        else: P={'av_l':(.24,0),'av_r':(-.08,0),'ar_l':(-.05,0),'ar_r':(.08,0)}; b=plante(BASE(tangage=9.,z=-.070),P); descend(b,.045,(1.,.42,.20),36.); h=plante(BASE(z=-.012,cou=(-4,-2,0),tete=3),P)
         b['oreille']=8. if nom!='cochon' else 0.; b.setdefault('tete_l',0); h.setdefault('tete_l',0); b['cou_l']=(0,0,0); h['cou_l']=(0,0,0); _g[nom]=(b,h)
     b,h=_g[nom]; w=2*pi*t
     if nom=='cochon': q=melange(b,h,.9*lis(t,.62,.70)*(1-lis(t,.86,.95))); k=1-lis(t,.60,.68)*(1-lis(t,.88,.96)); q['cou']=tuple(x+k*y for x,y in zip(q['cou'],(2.2*sin(5*w),1.4*sin(5*w+.5),0))); q['tete']+=k*3.5*sin(5*w+1.); q['tete_l']=k*5*sin(2*w); q['cou_l']=(0,k*3*sin(2*w-.4),0); q['queue_l']=(18*sin(4*w),0,0,0); q['oreille']=6*sin(5*w); return q
