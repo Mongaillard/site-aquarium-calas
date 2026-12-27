@@ -9,7 +9,10 @@ export const TERRAIN = { GRASS: 0, GRASS_DARK: 1, DIRT: 2, SAND: 3, WATER: 4 };
 
 // Masques du tableau `blocked` : on garde la raison du blocage pour pouvoir
 // retirer un bâtiment sans « déboucher » une forêt ou un lac.
-export const BLOCK = { TERRAIN: 1, RESOURCE: 2, BUILDING: 4 };
+// PORTAIL : la case d'un portail, un bit par équipe (« << équipe », de 0 à 3).
+// Elle est fermée à tous, sauf à cette équipe, dont la carte ne regarde pas ce
+// bit-là (voir `masque`, et Remparts.carteDe dans js/remparts.js).
+export const BLOCK = { TERRAIN: 1, RESOURCE: 2, BUILDING: 4, PORTAIL: 8 };
 
 /** Bruit de valeur lissé, sommé sur plusieurs octaves. */
 function valueNoise(rng, w, h, scale, octaves = 3) {
@@ -76,6 +79,12 @@ export class GameMap {
     this.terrain = new Uint8Array(n);
     this.variant = new Uint8Array(n);
     this.blocked = new Uint8Array(n);
+    // Les raisons de blocage que cette carte regarde : toutes, sauf sur la vue
+    // d'une équipe qui a des portails.
+    this.masque = 255;
+    // Compte les changements de `blocked` par un bâtiment ou un gisement :
+    // ce qu'on a relevé de la carte (Remparts.zonesDe) sait ainsi s'il est périmé.
+    this.releve = { version: 0 };
     /** @type {Map<number, {type:string, amount:number, max:number, variant:number, tx:number, ty:number}>} */
     this.resources = new Map();
     this.startPositions = [];
@@ -95,7 +104,7 @@ export class GameMap {
   inBounds(tx, ty) { return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h; }
   isBlocked(tx, ty) {
     if (!this.inBounds(tx, ty)) return true;
-    return this.blocked[ty * this.w + tx] !== 0;
+    return (this.blocked[ty * this.w + tx] & this.masque) !== 0;
   }
   isWalkable(tx, ty) { return !this.isBlocked(tx, ty); }
 
@@ -126,10 +135,14 @@ export class GameMap {
   }
 
   block(tx, ty, mask) {
-    if (this.inBounds(tx, ty)) this.blocked[ty * this.w + tx] |= mask;
+    if (!this.inBounds(tx, ty)) return;
+    this.blocked[ty * this.w + tx] |= mask;
+    this.releve.version++;
   }
   unblock(tx, ty, mask) {
-    if (this.inBounds(tx, ty)) this.blocked[ty * this.w + tx] &= ~mask;
+    if (!this.inBounds(tx, ty)) return;
+    this.blocked[ty * this.w + tx] &= ~mask;
+    this.releve.version++;
   }
 
   /** Au moins une des 8 cases voisines est-elle libre ? (cible atteignable) */
@@ -200,6 +213,7 @@ export class GameMap {
     if (!res) return;
     this.resources.delete(i);
     this.blocked[i] &= ~BLOCK.RESOURCE;
+    this.releve.version++;
     if (res.type === 'gold' && this.terrain[i] !== TERRAIN.DIRT) {
       this.terrain[i] = TERRAIN.DIRT;
       this.terrainModifie.add(i);
@@ -421,7 +435,7 @@ export class GameMap {
   }
 
   floodReaches(from, to) {
-    const { w, h } = this;
+    const { w, h, masque } = this;
     const seen = new Uint8Array(w * h);
     const queue = [from.ty * w + from.tx];
     seen[queue[0]] = 1;
@@ -437,12 +451,12 @@ export class GameMap {
           const nx = cx + dx, ny = cy + dy;
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const ni = ny * w + nx;
-          if (seen[ni] || this.blocked[ni]) continue;
+          if (seen[ni] || (this.blocked[ni] & masque)) continue;
           // Même règle que l'A* : pas de passage en diagonale entre deux
           // obstacles, sinon la carte est jugée connexe là où les unités
           // ne passent pas.
           if (dx !== 0 && dy !== 0
-            && (this.blocked[cy * w + nx] || this.blocked[ny * w + cx])) continue;
+            && ((this.blocked[cy * w + nx] | this.blocked[ny * w + cx]) & masque)) continue;
           seen[ni] = 1;
           queue.push(ni);
         }
@@ -478,7 +492,7 @@ export class GameMap {
 
   /** Nombre de cases atteignables depuis (tx, ty), compté jusqu'à `limite` — sans passer par les cases `mur` (voir findOpenTile). */
   floodSize(tx, ty, limite, mur = null) {
-    const { w, h } = this;
+    const { w, h, masque } = this;
     const vus = new Set([ty * w + tx]);
     const file = [ty * w + tx];
     for (let tete = 0; tete < file.length && vus.size < limite; tete++) {
@@ -489,8 +503,8 @@ export class GameMap {
           const nx = cx + dx, ny = cy + dy;
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const ni = ny * w + nx;
-          if (vus.has(ni) || this.blocked[ni] || (mur && mur(ni))) continue;
-          if (dx && dy && (this.blocked[cy * w + nx] || this.blocked[ny * w + cx])) continue;
+          if (vus.has(ni) || (this.blocked[ni] & masque) || (mur && mur(ni))) continue;
+          if (dx && dy && ((this.blocked[cy * w + nx] | this.blocked[ny * w + cx]) & masque)) continue;
           vus.add(ni); file.push(ni);
           if (vus.size >= limite) return vus.size;
         }
@@ -508,7 +522,7 @@ export class GameMap {
   relies(cases, plafond = 4000) {
     const ouvertes = cases.filter(({ tx, ty }) => !this.isBlocked(tx, ty) && this.floodSize(tx, ty, 40) >= 40);
     if (ouvertes.length < 2) return true;
-    const { w, h } = this;
+    const { w, h, masque } = this;
     const cibles = new Set(ouvertes.map(({ tx, ty }) => ty * w + tx));
     const depart = ouvertes[0].ty * w + ouvertes[0].tx;
     const vus = new Set([depart]);
@@ -522,8 +536,8 @@ export class GameMap {
           const nx = cx + dx, ny = cy + dy;
           if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
           const ni = ny * w + nx;
-          if (vus.has(ni) || this.blocked[ni]) continue;
-          if (dx && dy && (this.blocked[cy * w + nx] || this.blocked[ny * w + cx])) continue;
+          if (vus.has(ni) || (this.blocked[ni] & masque)) continue;
+          if (dx && dy && ((this.blocked[cy * w + nx] | this.blocked[ny * w + cx]) & masque)) continue;
           vus.add(ni); file.push(ni);
           if (cibles.delete(ni) && cibles.size === 0) return true;
         }

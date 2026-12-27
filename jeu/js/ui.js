@@ -623,6 +623,7 @@ export class UI {
     return selection.map((e) => e.id + (e.stance || '')).join(',')
       + '#' + (first.kind === 'building' ? (first.complete ? 'fini' : 'chantier') : '')
       + '#' + (first.garrison ? first.garrison.length : '')
+      + '#' + (first.verrouille ? 'verrou' : '')
       + '#' + player.age + '#' + player.techs.size
       + '#' + [this.game.attackMoveArmed, this.game.garrisonArmed, this.game.rallyArmed].join('')
       // Le bouton « Détruire » armé se désarme seul au bout de trois secondes.
@@ -716,7 +717,7 @@ export class UI {
         <div class="info">
           <div class="name">${fiche.name}${mine ? '' : first.isAnimal && first.playerIndex < 0 ? ` <span class="enemy">${txt('(sauvage)')}</span>` : allie ? ` <span class="allie">${txt('(allié)')}</span>` : ` <span class="enemy">${txt('(ennemi)')}</span>`}</div>
           <div class="hp"><span style="width:${Math.round((first.hp / first.maxHp) * 100)}%"></span></div>
-          <div class="stats">${ic('pointsDeVie')} ${Math.ceil(first.hp)}/${first.maxHp} · ${rows.join(' · ')}</div>
+          <div class="stats">${ic('pointsDeVie')} ${[`${Math.ceil(first.hp)}/${first.maxHp}`, ...rows].join(' · ')}</div>
         </div>`;
       const portraitEnnemi = node.querySelector('.portrait img.ennemi');
       if (portraitEnnemi) teinterPortrait(portraitEnnemi, first.type);
@@ -899,6 +900,17 @@ export class UI {
             action: () => this.game.toggleRally(),
           });
         }
+        if (def.portail) {
+          buttons.push({ icon: b.verrouille ? 'cadenas' : 'cadenasOuvert', label: b.verrouille ? txt('Déverrouiller') : txt('Verrouiller'), toggled: b.verrouille, action: () => this.game.verrouiller(b, !b.verrouille) });
+        } else if (def.rempart) {
+          const porte = BUILDING_TYPES.portail;
+          buttons.push({
+            icon: porte.icon, label: txt('Portail ici'), cost: costLabel(porte.cost),
+            check: () => (!canAfford(this.world.players[this.world.humanIndex].resources, porte.cost) ? { ok: false, reason: txt('Ressources insuffisantes') }
+              : this.world.canPlace(this.world.humanIndex, 'portail', b.tx, b.ty) ? { ok: true } : { ok: false, reason: txt('Un portail demande un mur de chaque côté, sur une ligne droite') }),
+            action: () => this.game.ouvrirUnPortail(b),
+          });
+        }
         // Deux appuis pour détruire : le premier arme le bouton (voir Game.demolish).
         const armee = this.game.demolitionEnAttente(b);
         buttons.push({ icon: 'detruire', label: armee ? txt('Confirmer') : txt('Détruire'), danger: armee, action: () => this.game.demolish(b) });
@@ -1010,11 +1022,45 @@ export class UI {
 
   closeBuildMenu() { this.nodes.buildMenu.classList.add('hidden'); }
 
-  setBuildHint(text) {
+  /** La consigne en cours, et la barre du rempart si elle va avec le tracé d'un mur (js/trace-rempart.js). */
+  setBuildHint(text, trace = null) {
+    this.montrerBarreRempart(trace);
     const hint = el('build-hint');
     hint.textContent = text || '';
     hint.classList.toggle('hidden', !text);
   }
+
+  /**
+   * La barre du rempart qu'on trace (js/trace-rempart.js) : défaire, renoncer,
+   * et « Bâtir » avec le prix de la ligne. `null` la range.
+   */
+  montrerBarreRempart(trace) {
+    const barre = el('barre-rempart');
+    if (!barre) return;
+    barre.classList.toggle('hidden', !trace);
+    if (!trace) { this.prixDuRempart = null; return; }
+    if (!barre.dataset.pret) {
+      // (Les boutons restent les mêmes tant que la page vit : c'est la partie en cours qu'ils commandent.)
+      barre.dataset.pret = 'oui';
+      barre.innerHTML = `<button data-r="defaire" aria-label="${txt('Défaire')}">${iconeSVG('defaire', 22)}</button>
+        <button data-r="annuler" aria-label="${txt('Annuler')}">${iconeSVG('annuler', 22)}</button>
+        <button data-r="batir" class="principal">${iconeSVG('mur', 20)}<b></b><span class="cmd-cost"></span></button>`;
+    }
+    const agir = { defaire: () => this.game.buildMode?.trace?.defaire(), annuler: () => this.game.cancelBuild(), batir: () => this.game.batirRempart() };
+    for (const b of barre.querySelectorAll('button')) b.onclick = () => { this.game.audio.play('click'); agir[b.dataset.r](); };
+    const { total, payes, cout } = trace.bilan(), prix = `${total}|${payes}|${trace.vide}|${costLabel(cout)}`;
+    if (prix === this.prixDuRempart) return;
+    this.prixDuRempart = prix;
+    const [defaire, , batir] = barre.querySelectorAll('button');
+    defaire.disabled = trace.vide;
+    batir.classList.toggle('disabled', payes === 0);
+    batir.querySelector('b').textContent = total > 0 && payes < total ? txt`Bâtir ${payes} sur ${total}` : txt('Bâtir');
+    batir.querySelector('.cmd-cost').innerHTML = costLabel(cout);
+    poserIconesDeCout(batir);
+  }
+
+  /** Ce que le bas de l'écran couvre de la carte, en pixels. */
+  hauteurDuBas() { return this.lastBottomHeight || 0; }
 
   // --- Notifications --------------------------------------------------------
 

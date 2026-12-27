@@ -1,8 +1,9 @@
+# (« remparts », « solariens/remparts » : toutes les pièces d'un rempart sur une seule image — remparts360.py)
 # maquette.py <nom> [texture] [echantillons] [fils] : un bâtiment en vraie 3D pour le moteur à 360°. Le même modèle que batiments.py, allégé,
 # d'un seul bloc, avec une seule image où la lumière est déjà cuite -> sortie/maquettes/<nom>.npz (sommets, facettes) , <nom>.png et <nom>-ombre.png
 import sys; NOM=sys.argv[1]; TEX=int(sys.argv[2]) if len(sys.argv)>2 else 2048; ECH=int(sys.argv[3]) if len(sys.argv)>3 else 24; FILS=int(sys.argv[4]) if len(sys.argv)>4 else 4
 from batiments import *
-GENRE=NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire','filon') else 'batiment'; FEUILLES=2600   # arbre/pin-0, filon/or-0, navire/trireme, ou un bâtiment
+GENRE='remparts' if NOM.split('/')[-1]=='remparts' else NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire','filon') else 'batiment'; FEUILLES=2600   # arbre/pin-0, filon/or-0, navire/trireme, ou un bâtiment
 import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
 # ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
@@ -10,6 +11,7 @@ def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//FEUILLES) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
+    if GENRE=='remparts' and k==1: return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
         q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' else .13)/max(.01,sum(o.matrix_world.to_scale())/3); k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
@@ -52,19 +54,22 @@ if __name__=='__main__':
         # un navire tourne : la lumière cuite vient d'en haut, de partout ; le côté du soleil se calcule en direct
         so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     else:
+        if GENRE=='remparts': import remparts360 as R3
         matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); NOM.startswith('orques/') and orques_bat.matieres_orq(); NOM.startswith('mages/') and mages_bat.matieres_mag(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
         if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].partition('-'); O=arbre3(g_,int(i_))
         elif GENRE=='filon': g_,_,i_=NOM.split('/')[1].partition('-'); O=piece(g_,int(i_))   # filon/or-0, filon/baies-1
+        elif GENRE=='remparts': O=R3.etale(NOM,sc)
         else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)
         bpy.context.view_layer.update(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in avant and o not in set(O)]
-    dit('monté',len(O)); B=rassemble(O); me=B.data; dit('un bloc',len(me.polygons),'facettes')
+    dit('monté',len(O)); B=rassemble(O); me=B.data; GENRE=='remparts' and R3.coupe(B); dit('un bloc',len(me.polygons),'facettes')
     [rattache(m) for m in {x for x in me.materials if x and x.node_tree}]
     # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
-    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=g_.normal(size=(14,3)); R_[:,2]=np.abs(R_[:,2])*.8; R_=[V(r).normalized() for r in R_]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))}; mort=[]
+    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=g_.normal(size=(14,3)); R_[:,2]=np.abs(R_[:,2])*.8; R_=[V(r).normalized() for r in R_]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
+    etoffe={i for i,m in enumerate(me.materials) if GENRE=='remparts' and m in(X.drap,X.dore)}; mort=[]
     for q in bm.faces:
         if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
         n_=q.normal; c0=q.calc_center_median(); P_=[c0]+([c0.lerp(v_.co,k_) for v_ in q.verts for k_ in(.55,.93)] if q.calc_area()>.02 else [c0.lerp(v_.co,.85) for v_ in q.verts]); vu=False
-        for c_,r in((p_,r_) for p_ in P_ for r_ in R_):
+        for n_,c_,r in((n__,p_,r_) for n__ in((n_,-n_) if q.material_index in etoffe else(n_,)) for p_ in P_ for r_ in R_):   # (une étoffe d'un rempart se voit d'un côté ou de l'autre)
             d=r if r.dot(n_)>.05 else -r if -r.dot(n_)>.05 and -r.z>-.35 else None
             if d is None: continue
             if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; break
@@ -82,6 +87,7 @@ if __name__=='__main__':
                 for w in e.link_faces:
                     if w not in faite: faite.add(w); pile.append(w)
         A_=[q.calc_area() for q in morceau]
+        if GENRE=='remparts' and (q0.material_index not in etoffe or len(morceau)<40): continue   # (ses murs et leurs frises, coupés à la case, sont ouverts aussi, mais tournés comme il faut)
         if not ouvert or q0.material_index in feuille or len(morceau)>4000 or sum(A_)<.004: continue
         libre=lambda c0,n_,r,cote: bvh.ray_cast(c0+n_*(.004*cote),r)[0] is None
         grandes=[morceau[i] for i in np.argsort(A_)[::-1][:6]]
@@ -106,12 +112,12 @@ if __name__=='__main__':
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,margin_method='FRACTION',margin=.0006,shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); dit('rangé')
     im=bpy.data.images.new('cuit',TEX,TEX,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'
     for m in {x for x in me.materials if x}: t=m.node_tree; n=t.nodes.new('ShaderNodeTexImage'); n.image=im; [setattr(q,'select',False) for q in t.nodes]; n.select=True; t.nodes.active=n
-    sol=objet('presol',[(-30,-30,-.01),(30,-30,-.01),(30,30,-.01),(-30,30,-.01)],[(0,1,2,3)],m_uni('pre',(.115,.150,.040),.95),False)
+    g=80 if GENRE=='remparts' else 30; GENRE=='remparts' and R3.contexte(); sol=objet('presol',[(-g,-g,-.01),(g,-g,-.01),(g,g,-.01),(-g,g,-.01)],[(0,1,2,3)],m_uni('pre',(.115,.150,.040),.95),False)
     bpy.ops.object.select_all(action='DESELECT'); B.select_set(True); bpy.context.view_layer.objects.active=B; sc.cycles.max_bounces=4; sc.render.bake.view_from='ABOVE_SURFACE'; bpy.ops.object.bake(type='COMBINED',margin=3,margin_type='EXTEND',use_clear=True); dit('cuit')
     # la couleur seule, sans bruit, guide le débruiteur : peu de rayons suffisent
     c2=bpy.data.images.new('couleur',TEX,TEX,alpha=True,float_buffer=True); c2.colorspace_settings.name='Linear Rec.709'; [setattr(n,'image',c2) for m in {x for x in me.materials if x} for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image==im]
     sc.cycles.samples=2; bpy.ops.object.bake(type='DIFFUSE',pass_filter={'COLOR'},margin=3,margin_type='EXTEND',use_clear=True); sc.cycles.samples=ECH; debruite(sc,im,c2,f'{D}/{NOM}.png'); dit('débruité')
-    n=len(me.vertices); v=np.empty(n*3,np.float32); me.vertices.foreach_get('co',v); W=np.array(B.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; l=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',l); uv=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',uv); np.savez_compressed(f'{D}/{NOM}.npz',v=v,tri=l.reshape(-1,3),uv=uv.reshape(-1,3,2),equipe=np.isin(mi,eq)); dit('écrit',len(l)//3,'triangles')
-    if GENRE=='navire': dit('FINI',NOM); sys.exit()
+    n=len(me.vertices); v=np.empty(n*3,np.float32); me.vertices.foreach_get('co',v); W=np.array(B.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; l=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',l); uv=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',uv); np.savez_compressed(f'{D}/{NOM}.npz',v=v,tri=l.reshape(-1,3),uv=uv.reshape(-1,3,2),equipe=np.isin(mi,eq),**(R3.reperes(v,l.reshape(-1,3)) if GENRE=='remparts' else {})); dit('écrit',len(l)//3,'triangles')
+    if GENRE in('navire','remparts'): dit('FINI',NOM); sys.exit()
     # l'ombre et le contact au sol, vus d'aplomb
     bpy.data.objects.remove(sol); cap=capteur(sc,30); B.visible_camera=False; c=bpy.data.cameras.new('h'); c.type='ORTHO'; c.ortho_scale=26 if GENRE=='batiment' else 12; co=bpy.data.objects.new('h',c); sc.collection.objects.link(co); co.location=(3 if GENRE=='batiment' else 1.5,0,60); sc.camera=co; sc.render.resolution_x=sc.render.resolution_y=512; sc.cycles.samples=32; sc.cycles.use_denoising=True; sc.render.filepath=f'{D}/{NOM}-ombre.png'; bpy.ops.render.render(write_still=True); dit('FINI',NOM)

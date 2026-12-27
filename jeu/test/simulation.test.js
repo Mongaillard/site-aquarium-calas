@@ -1479,10 +1479,10 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       absents.join(', ') || `${cache.size} fichiers en cache, ${modeles3d.size} modèles`);
     const horsCache = [...modeles3d].filter((f) => !cache.has(f));
     check('chaque modèle 3D est gardé hors ligne', horsCache.length === 0, horsCache.join(', '));
-    // Les Solariens : quatorze bâtiments et dix troupes à eux, tous livrés.
+    // Les Solariens : seize bâtiments (mur et portail compris) et dix troupes à eux, tous livrés.
     const sol = Object.keys(BUILDING_TYPES).map((t) => ficheCiv(t, 'solarien')).filter(Boolean);
-    check('Solariens : les 14 bâtiments ont leur image, gardée hors ligne',
-      sol.length === 14 && sol.every((f) => f.src.startsWith('assets/solariens/') && cache.has(f.src)), `${sol.length}/14`);
+    check('Solariens : les 16 bâtiments ont leur image, gardée hors ligne',
+      sol.length === 16 && sol.every((f) => f.src.startsWith('assets/solariens/') && cache.has(f.src)), `${sol.length}/16`);
     const troupesSol = ['villager', 'militia', 'spearman', 'archer', 'scout', 'knight', 'champion', 'priest', 'ram', 'catapult'];
     check('Solariens : dix troupes ont leur modèle (ouvrier, garde, lancier, archer, chacal, méhariste, garde masqué, prêtre, engins)',
       troupesSol.every((t) => ficheCiv(t, 'solarien')), troupesSol.filter((t) => !ficheCiv(t, 'solarien')).join(', '));

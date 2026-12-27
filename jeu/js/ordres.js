@@ -38,6 +38,8 @@ export const ORDRES = {
   aller: 'unites, x, y [, agressif]',        // se déplacer — ou récolter, attaquer, bâtir : selon ce qui est sous le point
   former: 'batiment, troupe',                 // mettre une troupe en file
   batir: 'batiment (le type), tx, ty [, unites]',
+  rempart: 'cases, portails ([[tx, ty], …]) [, unites]',   // une ligne de mur et ses portails (js/remparts.js)
+  verrou: 'batiment, ferme',                  // verrouiller un portail, ou le rouvrir
   age: 'batiment',                            // passer à l'âge suivant
   recherche: 'batiment, tech',
   attitude: 'unites, attitude',
@@ -97,6 +99,20 @@ export function executer(world, ordre) {
     case 'batir': {
       if (!BUILDING_TYPES[ordre.batiment] || !Number.isInteger(ordre.tx) || !Number.isInteger(ordre.ty)) return refus('chantier illisible');
       world.placeBuilding(place, ordre.batiment, ordre.tx, ordre.ty, lesSiennes(world, place, ordre.unites, 'unit'));
+      return { ok: true };
+    }
+    case 'rempart': {
+      const lire = (liste) => (Array.isArray(liste) && liste.length <= 400
+        && liste.every((c) => Array.isArray(c) && Number.isInteger(c[0]) && Number.isInteger(c[1])) ? liste.map(([tx, ty]) => ({ tx, ty })) : null);
+      const cases = lire(ordre.cases || []), portails = lire(ordre.portails || []);
+      if (!cases || !portails || !(cases.length + portails.length)) return refus('ligne illisible');
+      world.remparts.poser(place, cases, portails, lesSiennes(world, place, ordre.unites, 'unit'));
+      return { ok: true };
+    }
+    case 'verrou': {
+      const b = batiment();
+      if (!b || !b.def.portail) return refus('portail inconnu');
+      world.remparts.verrouiller(b, !!ordre.ferme);
       return { ok: true };
     }
     case 'age': {

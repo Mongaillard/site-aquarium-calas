@@ -18,6 +18,7 @@ import { PathFinder } from './pathfinding.js';
 import { Unit, Animal, Building, Projectile, STATE, computeDamage } from './entities.js';
 import { SpatialGrid, RNG, dist, dist2, canAfford, payCost, clamp } from './utils.js';
 import { AIPlayer } from './ai.js';
+import { Remparts } from './remparts.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -172,6 +173,7 @@ export class World {
     this.pathfinder = new PathFinder(this.map);
     // La mer (js/mer.js), dressée une fois la carte finie : les navires y ont leurs cartes, et leurs chemins.
     dresserLaMer(this.map);
+    this.remparts = new Remparts(this);   // murs et portails (js/remparts.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
@@ -451,7 +453,7 @@ export class World {
 
   spawnUnit(playerIndex, type, x, y) {
     const naval = UNIT_TYPES[type] && UNIT_TYPES[type].naval;
-    const free = (naval ? this.map[naval] : this.map).findFreeTile(Math.floor(x / TILE), Math.floor(y / TILE), 10);
+    const free = (naval ? this.map[naval] : this.remparts.carteDe(playerIndex)).findFreeTile(Math.floor(x / TILE), Math.floor(y / TILE), 10);
     const px = free ? free.tx * TILE + TILE / 2 : x;
     const py = free ? free.ty * TILE + TILE / 2 : y;
     const unit = new Unit(this, playerIndex, type, px, py);
@@ -483,13 +485,14 @@ export class World {
         if (libre) { u.x = libre.tx * TILE + TILE / 2; u.y = libre.ty * TILE + TILE / 2; u.path = null; u.pathIndex = 0; }
         continue;
       }
+      if (dessous && !u.carte.isBlocked(utx, uty)) continue;   // (son propre portail : elle peut y rester)
       if (!dessous) {
         if (utx < tx - MARGE || utx >= tx + size + MARGE || uty < ty - MARGE || uty >= ty + size + MARGE) continue;
-        if (this.map.isBlocked(utx, uty) || this.map.floodSize(utx, uty, 40) >= 40) continue;
+        if (u.carte.isBlocked(utx, uty) || u.carte.floodSize(utx, uty, 40) >= 40) continue;
       }
       // Une case OUVERTE : la plus proche des cases libres peut être une poche
       // fermée de la forêt voisine, d'où l'unité ne sortirait jamais.
-      const free = this.map.findOpenTile(utx, uty, 8);
+      const free = u.carte.findOpenTile(utx, uty, 8);
       if (!free) continue;
       u.x = free.tx * TILE + TILE / 2;
       u.y = free.ty * TILE + TILE / 2;
@@ -517,6 +520,7 @@ export class World {
     this.entities.push(b);
     this.buildings.push(b);
     this.byId.set(b.id, b);
+    this.remparts.ajouter(b);
     if (complete) this.recomputePopulation();
     this.map.dirty = true;
     return b;
@@ -705,7 +709,17 @@ export class World {
       const req = unit.pathRequest;
       processed++;
       // (Un navire cherche sa route sur sa carte marine.)
-      const carte = unit.carte, pathfinder = unit.def.naval ? this.chemins[unit.def.naval] : this.pathfinder;
+      const carte = unit.carte, pathfinder = unit.def.naval ? this.chemins[unit.def.naval] : this.remparts.cheminsDe(unit.playerIndex);
+      // Une cible derrière un mur sans passage : au corps à corps, autant aller droit au mur (un tireur, lui, tente de tirer par-dessus).
+      if (this.remparts.nombre > 0 && unit.state === STATE.ATTACK && unit.target && unit.def.range <= 2) {
+        unit.pathPending = false;                          // (si elle change de but, elle redemande un chemin elle-même)
+        if (unit.murDevant(unit.target)) continue;
+      }
+      // (En marche offensive, elle va jusqu'au pied de ce mur en engageant ce qu'elle croise : voir Unit.updateMove.)
+      if (this.remparts.nombre > 0 && unit.state === STATE.ATTACK_MOVE && !req.rect) {
+        const mur = this.remparts.percee(unit, req.x, req.y);
+        if (mur) { unit.setPath(pathfinder.find(Math.floor(unit.x / TILE), Math.floor(unit.y / TILE), mur.tx, mur.ty, { adjacent: true, smooth: false, cout: this.zoneEvitee(unit.playerIndex) }) || []); continue; }
+      }
       // Les cases que son camp évite (voir makePlayer) : le chemin en fait le tour.
       const cout = this.zoneEvitee(unit.playerIndex);
       const sx = Math.floor(unit.x / TILE);
@@ -867,6 +881,7 @@ export class World {
     this.grid.forEachNear(entity.x, entity.y, radius, (other) => {
       if (other.dead || this.allies(other.playerIndex, entity.playerIndex) || other.isAnimal) return;
       if (other.kind === 'building' && !other.complete && other.hp <= 1) return;
+      if (other.def.rempart) return;   // un mur ne menace personne : on l'abat sur ordre, ou parce qu'il barre la route
       if (troupe && this.laisseALAssaut(entity.playerIndex, other)) return;
       const horsElement = troupe && this.elementsOpposes(entity, other);
       const d = entity.kind === 'building' || other.kind === 'building'
@@ -1048,7 +1063,8 @@ export class World {
   hitTest(entity, x, y, tolerance = 0) {
     const d = dist2(x, y, entity.x, entity.y);
     if (entity.kind === 'building') {
-      const half = (entity.size * TILE) / 2 + tolerance;
+      // (Un mur ne se prend qu'en plein dessus : le sol qui le borde reste du sol, pour le doigt aussi.)
+      const half = (entity.size * TILE) / 2 + (entity.def.rempart ? 0 : tolerance);
       const inside = x >= entity.x - half && x <= entity.x + half
         && y >= entity.y - half && y <= entity.y + half;
       return inside ? d : -1;
@@ -1316,7 +1332,8 @@ export class World {
       }
       // Une ferme ne bloquait rien : « libérer » ses cases déboucherait celles
       // d'un voisin qui les occuperait.
-      if (!entity.def.walkable) entity.releaseTiles();
+      if (!entity.def.walkable && (!entity.def.rempart || entity.fonde)) entity.releaseTiles();
+      this.remparts.retirer(entity);
       this.map.dirty = true;
       if (!silent) {
         this.effects.push({ kind: 'rubble', x: entity.x, y: entity.y, life: 12, max: 12, size: entity.size });
@@ -1679,9 +1696,13 @@ export class World {
       const count = this.buildings.filter((b) => b.playerIndex === playerIndex && b.type === type && !b.dead).length;
       if (count >= def.limit) return false;
     }
+    if (def.portail) return !!this.remparts.planPortail(playerIndex, tx, ty);
+    // (Une tour s'insère dans un rempart : ses propres morceaux de mur lui cèdent la place.)
+    const cede = (x, y) => { const m = def.surMur && this.remparts.en(x, y); return !!m && m.type === 'mur' && m.playerIndex === playerIndex; };
     for (let y = ty; y < ty + def.size; y++) {
       for (let x = tx; x < tx + def.size; x++) {
         if (!this.map.inBounds(x, y)) return false;
+        if (cede(x, y)) continue;
         const i = this.map.idx(x, y);
         // (Un port tient sur l'eau comme sur la terre ferme.)
         const libre = def.rive && this.map.terrain[i] === TERRAIN.WATER ? this.map.blocked[i] & ~BLOCK.TERRAIN : this.map.blocked[i];
@@ -1696,7 +1717,8 @@ export class World {
     // le terrain : on ne bâtit pas dessus, pas même une autre ferme. Avant,
     // l'IA empilait ses fermes, et une maison posée sur une ferme devenait
     // traversable quand la ferme s'épuisait.
-    if (this.buildings.some((b) => !b.dead && b.def.walkable
+    // (De même un mur tracé que personne n'a commencé.)
+    if (this.buildings.some((b) => !b.dead && (b.def.walkable || (b.def.rempart && !b.fonde && !cede(b.tx, b.ty)))
         && tx < b.tx + b.size && b.tx < tx + def.size && ty < b.ty + b.size && b.ty < ty + def.size)) return false;
     // Sans case libre sur le pourtour, personne ne pourrait venir le bâtir.
     if (!def.walkable && !this.hasAccessAround(tx, ty, def.size)) return false;
@@ -1758,6 +1780,11 @@ export class World {
   placeBuilding(playerIndex, type, tx, ty, builders = []) {
     const def = BUILDING_TYPES[type];
     const player = this.players[playerIndex];
+    if (def.rempart) {
+      const portail = def.portail ? this.remparts.planPortail(playerIndex, tx, ty) : null;
+      const { poses } = this.remparts.poser(playerIndex, portail ? portail.cases : [{ tx, ty }], portail ? [{ tx, ty }] : [], builders);
+      return poses.find((b) => b.type === type) || null;
+    }
     if (!this.canPlace(playerIndex, type, tx, ty, playerIndex !== this.humanIndex)) {
       if (playerIndex === this.humanIndex) this.pushEvent({ type: 'notice', text: txt('Emplacement impossible ici.') });
       return null;
@@ -1767,13 +1794,14 @@ export class World {
       return null;
     }
     payCost(player.resources, def.cost);
+    if (def.surMur) for (let y = ty; y < ty + def.size; y++) for (let x = tx; x < tx + def.size; x++) { const m = this.remparts.en(x, y); if (m) this.remparts.oter(m); }
     const site = this.spawnBuilding(playerIndex, type, tx, ty, false);
     // Poser un bâtiment sur des unités les emprisonnait : la grille se bloque
     // sous leurs pieds et plus aucun pas ne leur est permis. On les pousse dehors.
     // (Ici et pas dans spawnBuilding : la reprise d'une sauvegarde passe par
     // spawnBuilding, et elle doit rejouer l'état tel quel.)
     if (!def.walkable) this.evictUnitsFrom(site);
-    player.stats.built++;
+    player.stats.built++;   // (les morceaux de mur ne se comptent pas : ils ne passent pas par ici)
     // Pose d'un nouveau bâtiment : les ouvriers déjà sur un chantier
     // l'ajoutent à leur file au lieu d'abandonner ce qu'ils font.
     for (const b of builders) if (b.isVillager) b.buildAt(site, true);
@@ -1784,7 +1812,11 @@ export class World {
   onBuildingCompleted(building) {
     this.recomputePopulation();
     this.map.dirty = true;
-    this.pushEvent({ type: 'built', building, player: building.playerIndex });
+    // (Une ligne de mur s'annonce une fois, à son dernier morceau.)
+    if (building.type !== 'mur' || !this.buildings.some((b) => !b.dead && !b.complete && b.type === 'mur' && b.playerIndex === building.playerIndex)) {
+      this.pushEvent({ type: 'built', building, player: building.playerIndex });
+    }
+    if (building.def.rempart) this.remparts.prevenir(building.playerIndex);
     // Achevé sous les coups, il reste abîmé : ses bâtisseurs ont fini quand
     // même. Sans cela ils enchaînaient d'eux-mêmes sur la réparation, et les
     // coups reçus pendant le chantier s'effaçaient encore — un peu plus tard.

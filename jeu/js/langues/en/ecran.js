@@ -241,4 +241,13 @@ export default {
 
   // L’aide de la partie rappelle les traits du peuple joué.
   "<b>{0}</b> : {1} {2}": "<b>{0}</b>: {1} {2}",
+
+  // Les remparts : la barre du tracé, les commandes d’un mur et d’un portail (js/ui.js).
+  "Un portail demande un mur de chaque côté, sur une ligne droite": "A gate needs a wall on each side, in a straight line",
+  "Déverrouiller": "Unlock",
+  "Verrouiller": "Lock",
+  "Portail ici": "Gate here",
+  "Défaire": "Undo",
+  "Bâtir {0} sur {1}": "Build {0} of {1}",
+  "Bâtir": "Build",
 };

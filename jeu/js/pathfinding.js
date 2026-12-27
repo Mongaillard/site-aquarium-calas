@@ -60,7 +60,8 @@ export class PathFinder {
     const cout = opts.cout || null;
     // (Avec des cases à éviter, la recherche s'étale : on lui laisse la carte entière.)
     const budget = opts.budget || (cout ? w * h : 6000);
-    const passable = opts.passable || ((i) => map.blocked[i] === 0);
+    const { blocked, masque } = map;
+    const passable = opts.passable || ((i) => (blocked[i] & masque) === 0);
     const smooth = opts.smooth !== false;
 
     // Heuristique et test d'arrivée : vers une case, ou vers le pourtour d'un

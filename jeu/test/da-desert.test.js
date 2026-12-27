@@ -224,13 +224,13 @@ console.log('\n--- Les cours ---');
   // ce côté), seule la frange de terre et d'herbe du parvis passe la marge, de 8 px au plus. (Chez les
   // orques et les mages, le parvis finit parfois un peu avant la marge : 5 px au plus, sous l'herbe du bord.)
   for (const [, type, image, l, largeur, ax] of source.matchAll(/^\s*(\w+): bati\('([^']+)', (\d+), \d+, ([\d.]+), (\d+), \d+\)/gm)) {
-    if (type === 'port') continue;   // huit images, relues juste après
+    if (type === 'port' || BUILDING_TYPES[type]?.rempart || type === 'remparts') continue;   // huit images, relues juste après ; un rempart ne déborde pas de sa case
     const size = BUILDING_TYPES[type].size, frange = (ax / l) * largeur - (size * TILE) / 2 - debordImage(type, size);
     lus++;
     if (frange < (/orques|mages/.test(image) ? -5 : 0) || frange > 8) accord = false;
   }
   // (Le port solarien a la même assise ; ce qui dépasse, chez lui, ce sont ses palmes, en l'air, et leur ombre.)
-  const ports = [...source.matchAll(/^\s*port\w*: .*?bati\('assets\/port[^']*', (\d+), \d+, ([\d.]+), (\d+), \d+\)/gm)].map(([, l, largeur, ax]) => Math.max(ax / l, 1 - ax / l) * largeur - (3 * TILE) / 2);
+  const ports = [...source.matchAll(/^\s*port(?!ail)\w*: .*?bati\('assets\/port[^']*', (\d+), \d+, ([\d.]+), (\d+), \d+\)/gm)].map(([, l, largeur, ax]) => Math.max(ax / l, 1 - ax / l) * largeur - (3 * TILE) / 2);
   check('… et la marge d’un port couvre ses huit sens', ports.length === 8 && Math.max(...ports) <= debordImage('port', 3), `${ports.length} images, au plus ${Math.max(...ports).toFixed(1)} px`);
   check('les marges du décor sont celles du dessin des bâtiments (sprites.js)', accord && lus === 52, lus + ' bâtiments relus');
   const z = zoneImage({ type: 'house', tx: 10, ty: 10, size: 2 });

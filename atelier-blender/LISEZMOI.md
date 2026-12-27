@@ -24,6 +24,9 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/atlantes.py` | les onze autres bâtiments des Atlantes, et le champ qui pousse |
 | `scripts/port.py` | le port, dans ses huit sens : `batiments.py port` (pontons vers nous), `port-sud-est`, `port-est`… `port-sud-ouest` (et `solariens/port…`, en grès) ; le bord du quai tombe sur le rivage : le bâtiment à terre, les pontons dans l'eau |
 | `scripts/solariens.py` | les treize bâtiments des Solariens et leur champ : `batiments.py solariens/<nom>` |
+| `scripts/remparts.py <peuple>`, puis `monte_remparts.py <peuple>` | murs, coudes, portail, tour de guet dans la ligne, chantiers et dégâts : toutes les pièces d'un peuple sur une seule planche (`assets/<peuple>/remparts.webp`) |
+| … un nouveau peuple | il ajoute une entrée à `PEUPLES` (`remparts.py`) : `dossier`, `matieres` et sept pièces (`module`, `joint`, `tourelle`, `tour_porte`, `porte`, `vantail`, `tour`, décrites en tête du fichier) ; rien d'autre à toucher pour les images, `js/remparts-planche.js` s'écrit seul et les lignes de `js/sprites.js` s'affichent, à coller |
+| `scripts/remparts360.py` | les mêmes pièces pour la vue à 360° : `maquette.py <dossier>/remparts 2048 24`, puis `convertit.py` et `allege.mjs` (voir `vue-360/`) |
 | `scripts/modeles.py`, `vivant.py` | les personnages et les bêtes du jeu (`jeu/assets/modeles`) figés dans une pose, pour en faire des dromadaires ou des statues ; l'eau, les fontaines, le feu |
 | `scripts/chevaux.py` | le cheval des cavaliers, sans son cavalier, figé pour les écuries : debout, qui boit, qui broute, cabré |
 | `scripts/humain.py` | le corps des personnages (projet MakeHuman, domaine public) : proportions, squelette, peau, vêtements posés dessus |

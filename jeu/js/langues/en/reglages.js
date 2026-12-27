@@ -73,7 +73,7 @@ export default {
   "Normal": "Normal",
   "L’adversaire attaque sans prévenir au bout d’une dizaine de minutes (deux en Express, dès la première en Escarmouche), par vagues de plus en plus grosses.": "The opponent attacks without warning after about ten minutes (two in Express, from the first minute in Skirmish), in bigger and bigger waves.",
   "Difficile": "Hard",
-  "L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal.": "The opponent gathers faster and its waves grow faster; in Classic, it also attacks a little earlier than on Normal.",
+  "L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal, et ferme son village d’un rempart.": "The opponent gathers faster and its waves grow faster; in Classic, it also attacks a little earlier than on Normal, and walls in its village.",
   "Escarmouche": "Skirmish",
   "5 min chrono · toute petite carte · réserves pleines, caserne déjà bâtie · raser le bâtiment principal adverse, sinon le meilleur score": "5 min on the clock · tiny map · full stockpiles, barracks already built · raze the enemy’s main building, otherwise the best score wins",
   "Express": "Express",
@@ -347,4 +347,10 @@ export default {
   "Apprenti|Apprentis": { "one": "Apprentice", "other": "Apprentices" },
   "Alchimiste|Alchimistes": { "one": "Alchemist", "other": "Alchemists" },
   "Dragon des étoiles|Dragons des étoiles": { "one": "Star Dragon", "other": "Star Dragons" },
+
+  // Les remparts (js/config.js).
+  "Mur": "Wall",
+  "Glissez le doigt pour tracer le rempart. L’ennemi doit le contourner ou l’abattre.": "Drag your finger to draw the wall. The enemy must go around it or knock it down.",
+  "Portail": "Gate",
+  "S’ouvre pour les vôtres et reste fermé à l’ennemi. À poser sur un mur, ou seul avec ses deux montants.": "Opens for your people and stays shut to the enemy. Place it on a wall, or alone with its two posts.",
 };

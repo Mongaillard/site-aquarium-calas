@@ -1199,6 +1199,7 @@ Ce que montre la vue à 360° :
 | Quoi | Comment |
 |---|---|
 | Bâtiments, chantiers, navires, arbres, or, baies | les modèles de l'atelier Blender, lumière déjà cuite dans leur image (`assets/vue360/`) ; une version allégée de chacun sert au loin |
+| Murs, portails, tours prises dans la ligne | un seul modèle par peuple, dont chaque pièce (demi-pan, nœud, battant) est répétée par la carte graphique le long du rempart (`js/remparts360.js`) |
 | Cerfs, biches, cochons | de vrais corps, pliés par leur squelette (`Troupeau`, `js/vue360.js`) : les gestes de l'atelier, fondus d'une image à l'autre et d'un geste au suivant |
 | Poissons | un petit corps en volume qui ondule de la tête à la queue, vu à travers l'eau (`js/poissons360.js`) |
 | Oiseaux | un petit corps et deux ailes à deux articulations, que la carte graphique fait battre (`js/oiseaux360.js`) |
@@ -1258,6 +1259,10 @@ jeu/
 │   ├── icones.js         pictogrammes vectoriels (game-icons.net)
 │   ├── vue360.js         la vue à 360° : la partie en cours en vraie 3D (chargée à la demande)
 │   ├── vue360-matieres.js  … ses matières (nuanceurs) : sol et eau, modèles, images dressées, marques au sol
+│   ├── remparts.js       les règles des remparts : raccords, portail, verrou, brèche, tracé
+│   ├── remparts-dessin.js   … leurs images dans la vue classique ; remparts-planche.js, la table de ces images (écrite par l'atelier)
+│   ├── trace-rempart.js  … le tracé au doigt
+│   ├── remparts360.js    … les remparts de la vue à 360°
 │   ├── modele360.js      … un modèle comprimé de l'atelier, relu
 │   ├── tour.js           la caméra qui tourne et s'incline, et ce que le doigt désigne
 │   ├── input.js          gestes tactiles et souris

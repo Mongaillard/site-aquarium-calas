@@ -114,7 +114,9 @@ function serializeUnit(u) {
     autoTarget: u.autoTarget, groupSpeed: u.groupSpeed,
     rallyAfterFight: point(u.rallyAfterFight),
     // Bâtiment délaissé le temps d'une riposte : par numéro, comme la cible.
-    reprise: u.reprise ? { ...u.reprise, batiment: refId(u.reprise.batiment) } : null,
+    reprise: u.reprise ? { ...u.reprise, batiment: refId(u.reprise.batiment), ...(u.reprise.breche ? { breche: serializeBreche(u.reprise.breche) } : {}) } : null,
+    // Mur que l'on perce pour atteindre sa cible : de même.
+    ...(u.breche ? { breche: serializeBreche(u.breche) } : {}),
     garrisonedIn: refId(u.garrisonedIn),
     // Poste quitté au son de la cloche : une ferme ou un chantier, par numéro.
     posteAvantAbri: u.posteAvantAbri
@@ -132,6 +134,11 @@ function serializeUnit(u) {
     // Un animal : sa pâture et ses minuteries (voir Animal).
     animal: u.isAnimal ? { home: point(u.home), wanderTimer: u.wanderTimer, fleeTimer: u.fleeTimer, captureCooldown: u.captureCooldown } : null,
   };
+}
+
+/** Un mur que l'on perce (voir Unit.percer) : la cible qui attend derrière, par numéro. */
+function serializeBreche(b) {
+  return { cible: refId(b.cible), auto: !!b.auto, revoir: b.revoir };
 }
 
 function serializeBuilding(b) {
@@ -156,6 +163,9 @@ function serializeBuilding(b) {
     attackCooldown: b.attackCooldown, scanCooldown: b.scanCooldown,
     createdAt: b.createdAt, lastHitAt: b.lastHitAt,
     ...(b.def.rive ? { cap: b.cap } : {}),
+    // Un mur : sa case est-elle fermée (chantier entamé) ; un portail : l'axe du mur, et son verrou.
+    ...(b.def.rempart ? { fonde: b.fonde } : {}),
+    ...(b.def.portail ? { axe: b.axe, verrouille: b.verrouille } : {}),
   };
 }
 
@@ -180,6 +190,8 @@ function serializeAI(ai) {
     // (Prise de positions : ses soldats postés. Champ absent ailleurs.)
     ...(ai.gardes && ai.gardes.size ? { gardes: [...ai.gardes] } : {}),
     ...(ai.consigne ? { consigne: { ...ai.consigne } } : {}),
+    // (Son rempart, en Difficile : la ligne, ses portes, et où il en est — voir ai-rempart.js.)
+    ...(ai.rempart ? { rempart: structuredClone(ai.rempart) } : {}),
   };
 }
 
@@ -354,6 +366,13 @@ export function restoreWorld(data) {
     b.scanCooldown = saved.scanCooldown;
     b.createdAt = saved.createdAt;
     if (saved.cap !== undefined) b.cap = saved.cap;   // (le côté de l'eau, pour un port)
+    if (b.def.rempart) {
+      if (b.fonde) b.releaseTiles();
+      b.fonde = saved.complete || !!saved.fonde;
+      b.axe = saved.axe ?? 2;
+      b.verrouille = !!saved.verrouille;
+      if (b.fonde) b.occupyTiles();
+    }
     b.lastHitAt = saved.lastHitAt ?? -999;   // (absent des sauvegardes plus anciennes)
     paires.push([saved, b]);
   }
@@ -432,7 +451,9 @@ export function restoreWorld(data) {
       entity.garrisonedIn = cible(saved.garrisonedIn);
       // (Champ absent des sauvegardes plus anciennes : pas de riposte en cours.)
       const delaisse = saved.reprise ? cible(saved.reprise.batiment) : null;
-      entity.reprise = delaisse ? { ...saved.reprise, batiment: delaisse } : null;
+      const percee = (b) => (b ? { cible: cible(b.cible) || null, auto: !!b.auto, revoir: b.revoir || 0 } : null);
+      entity.reprise = delaisse ? { ...saved.reprise, batiment: delaisse, ...(saved.reprise.breche ? { breche: percee(saved.reprise.breche) } : {}) } : null;
+      entity.breche = percee(saved.breche);
       if (saved.posteAvantAbri) {
         entity.posteAvantAbri = {
           ...saved.posteAvantAbri, farm: cible(saved.posteAvantAbri.farm), site: cible(saved.posteAvantAbri.site),
@@ -492,6 +513,7 @@ export function restoreWorld(data) {
     ai.zones = (saved.zones || []).map((z) => ({ ...z }));
     ai.gardes = new Map(Array.isArray(saved.gardes) ? saved.gardes : []);
     ai.consigne = saved.consigne ? { ...saved.consigne } : null;
+    if (saved.rempart) ai.rempart = structuredClone(saved.rempart);
     ai.poserZones();
   }
 

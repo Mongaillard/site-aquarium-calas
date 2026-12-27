@@ -3,15 +3,17 @@
 import sys,json,os,zlib,numpy as np; from PIL import Image,ImageDraw
 A=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,A+'/scripts'); from couleurs import vif
 R=A+'/sortie/maquettes'; D=os.environ.get('DOSSIER',A+'/sortie/vue-360/m'); MAXI=int(os.environ.get('MAXI',4096)); os.makedirs(D,exist_ok=True); F=D+'/modeles.json'; J=json.load(open(F)) if os.path.exists(F) else {}
-def ecrit(cle,P,U,img):
-    """P (n,3,3) triangles, U (n,3,2)"""
+def ecrit(cle,P,U,img,lots=None):
+    """P (n,3,3) triangles, U (n,3,2) ; lots : (pièce de chaque triangle, noms), les triangles d'une pièce à la suite"""
     p=P.reshape(-1,3); lo,hi=p.min(0),p.max(0); q=np.round((p-lo)/np.maximum(hi-lo,1e-6)*8191).astype(np.uint16); u=np.round(np.clip(U.reshape(-1,2),0,1)*4095).astype(np.uint16)   # 13 bits pour une place, 12 pour un point de l'image : plus fin que l'écran
-    k,inv=np.unique(np.concatenate([q,u],1),axis=0,return_inverse=True); inv=inv.reshape(-1,3); inv=inv[(inv[:,0]!=inv[:,1])&(inv[:,1]!=inv[:,2])&(inv[:,0]!=inv[:,2])]
+    k,inv=np.unique(np.concatenate([q,u],1),axis=0,return_inverse=True); inv=inv.reshape(-1,3); bon=(inv[:,0]!=inv[:,1])&(inv[:,1]!=inv[:,2])&(inv[:,0]!=inv[:,2]); inv=inv[bon]
     # sommets rangés dans l'ordre où les triangles s'en servent
     _,first=np.unique(inv.reshape(-1),return_index=True); ordre=np.argsort(first); rang=np.empty(len(k),np.int64); vus=np.unique(inv); rang[vus[ordre]]=np.arange(len(vus)); k=k[vus[ordre]]; inv=rang[inv]
     # chaque suite de nombres devient une suite d'écarts, octets forts et faibles rangés à part : deux fois moins lourd une fois comprimé
     e=np.diff(k.astype(np.int64),axis=0,prepend=0); e=((e+32768)%65536-32768); e=np.where(e<0,-2*e-1,2*e).astype(np.uint32); t=inv.reshape(-1); haut=np.maximum.accumulate(np.concatenate([[0],t[:-1]+1])); r=(haut-t).astype(np.uint32)
-    octets=lambda s_,n_: b''.join(((s_>>(8*q))&255).astype(np.uint8).tobytes() for q in range(n_)); brut=b''.join(octets(e[:,c],2) for c in range(5))+octets(r,3); open(f'{D}/{cle}.bin','wb').write(zlib.compress(brut,9)); J[cle]=dict(n=len(k),i=int(inv.size),min=[round(float(x),4) for x in lo],max=[round(float(x),4) for x in hi],image=img); return len(inv),os.path.getsize(f'{D}/{cle}.bin')//1024
+    octets=lambda s_,n_: b''.join(((s_>>(8*q))&255).astype(np.uint8).tobytes() for q in range(n_)); brut=b''.join(octets(e[:,c],2) for c in range(5))+octets(r,3); open(f'{D}/{cle}.bin','wb').write(zlib.compress(brut,9)); J[cle]=dict(n=len(k),i=int(inv.size),min=[round(float(x),4) for x in lo],max=[round(float(x),4) for x in hi],image=img)
+    if lots is not None: g=lots[0][bon]; J[cle]['pieces']={str(n):[int(np.searchsorted(g,i))*3,int((g==i).sum())*3] for i,n in enumerate(lots[1])}   # nom -> [première facette, combien], en points
+    return len(inv),os.path.getsize(f'{D}/{cle}.bin')//1024
 def remplit(c,plein):
     """Le vide de l'image, rempli de proche en proche : on réduit en ne comptant que le plein, puis on redescend."""
     c=c.astype(np.float32)*plein[...,None]; w=plein.astype(np.float32); etages=[]
@@ -21,6 +23,8 @@ def remplit(c,plein):
     return np.clip(np.round(r),0,255).astype(np.uint8)
 for nom in sys.argv[1:]:
     z=np.load(f'{R}/{nom}.npz'); v=z['v'].astype(np.float64); P=v[z['tri']]; U=z['uv'].astype(np.float64).copy(); U[...,1]=1-U[...,1]; cle=nom.replace('/','-').replace('arbre-','').replace('navire-','').replace('filon-','')
+    if 'piece' in z: k_=np.argsort(z['piece'],kind='stable'); lots=(z['piece'][k_],z['noms']); P=P[k_]; U=U[k_]; P[...,:2]-=z['origines'][lots[0]][:,None]   # un rempart : chaque pièce autour du milieu de sa case
+    else: lots=None
     P=np.stack([P[...,0],P[...,2],-P[...,1]],-1)   # Blender (z en haut) -> la scène (y en haut)
     im=Image.open(f'{R}/{nom}.png').convert('RGBA'); a=np.array(im)
     k_=Image.new('L',im.size,0); d_=ImageDraw.Draw(k_); [d_.polygon([(float(x)*im.width,float(y)*im.height) for x,y in t],fill=255) for t in U]; vide=a[...,3]<8; perce=(np.array(k_)>0)&vide   # dans une facette et pourtant vide : le bord effrangé de la terre battue
@@ -38,7 +42,7 @@ for nom in sys.argv[1:]:
         for suf,part in(('',1.0),('-loin',.24)):
             t=g.permutation(paire)[:int(len(paire)*part)].reshape(-1); Q=P[t].reshape(-1,6,3); c=(Q.min(1,keepdims=True)+Q.max(1,keepdims=True))/2; Q=(c+(Q-c)*(1/part)**.42).reshape(-1,3,3); tr=np.where(tronc)[0]; tr=tr if part==1 else tr[nb[lt[tr]]>60]; r.append(ecrit(cle+suf,np.concatenate([P[tr],Q]),np.concatenate([U[tr],U[t]]),cle))
         print('feuilles',len(paire),'reste',tronc.sum(),end=' ')
-    else: r.append(ecrit(cle,P,U,cle))
+    else: r.append(ecrit(cle,P,U,cle,lots)); lots and J[cle].__setitem__('gonds',json.loads(str(z['gonds'])))
     o=f'{R}/{nom}-ombre.png'
     if os.path.exists(o):   # l'ombre, rognée à ce qu'elle couvre : sa place au sol [x0,z0,x1,z1] dans le repère du modèle
         b=np.array(Image.open(o).convert('RGBA'))[...,3]; c_=12 if '/' in nom and nom.split('/')[0] in('arbre','filon') else 26; ys,xs=np.where(b>5); x0,x1,y0,y1=max(0,xs.min()-2),min(512,xs.max()+3),max(0,ys.min()-2),min(512,ys.max()+3); m_=lambda v_: round(float(v_)*c_/512-c_/2,3); dx=1.5 if c_==12 else 3

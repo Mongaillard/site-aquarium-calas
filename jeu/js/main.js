@@ -35,6 +35,8 @@ import { AudioEngine } from './audio.js';
 import { Musique } from './musique.js';
 import { villagerTask } from './entities.js';
 import { portLePlusProche, capDuPort } from './mer.js';
+import { TraceRempart } from './trace-rempart.js';
+import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
 import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
@@ -537,6 +539,7 @@ class Game {
     if (now >= this.prochaineVeille) { this.prochaineVeille = now + 1000; this.veiller(now); }
 
     this.input.updateKeyboardPan(realDt);
+    this.buildMode?.trace?.animer(realDt);
     if (this.idleNoticeCooldown > 0) this.idleNoticeCooldown -= realDt;
     this.processEvents();
     this.pruneSelection();
@@ -920,6 +923,11 @@ class Game {
         }
         return;
       }
+      // Des troupes en main et un mur (ou un portail) sous le doigt : c'est là qu'on les veut, pas le mur.
+      if (!isDouble && ownUnits.length > 0 && entity.kind === 'building' && entity.def.rempart && entity.complete) {
+        this.issueOrder(p.x, p.y);
+        return;
+      }
       if (isDouble && entity.kind === 'unit') {
         this.selectSameTypeOnScreen(entity);
       } else {
@@ -963,6 +971,7 @@ class Game {
     for (const b of this.world.buildings) {
       if (b.dead || (playerIndex !== null && b.playerIndex !== playerIndex)) continue;
       if (meilleur && b.ty < meilleur.ty) continue;   // peint avant : recouvert
+      if (b.def.rempart || (b.enLigne && b.complete)) { if (rempartSousLeDoigt(b, x, y)) meilleur = b; continue; }
       const dessin = dessinBatiment(b);
       if (!dessin) continue;
       const s = dessin.sprite;
@@ -1202,11 +1211,70 @@ class Game {
   startBuildMode(type) {
     this.buildMode = { type, tx: 0, ty: 0, valid: false };
     this.ui.closeBuildMenu();
-    this.ui.setBuildHint(BUILDING_TYPES[type].rive
+    if (type === 'mur') {   // le rempart se trace au doigt (js/trace-rempart.js)
+      this.renderer.ghost = this.buildMode;
+      this.buildMode.trace = new TraceRempart(this);
+      this.traceChange();
+      return;
+    }
+    this.ui.setBuildHint(BUILDING_TYPES[type].portail
+      ? txt`${ficheDe(type, this.civ).name} : touchez un de vos murs, ou l’endroit où ouvrir (2 doigts pour déplacer la vue)`
+      : BUILDING_TYPES[type].rive
       ? txt`${ficheDe(type, this.civ).name} : touchez une rive, au bord d’une grande eau (2 doigts pour déplacer la vue)`
       : txt`${ficheDe(type, this.civ).name} : touchez l'emplacement (2 doigts pour déplacer la vue)`);
     const center = this.camera.screenToWorld(this.camera.viewWidth / 2, this.camera.viewHeight / 2);
     this.updateGhostWorld(center.x, center.y);
+  }
+
+  // --- Le doigt pendant une pose (js/input.js) : il promène le fantôme, ou trace le rempart.
+
+  poserLeDoigt(x, y) {
+    const { trace } = this.buildMode;
+    if (trace) trace.commencer(x, y); else this.updateGhost(x, y);
+  }
+
+  menerLeDoigt(x, y, glisse) {
+    const { trace } = this.buildMode;
+    if (!trace) this.updateGhost(x, y); else if (glisse) trace.suivre(x, y);
+  }
+
+  leverLeDoigt() { this.buildMode?.trace?.finir(); }
+
+  /** Un second doigt se pose, ou le système reprend la main : le geste en cours ne trace rien. */
+  lacherLeTrace() { this.buildMode?.trace?.lacher(); }
+
+  /** Le tracé vient de changer : la barre du rempart dit son prix, la consigne dit la suite. */
+  traceChange() {
+    const trace = this.buildMode?.trace;
+    if (!trace) return;
+    const { trous } = trace.bilan(), vide = trace.vide && !trace.doigt;
+    this.ui.setBuildHint(vide ? txt('Glissez le doigt pour tracer le rempart (2 doigts pour déplacer la vue)')
+      : trous > 0 ? txt('Les cases en rouge sont impossibles : le mur les saute')
+        : trace.plan.portails > 0 ? txt('Continuez la ligne, ou touchez « Bâtir »') : txt('Touchez le mur pour y ouvrir un portail'), trace);
+  }
+
+  /** « Bâtir » : la ligne tracée devient des chantiers, jusqu'où vont les ressources. */
+  batirRempart() {
+    const trace = this.buildMode?.trace;
+    if (!trace) return;
+    const { payes, total } = trace.bilan();
+    if (payes === 0) {
+      this.ui.toast(total ? txt('Ressources insuffisantes') : txt('Glissez le doigt pour tracer le rempart (2 doigts pour déplacer la vue)'), 'error');
+      this.audio.play('error');
+      return;
+    }
+    const debut = trace.plan.cases.find((c) => BUILDING_TYPES[c.etat]);
+    const choisis = this.selection.filter((e) => e.kind === 'unit' && e.isVillager);
+    const crew = choisis.length ? choisis : this.pickNearestVillagers(debut.tx, debut.ty, payes > 12 ? 3 : 2);
+    const { poses, manque } = this.world.remparts.poser(this.world.humanIndex, trace.cases(), trace.portails(), crew);
+    if (!poses.length) return;
+    this.audio.play('place');
+    this.vibrate(14);
+    const ouvriers = accord(crew.length, 'ouvrier', 'ouvriers');
+    this.ui.toast(manque > 0
+      ? txt`Rempart lancé en partie (${poses.length} sur ${poses.length + manque}) : ressources insuffisantes pour la suite`
+      : txt`Rempart lancé — ${crew.length} ${ouvriers}`, manque > 0 ? 'warn' : 'info');
+    this.cancelBuild();
   }
 
   updateGhost(screenX, screenY) {
@@ -1229,12 +1297,31 @@ class Game {
         (x, y) => this.world.canPlace(this.world.humanIndex, this.buildMode.type, x, y));
       if (place) { this.buildMode.tx = place.tx; this.buildMode.ty = place.ty; this.buildMode.valid = true; }
     }
+    // Un portail : le mur à soi qu'on a presque touché le reçoit — sous un pouce, une case se rate d'un rien.
+    if (def.portail) {
+      const { remparts } = this.world, moi = this.world.humanIndex, ici = remparts.en(tx, ty);
+      if (!ici || ici.type !== 'mur') {
+        let mieux = null, pres = 1.8 * TILE;
+        for (const b of this.world.buildings) {
+          if (b.dead || b.playerIndex !== moi || b.type !== 'mur') continue;
+          const d = Math.hypot(b.x - worldX, b.y - worldY);
+          if (d < pres && this.world.canPlace(moi, 'portail', b.tx, b.ty)) { pres = d; mieux = b; }
+        }
+        if (mieux) { this.buildMode.tx = mieux.tx; this.buildMode.ty = mieux.ty; this.buildMode.valid = true; }
+      }
+      this.buildMode.plan = this.buildMode.valid ? remparts.planPortail(moi, this.buildMode.tx, this.buildMode.ty) : null;
+    }
     if (def.rive) this.buildMode.cap = Math.max(0, capDuPort(this.world.map, this.buildMode.tx, this.buildMode.ty));
     this.renderer.ghost = this.buildMode;
   }
 
   confirmBuild(screenX, screenY) {
     if (!this.buildMode) return;
+    if (this.buildMode.trace) {
+      const fait = this.buildMode.trace.toucher(screenX, screenY);
+      if (fait === 'impossible') { this.ui.toast(txt('Un portail demande un mur de chaque côté, sur une ligne droite'), 'error'); this.audio.play('error'); } else { this.audio.play('click'); this.vibrate(8); }
+      return;
+    }
     if (screenX !== undefined) this.updateGhost(screenX, screenY);
     const { type, tx, ty, valid } = this.buildMode;
     if (!valid) {
@@ -1285,7 +1372,8 @@ class Game {
       this.ui.refreshSelection(true);
       return;
     }
-    if (this.world.cancelConstruction(building)) {
+    // Un morceau de rempart : toute la suite pas encore commencée s'annule avec lui.
+    if (building.def.rempart ? this.world.remparts.annulerLigne(building) : this.world.cancelConstruction(building)) {
       this.ui.toast(txt('Chantier annulé, ressources rendues'));
       this.setSelection([]);
     }
@@ -1323,6 +1411,23 @@ class Game {
     if (rembourse) suites.push(txt('file remboursée'));
     this.ui.toast(txt`${fiche.name} détruit${fiche.fem ? 'e' : ''}${suites.length ? ' — ' + suites.join(', ') : ''}`);
     this.setSelection([]);
+  }
+
+  /** Le portail : verrouillé, il reste fermé même pour les siens. */
+  verrouiller(building, oui) {
+    if (!this.world.remparts.verrouiller(building, oui)) return;
+    this.vibrate(10);
+    this.ui.toast(oui ? txt('Portail verrouillé : personne ne passe') : txt('Portail déverrouillé'));
+    this.ui.refreshSelection(true);
+  }
+
+  /** Un portail à la place de ce morceau de mur. */
+  ouvrirUnPortail(mur) {
+    const crew = this.pickNearestVillagers(mur.tx, mur.ty, 2);
+    const site = this.world.placeBuilding(this.world.humanIndex, 'portail', mur.tx, mur.ty, crew);
+    if (!site) { this.audio.play('error'); return; }
+    this.audio.play('place');
+    this.setSelection([site]);
   }
 
   trainUnit(building, unitType) {

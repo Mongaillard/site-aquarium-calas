@@ -26,6 +26,7 @@ import { decodeGestes, decodeModele } from './modele360.js';
 import { ESPECES, Oiseaux, OMBRE_X, OMBRE_Y, PICORE, PLANE } from './oiseaux.js';
 import { Oiseaux360 } from './oiseaux360.js';
 import { Poissons } from './poissons360.js';
+import { Remparts360 } from './remparts360.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
   tirDeMage, dessinerEtincelle, dessinerEclair,
@@ -49,6 +50,7 @@ const PREFIXES = { solarien: 'solariens-', orque: 'orques-', mage: 'mages-' };
 const MODELES = {
   towncenter: 'centre-ville', barracks: 'caserne', archery: 'archerie', stable: 'ecurie', siege: 'atelier-siege', blacksmith: 'forge', temple: 'temple',
   house: 'maison', mill: 'moulin', lumbercamp: 'camp-bucherons', miningcamp: 'camp-mineurs', farm: 'ferme', tower: 'tour-guet', port: 'port-nord-ouest',
+  mur: 'remparts', portail: 'remparts',   // toutes leurs pièces en un modèle : js/remparts360.js
 };
 /** Les bêtes (js/betes.js dit laquelle est à l'écran). */
 const BETES = { deer: 'cerf', doe: 'biche', pig: 'cochon' };
@@ -198,6 +200,7 @@ export class Vue360 {
     this.matieres = atelier(this.commun);
     this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
+    this.remparts = new Remparts360(this);
     this.troupeaux = new Map(); this.essences = null; this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
 
     const voile = rendu.fogMasque;
@@ -399,6 +402,7 @@ export class Vue360 {
     this.image++; this.dt = dt;
     this.temps = commun.temps.value = rendu.horloge || 0;
     this.releves = 0;
+    this.surveiller(dt);   // avant de peindre : changer de finesse vide les toiles
     tour.avancer(dt);
 
     // Le brouillard et le sol suivent la partie, comme en vue classique.
@@ -423,6 +427,7 @@ export class Vue360 {
     this.majTroupes();
     this.majRestes();
     this.majFantome();
+    this.remparts.envoyer();
     for (const t of this.troupeaux.values()) t.envoyer();
     if (this.poissons) this.poissons.envoyer();
     if (this.oiseaux) this.oiseaux.envoyer();
@@ -435,7 +440,6 @@ export class Vue360 {
     this.gl.render(this.scene, this.oeil);
     this.dessinerCalque();
     if (this.image % 120 === 0) this.menage();
-    this.surveiller(dt);
   }
 
   cadrer() {
@@ -739,6 +743,7 @@ export class Vue360 {
 
   /** Le modèle d'un bâtiment en ce moment (dessinBatiment, sprites.js, dit la même chose en images) : { nom, e, tour, sprite }. */
   modeleDe(b) {
+    if (b.def.rempart) return { nom: this.remparts.nomDuKit(b.player.civ) };
     const d = dessinBatiment(b);
     if (!d) return null;
     const def = d.sprite.def, etape = Math.min(2, Math.floor(b.progressRatio * 3));
@@ -752,7 +757,7 @@ export class Vue360 {
 
   majBatiments() {
     for (const b of this.monde.buildings) {
-      if (!this.seVoit(b)) continue;
+      if (!this.seVoit(b) || this.remparts.prend(b)) continue;
       const m = this.modeleDe(b);
       if (!m) continue;
       const o = this.objet(b, m.nom), x = b.x / TILE, z = b.y / TILE;
@@ -767,6 +772,7 @@ export class Vue360 {
       if (o.ombre) { o.ombre.material.uniforms.part.value = part; if (b.def.rive && b.cap !== PORTS.indexOf('portNordOuest')) o.ombre.visible = false; }
       if (o.ombre && !o.ombre.visible && o.corps.visible) this.marquer(0, b.x + 10, b.y + 4, b.size * TILE * 0.72, b.size * TILE * 0.62, 0, [0.04, 0.06, 0.08], 0.4);
     }
+    this.remparts.finir();
     if (this.rendu.etendard) this.majEtendards();
   }
 
@@ -1044,6 +1050,7 @@ export class Vue360 {
   majFantome() {
     const g = this.rendu.ghost;
     if (!g) return;
+    if (g.trace || BUILDING_TYPES[g.type].rempart) { this.remparts.apercu(g); return; }
     const def = BUILDING_TYPES[g.type], civ = this.monde.players[this.monde.humanIndex]?.civ, base = MODELES[g.type], nom = PREFIXES[civ] && this.registre[PREFIXES[civ] + base] ? PREFIXES[civ] + base : base;
     const sprite = spriteDe(def.rive ? PORTS[g.cap || 0] : g.type, civ), o = this.objet('fantome', nom, { sansOmbre: true });
     if (!o || !sprite || o.nom !== nom) return;
@@ -1135,12 +1142,13 @@ export class Vue360 {
   coins(x, y, w) { return [[x, y], [x + w, y], [x + w, y + w], [x, y + w]]; }
 
   marquesDuBatiment(b) {
-    const { ctx, rendu, monde } = this, o = this.objets.get(b), haut = (o && o.haut ? o.haut : b.size * 0.9) * TILE, w = b.size * TILE, color = b.player.color;
+    const { ctx, rendu, monde } = this, o = this.objets.get(b), haut = (this.remparts.haut(b) || (o && o.haut) || b.size * 0.9) * TILE, w = b.size * TILE, color = b.player.color;
     if (!this.dansLeCadre(b.x / TILE, 1, b.y / TILE, b.size)) return;
     if (!b.complete) {
-      if (this.dresser2d(b.x, b.y, haut + 8)) rendu.jaugeDeChantier(b, b.x - w * 0.4, b.y, w * 0.8, color);
+      if (b.def.rempart && !b.fonde) { /* tracé au sol : ses piquets le disent */ } else if (this.dresser2d(b.x, b.y, haut + 8)) rendu.jaugeDeChantier(b, b.x - w * 0.4, b.y, w * 0.8, color);
     } else if (b.hp < b.maxHp && this.dresser2d(b.x, b.y, haut)) rendu.drawHealthBar(b.x, b.y - 6, w * 0.8, b.hp / b.maxHp);
     if (b.garrison && b.garrison.length > 0 && this.dresser2d(b.x, b.y, haut)) rendu.pastilleNombre(b.garrison.length, b.x + w * 0.36, b.y + 6, color, 0.85);
+    if (b.verrouille && b.playerIndex === monde.humanIndex && this.dresser2d(b.x, b.y, haut)) rendu.pastilleCadenas(b.x, b.y - 4);
     if (!b.selected) return;
     ctx.strokeStyle = b.playerIndex === monde.humanIndex ? '#ffffff' : monde.allies(b.playerIndex, monde.humanIndex) ? '#9fe8dd' : '#ff8080';
     ctx.lineWidth = 2;
@@ -1157,6 +1165,7 @@ export class Vue360 {
   empriseDuFantome() {
     const g = this.rendu.ghost, { ctx } = this;
     if (!g) return;
+    if (g.trace || g.plan) { this.remparts.casesDeLApercu(g); return; }
     const def = BUILDING_TYPES[g.type], w = def.size * TILE;
     if (!this.tracerAuSol(this.coins(g.tx * TILE, g.ty * TILE, w), true)) return;
     ctx.fillStyle = g.valid ? 'rgba(122,209,122,0.28)' : 'rgba(224,106,91,0.36)'; ctx.fill();
@@ -1196,7 +1205,7 @@ export class Vue360 {
       return { x: u.x, y: u.y, haut: haut * 0.86, large: u.def.naval ? u.def.longueur * 0.3 : Math.max(9, u.radius * 0.9), quoi: u };
     });
     const murs = monde.buildings.filter((b) => this.seVoit(b)).map((b) => {
-      const w = b.size * TILE, haut = b.type === 'farm' ? 4 : Math.min((this.objets.get(b)?.haut || b.size * 0.8) * TILE * 0.72, w * 1.1);
+      const w = b.size * TILE, haut = b.type === 'farm' ? 4 : this.remparts.haut(b) ? this.remparts.haut(b) * TILE * 0.8 : Math.min((this.objets.get(b)?.haut || b.size * 0.8) * TILE * 0.72, w * 1.1);
       return { x0: b.tx * TILE, y0: b.ty * TILE, x1: b.tx * TILE + w, y1: b.ty * TILE + w, haut, quoi: b };
     });
     const arbres = !gisements ? [] : [...monde.map.resources.values()].filter((r) => !r.gibier && this.connu(r.tx, r.ty) && this.dansLeCadre(r.tx + 0.5, 0.5, r.ty + 0.5, 1))

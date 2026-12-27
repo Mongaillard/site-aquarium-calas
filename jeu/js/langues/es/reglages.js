@@ -73,7 +73,7 @@ export default {
   "Normal": "Normal",
   "L’adversaire attaque sans prévenir au bout d’une dizaine de minutes (deux en Express, dès la première en Escarmouche), par vagues de plus en plus grosses.": "El adversario ataca sin avisar al cabo de unos diez minutos (dos en Exprés, desde el primero en Escaramuza), en oleadas cada vez mayores.",
   "Difficile": "Difícil",
-  "L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal.": "El adversario recolecta más rápido y sus oleadas crecen más deprisa; en Clásico, también ataca un poco antes que en Normal.",
+  "L’adversaire récolte plus vite et ses vagues grossissent plus vite ; en Classique, il attaque aussi un peu plus tôt qu’en Normal, et ferme son village d’un rempart.": "El adversario recolecta más rápido y sus oleadas crecen más deprisa; en Clásico, también ataca un poco antes que en Normal y cierra su aldea con una muralla.",
   "Escarmouche": "Escaramuza",
   "5 min chrono · toute petite carte · réserves pleines, caserne déjà bâtie · raser le bâtiment principal adverse, sinon le meilleur score": "5 min cronometrados · mapa diminuto · reservas llenas, cuartel ya construido · arrasar el edificio principal del adversario; si no, gana la mejor puntuación",
   "Express": "Exprés",
@@ -347,4 +347,10 @@ export default {
   "Apprenti|Apprentis": { "one": "Aprendiz", "other": "Aprendices" },
   "Alchimiste|Alchimistes": { "one": "Alquimista", "other": "Alquimistas" },
   "Dragon des étoiles|Dragons des étoiles": { "one": "Dragón de las estrellas", "other": "Dragones de las estrellas" },
+
+  // Les remparts (js/config.js).
+  "Mur": "Muro",
+  "Glissez le doigt pour tracer le rempart. L’ennemi doit le contourner ou l’abattre.": "Desliza el dedo para trazar la muralla. El enemigo debe rodearla o derribarla.",
+  "Portail": "Puerta",
+  "S’ouvre pour les vôtres et reste fermé à l’ennemi. À poser sur un mur, ou seul avec ses deux montants.": "Se abre para los tuyos y queda cerrada al enemigo. Colócala sobre un muro, o sola con sus dos montantes.",
 };

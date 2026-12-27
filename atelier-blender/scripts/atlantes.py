@@ -118,8 +118,8 @@ def ferme(etape=3):
     return O+bois([(-1.5,3.05,1.9),(-2.45,3.0,2.2)])+jardin([(-3.0,-2.95,.36,'blanc'),(3.0,-2.55,.34,'bleu'),(-3.15,.4,.34,None)])+rocaille([(-3.2,1.7,.22),(3.1,-.9,.18),(-1.6,-3.2,.16)],7)+herbes2(5,lambda x,y:abs(x+.35)<.4 and y<0)
 def piquets_(P): from chantier import piquets; return piquets(P)
 def epouvantail(p,a=0): return ici([tube('em',[(0,0,0),(0,0,1.25)],.035,X.poutre,res=2),tube('eb',[(-.42,0,.92),(.42,0,.92)],.030,X.poutre,res=2),rond('er',(0,0,.45),[(.24,0),(.17,.25),(.12,.50),(.05,.55)],X.drap,12),tube('em1',[(-.36,0,.92),(0,0,.96),(.36,0,.92)],lambda q:.075,X.drap,res=3),*spheres([(0,0,1.16)],.13,X.lin),rond('ch',(0,0,1.22),[(.25,0),(.24,.02),(.12,.05),(.09,.17),(.001,.20)],X.paille,14)]+[brins(6,.02,.16,1.6,X.ble,.018,.6,(s*.40,0,.86)) for s in(-1,1)],p,a)
-def tour_guet():
-    graine(106); O=sol2(3.95,6); H=5.0; a=1.10; b=.96
+def tour_guet(cour=True):   # sans sa cour : prise dans un rempart (remparts.py)
+    graine(106); O=sol2(3.95,6) if cour else []; H=5.0; a=1.10; b=.96
     def tronc_(z0,z1,a0,a1,mat,bi=.03,nom='fut'): return biseaute(nom,[(sx*a0,sy*a0,z0) for sx,sy in((-1,-1),(1,-1),(1,1),(-1,1))]+[(sx*a1,sy*a1,z1) for sx,sy in((-1,-1),(1,-1),(1,1),(-1,1))],[(3,2,1,0),(4,5,6,7)]+[(i,(i+1)%4,4+(i+1)%4,4+i) for i in range(4)],mat,bi)
     w=lambda z:a+(b-a)*z/H; T_=[tronc_(0,H,a,b,X.mur),tronc_(0,.95,a+.28,a+.04,X.mur2,.05),tronc_(1.95,2.07,w(2)+.06,w(2)+.06,X.blanc,.02),tronc_(H-.62,H-.40,b+.035,b+.035,X.drap,0),tronc_(H-.67,H-.62,b+.06,b+.06,X.dore,.008)]
     n=int((H-1.2)/.33); T_.append(amas('chaine',[((sx*(w(1.05+(i+.5)*.33)-.06),sy*(w(1.05+(i+.5)*.33)-.06),1.05+(i+.5)*.33),((.17,.10)[(i+(sx*sy>0))%2],(.10,.17)[(i+(sx*sy>0))%2],.155),0) for sx in(-1,1) for sy in(-1,1) for i in range(n)],X.claveau,.015))
@@ -136,6 +136,7 @@ def tour_guet():
     O+=flanc(fanion(.52,1.75),w(4)+.02,0,H-.72)+flanc(fenetre(0,1.15,.34,.62,0),w(1.4)+.03,0)
     for x in(-.62,.62): O+=meurtriere(x,3.1,-w(3.4)-.0,.6)+flanc(meurtriere(x,3.1,0,.6),w(3.4)+.0,0)
     O+=drapeau((e-.25,e-.25,H+.5),2.35,1.10,.50,VENT)
+    if not cour: return O
     # au pied : murets, piliers, armes, feu
     for x,yy in((-1.05,-2.55),(1.05,-2.55),(2.45,-1.15),(-2.45,-1.15)): O+=pilier((x,yy,0),.72,.32)
     O+=muret((-2.40,-1.32),(-1.22,-2.50),.46)+muret((1.22,-2.50),(2.40,-1.32),.46)+muret((2.45,-.97),(2.45,.9),.46)

@@ -500,6 +500,34 @@ ul.help a { color: var(--gold); }
   max-width: 82vw;
 }
 
+/* Le rempart qu'on trace : défaire, renoncer, bâtir. À la place de la barre des ouvriers ; la consigne monte d'un cran. */
+#barre-rempart {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 4px);
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+#barre-rempart:not(.hidden) ~ #worker-bar { visibility: hidden; }
+#barre-rempart.hidden { display: none; }
+#barre-rempart button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: var(--angle);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#barre-rempart button:disabled { opacity: .45; }
+#barre-rempart .principal { min-width: 148px; }
+#build-hint:has(+ #barre-rempart:not(.hidden)) { bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 64px); }
+
 /* --- Barre des ouvriers ---------------------------------------------------- */
 
 #worker-bar {
