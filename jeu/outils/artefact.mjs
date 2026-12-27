@@ -56,6 +56,29 @@ for (const fiche of fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('
 for (const [n, p] of Object.entries(paquets)) fs.writeFileSync(path.join(base, VUE, n), Buffer.concat(p.morceaux));
 fs.writeFileSync(path.join(base, VUE, 'modeles.json'), JSON.stringify({ ...registre, paquets: rangs }));
 fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !f.startsWith(VUE) && !retires.has(f)), ...ajoutes, `${VUE}modeles.json`, ...Object.keys(paquets).map((n) => VUE + n)].sort());
+// Les petits fichiers que le jeu lit par `fetch` — les sons, les voix, les fiches des troupes — tiennent dans trois paquets :
+// js/paquets.js, lancé avant le jeu, répond à leur place. (Rien d'autre du jeu n'en sait quoi que ce soit.)
+const reunis = {};
+for (const [paquet, tri] of Object.entries({ 'assets/paquet-sons.bin': /^assets\/sons\/.*\.mp4$/, 'assets/paquet-voix.bin': /^assets\/voix\/.*\.mp4$/, 'assets/paquet-fiches.bin': /^assets\/troupes\/.*\.json$/ })) {
+  const morceaux = [ENTETE]; let taille = ENTETE.length;
+  for (const f of fichiers.filter((x) => tri.test(x))) { const octets = fs.readFileSync(path.join(base, f)); reunis[f] = [paquet, taille, octets.length]; morceaux.push(octets); taille += octets.length; fs.rmSync(path.join(base, f)); }
+  fs.writeFileSync(path.join(base, paquet), Buffer.concat(morceaux));
+}
+fs.writeFileSync(path.join(base, 'js/paquets.js'), `(() => {
+  const OU = ${JSON.stringify(reunis)}, TYPES = { mp4: 'audio/mp4', json: 'application/json' }, ouverts = {}, vrai = window.fetch.bind(window), racine = new URL('./', document.baseURI).pathname;
+  const ouvrir = (p) => (ouverts[p] ||= vrai(p).then((r) => { if (!r.ok) throw new Error(p + ' : ' + r.status); return r.arrayBuffer(); }).catch((e) => { delete ouverts[p]; throw e; }));
+  window.fetch = async (quoi, options) => {
+    const chemin = typeof quoi === 'string' ? new URL(quoi, document.baseURI).pathname.replace(racine, '') : '', place = Object.hasOwn(OU, chemin) ? OU[chemin] : null;
+    if (!place) return vrai(quoi, options);
+    const [paquet, debut, taille] = place, type = TYPES[chemin.split('.').pop()] || 'application/octet-stream', headers = { 'content-type': type, 'content-length': String(taille) };
+    return new Response(options?.method === 'HEAD' ? null : (await ouvrir(paquet)).slice(debut, debut + taille), { status: 200, headers });
+  };
+})();
+`);
+page = page.replace('<script type="module" src="js/main.js"></script>', '<script src="js/paquets.js"></script>\n<script type="module" src="js/main.js"></script>');
+if (!page.includes('js/paquets.js')) { console.error('index.html : où lancer le jeu ?'); process.exit(1); }
+fs.writeFileSync(path.join(base, 'index.html'), page);
+fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !reunis[f]), 'js/paquets.js', ...new Set(Object.values(reunis).map(([p]) => p))].sort());
 if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 
 // Répartis en envois ; la page est dans le premier, qui crée l'artefact.
