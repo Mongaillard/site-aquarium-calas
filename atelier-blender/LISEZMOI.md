@@ -66,6 +66,8 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/portrait.py <nom>` | son buste pour le panneau de sélection |
 | `scripts/troupes.mjs` | filme dans le jeu une scène de vie : tous les métiers et une mêlée |
 | `anciens-modeles/` | les troupes d'origine refaites depuis, faites par l'auteur dans son Atelier 3D |
+| `scripts/orques.py`, `orques2.py`, `montures_orques.py` ; `mages.py`, `mages2.py`, `cavaliers_mages.py`, `dragon.py` ; `soleil.py`, `soleil2.py`, `soleil_broderies.py`, `fauves*.py`, `engins_soleil.py` | les troupes des Gorvaks, des Astréens et des Solariens : corps, tenues, montures, créatures et engins ; leurs gestes sont dans `peuples_gestes.py`, `fauves_gestes.py` et `engins_peuples.py` |
+| `scripts/rendu_peuples.sh <noms>`, puis `monte_peuples.sh <noms>` | toutes les images d'une troupe de ces trois peuples, puis ses ombres et ses planches rangées dans le jeu (reprennent là où elles s'étaient arrêtées) |
 | `scripts/chantier.py` | les trois étapes d'un bâtiment en travaux |
 | `scripts/monte_bat.py` | range les bâtiments dans `jeu/assets/` et donne leurs mesures pour `js/sprites.js` |
 | `scripts/tout_nature.sh` | refait toute la nature, en qualité finale (cinq minutes sur quatre cœurs) |

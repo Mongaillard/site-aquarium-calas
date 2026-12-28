@@ -79,7 +79,9 @@ def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,pench
     for i in range(n):
         s=i/(n-1); h=zf+H*sin(s*pi/2); r=np.array([t.peau(a,min(h,t.zt-.0015)) for a in an])
         for _ in range(3): r=.25*np.roll(r,1)+.5*r+.25*np.roll(r,-1)
-        r=(r+d*cos(s*pi/2))*(1 if i<n-1 else .02); G.append([(cos(a)*k,sin(a)*k,h+(d+.005)*sin(s*pi/2)) for a,k in zip(an,r)]); ra.append([(3.25*min(1.,sin(s*pi/2)/.975)+.8*max(0,sin(a))**2*(1-s)) for a in an])
+        if s<=.67: haut=r/cos(s*pi/2)
+        else: r=haut*cos(s*pi/2)*1.01+.0004   # au sommet, un dôme régulier : la mesure du crâne y est trop irrégulière, l'étoffe se repliait
+        r=r+d*cos(s*pi/2); G.append([(cos(a)*k,sin(a)*k,h+(d+.005)*sin(s*pi/2)) for a,k in zip(an,r)]); ra.append([(3.25*min(1.,sin(s*pi/2)/.975)+.8*max(0,sin(a))**2*(1-s)*min(1.,(1-s)/.35)) for a in an])
     c=raies(grille('nemes-calotte',G,mat),ra); O=[c]
     # le voile : du bandeau aux épaules, ouvert devant ; u fait le tour par derrière, v descend
     nu,nv=49,26; zb=-.200; ep=float(A['mes']['ep']-t.c.z); G=[]; ra=[]; yr=t.q['ry']

@@ -1,4 +1,4 @@
-# modeles.py [noms] : les modèles 3D du jeu (jeu/assets/modeles) figés dans une pose, sans leur cavalier s'il le faut,
+# modeles.py [noms] : les modèles 3D du jeu d’origine (anciens-modeles) figés dans une pose, sans leur cavalier s'il le faut,
 # pour peupler les bâtiments de bêtes et de statues (les chevaux viennent de chevaux.py) ; rangés dans perso/m-<nom>.blend
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from commun import *
