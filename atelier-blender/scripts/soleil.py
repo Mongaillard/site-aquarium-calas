@@ -4,7 +4,9 @@ from troupes_ligues import *; from mages import *; from mages import nzv,lie_; f
 from math import sin,cos,pi
 import visages,tenues
 from coiffes import Tour,bandeau_,cercle_or,calotte_,pelerine_
-RAIES=21       # raies du némès par mètre
+# raies du némès par mètre : fines comme sur l'image de référence pour un portrait (RAIES_FINES=1) ; deux fois plus larges sur le terrain,
+# où un homme fait quatre-vingt-dix points de haut : fines, elles s'y fondaient en gris et le bleu du camp avec elles
+FINES=os.environ.get('RAIES_FINES')=='1'; RAIES,RONDS,PART=(21,3.25,.5) if FINES else (10,2.25,.62)
 BRO=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'broderies')
 PEAU=(.315,.130,.062)      # une peau cuivrée par le soleil
 # ---- les matières
@@ -12,8 +14,8 @@ def attr(t,nom): a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name=nom; ret
 def raye_(nom,c1,c2,n=1.,part=.5,metal=False):
     """une étoffe rayée : l'attribut « raie » compte les raies (une bande de chaque couleur par unité), les liserés sont tissés un peu en creux"""
     m,t,p=nt(nom); q=lambda c,f:tuple(min(1,x*f) for x in c); x=mth(t,'FRACT',mth(t,'MULTIPLY',mth(t,'ADD',attr(t,'raie'),50.),n)); u=bruitr(t,5,4,rug=.6); k1=ramp(t,u,[(.30,q(c1,.72)),(.52,c1),(.76,q(c1,1.25))]); k2=ramp(t,u,[(.30,q(c2,.70)),(.52,c2),(.76,q(c2,1.22))])
-    d=mth(t,'ABSOLUTE',mth(t,'SUBTRACT',x,part/2)); w=plage(t,d,part/2-.02,part/2+.02,0,1); k=mixc(t,w,k1,k2); bord=mth(t,'ABSOLUTE',mth(t,'SUBTRACT',d,part/2)); k=mixc(t,plage(t,bord,.0,.055,.55,0),k,q(c1,.25)); fil=trame_(t,.0026); k=mixc(t,plage(t,fil,-.6,.6,.15,0),k,q(c1,.5)); g=t.nodes.new('ShaderNodeNewGeometry'); k=mixc(t,plage(t,g.outputs['Pointiness'],.44,.495,.5,0),k,q(c1,.3)); k=dessus(t,k,tuple(min(1,x*1.15+.02) for x in c2),.10)
-    L(t,creuse(t,k,.05,.60,q(c1,.18)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.62; p.inputs['Specular IOR Level'].default_value=.30
+    d=mth(t,'ABSOLUTE',mth(t,'SUBTRACT',x,part/2)); w=plage(t,d,part/2-.02,part/2+.02,0,1); k=mixc(t,w,k1,k2); bord=mth(t,'ABSOLUTE',mth(t,'SUBTRACT',d,part/2)); k=mixc(t,plage(t,bord,.0,.055,.55,0),k,q(c1,.25)); fil=trame_(t,.0026); k=mixc(t,plage(t,fil,-.6,.6,.15,0),k,q(c1,.5)); g=t.nodes.new('ShaderNodeNewGeometry'); k=mixc(t,plage(t,g.outputs['Pointiness'],.44,.495,.5,0),k,q(c1,.3)); k=dessus(t,k,tuple(min(1,x*1.15+.02) for x in c2),.10 if FINES else .015)
+    L(t,creuse(t,k,.05,.60,q(c1,.18)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.90; p.inputs['Specular IOR Level'].default_value=.10   # mate : plus lustrée, le soleil la délavait
     if metal: L(t,mth(t,'MULTIPLY',mth(t,'SUBTRACT',1.,w),.0),p.inputs['Metallic'])
     relief(t,p,(plage(t,bord,0,.09,0,1),.55,.0026),(bruitr(t,30,3,(1,1,.6)),.25,.003),(fil,.15,.0005)); return m
 def perles_(nom='perles',n=62,cy=.02):
@@ -55,7 +57,7 @@ def ecailles_u(nom,c):
 def matieres_soleil(X):
     matieres_mages(X); X.chair=chair('chair_s',PEAU); X.or_=metal_('or_s',(.90,.555,.165),.22,.30,vieux=.7); X.bronze=metal_('bronze_s',(.74,.42,.13),.26,.38,patine=(.12,.115,.055)); X.ecailles=ecailles_('ecailles_s',(.74,.43,.13),.050); X.ecailles_m=ecailles_u('ecailles_m',(.74,.43,.13)); X.veine=veine_(); X.b_pagne=broderie_('b_pagne','pagne'); X.b_etole=broderie_('b_etole','etole'); X.b_ecu=broderie_('b_ecu','ecu',False); X.cuirn=cuir_('cuirn_s',(.040,.018,.010),.48,.5,.7)
     X.cristal=m_uni('faience',(.018,.36,.44),.10,0,.10); X.rouge_=m_uni('cornaline',(.42,.030,.014),.14,0,.10); X.noir_=cuir_('noir_l',(.010,.009,.010),.30,.5,.3)
-    X.plisse=lin_plisse(); X.nemes=raye_('nemes',BLEU,(.86,.53,.15)); X.perles=perles_(); X.vache=vache_(); X.lin2=etoffe('lin2',(.74,.69,.58),1.,sale=(.55,(.38,.30,.19))); X.bordeaux=etoffe('bordeaux',(.21,.022,.018),1.); X.brulure=X.or_
+    X.plisse=lin_plisse(); X.nemes=raye_('nemes',BLEU,(.86,.53,.15),part=PART); X.perles=perles_(); X.vache=vache_(); X.lin2=etoffe('lin2',(.74,.69,.58),1.,sale=(.55,(.38,.30,.19))); X.bordeaux=etoffe('bordeaux',(.21,.022,.018),1.); X.brulure=X.or_
     X.cheveux=poil_('jais',(.014,.010,.010)); X.equipe=[X.bleu,X.manteau,X.nemes,X.b_pagne,X.b_etole,X.b_ecu]; return X
 # ---- le corps
 def corps_sol(X,muscle=.80,poids=.40,ref='soldat',sexe='male',tete=1.12,nue=True,gain=(.60,.46,.36),**k):
@@ -63,7 +65,10 @@ def corps_sol(X,muscle=.80,poids=.40,ref='soldat',sexe='male',tete=1.12,nue=True
     A=anatomie(muscle,poids,.75,sexe=sexe,**k); grossir(A,'head',tete); [grossir(A,'hand_'+c,1.20) for c in 'lr']; A['tete']=tete
     if ref and visages.ACTIF: visages.prend(A,ref); A['vis']['nue']=nue; X.chair=visages.peau_ref(X.chair,A,nue,gain=None if ref.startswith('sol') else gain)
     squelette(A); B=A['B']; A['mes']=dict(ep=B['upperarm_l'][0][2],zc=float(B['spine_01'][0][2])+.030,po=float(B['spine_03'][0][2])); return A
-def peau_s(A,X): return [peau(A,'peau',lambda C,D:C[:,2]>-1,X.chair)]
+def peau_s(A,X,tunique=False):
+    """la peau ; sous une tunique, sans le dos ni la poitrine : le bras en travers, une omoplate perçait le lin"""
+    return [peau(A,'peau',lambda C,D:~((tors_(D)>.70)&(C[:,2]>1.02)&(C[:,2]<1.40)&(np.abs(C[:,0])<.165)) if tunique else C[:,2]>-1,X.chair)]
+SANGLE=(.87,0,.49)     # l'inclinaison d'une bandoulière : au ras du cou ; plus couchée, elle passait sur le bras et s'étirait avec lui
 def raies(o,v): o.data.attributes.new('raie','FLOAT','POINT').data.foreach_set('value',np.asarray(v,'f4').ravel()); return o
 def _poids(o,f):
     """les poids d'une pièce souple, point par point : f(point) -> {os: part}"""
@@ -81,7 +86,7 @@ def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,pench
         for _ in range(3): r=.25*np.roll(r,1)+.5*r+.25*np.roll(r,-1)
         if s<=.67: haut=r/cos(s*pi/2)
         else: r=haut*cos(s*pi/2)*1.01+.0004   # au sommet, un dôme régulier : la mesure du crâne y est trop irrégulière, l'étoffe se repliait
-        r=r+d*cos(s*pi/2); G.append([(cos(a)*k,sin(a)*k,h+(d+.005)*sin(s*pi/2)) for a,k in zip(an,r)]); ra.append([(3.25*min(1.,sin(s*pi/2)/.975)+.8*max(0,sin(a))**2*(1-s)*min(1.,(1-s)/.35)) for a in an])
+        r=r+d*cos(s*pi/2); G.append([(cos(a)*k,sin(a)*k,h+(d+.005)*sin(s*pi/2)) for a,k in zip(an,r)]); ra.append([(RONDS*min(1.,sin(s*pi/2)/.975)+.8*max(0,sin(a))**2*(1-s)*min(1.,(1-s)/.35)) for a in an])
     c=raies(grille('nemes-calotte',G,mat),ra); O=[c]
     # le voile : du bandeau aux épaules, ouvert devant ; u fait le tour par derrière, v descend
     nu,nv=49,26; zb=-.200; ep=float(A['mes']['ep']-t.c.z); G=[]; ra=[]; yr=t.q['ry']
@@ -178,7 +183,7 @@ def jambieres(A,X,mat=None,haut=.485):
     return O+[bande(A,'filet',(0,0,z),n,.016,X.or_,.0185,lambda C,D:pied_(C,D)&(C[:,2]>.07)&(C[:,2]<.62),groupes=('body',),epais=.005) for z,n in((haut-.012,(0,-.35,1)),(.128,(0,-.20,1)))]+[bande(A,'bride',(0,0,z),(0,0,1),.020,X.cuirn,.010,lambda C,D:pied_(C,D)&(C[:,2]>.15)&(C[:,2]<.50),groupes=('body',),epais=.005) for z in(.215,.355)]
 def epaulieres(A,X,mat=None,bord=None):
     from mages2 import plaques_m
-    return [o for o in plaques_m(A,X,mat or X.ecailles,bord or X.or_) if o.name.split('.')[0] in('spalliere','jonc')]
+    T=plaques_m(A,X,mat or X.ecailles,bord or X.or_); G=[o for o in T if o.name.split('.')[0] in('spalliere','jonc')]; jette([o for o in T if o not in G]); return G   # ses brassards ne servent pas : oubliés dans la scène, ils flottaient à côté du soldat
 # ---- les armes
 KH=[(47,455),(33,490),(23,530),(17.5,570),(20,612),(31,648),(49,681),(75,705)],[(75,705),(66,668),(62,640),(52,612),(43,576),(42,540),(50,505),(61,478),(62,458)]      # le dos rond, puis le creux, en points de la planche
 def khepesh(X,k=.00285,lame_=None):
@@ -191,7 +196,7 @@ def khepesh(X,k=.00285,lame_=None):
     fs=[(i*q+j,i*q+(j+1)%q,(i+1)*q+(j+1)%q,(i+1)*q+j) for i in range(n-1) for j in range(q)]+[tuple(range(q))]; lm=objet('lame',vs,fs,lame_ or X.lame_or,False); O=[lm]
     for s in(1,-1): O.append(tube('gorge',[(d[i][0]*.42+c[i][0]*.58,s*.0085*(1-.45*ln[i]),d[i][1]*.42+c[i][1]*.58) for i in range(2,n-4)],lambda u:.0042*(1.1-u),X.cuirn,res=2))
     return _joint('epee',O+[revolution('garde',[(.012,.038),(.026,.044),(.030,.054),(.026,.066),(.012,.074)],X.or_,18),tube('fusee',[(0,0,-.075),(0,0,.045)],lambda u:.0170+.0022*sin(u*40),X.cuirn,res=3),revolution('virole',[(.016,-.082),(.024,-.076),(.016,-.068)],X.or_,16),tube('pommeau',[(0,0,-.080),(-.004,0,-.108),(-.018,0,-.128),(-.040,0,-.132)],lambda u:.0165*(1.1-.25*u),X.or_,res=3)])
-def ecu_soleil(X,h=.98,w=.47,nom='bouclier',champ=None,noir=False):
+def ecu_soleil(X,h=.98,w=.47,nom='bouclier',champ=None,noir=False,rond=0):
     """le grand bouclier à tête ronde : bas droit, bord d'or riveté, champ du camp où rayonne un soleil ; normale +Z, haut +X"""
     m,n=21,27; r=w/2; hx=h/2; b=lambda y:.050*(1-(y/r)**2); haut=lambda y:(hx-r)+r*np.sqrt(max(0,1-(y/r)**2)); Y=np.sin(np.linspace(-pi/2,pi/2,m))*.9995
     def G(dz,k=0.): R=(r-k)/r; return [[((-hx+k)*(1-t)+((hx-r)+(r-k)*np.sqrt(max(0,1-y*y)))*t,y*(r-k),b(y*(r-k))+dz) for y in Y] for t in np.linspace(0,1,n)]
@@ -200,6 +205,8 @@ def ecu_soleil(X,h=.98,w=.47,nom='bouclier',champ=None,noir=False):
     p0,p1,p2=per(G(.015)),per(G(.021,.020)),per(G(.013,.044)); O+=[grille('jante',[p0,p1,p2],X.or_),tube('cadre',per(G(.0)),.0150,X.or_,ferme=True,res=3),tube('filet',p2,.0050,X.or_,ferme=True,res=2)]
     q=np.array(per(G(.024,.022))); d=np.r_[0,np.cumsum(np.linalg.norm(np.diff(np.r_[q,q[:1]],axis=0),axis=1))]; N=26; O+=[boule_('rivet',tuple(np.array([np.interp(x,d,np.r_[q[:,i],q[:1,i]]) for i in range(3)])),.0105,X.bronze,(1,1,.75),2) for x in np.linspace(0,d[-1],N+1)[:-1]]
     c=(hx-h*.474,0,b(0)+.010); O.append(revolution('astre',[(.084,.0),(.090,.006),(.086,.013),(.078,.012),(.060,.021),(.030,.028),(.001,.030)],X.or_,40)); O[-1].data.transform(M.Translation(c))
+    if rond:     # un disque à la couleur du camp derrière le soleil : de face, le grand bouclier cache tout le reste
+        D=lambda R,dz:[(c[0]+R*cos(a),R*sin(a),b(R*sin(a))+dz) for a in np.linspace(0,2*pi,49)[:-1]]; O+=[grille('rond',[D(rond*k/8+.001,.0112) for k in range(8,-1,-1)][::-1],X.bleu),tube('cercle',D(rond,.0115),.0070,X.or_,ferme=True,res=2)]
     if champ or noir:
         for i in range(16): a=2*pi*i/16; l=.20 if i%4==0 else .155 if i%2==0 else .115; l=min(l,(r-.050)/max(abs(sin(a)),1e-3)-.004); e=P3(cos(a),sin(a),0); u=P3(-sin(a),cos(a),0); z=lambda y:P3(0,0,b(y)+.012); K=6; q=[(.094+(l-.094)*k/K,.0125*(1-k/K)+.0004) for k in range(K+1)]; vs=[tuple(v+z(v[1])+P3(0,0,h)) for x,y_ in q for v,h in((P3(c[0],0,0)+e*x-u*y_,0),(P3(c[0],0,0)+e*x,.006*(y_/.0125)),(P3(c[0],0,0)+e*x+u*y_,0))]; O.append(objet('rayon',vs,[(k*3+j,(k+1)*3+j,(k+1)*3+j+1,k*3+j+1) for k in range(K) for j in(0,1)],X.or_,False))
     O+=[tube('poignee',[(-.085,0,b(0)-.016),(-.070,0,-.058),(.070,0,-.058),(.085,0,b(0)-.016)],.014,X.cuirn,res=2),tube('enarme',[(-.060,.150,b(.15)-.010),(-.055,.150,-.075),(0,.150,-.100),(.055,.150,-.075),(.060,.150,b(.15)-.010)],.016,X.cuirn,res=2)]; return _joint(nom,O)
@@ -275,17 +282,23 @@ def corselet(A,X,mat=None,cuir=None,bas=.790,d=.026):
     """la longue cuirasse d'écailles : le buste, la jupe jusqu'aux cuisses, col et ourlets de cuir"""
     zc=A['mes']['zc']; mat=mat or X.ecailles; cuir=cuir or X.cuirn; O=plastron_(A,X,mat,cuir,1.488,zc-.02,d); O.append(peau(A,'faude',lambda C,D:C[:,2]>.5,mat,d+.004,1,.010,[((0,0,bas),(0,0,1)),((0,0,zc+.03),(0,0,-1))],lisse=2,forme=jupe_(zc,.0,.13),groupes=('helper-skirt',))); O.append(peau(A,'faude',lambda C,D:C[:,2]>.5,cuir,d+.008,1,.010,[((0,0,bas-.020),(0,0,1)),((0,0,bas+.012),(0,0,-1))],lisse=2,forme=jupe_(zc,.0,.13),groupes=('helper-skirt',)))
     O.append(bande(A,'filet-col',(0,-.02,1.462),(0,-.42,-1),.046,cuir,d+.012,lambda C,D:(tors_(D)>.4)&(C[:,2]>1.30)&(np.abs(C[:,0])<.19),epais=.010,lisse=4)); return O
+def houppe_(X,z,l=.235,r=.052):
+    """la houppe d'étoffe du camp, nouée sous le fer : la même de tous les côtés, elle se voit quand la lance est couchée"""
+    m=36; T=np.linspace(0,1,9); G=[[(cos(a)*k,sin(a)*k,z-l*t*(1+.10*sin(a*6+1))) for a in np.linspace(0,2*pi,m+1)[:-1] for k in[(.021+(r-.021)*min(1,t*1.9)**.7*(1-.16*max(0,t-.6)/.4))*(1+.20*t*sin(a*9))]] for t in T]
+    o=grille('houppe',G,X.bleu); e=o.modifiers.new('e','SOLIDIFY'); e.thickness=.006; e.offset=0; return _joint('houppe',[maille(o),tube('lien',[(cos(a)*.024,sin(a)*.024,z-.012) for a in np.linspace(0,2*pi,17)[:-1]],.0075,X.or_,ferme=True,res=2)])
 def lance_soleil(X,l=2.20):
     """hampe sombre, viroles d'or, un long fer de bronze en feuille à nervure"""
     f=[(-.012,l-.36),(-.030,l-.31),(-.046,l-.235),(-.038,l-.13),(-.018,l-.045),(0,l),(.018,l-.045),(.038,l-.13),(.046,l-.235),(.030,l-.31),(.012,l-.36)]; n=len(f); vs=[(x,0,z) for x,z in f]+[(0,s*e,z) for s in(-1,1) for z,e in((l-.36,.013),(l-.235,.015),(l-.10,.010))]; O=[]
     for s,b in((-1,n),(1,n+3)): L_=[(0,1,b),(1,2,b+1,b),(2,3,b+1),(3,4,b+2,b+1),(4,5,b+2)]; R_=[(10,9,b),(9,8,b+1,b),(8,7,b+1),(7,6,b+2,b+1),(6,5,b+2)]; O.append(objet('fer',vs,[x[::s] for x in L_]+[x[::-s] for x in R_],X.bronze,False))
-    O+=[tube('hampe',[(0,0,z) for z in np.linspace(.06,l-.40,12)],.0165,X.bois,res=3),revolution('talon',[(.001,-.004),(.014,.0),(.021,.03),(.024,.12),(.022,.17),(.017,.18)],X.or_,16),revolution('douille',[(.019,l-.52),(.027,l-.505),(.022,l-.49),(.022,l-.46),(.028,l-.445),(.022,l-.43),(.018,l-.36),(.012,l-.33)],X.or_,16),tube('poignee',[(0,0,z) for z in np.linspace(.86,1.22,9)],lambda u:.0195+.002*sin(u*70),X.cuirn,res=3)]; return _joint('lance',O)
+    O+=[tube('hampe',[(0,0,z) for z in np.linspace(.06,l-.40,12)],.0165,X.bois,res=3),revolution('talon',[(.001,-.004),(.014,.0),(.021,.03),(.024,.12),(.022,.17),(.017,.18)],X.or_,16),revolution('douille',[(.019,l-.52),(.027,l-.505),(.022,l-.49),(.022,l-.46),(.028,l-.445),(.022,l-.43),(.018,l-.36),(.012,l-.33)],X.or_,16),tube('poignee',[(0,0,z) for z in np.linspace(.86,1.22,9)],lambda u:.0195+.002*sin(u*70),X.cuirn,res=3),houppe_(X,l-.515)]; return _joint('lance',O)
 def baudrier_clous(A,X,B,bas=.60,w=.052,mat=None):
     """le pan de cuir clouté qui pend devant"""
     p=pan_brode(A,X,B,bas,mat or X.cuirn,w,ec=.014,evase=.12,nom='sangle'); f=bas_(A); G=[tuple(v.co) for v in p.data.vertices]; n=9; m=22; g=lambda q:f(np.array([q[0]*.30,q[1],q[2]])); O=[p,coud(tube('bord-s',[G[i*n] for i in range(m)]+G[(m-1)*n+1:m*n-1]+[G[i*n+n-1] for i in range(m-1,-1,-1)],.0058,X.or_,res=2),A,g)]
     return O+[coud(boule_('clou',(G[i*n+j][0],G[i*n+j][1]-.006,G[i*n+j][2]),.0115,X.or_,(1,.7,1),2),A,g) for i in(3,7,11,15,19) for j in(2,6)]
 def lancier_soleil(X):
-    armes(matieres_soleil(X)); A=corps_sol(X,.90,.42,'sol-soldat'); zc=A['mes']['zc']; O=peau_s(A,X); J=shendyt(A,X,bas=.560,croise=False); C_=corselet(A,X); B=appui(J+[o for o in C_ if o.name.startswith('faude')]); O+=J+C_+manches_ecailles(A,X)+baudrier_clous(A,X,B,.600)+ceinture_b(A,X,d=.062,mat=X.cuirn,larg=.076,clous=12)+canon(A,X,X.bronze,X.cuirn,k0=.50)+lacees(A,X)+visage(A,X); A['outils']={'lance':lance_soleil(X)}; A['O']=O; return A
+    armes(matieres_soleil(X)); A=corps_sol(X,.90,.42,'sol-soldat'); zc=A['mes']['zc']; O=peau_s(A,X); J=shendyt(A,X,bas=.560,croise=False); J.append(peau(A,'jupe',lambda C,D:C[:,2]>.40,X.bleu,.0245,1,.007,[((0,0,.536),(0,0,1)),((0,0,.612),(0,0,-1))],lisse=3,forme=jupe_(zc,.055,.10,9),groupes=('helper-skirt',))); C_=corselet(A,X)
+    e_=ceinture_b(A,X,d=.054,mat=X.bleu,larg=.150,disque=0); jette(e_[1:]); C_.append(e_[0])   # le bleu du camp, que l'image de référence n'a pas : l'écharpe sous le ceinturon, le liseré du pagne, la houppe de la lance
+    B=appui(J+[o for o in C_ if o.name.startswith('faude')]); O+=J+C_+manches_ecailles(A,X)+baudrier_clous(A,X,B,.600)+ceinture_b(A,X,d=.062,mat=X.cuirn,larg=.076,clous=12)+canon(A,X,X.bronze,X.cuirn,k0=.50)+lacees(A,X)+visage(A,X); A['outils']={'lance':lance_soleil(X)}; A['O']=O; return A
 # ---- l'archère : tunique de lin drapée sur l'épaule, écharpe bleue nouée, carquois, brassards lacés, arc à double courbure
 def drape_epaule(A,X,mat=None,larg=.215,c=(0,0,1.262),n=(-.70,0,.71),d=.034,pas=.040):
     """un pan de lin en travers du buste, plis serrés dans le sens du drapé"""
@@ -298,9 +311,9 @@ def brassard_lace(A,X):
         p,e,l=avantbras(A,c,.44,.90); g=bras_av(c); O+=[bande(A,'lacet',p+e*l*k,e+np.cross(e,(0,0,1))*s*.55,.010,X.cuir,.0215,g,groupes=('body',),epais=.004) for k in(-.28,0,.28) for s in(1,-1)]
     return O
 def archere_soleil(X):
-    armes(matieres_soleil(X)); X.lin3=etoffe('lin3',(.70,.65,.54),1.05,ombre=(.52,.48,.46),sale=(.60,(.40,.32,.21)),ech=9); A=corps_sol(X,.50,.40,'sol-archere','female',1.10); zc=A['mes']['zc']; O=peau_s(A,X); T=tunique_s(A,X,X.lin3,zc,X.or_,.16,.640,1.470); jette([o for o in T if o.name.split('.')[0] in('galon','jupe')]); O.append(T[0]); J=shendyt(A,X,bas=.610,mat=X.lin3,d=.026,amp=.060); O+=J; dr=drape_epaule(A,X,X.lin3); O.append(dr)
+    armes(matieres_soleil(X)); X.lin3=etoffe('lin3',(.70,.65,.54),1.05,ombre=(.52,.48,.46),sale=(.60,(.40,.32,.21)),ech=9); A=corps_sol(X,.50,.40,'sol-archere','female',1.10); zc=A['mes']['zc']; O=peau_s(A,X,True); T=tunique_s(A,X,X.lin3,zc,X.or_,.16,.640,1.470); jette([o for o in T if o.name.split('.')[0] in('galon','jupe')]); O.append(T[0]); J=shendyt(A,X,bas=.610,mat=X.lin3,d=.026,amp=.060); O+=J; dr=drape_epaule(A,X,X.lin3); O.append(dr)
     ce=ceinture_b(A,X,d=.044,mat=X.bleu,larg=.090,disque=0); jette(ce[1:]); O.append(ce[0]); B=appui(J+[ce[0]]); y=devant_(B,.060,zc+.010); O+=[pan_brode(A,X,B,.620,X.b_pagne,.050,x0=.085,uv=(0.,.42),ec=.012),pan_brode(A,X,B,.700,X.bleu,.034,x0=.035,ec=.020),lie(boule_('gemme',(.060,y-.016,zc+.014),.030,X.bleu,(1.15,.75,1.05),3),A['arm'],'pelvis'),lie(boule_('gemme',(.060,y-.034,zc+.014),.0125,X.or_,(1,.6,1),2),A['arm'],'pelvis')]
-    O+=[bande(A,'bandouliere',(0,0,1.262),(.70,0,.71),.040,X.cuirn,.050,lambda C,D:(tors_(D)>.5)&(C[:,2]>1.0)&(C[:,2]<1.52),epais=.010),carquois_(A,X)]+brassard_lace(A,X)+bracelets(A,X,.40)[:4]+lacees(A,X)+visages.coiffure(A,X.cheveux)+visage(A,X); A['outils']=arc_soleil(X); A['O']=O; return A
+    O+=[bande(A,'bandouliere',(0,0,1.262),SANGLE,.040,X.cuirn,.050,lambda C,D:(tors_(D)>.5)&(C[:,2]>1.0)&(C[:,2]<1.52),epais=.010),carquois_(A,X)]+brassard_lace(A,X)+bracelets(A,X,.40)[:4]+lacees(A,X)+visages.coiffure(A,X.cheveux)+visage(A,X); A['outils']=arc_soleil(X); A['O']=O; return A
 # ---- le champion : masque de chacal noir et or, cuirasse de laque noire fêlée d'or, jupe de lames, devanteau brodé
 def chacal_(X,A,ech=1.12):
     """la tête du chacal : museau fin, arcades marquées, yeux cernés d'or, longues oreilles dorées au dedans"""
@@ -372,7 +385,7 @@ def baton_soleil(X,l=1.92,r=.105):
     """la longue hampe dorée, baguée d'émail bleu, le soleil au sommet"""
     z0=l-r*2.0-.02; h=[tube('hampe',[(0,0,z) for z in np.linspace(.02,z0,14)],.0150,X.or_,res=4),revolution('talon',[(.001,-.004),(.018,.0),(.024,.03),(.021,.07),(.016,.09)],X.or_,16)]+[revolution('bague',[(.015,z-.020),(.024,z-.012),(.019,z),(.024,z+.012),(.015,z+.020)],X.or_,16) for z in(.42,l*.42,l*.66,z0-.12)]+[revolution('email',[(.0165,z-.028),(.0205,z-.022),(.0205,z+.022),(.0165,z+.028)],X.bleu_e,16) for z in(.48,l*.42+.06,z0-.17)]+[tube('poignee',[(0,0,z) for z in np.linspace(l*.46,l*.62,8)],lambda u:.0175+.0016*sin(u*70),X.cuirn,res=3)]
     a=_joint('astre',astre_(X,r)); a.data.transform(M.Translation((0,0,l-.02))); return _joint('trident',h+[a])
-def pretre_soleil(X):
-    armes(matieres_soleil(X)); X.bleu_e=m_uni('email',BLEU,.14,0,.12); X.lin3=lin_plisse('plisse3',(.76,.71,.615),46,(.30,(.42,.33,.22))); A=corps_sol(X,.48,.44,'sol-pretre'); zc=A['mes']['zc']; ep=A['mes']['ep']; O=peau_s(A,X)+corsage_(A,X.lin2,zc,ep,.016,.060); r,G,bas=robe_longue(A,X,X.lin3,X.or_,zc,.055,20,.046,.24,.014,filet=False); jette(r[1:]); O+=[r[0]]+ceinture_m(A,X,zc,.034,False,X.cuirn)
+def pretre_soleil(X):      # pas de jambe sous la robe, le pied seul : à chaque pas, le mollet perçait l'étoffe
+    armes(matieres_soleil(X)); X.bleu_e=m_uni('email',BLEU,.14,0,.12); X.lin3=lin_plisse('plisse3',(.76,.71,.615),46,(.30,(.42,.33,.22))); A=corps_sol(X,.48,.44,'sol-pretre'); zc=A['mes']['zc']; ep=A['mes']['ep']; O=[peau(A,'peau',lambda C,D:(C[:,2]>zc-.05)|(C[:,2]<.125),X.chair)]+corsage_(A,X.lin2,zc,ep,.016,.060); r,G,bas=robe_longue(A,X,X.lin3,X.or_,zc,.055,20,.046,.24,.014,filet=False); jette(r[1:]); O+=[r[0]]+ceinture_m(A,X,zc,.034,False,X.cuirn)
     ma=manches_larges(A,X,X.lin2,X.or_,evase=.120); O+=ma; B=appui([o for o in O if o.name.split('.')[0] in('corsage','robe','peau')]); O+=etoles(A,X,B); c=collier_(A,X,.055); O+=c; y=devant_(appui(c+[o for o in O if o.name.startswith('corsage')]),0,1.285); a=_joint('pectoral',astre_(X,.048,20,False)); a.data.transform(M.Translation((0,y-.018,1.285))); O.append(lie(a,A['arm'],'spine_03')); O.append(lie(tube_('chaine',[(-.060,devant_(B,-.06,1.38)-.022,1.385),(-.030,y-.020,1.335),(0,y-.020,1.322),(.030,y-.020,1.335),(.060,devant_(B,.06,1.38)-.022,1.385)],.0050,X.or_,res=1),A['arm'],'spine_03'))
     O+=canon(A,X,k0=.66)+sandales(A,X,False,X.cuirn)+visage(A,X); A['outils']={'trident':baton_soleil(X)}; A['O']=O; return A
