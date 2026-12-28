@@ -6,7 +6,7 @@ from atlantes import *
 import nature
 from math import radians
 GENRES={'feuillu':(X.ecorce,.215,7),'gris':(X.gris,.205,6),'resineux':(X.ecorce,.165,11),'palme':(X.stipe,.165,0),'bouleau':(X.blanc,.125,7),'neige':(X.ecorce,.175,9),'mort':(X.gris,.165,5)}
-DEGRES=(0,35,145,180,215,325); LONG,COURT=2.75,1.45
+DEGRES=(0,35,145,180,215,270,325); LONG,COURT=2.75,1.45
 def m_coupe():
     """le bois frais : clair, ses cernes, le cœur plus roux"""
     m,t,p=nt('coupe'); tc=t.nodes.new('ShaderNodeTexCoord'); w=t.nodes.new('ShaderNodeTexWave'); w.wave_type='RINGS'; w.rings_direction='Z'; w.inputs['Scale'].default_value=11; w.inputs['Distortion'].default_value=1.2; L(t,tc.outputs['Object'],w.inputs['Vector'])
@@ -46,6 +46,18 @@ def fut(genre,etape):
         for x,y,a in((x0+l+.32,.10,.5),(x0+l+.05,-.42,-.25)):
             d=V((cos(a),sin(a),0)); p=V((x,y,r*.62)); O+=[tube('bu',[p-d*.20,p+d*.20],r*.62,mat,res=4),rondelle(p-d*.203,-d,r*.60),rondelle(p+d*.203,d,r*.60)]
     return O
+# --- pour la vue à 360° (maquette.py troncs/troncs) : toutes les pièces sur une seule image, chacune dans sa case
+MAILLE,COLS,CASES=5.0,7,[]
+def etale():
+    O=[]; L_=[(g,q) for q in('souche','long','court') for g in GENRES]
+    for i,(g,q) in enumerate(L_):
+        x,y=((i%COLS)-3)*MAILLE,(1-i//COLS)*MAILLE; nature.graine(sum(map(ord,g+q))); P=souche(g) if q=='souche' else fut(g,q); T_=M.Translation(V((x,y,0))); bpy.context.view_layer.update(); CASES.append((f'{q}-{g}',x,y))
+        for o in P: o.matrix_world=T_@o.matrix_world
+        O+=P
+    return O
+def reperes(v,tri):
+    c=v[tri].mean(1); C=np.array([(x,y) for _,x,y in CASES]); d=np.abs(c[:,None,:2]-C[None]-np.array([1.1,0])); k=np.where((d[...,0]<MAILLE/2+.2)&(d[...,1]<MAILLE/2),d.sum(-1),99).argmin(1)
+    return dict(piece=k.astype(np.int32),noms=np.array([n for n,_,_ in CASES]),origines=C,gonds=np.array('{}'))
 if __name__=='__main__':
     k,n=map(int,sys.argv[1].split('/')); ECH=int(sys.argv[2]) if len(sys.argv)>2 else 48; seul=sys.argv[3].split(',') if len(sys.argv)>3 else list(GENRES)
     sc=eclaire(ECH,1); os.makedirs(f'{S}/sortie/troncs',exist_ok=True); cap=capteur(sc); sc.cycles.use_denoising=False; i=-1
@@ -57,5 +69,6 @@ if __name__=='__main__':
                 nature.graine(sum(map(ord,g+quoi))); avant=set(bpy.data.objects); O=souche(g) if quoi=='souche' else fut(g,quoi); T_=M.Rotation(radians(deg),4,'Z')
                 bpy.context.view_layer.update()
                 for o in O: o.matrix_world=T_@o.matrix_world
+                if os.environ.get('REPRISE') and os.path.exists(f'{S}/sortie/troncs/'+(f'{g}-souche' if quoi=='souche' else f'{g}-{quoi}-{deg}')+'.png'): [bpy.data.objects.remove(o,do_unlink=True) for o in set(bpy.data.objects)-avant]; continue
                 camera_jeu(sc,*((110,90,52,52) if quoi=='souche' else (400,300,200,160))); nom=f'{g}-souche' if quoi=='souche' else f'{g}-{quoi}-{deg}'; sc.render.filepath=f'{S}/sortie/troncs/{nom}.png'; bpy.ops.render.render(write_still=True); print('TRONC',nom,flush=True)
                 for o in set(bpy.data.objects)-avant: bpy.data.objects.remove(o,do_unlink=True)

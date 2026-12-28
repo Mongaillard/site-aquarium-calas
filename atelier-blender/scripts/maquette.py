@@ -3,7 +3,7 @@
 # d'un seul bloc, avec une seule image où la lumière est déjà cuite -> sortie/maquettes/<nom>.npz (sommets, facettes) , <nom>.png et <nom>-ombre.png
 import sys; NOM=sys.argv[1]; TEX=int(sys.argv[2]) if len(sys.argv)>2 else 2048; ECH=int(sys.argv[3]) if len(sys.argv)>3 else 24; FILS=int(sys.argv[4]) if len(sys.argv)>4 else 4
 from batiments import *
-GENRE='remparts' if NOM.split('/')[-1]=='remparts' else NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire','filon') else 'batiment'; FEUILLES=2600   # arbre/pin-0, filon/or-0, navire/trireme, ou un bâtiment
+GENRE='remparts' if NOM.split('/')[-1]=='remparts' else NOM.split('/')[0] if NOM.split('/')[0] in('arbre','navire','filon','troncs') else 'batiment'; FEUILLES=2600   # arbre/pin-0, filon/or-0, navire/trireme, troncs/troncs (les arbres abattus : troncs.py), ou un bâtiment
 import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
 # ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
@@ -66,6 +66,8 @@ if __name__=='__main__':
         if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].rpartition('-'); import climats_nature as CN; CN.LEGER=True; O=CN.arbre4(g_,int(i_)) if g_ in CN.ESPECES else arbre3(g_,int(i_))
         elif GENRE=='filon': g_,_,i_=NOM.split('/')[1].partition('-'); O=piece(g_,int(i_))   # filon/or-0, filon/baies-1
         elif GENRE=='remparts': O=R3.etale(NOM,sc)
+        elif GENRE=='troncs':   # (couchés en tous sens : comme un navire, la lumière cuite vient d'en haut)
+            import troncs as TR; O=TR.etale(); so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
         else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)
         bpy.context.view_layer.update(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in avant and o not in set(O)]
     dit('monté',len(O)); B=rassemble(O); me=B.data; GENRE=='remparts' and R3.coupe(B); dit('un bloc',len(me.polygons),'facettes')
@@ -124,7 +126,7 @@ if __name__=='__main__':
     # la couleur seule, sans bruit, guide le débruiteur : peu de rayons suffisent
     c2=bpy.data.images.new('couleur',TEX,TEX,alpha=True,float_buffer=True); c2.colorspace_settings.name='Linear Rec.709'; [setattr(n,'image',c2) for m in {x for x in me.materials if x} for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image==im]
     sc.cycles.samples=2; bpy.ops.object.bake(type='DIFFUSE',pass_filter={'COLOR'},margin=3,margin_type='EXTEND',use_clear=True); sc.cycles.samples=ECH; debruite(sc,im,c2,f'{D}/{NOM}.png'); dit('débruité')
-    n=len(me.vertices); v=np.empty(n*3,np.float32); me.vertices.foreach_get('co',v); W=np.array(B.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; l=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',l); uv=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',uv); np.savez_compressed(f'{D}/{NOM}.npz',v=v,tri=l.reshape(-1,3),uv=uv.reshape(-1,3,2),equipe=np.isin(mi,eq),**(R3.reperes(v,l.reshape(-1,3)) if GENRE=='remparts' else {})); dit('écrit',len(l)//3,'triangles')
-    if GENRE in('navire','remparts'): dit('FINI',NOM); sys.exit()
+    n=len(me.vertices); v=np.empty(n*3,np.float32); me.vertices.foreach_get('co',v); W=np.array(B.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; l=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',l); uv=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',uv); np.savez_compressed(f'{D}/{NOM}.npz',v=v,tri=l.reshape(-1,3),uv=uv.reshape(-1,3,2),equipe=np.isin(mi,eq),**(R3.reperes(v,l.reshape(-1,3)) if GENRE=='remparts' else TR.reperes(v,l.reshape(-1,3)) if GENRE=='troncs' else {})); dit('écrit',len(l)//3,'triangles')
+    if GENRE in('navire','remparts','troncs'): dit('FINI',NOM); sys.exit()
     # l'ombre et le contact au sol, vus d'aplomb
     bpy.data.objects.remove(sol); cap=capteur(sc,30); B.visible_camera=False; c=bpy.data.cameras.new('h'); c.type='ORTHO'; c.ortho_scale=26 if GENRE=='batiment' else 12; co=bpy.data.objects.new('h',c); sc.collection.objects.link(co); co.location=(3 if GENRE=='batiment' else 1.5,0,60); sc.camera=co; sc.render.resolution_x=sc.render.resolution_y=512; sc.cycles.samples=32; sc.cycles.use_denoising=True; sc.render.filepath=f'{D}/{NOM}-ombre.png'; bpy.ops.render.render(write_still=True); dit('FINI',NOM)

@@ -4,6 +4,7 @@
 
 import { TILE, RESOURCE_TILE_AMOUNT } from './config.js';
 import { RNG, clamp } from './utils.js';
+import { coteDeChute, estAbattu, etapeDe } from './abattage.js';
 
 export const TERRAIN = { GRASS: 0, GRASS_DARK: 1, DIRT: 2, SAND: 3, WATER: 4 };
 
@@ -152,6 +153,10 @@ export class GameMap {
     // pour rejouer l'état d'une carte, celle-ci étant régénérable à l'identique
     // depuis sa graine (voir save.js).
     this.removed = new Set();
+    // Les arbres (js/abattage.js) : les souches de ceux dont il ne reste rien, et ceux qui viennent de tomber ou de
+    // changer d'allure — l'image les relève, puis vide la liste.
+    this.souches = new Map();
+    this.coupes = [];
     // Cases dont le terrain a changé en cours de partie (un gisement d'or
     // épuisé laisse de la terre) : le rendu refait les tronçons de sol qui les
     // couvrent, puis vide la liste.
@@ -254,12 +259,15 @@ export class GameMap {
   }
 
   /** Retire `amount` d'une case ressource ; renvoie la quantité réellement prise. */
-  harvest(tx, ty, amount) {
+  harvest(tx, ty, amount, qui = null) {
     const i = ty * this.w + tx;
     const res = this.resources.get(i);
     if (!res) return 0;
-    const taken = Math.min(res.amount, amount);
+    const taken = Math.min(res.amount, amount), avant = etapeDe(res);
     res.amount -= taken;
+    // Les premières bûches abattent l'arbre ; `qui` (le bûcheron) n'est jamais du côté où il tombe (js/abattage.js).
+    if (res.type === 'wood' && res.chute === undefined && estAbattu(res)) res.chute = coteDeChute(this, tx, ty, qui);
+    if (etapeDe(res) !== avant) this.coupes.push(res);
     if (res.amount <= 0.001) this.clearResource(i);
     return taken;
   }
@@ -273,6 +281,7 @@ export class GameMap {
     if (!res) return;
     this.resources.delete(i);
     this.blocked[i] &= ~BLOCK.RESOURCE;
+    if (res.type === 'wood') this.souches.set(i, res);   // (rien que pour l'œil : on y passe et on y bâtit)
     this.releve.version++;
     if (res.type === 'gold' && this.terrain[i] !== TERRAIN.DIRT) {
       this.terrain[i] = TERRAIN.DIRT;

@@ -51,7 +51,7 @@ def de_loin(P,U,tr,lab,nb,neige,feuilles,clair):
                 f=[pt(e,-1),pt(e,1),pt(e+1,1),pt(e+1,-1)]; p_+=[[f[0],f[1],f[2]],[f[0],f[2],f[3]]]; u_+=[[uv]*3]*2
     return np.concatenate([P[G],np.array(p_).reshape(-1,3,3)]),np.concatenate([U[G],np.array(u_).reshape(-1,3,2)])
 for nom in sys.argv[1:]:
-    z=np.load(f'{R}/{nom}.npz'); v=z['v'].astype(np.float64); P=v[z['tri']]; U=z['uv'].astype(np.float64).copy(); U[...,1]=1-U[...,1]; cle=nom.replace('/','-').replace('arbre-','').replace('navire-','').replace('filon-','')
+    z=np.load(f'{R}/{nom}.npz'); v=z['v'].astype(np.float64); P=v[z['tri']]; U=z['uv'].astype(np.float64).copy(); U[...,1]=1-U[...,1]; cle=nom.replace('/','-').replace('arbre-','').replace('navire-','').replace('filon-','').replace('troncs-','')
     if 'piece' in z: k_=np.argsort(z['piece'],kind='stable'); lots=(z['piece'][k_],z['noms']); P=P[k_]; U=U[k_]; P[...,:2]-=z['origines'][lots[0]][:,None]   # un rempart : chaque pièce autour du milieu de sa case
     else: lots=None
     P=np.stack([P[...,0],P[...,2],-P[...,1]],-1)   # Blender (z en haut) -> la scène (y en haut)

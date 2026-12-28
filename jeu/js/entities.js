@@ -9,6 +9,7 @@ import {
 } from './config.js';
 import { dist, dist2, clamp } from './utils.js';
 import { BLOCK } from './map.js';
+import { pointDeCoupe } from './abattage.js';
 import { CAPS, capDuPort, releverLaMer } from './mer.js';
 
 /** Une troupe est « hors du combat » quand elle n'a plus reçu de coup depuis tant de secondes (voir `regen`). */
@@ -991,13 +992,14 @@ export class Unit extends Entity {
 
     this.blockedTime = 0;
     this.path = null;
-    this.faceTowards(targetX, targetY);
+    if (farm || resType !== 'wood') this.faceTowards(targetX, targetY);
+    else { const p = pointDeCoupe(this.carte.resourceAt(this.resourceTile.tx, this.resourceTile.ty), this.x, this.y); this.faceTowards(p.x, p.y); }   // à terre, c'est le tronc qu'on débite
     if (this.carry.type !== resType) this.carry = { type: resType, amount: 0 };
 
     const rate = this.def.gather[resType] * this.player.mods.gatherRate;
     let amount = rate * dt;
     if (farm) amount = farm.takeFarmFood(amount);
-    else amount = this.carte.harvest(this.resourceTile.tx, this.resourceTile.ty, amount);
+    else amount = this.carte.harvest(this.resourceTile.tx, this.resourceTile.ty, amount, this);
 
     if (amount <= 0) { this.findNextResource(resType); return; }
     if (!farm) this.lastResourceTile = { tx: this.resourceTile.tx, ty: this.resourceTile.ty };

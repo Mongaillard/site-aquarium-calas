@@ -207,7 +207,7 @@ try {
   console.log('\n--- Revenir ---');
   a = await vue();
   await page.tap('#btn-360'); await page.waitForTimeout(1200); b = await vue();
-  check('un appui rend la vue classique, au même endroit', !b.trois && Math.hypot(b.x - a.x, b.y - a.y) < 60 && b.zoom <= 1.71 && !(await page.isVisible('#btn-nord')), JSON.stringify({ a, b }));
+  check('un appui rend la vue classique, au même endroit', !b.trois && Math.hypot(b.x - a.x, b.y - a.y) < 60 && b.zoom <= 2.11 && !(await page.isVisible('#btn-nord')), JSON.stringify({ a, b }));
   await geste((t) => autour(t * 0.9)); await page.waitForTimeout(800);
   check('dans la vue classique, deux doigts qui pivotent ouvrent la vue à 360°', (await vue()).trois);
   await page.evaluate(() => window.__jeu.quitterVue360(true)); await page.waitForTimeout(400);

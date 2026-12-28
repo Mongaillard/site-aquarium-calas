@@ -1,6 +1,6 @@
 # visages_forme.py : la forme d'une tête, d'après une image de référence à trois vues (face, trois quarts, profil gauche).
 #   visages_forme.py corres <image de face> <points.npy> <P.npz>    relie les 478 points de FaceMesh aux sommets du corps (une fois pour toutes)
-#   visages_forme.py <orque|mage|soldat|magicienne|gobelin> [dossier des points]   calcule visages/<nom>.npz : déplacement de chaque sommet, place dans l'image de face et de profil
+#   visages_forme.py <orque|mage|soldat|magicienne|gobelin|sol-soldat|sol-pretre|sol-archere> [dossier des points]   calcule visages/<nom>.npz : déplacement de chaque sommet, place dans l'image de face et de profil
 # Les points de face viennent de FaceMesh (hors de Blender) ; les profondeurs, d'une vingtaine de points relevés sur le profil.
 import sys,os; os.environ['PORTRAIT']='1'; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from troupe import *; from orques import VISAGE_ORQUE,CARRURE_ORQUE; from scipy.interpolate import RBFInterpolator; from visages_mesures import PROFIL; from visages import _dedans; from mathutils.bvhtree import BVHTree
@@ -28,20 +28,33 @@ REF={'orque':dict(ech=.000445,milieu=314,oeil=(317,1489),zz=((100,105),(227,235)
   paupiere=(((40,323),(48,315),(58,306),(68,300),(80,298),(90,300),(100,305),(111,315)),((40,323),(50,323),(60,324),(70,325),(80,326),(90,324),(100,322),(111,315))),
   crane=((1478,150),(1490,130),(1515,100),(1555,70),(1610,47),(1670,36),(1730,33),(1800,42),(1860,68),(1905,108),(1935,160),(1950,215),(1950,270),(1938,330),(1915,390),(1890,440),(1875,480)),centre=(1710,250),larg=((60,118),(100,158),(150,178),(200,188),(250,190)),
   cou=((500,None,None,1850),(545,None,None,1860),(575,121,1755,1866),(620,None,None,1878)),oreille=(('pointe',(530,293),(1763,288)),('dos1',(538,335),(1806,332)),('dos2',(530,385),(1795,378)),('lobe',(493,435),(1733,434)),('haut',(503,335),(1722,330)),('bord',(515,305),(1735,302)),('tragus',(498,385),(1716,370)))),
+ # les Solariens : un soldat au crâne ras, un vieux prêtre, une archère aux cheveux tirés (leur volume est sculpté avec le crâne, le chignon est posé à part)
+ 'sol-soldat':dict(ech=.00037,gorge=((655,1462),(690,1467)),milieu=291,nez=(57,412,1314,1333),bouche=(79,506,1341),iris=94,cornee=1357,rayon=37.5,oeil=(291,1394),zz=((100,100),(290,291),(433,436),(500,503),(640,641)),profil=PROFIL['sol-soldat'],
+  paupiere=(((49,302),(54,295),(64,287.5),(74,282),(84,279.5),(94,279),(104,280.5),(114,284),(124,290),(133,297)),((49,302),(59,304),(69,304.5),(79,306.5),(89,308.5),(99,309),(109,308),(119,305.5),(127,302),(133,297))),
+  crane=((1351,150),(1361,130),(1370,115),(1393,85),(1431,55),(1458,40),(1497,25),(1571,10),(1625,6),(1678,10),(1767,40),(1810,70),(1840,100),(1862,130),(1878,160),(1890,190),(1899,220),(1903,250),(1904,280),(1901,310),(1895,340),(1884,370),(1869,400),(1849,430),(1837,460),(1826,490)),centre=(1626,250),larg=((70,157),(110,190),(150,208),(190,216),(250,218)),
+  cou=((490,None,None,1826),(550,None,None,1816),(590,183,1668,1814),(640,183,1668,1815)),oreille=(('pointe',(531,288),(1657,273)),('dos1',(551,341),(1706,336)),('dos2',(543,397),(1694,389)),('lobe',(497,459),(1616,453)),('haut',(504,345),(1610,341)),('bord',(507,315),(1625,302)),('tragus',(495,393),(1601,389)))),
+ 'sol-pretre':dict(ech=.00038,gorge=((628,1450),(655,1480),(690,1488)),milieu=292,nez=(59,398,1322,1348),bouche=(79,491,1376),iris=93,cornee=1377,rayon=36.6,oeil=(270.5,1413.6),zz=((40,40),(268,270.5),(434,434),(490,492),(618,621)),profil=PROFIL['sol-pretre'],
+  paupiere=(((48.5,280),(58.5,271),(68.5,265.5),(78.5,261.5),(88.5,259.5),(98.5,259.5),(108.5,262),(118.5,268),(130.5,278)),((48.5,280),(58.5,282),(68.5,283),(78.5,285.5),(88.5,287),(98.5,288),(108.5,287),(118.5,284.5),(130.5,278))),
+  crane=((1374,145),(1380,130),(1388,115),(1410,85),(1448,55),(1474,40),(1509,25),(1576,10),(1630,6),(1684,10),(1767,40),(1811,70),(1839,100),(1858,130),(1873,160),(1885,190),(1895,220),(1900,250),(1900,280),(1894,310),(1883,340),(1863,370),(1846,400),(1830,430),(1812,460)),centre=(1640,250),larg=((70,149),(110,179),(150,196),(200,206),(250,207)),
+  cou=((490,None,None,1799),(535,None,None,1791),(590,154,1655,1797),(640,152,1660,1807)),oreille=(('pointe',(523,280),(1673,271)),('dos1',(545,332),(1726,337)),('dos2',(536,389),(1715,393)),('lobe',(484,467),(1633,465)),('haut',(494,341),(1618,335)),('bord',(503,310),(1638,302)),('tragus',(488,393),(1603,393)))),
+ 'sol-archere':dict(ech=.000345,bas=(.150,.100),gorge=((690,1470),(725,1480)),milieu=302,nez=(50,476,1291,1310),bouche=(71,560,1327),iris=92,cornee=1326,rayon=39,oeil=(356,1365),zz=((130,130),(356,356),(493,494),(555,557),(672,678)),profil=PROFIL['sol-archere'],
+  paupiere=(((46.5,370),(55.5,362),(65.5,355.5),(75.5,351),(85.5,348.5),(95.5,348),(105.5,349),(115.5,351.5),(125.5,356),(133.5,361)),((46.5,370),(55.5,372),(65.5,372.5),(75.5,374),(85.5,375.5),(95.5,376),(105.5,375),(115.5,372),(125.5,367),(133.5,361))),
+  crane=((1316,145),(1321,130),(1334,100),(1373,70),(1395,55),(1427,40),(1466,25),(1546,10),(1592,10),(1720,40),(1763,70),(1792,100),(1817,130),(1835,160),(1852,190),(1865,220),(1877,250),(1884,280),(1881,310),(1875,345),(1862,385),(1838,430),(1808,475),(1778,520),(1755,560)),centre=(1614,300),larg=((70,162),(110,191),(150,216),(200,230),(250,236),(300,236)),
+  cou=((600,None,None,1738),(640,140,1620,1739),(690,140,1625,1745)),oreille=(('pointe',(532,339),(1639,335)),('dos1',(548,384),(1685,389)),('dos2',(540,432),(1675,441)),('lobe',(491,507),(1596,506)),('haut',(505,389),(1594,385)),('bord',(516,363),(1607,362)),('tragus',(497,441),(1579,441)))),
  'gobelin':dict(ech=.00056,milieu=372,nez=(64,325,1598,1621),bouche=(83,432,1662),iris=86.5,cornee=1645,rayon=30,oeil=(236.5,1675),zz=((50,47),(240,236.5),(433,431),(549,552),(700,705)),
   profil=((1648,100),(1632,125),(1616,145),(1600,160),(1585,180),(1574,200),(1571,213),(1580,225),(1560,240),(1560,376),(1569,390),(1571,410),(1574,418),(1581,430),(1578,440),(1582,450),(1586,465),(1585,478),(1576,490),(1571,505),(1571,520),(1579,535),(1598,549)),
   arete={168:(226,1580),6:(241,1558),197:(262,1532),195:(292,1503),5:(335,1475),4:(380,1459),1:(414,1461),19:(431,1476),94:(398,1510),2:(379,1556)},cotes_nez={351:(24,240,1592),419:(27,265,1566),281:(31,300,1535),275:(26,350,1496),274:(17,398,1482)},
   paupiere=(((46,248),(58,236),(68,226),(78,221),(88,220),(98,221),(108,226),(118,235),(122,242)),((46,248),(58,250),(70,252),(85,254),(100,252),(112,247),(122,242))),
   crane=((1648,100),(1670,72),(1700,48),(1740,28),(1780,17),(1820,13),(1860,14),(1900,24),(1940,40),(1980,62),(2018,92),(2050,130),(2070,170),(2078,215),(2072,255),(2055,290),(2030,315),(2000,335),(1985,348)),centre=(1830,215),larg=((50,118),(75,150),(100,165),(130,180),(155,186)),
   cou=((420,None,None,1951),(470,None,None,1954),(510,113,1850,1965),(550,115,1850,1988)),oreille=(('pointe',(715,47),(2156,45)),('dos1',(668,148),(2068,148)),('dos2',(643,255),(2022,255)),('lobe',(543,380),(1874,383)),('haut',(558,160),(1872,163)),('bord',(613,100),(1995,99)),('tragus',(556,265),(1868,268))))}
-KT={'gobelin':1.36,'orque':1.13,'mage':1.12,'soldat':1.12,'magicienne':1.10}   # grosseur de la tête du corps qui la portera
+KT={'gobelin':1.36,'orque':1.13,'mage':1.12,'soldat':1.12,'magicienne':1.10,'sol-soldat':1.12,'sol-pretre':1.12,'sol-archere':1.10}   # grosseur de la tête du corps qui la portera
 def source(nom,X):
     """la tête de départ : humaine, avec ses oreilles, son nez et son cou ; et le corps auquel la nouvelle tête est destinée"""
     if nom=='orque':
         garde=[(n,k) for n,k in VISAGE_ORQUE if n.startswith(('neck/','ears/','nose/'))]; A=anatomie(1.,.72,.30,details=garde+list(CARRURE_ORQUE)); grossir(A,'head',1.13); [grossir(A,'hand_'+c,1.36) for c in 'lr']; return A,corps_orque(X,ref=False)
     if nom=='gobelin':
         from orques2 import corps_gobelin,OREILLES_G; garde=[(n,k) for n,k in VISAGE_ORQUE if n.startswith('neck/')]; A=anatomie(.34,.26,.30,details=garde+[(n,k*.28) for n,k in CARRURE_ORQUE]+OREILLES_G+[('nose/nose-scale-vert-incr',.6)]); grossir(A,'head',1.36); [grossir(A,'hand_'+c,1.42) for c in 'lr']; return A,corps_gobelin(X,ref=False)
-    if nom=='magicienne': return corps_mage(X,.50,.40,'female',1.10),corps_mage(X,.50,.40,'female',1.10)
+    if nom in('magicienne','sol-archere'): return corps_mage(X,.50,.40,'female',1.10),corps_mage(X,.50,.40,'female',1.10)
     return corps_mage(X),corps_mage(X)
 def corres(img,pts,npz):
     from PIL import Image; X=matieres_tenues(); w,h=Image.open(img).size; q=np.load(pts); d=np.load(npz); P,e=d['P'],d['e']; A=corps_mage(X); F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); k=.46*1.2/h; Z=np.full(len(q),-1); Fi=np.zeros((len(q),4),int); Po=np.zeros((len(q),4)); i=A['N'].index('head')
@@ -121,6 +134,8 @@ def forme(nom,ou):
         if l and len(r2): 
             v=r2[np.argmax(P[r2,0])]; print('cou',z,(P[v]-e).round(3),'->',round(l*s,3),round(y_(ce)-e[1],3))
             for sg in(1,-1): ks.append(P[v]*[sg,1,1]); kb.append((sg*l*s,zw)); ky.append(y_(ce))
+    for z,av_ in R.get('gorge',()):   # le devant du cou, sous le menton
+        zw=xz(0,z)[1]; r=B_[(np.abs(P[B_,2]-zw)<.007)&(np.abs(P[B_,0])<.012)]; v=r[np.argmin(P[r,1])]; print('gorge',z,(P[v]-e).round(3),'->',round(y_(av_)-e[1],3)); ks.append(P[v]*[0,1,1]); kb.append((0,zw)); ky.append(y_(av_))
     ls,lb,es,eb=map(np.array,(ls,lb,es,eb)); ks,kb,ky=np.array(ks).reshape(-1,3),np.array(kb).reshape(-1,2),np.array(ky); sy=lambda a:a*[-1,1,1]; sb=lambda a:a*[-1,1]
     Sx=np.concatenate([g,es,sy(es),cs,ls,sy(ls),ks]); Bx=np.concatenate([b,eb,sb(eb),np.stack([0*cb[:,0],cb[:,1]],1),lb,sb(lb),kb]); Sx,u=np.unique(Sx.round(6),axis=0,return_index=True); Bx=Bx[u]; fx=RBFInterpolator(Sx,Bx-Sx[:,[0,2]],kernel='thin_plate_spline',smoothing=2e-6,neighbors=None)
     # y, de profil : le contour du milieu, les points du côté, les oreilles, le crâne
@@ -134,7 +149,7 @@ def forme(nom,ou):
         k=.0275/.0275; y=y_(x); ms+=[lieu(j),lieu(j)*[-1,1,1]]; mb+=[y,y]
     print('écartés',caches); ms+=[a for a,_ in my]; mb+=[b_ for _,b_ in my]
     Sy=np.concatenate([np.array(ms),es,sy(es),cs,ks]); By=np.concatenate([np.array(mb),ey,ey,cb[:,0],ky]); Sy,u=np.unique(Sy.round(6),axis=0,return_index=True); By=By[u]; fy=RBFInterpolator(Sy,(By-Sy[:,1])[:,None],kernel='thin_plate_spline',smoothing=1e-5)
-    pres=1-st(np.abs(P[:,0]),.105,.150)*(1-st(tete,.5,.9)*(nom=='gobelin')); w=pres*st(P[:,2],e[2]-.255*kt,e[2]-.165*kt)*(st(tete+cou,.05,.4) if not bete else 1); wi=pres*st(P[:,2],e[2]-(.205 if bete else .235)*kt,e[2]-(.135 if bete else .150)*kt); H=np.nonzero(w>0)[0]; N_=P.copy(); d=np.zeros_like(P); d[H][:,:]=0; dx=fx(P[H]); d[H,0]=dx[:,0]; d[H,2]=dx[:,1]; d[H,1]=fy(P[H])[:,0]
+    pres=1-st(np.abs(P[:,0]),.105,.150)*(1-st(tete,.5,.9)*(nom=='gobelin')); w=pres*st(P[:,2],e[2]-.255*kt,e[2]-.165*kt)*(st(tete+cou,.05,.4) if not bete else 1); ba_=R.get('bas',(.205,.135) if bete else (.235,.150)); wi=pres*st(P[:,2],e[2]-ba_[0]*kt,e[2]-ba_[1]*kt); H=np.nonzero(w>0)[0]; N_=P.copy(); d=np.zeros_like(P); d[H][:,:]=0; dx=fx(P[H]); d[H,0]=dx[:,0]; d[H,2]=dx[:,1]; d[H,1]=fy(P[H])[:,0]
     if PR3 is not None:   # le dedans de la bouche et du nez suit la peau qui le couvre : sans quoi il la traverse
         c_=[v for v in body if abs(P[v,0])<.044*kt and e[2]-.108*kt<P[v,2]<e[2]-.022*kt and P[v,1]<e[1]+.10*kt]; bp=[(v,bv.ray_cast(V((P[v,0],-1,P[v,2])),V((0,1,0)))[0]) for v in c_]; bp=[(v,np.array(h)) for v,h in bp if h is not None and P[v,1]-h[1]>.0025]; ve=[v for v,_ in bp]; ho=np.array([h for _,h in bp]); a_=fx(ho); d[ve,0]=a_[:,0]; d[ve,2]=a_[:,1]; d[ve,1]=fy(ho)[:,0]+.0015; print('dedans',len(ve))
     if PR3 is not None:   # tant de repères se contredisent un peu : on lisse le déplacement (jamais la peau elle-même), pour qu'il ne plisse pas la joue

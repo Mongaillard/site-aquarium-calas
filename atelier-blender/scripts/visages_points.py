@@ -1,8 +1,9 @@
-# visages_points.py <soldat|magicienne|gobelin> <image à trois vues> <dossier> : les 478 points de FaceMesh, de face (<nom>-f.npy), et leur profondeur en pixels du profil (<nom>-d.npy).
+# visages_points.py <soldat|magicienne|gobelin|sol-soldat|sol-pretre|sol-archere> <image à trois vues> <dossier> : les 478 points de FaceMesh, de face (<nom>-f.npy), et leur profondeur en pixels du profil (<nom>-d.npy).
 # La vue de trois quarts donne la profondeur : x3 = a·x + b·profondeur + c, a, b et c étant réglés sur des points connus dans les trois vues. (Python avec mediapipe et opencv, hors de Blender.)
 import os,sys; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import mediapipe as mp,cv2,numpy as np,itertools,sys
-VUES={'soldat':dict(face=((100,580),(10,60,100),(640,700,750)),trois=((720,1260),(10,60,100),(640,700,750))),'magicienne':dict(face=((110,560),(10,60,120),(600,660,740)),trois=((690,1260),(10,60,120),(600,660,740))),'gobelin':dict(face=((130,590),(80,150,180),(570,620,690)),trois=((790,1300),(20,80,150),(570,620,690)))}
+VUES={'soldat':dict(face=((100,580),(10,60,100),(640,700,750)),trois=((720,1260),(10,60,100),(640,700,750))),'magicienne':dict(face=((110,560),(10,60,120),(600,660,740)),trois=((690,1260),(10,60,120),(600,660,740))),'sol-soldat':dict(face=((50,545),(0,40,90),(640,690,740)),trois=((610,1210),(0,40,90),(640,690,740))),'sol-pretre':dict(face=((60,550),(0,40,90),(630,680,740)),trois=((610,1210),(0,40,90),(630,680,740))),'sol-archere':dict(face=((55,555),(0,60,120),(680,730,780)),trois=((610,1210),(0,60,120),(680,730,780))),
+ 'gobelin':dict(face=((130,590),(80,150,180),(570,620,690)),trois=((790,1300),(20,80,150),(570,620,690)))}
 # points lus à l'oeil : (x de face, x de trois quarts, x de profil)
 SURS={'gobelin':((495,1050,1683),(396,873,1512),(459,1045,1713),(500,1110,1797),(458,1008,1648),(437,980,1632))}
 from visages_mesures import PROFIL

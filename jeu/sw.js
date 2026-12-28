@@ -1,12 +1,12 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v110';
+const CACHE = 'age-empires-mobile-v111';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
-const VUE_360 = 'aem-vue-360-11';
+const VUE_360 = 'aem-vue-360-12';
 // De même les troupes des Gorvaks et des Astréens et les paysages (PLUS_TARD, plus bas) : trente-deux de plus alourdiraient de moitié la
 // première ouverture. Elles se prennent à la première partie qui les montre ou, le jeu ouvert, une par une et sans hâte
 // (js/main.js le demande), pour se jouer elles aussi sans réseau. Une planche refaite : changer ce numéro.
@@ -32,6 +32,11 @@ const ASSETS = [
   './js/config.js',
   './js/utils.js',
   './js/map.js',
+  './js/abattage.js',
+  './js/devant.js',
+  './js/hauteurs-planche.js',
+  './js/arbres-dessin.js',
+  './js/troncs-planche.js',
   './js/climats.js',
   './js/traces.js',
   './js/mer.js',
@@ -648,6 +653,11 @@ const ASSETS = [
   './assets/sol-sable.webp',
   './assets/sol-eau.webp',
   './assets/arbres.webp',
+  './assets/troncs.webp',
+  './assets/hauteurs-atlantes.webp',
+  './assets/hauteurs-solariens.webp',
+  './assets/hauteurs-orques.webp',
+  './assets/hauteurs-mages.webp',
   './assets/baies.webp',
   './assets/or.webp',
   './assets/chevalier.webp',

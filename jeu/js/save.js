@@ -19,6 +19,7 @@ import { formatTime } from './utils.js';
 import { migrerProfil, regulariser, profilNeuf } from './progression.js';
 import { txt, accord, LOCALE } from './langue.js';
 import { partsLisibles } from './parts.js';
+import { COTES, coteDeChute, estAbattu } from './abattage.js';
 
 export const SAVE_KEY = 'aem.partie';
 export const SAVE_VERSION = 1;
@@ -42,7 +43,7 @@ function serializeMap(map) {
   const ajoutes = [];        // gisements nés en cours de partie : les carcasses
   for (const [i, res] of map.resources) {
     if (res.gibier) ajoutes.push({ i, type: res.type, amount: res.amount, max: res.max, tx: res.tx, ty: res.ty, variant: res.variant, gibier: res.gibier, corps: res.corps && { aspect: res.corps.aspect, cap: res.corps.cap, x: res.corps.x, y: res.corps.y } });
-    else if (res.amount < res.max - 1e-9) restant.push([i, res.amount]);
+    else if (res.amount < res.max - 1e-9) restant.push(res.chute === undefined ? [i, res.amount] : [i, res.amount, res.chute]);   // (un arbre à terre : de quel côté)
     if (res.inaccessible) injoignables.push(i);
   }
   // Les bancs de poissons, seulement s'il y a été touché : les autres parties se sauvegardent comme avant.
@@ -319,9 +320,12 @@ export function restoreWorld(data) {
     // (Déjà à terre : sa chute ne se rejoue pas.)
     if (a.corps && [a.corps.x, a.corps.y, a.corps.cap].every(Number.isFinite)) world.map.resources.get(a.i).corps = { aspect: a.corps.aspect === 'doe' ? 'doe' : a.gibier, cap: a.corps.cap, x: a.corps.x, y: a.corps.y };
   }
-  for (const [i, amount] of data.map.restant) {
+  for (const [i, amount, chute] of data.map.restant) {
     const res = world.map.resources.get(i);
-    if (res) res.amount = amount;
+    if (!res) continue;
+    res.amount = amount;
+    // (Une partie d'avant la chute des arbres : ceux qu'on avait entamés sont à terre, d'un côté qui se déduit de la carte.)
+    if (estAbattu(res)) res.chute = Number.isInteger(chute) && COTES[chute] !== undefined ? chute : coteDeChute(world.map, res.tx, res.ty);
   }
   for (const i of data.map.injoignables || []) {
     const res = world.map.resources.get(i);

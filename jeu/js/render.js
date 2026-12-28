@@ -15,7 +15,9 @@ import {
   rendu3dDirect, etatModeles3d, recolorer,
 } from './sprites.js';
 import { Rendu3D } from './rendu3d.js';
-import { TERRAIN } from './map.js';
+import { Devant, carteDe } from './devant.js';
+import { BLOCK, TERRAIN } from './map.js';
+import { dessinerArbre, dessinerSouche, rangDeLArbre, suivreLesArbres } from './arbres-dessin.js';
 import { arbreDuClimat, imagesDuClimat, paysageDe } from './climats.js';
 import { Traces } from './traces.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
@@ -594,6 +596,7 @@ export class Renderer {
     // Particules décoratives : elles vivent dans le rendu, jamais dans la
     // simulation. Une partie rejouée à la même graine reste donc identique.
     this.particles = [];
+    this.arbresEnChute = new Map(); this.arbresVersion = 0;   // js/arbres-dessin.js
     this.effetsVus = new WeakSet();
     this.sorts = new Sorts(this);   // flèches, sorts, impacts (js/sorts.js)
     chargerSprites();
@@ -765,6 +768,7 @@ export class Renderer {
     this.sorts.suivre(this.dt);
     this.suivreEffets();
     this.majParticules(this.dt);
+    suivreLesArbres(this);
     if (this.camera.tour && this.vue360) { this.vue360.dessiner(this.dt); return; }   // la vue à 360° (js/vue360.js) a ses propres toiles
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.globalAlpha = 1;   // un dessin interrompu à l'image d'avant ne voile pas celle-ci
@@ -1608,18 +1612,15 @@ export class Renderer {
    */
   dessinerVegetation(res, sprite) {
     const { cellW, cellH, ancreX, ancreY, hauteurMonde, cases, cadres } = sprite.def;
-    const map = this.world.map, i = res.ty * map.w + res.tx, bois = res.type === 'wood';
+    if (res.type === 'wood') { dessinerArbre(this, res, sprite, this.arbreDe(res.ty * this.world.map.w + res.tx)); return; }   // debout ou à terre (js/arbres-dessin.js)
     const ratio = res.max ? res.amount / res.max : 1;
     // Une pointe de variation de taille par case, figée par la variante, et un
     // petit écart au milieu de la case : une forêt n'est pas un verger.
     const jitter = 0.92 + 0.16 * ((res.variant * 37) % 8) / 7;
     const e = (hauteurMonde / cellH) * (0.8 + 0.2 * Math.min(1, ratio)) * jitter;
-    const ecart = bois ? 6 : 2;
-    const x = (res.tx + 0.5) * TILE + (((res.variant * 53) % 16) / 7.5 - 1) * ecart;
-    const y = (res.ty + 0.78) * TILE + (((res.variant * 29) % 16) / 7.5 - 1) * ecart * 0.6;
-    let colonne = res.variant % cases;
-    if (bois) colonne = this.arbreDe(i);
-    // Rogné à ce que l'image porte : une forêt en dessine cent cinquante, et un cyprès n'emplit pas le quart de sa case.
+    const x = (res.tx + 0.5) * TILE + (((res.variant * 53) % 16) / 7.5 - 1) * 2;
+    const y = (res.ty + 0.78) * TILE + (((res.variant * 29) % 16) / 7.5 - 1) * 1.2;
+    const colonne = res.variant % cases;
     const [cx, cy, cw, ch] = cadres ? cadres[colonne] : [0, 0, cellW, cellH];
     this.ctx.drawImage(sprite.variantes.bleu, colonne * cellW + cx, cy, cw, ch, x + (cx - ancreX) * e, y + (cy - ancreY) * e, cw * e, ch * e);
   }
@@ -1828,6 +1829,11 @@ export class Renderer {
         const sprite = res.type === 'wood' ? arbres : res.type === 'food' ? buissons : res.type === 'gold' ? or : null;
         if (sprite) list.push({ kind: 'vegetation', res, sprite, ty: res.ty });
       }
+      // Les souches : au ras du sol, sous tout le monde — et sous ce qu'on a bâti dessus.
+      for (const [i, res] of map.souches) {
+        if (res.tx < view.x0 - 1 || res.tx > view.x1 + 1 || res.ty < view.y0 - 1 || res.ty > view.y1 + 1) continue;
+        if (connu[i] && !(map.blocked[i] & BLOCK.BUILDING)) list.push({ kind: 'souche', res });
+      }
     }
     // Le décor debout (rochers, touffes, roseaux, buissons) : classé au pied
     // de chaque pièce, comme un arbre — une unité qui passe derrière un rocher
@@ -1848,7 +1854,7 @@ export class Renderer {
         }
       }
     }
-    // Ordre du peintre. Un bâtiment est classé à son bord NORD, pas à son
+    // Ordre du peintre. Un bâtiment dont les hauteurs ne sont pas (encore) connues est classé à son bord NORD, pas à son
     // centre : son illustration déborde de l'emprise, et une unité qui longe
     // le mur doit passer devant, jamais dessous. Ce qui est derrière (plus au
     // nord) reste caché par les toits — c'est l'effet voulu.
@@ -1869,14 +1875,22 @@ export class Renderer {
       }
     }
     this.preparer3d(list);
-    this.auDessus = [];
-    const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 : e.kind === 'decor' ? e.d.y - 1 : e.y);
+    this.auDessus = []; this.marquesDesBatis = [];
+    const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.y);
     list.sort((a, b) => rang(a) - rang(b));
+    // Les bâtiments dont on connaît les hauteurs, d'abord ; tout le reste vient ensuite, et chacun repasse
+    // derrière ce qui est plus près de nous que lui, au pixel près (js/devant.js).
+    const devant = this.devant || (this.devant = new Devant());
+    devant.vider();
+    let reste = 0;
+    for (const e of list) if (!(e.kind === 'building' && this.peindreEnPremier(e))) list[reste++] = e;
+    list.length = reste;
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (e.kind === 'building') this.drawBuilding(e);
       else if (e.kind === 'porte') { const haut = dessinerPortail(this, e.b, e.part, e); if (!e.part) this.decorerRempart(e.b, haut); }
       else if (e.kind === 'vegetation') this.dessinerVegetation(e.res, e.sprite);
+      else if (e.kind === 'souche') dessinerSouche(this, e.res);
       else if (e.kind === 'decor') this.dessinerPiece(e.d, e.sprite);
       else if (e.kind === 'position') this.dessinerMonument(e.pos);
       else if (e.kind === 'etendard') this.dessinerEtendard(e.x, e.y);
@@ -1894,8 +1908,11 @@ export class Renderer {
         }
         this.drawUnit(e);
       }
+      this.passerDerriere(e, rang(e));
     }
     this.finirRemparts();
+    for (const m of this.marquesDesBatis) this.marquerBatiment(...m);
+    this.marquesDesBatis = null;
   }
 
   /** Où l'étendard du joueur se plante : au sol, à l'angle sud-est de son bâtiment principal — jamais sur un toit. */
@@ -2050,6 +2067,48 @@ export class Renderer {
     if (b.selected) this.drawBuildingSelection(b, TILE, x, y);
   }
 
+  /** Un bâtiment dont on a la carte des hauteurs se peint avant tout le monde. Rend faux s'il doit garder son rang. */
+  peindreEnPremier(b) {
+    if (b.def.rempart || (b.enLigne && b.complete)) return false;
+    const dessin = dessinBatiment(b);
+    if (!dessin || (!b.complete && !dessin.chantier)) return false;   // (il sort de terre peu à peu : pas de carte pour ça)
+    const carte = carteDe(b, dessin);
+    if (!carte) return false;
+    this.drawBuilding(b);
+    const { def } = dessin.sprite, cadre = cadreBatiment(def, b);
+    this.devant.ajouter(carte, imagePourJoueur(dessin.sprite, this.world.bordDe(b.playerIndex)), dessin.u, def, this.calerX(cadre.x), this.calerY(cadre.y), cadre.l);
+    return true;
+  }
+
+  /** À la dernière image, cette troupe était-elle derrière un bâtiment, sous le point p comme en son milieu ? */
+  estCachee(u, p) {
+    const { devant } = this, pied = u.y + u.radius * 0.45;
+    return !!devant && devant.cache(p.x, p.y, pied) && devant.cache(u.x, pied - u.radius * 1.4, pied);
+  }
+
+  /** Ce qui vient d'être peint passe derrière les morceaux de bâtiment plus proches de nous que son pied. */
+  passerDerriere(e, rang) {
+    const { devant } = this;
+    if (!devant.batis.length) return;
+    if (e.kind === 'unit') {
+      const k = e.chef ? TAILLE_DU_CHEF : 1, r = e.radius, gros = e.def.class === 'monster' || e.def.class === 'siege';
+      const l = e.def.naval ? e.def.longueur * 0.75 : (r * (gros ? 4.6 : 3.4) + 12) * k, h = e.def.naval ? e.def.longueur : (r * (gros ? 6.5 : 5.5) + 16) * k, pied = e.y + r * 0.45;
+      devant.repasser(this.ctx, e.x - l, pied - h, e.x + l, pied + r * k + 6, pied);
+    } else if (e.kind === 'vegetation' || e.kind === 'souche') {
+      const x = (e.res.tx + 0.5) * TILE, y = (e.res.ty + 0.8) * TILE, bois = e.res.type === 'wood', aTerre = bois && (e.kind === 'souche' || e.res.chute !== undefined);
+      if (aTerre) devant.repasser(this.ctx, x - 100, y - 74, x + 100, y + 80, Math.max(y, rang + 6));
+      else devant.repasser(this.ctx, x - (bois ? 66 : 30), y - (bois ? 128 : 40), x + (bois ? 96 : 34), y + (bois ? 22 : 14), y);
+    } else if (e.kind === 'decor') {
+      const p = e.d.piece, k = ECHELLE_DECOR * e.d.echelle, x = e.d.x - p.ax * k, y = e.d.y - p.ay * k;
+      devant.repasser(this.ctx, x, y, x + p.w * k, y + p.h * k, e.d.y);
+    } else if (e.kind === 'position') devant.repasser(this.ctx, e.pos.x - TILE * 1.2, e.pos.y - TILE * 4, e.pos.x + TILE * 1.6, e.pos.y + TILE, e.pos.y + 8);
+    else if (e.kind === 'etendard') devant.repasser(this.ctx, e.x - TILE * 1.6, e.y - TILE * 4, e.x + TILE * 1.6, e.y + 8, e.y);
+    else {   // un mur, une tour de la ligne, un morceau de portail
+      const b = e.b || e, x = e.x ?? b.x;
+      if (b.def.rempart || b.enLigne) devant.repasser(this.ctx, x - TILE * 1.6, rang - (b.type === 'tower' ? 116 : 84), x + TILE * 1.8, rang + TILE * 0.7, rang);
+    }
+  }
+
   drawBuilding(b) {
     if (b.def.rempart) { this.decorerRempart(b, dessinerMur(this, b, this.voisinDuRempart(b))); return; }
     const ctx = this.ctx;
@@ -2183,6 +2242,15 @@ export class Renderer {
       ctx.setLineDash([4, 3]);
       ctx.strokeRect(x + 2, y + 2, w - 4, w - 4);
       ctx.setLineDash([]);
+    }
+    if (b.selected) this.drawBuildingSelection(b, w, x, y);
+    // (Sa jauge, sa barre de vie et son fanion se posent à la fin : ce qui repasse devant une troupe les couperait.)
+    if (this.marquesDesBatis) this.marquesDesBatis.push([b, w, x, y, color, haut]); else this.marquerBatiment(b, w, x, y, color, haut);
+  }
+
+  marquerBatiment(b, w, x, y, color, haut) {
+    const ctx = this.ctx;
+    if (!b.complete) {
       this.jaugeDeChantier(b, x + 4, y + w + 2, w - 8, color);
     } else if (b.hp < b.maxHp) {
       this.drawHealthBar(b.x, haut - 6, w * 0.8, b.hp / b.maxHp);
@@ -2196,8 +2264,6 @@ export class Renderer {
 
     // Garnison : un fanion indique combien d'unités sont à l'abri.
     if (b.garrison && b.garrison.length > 0 && this.camera.zoom > 0.4) this.pastilleNombre(b.garrison.length, x + w - 9, y + 8, color, 0.85);
-
-    if (b.selected) this.drawBuildingSelection(b, w, x, y);
   }
 
   /** L'avancement d'un chantier : la barre et, au bout, le nombre d'ouvriers — sans lui, on ne voit pas qu'on peut en mettre plusieurs. */
@@ -2907,6 +2973,7 @@ export class Renderer {
     // est posé par la partie (main.js), le rendu ne connaît pas le son.
     u._coups = (u._coups || 0) + 1;
     if (this.surGeste && u._coups % 2 === 1) this.surGeste(u.state === 'build' ? 'build' : u.carry.type);
+    if (u.state !== 'build' && u.carry.type === 'wood' && u.resourceTile) { const arbre = this.world.map.resourceAt(u.resourceTile.tx, u.resourceTile.ty); if (arbre) arbre.coup = this.horloge; }   // il en tremble
     const teintes = { wood: '#b07a42', gold: '#f2c14e', food: '#d8695c' };
     const couleur = u.state === 'build' ? '#cbbfae' : (teintes[u.carry.type] || '#d8d2c4');
     const fx = Math.cos(u.facing), fy = Math.sin(u.facing);
@@ -3047,7 +3114,7 @@ export class Renderer {
 
   drawParticules() {
     const ctx = this.ctx;
-    for (const p of this.particles) this.dessinerParticule(p);
+    for (const p of this.particles) if (!this.devant?.cache(p.x, p.y, p.y0 + 6)) this.dessinerParticule(p);   // (un éclat derrière un mur ne se voit pas non plus)
     ctx.globalAlpha = 1;
   }
 

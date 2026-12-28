@@ -9,6 +9,9 @@ _N={}
 INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,150],[190,172,152,140,134]),ech=.000445,tete=1.13,oeil=(317,1489),cornee=1471,iris=dict(l=(400,316),r=(228,316)),rayon=33,gain=(1.28,1.36,1.02),creux=(.010,.012,.006),oeil_=1.25),'mage':dict(taille=(1267,856),coupe=1190,milieu=295,front=([0,60,110,125,140],[92,90,110,150,300]),ech=.00052,tete=1.12,oeil=(259,1391),cornee=1366,iris=dict(l=(361,258),r=(228,260)),rayon=27,gain=(1.04,.86,.72),creux=(.055,.022,.014),oeil_=.72),
  'soldat':dict(taille=(1311,763),coupe=1370,milieu=347,front=([0,60,110,150,166,176],[30,40,80,150,300,460]),ech=.00042,tete=1.12,oeil=(304.5,1526),cornee=1493,iris=dict(l=(429,304.5),r=(264,305)),rayon=33,gain=(1.24,1.08,.96),creux=(.055,.022,.014),oeil_=1.15,vernis=.10),
  'magicienne':dict(taille=(1291,763),coupe=1390,milieu=332,front=([0,60,110,140,156,166],[30,40,80,150,300,460]),ech=.00041,tete=1.10,oeil=(312,1536),cornee=1503,iris=dict(l=(411.5,311.5),r=(251.5,313)),rayon=33,gain=(1.26,1.12,1.02),creux=(.060,.026,.018),oeil_=.90),
+ 'sol-soldat':dict(taille=(1356,802),coupe=1225,milieu=291,front=([0,84,150,172,192],[62,62,95,170,400]),ech=.00037,tete=1.12,oeil=(291,1394),cornee=1357,iris=dict(l=(385,291),r=(197,291.5)),rayon=37.5,gain=(1.14,1.10,1.06),creux=(.055,.022,.012),oeil_=1.05,vernis=.15,menton=640),
+ 'sol-pretre':dict(taille=(1357,802),coupe=1225,milieu=292,front=([0,84,150,170,188],[62,62,95,170,400]),ech=.00038,tete=1.12,oeil=(270.5,1413.6),cornee=1377,iris=dict(l=(386,270.5),r=(201.5,271.5)),rayon=36.6,gain=(1.32,1.24,1.22),creux=(.055,.022,.012),oeil_=1.05,vernis=.15,menton=622),
+ 'sol-archere':dict(taille=(1357,801),coupe=1225,milieu=302,front=([0,60,110,150,166,176],[120,125,140,185,340,520]),ech=.000345,tete=1.10,oeil=(356,1365),cornee=1326,iris=dict(l=(394,356),r=(211,356)),rayon=39,gain=(1.16,1.08,1.0),creux=(.055,.024,.013),oeil_=1.05,vernis=.20,menton=672),
  'gobelin':dict(taille=(1352,724),coupe=1440,milieu=372,front=([0,60,110,150,170,186],[20,24,50,90,130,200]),ech=.00056,tete=1.36,oeil=(236.5,1675),cornee=1645,iris=dict(l=(458,237),r=(285,237)),rayon=30,gain=(.98,1.06,.74),creux=(.016,.018,.006),oeil_=1.10)}
 def prend(A,nom,k=1.,forme=True):
     R=_N.setdefault(nom,np.load(D+nom+'.npz')); P=A['P']; e0=P[A['I']['helper-l-eye']].mean(0)*[0,1,1]   # l'oeil d'avant : le point d'appui de toutes les mesures
@@ -52,7 +55,7 @@ def reperes(A):
     pw=v['w']
     if v['nom']=='orque':   # passé le bord de la crête, on prend la peau rasée juste dessous
         c=np.array([1650,330.]); d=p-c; r=np.linalg.norm(d,axis=1); a=np.arctan2(-d[:,1],d[:,0]); lim=np.interp(a,*LIM); k=np.where((a>-1.25)&(a<2.8),np.minimum(1,lim/np.maximum(r,1)),1); p=c+d*k[:,None]; pw=np.where((a>-1.25)&(a<2.5)&(p[:,0]>1500),pw*(1-st(r-lim,6,40)),pw)
-    pw=pw*(1-st(np.abs(n[:,2]),.62,.90)*np.where(f[:,1]>560,1,.0)); pw=np.maximum(pw,v['w']*st(kf,0,.5)); p=np.stack([p[:,0]-I['coupe']+620,p[:,1]],1); u=lambda q:np.stack([q[:,0]/w,1-q[:,1]/h],1); return np.c_[u(f),kf],np.c_[u(p),pw]
+    pw=pw*(1-st(np.abs(n[:,2]),.62,.90)*np.where(f[:,1]>I.get('menton',560),1,.0)); pw=np.maximum(pw,v['w']*st(kf,0,.5)); p=np.stack([p[:,0]-I['coupe']+620,p[:,1]],1); u=lambda q:np.stack([q[:,0]/w,1-q[:,1]/h],1); return np.c_[u(f),kf],np.c_[u(p),pw]
 def attributs(me,A,use):
     """appelé par humain.peau, avant toute découpe : les places dans les images suivent la peau"""
     a,b=reperes(A)
@@ -202,7 +205,30 @@ def coiffure(A,mat,haut=True,barbe=True,graine=4):
                 G.append(q+np.array([math.sin(t*7+a*2)*.0022,math.cos(t*6+a)*.0016,0]))
             L_+=touffe(G,R,m,.0042,r,serre=.35,folie=.0005,fous=0.)
         O.append(brins(A,'queue',L_,mat))
+    if nom=='sol-archere' and haut:   # tirés en arrière depuis la lisière du front et des tempes, par-dessus l'oreille, jusqu'au chignon bas sur la nuque
+        LI=((1322,138),(1348,160),(1385,196),(1420,232),(1458,288),(1496,340),(1530,358),(1580,352),(1602,330),(1640,316),(1684,342),(1706,400),(1702,480),(1706,560),(1738,604),(1990,600),(1990,-90),(1270,-90)); m0=I_['milieu']; q_=lambda dx,v,p:place(A,m0+dx,v,p); C0=q_(0,330,1610); noeud=q_(0,498,1800); un=noeud-C0; un/=np.linalg.norm(un)
+        z=lambda i,f_,q_,dx:_dedans(q_,LI)&((f_[:,1]<np.interp(dx,[0,14,34,76,110,139,165,182,192,214],[166,158,148,146,160,186,222,262,360,560]))|(q_[:,0]>1560)); n,r=(17000,.00036) if FIN else (1500,.0016); N_=24 if FIN else 13; L_=[]
+        for i,p,f_,q0 in tir(z,n):
+            u=p-C0; u/=np.linalg.norm(u); a=math.acos(max(-1,min(1,u@un))); cp=R.uniform(.05,1.)**1.3; ph=R.uniform(0,6.3); meche=.5+.5*math.sin(math.atan2(p[0],p[2]-C0[2])*21+1.7*math.sin(p[1]*55)); vag=R.normal(0,.0007)+.0011*(meche-.5); ax=np.cross(u,un); ax/=max(np.linalg.norm(ax),1e-9); G=[]; bord=min(1.,float(np.min(np.hypot(*(np.array(LI[:12],float)-q0).T)))/60)
+            for k in range(N_):
+                t=k/(N_-1); w=(math.sin((1-t)*a)*u+math.sin(t*a)*un)/max(math.sin(a),1e-6); h=bv.ray_cast(V(C0+w*.040),V(w)); base=np.array(h[0]) if h[0] is not None else C0+w*.085
+                if abs(base[0])>.050 and base[1]<C0[1]+.045 and base[2]<C0[2]+.012: base=C0+(base-C0)*min(1,np.interp(base[2],[C0[2]-.05,C0[2]-.02,C0[2]+.012],[186,206,232])*s/max(abs(base[0]),1e-6))   # l'oreille reste dégagée
+                ep=-.0008 if k==0 else (.0008+cp*(.0022+.0030*meche)*(.35+.65*max(bord,float(st(t,0,.4)))))*float(st(t,0,.12)); q=base+w*ep+ax*(vag*math.sin(t*6+ph)*2.2*float(st(t,.05,.3))); f=float(st(t,.93,1.)); G.append(q*(1-f)+(noeud+(q-noeud)*.55)*f)
+            L_.append((np.array(G),r*R.uniform(.7,1.15),float(np.clip(.18+.50*meche+R.normal(0,.16),0,1))))
+        O.append(brins(A,'cheveux',L_,mat)); L_=[]   # quelques mèches folles devant l'oreille et sur la nuque
+        for i,p,f_,q0 in tir(lambda i,f_,q_,dx:_dedans(q_,((1500,300),(1560,330),(1556,372),(1524,372)))|_dedans(q_,((1700,520),(1740,560),(1736,606),(1702,590))),110 if FIN else 14):
+            d=np.array([0,.55+R.normal(0,.2),-1.]); l=R.uniform(.012,.034); G=couche_(bv,p,d,l,lambda t:.0010+.0030*t*R.random(),9,R,.16); L_.append((G,r*.7,R.uniform(.2,.8)))
+        O.append(brins(A,'folles',L_,mat)); ce=q_(0,516,1836); ax=nz_(np.array([0,.93,-.36])); e1=np.array([1.,0,0]); e2=np.cross(ax,e1); ra=np.array([.036,.034,.026]); n,r=(5200,.00036) if FIN else (520,.0016); L_=[]   # le chignon : les mèches s'enroulent autour de son axe
+        for _ in range(n):
+            c0=R.uniform(-.75,.97); th=math.acos(c0); f0=R.uniform(0,2*pi); et=R.uniform(.88,1.); tour_=R.uniform(1.6,3.4); dr=R.normal(.30,.10); gr=.5+.5*math.sin(th*13+f0*1.0); G=[]
+            for k in range(N_):
+                t=k/(N_-1); a=f0+tour_*t; h=th-dr*t; k_=et*(1+.035*(gr-.5)+.02*math.sin(a*2+th*3)); G.append(ce+e1*(math.sin(h)*cos(a)*ra[0]*k_)+e2*(math.sin(h)*math.sin(a)*ra[1]*k_)+ax*(cos(h)*ra[2]*k_))
+            L_.append((np.array(G),r*R.uniform(.7,1.15),float(np.clip(.12+.55*gr+R.normal(0,.16),0,1))))
+        O.append(brins(A,'chignon',L_,mat)); b=boule_('chignon-coeur',(0,0,0),1.,mat_noir(),(1,1,1),4); T_=np.eye(4); T_[:3,0],T_[:3,1],T_[:3,2],T_[:3,3]=e1*ra[0]*.93,e2*ra[1]*.93,ax*ra[2]*.93,ce; b.data.transform(M(T_.tolist())); O.append(lie(b,A['arm'],'head'))
     return O
+def nz_(v): return v/np.linalg.norm(v)
+def mat_noir():
+    m,t,p=nt('jais-fond'); p.inputs['Base Color'].default_value=(.006,.005,.005,1); p.inputs['Roughness'].default_value=.7; p.inputs['Specular IOR Level'].default_value=.1; return m
 def lien_ref(A,mat):
     """l'anneau qui tient la queue de cheval"""
     c=place(A,332,352,1992); o=revolution('lien',[(.0105,-.011),(.0150,-.009),(.0165,0),(.0150,.009),(.0105,.011)],mat,24); o.data.transform(M.Translation(V(c))@M.Rotation(math.radians(-52),4,'X')); return [lie(o,A['arm'],'head')]

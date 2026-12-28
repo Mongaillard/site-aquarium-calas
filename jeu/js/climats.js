@@ -18,6 +18,9 @@ const SABLE_OR = 5;   // SOL_SABLE_OR (js/decor.js) : le sable des cours solarie
  *  Dans la neige, on enfonce : l'empreinte y est plus large (`ampleur`) et plus profonde (`creux`). */
 const SUR_LE_SABLE = { ombre: [112, 66, 20], lumiere: [255, 226, 168], force: 1, duree: 26, poussiere: [226, 184, 126] };
 const SUR_LA_PLAGE = { ombre: [136, 104, 62], lumiere: [255, 244, 214], force: 0.95, duree: 24, poussiere: [238, 220, 180] };
+/** Ce que soulève un arbre qui touche terre (js/arbres-dessin.js), là où les pas ne soulèvent rien. */
+export const POUSSIERE_DE_TERRE = { ...SUR_LE_SABLE, poussiere: [206, 190, 154] };
+export const POUDRE_DE_NEIGE = { ...SUR_LE_SABLE, poussiere: [250, 252, 255] };
 const DANS_LA_NEIGE = { ombre: [76, 100, 144], lumiere: [255, 255, 255], force: 1, duree: 45, poussiere: [246, 250, 255], ampleur: 1.42, creux: 1.5 };
 
 const SIX = ['cypres', 'sapin', 'olivier', 'parasol', 'saule', 'chene'];
@@ -141,7 +144,7 @@ export const climatConnu = (id) => (Object.hasOwn(CLIMATS, id || '') ? id : DEFA
 /** Ce qu'il faut charger pour montrer ce climat : ses nappes de sol, et ses planches d'arbres et de décor. */
 export function imagesDuClimat(climat) {
   const p = paysageDe(climat);
-  return { nappes: [...new Set(Object.values(p.nappes))], planches: [p.arbres.atlas, p.decor] };
+  return { nappes: [...new Set(Object.values(p.nappes))], planches: [p.arbres.atlas, p.decor, 'troncs'] };
 }
 
 /** L'espèce de l'arbre que `essencesArbres` a semé là (0 à 11 : six essences, deux silhouettes), dans l'ordre de sa planche. */

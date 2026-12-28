@@ -30,3 +30,5 @@ T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
  'mage-guerisseuse':comme('pretresse','guerisseuse'),'mage-egide':comme('pavoisier','porte_egide',echelle=1.05),'mage-apprenti':comme('frondeur','apprenti',echelle=.92),'mage-alchimiste':comme('sapeur','alchimiste',cadre=(400,440,200,290)),
  'mage-golem':comme('milicien','golem',echelle=1.30,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(520,580,250,370)),
  'mage-mage':comme('pretresse','mage',portrait=(MV._R0,(1.50,.80,16,6)))})
+# ---- les Solariens (soleil.py)
+T_.update({'sol-garde':comme('milicien','garde_soleil')})

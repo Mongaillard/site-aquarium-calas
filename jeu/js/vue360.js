@@ -24,9 +24,11 @@ import { BUILDING_TYPES, TAILLE_NAVIRES, TAILLE_TROUPES, TILE, UNIT_TYPES } from
 import { lireFichier } from './chargement.js';
 import { ESPECES as ARBRES, nomDeLArbre } from './climats.js';
 import { ECHELLE_DECOR } from './decor.js';
-import { TERRAIN } from './map.js';
+import { BLOCK, TERRAIN } from './map.js';
 import { decodeGestes, decodeModele } from './modele360.js';
 import { ESPECES, Oiseaux, OMBRE_X, OMBRE_Y, PICORE, PLANE } from './oiseaux.js';
+import { COTES, etapeDe, frisson, versDe } from './abattage.js';
+import { coteDessine, etatDe, futDe } from './arbres-dessin.js';
 import { Oiseaux360 } from './oiseaux360.js';
 import { Poissons } from './poissons360.js';
 import { Remparts360 } from './remparts360.js';
@@ -35,6 +37,7 @@ import {
 } from './render.js';
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
 import { dessinerEclair } from './sorts.js';
+import { carteDe, reliefDe } from './devant.js';
 import { caseDirection, dessinBatiment, imageDeMarche, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
 import { Tour } from './tour.js';
 import { clamp } from './utils.js';
@@ -66,6 +69,17 @@ const auSol = new T.BufferGeometry();   // un carré d'une case couché, de son 
 auSol.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]), 3));
 auSol.setAttribute('uv', new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
 auSol.setIndex([0, 3, 1, 1, 3, 2]);
+
+/** Les pièces d'un arbre abattu, parmi ce qui pousse : « tronc:long-feuillu » (toutes dans le modèle « troncs », jeu/atelier troncs.py). */
+const TRONC = 'tronc:', HAUT = new T.Vector3(0, 1, 0);
+const POSE = { M: new T.Matrix4(), q: new T.Quaternion(), v: new T.Vector3(), s: new T.Vector3(), axe: new T.Vector3() };
+/** Une ombre au bord fondu, pour ce qui n'a pas la sienne. */
+function ombreDouce() {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const g = c.getContext('2d'), d = g.createRadialGradient(32, 32, 6, 32, 32, 31);
+  d.addColorStop(0, 'rgba(0,0,0,1)'); d.addColorStop(0.5, 'rgba(0,0,0,.72)'); d.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+  const t = new T.CanvasTexture(c); t.flipY = false; return t;
+}
 
 const hexa = new Map();
 /** Une couleur « #rrggbb » en trois nombres de 0 à 1. */
@@ -584,21 +598,18 @@ export class Vue360 {
     const jitter = 0.92 + 0.16 * ((res.variant * 37) % 8) / 7, ecart = (res.type === 'wood' ? 6 : 2) / TILE, ratio = res.max ? res.amount / res.max : 1;
     return {
       x: res.tx + 0.5 + (((res.variant * 53) % 16) / 7.5 - 1) * ecart, z: res.ty + 0.56 + (((res.variant * 29) % 16) / 7.5 - 1) * ecart * 0.6,
-      e: jitter * (0.8 + 0.2 * Math.min(1, ratio)) * (res.type === 'gold' ? 1.21 : res.type === 'food' ? 1.09 : 1),
+      e: jitter * (res.type === 'wood' ? 1 : 0.8 + 0.2 * Math.min(1, ratio)) * (res.type === 'gold' ? 1.21 : res.type === 'food' ? 1.09 : 1),
     };
   }
 
   majVegetation() {
-    const { map } = this.monde, n = map.resources.size;
-    if (!this.plantee || n !== this.plantee.n || (this.planterBientot && this.image - this.plantee.image > 12) || this.image - this.plantee.image > 90) {
-      this.plantee = { n, image: this.image }; this.planterBientot = false;
+    const { map } = this.monde, n = map.resources.size, tombes = this.rendu.arbresVersion;
+    if (!this.plantee || n !== this.plantee.n || tombes !== this.plantee.tombes || (this.planterBientot && this.image - this.plantee.image > 12) || this.image - this.plantee.image > 90) {
+      this.plantee = { n, tombes, image: this.image }; this.planterBientot = false;
       this.planter(map);
     }
-    const { px, py, pz, x, z } = this.r, portee = this.commun.portee.value, { az, el } = this.tour;
-    // (Les troupes du cadre, relevées à l'image d'avant.) De très loin on ne les distingue plus : la forêt reste pleine.
-    this.aVoir = this.camera.zoom < 0.42 ? [] : (this.devant || []).filter((u) => !u.dead && !u.def.naval && !(u.isAnimal && u.playerIndex < 0));
-    this.axe = { sx: Math.sin(az), cx: Math.cos(az), longueur: Math.min(4.5, 1.9 / Math.tan(el)) };
-    this.fondu = Math.min(1, (this.dt || 0.016) * 7);
+    const { px, py, pz, x, z } = this.r, portee = this.commun.portee.value;
+    const { rendu } = this, chutes = rendu.arbresEnChute, vif = this.vif || (this.vif = new Float32Array(32));
     for (const f of this.bois.values()) {
       if (!f.a) { if (!this.dresser(f)) { this.silhouettes(f); continue; } }
       let i = 0, j = 0;
@@ -608,26 +619,21 @@ export class Vue360 {
         const o = k * 16, X = f.poses[o + 12], Z = f.poses[o + 14];
         if (Math.hypot(X - x, Z - z) > portee || !this.dansLeCadre(X, 1.2, Z, 1.8)) continue;
         const pres = !B || Math.hypot(X - px, 2 - py, Z - pz) < this.finesse, vers = pres ? A : B, q = (pres ? i : j) * 16;
-        if (O) for (let e = 0; e < 16; e++) O[(i + j) * 16 + e] = f.plats[o + e];
-        for (let e = 0; e < 16; e++) vers[q + e] = f.poses[o + e];
+        // (Un arbre qui tombe, ou qui tremble sous la hache : sa pose est de cette image-ci. Les autres ne bougent pas.)
+        const res = f.liste[k], bouge = vent && (chutes.has(res) || rendu.horloge - res.coup < 0.5);
+        if (bouge) this.poseDeLArbre(f, res, vif);
+        const poses = bouge ? vif : f.poses, plats = bouge ? vif : f.plats, po = bouge ? 0 : o, pl = bouge ? 16 : o;
+        if (O) for (let e = 0; e < 16; e++) O[(i + j) * 16 + e] = plats[pl + e];
+        for (let e = 0; e < 16; e++) vers[q + e] = poses[po + e];
         if (vent) {
-          const c = f.efface[k] += ((this.cache(X, Z) ? 0.74 : 0) - f.efface[k]) * this.fondu;
+          let c = 0;   // plein : qui passe derrière un arbre est caché par lui
+          if (bouge && etapeDe(res) > 1) c = Math.max(c, etatDe(rendu, res).mue * 1.05);   // sa ramure s'en va
           (pres ? Ca : Cb)[(pres ? i : j) * 3] = c;
         }
         if (pres) i++; else j++;
       }
       this.compter(f.a, i); if (f.b) this.compter(f.b, j); if (f.o) this.compter(f.o, i + j);
     }
-  }
-
-  /** Un arbre planté là cache-t-il une troupe à l'œil ? (Une troupe derrière lui, dans le même axe, plus près que son ombre portée par le regard.) */
-  cache(x, z) {
-    const { sx, cx, longueur } = this.axe;
-    for (const u of this.aVoir) {
-      const dx = u.x / TILE - x, dz = u.y / TILE - z, derriere = -dx * sx - dz * cx;
-      if (derriere > 0.25 && derriere < longueur && Math.abs(dx * cx - dz * sx) < 0.95) return true;
-    }
-    return false;
   }
 
   compter(m, n) {
@@ -639,15 +645,20 @@ export class Vue360 {
 
   /** Relève tout ce qui pousse sur les cases connues, essence par essence. */
   planter(map) {
-    const par = new Map();
+    const par = new Map(), ajouter = (nom, res) => { if (par.has(nom)) par.get(nom).push(res); else par.set(nom, [res]); };
     this.carcasses = [];
     for (const res of map.resources.values()) {
       if (!this.connu(res.tx, res.ty)) continue;
       if (res.gibier) { this.carcasses.push(res); continue; }
-      const nom = this.modeleDeRessource(res);
-      if (!par.has(nom)) par.set(nom, []);
-      par.get(nom).push(res);
+      const nom = this.modeleDeRessource(res), etape = etapeDe(res);
+      if (etape < 2 || this.rendu.arbresEnChute.has(res)) ajouter(nom, res);
+      if (etape) {   // à terre (js/abattage.js) : la souche, et le tronc quand sa ramure n'y est plus
+        const fut = futDe(nom);
+        ajouter(`${TRONC}souche-${fut}`, res);
+        if (etape > 1) ajouter(`${TRONC}${etape === 2 ? 'long' : 'court'}-${fut}`, res);
+      }
     }
+    for (const [i, res] of map.souches) if (this.connu(res.tx, res.ty) && !(map.blocked[i] & BLOCK.BUILDING)) ajouter(`${TRONC}souche-${futDe(this.modeleDeRessource(res))}`, res);
     const M = new T.Matrix4(), q = new T.Quaternion(), v = new T.Vector3(), s = new T.Vector3();
     for (const nom of this.bois.keys()) if (!par.has(nom)) this.bois.get(nom).n = 0;
     for (const [nom, liste] of par) {
@@ -659,17 +670,52 @@ export class Vue360 {
         f.place = Math.ceil(liste.length * 1.6) + 16; f.efface = new Float32Array(f.place); f.poses = new Float32Array(f.place * 16); f.plats = new Float32Array(f.place * 16);
       }
       f.n = liste.length; f.liste = liste;
-      const o = this.registre[nom]?.ombre;
+      const o = this.registre[nom]?.ombre, vif = new Float32Array(32), couche = nom.startsWith(TRONC) && !nom.startsWith(`${TRONC}souche`);
       liste.forEach((res, i) => {
         const p = this.placeDe(res), w = METRE * p.e;
+        if (nom.startsWith(TRONC)) {
+          const cote = coteDessine(this.rendu, res), a = couche ? COTES[cote] * Math.PI / 180 : 0, l = couche ? (nom.includes('court') ? 1.15 : 1.7) : 0, vers = versDe(cote || 0);
+          M.compose(v.set(p.x, -0.02, p.z), q.setFromAxisAngle(HAUT, a), s.set(w, w, w)).toArray(f.poses, i * 16);
+          // Une ombre douce : sous le tronc, dans son sens.
+          const lg = (couche ? l * 2.35 : 1.3) * w, la = (couche ? 1.25 : 1.1) * w;
+          M.compose(v.set(p.x + vers.x * l * w - Math.cos(a) * lg / 2 - Math.sin(a) * la / 2 + 0.07, 0.02, p.z + vers.y * l * w + Math.sin(a) * lg / 2 - Math.cos(a) * la / 2 + 0.03), q, s.set(lg, 1, la)).toArray(f.plats, i * 16);
+          q.identity();
+          return;
+        }
+        if (etapeDe(res)) { this.poseDeLArbre(f, res, vif); f.poses.set(vif.subarray(0, 16), i * 16); f.plats.set(vif.subarray(16), i * 16); return; }
         M.compose(v.set(p.x, -0.03, p.z), q, s.set(w, w * (0.94 + (res.variant % 5) * 0.03), w)).toArray(f.poses, i * 16);
         if (o) M.compose(v.set(p.x + o[0] * w, 0.02, p.z + o[1] * w), q, s.set((o[2] - o[0]) * w, 1, (o[3] - o[1]) * w)).toArray(f.plats, i * 16);
       });
     }
   }
 
+  /** Un arbre qui tombe, déjà à terre, ou qui tremble : sa pose (16 nombres), puis celle de son ombre (16 autres). */
+  poseDeLArbre(f, res, vers) {
+    const { M, q, v, s, axe } = POSE, { angle } = etatDe(this.rendu, res), p = this.placeDe(res), w = METRE * p.e, c = versDe(coteDessine(this.rendu, res) || 0), r = this.registre[f.nom] || {}, o = r.ombre;
+    const a = angle || frisson(this.rendu.horloge - res.coup) || 0;
+    M.compose(v.set(p.x, -0.03, p.z), q.setFromAxisAngle(axe.set(c.y, 0, -c.x), a), s.set(w, w * (0.94 + (res.variant % 5) * 0.03), w)).toArray(vers, 0);
+    if (!o) return;
+    // Son ombre glisse sous sa ramure à mesure qu'elle descend.
+    const k = Math.sin(a), h = r.max[1] * 0.6 * k * w, lg = (o[2] - o[0]) * w, la = (o[3] - o[1]) * w, x0 = p.x + o[0] * w, z0 = p.z + o[1] * w;
+    M.compose(v.set(x0 + (p.x + c.x * h - lg / 2 + 0.1 - x0) * k, 0.02, z0 + (p.z + c.y * h - la / 2 - z0) * k), q.identity(), s.set(lg, 1, la)).toArray(vers, 16);
+  }
+
+  /** Une pièce du modèle des troncs (toutes leurs formes en un seul, comme les remparts). */
+  dresserTronc(f) {
+    const fin = this.formePrete('troncs'), nom = f.nom.slice(TRONC.length);
+    if (!fin || !fin.r.pieces[nom]) return false;
+    const g = new T.BufferGeometry(), [debut, nombre] = fin.r.pieces[nom];
+    g.setAttribute('position', fin.g.attributes.position); g.setAttribute('uv', fin.g.attributes.uv); g.setIndex(fin.g.index); g.setDrawRange(debut, nombre);
+    const troupe = (forme, m, rang = 0) => { const i = new T.InstancedMesh(forme, m, f.place); i.instanceMatrix.setUsage(T.DynamicDrawUsage); i.frustumCulled = false; i.renderOrder = rang; this.scene.add(i); return i; };
+    f.a = troupe(g, this.matieres.modele(fin, { mobile: true }));
+    f.b = null;
+    f.o = troupe(auSol, this.matieres.ombre(this.ombreDouce || (this.ombreDouce = ombreDouce()), '.55'), 1);
+    return true;
+  }
+
   /** Les arbres d'une essence prennent corps, dès que son modèle est là. */
   dresser(f) {
+    if (f.nom.startsWith(TRONC)) return this.dresserTronc(f);
     const fin = this.formePrete(f.nom), leger = this.registre[`${f.nom}-loin`] ? this.formePrete(`${f.nom}-loin`) : null;
     if (!fin || (this.registre[`${f.nom}-loin`] && !leger)) return false;
     const vent = ARBRES.has(f.nom.replace(/-\d$/, '')) ? 1 : 0;
@@ -682,6 +728,7 @@ export class Vue360 {
 
   /** En attendant (ou à la place d') un modèle : l'image de la vue classique, dressée. */
   silhouettes(f) {
+    if (f.nom.startsWith(TRONC)) return;   // (le modèle des troncs est en route)
     for (let i = 0; i < f.n; i++) {
       const res = f.liste[i], sprite = spriteDe(res.type === 'wood' ? this.rendu.paysage.arbres.atlas : res.type === 'gold' ? 'or' : 'baies');
       if (!sprite) continue;
@@ -1106,8 +1153,41 @@ export class Vue360 {
     return true;
   }
 
+  /**
+   * D'ici, voit-on ce point (cases de jeu ; h : sa hauteur) ? On remonte vers l'œil jusqu'au-dessus des toits : un bâtiment, un mur ou un
+   * arbre sur ce chemin le cache. Pour les barres de vie et les éclats, qui se dessinent par-dessus la scène et ne savent pas ce qu'elle cache.
+   */
+  enVue(x, z, h) {
+    const { px, py, pz } = this.r, l = Math.hypot(px - x, pz - z) || 1, monte = (py - h) / l, dx = (px - x) / l, dz = (pz - z) / l, { map, remparts } = this.monde;
+    if (!(monte > 0)) return true;
+    const fin = Math.min(l, 9, (4.6 - h) / monte), pres = this.batisHauts.filter((b) => Math.abs(b.x - x) < fin + 3.5 && Math.abs(b.z - z) < fin + 3.5);
+    for (let s = 0.3; s < fin; s += 0.25) {
+      const X = x + dx * s, Z = z + dz * s, H = h + monte * s, tx = Math.floor(X), ty = Math.floor(Z);
+      for (const { x: bx, z: bz, r } of pres) {
+        const i = Math.floor((X - bx - r.x) * r.D), j = Math.floor((Z - bz - r.z) * r.D);
+        if (i >= 0 && j >= 0 && i < r.w && j < r.h && r.hauts[j * r.w + i] > H + 0.1) return false;
+      }
+      if (!map.inBounds(tx, ty)) continue;
+      const res = H > 0.5 && H < 3 && s > 0.6 ? map.resourceAt(tx, ty) : null;
+      if (res && res.type === 'wood' && res.chute === undefined) return false;
+      if (remparts.nombre && s > 0.5) { const m = remparts.en(tx, ty); if (m && !m.dead && m.complete && H < (this.remparts.haut(m) || 0) * 0.86) return false; }
+    }
+    return true;
+  }
+
+  /** Les bâtiments du cadre et ce qui s'y dresse (js/devant.js), pour enVue. */
+  releverBatis() {
+    this.batisHauts = [];
+    for (const b of this.monde.buildings) {
+      if (b.def.rempart || !this.seVoit(b)) continue;
+      const d = dessinBatiment(b), c = d && (b.complete || d.chantier) && carteDe(b, d);
+      if (c) this.batisHauts.push({ x: b.x / TILE, z: b.y / TILE, r: reliefDe(c, d.sprite.def) });
+    }
+  }
+
   dessinerCalque() {
     const { ctx, rendu, monde } = this;
+    this.releverBatis();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.clearRect(0, 0, this.calque.width, this.calque.height);
@@ -1118,6 +1198,7 @@ export class Vue360 {
       rendu.sorts.dessinerSous(ctx, enVue); rendu.sorts.dessiner(ctx, enVue);
       for (const u of this.devant) {
         const sprite = spriteDe(u.aspect || u.type, u.player.civ);
+        if ((u.hp < u.maxHp || u.gatherAnim > 0 || (u.carry && u.carry.amount > 0.5)) && !this.enVue(u.x / TILE, u.y / TILE, u.def.naval ? 0.6 : 0.9)) continue;
         if (u.def.naval) {
           rendu.eclatsDeTravail(u, u.x, u.y, u.radius);
           const haut = (this.objets.get(u)?.haut || 1.6) * TILE;
@@ -1140,7 +1221,10 @@ export class Vue360 {
         }
         if (plat ? this.coucher2d(fx.x, fx.y) : this.dresser2d(fx.x, fx.y, 0)) rendu.dessinerEffet(fx);
       }
-      for (const p of rendu.particles) if (this.dresser2d(p.x0, p.y0, 6)) rendu.dessinerParticule(p);
+      for (const p of rendu.particles) {
+        p.vue ??= this.enVue(p.x0 / TILE, p.y0 / TILE, 0.4);   // (d'où elle part, une fois pour toutes : elle ne vit qu'un instant)
+        if (p.vue && this.dresser2d(p.x0, p.y0, 6)) rendu.dessinerParticule(p);
+      }
       ctx.globalAlpha = 1;
       this.empriseDuFantome();
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -1196,7 +1280,7 @@ export class Vue360 {
       return { x0: b.tx * TILE, y0: b.ty * TILE, x1: b.tx * TILE + w, y1: b.ty * TILE + w, haut, quoi: b };
     });
     const arbres = !gisements ? [] : [...monde.map.resources.values()].filter((r) => !r.gibier && this.connu(r.tx, r.ty) && this.dansLeCadre(r.tx + 0.5, 0.5, r.ty + 0.5, 1))
-      .map((r) => ({ x: (r.tx + 0.5) * TILE, y: (r.ty + 0.5) * TILE, haut: r.type === 'wood' ? 52 : 12, large: r.type === 'wood' ? 12 : 16, quoi: r }));
+      .map((r) => ({ x: (r.tx + 0.5) * TILE, y: (r.ty + 0.5) * TILE, haut: r.type === 'wood' && r.chute === undefined ? 52 : 12, large: r.type === 'wood' ? 12 : 16, quoi: r }));
     return this.tour.viser(sx, sy, { troupes, murs, arbres });
   }
 }

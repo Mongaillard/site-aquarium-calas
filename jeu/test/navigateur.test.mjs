@@ -32,7 +32,7 @@ await new Promise((r) => setTimeout(r, 1500));
 // Chromium sans écran ne l'autorise plus de lui-même. Seulement lui : forcer
 // tout le rendu sur SwiftShader ferait tomber le canevas 2D à 12 images/s.
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
-const context = await browser.newContext({ ...devices['Pixel 7'], hasTouch: true, isMobile: true });
+const context = await browser.newContext({ ...devices['Pixel 7'], hasTouch: true, isMobile: true, locale: 'fr-FR' });
 // Personne ne joue vraiment ici : le chrono de la partie express, ou l'ordinateur
 // selon la carte tirée, mettait fin à la partie en route, et l'écran de défaite
 // cachait toute la suite. Le joueur du test n'a donc pas de limite de temps, et
@@ -1869,6 +1869,8 @@ const essai3d = await page.evaluate(async () => {
     const silhouette = async (facing) => {
       m.facing = facing;
       await attendre(200);
+      // Une machine occupée peut mettre plus de 200 ms par image : on attend que deux images soient passées.
+      for (let i = 0; i < 2; i++) await new Promise((ok) => requestAnimationFrame(ok));
       const c = R.rendu3d.cellule(m);
       if (!c) return null;
       const cv = document.createElement('canvas'); cv.width = cv.height = c.taille;
@@ -1975,7 +1977,7 @@ check('nouvelle partie : l’ancienne ne reste pas en mémoire', rendus === 1 &&
 
 // Petits écrans : téléphone en paysage, puis petit téléphone en portrait.
 async function ouvrirPartie(viewport) {
-  const ctx = await browser.newContext({ viewport, screen: viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport, screen: viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'fr-FR', serviceWorkers: 'block' });
   const p = await ctx.newPage();
   p.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
   await p.goto(BASE, { waitUntil: 'networkidle' });
@@ -2038,7 +2040,7 @@ async function ouvrirPartie(viewport) {
 
 {
   // Écran d'accueil sur 360 px : les quatre vitesses tiennent dans l'écran.
-  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, screen: { width: 360, height: 640 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ viewport: { width: 360, height: 640 }, screen: { width: 360, height: 640 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, locale: 'fr-FR', serviceWorkers: 'block' });
   const p = await ctx.newPage();
   p.on('pageerror', (err) => errors.push('pageerror: ' + err.message));
   await p.goto(BASE, { waitUntil: 'networkidle' });

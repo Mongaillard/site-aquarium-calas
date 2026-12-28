@@ -199,6 +199,8 @@ const ATLAS = {
     cellW: 216, cellH: 256, cases: 6, images: 1, ancreX: 76, ancreY: 204, hauteurMonde: 128.0,
     cadres: [[0, 1, 212, 244], [30, 28, 164, 208], [7, 69, 201, 187], [1, 21, 199, 235], [25, 43, 160, 195], [8, 66, 208, 188]],
   },
+  // Les arbres abattus (js/arbres-dessin.js) : souches et troncs couchés, sept écorces, sept côtés — où est chacun : troncs-planche.js.
+  troncs: { src: 'assets/troncs.webp', surDemande: true },
   // Le buisson à baies : quatre pieds différents. C'est la nourriture, il
   // faut que les baies se voient : un rien plus grand que nature.
   baies: {

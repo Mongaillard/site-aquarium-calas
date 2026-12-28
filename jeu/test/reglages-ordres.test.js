@@ -549,7 +549,7 @@ function fauxEcran(w, zoom) {
     world: w, civ: w.players[w.humanIndex].civ, selection: [], messages: [],
     rallyArmed: false, attackMoveArmed: false, garrisonArmed: false, gestesDits: new Set(),
     camera: { zoom, screenToWorld: (x, y) => ({ x, y }) },
-    renderer: { isEntityVisible: () => true },
+    renderer: { isEntityVisible: () => true, estCachee: () => false },
     ui: { toast: (texte) => g.messages.push(texte), refreshSelection() {}, setBuildHint() {} },
     audio: { resume() {}, play() {} },
     vibrate() {},

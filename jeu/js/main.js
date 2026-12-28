@@ -183,7 +183,7 @@ class Game {
     // … et sa bannière, plantée au sol près de son bâtiment principal : ce qu'il porte se voit en partie.
     this.renderer.etendard = banniereDe(lireProgression().blason);
     // Les gestes des ouvriers à l'écran s'entendent : la hache au bois, la pioche à l'or, la cueillette, le marteau au chantier.
-    const GESTES = { wood: 'chop', gold: 'mine', food: 'pick', build: 'hammer' };
+    const GESTES = { wood: 'chop', gold: 'mine', food: 'pick', build: 'hammer', craque: 'craque', tombe: 'tombe' };
     this.renderer.surGeste = (quoi) => { if (GESTES[quoi]) audio.play(GESTES[quoi]); };
     this.finesse = loadFinesse();
     this.renderer.reglerFinesse(this.finesse === 'legere' ? 2 : 3);
@@ -1004,9 +1004,12 @@ class Game {
    * camp, comme pour entityAt.
    */
   devantSousLeDoigt(p, trouve, playerIndex = null) {
-    if (trouve && trouve.kind === 'unit') return trouve;
+    // Une troupe passe avant le bâtiment — sauf si, là, c'est lui qu'on voit : elle est derrière.
+    const cachee = trouve && trouve.kind === 'unit' && !this.camera.tour && this.renderer.estCachee(trouve, p);
+    if (trouve && trouve.kind === 'unit' && !cachee) return trouve;
     const illustre = this.batimentIllustreSous(p.x, p.y, playerIndex);
     if (!illustre) return trouve;
+    if (cachee) return illustre;
     if (!trouve || trouve.kind !== 'building' || spriteDe(trouve.type, trouve.player.civ)) return illustre;
     // Un bâtiment plat sous le doigt : il gagne s'il est peint après l'illustré.
     const apres = trouve.ty > illustre.ty
