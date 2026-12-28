@@ -39,7 +39,7 @@ import { TraceRempart } from './trace-rempart.js';
 import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
-import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
+import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerTextures, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv } from './sprites.js';
 import { webglDisponible } from './rendu3d.js';
 import { DENSITE } from './modele3d.js';
@@ -881,6 +881,13 @@ class Game {
     // Un cochon capturé sous le doigt, des villageois en main : on l'abat.
     if (entity && isMine && entity.isAnimal && !isDouble && ownUnits.some((u) => u.isVillager)) {
       this.issueOrder(entity.x, entity.y);
+      return;
+    }
+    // L'arbre, le buisson ou le filon touché alors qu'un des ouvriers en main est
+    // tout contre : l'appui le re-choisissait, et l'ordre se perdait.
+    if (entity && isMine && entity.isVillager && !isDouble && ownUnits.includes(entity)
+        && this.world.map.resourceAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE))) {
+      this.issueOrder(p.x, p.y);
       return;
     }
     if (entity && isMine) {
@@ -2609,7 +2616,10 @@ document.addEventListener('resume', () => { if (audio.ctx && document.visibility
 }
 // Les illustrations se chargent — et les unités en 3D se cuisent — pendant
 // que le joueur choisit sa partie : elles sont prêtes quand elle commence.
+// Le sol d'abord : 0,4 Mo, mais demandé après tout le reste il arrivait en
+// dernier, et la partie s'ouvrait sur un damier de couleurs.
 setStyleUnites(loadStyle());
+chargerTextures();
 chargerSprites();
 // (Après : villageois et milicien atlantes, qui servent de repli, se cuisent d'abord.)
 chargerCivilisation(settings.civ);

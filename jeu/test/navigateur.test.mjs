@@ -204,6 +204,23 @@ const gathering = await page.evaluate(async () => {
 });
 check('ordre de récolte transmis', gathering.state === 'gather' && gathering.hasTile, gathering.state);
 
+// Un ouvrier tout contre l'arbre : toucher l'arbre le re-choisissait, et l'ordre se perdait — pour lui et pour tout son groupe.
+const toutContre = await page.evaluate(() => {
+  const g = window.__jeu, equipe = g.world.units.filter((u) => u.playerIndex === 0 && u.isVillager && !u.garrisonedIn).slice(0, 3), v = equipe[0];
+  const tree = g.world.findNearestResource(v.x, v.y, 'wood', 30 * 32, 0), x = tree.tx * 32 + 16, y = tree.ty * 32 + 16, ou = { x: v.x, y: v.y }, etats = [];
+  for (const groupe of [[v], equipe]) {
+    for (const u of equipe) { u.state = 'idle'; u.resourceTile = null; }
+    v.x = x; v.y = y + 24;
+    g.setSelection(groupe);
+    const p = g.camera.worldToScreen(x, y);
+    g.tapAt(p.x, p.y, false);
+    etats.push(groupe.every((u) => u.state === 'gather') && g.selection.length === groupe.length);
+  }
+  v.x = ou.x; v.y = ou.y; g.setSelection([v]);
+  return etats;
+});
+check('toucher un arbre envoie l’ouvrier qui est tout contre, seul ou en groupe', toutContre.every(Boolean), toutContre.join(' · '));
+
 // Menu de construction + pose d'une maison
 await page.evaluate(() => window.__jeu.openBuildMenu());
 await page.waitForTimeout(200);

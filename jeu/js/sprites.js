@@ -1303,6 +1303,7 @@ function chargerTexture(cle) {
   nappes.set(cle, entree);
   const image = new Image();
   image.decoding = 'async';
+  image.fetchPriority = 'high';   // on ne voit que lui, à l'ouverture
   image.onload = () => {
     entree.niveaux = niveauxNappe(image);
     entree.pret = true;
