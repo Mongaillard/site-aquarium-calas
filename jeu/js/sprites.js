@@ -1211,7 +1211,7 @@ function clesCommunes() {
     if (!variantes.has(cle) || ALTERNATIVES[cle]) cles.push(cle);
   }
   for (const alt of Object.values(ALTERNATIVES)) if (!EN_3D[alt[style]]?.aLaDemande) cles.push(alt[style]);
-  return cles;
+  return cles.filter((cle) => ATLAS[cle] || EN_3D[cle]);   // (l'archer dessiné au code n'a pas d'image)
 }
 
 // ---------------------------------------------------------------------------

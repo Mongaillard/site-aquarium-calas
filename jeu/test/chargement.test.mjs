@@ -84,6 +84,21 @@ try {
       check('… et la partie s’ouvre avec ses images', !r.manque.length && !r.restant, dire(r));
     }),
   ]);
+  // Une partie suivante ne compte pas sur ce que la première avait : le style des personnages a changé, des troupes sont sorties de la mémoire.
+  await partie(4, 'rejouer', () => null, {
+    avant: 2500,
+    ensuite: async (page, vues) => {
+      const t0 = Date.now();
+      await page.evaluate(async () => {
+        const S = await import('./js/sprites.js'), g = window.__jeu;
+        g.setStyleUnites('anime'); S.entretenirMemoire(1e6, [], 0);   // (plafond nul : tout ce qui peut sortir sort)
+        window.__jeu = null; g.restart();
+      });
+      await page.waitForFunction(() => window.__jeu?.world, null, { timeout: 25000 }); await page.waitForTimeout(300);
+      const s = (Date.now() - t0) / 1000, reste = await vues();
+      check('rejouer après un changement de style : la partie suivante s’ouvre sans attendre pour rien', s < 6 && !reste.length, `${s.toFixed(1)} s ; il manque : ${reste.join(', ') || 'rien'}`);
+    },
+  });
   let coupe = true;
   await partie(3, 'perdu', (chemin) => (coupe && /centre-ville|maison|sol-/.test(chemin) ? { code: 503 } : null), {
     ensuite: async (page, vues) => {

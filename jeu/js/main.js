@@ -2393,6 +2393,9 @@ let ouverture = 0;   // la dernière ouverture demandée : une plus ancienne qui
 function startGame(options) {
   const moi = ++ouverture, civs = [...new Set((options.restore?.players.map((p) => p?.civ) ?? options.civs ?? [settings.civ, settings.civAdverse]).map(civDe))];
   document.getElementById('attente-partie')?.remove();
+  // (Tout ce qu'on va attendre, on le demande : le style a pu changer, des troupes sortir de la mémoire. Le reste est déjà là.)
+  chargerTextures();
+  chargerSprites();
   for (const civ of civs) chargerCivilisation(civ);
   let { faites, total } = imagesDeDepart(civs);
   if (faites >= total) { ouvrirPartie(options); return; }
