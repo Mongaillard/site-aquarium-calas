@@ -840,6 +840,8 @@ export const CIVILISATIONS = {
       knight: 'assets/portrait-orc-sanglier.webp',
       champion: 'assets/portrait-orc-briseur.webp',
       priest: 'assets/portrait-orc-chamane.webp',
+      ram: 'assets/portrait-orc-belier.webp',
+      catapult: 'assets/portrait-orc-lance-rocs.webp',
       pavoisier: 'assets/portrait-orc-gros-bouclier.webp',
       frondeur: 'assets/portrait-orc-caillasseur.webp',
       sapeur: 'assets/portrait-orc-artificier.webp',
