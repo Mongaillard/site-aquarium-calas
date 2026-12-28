@@ -76,8 +76,8 @@ final class EssaiDesAchats: XCTestCase {
         try await capturer("5-boutique")
 
         try await acheter("poignee")
-        let un = try await jusquaVoir("les 100 Couronnes sont livrées") { $0.couronnes == 100 }
-        XCTAssertTrue(un.annonce.contains("100"), "l'écran le dit : \(un.annonce)")
+        // (Livrer, ranger, clore chez Apple, puis le dire : l'annonce vient un instant après les Couronnes.)
+        _ = try await jusquaVoir("les 100 Couronnes sont livrées, et l'écran le dit") { $0.couronnes == 100 && $0.annonce.contains("100") }
         try await toutEstClos()
         try await capturer("6-achat-livre")
 
