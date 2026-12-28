@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v106';
+const CACHE = 'age-empires-mobile-v107';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -23,6 +23,7 @@ const ASSETS = [
   './js/save.js',
   './js/icones.js',
   './js/sprites.js',
+  './js/chargement.js',
   './js/config.js',
   './js/utils.js',
   './js/map.js',

@@ -1002,3 +1002,10 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
 #modal .prog-vignette { border: 2px solid var(--b-encre); background: var(--b-blanc); }
 #modal .prog-ecu svg { filter: none; stroke: var(--b-encre); stroke-width: 30px; paint-order: stroke; }
 #modal .prog-ecu b { font-family: var(--b-titres); font-weight: 900; font-synthesis: none; color: var(--b-encre); }
+
+/* L'attente des images, à l'ouverture d'une partie (js/main.js, startGame) : par-dessus l'accueil ou l'écran de fin. */
+#attente-partie { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(8, 18, 30, .62); }
+#attente-partie .attente-carte { width: min(320px, 100%); padding: 20px 22px 24px; border: 3px solid var(--b-encre); border-radius: 18px; background: var(--b-papier); color: var(--b-encre); text-align: center; }
+#attente-partie .attente-carte p { margin: 0 0 14px; font-weight: 800; font-size: 18px; }
+#attente-partie .attente-jauge { height: 14px; border: 2px solid var(--b-encre); border-radius: 9px; overflow: hidden; }
+#attente-partie .attente-jauge i { display: block; height: 100%; width: 0; background: var(--b-jaune); transition: width .2s linear; }

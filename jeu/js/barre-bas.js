@@ -108,7 +108,9 @@ export class BarreBas {
   rafraichir() {
     if (this.racine.classList.contains('hidden')) return;
     const joueur = this.game.world.players[this.game.world.humanIndex];
-    if (joueur.age !== this.age && !this.prise) this.poserLesCartes(joueur);
+    // (Une image arrivée après coup : sa carte quitte le pictogramme.)
+    const arrivee = this.sansImage?.some((type) => imageBatiment(type, this.game.civ));
+    if ((joueur.age !== this.age || arrivee) && !this.prise) this.poserLesCartes(joueur);
     if (this.onglet === 'parts') { this.montrerLesParts(joueur); return; }
     const enCours = this.game.buildMode ? this.game.buildMode.type : null;
     for (const [type, carte] of this.parType) {
@@ -126,6 +128,7 @@ export class BarreBas {
 
   poserLesCartes(joueur) {
     this.age = joueur.age;
+    this.sansImage = batimentsProposes(joueur.age).map((def) => def.id).filter((type) => !imageBatiment(type, this.game.civ));
     this.cartes.innerHTML = batimentsProposes(joueur.age).map((def) => {
       const image = imageBatiment(def.id, this.game.civ), nom = ficheDe(def.id, this.game.civ).name;
       return `<button class="bb-carte" data-type="${def.id}">

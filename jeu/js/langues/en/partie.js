@@ -121,6 +121,7 @@ export default {
   "Libre · {0}": "Free play · {0}",
   "Effacer la partie en cours ?": "Erase the game in progress?",
   "Nouvelle partie": "New game",
+  "Préparation de la partie…": "Getting the game ready…",
   "Jouer": "Play",
   "reste {0}": "{0} left",
   "Reprendre la partie": "Resume game",

@@ -8,6 +8,7 @@
 
 import { corpsDe, poseBete, resteDe } from './betes.js';
 import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES } from './config.js';
+import { chargerImage } from './chargement.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
   chargerSprites, chargerTextures, textureSol, spriteDe, cadreBatiment, dessinBatiment, PORTS, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
@@ -60,15 +61,13 @@ function banniereNeutre(image, l, h) {
 export function imagesDePosition() {
   if (positionImages || positionDemandee || typeof Image === 'undefined') return positionImages;
   positionDemandee = true;
-  const image = new Image();
-  image.onload = () => {
+  chargerImage('assets/position.webp', { prete: (image) => {
     const l = image.naturalWidth, h = image.naturalHeight;
     const bleu = { recolorage: { teinte: [200, 255], vers: 0, satMin: 0.3 } };
     try {
       positionImages = { bleu: image, rouge: recolorer(bleu, image, l, h), neutre: banniereNeutre(image, l, h) };
     } catch { positionImages = { bleu: image, rouge: image, neutre: image }; }
-  };
-  image.src = 'assets/position.webp';
+  } });
   return null;
 }
 

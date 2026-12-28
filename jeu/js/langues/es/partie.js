@@ -121,6 +121,7 @@ export default {
   "Libre · {0}": "Libre · {0}",
   "Effacer la partie en cours ?": "¿Borrar la partida en curso?",
   "Nouvelle partie": "Nueva partida",
+  "Préparation de la partie…": "Preparando la partida…",
   "Jouer": "Jugar",
   "reste {0}": "quedan {0}",
   "Reprendre la partie": "Reanudar partida",

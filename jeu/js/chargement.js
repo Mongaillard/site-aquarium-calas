@@ -1,0 +1,91 @@
+// Un fichier qui n'arrive pas est redemandé.
+//
+// Une seule réponse manquée — réseau qui tousse, hébergeur débordé, page rouverte trop vite — et l'image était perdue
+// pour toute la partie : des tentes à pictogramme et des pions ronds à la place des bâtiments et des troupes. Ici on
+// insiste, de moins en moins souvent, et tout de suite quand le réseau revient ou que le joueur rouvre le jeu.
+
+import { txt } from './langue.js';
+
+const DELAIS = [400, 1200, 3000, 6000, 12000, 30000];   // ms avant chaque nouvel essai ; le dernier se répète
+const ESSAIS_INTROUVABLE = 3;                           // un fichier que le serveur dit ne pas avoir n'est pas redemandé sans fin
+const GENRES = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', svg: 'image/svg+xml' };
+
+let recus = 0;
+/** Combien de fichiers sont arrivés depuis l'ouverture de la page : tant qu'il monte, le réseau avance. */
+export const fichiersRecus = () => recus;
+
+const enAttente = new Set();
+const toutRelancer = () => { for (const suite of [...enAttente]) suite(); };
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('online', toutRelancer);
+  document.addEventListener?.('visibilitychange', () => { if (!document.hidden) toutRelancer(); });
+}
+const patienter = (ms) => new Promise((ok) => {
+  const suite = () => { clearTimeout(minuterie); enAttente.delete(suite); ok(); }, minuterie = setTimeout(suite, ms);
+  minuterie.unref?.();   // (Sous Node, un essai en attente ne retient pas le programme.)
+  enAttente.add(suite);
+});
+
+/**
+ * Lance `faire(essai)` jusqu'à ce qu'elle aboutisse. `echec(erreur)` : prévenu au premier raté, le temps de montrer autre
+ * chose. `fois` : nombre d'essais au plus (sans fin sinon). Une erreur `introuvable` n'en vaut que trois.
+ */
+export async function insister(faire, { echec, fois = Infinity } = {}) {
+  for (let essai = 0; ; essai++) {
+    try { return await faire(essai); } catch (erreur) {
+      if (essai === 0) echec?.(erreur);
+      if (essai + 1 >= (erreur?.introuvable ? Math.min(fois, ESSAIS_INTROUVABLE) : fois)) throw erreur;
+      await patienter(DELAIS[Math.min(essai, DELAIS.length - 1)]);
+    }
+  }
+}
+
+/** Une demande. À partir du deuxième essai on veut une réponse neuve, pas l'échec que le navigateur aurait gardé. */
+async function demander(src, essai) {
+  const reponse = await (essai ? fetch(src, { cache: 'reload' }) : fetch(src));
+  if (reponse.ok) return reponse;
+  throw Object.assign(new Error(txt`${src} : ${reponse.status}`), { introuvable: reponse.status === 404 || reponse.status === 410 });
+}
+
+/**
+ * Le contenu d'un fichier, en entier (`lire` : json, blob, arrayBuffer). `entetes` reçoit ce que le serveur en dit,
+ * `echec` l'erreur du premier raté.
+ */
+export function lireFichier(src, lire = 'arrayBuffer', { fois, entetes, echec } = {}) {
+  return insister(async (essai) => { const r = await demander(src, essai); entetes?.(r.headers); const contenu = await r[lire](); recus++; return contenu; }, { fois, echec });
+}
+
+/** Une image redemandée après un raté, sous une adresse que `<img>` peut montrer ; à rendre par URL.revokeObjectURL. */
+async function adresseNeuve(src, essai) {
+  const octets = await (await demander(src, essai)).arrayBuffer();
+  return URL.createObjectURL(new Blob([octets], { type: GENRES[src.split('?')[0].split('.').pop()] || '' }));
+}
+
+/** Charge une image : `prete(image)` quand elle est là, `ratee(erreur)` au premier raté, puis si elle est introuvable. */
+export function chargerImage(src, { prete, ratee, prioritaire = false }) {
+  insister(async (essai) => {
+    const adresse = essai ? await adresseNeuve(src, essai) : src, image = new Image();
+    image.decoding = 'async';
+    if (prioritaire) image.fetchPriority = 'high';
+    try {
+      await new Promise((ok, non) => { image.onload = ok; image.onerror = () => non(new Error(`${src} : image non reçue`)); image.src = adresse; });
+    } finally { if (essai) URL.revokeObjectURL(adresse); }
+    recus++;
+    return image;
+  }, { echec: ratee }).then(prete, (erreur) => ratee?.(erreur, true));
+}
+
+/** Les images de l'interface (cartes, portraits, écrans) : une `<img>` du jeu qui échoue est redemandée tant qu'elle est à l'écran. */
+export function surveillerLesImages(racine = document) {
+  racine.addEventListener('error', (e) => {
+    const img = e.target, src = img?.tagName === 'IMG' ? img.getAttribute('src') : null;
+    if (!src || /^(data|blob):/.test(src)) return;
+    insister(async (essai) => {
+      if (!essai) throw new Error(src);   // le raté qu'on vient de voir : on attend un peu
+      if (!img.isConnected || img.getAttribute('src') !== src) return;
+      const adresse = await adresseNeuve(src, essai);
+      img.addEventListener('load', () => URL.revokeObjectURL(adresse), { once: true });
+      img.src = adresse;
+    }).catch(() => { /* introuvable : la case reste vide */ });
+  }, true);
+}

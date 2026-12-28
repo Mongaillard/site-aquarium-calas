@@ -34,6 +34,7 @@ import { MODELES, modeleCuit, estDuCamp } from './modele3d.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
 import { txt, LANGUE } from './langue.js';
+import { chargerImage } from './chargement.js';
 
 /**
  * Plafond de mémoire des troupes cuites, en mégaoctets (voir « Mémoire des
@@ -944,7 +945,11 @@ function chargerModele(cle) {
   charges.set(cle, entree);
   chargerAtlas(d.repli);
   const unite = UNIT_TYPES[d.unite];
-  modeleCuit(d.modele, unite ? unite.speed * TILE : 32, regleEquipe(d))
+  // Un message de GLTFLoader peut citer tout un fichier : on n'en garde que le début.
+  const raisonDe = (erreur) => String((erreur && erreur.message) || erreur).slice(0, 140);
+  // (Un fichier n'est pas arrivé : le dessin de secours, le temps qu'on le redemande.)
+  const enPanne = (erreur) => { entree.absent = true; entree.raison = raisonDe(erreur); };
+  modeleCuit(d.modele, unite ? unite.speed * TILE : 32, regleEquipe(d), enPanne)
     .then((cuit) => {
       const { cycle, clips, allege } = cuit;
       entree.cuit = cuit;   // `cuit.enCache` : ses atlas sont rangés dans le cache
@@ -963,13 +968,13 @@ function chargerModele(cle) {
         ombre: cuit.ombre || null,   // les ombres portées d'une troupe de l'atelier (voir Renderer.dessinerOmbre)
       };
       entree.variantes = marche.variantes;
+      entree.absent = false;
       entree.pret = true;
       annoncerModeles3d(retour && !entree.allege);
     })
     .catch((erreur) => {
-      entree.absent = true;
-      // Un message de GLTFLoader peut citer tout un fichier : on n'en garde que le début.
-      entree.raison = String((erreur && erreur.message) || erreur).slice(0, 140);
+      enPanne(erreur);
+      entree.perdue = true;
       console.warn('Modèle 3D indisponible, l’illustration dessinée le remplace :', erreur);
       annoncerModeles3d();
     });
@@ -1016,7 +1021,7 @@ export function etatModeles3d() {
   const echecs = cles.filter((c) => charges.get(c).absent);
   if (echecs.length) {
     // Qui a échoué, et pourquoi : « ouvrier : … », pour qu'on puisse le dire.
-    return { etat: 'absent', raison: echecs.map((c) => txt`${nom(c)} : ${charges.get(c).raison}`).join(txt(' ; ')) };
+    return { etat: 'absent', perdus: echecs.some((c) => charges.get(c).perdue), raison: echecs.map((c) => txt`${nom(c)} : ${charges.get(c).raison}`).join(txt(' ; ')) };
   }
   // `alleges` : les troupes cuites faute de mieux à finesse réduite (mémoire
   // graphique insuffisante) — elles paraissent plus floues que les autres.
@@ -1173,18 +1178,19 @@ function chargerAtlas(cle) {
   if (!def || charges.has(cle) || typeof document === 'undefined') return;
   const entree = { def, pret: false, variantes: null };
   charges.set(cle, entree);
-  const image = new Image();
-  image.decoding = 'async';
-  image.onload = () => {
-    const l = image.width, h = image.height;
-    const autre = recolorer(def, image, l, h);
-    entree.variantes = def.natif === 'bleu'
-      ? { bleu: image, rouge: autre }
-      : { rouge: image, bleu: autre };
-    entree.pret = true;
-  };
-  image.onerror = () => { charges.set(cle, { def, pret: false, absent: true }); };
-  image.src = def.src;
+  chargerImage(def.src, {
+    prete: (image) => {
+      const l = image.width, h = image.height;
+      const autre = recolorer(def, image, l, h);
+      entree.variantes = def.natif === 'bleu'
+        ? { bleu: image, rouge: autre }
+        : { rouge: image, bleu: autre };
+      entree.absent = false;
+      entree.pret = true;
+    },
+    // (`absent` : un dessin de secours la remplace, le temps qu'elle arrive. `perdue` : elle n'existe pas, on ne l'attend plus.)
+    ratee: (erreur, perdue) => { entree.absent = true; entree.perdue = !!perdue; },
+  });
 }
 
 /**
@@ -1193,13 +1199,19 @@ function chargerAtlas(cle) {
  */
 export function chargerSprites() {
   if (typeof document === 'undefined') return;
-  const variantes = new Set(Object.values(ALTERNATIVES).flatMap((a) => Object.values(a)));
+  for (const cle of clesCommunes()) chargerAtlas(cle);
+}
+
+/** Les atlas communs à toutes les parties, dans ce style. */
+function clesCommunes() {
+  const variantes = new Set(Object.values(ALTERNATIVES).flatMap((a) => Object.values(a))), cles = [];
   for (const cle of Object.keys(ATLAS)) {
     if (ATLAS[cle].surDemande) continue;   // la mer : seulement si l'on en voit une (spriteAtlante)
     if (ATLAS[cle].civ) continue;   // images d'une civilisation : chargerCivilisation
-    if (!variantes.has(cle) || ALTERNATIVES[cle]) chargerAtlas(cle);
+    if (!variantes.has(cle) || ALTERNATIVES[cle]) cles.push(cle);
   }
-  for (const alt of Object.values(ALTERNATIVES)) if (!EN_3D[alt[style]]?.aLaDemande) chargerAtlas(alt[style]);
+  for (const alt of Object.values(ALTERNATIVES)) if (!EN_3D[alt[style]]?.aLaDemande) cles.push(alt[style]);
+  return cles;
 }
 
 // ---------------------------------------------------------------------------
@@ -1301,22 +1313,22 @@ function chargerTexture(cle) {
   if (nappes.has(cle) || typeof document === 'undefined') return;
   const entree = { pret: false, niveaux: null };
   nappes.set(cle, entree);
-  const image = new Image();
-  image.decoding = 'async';
-  image.fetchPriority = 'high';   // on ne voit que lui, à l'ouverture
-  image.onload = () => {
-    entree.niveaux = niveauxNappe(image);
-    entree.pret = true;
-    for (const [derivee, regle] of Object.entries(DERIVEES)) {
-      if (regle.de !== cle) continue;
-      // Lecture des pixels refusée (rare) : le désert garde le sable d'origine.
-      let teinte = image;
-      try { teinte = nappeDerivee(image, regle); } catch { /* nappe d'origine */ }
-      nappes.set(derivee, { pret: true, niveaux: niveauxNappe(teinte) });
-    }
-  };
-  image.onerror = () => { nappes.set(cle, { pret: false, absent: true }); };
-  image.src = TEXTURES[cle];
+  chargerImage(TEXTURES[cle], {
+    prioritaire: true,   // on ne voit que lui, à l'ouverture
+    prete: (image) => {
+      entree.niveaux = niveauxNappe(image);
+      entree.absent = false;
+      entree.pret = true;
+      for (const [derivee, regle] of Object.entries(DERIVEES)) {
+        if (regle.de !== cle) continue;
+        // Lecture des pixels refusée (rare) : le désert garde le sable d'origine.
+        let teinte = image;
+        try { teinte = nappeDerivee(image, regle); } catch { /* nappe d'origine */ }
+        nappes.set(derivee, { pret: true, niveaux: niveauxNappe(teinte) });
+      }
+    },
+    ratee: (erreur, perdue) => { entree.absent = true; entree.perdue = !!perdue; },
+  });
 }
 
 export function chargerTextures() {
@@ -1345,10 +1357,27 @@ export function textureSol(cle, zoom = 1) {
  */
 const DES_LE_DEPART = ['villager', 'scout'];
 export function chargerCivilisation(civ) {
+  if (typeof document === 'undefined') return;
+  for (const cle of clesDuPeuple(civ)) chargerAtlas(cle);
+}
+
+function clesDuPeuple(civ) {
   const cles = CLES_CIV[civ];
-  if (!cles || typeof document === 'undefined') return;
-  for (const type of Object.keys(cles)) if (ATLAS[cles[type]] && !ATLAS[cles[type]].surDemande) chargerAtlas(cles[type]);
-  for (const type of DES_LE_DEPART) if (EN_3D[cles[type]]) chargerAtlas(cles[type]);
+  if (!cles) return [];
+  return [
+    ...Object.keys(cles).map((type) => cles[type]).filter((cle) => ATLAS[cle] && !ATLAS[cle].surDemande),
+    ...DES_LE_DEPART.map((type) => cles[type]).filter((cle) => EN_3D[cle]),
+  ];
+}
+
+/**
+ * Où en sont les images de l'ouverture d'une partie entre ces peuples : `{ faites, total }`. Le sol, la nature, les
+ * bâtiments, l'ouvrier et l'éclaireur — sauf les troupes que le téléphone cuit lui-même : trop long pour faire attendre.
+ */
+export function imagesDeDepart(civs) {
+  const cles = new Set([...clesCommunes(), ...civs.flatMap(clesDuPeuple)].filter((cle) => !EN_3D[cle] || MODELES[EN_3D[cle].modele].planches));
+  const suivies = [...Object.keys(TEXTURES).map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
+  return { faites: suivies.filter((e) => e && (e.pret || e.perdue)).length, total: suivies.length };
 }
 
 /**

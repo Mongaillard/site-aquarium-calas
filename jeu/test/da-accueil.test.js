@@ -227,7 +227,7 @@ console.log('\n--- L’accueil, direction « Boîte de jeu » ---');
     && sw.includes("'./css/boite.css'") && existe('css/boite.css') && !existe('css/accueil.css'));
   // Chaque sélecteur passe par l'un des écrans habillés : rien ne s'applique « partout » par accident, et la carte du jeu n'est pas touchée.
   const selecteurs = [...sansCommentaires.matchAll(/(?:^|\})\s*([^{}@]+?)\s*\{/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())).filter(Boolean);
-  const ECRANS = ['#start-screen', '#progression', '#hud', '#build-menu', '#worker-menu', '#modal'];
+  const ECRANS = ['#start-screen', '#progression', '#hud', '#build-menu', '#worker-menu', '#modal', '#attente-partie'];
   const horsAccueil = selecteurs.filter((x) => !ECRANS.some((e) => x.includes(e)));
   check('chaque règle passe par un écran habillé : accueil, progression, barres de la partie, menus, fenêtres', selecteurs.length > 250 && horsAccueil.length === 0, horsAccueil.slice(0, 5).join(' | '));
   check('ses couleurs : papier, encre, jaune, rouge — et le couvercle de chaque peuple a les siennes',

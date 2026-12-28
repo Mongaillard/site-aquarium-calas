@@ -22,6 +22,7 @@
 
 // (Une cuisson qui échoue dit pourquoi au joueur — voir etatModeles3d, js/sprites.js : ses raisons se traduisent.)
 import { txt } from './langue.js';
+import { lireFichier } from './chargement.js';
 
 /**
  * Les unités en 3D. `clips` associe chaque état du jeu à une animation du
@@ -520,14 +521,13 @@ async function empreinteRetenue(src) {
 }
 
 /** Lit le modèle ; retient son empreinte avec ce que le serveur dit de lui. Rend `{ octets, h }`. */
-async function lireModele(m) {
-  const reponse = await fetch(m.src);
-  if (!reponse.ok) throw new Error(txt`${m.src} : ${reponse.status}`);
-  const octets = await reponse.arrayBuffer();
+async function lireModele(m, echec) {
+  let entetes = null;
+  const octets = await lireFichier(m.src, 'arrayBuffer', { echec, entetes: (e) => { entetes = e; } });
   const h = empreinte(octets);
   empreintesVues.set(m.src, h);
   try {
-    const marque = marqueFichier(reponse.headers);
+    const marque = marqueFichier(entetes);
     const table = JSON.parse(localStorage.getItem(EMPREINTES_KEY) || '{}');
     if (marque) table[m.src] = { marque, empreinte: h }; else delete table[m.src];
     localStorage.setItem(EMPREINTES_KEY, JSON.stringify(table));
@@ -544,14 +544,15 @@ async function lireModele(m) {
  * règle qui reconnaît la couleur d'équipe (voir ALPHA_EQUIPE). `enCache`, sur
  * l'objet rendu, devient vrai quand ces atlas sont dans le cache : on peut
  * alors les décharger, ils en reviendront sans recuisson (sprites.js).
+ * `echec(erreur)` : prévenu au premier raté d'un fichier, qu'on continue de redemander.
  */
-export async function modeleCuit(cle, vitessePxS, equipe = null) {
+export async function modeleCuit(cle, vitessePxS, equipe = null, echec = null) {
   const m = MODELES[cle];
-  if (m.planches) return lirePlanches(m);
+  if (m.planches) return lirePlanches(m, echec);
   // Le fichier n'est lu que s'il le faut : pour son empreinte quand elle
   // n'est pas retenue, puis pour cuire quand le cache n'a pas ses atlas.
   let octets = null, h = await empreinteRetenue(m.src);
-  if (!h) ({ octets, h } = await lireModele(m));
+  if (!h) ({ octets, h } = await lireModele(m, echec));
   const url = new URL(m.src, baseDuCache());
   // (Un réglage ou une retouche propre au modèle entre dans la clé : le retoucher recuit ce modèle-là, pas les autres.)
   const reglage = `${Object.values(reglageDe(m)).join('_')}${m.retouches ? `-r${signature(JSON.stringify(m.retouches))}` : ''}`;
@@ -564,7 +565,7 @@ export async function modeleCuit(cle, vitessePxS, equipe = null) {
     const lu = await lireCache(cleCache);
     if (lu) { lu.enCache = true; return lu; }
   } catch { /* cache illisible : on recuit */ }
-  if (!octets) { ({ octets, h } = await lireModele(m)); cleCache = cleDe(h); }
+  if (!octets) { ({ octets, h } = await lireModele(m, echec)); cleCache = cleDe(h); }
   // Un téléphone à court de mémoire graphique : trois essais, du plus beau au
   // plus léger, avant d'abandonner le modèle pour son illustration. Le
   // deuxième allège le rendu (suréchantillonnage de 2, texture lue par ses
@@ -597,19 +598,14 @@ export async function modeleCuit(cle, vitessePxS, equipe = null) {
  * three.js ni cuisson. Ses fichiers sont dans le cache de l'application : elle
  * se décharge et revient comme les autres (`enCache`).
  */
-async function lirePlanches(m) {
-  const lire = async (adresse) => {
-    const r = await fetch(adresse);
-    if (!r.ok) throw new Error(txt`${adresse} : ${r.status}`);
-    return r;
-  };
-  const cuit = await (await lire(m.src)).json();
+async function lirePlanches(m, echec) {
+  const cuit = await lireFichier(m.src, 'json', { echec });
   // Un hébergement qui compte les fichiers reçoit les images d'une troupe en un seul (outils/artefact.mjs) : `paquet`, et la place de chacune.
   let tout = null;
   const image = async (suite) => {
     const place = cuit.paquet?.places[suite];
-    if (!place) return (await lire(`${m.planches}-${suite}.webp`)).blob();
-    tout ||= lire(cuit.paquet.fichier).then((r) => r.arrayBuffer());
+    if (!place) return lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec });
+    tout ||= lireFichier(cuit.paquet.fichier, 'arrayBuffer', { echec });
     return new Blob([(await tout).slice(place[0], place[0] + place[1])], { type: 'image/webp' });
   };
   await Promise.all(m.gestes.map(async (geste) => {

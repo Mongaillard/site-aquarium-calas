@@ -40,7 +40,8 @@ import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
 import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerTextures, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
-import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv } from './sprites.js';
+import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv, imagesDeDepart } from './sprites.js';
+import { surveillerLesImages, fichiersRecus } from './chargement.js';
 import { webglDisponible } from './rendu3d.js';
 import { DENSITE } from './modele3d.js';
 
@@ -2381,7 +2382,42 @@ function formatClock(seconds) {
   return `${m}:${String(sec).padStart(2, '0')}`;
 }
 
+/** Sans un fichier de plus pendant ce temps, ou au bout de ce temps en tout (ms), la partie s'ouvre avec ce qu'elle a. */
+const ATTENTE_SANS_RIEN = 15000, ATTENTE_EN_TOUT = 60000;
+let ouverture = 0;   // la dernière ouverture demandée : une plus ancienne qui attend encore s'efface
+
+/**
+ * Ouvre une partie — quand ses images sont là. Au premier lancement, ou après une mise à jour, elles arrivent encore : une
+ * jauge le dit, plutôt que de montrer des dessins de secours. D'ordinaire elles sont prêtes et la partie s'ouvre aussitôt.
+ */
 function startGame(options) {
+  const moi = ++ouverture, civs = [...new Set((options.restore?.players.map((p) => p?.civ) ?? options.civs ?? [settings.civ, settings.civAdverse]).map(civDe))];
+  document.getElementById('attente-partie')?.remove();
+  for (const civ of civs) chargerCivilisation(civ);
+  let { faites, total } = imagesDeDepart(civs);
+  if (faites >= total) { ouvrirPartie(options); return; }
+  audio.resume();   // (Tant qu'on est dans le toucher du joueur : le son n'a pas le droit de s'ouvrir plus tard.)
+  const voile = document.createElement('div');
+  voile.id = 'attente-partie';
+  voile.setAttribute('role', 'status');
+  voile.innerHTML = `<div class="attente-carte"><p>${txt('Préparation de la partie…')}</p><div class="attente-jauge"><i></i></div></div>`;
+  document.body.append(voile);
+  const jauge = voile.querySelector('i'), debut = performance.now(), depart = faites;
+  let avance = debut, recus = fichiersRecus();
+  const regarder = () => {
+    if (moi !== ouverture) return;
+    const etat = imagesDeDepart(civs), maintenant = performance.now();
+    if (etat.faites > faites || fichiersRecus() > recus) { avance = maintenant; recus = fichiersRecus(); }
+    ({ faites, total } = etat);
+    jauge.style.width = `${Math.round(100 * (faites - depart) / Math.max(1, total - depart))}%`;
+    if (faites < total && maintenant - avance < ATTENTE_SANS_RIEN && maintenant - debut < ATTENTE_EN_TOUT) { setTimeout(regarder, 100); return; }
+    voile.remove();
+    ouvrirPartie(options);
+  };
+  regarder();
+}
+
+function ouvrirPartie(options) {
   document.getElementById('start-screen').classList.add('hidden');
   document.getElementById('hud').classList.remove('hidden');
   audio.resume();
@@ -2618,6 +2654,7 @@ document.addEventListener('resume', () => { if (audio.ctx && document.visibility
 // que le joueur choisit sa partie : elles sont prêtes quand elle commence.
 // Le sol d'abord : 0,4 Mo, mais demandé après tout le reste il arrivait en
 // dernier, et la partie s'ouvrait sur un damier de couleurs.
+surveillerLesImages();
 setStyleUnites(loadStyle());
 chargerTextures();
 chargerSprites();
@@ -2632,7 +2669,7 @@ window.addEventListener('modeles3d', (ev) => {
   if (!currentGame || !currentGame.running || styleUnites() !== '3d') return;
   const e = etatModeles3d();
   if (e.etat === 'pret' && e.alleges && e.alleges.length) currentGame.ui.toast(txt`Personnages 3D allégés faute de mémoire (${e.alleges.join(', ')})`, 'warn');
-  else if (e.etat === 'absent') currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
+  else if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
 });
 
 // Mode hors ligne : uniquement là où le jeu est déployé en entier (le

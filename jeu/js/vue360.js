@@ -20,6 +20,7 @@
 import * as T from './vendor/trois-vue.min.js';
 import { corpsDe, poseBete, resteDe } from './betes.js';
 import { BUILDING_TYPES, TILE, UNIT_TYPES } from './config.js';
+import { lireFichier } from './chargement.js';
 import { caseArbre, ECHELLE_DECOR, essencesArbres } from './decor.js';
 import { TERRAIN } from './map.js';
 import { decodeGestes, decodeModele } from './modele360.js';
@@ -229,9 +230,7 @@ export class Vue360 {
 
   /** Tout ce qu'il faut pour une première image : le registre, les modèles de ce qu'on a sous les yeux, le sol. */
   async preparer(avance = () => {}) {
-    const r = await fetch(`${DOSSIER}modeles.json`);
-    if (!r.ok) throw new Error(`modeles.json : ${r.status}`);
-    this.registre = await r.json();
+    this.registre = await lireFichier(`${DOSSIER}modeles.json`, 'json', { fois: 4 });
     const noms = new Set();
     for (const b of this.monde.buildings) if (this.seVoit(b)) noms.add(this.modeleDe(b)?.nom);
     for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(NAVIRES[u.type]); else if (!u.dead && u.isAnimal && this.seVoit(u)) noms.add(BETES[u.aspect]);
@@ -253,7 +252,7 @@ export class Vue360 {
    * le registre dit alors lequel, et où. Un paquet ne reste en mémoire que le temps d'y prendre ce qu'on vient chercher.
    */
   async octets(fichier) {
-    const lire = async (f) => { const r = await fetch(DOSSIER + f); if (!r.ok) throw new Error(`${f} : ${r.status}`); return r.arrayBuffer(); };
+    const lire = (f) => lireFichier(DOSSIER + f, 'arrayBuffer', { fois: 4 });
     const rang = this.registre.paquets?.[fichier];
     if (!rang) return lire(fichier);
     const [paquet, debut, taille] = rang;
