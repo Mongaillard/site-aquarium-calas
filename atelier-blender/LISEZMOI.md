@@ -17,6 +17,9 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 | `scripts/studio.py` | la caméra et la lumière communes à toutes les images du jeu |
 | `scripts/sols.py` | les cinq nappes de sol, raccordées bord à bord |
 | `scripts/nature.py` | les arbres, le décor, les baies et l'or, une image par pièce avec son ombre |
+| `scripts/climats.py <nom>`, puis `monte_climats.py` | les sols des cartes : sable ridé par le vent, toundra, neige, sable de plage… raccordés bord à bord, rangés dans `jeu/assets/climats/` |
+| `scripts/climats_nature.py <k/n> [ech] [espèces]`, `decor_neige.py` | les arbres des cartes (cocotier, palmier, bananier, flamboyant, dattier, acacia, mélèze, bouleau, épicéa, sapins enneigés…) et les rochers sous la neige ; `rangees.py` range les pièces en ligne |
+| `scripts/maquette.py arbre/<nom>-0\|1 512 18 1` | le même arbre pour la vue à 360°, à convertir ensuite (`vue-360/convertit.py`, qui en tire aussi la version vue de loin) |
 | `scripts/monte.py` | range les images dans `jeu/assets/` et écrit la table du décor |
 | `scripts/couleurs.py` | l'étalonnage commun : sols, arbres, bâtiments et troupes passent par lui au montage. Changer une couleur, c'est changer un réglage ici et remonter les images, sans refaire de rendu |
 | `scripts/batis.py` | la boîte à outils des bâtiments : pierre de taille, arches, colonnes, tuiles, coupoles, étals, armes, jardins |

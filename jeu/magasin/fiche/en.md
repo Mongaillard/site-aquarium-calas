@@ -50,7 +50,12 @@ FOUR PEOPLES
 • The Astreans, mages of the stars: white towers, purple roofs, lightning and the Dragon.
 Each has its own buildings, troops and way of playing.
 
-A LIVING MAP
+FIVE MAPS, FIVE CLIMATES
+• The Tropical Islands: a vast archipelago, palm trees, lagoons full of fish.
+• The meadow and its woods, the desert and its palm groves, the golden tundra, the snow.
+• Your soldiers leave their footprints in the sand and in the snow.
+
+A LIVING WORLD
 • Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net, sparrows that take flight as you approach.
 • A port, fishing boats, triremes and great warships.
 • Buildings and soldiers sculpted one by one, shadows and armor included.
@@ -98,4 +103,4 @@ In English, French and Spanish.
 3. Take to the sea
 4. Lead your army
 5. Four peoples, four ways to play
-6. A living map
+6. Five maps, five climates

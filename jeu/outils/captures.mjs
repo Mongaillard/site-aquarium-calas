@@ -27,14 +27,14 @@ const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 't
 // L'écran d'un iPhone de 6,9 pouces, en points ; le jeu y occupe tout ce qui reste sous le titre.
 const L = 440, H = 956, JEU = { l: 392, h: 792 };
 
-/** Les scènes : le peuple, le relief, la carte ; ce qu'on y pose ; d'où on la regarde. */
+/** Les scènes : le peuple, le climat, le relief, la carte ; ce qu'on y pose ; d'où on la regarde. */
 const SCENES = {
   1: { graine: 11, cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
   2: { graine: 11, cite: true, vise: ['cite', 30, -50], zoom: 0.95, tour: [-0.9, 0.46] },
-  3: { graine: 11, cite: true, flotte: true, avance: 5, vise: ['port', -35, -145], zoom: 0.95, tour: [-0.95, 0.52] },
+  3: { graine: 11, climat: 'tropiques', relief: 'iles', cite: true, flotte: true, avance: 5, vise: ['port', 10, -120], zoom: 1.05, tour: [-0.55, 0.62] },
   4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 4, -34], zoom: 1.35 },
   5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
-  6: { graine: 11, harde: true, vise: ['harde', -14, 14], zoom: 1.6 },
+  6: { graine: 11, climat: 'neige', relief: 'terres', civ: 'mage', adverse: 'orque', cite: true, vise: ['cite', 70, 70], zoom: 0.74 },
 };
 
 /** Dans la page : pose la scène, renvoie où regarder. (Aucune variable du dehors : tout passe par `s`.) */
@@ -128,7 +128,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       // La même carte à chaque fois : le hasard de la page est tiré d'une graine.
       await p.addInitScript((graine) => { let a = graine * 7919; Math.random = () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, s.graine);
       await p.goto(`${base}/index.html?edition=magasin&langue=${langue}`);
-      await p.evaluate(([civ, civAdverse, relief]) => localStorage.setItem('aem.reglages', JSON.stringify({ civ, civAdverse, relief, mode: 'classique' })), [s.civ || 'atlante', s.adverse || 'solarien', s.relief || 'cote']);
+      await p.evaluate(([civ, civAdverse, relief, climat]) => localStorage.setItem('aem.reglages', JSON.stringify({ civ, civAdverse, relief, climat, mode: 'classique' })), [s.civ || 'atlante', s.adverse || 'solarien', s.relief || 'cote', s.climat || 'prairie']);
       enRoute.clear();   // (ce que le rechargement abandonne ne finit jamais)
       await p.reload(); await p.waitForSelector('#btn-play'); await p.waitForTimeout(400);
       await p.evaluate(() => document.querySelector('#btn-play').click());

@@ -48,7 +48,12 @@ QUATRE PEUPLES
 • Les Astréens, mages des étoiles : tours blanches, toits violets, éclairs et Dragon.
 Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 
-UNE CARTE VIVANTE
+CINQ CARTES, CINQ CLIMATS
+• Les îles tropicales : un grand archipel, des palmiers, des lagons pleins de poissons.
+• La prairie et ses forêts, le désert et ses palmeraies, la toundra tout en or, la neige.
+• Vos soldats laissent leurs pas dans le sable et dans la neige.
+
+UN MONDE VIVANT
 • Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
 • Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre.
 • Des bâtiments et des soldats sculptés un par un, avec leurs ombres et leurs armures.
@@ -96,4 +101,4 @@ En français, en anglais et en espagnol.
 3. Prenez la mer
 4. Menez votre armée
 5. Quatre peuples, quatre façons de jouer
-6. Une carte vivante
+6. Cinq cartes, cinq climats

@@ -50,7 +50,12 @@ CUATRO PUEBLOS
 • Los astreanos, magos de las estrellas: torres blancas, tejados violetas, relámpagos y el Dragón.
 Cada uno tiene sus edificios, sus tropas y su forma de jugar.
 
-UN MAPA VIVO
+CINCO MAPAS, CINCO CLIMAS
+• Las islas tropicales: un gran archipiélago, palmeras, lagunas llenas de peces.
+• La pradera y sus bosques, el desierto y sus palmerales, la tundra dorada, la nieve.
+• Tus soldados dejan sus huellas en la arena y en la nieve.
+
+UN MUNDO VIVO
 • Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar, gorriones que alzan el vuelo a tu paso.
 • Un puerto, barcos de pesca, trirremes y grandes navíos de guerra.
 • Edificios y soldados esculpidos uno a uno, con sus sombras y sus armaduras.
@@ -98,4 +103,4 @@ En español, inglés y francés.
 3. Hazte a la mar
 4. Dirige tu ejército
 5. Cuatro pueblos, cuatro formas de jugar
-6. Un mapa vivo
+6. Cinco mapas, cinco climas
