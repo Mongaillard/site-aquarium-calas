@@ -2,8 +2,8 @@
 
 Le jeu devient une application iPhone grâce à **Capacitor 8** : une
 coquille native qui embarque la page du jeu (édition « magasin ») et lui
-prête deux extensions natives, les préférences de l'appareil et les achats de
-l'App Store. Tout ce qui fait le jeu reste dans `jeu/` ; ici, il n'y a que la
+prête quatre extensions natives : les préférences de l'appareil, les achats de
+l'App Store, les rappels du téléphone et la demande de note. Tout ce qui fait le jeu reste dans `jeu/` ; ici, il n'y a que la
 coquille.
 
 | Chemin | Ce que c'est | Versionné |
@@ -49,6 +49,17 @@ GitHub (gratuit pour un dépôt public) :
    l'application à l'arrière-plan puis la rouvre, et la relance en français.
    Elle en garde les **captures** (`1-accueil.png`, `2-partie.png`,
    `3-retour.png`, `4-accueil-francais.png`) et les **journaux**.
+
+En parallèle, sur un autre Mac, **de vrais achats** contre le magasin d'essai
+d'Apple (`outils/ios/achats/`, rien n'est payé) : acheter deux fois, attendre
+l'accord d'un parent, s'arrêter entre le paiement et la livraison, réinstaller
+puis restaurer. Il tourne sur iOS 26.2 : dans les simulateurs iOS 26.3 à 26.6,
+le magasin d'essai ne répond plus (`SKInternalErrorDomain`, code 3). Un défaut
+d'Apple, qui ne touche ni les vrais iPhone ni la vente.
+
+Une exécution *annulée* au bout de quinze minutes sans avoir démarré (« not
+acquired by Runner ») n'a rien trouvé de mal : GitHub manquait de Mac. La
+relancer depuis sa page : *Re-run jobs* › *Re-run failed jobs*.
 
 Tout se télécharge en bas de la page de l'exécution (onglet *Actions* du dépôt,
 « Application iOS », l'exécution voulue, *Artifacts*).
