@@ -8,7 +8,7 @@
 
 import { World } from '../js/game.js';
 import { AIPlayer } from '../js/ai.js';
-import { DIFFICULTIES, TICKS_PER_SECOND, TILE, BUILDING_TYPES } from '../js/config.js';
+import { CLIMATS, DIFFICULTIES, TICKS_PER_SECOND, TILE, BUILDING_TYPES } from '../js/config.js';
 import { TERRAIN } from '../js/map.js';
 import {
   planterDecor, planterCampagne, CUITES, ECHELLE_DECOR,
@@ -16,6 +16,7 @@ import {
   solEn, solPlein, solDeBase, solApparent, largeurTerre, courBatiment, zoneImage, debordImage, releverBatiments, filtrerDecor, caseArbre, essencesArbres, peupleDuDesert,
 } from '../js/decor.js';
 import { reteinterNappe } from '../js/sprites.js';
+import { paysageDe } from '../js/climats.js';
 import { readFileSync } from 'node:fs';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -454,15 +455,19 @@ console.log('\n--- Arbres et sable ---');
   check('son grain est resserré, pas grossi par l’éclaircissement', dore.e < brun.e * (vers[0] / brun.m[0]) * 0.75 && dore.e > 0, `${brun.e.toFixed(1)} → ${dore.e.toFixed(1)}`);
   check('l’opacité n’est pas touchée', pixels.every((v, i) => i % 4 !== 3 || v === 255));
   const source = readFileSync(new URL('../js/sprites.js', import.meta.url), 'utf8');
-  check('le sable doré est tiré de la nappe de sable : aucune image nouvelle', /sandOr: \{ de: 'sand'/.test(source) && !/sol-sable-or|sol-desert/.test(source));
+  check('le sable doré est tiré de la nappe de sable : aucune image nouvelle', /sandOr: \{ de: 'sand'/.test(source) && !/sol-sable-or/.test(source));
 
   // La mini-carte : le point d'or doit se voir sur le désert comme sur les sols de la carte (couleurs relues dans render.js).
   const rendu = readFileSync(new URL('../js/render.js', import.meta.url), 'utf8');
   const palette = rendu.slice(rendu.indexOf('renderMinimapTerrain() {'), rendu.indexOf('drawMinimap() {'));
   const couleur = (motif) => { const m = palette.match(motif); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
-  const sableMini = couleur(/\[SOL_SABLE_OR\]: \[(\d+), (\d+), (\d+)\]/), or = couleur(/'gold' \? \[(\d+), (\d+), (\d+)\]/);
-  const sols = { herbe: couleur(/\[TERRAIN\.GRASS\]: \[(\d+), (\d+), (\d+)\]/), terre: couleur(/\[TERRAIN\.DIRT\]: \[(\d+), (\d+), (\d+)\]/), sable: couleur(/\[TERRAIN\.SAND\]: \[(\d+), (\d+), (\d+)\]/) };
+  const carte = paysageDe('prairie').carte, sableMini = carte[SOL_SABLE_OR], or = couleur(/'gold' \? \[(\d+), (\d+), (\d+)\]/);
+  const sols = { herbe: carte[TERRAIN.GRASS], terre: carte[TERRAIN.DIRT], sable: carte[TERRAIN.SAND] };
   check('mini-carte : le désert et le point d’or ont leur couleur', !!sableMini && !!or && Object.values(sols).every(Boolean));
+  for (const climat of Object.keys(CLIMATS)) {
+    const ecarts = Object.values(paysageDe(climat).carte).map((c) => ecartCouleur(or, c));
+    check(`mini-carte : l’or se voit aussi d’un coup d’œil sous le climat « ${CLIMATS[climat].name} »`, Math.min(...ecarts) >= 40, `au moins ${Math.min(...ecarts).toFixed(1)}`);
+  }
   if (sableMini && or) {
     check('mini-carte : l’or se voit d’un coup d’œil sur le désert comme sur les sols de la carte', ecartCouleur(or, sableMini) >= 40 && Object.values(sols).every((c) => ecartCouleur(or, c) >= 40),
       `écart ${ecartCouleur(or, sableMini).toFixed(1)} sur le désert, ${ecartCouleur(or, sols.sable).toFixed(1)} sur le sable, ${ecartCouleur(or, sols.herbe).toFixed(1)} sur l’herbe`);

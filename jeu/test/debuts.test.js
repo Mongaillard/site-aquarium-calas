@@ -131,7 +131,7 @@ console.log('--- Le branchement ---');
   check('choisir un format à l’accueil le fixe : l’accueil ne propose plus le sien', /settings\.mode = btn\.dataset\.mode;\n\s+settings\.formatChoisi = true;/.test(main));
   check('à chaque retour à l’accueil, le format suit le conseil (il change après les premières parties)',
     /function showStartScreen\(\) \{\n  currentGame = null;\n  musique\.mettre\('menu'\);\n  suivreLeFormatConseille\(\);/.test(main)
-    && /if \(!settings\.formatChoisi && settings\.mode !== conseille\) \{\n    settings\.mode = conseille;\n    settings\.mapSize = GAME_MODES\[conseille\]\.mapSize;/.test(main));
+    && /if \(!settings\.formatChoisi && settings\.mode !== conseille\) \{\n    settings\.mode = conseille;\n    settings\.mapSize = tailleDeCarte\(conseille, settings\.climat\);/.test(main));
   check('le format conseillé porte sa mention, et elle seule se voit', /b\.classList\.toggle\('conseille', b\.dataset\.mode === conseille\)/.test(main)
     && /class="option-conseil">\$\{txt\('Conseillé'\)\}/.test(main) && /\.option \.option-conseil \{ display: none; \}/.test(css) && /\.option\.conseille \.option-conseil \{ display: inline-block;/.test(css));
   check('le bouton « Jouer » dit la promesse quand la ligue suivante est à portée, en partie classée seulement',

@@ -649,17 +649,23 @@ export const DIFFICULTIES = {
   },
 };
 
-/** Le relief de la carte. « Côte » : une mer que les deux camps bordent (voir GameMap, js/map.js). */
+/** Le relief de la carte (voir GameMap, js/map.js). `mer` : une vraie mer, où l'ordinateur bâtit un port, pêche et arme des navires ;
+ *  `poissons` : cases d'eau par banc de poissons, et bancs au plus. */
 export const RELIEFS = {
-  terres: { id: 'terres', name: 'Terres', desc: 'Des lacs çà et là' },
-  cote: { id: 'cote', name: 'Côte', desc: 'Une mer borde les deux camps' },
+  terres: { id: 'terres', name: 'Terres', desc: 'Des lacs çà et là', poissons: [70, 16] },
+  cote: { id: 'cote', name: 'Côte', desc: 'Une mer borde les deux camps', mer: true, poissons: [70, 16] },
+  iles: { id: 'iles', name: 'Îles', desc: 'Un archipel et du poisson partout', mer: true, poissons: [58, 110] },
 };
 export const DEFAULT_RELIEF = 'terres';
 
-/** Le climat : ce que la carte montre (sols, arbres, décor), jamais ses règles (js/climats.js). */
+/** Les cartes au choix de l'accueil : un climat — ce que la carte montre (sols, arbres, décor, eau), jamais ses règles (js/climats.js) —
+ *  et, pour les îles, le relief et une carte plus grande (`vaste`, tailleDeCarte) ; rien n'empêche d'en changer dans les réglages. */
 export const CLIMATS = {
+  tropiques: { id: 'tropiques', name: 'Îles tropicales', desc: 'Des lagons pleins de poissons', relief: 'iles', vaste: true },
   prairie: { id: 'prairie', name: 'Prairie', desc: 'De l’herbe et des forêts' },
   desert: { id: 'desert', name: 'Désert', desc: 'Du sable ridé par le vent' },
+  toundra: { id: 'toundra', name: 'Toundra', desc: 'Un automne tout en or' },
+  neige: { id: 'neige', name: 'Neige', desc: 'Les pas s’y marquent' },
 };
 export const DEFAULT_CLIMAT = 'prairie';
 
@@ -668,7 +674,15 @@ export const MAP_SIZES = {
   small: { id: 'small', name: 'Petite', tiles: 72 },
   medium: { id: 'medium', name: 'Moyenne', tiles: 96 },
   large: { id: 'large', name: 'Grande', tiles: 120 },
+  huge: { id: 'huge', name: 'Immense', tiles: 160 },
 };
+
+/** La taille de carte qui va à ce format et à ce climat. Un archipel se partage avec la mer : Moyenne au moins, Grande pour les longs formats. */
+export function tailleDeCarte(mode, climat) {
+  const taille = GAME_MODES[mode].mapSize;
+  if (!CLIMATS[climat]?.vaste) return taille;
+  return MAP_SIZES[taille].tiles < MAP_SIZES.medium.tiles ? 'medium' : 'large';
+}
 
 // `main` est la couleur de l'anneau de camp sous chaque troupe (et du point de
 // la mini-carte, du cadre des portraits) : un bleu et un rouge FRANCS, qui se

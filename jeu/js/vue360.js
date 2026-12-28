@@ -22,7 +22,8 @@ import { tailleDe } from './traces.js';
 import { corpsDe, poseBete, resteDe } from './betes.js';
 import { BUILDING_TYPES, TILE, UNIT_TYPES } from './config.js';
 import { lireFichier } from './chargement.js';
-import { caseArbre, ECHELLE_DECOR, essencesArbres } from './decor.js';
+import { ESPECES as ARBRES, nomDeLArbre } from './climats.js';
+import { ECHELLE_DECOR } from './decor.js';
 import { TERRAIN } from './map.js';
 import { decodeGestes, decodeModele } from './modele360.js';
 import { ESPECES, Oiseaux, OMBRE_X, OMBRE_Y, PICORE, PLANE } from './oiseaux.js';
@@ -57,9 +58,6 @@ const MODELES = {
 /** Les bêtes (js/betes.js dit laquelle est à l'écran). */
 const BETES = { deer: 'cerf', doe: 'biche', pig: 'cochon' };
 const NAVIRES = { bateauPeche: 'bateau-peche', trireme: 'trireme', grandNavire: 'grand-navire' };
-/** Les arbres, dans l'ordre des essences (essencesArbres, decor.js), puis leurs secondes silhouettes. */
-const ESSENCES = ['cypres', 'sapin', 'olivier', 'parasol', 'saule', 'chene'];
-const ARBRES = [0, 1].flatMap((n) => ESSENCES.map((e) => `${e}-${n}`));
 /** Ce que le décor a de couché : cuit dans le sol. Tout le reste s'y dresse. */
 const A_PLAT = new Set(['nenuphar', 'couvre', 'galet']);
 
@@ -203,7 +201,7 @@ export class Vue360 {
     this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
     this.remparts = new Remparts360(this);
-    this.troupeaux = new Map(); this.essences = null; this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
+    this.troupeaux = new Map(); this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
 
     const voile = rendu.fogMasque;
     this.voile = new Uint8Array(voile.W * voile.H);
@@ -495,7 +493,7 @@ export class Vue360 {
   majSols(n) {
     const { rendu, monde: { map }, r } = this;
     if (!r) this.cadrer();
-    const atlas = spriteDe('decor'), decor = !!(atlas && atlas.pret);
+    const atlas = spriteDe(this.rendu.paysage.decor), decor = !!(atlas && atlas.pret);
     if (decor !== this.decorCuit) { this.decorCuit = decor; for (const s of this.sols.values()) s.perime = true; }
     const file = [], demi = TRONCON / 2;
     for (let cy = 0; cy * TRONCON < map.h; cy++) for (let cx = 0; cx * TRONCON < map.w; cx++) {
@@ -553,7 +551,7 @@ export class Vue360 {
   // --- Le décor : rochers, herbes, fleurs, roseaux -----------------------------------
 
   majDecor() {
-    const { rendu } = this, atlas = rendu.decorActif ? spriteDe('decor') : null;
+    const { rendu } = this, atlas = rendu.decorActif ? spriteDe(rendu.paysage.decor) : null;
     if (!atlas || !atlas.pret || (this.solVu === rendu.sol && this.lotDecor)) return;
     this.solVu = rendu.sol;
     const source = atlas.variantes.bleu, W = source.width, H = source.height, decor = rendu.decorCarte();
@@ -574,13 +572,11 @@ export class Vue360 {
     if (res.gibier) return null;
     if (res.type === 'gold') return `or-${res.variant % 2}`;
     if (res.type === 'food') return `baies-${res.variant % 2}`;
-    return ARBRES[this.essence(res)];
+    return nomDeLArbre(this.rendu.paysage.arbres, this.essence(res));
   }
 
   essence(res) {
-    const { map } = this.monde, i = res.ty * map.w + res.tx, zones = this.rendu.solBase;
-    if (!this.essences) this.essences = essencesArbres(map, ARBRES.length);
-    return caseArbre(this.essences[i], zones ? zones.zone[i] : 0, ARBRES.length);
+    return this.rendu.arbreDe(res.ty * this.monde.map.w + res.tx);
   }
 
   /** La place d'un arbre ou d'un filon, comme en vue classique : un petit écart au milieu de sa case, et sa taille. */
@@ -676,7 +672,7 @@ export class Vue360 {
   dresser(f) {
     const fin = this.formePrete(f.nom), leger = this.registre[`${f.nom}-loin`] ? this.formePrete(`${f.nom}-loin`) : null;
     if (!fin || (this.registre[`${f.nom}-loin`] && !leger)) return false;
-    const vent = ESSENCES.some((e) => f.nom.startsWith(e)) ? 1 : 0;
+    const vent = ARBRES.has(f.nom.replace(/-\d$/, '')) ? 1 : 0;
     const troupe = (g, m, rang = 0) => { const i = new T.InstancedMesh(g, m, f.place); i.instanceMatrix.setUsage(T.DynamicDrawUsage); i.frustumCulled = false; i.renderOrder = rang; if (vent && !rang) i.instanceColor = new T.InstancedBufferAttribute(new Float32Array(f.place * 3), 3); this.scene.add(i); return i; };
     f.a = troupe(fin.g, this.matieres.modele(fin, { vent }));
     f.b = leger ? troupe(leger.g, this.matieres.modele(leger, { vent })) : null;
@@ -687,7 +683,7 @@ export class Vue360 {
   /** En attendant (ou à la place d') un modèle : l'image de la vue classique, dressée. */
   silhouettes(f) {
     for (let i = 0; i < f.n; i++) {
-      const res = f.liste[i], sprite = spriteDe(res.type === 'wood' ? 'arbres' : res.type === 'gold' ? 'or' : 'baies');
+      const res = f.liste[i], sprite = spriteDe(res.type === 'wood' ? this.rendu.paysage.arbres.atlas : res.type === 'gold' ? 'or' : 'baies');
       if (!sprite) continue;
       const { cellW, cellH, ancreX, ancreY, hauteurMonde, cases, cadres } = sprite.def, source = sprite.variantes.bleu, p = this.placeDe(res);
       if (!this.dansLeCadre(p.x, 1, p.z, 2)) continue;

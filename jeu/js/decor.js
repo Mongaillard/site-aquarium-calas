@@ -209,7 +209,7 @@ export function planterRivage(map, corps = plansDEau(map), sol = map.terrain) {
  * occupées par une ressource. Probabilités par case selon le sol ; au pied
  * d'une forêt (une case voisine porte un arbre) tout est un peu plus dense.
  */
-export function planterCampagne(map, sol = map.terrain, aride = false) {
+export function planterCampagne(map, sol = map.terrain, flore = null) {
   const { w, h } = map, terrain = sol;
   const graine = map.seed | 0;
   const decor = decorVide(h);
@@ -232,9 +232,9 @@ export function planterCampagne(map, sol = map.terrain, aride = false) {
       if (rivage) continue;                          // le rivage a son propre décor
       const r = (k) => hacher(tx, ty, graine ^ 0x5bd1e995, k);
       const cx = tx * TILE + TILE / 2, cy = ty * TILE + TILE / 2;
-      const pre = !aride && (t === TERRAIN.GRASS || t === TERRAIN.GRASS_DARK);
+      const pre = t === TERRAIN.GRASS || t === TERRAIN.GRASS_DARK;
       const sombre = t === TERRAIN.GRASS_DARK;
-      const desert = aride || t === SOL_SABLE_OR;
+      const desert = t === SOL_SABLE_OR;
       // Probabilités par sol : herbe, fleurs, buisson, rocher, galets, amas,
       // couvre-sol, fougère, agave, pampa.
       let pHerbe, pFleurs, pBuisson, pRoc, pGalets, pAmas, pCouvre = 0, pFougere = 0, pAgave = 0, pPampa = 0;
@@ -243,16 +243,21 @@ export function planterCampagne(map, sol = map.terrain, aride = false) {
       else { pHerbe = 0.04; pFleurs = 0; pBuisson = 0; pRoc = 0.03; pGalets = 0.10; pAmas = 0.003; pAgave = 0.03; pPampa = 0.025; }
       // Le désert d'un départ : moins de pampas vertes, plus de touffes sèches.
       if (desert) { pHerbe = 0.06; pPampa = 0.012; }
-      // Les dunes : presque rien n'y tient, et le vent recouvre les pierres.
-      if (aride && t === TERRAIN.GRASS) { pHerbe = 0.022; pPampa = 0.004; pAgave = 0.008; pRoc = 0.008; pGalets = 0.02; pAmas = 0.001; }
       // Au pied d'une forêt : fougères, couvre-sol, plus d'herbe, des buissons
       // (même sur la terre), quelques rochers ; les fleurs restent aux prés.
       // Dans le désert, rien de vert : des touffes sèches, des agaves, des rochers.
       if (foret && desert) { pHerbe += 0.08; pAgave += 0.04; pRoc += 0.02; }
       else if (foret) { pHerbe += 0.10; pBuisson += pre ? 0.05 : 0.03; pRoc += 0.02; pFougere += 0.10; pCouvre += 0.06; if (pre) pFleurs += 0.02; }
+      let touffe = !pre;
+      if (flore && !desert) {   // un autre climat : ses probabilités à lui, et ce qu'il ajoute au pied de ses arbres
+        const f = flore[t] || flore.autre, p = (nom) => (f[nom] || 0) + (foret ? flore.foret[nom] || 0 : 0);
+        pHerbe = p('herbe') + p('touffe'); touffe = p('touffe') > p('herbe') || !pre;
+        pFleurs = p('fleurs'); pBuisson = p('buisson'); pRoc = p('roc'); pGalets = p('galets'); pAmas = f.amas || 0;
+        pCouvre = p('couvre'); pFougere = p('fougere'); pAgave = p('agave'); pPampa = p('pampa');
+      }
       const dans = (k) => r(k) * 22 - 11;          // une position dans la case, à l'écart des bords
 
-      if (r(1) < pHerbe) poser(decor, h, tx, ty, pre ? 'herbe' : 'touffe', r(2), cx + dans(3), cy + dans(4) + 4, r(5) < 0.5, 0.8 + r(6) * 0.35);
+      if (r(1) < pHerbe) poser(decor, h, tx, ty, touffe ? 'touffe' : 'herbe', r(2), cx + dans(3), cy + dans(4) + 4, r(5) < 0.5, 0.8 + r(6) * 0.35);
       // Une seule pièce « de volume » par case : buisson, fougère, agave ou pampa.
       const u = r(7);
       if (u < pBuisson) poser(decor, h, tx, ty, 'buisson', r(8), cx + dans(9) * 0.5, cy + dans(10) * 0.5 + 6, r(11) < 0.5, 0.85 + r(12) * 0.3);
@@ -282,17 +287,17 @@ export function planterCampagne(map, sol = map.terrain, aride = false) {
 
 /**
  * Tout le décor d'une carte : le rivage, puis la campagne, par ligne. `sol` :
- * le sol sur lequel on plante (par défaut celui de la carte) ; `aride` : un
- * climat où rien ne verdit (js/climats.js).
+ * le sol sur lequel on plante (par défaut celui de la carte) ; `flore` : ce
+ * que sème un autre climat que la prairie (js/climats.js).
  */
-export function planterDecor(map, sol = map.terrain, aride = false) {
+export function planterDecor(map, sol = map.terrain, flore = null) {
   const corps = plansDEau(map);
   const rivage = planterRivage(map, corps, sol);
-  const campagne = planterCampagne(map, sol, aride);
-  const decor = decorVide(map.h);
+  const campagne = planterCampagne(map, sol, flore);
+  const decor = decorVide(map.h), sans = flore && flore.sans, reste = (liste) => (sans ? liste.filter((d) => !sans.includes(d.piece.classe)) : liste);
   for (let ty = 0; ty < map.h; ty++) {
-    decor.debout[ty] = rivage.debout[ty].concat(campagne.debout[ty]);
-    decor.cuits[ty] = rivage.cuits[ty].concat(campagne.cuits[ty]);
+    decor.debout[ty] = reste(rivage.debout[ty].concat(campagne.debout[ty]));
+    decor.cuits[ty] = reste(rivage.cuits[ty].concat(campagne.cuits[ty]));
   }
   decor.total = rivage.total + campagne.total;
   decor.rivage = rivage.total; decor.campagne = campagne.total;

@@ -450,7 +450,7 @@ en escalier. En découlent (`render.js`, `RIVAGE`) : la **plage**, qui passe
 sous l'eau — l'eau est claire au ras du bord et laisse voir le sable —, le
 **sable mouillé** et la **ligne d'écume**. La **profondeur** (`profondeurs`, une
 carte par partie) colore l'eau, du turquoise au bord au bleu soutenu à sept
-cases (`FONDS`), en un seul calque par tronçon.
+cases (`fonds`, js/climats.js), en un seul calque par tronçon.
 
 Le **ressac** : six petites images d'écume par tronçon riverain, qui se fondent
 l'une dans l'autre sur cinq secondes ; dans chacune, les rouleaux sont à des
@@ -472,6 +472,31 @@ Arbres, buissons et gisements sont classés dans l'**ordre du peintre** avec les
 unités et les bâtiments, au pied de leur case. Un gisement qui s'épuise
 rapetisse (jusqu'à 80 %) : de loin, on voit ce qu'il reste à prendre. Les baies
 et l'or sont un rien plus grands que nature : il faut les trouver au doigt.
+
+### Les climats
+
+Cinq paysages au choix de l'accueil (`CLIMATS`, js/config.js ; `js/climats.js`
+dit de quoi chacun est fait). La simulation ne connaît que ses cinq terrains :
+une même graine donne la même carte et la même partie partout.
+
+- **Les sols** (`climats/sol-*.webp`, `scripts/climats.py` puis
+  `monte_climats.py`) : le sable ridé, dont les crêtes suivent un vrai champ de
+  vent, et le reg ; la neige, soufflée ou percée de terre ; la toundra
+  d'automne et sa lande. Continus et sans raccord, comme les autres. Le sable de
+  corail, la grève grise et l'herbe des tropiques sont tirés au chargement
+  d'une nappe existante (`DERIVEES`, js/sprites.js) : rien de plus à télécharger.
+- **Les arbres** (`climats/arbres-*.webp`, `scripts/climats_nature.py`) :
+  cocotier, palmier royal, bananier et flamboyant ; dattier, acacia et arbre
+  mort ; épicéa, mélèze et bouleau d'automne ; et trois arbres sous la neige,
+  posée en bourrelet le long de chaque branche. Deux silhouettes par espèce, les
+  mêmes cadre et lumière que les autres ; en vue à 360°, un modèle pour chacune.
+- **Le décor** : le même, semé autrement (`flore`) ; sous la neige, ses rochers
+  et ses touffes sont refaits enneigés, aux mêmes places
+  (`climats/decor-neige.webp`, `scripts/decor_neige.py`).
+- **Les traces** (`js/traces.js`) : sur le sable et dans la neige, chaque pas
+  laisse son empreinte — pieds, sabots, pattes ou ornières —, qui s'efface en
+  une demi-minute, et soulève un peu de poussière.
+- **Les vignettes** de l'accueil (`climats/vignette-*.webp`) sont des vues du jeu.
 
 ### Le décor : rivages et campagne
 

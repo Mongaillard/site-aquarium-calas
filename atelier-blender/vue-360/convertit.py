@@ -34,6 +34,22 @@ def remplit(c,plein):
     r=c/np.maximum(w,1e-6)[...,None]
     for c,w in reversed(etages): g=np.repeat(np.repeat(r,2,0),2,1)[:w.shape[0],:w.shape[1]]; r=c+g*(1-w)[...,None]
     return np.clip(np.round(r),0,255).astype(np.uint8)
+def de_loin(P,U,tr,lab,nb,neige,feuilles,clair):
+    """le bois d'un arbre vu de loin : les grosses pièces ; la neige des branches et les rameaux d'un arbre nu, chacun deux rubans croisés qui suivent sa courbe"""
+    G=tr[nb[lab[tr]]>60]
+    if not neige and feuilles>=200:   # (un tronc bref n'a que trente facettes : on garde aussi ce qui est long)
+        long_=[k for k in np.unique(lab[tr]) if nb.max()<90 and 24<=nb[k]<=60 and np.ptp(P[tr[lab[tr]==k]].reshape(-1,3),axis=0).max()>.6]; G=np.concatenate([G,tr[np.isin(lab[tr],long_)]]); return P[G],U[G]
+    p_=[];u_=[]; reste=tr[(nb[lab[tr]]<=60)&(nb[lab[tr]]>2)]
+    for k in np.unique(lab[reste]):
+        t=reste[lab[reste]==k]; Q=P[t]; x=Q.reshape(-1,3); m=x.mean(0); _,_,A=np.linalg.svd(x-m,full_matrices=False); c=(x-m)@A.T; lo,hi=c[:,0].min(),c[:,0].max(); n=3 if hi-lo>.45 else 2; b=np.linspace(lo,hi,n); milieu=(Q.mean(1)-m)@A[0]
+        S_=[]   # à chaque étape : le milieu et la demi-largeur de la pièce, dans ses deux travers
+        for q in b: d=np.abs(c[:,0]-q)<=(hi-lo)/n*.62+1e-6; z=c[d] if d.any() else c; S_.append((z[:,1:].max(0)+z[:,1:].min(0),z[:,1:].max(0)-z[:,1:].min(0)))
+        for e in range(n-1):
+            i_=np.argsort(np.abs(milieu-(b[e]+b[e+1])/2))[:max(4,len(t)//(n-1))]; i_=i_[np.argsort(clair[t[i_]])[int(len(i_)*.7)]]; uv=U[t[i_]].mean(0)
+            for w in(0,1):
+                pt=lambda e_,s_: m+A[0]*b[e_]+A[1]*(S_[e_][0][0]/2+(s_*S_[e_][1][0]/2 if w==0 else 0))+A[2]*(S_[e_][0][1]/2+(s_*S_[e_][1][1]/2 if w==1 else 0))
+                f=[pt(e,-1),pt(e,1),pt(e+1,1),pt(e+1,-1)]; p_+=[[f[0],f[1],f[2]],[f[0],f[2],f[3]]]; u_+=[[uv]*3]*2
+    return np.concatenate([P[G],np.array(p_).reshape(-1,3,3)]),np.concatenate([U[G],np.array(u_).reshape(-1,3,2)])
 for nom in sys.argv[1:]:
     z=np.load(f'{R}/{nom}.npz'); v=z['v'].astype(np.float64); P=v[z['tri']]; U=z['uv'].astype(np.float64).copy(); U[...,1]=1-U[...,1]; cle=nom.replace('/','-').replace('arbre-','').replace('navire-','').replace('filon-','')
     if 'piece' in z: k_=np.argsort(z['piece'],kind='stable'); lots=(z['piece'][k_],z['noms']); P=P[k_]; U=U[k_]; P[...,:2]-=z['origines'][lots[0]][:,None]   # un rempart : chaque pièce autour du milieu de sa case
@@ -49,12 +65,17 @@ for nom in sys.argv[1:]:
     if os.environ.get('IMAGES'): print(cle,os.path.getsize(f'{D}/{cle}.webp')//1024,'ko image',flush=True); continue   # les formes sont déjà faites
     if nom.startswith('arbre/'):
         # les feuilles sont des quadrilatères isolés : deux triangles qui se suivent, quatre points à eux
-        T=z['tri']; n=np.bincount(T.reshape(-1),minlength=len(v)); paires={}
+        T=z['tri']; n=np.bincount(T.reshape(-1),minlength=len(v)); 
         import scipy.sparse as sp
         from scipy.sparse.csgraph import connected_components as cc
-        g_=sp.coo_matrix((np.ones(len(T)*2),(np.concatenate([T[:,0],T[:,1]]),np.concatenate([T[:,1],T[:,2]]))),shape=(len(v),)*2); _,lab=cc(g_,directed=False); lt=lab[T[:,0]]; nb=np.bincount(lt,minlength=lab.max()+1); ordre=np.argsort(lt,kind='stable'); f=nb[lt[ordre]]==2; paire=ordre[f].reshape(-1,2); q=np.zeros(len(T),bool); q[paire.reshape(-1)]=True; tronc=~q; g=np.random.default_rng(4)
-        for suf,part in(('',1.0),('-loin',.24)):
-            t=g.permutation(paire)[:int(len(paire)*part)].reshape(-1); Q=P[t].reshape(-1,6,3); c=(Q.min(1,keepdims=True)+Q.max(1,keepdims=True))/2; Q=(c+(Q-c)*(1/part)**.42).reshape(-1,3,3); tr=np.where(tronc)[0]; tr=tr if part==1 else tr[nb[lt[tr]]>60]; r.append(ecrit(cle+suf,np.concatenate([P[tr],Q]),np.concatenate([U[tr],U[t]]),cle))
+        g_=sp.coo_matrix((np.ones(len(T)*2),(np.concatenate([T[:,0],T[:,1]]),np.concatenate([T[:,1],T[:,2]]))),shape=(len(v),)*2); _,lab=cc(g_,directed=False); lt=lab[T[:,0]]; nb=np.bincount(lt,minlength=lab.max()+1); ordre=np.argsort(lt,kind='stable'); f=nb[lt[ordre]]==2; paire=ordre[f].reshape(-1,2);
+        q=np.zeros(len(T),bool); q[paire.reshape(-1)]=True; tronc=~q; g=np.random.default_rng(4)
+        for suf,part in(('',1.0),('-loin',.24)):   # (un limbe de bananier, en lanières jointives, reste entier)
+            jointif=part<1 and 'bananier' in nom
+            t=(paire if jointif else g.permutation(paire)[:int(len(paire)*part)]).reshape(-1); Q=P[t].reshape(-1,6,3); c=(Q.min(1,keepdims=True)+Q.max(1,keepdims=True))/2; Q=(c+(Q-c)*(1 if jointif else (1/part)**.42)).reshape(-1,3,3); tr=np.where(tronc)[0]; Pt,Ut=(P[tr],U[tr]) if part==1 else de_loin(P,U,tr,lt,nb,'neige' in nom,len(paire)+(nb[lt]==1).sum(),a[np.clip((U.mean(1)[:,1]*im.height).astype(int),0,im.height-1),np.clip((U.mean(1)[:,0]*im.width).astype(int),0,im.width-1),:3].mean(1)); 
+            if part<1:   # les folioles d'une seule facette (une palme) : comme les feuilles
+                s1=g.permutation(np.where(nb[lt]==1)[0]); s1=s1[:int(len(s1)*part)]; c=P[s1].mean(1,keepdims=True); touffes=np.where((nb>2)&(nb<=12))[0]; touffes=g.permutation(touffes)[:int(len(touffes)*.45)] if len(paire)+(nb[lt]==1).sum()>=200 and 'neige' not in nom and not jointif else touffes[:0]; s2=np.where(np.isin(lt,touffes))[0]; Pt=np.concatenate([Pt,P[s2]]); Ut=np.concatenate([Ut,U[s2]]); Pt=np.concatenate([Pt,c+(P[s1]-c)*(1/part)**.42]); Ut=np.concatenate([Ut,U[s1]])
+            r.append(ecrit(cle+suf,np.concatenate([Pt,Q]),np.concatenate([Ut,U[t]]),cle))
         print('feuilles',len(paire),'reste',tronc.sum(),end=' ')
     else: r.append(ecrit(cle,P,U,cle,lots)); lots and J[cle].__setitem__('gonds',json.loads(str(z['gonds'])))
     o=f'{R}/{nom}-ombre.png'

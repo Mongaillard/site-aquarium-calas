@@ -10,7 +10,7 @@ ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'e
 def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
-        c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//FEUILLES) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
+        c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
     if GENRE=='remparts' and k==1: return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
         q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' else .13)/max(.01,sum(o.matrix_world.to_scale())/3); k=min(k,max(30,2*q.sum()/e**2)/len(q))
@@ -63,7 +63,7 @@ if __name__=='__main__':
     else:
         if GENRE=='remparts': import remparts360 as R3
         matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); NOM.startswith('orques/') and orques_bat.matieres_orq(); NOM.startswith('mages/') and mages_bat.matieres_mag(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
-        if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].partition('-'); O=arbre3(g_,int(i_))
+        if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].rpartition('-'); import climats_nature as CN; CN.LEGER=True; O=CN.arbre4(g_,int(i_)) if g_ in CN.ESPECES else arbre3(g_,int(i_))
         elif GENRE=='filon': g_,_,i_=NOM.split('/')[1].partition('-'); O=piece(g_,int(i_))   # filon/or-0, filon/baies-1
         elif GENRE=='remparts': O=R3.etale(NOM,sc)
         else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)

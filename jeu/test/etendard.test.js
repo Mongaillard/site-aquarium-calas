@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { PIECES, BLASON_DE_DEPART, banniereDe } from '../js/collections-config.js';
 import { profilNeuf, appliquerScenario } from '../js/progression.js';
 import { SCENARIOS } from '../js/scenarios.js';
+import { paysageDe } from '../js/climats.js';
 import { htmlFinDeScenario } from '../js/defis-ecrans.js';
 import { World } from '../js/game.js';
 import { TILE } from '../js/config.js';
@@ -101,7 +102,7 @@ console.log('\n--- En partie ---');
     const rien = () => {};
     Object.assign(rendu, {
       world: new Proxy(monde, { get: (m, nom) => (nom === 'humanIndex' ? humain : nom === 'entities' ? [] : m[nom]) }),
-      etendard, decorActif: false, fogMasque: { connu: [] },
+      etendard, paysage: paysageDe('prairie'), decorActif: false, fogMasque: { connu: [] },
       visibleTileRange: () => tout, isEntityVisible: () => true, preparer3d: rien,
       dessinerEtendard: (x, y) => vus.push({ x, y }),
     });

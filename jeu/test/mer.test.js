@@ -44,7 +44,7 @@ console.log('=== La mer ===\n\n--- Les cartes ---');
     const d = w.buildings.filter((b) => b.type === 'towncenter').map(eau); return d.length === 2 && d.every((x) => x < 30) && Math.abs(d[0] - d[1]) < 8;
   }));
   check('des bancs de poissons, tous dans l’eau', [5, 11, 77].every((s) => { const { map } = monde({ seed: s, port: false }).w; const b = [...map.mer.resources.values()]; return b.length >= 4 && b.every((r) => map.terrain[r.ty * map.w + r.tx] === 4 && r.amount > 0); }));
-  check('les deux reliefs ont un nom et une phrase', Object.keys(RELIEFS).join() === 'terres,cote' && Object.values(RELIEFS).every((r) => r.name && r.desc));
+  check('les trois reliefs ont un nom et une phrase', Object.keys(RELIEFS).join() === 'terres,cote,iles' && Object.values(RELIEFS).every((r) => r.name && r.desc));
 }
 
 console.log('\n--- Le port ---');

@@ -5,7 +5,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from studio import *; import pieces
 nom = sys.argv[1]; N = int(sys.argv[2]) if len(sys.argv) > 2 else 1024; ECH = int(sys.argv[3]) if len(sys.argv) > 3 else 64; FILS = int(sys.argv[4]) if len(sys.argv) > 4 else 4
 W = 1024 / X2; D = W / sin(ELEV)   # côté du motif en mètres : largeur, profondeur
-q = np.random.default_rng({'desert': 71, 'reg': 83}[nom]); n = 1536
+q = np.random.default_rng({'desert': 71, 'reg': 83, 'neige': 97, 'neige-rase': 101, 'toundra': 113, 'lande': 127}[nom]); n = 1536
 fx = np.fft.fftfreq(n) * n / W; fy = np.fft.fftfreq(n) * n / D; A_, B_ = np.meshgrid(fx, fy); FR = np.hypot(A_, B_)
 def b(cycles, larg=.5):   # bruit périodique autour d'une fréquence (cycles par mètre)
     f = np.exp(-.5 * ((np.log(np.maximum(FR, 1e-6) / cycles)) / larg) ** 2); f[0, 0] = 0
@@ -34,7 +34,20 @@ elif nom == 'reg':   # le désert de pierres : terre tassée, craquelée par end
     dur = lisse(moyen + .6 * grand, -1.2, 1.4); h = .030 * grand + .016 * moyen + .0065 * b(1.1, .4) + .0036 * fin + .0024 * b(6, .5) + .0014 * grain
     c = mel((.455, .262, .118), (.520, .312, .145), lisse(moyen + .7 * grand + .5 * fin, -2, 2)); c *= (1 + .05 * fin + .06 * b(6, .5) + .11 * grain)[..., None]
     POSE = [(1500, (.40, .27, .16), .022, .055), (900, (.33, .20, .115), .025, .075), (420, (.58, .44, .30), .022, .060), (60, (.37, .24, .15), .09, .20)]
-vide(); sc = eclaire(ECH, FILS, False); rase(float(os.environ.get('RASE', 38)), 6.2)
+elif nom == 'neige':   # des vagues de neige soufflée, très douces, et quelques arêtes que le vent a taillées
+    r1, a1, p1 = rides(1.15, .30, .30, .34, .75); r2, a2, p2 = rides(.30, .22, .30, .30, .4); calme = lisse(moyen + .7 * grand, -.4, 1.5); f1 = a1 * (1 - .85 * calme)
+    h = .030 * r1 * f1 + .0030 * r2 * np.minimum(a2, .9) * (1 - .7 * calme) + .070 * grand + .020 * moyen + .0022 * fin + .0011 * grain
+    c = mel((.740, .800, .885), (.860, .880, .905), lisse(r1 * f1 + .5 * fin, -1.2, 1.2)); c *= (1 + .035 * grain)[..., None]; POSE = [(7, (.20, .19, .18), .03, .07)]
+elif nom == 'neige-rase':   # la neige que le vent a balayée : la terre gelée, les cailloux et l'herbe rase percent
+    nu = lisse(b(.7, .5) + .8 * moyen + .55 * b(4, .6) + .75 * b(14, .7), .7, 3.1) ** .8; h = .026 * grand + .022 * (1 - nu) * (1 + .18 * fin) + .010 * moyen + .0030 * fin * nu + .0014 * grain
+    c = mel((.800, .835, .890), mel((.200, .160, .110), (.300, .245, .155), lisse(b(5, .6), -1.2, 1.2)), nu); c *= (1 + (.035 + .12 * nu) * grain)[..., None]; POSE = [(420, (.23, .21, .19), .022, .060), (200, (.33, .30, .27), .025, .070), (46, (.20, .19, .175), .07, .17)]
+elif nom in ('toundra', 'lande'):   # un tapis ras : mousse, lichen pâle, feuilles rousses de l'automne arctique
+    m1, m2, m3 = b(.8, .5) + .5 * moyen + .4 * b(6, .6), b(.9, .6) + .9 * b(9, .6), b(.55, .5) + .6 * grand + .8 * b(8, .6); bosse = b(2.6, .35)
+    h = .030 * grand + .020 * moyen + .014 * np.abs(bosse) + .0055 * b(9, .45) + .0050 * b(17, .4) + .0030 * grain
+    T1, T2, LI, RO = ((.140, .135, .055), (.205, .165, .070), (.330, .305, .205), (.245, .110, .042)) if nom == 'toundra' else ((.085, .088, .038), (.120, .098, .046), (.215, .195, .135), (.155, .058, .034))
+    c = mel(T1, T2, lisse(m1, -1.2, 1.2)); c = mel(c, np.broadcast_to(LI, c.shape), .42 * lisse(m2, .6, 2.6)); c = mel(c, np.broadcast_to(RO, c.shape), .72 * lisse(m3, .1, 2.2)); c *= np.clip(1 + .20 * grain + .16 * b(12, .4) + .10 * b(5, .5) + .10 * np.sign(bosse) * np.abs(bosse) ** .5, .3, 1.9)[..., None]
+    POSE = [(150, (.30, .28, .25), .025, .070), (70, (.21, .20, .185), .03, .09), (16, (.27, .255, .23), .10, .22)]
+vide(); sc = eclaire(ECH, FILS, False); rase(float(os.environ.get('RASE', 38)), 4.6 if nom.startswith('neige') else 6.2)
 co = np.ones((n, n, 4), np.float32); co[..., :3] = np.clip(c, 0, 1)
 im = bpy.data.images.new('coul', n, n, float_buffer=True); im.colorspace_settings.name = 'Non-Color'; im.pixels.foreach_set(co.reshape(-1)); im.pack()
 m, t, p = nt('sol'); tc = t.nodes.new('ShaderNodeTexCoord'); it = t.nodes.new('ShaderNodeTexImage'); it.image = im; it.interpolation = 'Cubic'; L(t, tc.outputs['UV'], it.inputs[0]); L(t, it.outputs[0], p.inputs['Base Color'])

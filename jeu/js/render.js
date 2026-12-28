@@ -11,12 +11,12 @@ import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES } from './config.js'
 import { chargerImage } from './chargement.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
-  chargerSprites, chargerTextures, textureSol, spriteDe, cadreBatiment, dessinBatiment, PORTS, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
+  chargerClimat, chargerSprites, textureSol, spriteDe, cadreBatiment, dessinBatiment, PORTS, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
   rendu3dDirect, etatModeles3d, recolorer,
 } from './sprites.js';
 import { Rendu3D } from './rendu3d.js';
 import { TERRAIN } from './map.js';
-import { paysageDe, nappesDuClimat } from './climats.js';
+import { arbreDuClimat, imagesDuClimat, paysageDe } from './climats.js';
 import { Traces } from './traces.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
@@ -148,16 +148,9 @@ const RIVAGE = {
 const EAU_CLAIRE = 0.42;           // opacité de l'eau au ras du bord ; pleine à PROFOND cases
 const PROFOND = 0.9;
 const MARGE_RIVAGE = 28;           // texels lus autour du tronçon pour voir les rivages voisins (1,75 case)
-// La couleur de l'eau suit la profondeur, c'est-à-dire la distance à la terre
-// en cases : turquoise au bord, la nappe telle quelle, puis un bleu soutenu.
-// (Paliers : [profondeur, rouge, vert, bleu, opacité] ; on interpole entre.)
-const FONDS = [
-  [0, 104, 232, 210, 0.50], [0.7, 64, 216, 212, 0.52], [1.7, 24, 178, 208, 0.34],
-  [3.0, 6, 122, 192, 0.08], [4.2, 4, 80, 164, 0.18], [7.5, 2, 54, 140, 0.46],
-];
+// (La couleur de l'eau suit sa profondeur, en cases du bord : `fonds`, js/climats.js.)
 const FONDS_MAX = 7.5;
 const FOND_PAS = 2;                // points par case de la carte des profondeurs
-const SABLE_MOUILLE = [104, 74, 44, 0.42];
 const COULEUR_ECUME = [244, 253, 252, 0.88];
 // Le ressac : VAGUES images par tronçon riverain, qui se fondent l'une dans
 // l'autre au fil de VAGUES_PERIODE secondes de jeu. Dans chacune, des rouleaux
@@ -606,7 +599,7 @@ export class Renderer {
     chargerSprites();
     this.paysage = paysageDe(world.climatId);   // les sols, leurs couleurs et ce qu'une troupe y laisse (js/climats.js)
     this.traces = new Traces();
-    chargerTextures(nappesDuClimat(world.climatId));
+    chargerClimat(imagesDuClimat(world.climatId));
     this.buildTileAtlas();
     this.bruitLisiere = bruitPeriodique(BRUIT_N, [{ cellules: 8, poids: 0.65 }, { cellules: 16, poids: 0.35 }], 3);
     this.bruitEcume = bruitPeriodique(BRUIT_N, [{ cellules: 20, poids: 0.6 }, { cellules: 40, poids: 0.4 }], 5);   // strie l'écume
@@ -858,7 +851,7 @@ export class Renderer {
   drawTerrain(view) {
     // Les tronçons cuits avant l'arrivée de l'atlas du décor n'en ont pas :
     // dès qu'il est là (ou que le décor bascule), on repart de zéro.
-    const atlas = spriteDe('decor');
+    const atlas = spriteDe(this.paysage.decor);
     const decorPret = !!(atlas && atlas.pret && this.decorActif);
     if (decorPret !== this.decorCuit) { this.decorCuit = decorPret; this.troncons.clear(); }
     this.suivreSol();
@@ -982,7 +975,7 @@ export class Renderer {
     this.brouillardBouge = false;
     if (!neuve && signature === this.signatureBatiments && !brouillardBouge && this.frame % 20) return;
     this.signatureBatiments = signature;
-    if (neuve) { this.solCarte = map; this.connus = new Map(); this.sol = null; this.decor = null; this.solBase = solDeBase(map, world.players); }
+    if (neuve) { this.solCarte = map; this.connus = new Map(); this.sol = null; this.decor = null; this.solBase = solDeBase(map, this.paysage.sableDuPeuple ? world.players : []); }
     const debout = (id) => { const b = world.byId.get(id); return !!b && !b.dead; };
     const change = releverBatiments(this.connus, world.buildings, world.humanIndex, (b) => this.isEntityVisible(b), debout, this.horloge || 0);
     if (!change && !neuve) return;
@@ -1190,7 +1183,7 @@ export class Renderer {
    * (rien ne déteint sur la terre) ; absente, le tronçon n'est que de l'eau.
    */
   calqueFonds(X0, Y0, n, eau) {
-    const { d, w, h } = this.profondeurs();
+    const { d, w, h } = this.profondeurs(), FONDS = this.paysage.fonds;
     const img = new ImageData(n, n), e = { u0: n, v0: n, u1: -1, v1: -1 }, px = img.data;
     const pas = TILE / FOND_PAS, bruit = this.bruitVague, nb = BRUIT_N * 4;
     const uu = X0 / RES_MASQUE, vv = Y0 / RES_MASQUE;
@@ -1329,6 +1322,7 @@ export class Renderer {
    * signée au rivage : négative sur la terre. Les bandes en découlent.
    */
   masquesRivage(X0, Y0, n, prio, cols, tx0, ty0, image, ressac = false) {
+    const SABLE_MOUILLE = this.paysage.sableMouille;
     const MARGE = MARGE_RIVAGE, ne = n + 2 * MARGE;
     const bruit = this.bruitLisiere, vague = this.bruitVague, nb = BRUIT_N, nv = BRUIT_N * 4;
     const u0 = X0 / RES_MASQUE - MARGE, v0 = Y0 / RES_MASQUE - MARGE;
@@ -1525,7 +1519,7 @@ export class Renderer {
    */
   drawResources(view) {
     const map = this.world.map;
-    const arbres = spriteDe('arbres'), buissons = spriteDe('baies'), or = spriteDe('or');
+    const arbres = spriteDe(this.paysage.arbres.atlas), buissons = spriteDe('baies'), or = spriteDe('or');
     for (const res of map.resources.values()) {
       if (res.tx < view.x0 || res.tx > view.x1 || res.ty < view.y0 || res.ty > view.y1) continue;
       if (!this.fogMasque.connu[res.ty * map.w + res.tx]) continue;
@@ -1545,7 +1539,7 @@ export class Renderer {
    * monde — les recouvrements restent identiques.
    */
   cuireDecor(ctx, X0, Y0, cote) {
-    const atlas = this.decorActif ? spriteDe('decor') : null;
+    const atlas = this.decorActif ? spriteDe(this.paysage.decor) : null;
     if (!atlas || !atlas.pret) return;
     const map = this.world.map, decor = this.decorCarte();
     const y0 = Math.max(0, Math.floor(Y0 / TILE) - 2), y1 = Math.min(map.h - 1, Math.floor((Y0 + cote) / TILE) + 1);
@@ -1571,7 +1565,7 @@ export class Renderer {
     const map = this.world.map;
     if (this.solCarte !== map) this.suivreSol();   // (qui plante le décor)
     if (!this.decor || this.decor.carte !== map) {
-      this.decor = planterDecor(map, solPlein(this.solBase.sol, map), !!this.paysage.aride);
+      this.decor = planterDecor(map, solPlein(this.solBase.sol, map), this.paysage.flore);
       this.decor.carte = map;
     }
     return this.decor;
@@ -1624,14 +1618,18 @@ export class Renderer {
     const x = (res.tx + 0.5) * TILE + (((res.variant * 53) % 16) / 7.5 - 1) * ecart;
     const y = (res.ty + 0.78) * TILE + (((res.variant * 29) % 16) / 7.5 - 1) * ecart * 0.6;
     let colonne = res.variant % cases;
-    if (bois) {
-      if (!this.essences || this.essences.carte !== map) this.essences = Object.assign(essencesArbres(map, cases), { carte: map });
-      // Un arbre du désert solarien : ni sapin ni saule (caseArbre). Seule l'image change.
-      colonne = caseArbre(this.essences[i], this.solBase ? this.solBase.zone[i] : 0, cases);
-    }
+    if (bois) colonne = this.arbreDe(i);
     // Rogné à ce que l'image porte : une forêt en dessine cent cinquante, et un cyprès n'emplit pas le quart de sa case.
     const [cx, cy, cw, ch] = cadres ? cadres[colonne] : [0, 0, cellW, cellH];
     this.ctx.drawImage(sprite.variantes.bleu, colonne * cellW + cx, cy, cw, ch, x + (cx - ancreX) * e, y + (cy - ancreY) * e, cw * e, ch * e);
+  }
+
+  /** L'arbre de cette case, dans l'ordre de la planche du climat (js/climats.js). Rien qu'une image : la ressource est la même. */
+  arbreDe(i) {
+    const { map } = this.world;
+    if (!this.essences || this.essences.carte !== map) this.essences = Object.assign(essencesArbres(map, 12), { carte: map });
+    // (Un arbre du désert solarien : ni sapin ni saule — caseArbre.)
+    return arbreDuClimat(this.paysage.arbres, caseArbre(this.essences[i], this.solBase ? this.solBase.zone[i] : 0, 12));
   }
 
   drawTree(x, y, res) {
@@ -1818,7 +1816,7 @@ export class Renderer {
     }
     // Arbres et buissons illustrés : plus hauts que leur case, ils se classent
     // avec le reste — une unité qui passe derrière un arbre passe derrière.
-    const arbres = spriteDe('arbres'), buissons = spriteDe('baies'), or = spriteDe('or');
+    const arbres = spriteDe(this.paysage.arbres.atlas), buissons = spriteDe('baies'), or = spriteDe('or');
     if (arbres || buissons || or) {
       // (Les cases « connues » : une de plus que l'exploré, sous le bord fondu
       // du brouillard — voir creerMasqueBrouillard.)
@@ -1835,7 +1833,7 @@ export class Renderer {
     // de chaque pièce, comme un arbre — une unité qui passe derrière un rocher
     // passe derrière. Un roseau de deux cases de haut oblige à regarder
     // quelques lignes sous le bord bas de l'écran.
-    const atlas = this.decorActif ? spriteDe('decor') : null;
+    const atlas = this.decorActif ? spriteDe(this.paysage.decor) : null;
     if (atlas && atlas.pret) {
       const map = this.world.map, connu = this.fogMasque.connu;
       const decor = this.decorCarte();

@@ -5,7 +5,7 @@
 //   3. militaire  : composition d'armée, défense de la base, vagues d'attaque
 // ---------------------------------------------------------------------------
 
-import { TILE, BUILDING_TYPES, UNIT_TYPES, AGES, CIVILISATIONS, nomDe, ficheDe, techDe } from './config.js';
+import { TILE, BUILDING_TYPES, RELIEFS, UNIT_TYPES, AGES, CIVILISATIONS, nomDe, ficheDe, techDe } from './config.js';
 import { dist2, canAfford, RNG } from './utils.js';
 import { STATE, villagerTask, computeDamage } from './entities.js';
 import { BLOCK } from './map.js';
@@ -172,7 +172,7 @@ export class AIPlayer {
    * la mer contre la flotte et le port d'en face quand elle est assez forte.
    */
   gererLaMer() {
-    if (this.world.reliefId !== 'cote') return;
+    if (!RELIEFS[this.world.reliefId].mer) return;
     const world = this.world, player = this.player;
     for (const u of this.pecheurs) {
       if (u.state !== STATE.IDLE) continue;
@@ -641,7 +641,7 @@ export class AIPlayer {
     if (!this.aDepot('mill') && this.villagers.length >= 6) return 'mill';
     if (!this.has('barracks') && this.villagers.length >= 8) return 'barracks';
     if (!this.aDepot('miningcamp', 'gold') && this.villagers.length >= 9) return 'miningcamp';
-    if (this.world.reliefId === 'cote' && !this.has('port') && this.villagers.length >= 9 && this.world.time >= (this.rechercheDuPort || 0)) return 'port';
+    if (RELIEFS[this.world.reliefId].mer && !this.has('port') && this.villagers.length >= 9 && this.world.time >= (this.rechercheDuPort || 0)) return 'port';
     // L'âge visé exige des bâtiments (`requis`, dans AGES) : ils passent avant
     // les fermes, sinon son prix dort en réserve sans pouvoir être dépensé.
     const requis = this.ageTarget && this.batimentPourAge();

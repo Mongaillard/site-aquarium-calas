@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { TERRAIN, BLOCK } from './map.js';
-import { TILE } from './config.js';
+import { RELIEFS, TILE } from './config.js';
 import { RNG } from './utils.js';
 
 /** Un plan d'eau plus petit n'est qu'une mare : ni poissons, ni port. */
@@ -125,16 +125,18 @@ function semerLesPoissons(carte) {
     mer.resources.set(i, res);
     return true;
   };
+  const presDuCamp = carte.relief === 'iles' ? 5 : 2;
   const plans = plansDEau(carte).filter((p) => p.length >= EAU_MINIMALE);
   for (const plan of plans) {
     const ouvertes = plan.filter((i) => !large.blocked[i] && i % w > 0 && i % w < w - 1 && i >= w && i < w * (carte.h - 1));
     if (ouvertes.length === 0) continue;
-    let voulus = Math.max(1, Math.min(16, Math.round(plan.length / 70)));
+    const [parBanc, auPlus] = RELIEFS[carte.relief].poissons;
+    let voulus = Math.max(1, Math.min(auPlus, Math.round(plan.length / parBanc)));
     for (const p of carte.startPositions) {
       const proches = ouvertes.map((i) => [Math.hypot((i % w) - p.tx, ((i / w) | 0) - p.ty), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       if (proches[0][0] > 32) continue;
       let poses = 0;
-      for (let k = 0; k < 40 && poses < 2; k++) {
+      for (let k = 0; k < 40 && poses < presDuCamp; k++) {
         const choix = proches[Math.min(proches.length - 1, rng.int(4, 60))][1];
         if (poser(choix)) { poses++; voulus--; }
       }

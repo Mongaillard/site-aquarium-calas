@@ -62,17 +62,77 @@ function creuserLaMer(elevation, w, h, bases) {
   }
 }
 
+/**
+ * Le relief « Îles » : une île par camp, une au milieu, d'autres autour, et des
+ * bancs de sable d'une île à l'autre — on passe à pied, sur quelques cases de
+ * front, ou par la mer. Tout part du milieu : aucun anneau de terre ne ferme un
+ * lagon, et l'eau fait le tour de la carte ; un navire va donc partout.
+ * Renvoie les îles et les bancs, en cases ; `elevation` est récrite : les seuils
+ * de `generate` y taillent l'eau, une plage de deux cases, puis la terre.
+ */
+function dresserLesIles(elevation, w, h, bases, departs, seed) {
+  const rng = new RNG((seed || 1) ^ 0x11e5), c = (w - 1) / 2, iles = [];
+  const ile = (x, y, r, camp = false) => { const i = { x, y, r, camp }; iles.push(i); return i; };
+  const milieu = ile(c, c, Math.max(6.5, w * 0.125));
+  for (const p of departs) ile(p.tx, p.ty, Math.max(10.5, w * (bases === 4 ? 0.152 : 0.175)), true);
+  // Les autres vont par paires, de part et d'autre du milieu : aucun camp n'est mieux loti.
+  const paire = (u, v, r) => { const du = (rng.next() - 0.5) * 0.05, dv = (rng.next() - 0.5) * 0.05, k = r * (0.88 + 0.24 * rng.next()); ile((u + du) * w, (v + dv) * h, k); ile((1 - u - du) * w, (1 - v - dv) * h, k); };
+  const petite = Math.max(5, w * (bases === 4 ? 0.075 : 0.092));
+  if (bases === 4) { paire(0.5, 0.15, petite); paire(0.15, 0.5, petite); } else paire(0.2, 0.2, petite * 1.15);
+  if (w >= 90 && bases !== 4) { paire(0.5, 0.13, petite * 0.8); paire(0.13, 0.47, petite * 0.72); }
+
+  // Un banc relie chaque île au milieu, ou à une plus proche déjà reliée ; il serpente un peu.
+  const bancs = [], reliees = [milieu];
+  const loin = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) - a.r - b.r;
+  for (const i of [...iles.filter((j) => j.camp), ...iles.filter((j) => !j.camp && j !== milieu)]) {
+    const but = i.camp ? milieu : reliees.reduce((m, j) => (loin(i, j) < loin(i, m) ? j : m));
+    const l = Math.hypot(but.x - i.x, but.y - i.y) || 1, e = (rng.next() < 0.5 ? -1 : 1) * (0.12 + 0.22 * rng.next()) * l;
+    bancs.push({ a: i, b: but, mx: (i.x + but.x) / 2 - (but.y - i.y) / l * e, my: (i.y + but.y) / 2 + (but.x - i.x) / l * e });
+    reliees.push(i);
+  }
+  // Chaque banc en points serrés : la distance d'une case au plus proche.
+  const points = bancs.flatMap((b) => Array.from({ length: 97 }, (_, k) => {
+    const t = k / 96, s = 1 - t;
+    return [s * s * b.a.x + 2 * s * t * b.mx + t * t * b.b.x, s * s * b.a.y + 2 * s * t * b.my + t * t * b.b.y];
+  }));
+  // Quelques îlots de sable au large, pour l'œil : on n'y met jamais le pied.
+  const ilots = [];
+  for (let k = 0; k < 60 && ilots.length < Math.round(w / 14); k++) {
+    const x = 5 + rng.next() * (w - 10), y = 5 + rng.next() * (h - 10), r = 1.5 + rng.next() * 1.6;
+    if ([...iles, ...ilots].every((i) => Math.hypot(x - i.x, y - i.y) > i.r * 1.35 + r + 4) && points.every((p) => Math.hypot(x - p[0], y - p[1]) > r + 6)) ilots.push({ x, y, r });
+  }
+  // Les côtes : le bruit du terrain les avance et les recule, et tord un peu les îles.
+  const tours = [rng.next() * 6.3, rng.next() * 6.3, rng.next() * 6.3, rng.next() * 6.3], onde = 15 / w;
+  const large = w < 60 ? 2.5 : 4.5;   // l'eau qui fait le tour de la carte
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x, bruit = (elevation[i] - 0.5) * 2;   // à peu près de -0,5 à 0,5
+      let dedans = -Infinity, banc = Infinity;
+      const X = x + 0.022 * w * Math.sin(y * onde + tours[0]) + 1.3 * Math.sin(y * 0.7 + tours[2]), Y = y + 0.022 * w * Math.sin(x * onde + tours[1]) + 1.3 * Math.sin(x * 0.7 + tours[3]);
+      for (const p of iles) dedans = Math.max(dedans, p.r * (1 + 0.8 * bruit) - Math.hypot(X - p.x, Y - p.y));
+      for (const p of ilots) dedans = Math.max(dedans, Math.min(1.4, p.r + 1.6 * bruit - Math.hypot(x - p.x, y - p.y)));
+      const bord = Math.min(x, y, w - 1 - x, h - 1 - y);
+      dedans = Math.min(dedans, bord - large + 5 * bruit, bord - large * 0.7);
+      for (const p of points) banc = Math.min(banc, Math.hypot(x - p[0], y - p[1]));
+      // (Un banc n'est jamais que du sable : il ne monte pas plus haut que la plage.)
+      elevation[i] = Math.max(0.30 + clamp(dedans * 0.022, -0.3, 0.6), banc < Math.max(1.6, 2 + 1.8 * bruit) ? 0.32 : 0);
+    }
+  }
+  return { iles, points };
+}
+
 export class GameMap {
   /**
    * `bases` : combien de camps la carte reçoit (2, ou 4 pour le format par
-   * équipes) ; `relief` : 'terres' (des lacs çà et là) ou 'cote' (une mer).
+   * équipes) ; `relief` : 'terres' (des lacs çà et là), 'cote' (une mer)
+   * ou 'iles' (un archipel).
    */
   constructor(size, seed = 1, bases = 2, relief = 'terres') {
     this.w = size;
     this.h = size;
     this.seed = seed;
     this.bases = bases === 4 ? 4 : 2;
-    this.relief = relief === 'cote' ? 'cote' : 'terres';
+    this.relief = relief === 'cote' || relief === 'iles' ? relief : 'terres';
     this.pixelWidth = size * TILE;
     this.pixelHeight = size * TILE;
     const n = size * size;
@@ -247,6 +307,8 @@ export class GameMap {
     const elevation = valueNoise(rng, w, h, 18, 3);
     const moisture = valueNoise(rng, w, h, 12, 2);
     if (this.relief === 'cote') creuserLaMer(elevation, w, h, this.bases);
+    this.placerLesDeparts();
+    const archipel = this.relief === 'iles' ? dresserLesIles(elevation, w, h, this.bases, this.startPositions, this.seed) : null;
 
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
@@ -265,27 +327,12 @@ export class GameMap {
       }
     }
 
-    // Positions de départ : deux coins opposés.
-    // (Dix cases au moins : sur la carte minuscule, une base collée au bord n'aurait plus la place de ses ressources.)
-    const margin = Math.max(10, Math.round(w * 0.16));
-    this.startPositions = [
-      { tx: margin, ty: h - margin },
-      { tx: w - margin, ty: margin },
-    ];
-    // Quatre camps : un par coin. Les places 0 et 1 (alliées) tiennent le bord
-    // ouest, bas puis haut ; les places 2 et 3 le bord est, haut puis bas —
-    // chacun a son vis-à-vis de l'autre côté de la carte.
-    if (this.bases === 4) {
-      this.startPositions = [
-        { tx: margin, ty: h - margin }, { tx: margin, ty: margin },
-        { tx: w - margin, ty: margin }, { tx: w - margin, ty: h - margin },
-      ];
-    }
     for (const p of this.startPositions) this.clearArea(p.tx, p.ty, 8);
 
     this.scatterForests(rng, moisture);
     this.scatterGold(rng, elevation);
     this.scatterBushes(rng);
+    if (archipel) this.garnirLesIles(rng, archipel);
 
     // Ressources garanties près de chaque base : personne ne démarre à sec.
     for (const p of this.startPositions) {
@@ -300,6 +347,62 @@ export class GameMap {
 
     this.ensureConnectivity();
     this.dirty = true;
+  }
+
+  /** Positions de départ : deux coins opposés, ou un camp par coin. */
+  placerLesDeparts() {
+    const { w, h } = this;
+    // (Dix cases au moins : sur la carte minuscule, une base collée au bord n'aurait plus la place de ses ressources.
+    // Une île, elle, a de l'eau tout autour : un peu plus loin du bord.)
+    const margin = this.relief === 'iles' ? Math.max(12, Math.round(w * 0.215)) : Math.max(10, Math.round(w * 0.16));
+    this.startPositions = [
+      { tx: margin, ty: h - margin },
+      { tx: w - margin, ty: margin },
+    ];
+    // Quatre camps : un par coin. Les places 0 et 1 (alliées) tiennent le bord
+    // ouest, bas puis haut ; les places 2 et 3 le bord est, haut puis bas —
+    // chacun a son vis-à-vis de l'autre côté de la carte.
+    if (this.bases === 4) {
+      this.startPositions = [
+        { tx: margin, ty: h - margin }, { tx: margin, ty: margin },
+        { tx: w - margin, ty: margin }, { tx: w - margin, ty: h - margin },
+      ];
+    }
+  }
+
+  /** Les îles sans camp ont chacune de quoi y venir : de l'or, du bois, des baies. Et les bancs de sable restent libres. */
+  garnirLesIles(rng, { iles, points }) {
+    for (const i of iles) {
+      for (let k = Math.round((i.r * i.r) / 55); k > 0; k--) {
+        const a = rng.next() * Math.PI * 2, d = Math.sqrt(rng.next()) * i.r * 0.9, x = Math.round(i.x + Math.cos(a) * d), y = Math.round(i.y + Math.sin(a) * d);
+        if (!this.nearStart(x, y, 9)) this.plantCluster(rng, x, y, 'wood', rng.int(8, 26), rng.int(2, 4));
+      }
+      if (i.camp) continue;
+      const a = rng.next() * Math.PI * 2, k = i.r * 0.45, autour = (t) => [Math.round(i.x + Math.cos(a + t) * k), Math.round(i.y + Math.sin(a + t) * k)];
+      this.plantCluster(rng, ...autour(0), 'gold', 7, 2);
+      this.plantCluster(rng, ...autour(2.1), 'wood', 20, 3);
+      this.plantCluster(rng, ...autour(4.2), 'food', 5, 2);
+    }
+    for (const [px, py] of points) {
+      for (let y = Math.round(py) - 1; y <= Math.round(py) + 1; y++) {
+        for (let x = Math.round(px) - 1; x <= Math.round(px) + 1; x++) {
+          if (!this.inBounds(x, y) || this.terrain[this.idx(x, y)] === TERRAIN.WATER) continue;
+          this.resources.delete(this.idx(x, y));
+          this.blocked[this.idx(x, y)] &= ~BLOCK.RESOURCE;
+        }
+      }
+    }
+    // Rien à prendre là où l'on ne peut pas aller : les îlots restent nus.
+    const vus = new Uint8Array(this.w * this.h), file = this.startPositions.map((p) => this.idx(p.tx, p.ty));
+    for (const d of file) vus[d] = 1;
+    for (let t = 0; t < file.length; t++) {
+      const x = file[t] % this.w, y = (file[t] / this.w) | 0;
+      for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+        const n = this.idx(nx, ny);
+        if (this.inBounds(nx, ny) && !vus[n] && this.terrain[n] !== TERRAIN.WATER) { vus[n] = 1; file.push(n); }
+      }
+    }
+    for (const i of [...this.resources.keys()]) if (!vus[i]) { this.resources.delete(i); this.blocked[i] &= ~BLOCK.RESOURCE; }
   }
 
   clearArea(cx, cy, radius) {

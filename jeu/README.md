@@ -434,11 +434,29 @@ inactif, `H` pour revenir au Centre-Ville.
 - **Sauvegarde automatique** et reprise, **vitesse de jeu** réglable, **formats
   de partie** (voir plus haut).
 
+### Les cartes
+
+L'accueil propose cinq paysages : **Îles tropicales**, **Prairie**, **Désert**,
+**Toundra** et **Neige**. Ce sont des **climats** (`js/climats.js`) : ils changent
+les sols, les arbres, le décor et la couleur de l'eau, dans les deux vues, jamais
+les règles — une même graine donne la même partie partout. Les îles tropicales
+prennent en plus le relief « Îles », et une carte plus grande que celle du format
+(`tailleDeCarte`, `js/config.js`) ; la taille (de 48 à 160 cases de côté) et le
+relief se changent dans les réglages, quel que soit le climat.
+
+Dans le sable et dans la neige, les troupes laissent des traces (`js/traces.js`).
+
 ### La mer
 
-Le menu « Nouvelle partie » propose deux reliefs : « Terres » (les cartes de
-toujours, case pour case) et « Côte », où la mer borde les deux camps. Un lac
-assez grand d'une carte « Terres » accepte aussi un port.
+Trois reliefs : « Terres » (les cartes de toujours, case pour case), « Côte »,
+où la mer borde les deux camps, et « Îles », un archipel. Un lac assez grand
+d'une carte « Terres » accepte aussi un port.
+
+Dans l'**archipel** (`dresserLesIles`, `js/map.js`), chaque camp a son île ; une
+autre, au milieu, et des îlots portent le bois et l'or ; des bancs de sable
+courbes relient le tout : on va partout à pied, mais la mer raccourcit le
+chemin. Et elle nourrit : trois fois plus de bancs de poissons qu'ailleurs, dont
+cinq à portée de chaque port.
 
 Le **port** ne se pose que sur une rive, et toujours de la même façon : le
 bâtiment tout entier sur la terre ferme, ses pontons seuls dans l'eau. Il se
@@ -451,7 +469,7 @@ tourne de lui-même vers le large, dans l'un de ses huit sens (`capDuPort`,
 - le **grand navire de guerre**, sa tour et sa catapulte, plus lent, pour l'eau
   profonde.
 
-L'ordinateur arme une flotte sur « Côte ». Un port n'est pas un bâtiment
+L'ordinateur arme une flotte sur « Côte » et sur « Îles ». Un port n'est pas un bâtiment
 militaire : il ne fait pas tenir un camp vaincu à terre.
 
 ### Les remparts

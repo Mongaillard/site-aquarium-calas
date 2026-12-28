@@ -1,13 +1,13 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v109';
+const CACHE = 'age-empires-mobile-v110';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
 // De même les modèles de la vue à 360° (assets/vue360) : pris à la première entrée dans cette vue, puis gardés.
 // Un modèle refait garde son nom : changer ce numéro les fait reprendre.
-const VUE_360 = 'aem-vue-360-10';
-// De même les troupes des Gorvaks et des Astréens (PLUS_TARD, plus bas) : trente-deux de plus alourdiraient de moitié la
+const VUE_360 = 'aem-vue-360-11';
+// De même les troupes des Gorvaks et des Astréens et les paysages (PLUS_TARD, plus bas) : trente-deux de plus alourdiraient de moitié la
 // première ouverture. Elles se prennent à la première partie qui les montre ou, le jeu ouvert, une par une et sans hâte
 // (js/main.js le demande), pour se jouer elles aussi sans réseau. Une planche refaite : changer ce numéro.
 const PEUPLES = 'aem-peuples-1';
@@ -18,6 +18,11 @@ const ASSETS = [
   './manifest.webmanifest',
   './icons/icone-192.png',
   './icons/icone-512.png',
+  './assets/climats/vignette-tropiques.webp',
+  './assets/climats/vignette-prairie.webp',
+  './assets/climats/vignette-desert.webp',
+  './assets/climats/vignette-toundra.webp',
+  './assets/climats/vignette-neige.webp',
   './js/main.js',
   './js/game.js',
   './js/save.js',
@@ -27,6 +32,8 @@ const ASSETS = [
   './js/config.js',
   './js/utils.js',
   './js/map.js',
+  './js/climats.js',
+  './js/traces.js',
   './js/mer.js',
   './js/remparts.js',
   './js/remparts-dessin.js',
@@ -919,6 +926,17 @@ const PLUS_TARD = [
   './assets/troupes/mage-dragon-attaque.webp',
   './assets/troupes/mage-dragon-touche.webp',
   './assets/troupes/mage-dragon-mort.webp',
+  './assets/climats/sol-desert.webp',
+  './assets/climats/sol-reg.webp',
+  './assets/climats/sol-toundra.webp',
+  './assets/climats/sol-lande.webp',
+  './assets/climats/sol-neige.webp',
+  './assets/climats/sol-neige-rase.webp',
+  './assets/climats/arbres-tropiques.webp',
+  './assets/climats/arbres-desert.webp',
+  './assets/climats/arbres-toundra.webp',
+  './assets/climats/arbres-neige.webp',
+  './assets/climats/decor-neige.webp',
 ];
 const plusTard = new Set(PLUS_TARD.map((f) => new URL(f, self.location.href).pathname));
 

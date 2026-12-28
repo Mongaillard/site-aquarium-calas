@@ -177,6 +177,28 @@ const ATLAS = {
     // Ce que chaque case porte vraiment, [x, y, largeur, hauteur] (donné par monte.py).
     cadres: [[54, 4, 175, 231], [18, 0, 212, 247], [7, 58, 224, 189], [11, 12, 255, 254], [20, 47, 209, 211], [4, 46, 228, 227], [51, 25, 162, 210], [17, 22, 199, 230], [17, 79, 194, 178], [3, 28, 258, 247], [11, 60, 216, 202], [0, 58, 241, 213]],
   },
+  // Les arbres des autres climats (js/climats.js), chacun sa planche, chargée avec lui : mêmes règles que ci-dessus, mêmes
+  // cadre et lumière (atelier-blender/scripts/climats_nature.py ; cadres donnés par monte_climats.py).
+  arbresTropiques: {
+    src: 'assets/climats/arbres-tropiques.webp', surDemande: true,
+    cellW: 291, cellH: 291, cases: 10, images: 1, ancreX: 121, ancreY: 224, hauteurMonde: 145.5,
+    cadres: [[1, 0, 266, 285], [61, 9, 230, 262], [43, 104, 193, 162], [30, 61, 246, 230], [33, 64, 228, 227], [29, 20, 231, 241], [55, 30, 218, 242], [43, 116, 177, 155], [5, 66, 277, 225], [29, 76, 241, 213]],
+  },
+  arbresDesert: {
+    src: 'assets/climats/arbres-desert.webp', surDemande: true,
+    cellW: 289, cellH: 261, cases: 6, images: 1, ancreX: 113, ancreY: 194, hauteurMonde: 130.5,
+    cadres: [[37, 0, 248, 248], [28, 25, 261, 236], [58, 62, 182, 182], [28, 15, 258, 245], [0, 33, 287, 228], [63, 71, 189, 171]],
+  },
+  arbresToundra: {
+    src: 'assets/climats/arbres-toundra.webp', surDemande: true,
+    cellW: 204, cellH: 221, cases: 6, images: 1, ancreX: 64, ancreY: 181, hauteurMonde: 110.5,
+    cadres: [[16, 0, 170, 210], [15, 9, 165, 205], [0, 3, 204, 218], [19, 7, 162, 208], [4, 19, 170, 201], [13, 20, 174, 195]],
+  },
+  arbresNeige: {
+    src: 'assets/climats/arbres-neige.webp', surDemande: true,
+    cellW: 216, cellH: 256, cases: 6, images: 1, ancreX: 76, ancreY: 204, hauteurMonde: 128.0,
+    cadres: [[0, 1, 212, 244], [30, 28, 164, 208], [7, 69, 201, 187], [1, 21, 199, 235], [25, 43, 160, 195], [8, 66, 208, 188]],
+  },
   // Le buisson à baies : quatre pieds différents. C'est la nourriture, il
   // faut que les baies se voient : un rien plus grand que nature.
   baies: {
@@ -250,6 +272,8 @@ const ATLAS = {
     src: 'assets/decor.webp',
     pieces: PIECES_DECOR,
   },
+  // Le même sous la neige : rochers, galets, touffes et roseaux, aux mêmes places.
+  decorNeige: { src: 'assets/climats/decor-neige.webp', pieces: PIECES_DECOR, surDemande: true },
   spearman: {
     src: 'assets/lancier.png',
     cellW: 48, cellH: 48, cases: 8, images: 1,
@@ -1243,6 +1267,10 @@ const TEXTURES = {
   water: 'assets/sol-eau.webp',
   desert: 'assets/climats/sol-desert.webp',
   reg: 'assets/climats/sol-reg.webp',
+  toundra: 'assets/climats/sol-toundra.webp',
+  lande: 'assets/climats/sol-lande.webp',
+  neige: 'assets/climats/sol-neige.webp',
+  neigeRase: 'assets/climats/sol-neige-rase.webp',
 };
 /** Les nappes de tous les climats : l'eau, et le sable des rivages et des cours. Les autres se chargent avec leur climat. */
 const NAPPES_COMMUNES = ['sand', 'water'];
@@ -1261,6 +1289,11 @@ const NAPPES_COMMUNES = ['sand', 'water'];
  */
 const DERIVEES = {
   sandOr: { de: 'sand', vers: [210, 165, 87], contraste: 0.7 },
+  plage: { de: 'sand', vers: [236, 214, 168], contraste: 0.62 },           // le sable de corail des tropiques
+  greve: { de: 'sand', vers: [150, 138, 120], contraste: 0.9 },            // la grève grise des pays froids
+  greveFroide: { de: 'sand', vers: [146, 141, 138], contraste: 0.9 },
+  jungle: { de: 'grass', vers: [92, 138, 38], contraste: 0.95 },
+  jungleSombre: { de: 'grassDark', vers: [70, 112, 26], contraste: 0.95 },
 };
 const nappes = new Map();
 
@@ -1335,9 +1368,14 @@ function chargerTexture(cle) {
   });
 }
 
-export function chargerTextures(nappesDuSol = ['grass', 'grassDark', 'dirt']) {
+/** Les fichiers de ces nappes : celles qu'on tire d'une autre (DERIVEES) attendent la leur. */
+const fichiersDesNappes = (cles) => [...new Set([...NAPPES_COMMUNES, ...cles].map((cle) => DERIVEES[cle]?.de ?? cle))];
+
+/** Les images d'un climat (imagesDuClimat, js/climats.js) : ses nappes de sol, ses planches d'arbres et de décor. */
+export function chargerClimat({ nappes: cles, planches }) {
   if (typeof document === 'undefined') return;
-  for (const cle of new Set([...NAPPES_COMMUNES, ...nappesDuSol])) if (TEXTURES[cle]) chargerTexture(cle);
+  for (const cle of fichiersDesNappes(cles)) chargerTexture(cle);
+  for (const cle of planches) if (!charges.has(cle)) chargerAtlas(cle);
 }
 
 /**
@@ -1378,9 +1416,9 @@ function clesDuPeuple(civ) {
  * Où en sont les images de l'ouverture d'une partie entre ces peuples : `{ faites, total }`. Le sol, la nature, les
  * bâtiments, l'ouvrier et l'éclaireur — sauf les troupes que le téléphone cuit lui-même : trop long pour faire attendre.
  */
-export function imagesDeDepart(civs, nappesDuSol = ['grass', 'grassDark', 'dirt']) {
-  const cles = new Set([...clesCommunes(), ...civs.flatMap(clesDuPeuple)].filter((cle) => !EN_3D[cle] || MODELES[EN_3D[cle].modele].planches));
-  const suivies = [...[...new Set([...NAPPES_COMMUNES, ...nappesDuSol])].map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
+export function imagesDeDepart(civs, climat = { nappes: ['grass', 'grassDark', 'dirt'], planches: [] }) {
+  const cles = new Set([...clesCommunes(), ...climat.planches, ...civs.flatMap(clesDuPeuple)].filter((cle) => !EN_3D[cle] || MODELES[EN_3D[cle].modele].planches));
+  const suivies = [...fichiersDesNappes(climat.nappes).map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
   return { faites: suivies.filter((e) => e && (e.pret || e.perdue)).length, total: suivies.length };
 }
 

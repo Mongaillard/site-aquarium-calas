@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import {
-  TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, BUILDING_TYPES,
+  TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, tailleDeCarte, BUILDING_TYPES,
   GAME_MODES, DEFAULT_MODE, GAME_SPEEDS, DEFAULT_SPEED,
   CIVILISATIONS, civDe, ficheDe, nomDe, UNIT_TYPES,
 } from './config.js';
@@ -40,8 +40,8 @@ import { TraceRempart } from './trace-rempart.js';
 import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
-import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerTextures, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
-import { climatConnu, nappesDuClimat } from './climats.js';
+import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerClimat, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
+import { climatConnu, imagesDuClimat } from './climats.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
 import { webglDisponible } from './rendu3d.js';
@@ -1910,7 +1910,7 @@ const settings = {
   difficulty: DIFFICULTIES[stored.difficulty] ? stored.difficulty : 'normal',
   relief: Object.hasOwn(RELIEFS, stored.relief || '') ? stored.relief : DEFAULT_RELIEF,
   climat: climatConnu(stored.climat),
-  mapSize: formatChoisi && MAP_SIZES[stored.mapSize] ? stored.mapSize : GAME_MODES[formatDeDepart].mapSize,
+  mapSize: formatChoisi && MAP_SIZES[stored.mapSize] ? stored.mapSize : tailleDeCarte(formatDeDepart, climatConnu(stored.climat)),
   speed: loadSpeed(),
   civ: civDe(stored.civ),
   civAdverse: civDe(stored.civAdverse),
@@ -2263,7 +2263,7 @@ function suivreLeFormatConseille() {
   const conseille = formatConseille(lireProgression());
   if (!settings.formatChoisi && settings.mode !== conseille) {
     settings.mode = conseille;
-    settings.mapSize = GAME_MODES[conseille].mapSize;
+    settings.mapSize = tailleDeCarte(conseille, settings.climat);
     storeSetup(settings);
   }
   document.querySelectorAll('#mode-options [data-mode]').forEach((b) => {
@@ -2410,11 +2410,11 @@ function startGame(options) {
   const moi = ++ouverture, civs = [...new Set((options.restore?.players.map((p) => p?.civ) ?? options.civs ?? [settings.civ, settings.civAdverse]).map(civDe))];
   document.getElementById('attente-partie')?.remove();
   // (Tout ce qu'on va attendre, on le demande : le style a pu changer, des troupes sortir de la mémoire. Le reste est déjà là.)
-  const nappesDuSol = nappesDuClimat(options.restore?.climat ?? options.climat);
-  chargerTextures(nappesDuSol);
+  const climat = imagesDuClimat(options.restore?.climat ?? options.climat);
+  chargerClimat(climat);
   chargerSprites();
   for (const civ of civs) chargerCivilisation(civ);
-  let { faites, total } = imagesDeDepart(civs, nappesDuSol);
+  let { faites, total } = imagesDeDepart(civs, climat);
   if (faites >= total) { ouvrirPartie(options); return; }
   audio.resume();   // (Tant qu'on est dans le toucher du joueur : le son n'a pas le droit de s'ouvrir plus tard.)
   const voile = document.createElement('div');
@@ -2426,7 +2426,7 @@ function startGame(options) {
   let avance = debut, recus = fichiersRecus();
   const regarder = () => {
     if (moi !== ouverture) return;
-    const etat = imagesDeDepart(civs, nappesDuSol), maintenant = performance.now();
+    const etat = imagesDeDepart(civs, climat), maintenant = performance.now();
     if (etat.faites > faites || fichiersRecus() > recus) { avance = maintenant; recus = fichiersRecus(); }
     ({ faites, total } = etat);
     jauge.style.width = `${Math.round(100 * (faites - depart) / Math.max(1, total - depart))}%`;
@@ -2489,6 +2489,29 @@ function setupStartScreen() {
   const activate = (box, btn) => box.querySelectorAll('.option').forEach(
     (b) => b.classList.toggle('active', b === btn));
 
+  // La carte : un climat, et ce qui va avec (les îles tropicales sont un archipel, en grand).
+  const climatBox = document.getElementById('climat-options');
+  climatBox.innerHTML = Object.values(CLIMATS).map((c) => `
+    <button class="option carte ${c.id === settings.climat ? 'active' : ''}" data-climat="${c.id}">
+      <img src="assets/climats/vignette-${c.id}.webp" alt="" decoding="async">
+      <span class="option-name">${c.name}</span>
+      <span class="option-desc">${c.desc}</span>
+    </button>`).join('');
+  climatBox.querySelectorAll('[data-climat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      settings.climat = btn.dataset.climat;
+      settings.relief = CLIMATS[settings.climat].relief || DEFAULT_RELIEF;
+      settings.mapSize = tailleDeCarte(settings.mode, settings.climat);
+      storeSetup(settings);
+      activate(climatBox, btn);
+      reliefBox.querySelectorAll('[data-relief]').forEach((b) => b.classList.toggle('active', b.dataset.relief === settings.relief));
+      mapBox.querySelectorAll('[data-map]').forEach((b) => b.classList.toggle('active', b.dataset.map === settings.mapSize));
+      refreshReglages();
+      chargerClimat(imagesDuClimat(settings.climat));   // ses images arrivent pendant que le joueur finit de choisir
+      audio.resume(); audio.play('click');
+    });
+  });
+
   // Classée ou libre.
   const typeBox = document.getElementById('type-options');
   typeBox.innerHTML = [
@@ -2543,7 +2566,7 @@ function setupStartScreen() {
       settings.mode = btn.dataset.mode;
       settings.formatChoisi = true;   // dès lors, l'accueil ne propose plus le sien (suivreLeFormatConseille)
       // Chaque format a sa carte de prédilection ; rien n'empêche d'en changer.
-      settings.mapSize = GAME_MODES[settings.mode].mapSize;
+      settings.mapSize = tailleDeCarte(settings.mode, settings.climat);
       storeSetup(settings);
       activate(modeBox, btn);
       mapBox.querySelectorAll('[data-map]').forEach(
@@ -2677,7 +2700,7 @@ document.addEventListener('resume', () => { if (audio.ctx && document.visibility
 // dernier, et la partie s'ouvrait sur un damier de couleurs.
 surveillerLesImages();
 setStyleUnites(loadStyle());
-chargerTextures(nappesDuClimat(settings.climat));
+chargerClimat(imagesDuClimat(settings.climat));
 chargerSprites();
 // (Après : villageois et milicien atlantes, qui servent de repli, se cuisent d'abord.)
 chargerCivilisation(settings.civ);

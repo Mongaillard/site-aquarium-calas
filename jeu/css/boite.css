@@ -346,6 +346,44 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
   transform: rotate(40deg);
 }
 
+/* --- La carte ------------------------------------------------------------------ */
+
+/* Cinq paysages : les îles, plus larges, puis quatre autres. Le nom est écrit sur l'image. */
+#start-screen .options.cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#start-screen .option.carte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 92px;
+  padding: 6px 8px 7px;
+  overflow: hidden;
+  border: 4px solid var(--b-encre);
+  border-radius: 18px;
+  background: var(--b-sable);
+  box-shadow: none;
+  color: var(--b-papier);
+  opacity: 1;
+  text-align: left;
+}
+#start-screen .option.carte:first-child { grid-column: span 2; }
+#start-screen .option.carte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; }
+#start-screen .option.carte .option-name {
+  position: relative;
+  font-family: var(--b-titres);
+  font-weight: 900;
+  font-synthesis: none;
+  font-size: clamp(15px, 4.4vw, 19px);
+  line-height: 1.05;
+  letter-spacing: 0;
+  color: var(--b-papier);
+  text-shadow: var(--b-contour-fin);
+}
+/* (La phrase ne tient que sur la grande tuile ; les autres la gardent pour la lecture à voix haute.) */
+#start-screen .option.carte .option-desc { position: relative; font-size: 13px; font-weight: 800; line-height: 1.15; color: var(--b-papier); text-shadow: var(--b-contour-fin); }
+#start-screen .option.carte:not(:first-child) .option-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#start-screen .option.carte.active { background: var(--b-sable); border-color: var(--b-encre); box-shadow: 0 0 0 3px var(--b-jaune), 0 6px 0 3px var(--b-encre); }
+
 /* --- Les réglages -------------------------------------------------------------- */
 
 #start-screen .reglages {
