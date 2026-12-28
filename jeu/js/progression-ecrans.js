@@ -577,7 +577,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
     <h3>${txt('Couronnes')}</h3>
     <p class="subtitle">${!ventes ? txt`L’achat de Couronnes arrivera avec l’application. D’ici là, elles se gagnent : ${R.boutique.parLigue} à chaque nouvelle ligue, et sur la route de la saison.`
     : ventesSimulees() ? txt('L’achat de Couronnes arrivera avec l’application. Ici, toucher un lot simule son achat : aucun paiement n’est demandé.')
-    : txt('Les Couronnes servent ici, et seulement ici. Le paiement passe par le magasin d’applications.')}</p>
+    : txt('Les Couronnes servent ici, et seulement ici ; elles n’expirent jamais. Le paiement passe par le magasin d’applications.')}</p>
     <ul class="prog-articles">${lots}</ul>
     ${ventes ? `
     <div class="modal-actions">
@@ -594,6 +594,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
     <p class="hint prog-monnaies">${montrerLArgentReel ? txt('Les Couronnes s’achètent.') : txt('Les Couronnes se gagnent aux ligues et sur la route de la saison.')} ${txt('Les Éclats se gagnent en jouant : dans chaque coffre, et pour chaque autocollant en double.')} ${txt`Tout s’achète avec les unes ou avec les autres : il faut ${c.change} Éclats pour 1 Couronne.`}</p>
     ${message ? `<p class="prog-annonce">${message}</p>` : ''}
     ${offres ? `<h3>${txt('Offres du moment')}</h3><ul class="prog-articles">${offres}</ul>` : ''}
+    ${ventes && montrerLArgentReel ? rayonDesCouronnes : ''}
     ${htmlRayonDesCollections(profil, c, confirmer)}
     <h3>${txt('Troupes')}</h3>
     <p class="subtitle">${txt('Une troupe avancée s’obtient gratuitement par sa ligue. Ici, tu l’as tout de suite : c’est la même troupe.')}</p>
@@ -609,7 +610,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
         ${deuxPrix(boutonAcheter('acheterTout', 'tout', lot.prix, c.couronnes, confirmer === 'tout'), boutonAutreMonnaie('acheterTout', 'tout', lot.prixEclats, c.eclats, confirmer === 'tout~', eclats))}
       </li>` : ''}
     </ul>
-    ${rayonDesCouronnes}
+    ${ventes && montrerLArgentReel ? '' : rayonDesCouronnes}
     <p class="hint">${txt('Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau.')}</p>`, { surPlace: surPlace || !!confirmer });
 }
 
@@ -634,6 +635,7 @@ function ecranConfidentialite(message = '', { confirmer = false } = {}) {
       <li>${txt('Aucun compte à créer, aucune donnée personnelle demandée.')}</li>
       <li>${txt('Aucune publicité, aucun traceur, aucune mesure d’audience.')}</li>
       <li>${EN_MAGASIN ? txt('Aucune donnée ne quitte ton appareil : le jeu fonctionne sans connexion.') : txt('Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.')}</li>
+      ${EN_MAGASIN && R.boutique.argentReel ? `<li>${txt('Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.')}</li>` : ''}
     </ul>
     <h3>${txt('Effacer mes données')}</h3>
     <p class="subtitle">${txt('Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, réglages. C’est définitif.')}</p>
@@ -795,7 +797,10 @@ function agir(act, arg, i, m) {
   if (act === 'restaurerAchats') {
     if (!ventesOuvertes() || achatEnCours()) return ecranBoutique(profil);
     const suite = restaurerAuGuichet(RANGEMENT).then((r) => {
-      const rendues = r.rendus.flatMap((x) => x.evenements.filter((e) => e.type === 'troupeDebloquee').map((e) => nomTroupe(e.troupe)));
+      const deTous = r.rendus.flatMap((x) => x.evenements);
+      const rendues = deTous.filter((e) => e.type === 'troupeDebloquee').map((e) => nomTroupe(e.troupe));
+      const recues = deTous.filter((e) => e.type === 'couronnes').reduce((n, e) => n + e.variation, 0);
+      if (recues > 0) rendues.push(compte(recues, accord(recues, 'Couronne')));
       const phrase = r.etat !== 'restaure' ? txt('Le magasin n’a pas répondu. Réessaie dans un moment.')
         : rendues.length ? txt`${rendues.join(', ')} : c’est de nouveau à toi.` : txt('Rien à restaurer : tout ce que tu as acheté est déjà là.');
       if (titreMontre === txt('Boutique')) ecranBoutique(lireProgression(), phrase);
@@ -837,17 +842,24 @@ brancherDefis({
 /** Le peuple dont les écrans montrent les noms et les portraits. */
 export function reglerPeuple(nouveau) { civ = nouveau || DEFAULT_CIV; reglerPeupleDesTeintures(civ); }
 
+/** Combien de temps, au plus, les ventes attendent que le profil soit en place (millisecondes). */
+const ATTENTE_DU_PROFIL = 5000;
+
 /**
  * À appeler une fois : pose les écouteurs. Tout bouton qui porte `data-ecran`
  * (dans l'accueil, l'écran de fin ou les écrans eux-mêmes) ouvre cet écran.
  */
-export function installerProgression({ quandLeProfilChange = () => {}, quandOnEssaie = null, quandOnJoueUnScenario = null, guichet = null } = {}) {
+export function installerProgression({ quandLeProfilChange = () => {}, quandOnEssaie = null, quandOnJoueUnScenario = null, guichet = null, apres = null } = {}) {
   surChangement = quandLeProfilChange;
   surEssai = quandOnEssaie;
   surScenario = quandOnJoueUnScenario;
-  // Les ventes en argent réel : par le guichet donné (js/achats.js). Sans guichet, rien ne s'achète ainsi.
+  // Les ventes en argent réel : par le guichet donné (js/achats.js), une fois `apres` tenue — la promesse que le profil
+  // est en place (5 s au plus : un rangement qui se tait ne ferme pas la boutique). Sans guichet, rien ne s'achète ainsi.
   if (guichet) {
-    ouvrirLesVentes(guichet, RANGEMENT, { quandUnAchatArrive: apresAchat })
+    fermerLesVentes();
+    const enPlace = apres ? Promise.race([Promise.resolve(apres).catch(() => {}), new Promise((ok) => { setTimeout(ok, ATTENTE_DU_PROFIL); })]) : null;
+    const ouvrir = () => ouvrirLesVentes(guichet, RANGEMENT, { quandUnAchatArrive: apresAchat });
+    (enPlace ? enPlace.then(ouvrir) : ouvrir())
       .then(() => { if (titreMontre === txt('Boutique')) ecranBoutique(lireProgression()); }).catch(() => {});
   } else fermerLesVentes();
   document.addEventListener('click', (ev) => {

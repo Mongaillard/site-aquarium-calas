@@ -2615,14 +2615,15 @@ function setupStartScreen() {
   });
 }
 
-installerProgression({ quandLeProfilChange: refreshLigue, quandOnEssaie: essayerTroupe, quandOnJoueUnScenario: lancerScenario, guichet: guichetParDefaut() });
 // Là où la page offre un rangement par personne, le profil y est gardé aussi :
 // s'il y est plus avancé qu'ici (autre appareil, stockage effacé), il revient.
-brancherRangementDurable({ hote: window.claude || hoteDeLApplication(), lire: lireProgression, ecrire: ecrireProgression }).then((rangement) => {
+const profilEnPlace = brancherRangementDurable({ hote: window.claude || hoteDeLApplication(), lire: lireProgression, ecrire: ecrireProgression }).then((rangement) => {
   if (!rangement) return;
   quandLaProgressionSEcrit(rangement.recopier);
   if (rangement.adopte && !currentGame) refreshLigue();
 }).catch(() => { /* sans rangement durable, le navigateur suffit */ });
+// Les ventes n'ouvrent qu'ensuite : un achat resté en souffrance se livre au profil revenu, pas à celui qu'il va remplacer.
+installerProgression({ quandLeProfilChange: refreshLigue, quandOnEssaie: essayerTroupe, quandOnJoueUnScenario: lancerScenario, guichet: guichetParDefaut(), apres: profilEnPlace });
 setupStartScreen();
 showStartScreen();
 // Le son ne peut naître que d'un geste : le premier, où qu'il tombe, lance la musique de l'accueil.

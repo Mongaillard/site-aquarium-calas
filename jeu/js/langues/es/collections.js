@@ -22,7 +22,7 @@ export default {
   "point|points": { one: "punto", other: "puntos" },
 
   // --- Ce qui s'écrit partout ----------------------------------------------------
-  "environ {0} €": "unos {0} €",
+  "environ {0}": "unos {0}",
   "{0} Couronnes": "{0} Coronas",
   "{0} Éclats": "{0} Esquirlas",
   "Éclats": "Esquirlas",

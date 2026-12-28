@@ -40,7 +40,7 @@ check('les troupes : 100, 200, 200, puis 300 — 1 700 en tout, des centaines ro
   egal(AVANCEES.map((t) => R.troupes[t].prix), [100, 200, 200, 300, 300, 300, 300]) && AVANCEES.reduce((s, t) => s + R.troupes[t].prix, 0) === 1700);
 check('rien d’aléatoire ni de puissance à vendre : ni coffre, ni fragment, ni niveau dans les réglages de la boutique',
   !/coffre|fragment|niveau|eclat/i.test(JSON.stringify(B).replace(/"coffret"|Coffret|couronnes\.coffret/g, '')));
-check('l’argent réel attend l’application ; d’ici là, un porte-monnaie d’essai de 500 Couronnes', B.argentReel === false && B.essai.couronnes === 500 && B.parLigue === 50);
+check('les ventes sont ouvertes dans l’application ; la page web garde son porte-monnaie d’essai de 500 Couronnes', B.argentReel === true && B.essai.couronnes === 500 && B.parLigue === 50);
 
 // --- Le porte-monnaie ---------------------------------------------------------------
 console.log('\n--- Le porte-monnaie ---');
@@ -145,8 +145,8 @@ console.log('\n--- L’offre de bienvenue ---');
   const seconde = appliquerResultat(premiere.profil, partie('defaite', T0 + 5 * HEURE, { id: 'b' }));
   check('… les suivantes ne la prolongent pas', seconde.profil.boutique.bienvenueJusqua === T0 + 72 * HEURE && !seconde.evenements.some((e) => e.type === 'offreOuverte' && e.offre === 'bienvenue'));
   const vue = catalogueBoutique(premiere.profil, T0 + 24 * HEURE).offres.find((x) => x.id === 'bienvenue');
-  check('la boutique la montre avec ce qu’il reste, et dit qu’elle n’est pas encore achetable ici',
-    !!vue && vue.reste === 48 * HEURE && vue.prixCentimes === 299 && vue.couronnes === 300 && egal(vue.troupes, ['triton', 'horseArcher']) && vue.disponible === false);
+  check('la boutique la montre avec ce qu’il reste, et la dit achetable',
+    !!vue && vue.reste === 48 * HEURE && vue.prixCentimes === 299 && vue.couronnes === 300 && egal(vue.troupes, ['triton', 'horseArcher']) && vue.disponible === true);
   check('… passé les 3 jours, elle a disparu', !catalogueBoutique(premiere.profil, T0 + 72 * HEURE).offres.some((x) => x.id === 'bienvenue'));
   const recu = (transaction, plus = {}) => ({ valide: true, offre: 'bienvenue', transaction, ...plus });
   check('sans preuve valide, rien n’est donné — ni sans le numéro de la transaction',
@@ -173,10 +173,10 @@ console.log('\n--- L’offre de bienvenue ---');
     !catalogueBoutique(premiere.profil, T0 + 80 * HEURE).offres.some((x) => x.id === 'bienvenue') && tard.profil.couronnes === 300 && tard.profil.debloquees.triton === 'achat'
     && jamaisOuverte.profil.couronnes === 300 && jamaisOuverte.profil.boutique.bienvenuePrise === true);
   const rendue = prendreOffreDeBienvenue(profilNeuf(), recu('b-5', { restauration: true }));
-  check('restaurée (réinstallation, autre appareil) : les troupes et les deux pièces reviennent, pas les Couronnes',
-    rendue.profil.debloquees.triton === 'achat' && rendue.profil.debloquees.horseArcher === 'achat' && rendue.profil.couronnes === 0 && rendue.profil.boutique.bienvenuePrise === true
+  check('restaurée (réinstallation, autre appareil) : les troupes, les deux pièces et les 300 Couronnes reviennent, une seule fois',
+    rendue.profil.debloquees.triton === 'achat' && rendue.profil.debloquees.horseArcher === 'achat' && rendue.profil.couronnes === 300 && rendue.profil.boutique.bienvenuePrise === true
     && B.offres.bienvenue.pieces.every((id) => rendue.profil.pieces.includes(id)) && rendue.profil.eclats === 0
-    && !rendue.evenements.some((e) => e.type === 'couronnes') && rendue.profil.journal.at(-1).restauration === true
+    && rendue.evenements.filter((e) => e.type === 'couronnes').length === 1 && rendue.profil.journal.at(-1).restauration === true
     && prendreOffreDeBienvenue(rendue.profil, recu('b-5', { restauration: true })).erreur === 'dejaCredite');
 }
 
@@ -217,7 +217,7 @@ console.log('\n--- Les lots de Couronnes ---');
   }
   check('chaque lot et l’offre de bienvenue ont leur identifiant de produit, unique, au format des deux magasins',
     (() => { const ids = [...B.lots.map((l) => l.produit), B.offres.bienvenue.produit]; return new Set(ids).size === 6 && ids.every((id) => /^[a-z0-9][a-z0-9._]{2,80}$/.test(id)); })());
-  check('tant que l’argent réel n’est pas ouvert, aucun lot n’est « disponible » dans la boutique', catalogueBoutique(profilNeuf(), T0).lots.length === 5 && catalogueBoutique(profilNeuf(), T0).lots.every((l) => l.disponible === false));
+  check('l’argent réel ouvert, chaque lot est « disponible » dans la boutique', catalogueBoutique(profilNeuf(), T0).lots.length === 5 && catalogueBoutique(profilNeuf(), T0).lots.every((l) => l.disponible === true));
 }
 
 // --- L'écran ------------------------------------------------------------------------------
@@ -248,8 +248,8 @@ console.log('\n--- L’écran ---');
   check('une troupe déjà gagnée est dite « Débloquée », sans bouton', /Mercenaire atlante<\/b>\s*<small>Déjà à toi\.<\/small>\s*<\/span>\s*<span class="prog-acquis">Débloquée<\/span>/.test(page));
   check('les lots montrent leur prix en euros, pas encore achetables', B.lots.every((l) => page.includes(`<button class="btn small" disabled>${euros(l.prixCentimes)}</button>`)) && /arrivera avec l’application/.test(t));
   check('la règle est dite : rien d’aléatoire ne se vend ici', /Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau\./.test(t));
-  check('aucun emoji, et pas d’autre chiffre à virgule que les prix en euros',
-    !/\p{Extended_Pictographic}/u.test(page) && (t.match(/\d+[,.]\d+/g) || []).every((x) => /^\d+,99$/.test(x)), (t.match(/\d+[,.]\d+/g) || []).join(' '));
+  check('aucun emoji, et pas d’autre chiffre à virgule que les prix en euros : ceux des lots, et l’équivalent de chaque prix en Couronnes',
+    !/\p{Extended_Pictographic}/u.test(page) && (t.match(/\d+[,.]\d+.?€?/g) || []).every((x) => /^\d+,\d\d\s€$/.test(x)), (t.match(/\d+[,.]\d+/g) || []).join(' '));
   // Acheter : deux touchers.
   toucher({ act: 'acheter', arg: 'horseArcher' });
   check('premier toucher : le bouton demande confirmation, rien n’est dépensé',

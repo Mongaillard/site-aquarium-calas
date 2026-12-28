@@ -45,7 +45,7 @@ console.log('--- Ce qui se vend ---');
     && new Set(PRODUITS.map((p) => p.produit)).size === 6 && PRODUITS.every((p) => /^[a-z0-9][a-z0-9._]{2,80}$/.test(p.produit)));
   check('rien d’aléatoire ni de puissance : ni coffre, ni fragment, ni niveau parmi les produits',
     !/coffre(?!t)|fragment|niveau/i.test(JSON.stringify(PRODUITS)));
-  check('les ventes restent fermées dans l’application tant que l’interrupteur n’est pas mis', B.argentReel === false);
+  check('l’interrupteur des ventes est mis', B.argentReel === true);
 }
 
 // --- Livrer ------------------------------------------------------------------------------
@@ -136,9 +136,10 @@ console.log('\n--- Restaurer ---');
   check('restaurer sur le même profil : rien à rendre, rien ne change', surPlace.etat === 'restaure' && surPlace.rendus.length === 0 && r.profil.couronnes === 400);
   r.profil = profilNeuf();   // réinstallation : le profil repart de zéro, le compte du magasin se souvient
   const rendu = await restaurer(r);
-  check('après une réinstallation : les troupes de l’offre reviennent, pas les Couronnes — et le lot consommé non plus',
-    rendu.etat === 'restaure' && rendu.rendus.length === 1 && r.profil.debloquees.triton === 'achat' && r.profil.debloquees.horseArcher === 'achat'
-    && r.profil.couronnes === 0 && r.profil.boutique.bienvenuePrise === true);
+  check('après une réinstallation, tout ce qui a été payé revient : les troupes de l’offre et ses 300 Couronnes, et le lot de 100',
+    rendu.etat === 'restaure' && rendu.rendus.length === 2 && r.profil.debloquees.triton === 'achat' && r.profil.debloquees.horseArcher === 'achat'
+    && r.profil.couronnes === 400 && r.profil.boutique.bienvenuePrise === true);
+  check('… et une seule fois', (await restaurer(r)).rendus.length === 0 && r.profil.couronnes === 400);
   g.restaurer = async () => { throw new Error('hors ligne'); };
   check('le magasin ne répond pas : dit, sans rien casser', (await restaurer(r)).etat === 'erreur');
 }
@@ -204,11 +205,14 @@ console.log('\n--- Le guichet de l’App Store ---');
     repris.length === 1 && repris[0].produit === 'couronnes.coffret' && r.profil.couronnes === 1850 && egal(appels.at(-1), ['finishTransaction', { transactionId: '2000000600' }]) && nonClos.length === 1);
   nonClos = [];
   // Restaurer : le compte possède l'offre de bienvenue.
-  possedes.push({ transactionId: '2000000900', productIdentifier: 'offre.bienvenue' }, { transactionId: '2000000901', productIdentifier: 'autre.jeu' });
+  // (Son historique : elle, un produit d'ailleurs, un lot déjà livré à ce profil, un lot d'avant, un lot remboursé.)
+  possedes.push({ transactionId: '2000000900', productIdentifier: 'offre.bienvenue' }, { transactionId: '2000000901', productIdentifier: 'autre.jeu' },
+    { transactionId: '2000000600', productIdentifier: 'couronnes.coffret' }, { transactionId: '1000000001', productIdentifier: 'couronnes.poignee' },
+    { transactionId: '1000000002', productIdentifier: 'couronnes.butin', revocationDate: '2026-10-01T10:00:00Z' });
   const rendu = await restaurer(r);
-  check('restaurer : le magasin est interrogé sur ce que le compte possède, l’offre rend ses troupes sans Couronnes',
-    appels.some((a) => a[0] === 'restorePurchases') && egal(appels.findLast((a) => a[0] === 'getPurchases')[1], { productType: 'inapp', onlyCurrentEntitlements: true })
-    && rendu.rendus.length === 1 && r.profil.debloquees.triton === 'achat' && r.profil.couronnes === 1850);
+  check('restaurer : le magasin redit tout l’historique du compte ; ne revient que ce que ce profil n’a pas eu, et jamais un achat remboursé',
+    appels.some((a) => a[0] === 'restorePurchases') && egal(appels.findLast((a) => a[0] === 'getPurchases')[1], { productType: 'inapp', onlyCurrentEntitlements: false })
+    && egal(rendu.rendus.map((x) => x.produit), ['offre.bienvenue', 'couronnes.poignee']) && r.profil.debloquees.triton === 'achat' && r.profil.couronnes === 1850 + 300 + 100);
   {
     // Hors ligne au lancement : le magasin est là, mais ne dit aucun prix. Rien ne se vend ; les prix se redemandent.
     let enLigne = false;
@@ -327,6 +331,26 @@ console.log('\n--- L’écran ---');
   toucher({ act: 'restaurerAchats' });
   await attendre();
   check('« Restaurer mes achats » : rien à rendre quand tout est déjà là', /Rien à restaurer : tout ce que tu as acheté est déjà là\./.test(texte(noeud.innerHTML)) && lu().couronnes === 850);
+  {
+    // Au lancement, un profil plus avancé revient du rangement durable pendant qu'un achat payé attend d'être livré.
+    let enPlace;
+    const apres = new Promise((ok) => { enPlace = ok; });
+    const g = guichetSimule({ numero: numeros('q') });
+    g.enSouffrance = async () => [{ produit: 'couronnes.bourse', transaction: 'q-souffrance', jeton: null }];
+    const garde = memoire.get(PROGRESSION_KEY);
+    memoire.set(PROGRESSION_KEY, JSON.stringify(profilNeuf()));
+    installerProgression({ guichet: g, apres });
+    await attendre();
+    const avant = lu().couronnes;
+    memoire.set(PROGRESSION_KEY, JSON.stringify({ ...profilNeuf(), couronnes: 70, operations: 300 }));
+    enPlace();
+    await attendre();
+    check('un achat en souffrance attend que le profil soit en place : livré à celui qui revient, pas à celui qu’il remplace',
+      avant === 0 && ventesOuvertes() && lu().couronnes === 620 && lu().boutique.transactions.includes('q-souffrance'));
+    memoire.set(PROGRESSION_KEY, garde);
+    installerProgression({ guichet: guichetSimule({ numero: numeros('p2') }) });
+    await attendre();
+  }
   toucher({ act: 'acheterLot', arg: 'sac' });
   check('un lot inconnu ne fait rien', lu().couronnes === 850 && !/Achat en cours/.test(texte(noeud.innerHTML)));
   toucher({ act: 'acheterLot', arg: 'poignee' });
@@ -355,7 +379,7 @@ console.log('\n--- L’application, ventes ouvertes ---');
     const X = await import('./js/progression-ecrans.js');
     const extension = {
       isBillingSupported: async () => ({ isBillingSupported: true }),
-      getProducts: async () => ({ products: [{ identifier: 'couronnes.poignee', priceString: 'CHF 1.00' }, { identifier: 'couronnes.bourse', priceString: 'CHF 5.00' }, { identifier: 'offre.bienvenue', priceString: 'CHF 3.00' }] }),
+      getProducts: async () => ({ products: [{ identifier: 'couronnes.poignee', priceString: 'CHF 1.00', price: 1, currencyCode: 'CHF' }, { identifier: 'couronnes.bourse', priceString: 'CHF 5.00', price: 5, currencyCode: 'CHF' }, { identifier: 'offre.bienvenue', priceString: 'CHF 3.00' }] }),
       purchaseProduct: async (o) => ({ transactionId: 'app-1', productIdentifier: o.productIdentifier }),
       configure: async () => {}, getUnfinishedTransactions: async () => ({ transactions: [] }), finishTransaction: async () => {},
       getPurchases: async () => ({ purchases: [] }), restorePurchases: async () => {},
@@ -379,6 +403,9 @@ console.log('\n--- L’application, ventes ouvertes ---');
     /data-act="acheterLot" data-arg="poignee">CHF 1\.00</.test(m.boutique) && /data-act="acheterLot" data-arg="bourse">CHF 5\.00</.test(m.boutique)
     && !/Coffret|Trésor|Butin royal/.test(b) && !/<button[^>]*>[^<]*€/.test(m.boutique));
   check('… l’offre de bienvenue à son prix du magasin ; rien n’est annoncé « bientôt », aucun bouton d’essai', /CHF 3\.00, une seule fois/.test(b) && /data-act="acheterOffre" data-arg="bienvenue">CHF 3\.00</.test(m.boutique) && !/Bientôt|arrivera|essai|simul/i.test(b));
+  check('… ce que valent les Couronnes se dit dans la monnaie du magasin, jamais en euros : le Passe, 500 Couronnes, vaut 5 francs suisses',
+    /500 Couronnes, environ 5,00 CHF/.test(b.replace(/[\u00a0\u202f]/g, ' ')) && !/€/.test(b));
+  check('… les Couronnes se vendent dès le haut de la boutique, avant les collections et les troupes', m.boutique.indexOf('data-act="acheterLot"') > 0 && m.boutique.indexOf('data-act="acheterLot"') < m.boutique.indexOf('data-ecran="saison"'));
   check('… le paiement est dit passer par le magasin, et « Restaurer mes achats » est là', /Le paiement passe par le magasin d’applications/.test(b) && /Restaurer mes achats/.test(b));
   check('un seul toucher suffit : la feuille de paiement du magasin fait la confirmation', m.couronnes === 550 && /550 Couronnes de plus dans ta bourse/.test(texte(m.apres)));
   check('le magasin ouvert mais muet sur ses prix (hors ligne) : la boutique ne montre aucun rayon vide, et redevient celle où tout se gagne',
@@ -389,7 +416,7 @@ console.log('\n--- L’application, ventes ouvertes ---');
 console.log('\n--- Le dépôt ---');
 {
   check('le script des essais lance aussi celui-ci', JSON.parse(fs.readFileSync(path.join(RACINE, 'package.json'), 'utf8')).scripts.test.includes('test/achats.test.js'));
-  check('le jeu ouvre son guichet au démarrage', /installerProgression\(\{[^}]*guichet: guichetParDefaut\(\)/.test(fs.readFileSync(path.join(RACINE, 'js/main.js'), 'utf8')));
+  check('le jeu ouvre son guichet au démarrage', /installerProgression\(\{[^}]*guichet: guichetParDefaut\(\), apres: profilEnPlace \}/.test(fs.readFileSync(path.join(RACINE, 'js/main.js'), 'utf8')));
   check('le service worker garde le module des achats pour le hors-ligne', /js\/achats\.js/.test(fs.readFileSync(path.join(RACINE, 'sw.js'), 'utf8')));
 }
 

@@ -125,5 +125,18 @@ check('sans iPhone enregistré, l’archive se fait sans signature et l’export
   /CODE_SIGN_STYLE=Automatic "\$\{AUTH\[@\]\}" archive/.test(flux) && /CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" archive/.test(flux)
   && /name: testflight-\$\{\{ github\.run_number \}\}/.test(flux) && /trap 'rm -f "\$CLE"' EXIT/.test(flux));
 
+console.log('\n--- L’essai des achats ---');
+{
+  const { magasinDEssai, MAGASIN_ESSAI, PRODUITS_APPLE } = await import('../outils/ios/achats/produits.mjs');
+  const ACHATS = ['outils', 'ios', 'achats'];
+  check('Achats.storekit versionné = ce que produits.mjs écrit (six achats, leurs prix du jeu)', fs.readFileSync(MAGASIN_ESSAI, 'utf8') === magasinDEssai() && JSON.parse(magasinDEssai()).products.length === 6);
+  check('les lots de Couronnes restent dans l’historique d’achats : « Restaurer mes achats » peut les rendre', cle(info, 'SKIncludeConsumableInAppPurchaseHistory') === true);
+  const essai = lire(RACINE, ...ACHATS, 'EssaiDesAchats.swift'), moitie = lire(RACINE, ...ACHATS, 'page.js');
+  check('l’essai attend les prix du jeu, produit par produit', PRODUITS_APPLE.every((p) => essai.includes(`"${p.produit}": "${(p.prixCentimes / 100).toFixed(2).replace('.', ',')}"`)));
+  check('ce que l’essai appelle dans la page y existe', [...new Set([...essai.matchAll(/__essaiAchats\.(\w+)\(/g)].map((m) => m[1]))].every((f) => new RegExp(`^  ${f}\\(`, 'm').test(moitie)));
+  check('la compilation automatique le joue sur son propre Mac, et TestFlight attend qu’il passe', /\n  achats:\n/.test(flux) && /needs: \[compiler, achats\]/.test(flux) && flux.includes('Executed 4 tests, with 0 failures') && (essai.match(/func test\d/g) || []).length === 4);
+  check('… sans jamais toucher au projet livré : ni la cible, ni la moitié « page » n’y sont versionnées', !/EssaiDesAchats|Achats\.storekit/.test(pbx) && !/essai-achats/.test(lire(RACINE, 'index.html')) && !/essai-achats/.test(lire(RACINE, 'outils', 'magasin.mjs')));
+}
+
 console.log(echecs ? `\n❌ ${echecs} échec(s)` : '\n✅ Application iOS : tous les tests passent');
 process.exit(echecs ? 1 : 0);

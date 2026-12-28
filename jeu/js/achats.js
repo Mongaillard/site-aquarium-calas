@@ -3,8 +3,9 @@
 // d'applications (App Store, Google Play).
 //
 // Ce qui se vend en argent réel, et rien d'autre : les lots de Couronnes
-// (consommables) et l'offre de bienvenue (achat unique, restaurable). Jamais
-// de coffre, de fragment ni de niveau : rien d'aléatoire.
+// (consommables) et l'offre de bienvenue (achat unique). Jamais de coffre, de
+// fragment ni de niveau : rien d'aléatoire. Tout ce qui a été payé se restaure
+// sur un profil reparti de zéro (voir `restaurer`).
 //
 // Trois pièces :
 //   le GUICHET   — celui qui encaisse. Dans l'application, c'est le magasin
@@ -20,10 +21,11 @@
 //                  (rattraper), et le numéro déjà livré empêche de la compter
 //                  deux fois.
 //
-// OUVRIR LES VENTES : passer `boutique.argentReel` à true dans
-// js/progression-config.js, et créer dans App Store Connect et dans la Play
-// Console les produits de PRODUITS, avec exactement ces identifiants. Tant
-// que ce n'est pas fait, l'application ne montre aucun prix en argent réel.
+// LES VENTES SONT OUVERTES (`boutique.argentReel`, js/progression-config.js)
+// depuis le 28 décembre 2026. Les produits de PRODUITS doivent exister, avec
+// exactement ces identifiants, dans App Store Connect (outils/ios/fiche-appstore.mjs
+// les y crée) et dans la Play Console. Tant que le magasin n'en dit pas le
+// prix, l'application n'en montre aucun.
 //
 // Tant qu'aucun serveur ne fait foi, la preuve d'un achat est la parole du
 // magasin sur l'appareil (StoreKit vérifie la signature de ses transactions ;
@@ -51,14 +53,16 @@ const PAR_PRODUIT = new Map(PRODUITS.map((p) => [p.produit, p]));
 // Un guichet, quel qu'il soit :
 //   nom              « simule », « apple » ou « google »
 //   ouvrir()         → vrai si l'appareil peut acheter
-//   prix(produits)   → { produit: « 0,99 € » } : le prix dit par le magasin,
-//                      dans la monnaie du joueur (absent : produit pas en vente)
+//   prix(produits)   → { produit: { texte, montant, devise } } : le prix dit
+//                      par le magasin (« 0,99 € », 0.99, « EUR »), dans la
+//                      monnaie du joueur (absent : produit pas en vente)
 //   acheter(produit) → { etat, produit, transaction } ; `etat` vaut « achete »,
 //                      « annule », « attente » (le magasin confirmera plus
 //                      tard) ou « erreur »
 //   enSouffrance()   → les achats encaissés que le jeu n'a pas encore clos
 //   terminer(achat)  → clôt l'achat auprès du magasin (consomme un consommable)
-//   restaurer()      → les achats uniques que le compte du joueur possède
+//   restaurer()      → les achats que le compte du joueur a payés et que le
+//                      magasin sait redire
 //   ecouter(f)       → (facultatif) appelle f(achat) quand un achat arrive
 //                      hors d'un appel à `acheter` (un accord parental donné
 //                      plus tard, par exemple)
@@ -83,7 +87,7 @@ export function guichetSimule({ issue = 'achete', numero = null } = {}) {
       if (this.reponse !== 'achete') return { etat: this.reponse, produit };
       const achat = { etat: 'achete', produit, transaction: suivant() };
       souffrance.push({ produit, transaction: achat.transaction });
-      if (!article.consommable) possedes.push({ produit, transaction: achat.transaction });
+      possedes.push({ produit, transaction: achat.transaction });
       return achat;
     },
     async enSouffrance() { return souffrance.map((a) => ({ ...a })); },
@@ -109,8 +113,8 @@ export function guichetSimule({ issue = 'achete', numero = null } = {}) {
  * Un achat que le magasin confirme après coup (accord parental) arrive par
  * `ecouter`, sur iPhone ; sur Android, au lancement suivant.
  *
- * Vérifié contre les définitions de l'extension (dist/esm/definitions.d.ts),
- * pas encore sur un appareil.
+ * Vérifié contre le code de l'extension, et joué de bout en bout sur l'iPhone
+ * simulé avec le magasin d'essai d'Apple (outils/ios/achats/, à chaque envoi).
  */
 export function guichetNatif(extension, plateforme = 'apple') {
   const GENRE = 'inapp';
@@ -135,7 +139,8 @@ export function guichetNatif(extension, plateforme = 'apple') {
     },
     async prix(produits) {
       const r = await extension.getProducts({ productIdentifiers: produits, productType: GENRE });
-      return Object.fromEntries(((r && r.products) || []).filter((p) => p && p.identifier && p.priceString).map((p) => [p.identifier, p.priceString]));
+      return Object.fromEntries(((r && r.products) || []).filter((p) => p && p.identifier && p.priceString)
+        .map((p) => [p.identifier, { texte: p.priceString, montant: Number(p.price) > 0 ? Number(p.price) : null, devise: p.currencyCode || null }]));
     },
     async acheter(produit) {
       try {
@@ -165,10 +170,13 @@ export function guichetNatif(extension, plateforme = 'apple') {
         await extension.finishTransaction({ transactionId: achat.transaction });
       }
     },
+    // iPhone : tout l'historique du compte, lots de Couronnes compris — StoreKit les redit depuis iOS 18, parce
+    // qu'Info.plist le demande (SKIncludeConsumableInAppPurchaseHistory, outils/ios/projet.mjs) ; avant, l'offre seule.
+    // Android : ce que le compte possède encore (un lot consommé n'y est plus).
     async restaurer() {
       await extension.restorePurchases();
-      const r = await extension.getPurchases({ productType: GENRE, onlyCurrentEntitlements: true });
-      return connus(r && r.purchases).filter((a) => !PAR_PRODUIT.get(a.produit).consommable);
+      const r = await extension.getPurchases({ productType: GENRE, onlyCurrentEntitlements: plateforme === 'google' });
+      return connus(r && r.purchases);
     },
     ecouter(fonction) {
       if (!extension.addListener) return;
@@ -195,7 +203,7 @@ export function guichetParDefaut({ ouvertes = R.boutique.argentReel === true, ho
 
 let guichet = null;      // celui qui encaisse ; null : ventes fermées
 let ouvert = false;      // il a répondu présent
-let affiches = {};       // les prix dits par le magasin, par produit
+let affiches = {};       // les prix dits par le magasin, par produit : { texte, montant, devise }
 let enCours = null;      // le produit dont l'achat est en route
 
 /** Vrai quand quelque chose peut s'acheter ici (pour de vrai, ou en simulation). */
@@ -205,7 +213,18 @@ export const ventesSimulees = () => ventesOuvertes() && guichet.nom === 'simule'
 /** Le produit dont l'achat est en route, ou null. */
 export const achatEnCours = () => enCours;
 /** Le prix dit par le magasin pour ce produit (« 0,99 € », dans la monnaie du joueur), ou null. */
-export const prixAffiche = (produit) => (typeof affiches[produit] === 'string' ? affiches[produit] : null);
+export const prixAffiche = (produit) => (affiches[produit] && affiches[produit].texte) || null;
+/**
+ * Ce que valent des Couronnes en argent réel, au prix du premier lot (le plus
+ * cher à la Couronne : la valeur annoncée n'est jamais sous-estimée) :
+ * `{ montant, devise }`. Dans la monnaie que dit le magasin ; à défaut — page
+ * web, magasin muet — en euros, au prix des réglages.
+ */
+export function valeurDesCouronnes(couronnes) {
+  const lot = R.boutique.lots[0], dit = affiches[lot.produit];
+  const [prix, devise] = dit && dit.montant > 0 && dit.devise ? [dit.montant, dit.devise] : [lot.prixCentimes / 100, 'EUR'];
+  return { montant: couronnes * prix / lot.couronnes, devise };
+}
 /** Vrai si ce produit s'achète ici, maintenant : au guichet simulé, tous ; au magasin, ceux dont il a dit le prix. */
 export const vendable = (produit) => ventesOuvertes() && PAR_PRODUIT.has(produit) && (guichet.nom === 'simule' || prixAffiche(produit) !== null);
 
@@ -324,8 +343,12 @@ export async function rattraper(rangement) {
 }
 
 /**
- * « Restaurer mes achats » : rend les achats uniques que le compte du joueur
- * possède (l'offre de bienvenue : ses troupes). Renvoie `{ etat, rendus }` —
+ * « Restaurer mes achats » : rend ce que le compte du joueur a payé et que ce
+ * profil n'a pas — l'offre de bienvenue, et les lots de Couronnes que le magasin
+ * sait encore redire. Un profil ne retrouve jamais deux fois le même achat (il
+ * retient les numéros livrés) : seul un profil reparti de zéro (application
+ * réinstallée, données effacées) reçoit quelque chose, et il a perdu avec le
+ * reste ce que ses Couronnes avaient acheté. Renvoie `{ etat, rendus }` —
  * « restaure » avec ce qui a été rendu (peut-être rien), « ferme », « erreur ».
  */
 export async function restaurer(rangement) {

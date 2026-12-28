@@ -93,8 +93,8 @@ console.log('--- Le catalogue ---');
     R.ligues.filter((l) => l.promotion).every((l) => l.promotion.cadeaux.length >= 1 && l.promotion.cadeaux.every((c) => piece(c.piece))));
   check('les cadeaux de fin de saison des ligues 9 et 10 existent pour chaque saison : son étendard, son grade de champion',
     R.ligues.filter((l) => l.finDeSaison).every((l) => l.finDeSaison.cadeaux.every((c) => DE_SAISON.every((s) => pieceDe(s.id, c.saison)))));
-  check('les thèmes des saisons sont des collections de saison, toutes différentes ; la collection vendue est une collection de la boutique',
-    egal(S.themes, DE_SAISON.map((c) => c.id)) && Object.keys(C.lots).every((id) => collection(id).source === 'boutique'));
+  check('les thèmes des saisons sont des collections de saison, et chacune passe dans l’année ; la collection vendue est une collection de la boutique',
+    egal([...new Set(S.themes)], DE_SAISON.map((c) => c.id)) && Object.keys(C.lots).every((id) => collection(id).source === 'boutique'));
 }
 
 // --- Le profil ---------------------------------------------------------------------------
@@ -377,7 +377,10 @@ console.log('\n--- Le calendrier ---');
   check('… avant la première, c’est encore la saison 1 ; un jour illisible n’a pas de saison', saisonDuJour('2026-09-30') === 1 && saisonDuJour('demain') === null && saisonDuJour('2026-13-01') === null);
   check('ce qu’il reste d’une saison, ce jour compris : 23 jours le 9 octobre, 1 le dernier jour, 29 le 1er février 2028',
     egal(['2026-10-09', '2026-10-31', '2026-12-31', '2028-02-01', '2027-02-01'].map(joursRestants), [23, 1, 1, 29, 28]) && joursRestants('hier') === null);
-  check('les thèmes se suivent, puis recommencent : Citrouilles, Tournoi, Grand Froid, Citrouilles', egal([1, 2, 3, 4, 5].map(themeDeSaison), ['citrouilles', 'tournoi', 'froid', 'citrouilles', 'tournoi']));
+  check('douze thèmes pour l’année : ouverture de l’App Store en janvier par le Grand Froid, puis le Tournoi ; les Citrouilles retombent en octobre, le Grand Froid en décembre',
+    S.themes.length === 12 && egal(['2027-01-10', '2027-02-10', '2027-10-10', '2027-12-10', '2028-01-10', '2028-10-10'].map((j) => themeDeSaison(saisonDuJour(j))), ['froid', 'tournoi', 'citrouilles', 'froid', 'froid', 'citrouilles']));
+  check('… deux saisons de suite ne se ressemblent que pour l’ouverture (décembre et janvier)',
+    S.themes.map((x, i) => i > 0 && x === S.themes[i - 1]).filter(Boolean).length === 1 && S.themes[0] !== S.themes[11]);
 }
 
 // --- La route ----------------------------------------------------------------------------------------
@@ -500,13 +503,13 @@ console.log('\n--- D’une saison à l’autre ---');
   const legende = finDeSaison({ ...profilNeuf(), saison: 2, elo: 4100, ligue: 10, plusHauteLigue: 10 });
   check('finir en ligue 10, saison 2 : l’étendard du Tournoi et le grade « Roi de la joute »', ['tournoi.etendard', 'tournoi.champion'].every((id) => legende.profil.pieces.includes(id)) && PIECES['tournoi.champion'].nom === 'Roi de la joute');
   // Un thème qui revient : la route dit d'avance ce qu'on a déjà.
-  const collectionneur = { ...enRoute(0), saison: 4, pieces: [...profilNeuf().pieces, ...collection('citrouilles').pieces] };
-  const revenue = etatDeLaSaison(collectionneur, '2027-01-05');
+  const collectionneur = { ...enRoute(0), saison: 13, pieces: [...profilNeuf().pieces, ...collection('citrouilles').pieces] };
+  const revenue = etatDeLaSaison(collectionneur, '2027-10-05');
   check('quand le thème d’une saison revient, chaque pièce déjà possédée est signalée sur la route, avec les Éclats qu’elle rendra',
     revenue.theme === 'citrouilles' && revenue.route.every((l) => ['gratuit', 'passe'].every((v) => (l[v].recompense.genre === 'piece') === l[v].dejaLa && (l[v].dejaLa ? l[v].eclats > 0 : l[v].eclats === 0)))
     && revenue.route.filter((l) => l.passe.dejaLa).length === 17 && etatDeLaSaison(enRoute(0), '2026-10-09').route.every((l) => !l.gratuit.dejaLa && !l.passe.dejaLa));
-  const redite = finDeSaison({ ...haut.profil, saison: 4, elo: 3200, ligue: 9 });
-  check('la même collection, trois saisons plus tard : une pièce déjà gagnée devient des Éclats', parType(redite.evenements, 'piece').some((e) => e.piece === 'citrouilles.etendard' && e.doublon && e.eclats === C.eclats.doublon.epique)
+  const redite = finDeSaison({ ...haut.profil, saison: 13, elo: 3200, ligue: 9 });
+  check('la même collection, un an plus tard : une pièce déjà gagnée devient des Éclats', parType(redite.evenements, 'piece').some((e) => e.piece === 'citrouilles.etendard' && e.doublon && e.eclats === C.eclats.doublon.epique)
     && redite.profil.eclats === haut.profil.eclats + C.eclats.doublon.epique);
 }
 
@@ -522,7 +525,7 @@ console.log('\n--- Les écrans ---');
   const texte = (html) => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
   const lu = () => JSON.parse(memoire.get(PROGRESSION_KEY));
   const poser = (profil) => memoire.set(PROGRESSION_KEY, JSON.stringify(profil));
-  const propre = (html) => !/\p{Extended_Pictographic}/u.test(html) && !/undefined|NaN|\[object/.test(html) && !/\d[,.]\d/.test(texte(html));
+  const propre = (html) => !/\p{Extended_Pictographic}/u.test(html) && !/undefined|NaN|\[object/.test(html) && !/\d[,.]\d/.test(texte(html).replace(/environ \d+,\d\d\s€/g, ''));   // (seul l'équivalent en euros a des centimes)
   installerProgression({});
   reglerPeuple('atlante');
   const mois = new Date();
@@ -592,7 +595,7 @@ console.log('\n--- Les écrans ---');
     (page.match(/class="col-palier /g) || []).length === 30 && /class="col-case pris" data-voie="gratuit"/.test(page) && /data-act="palier" data-arg="gratuit" data-i="2"/.test(page)
     && (page.match(/class="col-case ferme" data-voie="passe"/g) || []).length === 30 && propre(page));
   check('… le Passe dit son prix, son équivalent en euros et ce qu’il contient — et ce qu’il ne contient pas',
-    /500 Couronnes, environ 5 €/.test(t.replace(/\u00a0/g, ' ')) && /la teinture de la saison, 12 autocollants, 4 pièces de blason/.test(t) && /200 Couronnes et 440 Éclats/.test(t) && /Ni coffre, ni fragment, ni niveau/.test(t));
+    /500 Couronnes, environ 4,95 €/.test(t.replace(/\u00a0/g, ' ')) && /la teinture de la saison, 12 autocollants, 4 pièces de blason/.test(t) && /200 Couronnes et 440 Éclats/.test(t) && /Ni coffre, ni fragment, ni niveau/.test(t));
   check('… la vedette de la saison, en tête de l’écran : sa teinture, ce qu’elle est et où elle se gagne',
     /class="col-vedette "/.test(page) && page.indexOf('col-vedette') < page.indexOf('col-route') && page.indexOf('col-vedette') < page.indexOf('Le Passe de saison')
     && t.includes(`${PIECES[pieceDe(theme.id, 'teinture')].nom} La vedette de la saison : tes troupes la portent en partie. Au palier 30 du Passe, et nulle part ailleurs.`));
@@ -614,7 +617,7 @@ console.log('\n--- Les écrans ---');
   ouvrirProgression('boutique');
   page = noeud.innerHTML; t = texte(page);
   check('la boutique : le Passe de la saison, trois autocollants du jour en Éclats, la collection à vendre en Couronnes',
-    /<b>Passe de saison<\/b>/.test(page) && (page.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length === 3 && /data-ecran="collection" data-arg="cour">/.test(page) && /environ 3 €/.test(t.replace(/\u00a0/g, ' ')) && propre(page.replace(/\d,99/g, '')));
+    /<b>Passe de saison<\/b>/.test(page) && (page.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length === 3 && /data-ecran="collection" data-arg="cour">/.test(page) && /environ 2,97 €/.test(t.replace(/\u00a0/g, ' ')) && propre(page.replace(/\d,99/g, '')));
   check('… les deux monnaies sont expliquées en une phrase', /Les Couronnes s’achètent\. Les Éclats se gagnent en jouant/.test(t));
   const duJour = page.match(/data-act="acheterPiece" data-arg="([\w.-]+)" data-i="s"/)[1];
   toucher({ act: 'acheterPiece', arg: duJour, i: 's' });
@@ -623,7 +626,7 @@ console.log('\n--- Les écrans ---');
   check('… acheté à moitié prix, et la boutique le dit', lu().pieces.includes(duJour) && lu().eclats === 400 - C.eclats.prix[PIECES[duJour].rarete] / 2 && /dans ton album/.test(texte(noeud.innerHTML)) && /<h2>Boutique<\/h2>/.test(noeud.innerHTML));
   ouvrirProgression('collection', 'cour');
   check('la collection de la boutique : tout son contenu sous les yeux avant l’achat, son prix, son équivalent en euros',
-    (noeud.innerHTML.match(/class="col-piece/g) || []).length === 9 && /13 pièces d’un coup, pour 300 Couronnes \(environ 3 €\)/.test(texte(noeud.innerHTML).replace(/\u00a0/g, ' ')) && /data-act="acheterCollection" data-arg="cour"/.test(noeud.innerHTML));
+    (noeud.innerHTML.match(/class="col-piece/g) || []).length === 9 && /13 pièces d’un coup, pour 300 Couronnes \(environ 2,97 €\)/.test(texte(noeud.innerHTML).replace(/\u00a0/g, ' ')) && /data-act="acheterCollection" data-arg="cour"/.test(noeud.innerHTML));
   toucher({ act: 'acheterCollection', arg: 'cour' });
   toucher({ act: 'acheterCollection', arg: 'cour', i: '1' });
   check('… deux touchers : toute la collection est à toi', lu().couronnes === 50 && collection('cour').pieces.every((id) => lu().pieces.includes(id)) && /toute la collection est à toi/.test(texte(noeud.innerHTML)));

@@ -67,7 +67,7 @@ console.log('\n--- Le cahier ---');
   check('l’anglais du cahier : pas d’espace avant « : », « ? », « ! » ; pas de guillemets français',
     Object.values(cahier).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v))).every((v) => !/[\u00a0\u202f ][:?!;]/.test(v) && !/[«»]/.test(v)));
   check('ces fichiers ne posent plus de texte sans passer par la langue : chaque écran prend ses phrases à `txt`',
-    clesDuCode(lire('js/collections-ecrans.js')).length > 120 && /import \{ txt, txtDe, accord \} from '\.\/langue\.js';/.test(lire('js/collections-ecrans.js')) && /import \{ txt \} from '\.\/langue\.js';/.test(lire('js/blason.js')));
+    clesDuCode(lire('js/collections-ecrans.js')).length > 120 && /import \{ txt, txtDe, accord, nombreLocal \} from '\.\/langue\.js';/.test(lire('js/collections-ecrans.js')) && /import \{ txt \} from '\.\/langue\.js';/.test(lire('js/blason.js')));
 }
 
 // --- L'anglais, dans un jeu neuf ------------------------------------------------------------
@@ -179,7 +179,7 @@ console.log('\n--- L’anglais ---');
     egal(m.phrases, ['the Barnyard Banner', 'the Gold Frame', 'the Night Pennant', 'the title “Tamer”', 'the title “Pumpkin …”', 'the sticker “Major Blunder”', 'the Silver Dye']), m.phrases.join(' | '));
   check('… et derrière deux points', egal(m.etiquettes, ['title “Tamer”', 'title “Pumpkin …”', 'Gold Frame']), m.etiquettes.join(' | '));
   check('ce que des gains ont donné, en une phrase', /^70 Shards, 50 Crowns, the sticker “Helmeted Pumpkin”, the title “Gourd Gobbler”$/.test(m.gains), m.gains);
-  check('le prix en euros d’un prix en Couronnes', m.euros === ', about €5', m.euros);
+  check('le prix en euros d’un prix en Couronnes', m.euros === ', about €4.95', m.euros);
   check('à l’accueil, les étiquettes du médaillon et des bourses', /aria-label="My crest: Villager"/.test(m.joueur) && /aria-label="400 Shards, 520 Crowns: open the shop"/.test(m.joueur));
 
   let t = texte(m.album);
@@ -198,7 +198,7 @@ console.log('\n--- L’anglais ---');
   check('acheter un autocollant : l’écran le dit, et ce que la collection donne avec', annonce(m.achat) === 'Flying Sheep: in your album. The collection gives you the title “Farmer”.', annonce(m.achat));
   check('porter un autocollant ; trop cher : ce qu’il manque', annonce(m.porte) === 'Warrior Hen: it’s on your crest.' && /^You’re \d+ short for this sticker\.$/.test(annonce(m.tropCher)), `${annonce(m.porte)} | ${annonce(m.tropCher)}`);
   check('la collection de la boutique, celle des teintures, celle des ligues',
-    /A shop collection: all 13 pieces at once, for 300 Crowns \(about €3\)\./.test(texte(m.cour)) && /And with it/.test(texte(m.cour))
+    /A shop collection: all 13 pieces at once, for 300 Crowns \(about €2\.97\)\./.test(texte(m.cour)) && /And with it/.test(texte(m.cour))
     && /A dye dresses your troops in another material during games: gold and steel change, never your side’s cloth\. It changes nothing in combat\. Each one is bought with Shards\./.test(texte(m.teintures)) && /Its pieces Silver Dye/.test(texte(m.teintures))
     && /League gifts: they arrive with each promotion\./.test(texte(m.ligues)) && /class="col-porte">Equipped</.test(m.ligues) && [m.cour, m.teintures, m.ligues].every((p) => restes(p).length === 0));
 
@@ -213,7 +213,7 @@ console.log('\n--- L’anglais ---');
     && /A ranked game: 20 points\. A win: 20 more\. The first win of the day: another 40\./.test(t) && propre(m.saison), t.slice(0, 200));
   check('… le Passe : ce qu’il contient, ce qu’il ne contient pas, son prix et son équivalent en euros',
     /<b>The Season Pass<\/b> opens the right-hand track: the season’s dye, 12 stickers, 4 crest pieces \(banner, frame, two title words\), 200 Crowns and 440 Shards\. No chests, no fragments, no levels\./.test(m.saison)
-    && /500 Crowns, about €5\. Bought mid-season, it also gives you the tiers you’ve already reached\./.test(t));
+    && /500 Crowns, about €4\.95\. Bought mid-season, it also gives you the tiers you’ve already reached\./.test(t));
   check('… la vedette de la saison : sa teinture, et où elle se gagne',
     /Will-o’-the-Wisp Dye The star of the season: your troops wear it in games\. At tier 30 of the Pass, and nowhere else\./.test(t)
     && /The star of the season: it’s yours\. Equip it from your crest\./.test(texte(m.finie)) && /<small>Will-o’-the-Wisp Dye<\/small>|Will-o’-the-Wisp Dye/.test(m.saison));
@@ -230,11 +230,11 @@ console.log('\n--- L’anglais ---');
 
   t = texte(m.boutique);
   check('le rayon des collections, à la boutique : le Passe, les autocollants du jour, les teintures, la collection à vendre',
-    /<h3>Season 1: Night of the Pumpkins<\/h3>/.test(m.boutique) && /<b>Season Pass<\/b>/.test(m.boutique) && /500 Crowns, about €5 · no chests, no fragments, no levels/.test(t) && /data-ecran="saison">View</.test(m.boutique)
+    /<h3>Season 1: Night of the Pumpkins<\/h3>/.test(m.boutique) && /<b>Season Pass<\/b>/.test(m.boutique) && /500 Crowns, about €4\.95 · no chests, no fragments, no levels/.test(t) && /data-ecran="saison">View</.test(m.boutique)
     && /<h3>Stickers of the day<\/h3>/.test(m.boutique) && /Three stickers you’re missing: 3 a day, half price, for Shards\. A sticker you buy isn’t replaced until tomorrow\./.test(t)
     && /<h3>Troop dyes<\/h3>/.test(m.boutique) && /Your troops’ gold and steel in another material\. For Shards\./.test(t) && /Jade Dye For all your troops/.test(t)
     && /<h3>Collections<\/h3>/.test(m.boutique) && /A whole collection at once\. Everything in it is shown: nothing is drawn at random\./.test(t)
-    && /aria-label="View the collection: The Court"/.test(m.boutique) && /The Court 9 stickers, its banner, its frame and its two title words · about €3/.test(t), t.slice(0, 300));
+    && /aria-label="View the collection: The Court"/.test(m.boutique) && /The Court 9 stickers, its banner, its frame and its two title words · about €2\.97/.test(t), t.slice(0, 300));
   check('… un autocollant du jour acheté : il en reste deux, et le texte le dit', /: in your album\.$/.test(annonce(m.resteDeux)) && /Two stickers you’re missing: 3 a day, half price, for Shards\./.test(texte(m.resteDeux)));
   check('ouvrir un coffre : son autocollant (« New ») et ses Éclats', /class="col-nouveau">New</.test(m.coffre) && /<b>Shards<\/b><small>in every chest<\/small>/.test(m.coffre));
   check('le mois suivant : ce que la saison passée a donné, et repris au classement',

@@ -9,9 +9,9 @@
 //   « magasin » — l'application de l'App Store et de Google Play. Une version
 //                 soumise doit être finie : pas de bouton d'essai, pas
 //                 d'article annoncé « bientôt », pas d'option de mise au point
-//                 (Apple, articles 2.1, 2.2 et 2.3.1). Tant que les ventes ne
-//                 sont pas ouvertes (boutique.argentReel : voir
-//                 js/achats.js), elle ne montre donc aucun prix en argent réel.
+//                 (Apple, articles 2.1, 2.2 et 2.3.1). Elle vend les Couronnes
+//                 en argent réel par le magasin (js/achats.js), et ne montre
+//                 aucun prix tant que celui-ci n'a pas dit les siens.
 //
 // L'édition « magasin » se reconnaît à l'enveloppe native (Capacitor pose
 // `window.Capacitor`) ou à la marque que pose `npm run magasin` dans la page

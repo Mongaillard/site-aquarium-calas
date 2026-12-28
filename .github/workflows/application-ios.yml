@@ -7,7 +7,11 @@
 #   3. compile pour le simulateur, y lance le jeu avec un essai de fumée
 #      (jeu/outils/ios/essai-ci.js : accueil, puis une partie) et en garde les
 #      captures et le journal ;
-#   4. sur demande seulement : signe et envoie la version à TestFlight, si les
+#   4. en parallèle, sur un autre Mac : joue de vrais achats dans le simulateur,
+#      par les boutons de la boutique, devant le magasin d'essai d'Apple
+#      (jeu/outils/ios/achats/) — achat, accord d'un parent, arrêt avant la
+#      livraison, réinstallation, remboursement ;
+#   5. sur demande seulement : signe et envoie la version à TestFlight, si les
 #      quatre secrets d'App Store Connect existent (voir jeu/magasin/LISEZMOI.md).
 #      La demande : une étiquette « ios-v… » (une « release » créée sur GitHub,
 #      posée sur une branche qui porte ce fichier), ou Actions › Application iOS › Run
@@ -206,9 +210,91 @@ jobs:
             ${{ runner.temp }}/xcodebuild-*.log
             ${{ runner.temp }}/App-non-signee.ipa
 
+  achats:
+    name: Acheter pour de bon dans le simulateur
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: jeu
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: jeu/magasin/package-lock.json
+
+      - name: Choisir Xcode 26 ou plus récent
+        run: |
+          XCODE=$( (ls -d /Applications/Xcode_*.app 2>/dev/null || true) | grep -E '/Xcode_(2[6-9]|[3-9][0-9])[0-9.]*\.app$' | sort -V | tail -1 || true)
+          [ -n "$XCODE" ] || { echo "::error::Aucun Xcode 26 ou plus récent"; exit 1; }
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Contenu web, projet iOS, et la cible de l'essai
+        run: |
+          node outils/magasin.mjs
+          (cd magasin && npm ci --no-audit --no-fund && npx cap sync ios)
+          # La moitié « page » de l'essai n'entre que dans cette copie-là.
+          cp outils/ios/achats/page.js magasin/ios/App/App/public/essai-achats.js
+          perl -0pi -e 's#(<script type="module" src="js/main.js"></script>)#$1\n<script type="module" src="essai-achats.js"></script>#' magasin/ios/App/App/public/index.html
+          grep -c 'essai-achats.js' magasin/ios/App/App/public/index.html
+          ruby -e 'require "xcodeproj"' 2>/dev/null || sudo gem install xcodeproj --no-document
+          ruby outils/ios/achats/cible.rb magasin/ios/App/App.xcodeproj
+
+      - name: Acheter, attendre un accord, s'arrêter en route, réinstaller
+        working-directory: jeu/magasin/ios/App
+        run: |
+          mkdir -p "$RUNNER_TEMP/achats"
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d = json.load(sys.stdin)["devices"]
+          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[-1].split("-")])
+          tels = [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone") and "Pro Max" in x["name"]] \
+              or [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")]
+          print(tels[0]["udid"]); print(tels[0]["name"], file=sys.stderr)')
+          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          # Un joueur français : l'essai lit les prix et les phrases de la boutique en français.
+          TEST_RUNNER_CAPTURES="$RUNNER_TEMP/achats" xcodebuild test -project App.xcodeproj -scheme Achats -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-achats" -resultBundlePath "$RUNNER_TEMP/achats.xcresult" \
+            -parallel-testing-enabled NO -testLanguage fr -testRegion FR CODE_SIGN_IDENTITY="-" \
+            > "$RUNNER_TEMP/achats/journal.txt" 2>&1 || ECHEC=1
+          grep -a -E "ESSAI-ACHATS|Test Case|error:|Executed|TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/achats/journal.txt" | cut -c1-900 | tail -120 || true
+          if [ -n "$ECHEC" ]; then
+            echo "--- Fin du journal ---"; tail -60 "$RUNNER_TEMP/achats/journal.txt" | cut -c1-600
+            echo "::error::Un achat ne va pas jusqu'au bout dans le simulateur (voir les lignes « error: » ci-dessus)"; exit 1
+          fi
+          grep -a -q "Executed 4 tests, with 0 failures" "$RUNNER_TEMP/achats/journal.txt" || { echo "::error::Les quatre essais d'achat n'ont pas tous tourné"; exit 1; }
+
+      - name: Captures dans le journal (base64)
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/achats/*.png; do
+            [ -f "$f" ] || continue
+            nom=$(basename "$f" .png)
+            sips -Z 900 -s format jpeg -s formatOptions 60 "$f" --out "$RUNNER_TEMP/$nom.jpg" > /dev/null
+            echo "::group::$nom.jpg ($(wc -c < "$RUNNER_TEMP/$nom.jpg") octets)"
+            echo "CAPTURE-DEBUT $nom"
+            base64 -b 2000 -i "$RUNNER_TEMP/$nom.jpg"
+            echo "CAPTURE-FIN"
+            echo "::endgroup::"
+          done
+
+      - name: Garder captures et journal
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: achats-${{ github.run_number }}
+          retention-days: 14
+          if-no-files-found: warn
+          path: ${{ runner.temp }}/achats/
+
   testflight:
     name: Envoyer à TestFlight
-    needs: compiler
+    needs: [compiler, achats]
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.testflight) || (github.event_name == 'push' && github.ref_type == 'tag') }}
     runs-on: macos-latest
     timeout-minutes: 60

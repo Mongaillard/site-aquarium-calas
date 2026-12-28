@@ -13,7 +13,8 @@
 //
 //   - Info.plist : nom affiché (repli anglais), aucun chiffrement propre
 //     (pas de question d'export à chaque envoi), processeur arm64, barre
-//     d'état masquée (un jeu plein écran), catégorie « jeux de stratégie » ;
+//     d'état masquée (un jeu plein écran), catégorie « jeux de stratégie »,
+//     lots de Couronnes gardés dans l'historique d'achats (pour les restaurer) ;
 //   - le nom sous l'icône, par langue (fr, en, es) : InfoPlist.strings ;
 //   - PrivacyInfo.xcprivacy : la déclaration de confidentialité qu'Apple exige
 //     (aucun suivi, aucune donnée collectée ; UserDefaults lu et écrit par
@@ -45,6 +46,9 @@ export const CLES_INFO_PLIST = Object.freeze({
   // (Les langues que l'application parle : iOS choisit parmi elles celle de la vue web, donc du jeu.)
   CFBundleLocalizations: Object.keys(NOMS_PAR_LANGUE),
   ITSAppUsesNonExemptEncryption: false,
+  // Les lots de Couronnes restent dans l'historique d'achats que StoreKit redit (iOS 18 et plus) : sans cette clé, une
+  // fois clos, ils en disparaissent, et « Restaurer mes achats » ne peut plus rien rendre après une réinstallation.
+  SKIncludeConsumableInAppPurchaseHistory: true,
   LSApplicationCategoryType: 'public.app-category.strategy-games',
   UIRequiredDeviceCapabilities: ['arm64'],
   UIStatusBarHidden: true,

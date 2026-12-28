@@ -1479,8 +1479,8 @@ export function crediterLot(profil, lotId, preuve) {
  * qu'après coup (accord parental, paiement différé) est livré quand même.
  *
  * Une preuve de `restauration` (l'achat retrouvé après une réinstallation, ou
- * sur un autre appareil) rend les troupes, pas les Couronnes : elles ont déjà
- * été données, et dépensées peut-être.
+ * sur un autre appareil) rend la même chose, Couronnes comprises : le profil
+ * qui les avait reçues, et ce qu'elles avaient payé, n'existe plus ici.
  *
  * `{ erreur }` : 'preuve', 'dejaCredite' (cette transaction est déjà livrée),
  * 'fermee' (l'offre a déjà été prise).
@@ -1498,7 +1498,7 @@ export function prendreOffreDeBienvenue(profil, preuve) {
     p.debloquees[type] = 'achat';
     evenements.push({ type: 'troupeDebloquee', troupe: type, origine: 'achat' });
   }
-  if (preuve.restauration !== true) crediter(p, b.couronnes, 'bienvenue', evenements);
+  crediter(p, b.couronnes, 'bienvenue', evenements);
   // Ses pièces à elle : de l'apparence qui ne vient de nulle part ailleurs. (Déjà là — un achat restauré — : rien à
   // redonner, et surtout pas d'Éclats à la place.)
   for (const id of b.pieces || []) if (!p.pieces.includes(id)) donnerPiece(p, id, 'bienvenue', evenements);

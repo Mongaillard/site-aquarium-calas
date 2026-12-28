@@ -78,5 +78,7 @@
 			<string>en</string>
 			<string>es</string>
 		</array>
+		<key>SKIncludeConsumableInAppPurchaseHistory</key>
+		<true/>
 	</dict>
 </plist>

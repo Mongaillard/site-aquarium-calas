@@ -19,8 +19,12 @@ import {
 import { htmlEmbleme, htmlPiece, htmlBlason, htmlMedaillon, svgBanniere, titreDuBlason, htmlSansTeinture } from './blason.js';
 import { iconeSVG } from './icones.js';
 import { EN_MAGASIN } from './edition.js';
-import { txt, txtDe, accord } from './langue.js';
+import { txt, txtDe, accord, nombreLocal } from './langue.js';
 import { enCouronnes } from './progression.js';
+import { valeurDesCouronnes, vendable } from './achats.js';
+
+/** Le bouton qui suit « Il te manque … Couronnes » : la boutique, où elles se trouvent. */
+const VERS_LA_BOUTIQUE = () => `<button class="btn small" data-ecran="boutique">${txt('Boutique')}</button>`;
 
 /** Les outils prêtés par js/progression-ecrans.js : montrer, retenir, nombre, pluriel, couronnes, euros, jour, heure, coffre. */
 let o = null;
@@ -29,7 +33,6 @@ export function brancherCollections(outils) { o = outils; }
 const possede = (profil, id) => profil.pieces.includes(id);
 /** Un montant en Éclats : le pictogramme, puis le nombre. */
 export const eclats = (n, taille = 14) => `<span class="prog-eclats">${iconeSVG('eclat', taille, 'inline')}${o.nombre(n)}</span>`;
-/** Ce que valent des Couronnes en euros, à peu près : le repère de la boutique (le premier lot). */
 /**
  * Le second bouton d'un article : le même achat, payé dans l'autre monnaie. Au change, il faut plus
  * d'Éclats que de Couronnes (voir boutique.change, js/progression-config.js). Il porte `data-m="1"`, et
@@ -47,19 +50,20 @@ export function boutonAutreMonnaie(act, arg, prix, solde, confirmer, dire, i = '
 /** Les deux boutons d'un article, l'un sous l'autre : sa monnaie d'abord, l'autre ensuite. */
 export const deuxPrix = (premier, second) => `<span class="prog-deux-prix">${premier}${second}</span>`;
 
+/** « environ 4,95 € », « environ 5,00 $US » : ce que valent des Couronnes, dans la monnaie que dit le magasin. */
 function environ(couronnes) {
-  const lot = R.boutique.lots[0];
-  return txt`environ ${Math.round(couronnes * lot.prixCentimes / lot.couronnes / 100)}\u00a0€`;
+  const { montant, devise } = valeurDesCouronnes(couronnes);
+  return txt`environ ${nombreLocal(montant, { style: 'currency', currency: devise })}`;
 }
 /**
- * Le prix en euros à écrire à côté d'un prix en Couronnes (« , environ 5 € ») :
+ * Le prix en argent réel à écrire à côté d'un prix en Couronnes (« , environ 4,95 € ») :
  * les autorités européennes le demandent pour toute monnaie de jeu qui
- * s'achète en argent réel. Rien dans l'application des magasins tant que les
- * achats intégrés n'y sont pas ouverts : les Couronnes ne s'y achètent pas, un
- * prix en euros y serait une fausse promesse.
+ * s'achète en argent réel. Rien dans l'application des magasins quand les
+ * Couronnes ne s'y achètent pas (ventes fermées, ou magasin qui n'a dit aucun
+ * prix) : un prix en argent y serait une fausse promesse.
  */
 export function enEuros(couronnes, avant = ', ', apres = '') {
-  return EN_MAGASIN && !R.boutique.argentReel ? '' : `${avant}${environ(couronnes)}${apres}`;
+  return EN_MAGASIN && !vendable(R.boutique.lots[0].produit) ? '' : `${avant}${environ(couronnes)}${apres}`;
 }
 
 const SOURCES = { coffres: txt('Dans les coffres'), boutique: txt('À la boutique'), ligues: txt('Par les ligues'), saison: txt('Route de saison'), atelier: txt('En Éclats'), offre: txt('Offre de bienvenue'), campagne: txt('Campagne') };
@@ -442,7 +446,7 @@ export function htmlRayonDesCollections(profil, c, confirmer) {
         <span class="prog-vignette col-vignette">${htmlEmbleme(x.piece)}</span>
         <span class="prog-offre-texte">
           <b>${p.nom}</b>
-          <small>${rarete(p)} · ${collectionDuJeu(p.collection).nom} · <s>${o.nombre(x.prixPlein)}</s></small>
+          <small>${rarete(p)} · ${collectionDuJeu(p.collection).nom} · <s>${o.nombre(x.prixPlein)}</s>${enEuros(x.prixCouronnes, ' · ')}</small>
         </span>
         ${deuxPrix(bouton, boutonAutreMonnaie('acheterPiece', x.piece, x.prixCouronnes, c.couronnes, confirmer === `${x.piece}~`, o.couronnes, 's'))}
       </li>`;
@@ -456,7 +460,7 @@ export function htmlRayonDesCollections(profil, c, confirmer) {
     return `
       <li class="prog-article ${x.possedee ? 'acquis' : ''}">
         <span class="prog-vignette col-vignette">${htmlPiece(x.piece)}</span>
-        <span class="prog-offre-texte"><b>${p.nom}</b><small>${x.possedee ? txt('À porter depuis ton blason.') : txt('Pour toutes tes troupes')}</small></span>
+        <span class="prog-offre-texte"><b>${p.nom}</b><small>${x.possedee ? txt('À porter depuis ton blason.') : `${txt('Pour toutes tes troupes')}${enEuros(x.prixCouronnes, ' · ')}`}</small></span>
         ${x.possedee ? bouton : deuxPrix(bouton, boutonAutreMonnaie('acheterPiece', x.piece, x.prixCouronnes, c.couronnes, confirmer === `${x.piece}~`, o.couronnes, 's'))}
       </li>`;
   }).join('');
@@ -563,7 +567,7 @@ export function agirSurLesCollections(act, arg, i, profil, revenir, m) {
     const montrer = (prof, message, confirmer) => ecranCollection(arg, prof, message, { confirmer });
     if (!c || !lot || !lot.manquantes.length) { montrer(profil, ''); return true; }
     const prix = autre ? lot.prixEclats : lot.prix, solde = autre ? profil.eclats : profil.couronnes, dire = autre ? eclats : o.couronnes;
-    if (solde < prix) { montrer(profil, txt`Il te manque ${dire(prix - solde)} pour cette collection.`); return true; }
+    if (solde < prix) { montrer(profil, `${txt`Il te manque ${dire(prix - solde)} pour cette collection.`}${autre ? '' : ` ${VERS_LA_BOUTIQUE()}`}`); return true; }
     if (i !== '1') { montrer(profil, '', autre ? `${arg}~` : arg); return true; }
     const r = acheterCollection(profil, arg, autre ? 'eclats' : undefined);
     if (r.erreur) { montrer(profil, ''); return true; }
@@ -596,7 +600,7 @@ export function agirSurLesCollections(act, arg, i, profil, revenir, m) {
       return true;
     }
     if (profil.couronnes < s.prixDuPasse) {
-      ecranSaison(profil, `${txt`Il te manque ${o.couronnes(s.prixDuPasse - profil.couronnes)} pour le Passe.`} <button class="btn small" data-ecran="boutique">${txt('Boutique')}</button>`);
+      ecranSaison(profil, `${txt`Il te manque ${o.couronnes(s.prixDuPasse - profil.couronnes)} pour le Passe.`} ${VERS_LA_BOUTIQUE()}`);
       return true;
     }
     if (i !== '1') { ecranSaison(profil, '', { confirmer: true }); return true; }

@@ -445,9 +445,10 @@ export const PROGRESSION = figer(traduire({
   // niveau : rien d'aléatoire, et pas de puissance — le classement doit garder
   // son sens.
   //
-  //  argentReel : les achats en argent réel attendent l'application (achat
-  //               intégré, vérifié par un serveur). Tant que c'est false, les
-  //               lots et l'offre de bienvenue s'affichent « bientôt ».
+  //  argentReel : les achats en argent réel, ouverts depuis le 28/12/2026 :
+  //               dans l'application, par l'App Store ; dans la page web, une
+  //               simulation qui n'encaisse rien. À false, les lots et l'offre
+  //               de bienvenue ne se vendent plus nulle part.
   //  essai      : d'ici là, un porte-monnaie d'essai — un bouton ajoute ces
   //               Couronnes, pour essayer la boutique. À retirer (null) le jour
   //               où l'argent réel arrive.
@@ -464,8 +465,9 @@ export const PROGRESSION = figer(traduire({
   boutique: {
     // L'INTERRUPTEUR DES VENTES : à true, l'application des magasins vend les lots et l'offre de bienvenue
     // en argent réel (js/achats.js). Les produits doivent alors exister, sous les mêmes identifiants
-    // (`produit`, ci-dessous), dans App Store Connect et dans la Play Console.
-    argentReel: false,
+    // (`produit`, ci-dessous), dans App Store Connect (outils/ios/fiche-appstore.mjs les crée) et dans la
+    // Play Console. Leurs prix d'ici sont ceux de la zone euro ; Apple fixe les autres pays d'après eux.
+    argentReel: true,
     // LE CHANGE : tout ce qui se vend à la boutique a deux prix — le sien, dans sa monnaie, et l'autre au
     // change. Il faut `change` Éclats pour faire 1 Couronne ; un prix en Éclats ramené en Couronnes
     // s'arrondit à la Couronne du dessus. Les Couronnes s'achètent, les Éclats se gagnent en jouant :
@@ -473,7 +475,8 @@ export const PROGRESSION = figer(traduire({
     // ne se paient qu'en argent réel.)
     change: 10,
     // (Combien de transactions déjà livrées le profil retient, pour ne jamais en livrer une deux fois.)
-    transactions: 200,
+    // Bien plus qu'un joueur n'en fera : « Restaurer mes achats » relit tout l'historique du compte.
+    transactions: 2000,
     // (Jamais dans l'application des magasins : une version soumise n'a pas de bouton d'essai. Voir js/edition.js.)
     essai: EN_MAGASIN ? null : { couronnes: 500 },
     parLigue: 50,
@@ -573,7 +576,17 @@ export const PROGRESSION = figer(traduire({
   // un, au lieu de s'arrêter avant le premier.
   saisons: {
     premiere: '2026-10',
-    themes: ['citrouilles', 'tournoi', 'froid'],
+    // Douze thèmes, d'octobre à septembre : chaque saison retombe au bon moment de l'année, année après année.
+    // Octobre à décembre 2026 n'ont été joués que par la page d'essai ; pour les joueurs de l'App Store, le jeu
+    // commence en janvier : le Grand Froid et le Tournoi y repassent donc aussitôt, en janvier et février. De mars
+    // à septembre, les trois thèmes tournent en attendant ceux du printemps et de l'été (consignes prêtes dans
+    // saisons-2027-themes-et-consignes.md) : un thème neuf prend la place de celui de son mois.
+    themes: [
+      'citrouilles', 'tournoi', 'froid',   // octobre, novembre, décembre
+      'froid', 'tournoi', 'citrouilles',   // janvier, février, mars
+      'tournoi', 'froid', 'citrouilles',   // avril, mai, juin
+      'tournoi', 'froid', 'tournoi',       // juillet, août, septembre
+    ],
     paliers: 30,
     // (200 points par palier depuis le 12/10/2026 : avec les objectifs du jour, un palier par jour de jeu
     // régulier, et la route finie vers la fin du mois à trois parties par jour — au lieu du jour 23, puis

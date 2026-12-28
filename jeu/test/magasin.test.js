@@ -116,7 +116,7 @@ console.log('\n--- L’écran « Confidentialité » ---');
   ouvrirProgression('boutique');
   const b = texte(noeud.innerHTML);
   check('édition web : chaque prix en Couronnes a son équivalent en euros — troupes, lot de troupes, Passe, collection',
-    /Sinon offerte en ligue de Pierre · environ 1 €/.test(b) && /au lieu de 1 700 · environ 12 €/.test(b) && /500 Couronnes, environ 5 €/.test(b) && /environ 3 €/.test(b), b.match(/au lieu de [^.]{0,40}/)?.[0]);
+    /Sinon offerte en ligue de Pierre · environ 0,99 €/.test(b) && /au lieu de 1 700 · environ 11,88 €/.test(b) && /500 Couronnes, environ 4,95 €/.test(b) && /environ 2,97 €/.test(b), b.match(/au lieu de [^.]{0,40}/)?.[0]);
   check('édition web : le porte-monnaie d’essai et les lots « à venir » se montrent', /Porte-monnaie d’essai/.test(b) && /arrivera avec l’application/.test(b));
 }
 
@@ -150,7 +150,7 @@ console.log('\n--- L’édition « magasin » ---');
   check('… plus aucun article annoncé « bientôt » : ni lot de Couronnes, ni offre en argent réel', !/Bientôt|arrivera|€/.test(b) && !/Offre de bienvenue/.test(b) && !/disabled/.test(m.boutique));
   check('… l’offre de ligue, qui se paie en Couronnes, reste', /Offre de ligue : \S.* à moitié prix/.test(b) && /data-act="acheter" data-arg="triton"/.test(m.boutique));
   check('… les Couronnes y sont dites pour ce qu’elles sont : gagnées en jouant', /Les Couronnes se gagnent aux ligues et sur la route de la saison/.test(b) && /Elles se gagnent en jouant : 50 à chaque nouvelle ligue/.test(b));
-  check('… aucun prix en euros nulle part tant que rien ne s’achète en argent réel : boutique, Passe, collection',
+  check('… aucun prix en euros nulle part quand le magasin n’a dit aucun prix : boutique, Passe, collection',
     !/€/.test(b) && !/€/.test(texte(m.saison)) && !/€/.test(texte(m.cour)) && /500 Couronnes\. Acheté en cours de saison/.test(texte(m.saison)) && /pour 300 Couronnes\./.test(texte(m.cour)));
   check('… la confidentialité y dit qu’aucune donnée ne quitte l’appareil, sans parler de page web ni de compte',
     /Aucune donnée ne quitte ton appareil/.test(texte(m.conf)) && !/page web|ton compte/.test(texte(m.conf)));
