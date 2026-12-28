@@ -903,6 +903,7 @@ export const CIVILISATIONS = {
       knight: 'assets/portrait-mage-chevalier.webp',
       champion: 'assets/portrait-mage-golem.webp',
       priest: 'assets/portrait-mage-guerisseuse.webp',
+      catapult: 'assets/portrait-mage-canon.webp',
       pavoisier: 'assets/portrait-mage-egide.webp',
       frondeur: 'assets/portrait-mage-apprenti.webp',
       sapeur: 'assets/portrait-mage-alchimiste.webp',

@@ -31,7 +31,7 @@ const L = 440, H = 956, JEU = { l: 392, h: 792 };
 const SCENES = {
   1: { graine: 11, cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
   2: { graine: 11, cite: true, vise: ['cite', 30, -50], zoom: 0.95, tour: [-0.9, 0.46] },
-  3: { graine: 11, cite: true, flotte: true, avance: 9, vise: ['port', 0, -20], zoom: 1.0, tour: [0.35, 0.5] },
+  3: { graine: 11, cite: true, flotte: true, avance: 5, vise: ['port', -35, -145], zoom: 0.95, tour: [-0.95, 0.52] },
   4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 4, -34], zoom: 1.35 },
   5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
   6: { graine: 11, harde: true, vise: ['harde', -14, 14], zoom: 1.6 },
