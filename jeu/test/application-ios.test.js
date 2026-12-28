@@ -86,6 +86,9 @@ check('… et le verrou installe exactement celles-là', Object.entries(PAQUETS)
 const swift = lire(MAGASIN, 'ios', 'App', 'CapApp-SPM', 'Package.swift');
 check('le paquet Swift de Capacitor est de la même version que @capacitor/ios', swift.includes(`capacitor-swift-pm.git", exact: "${PAQUETS['@capacitor/ios']}"`));
 check('… avec les quatre extensions natives du jeu (préférences, achats, rappels, note)', ['CapacitorPreferences', 'CapgoNativePurchases', 'CapacitorLocalNotifications', 'CapacitorCommunityInAppReview'].every((x) => swift.includes(x)));
+const extensions = Object.entries(PAQUETS).map(([nom]) => nom).filter((nom) => swift.includes(`node_modules/${nom}"`));
+check('… rangées comme dans magasin/package.json, l’ordre où Capacitor les réécrit (la compilation refuse un projet Xcode différent)',
+  extensions.length === 4 && [...swift.matchAll(/node_modules\/([^"]+)"/g)].map((m) => m[1]).join() === extensions.join(), extensions.join(', '));
 check('le contenu web et les paquets ne sont pas versionnés, le projet Xcode si',
   /^jeu\/magasin\/www\/$/m.test(lire(RACINE, '..', '.gitignore')) && /^jeu\/magasin\/node_modules\/$/m.test(lire(RACINE, '..', '.gitignore')) && !/^jeu\/magasin\/$/m.test(lire(RACINE, '..', '.gitignore')));
 
