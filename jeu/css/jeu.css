@@ -818,6 +818,8 @@ img.visage {
 .bb-image { height: 46px; display: flex; align-items: center; justify-content: center; }
 .bb-image img { height: 46px; max-width: 66px; object-fit: contain; pointer-events: none; }
 .bb-nom { font-size: 11px; line-height: 1.05; text-align: center; overflow-wrap: anywhere; }
+.bb-nom[data-serre], .bb-onglets [data-serre] { font-size: 9.6px; }
+.bb-nom[data-serre="2"], .bb-onglets [data-serre="2"] { font-size: 8.6px; }
 .bb-prix { font-size: 11px; line-height: 1; white-space: nowrap; }
 .bb-carte.disabled .bb-image { opacity: .45; }
 .bb-signe { position: absolute; top: 3px; right: 3px; display: none; }

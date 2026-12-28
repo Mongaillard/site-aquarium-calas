@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v104';
+const CACHE = 'age-empires-mobile-v105';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part, comme les unités
 // en 3D : une mise à jour du jeu ne les fait pas retélécharger.
@@ -198,6 +198,7 @@ const ASSETS = [
   './assets/portrait-mage-chevalier.webp',
   './assets/portrait-mage-golem.webp',
   './assets/portrait-mage-guerisseuse.webp',
+  './assets/portrait-mage-belier.webp',
   './assets/portrait-mage-canon.webp',
   './assets/portrait-mage-egide.webp',
   './assets/portrait-mage-apprenti.webp',
@@ -868,6 +869,14 @@ const PLUS_TARD = [
   './assets/troupes/mage-guerisseuse-attaque.webp',
   './assets/troupes/mage-guerisseuse-touche.webp',
   './assets/troupes/mage-guerisseuse-mort.webp',
+  './assets/troupes/mage-belier.json',
+  './assets/troupes/mage-belier-ombre.webp',
+  './assets/troupes/mage-belier-marche.webp',
+  './assets/troupes/mage-belier-marche-virage.webp',
+  './assets/troupes/mage-belier-repos.webp',
+  './assets/troupes/mage-belier-attaque.webp',
+  './assets/troupes/mage-belier-touche.webp',
+  './assets/troupes/mage-belier-mort.webp',
   './assets/troupes/mage-canon.json',
   './assets/troupes/mage-canon-ombre.webp',
   './assets/troupes/mage-canon-marche.webp',

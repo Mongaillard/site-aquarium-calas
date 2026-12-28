@@ -334,7 +334,6 @@ MODELES.solHydra = {
 // Les Gorvaks (orques) et les Astréens (mages) sont nés dans l'atelier Blender (../atelier-blender, orques*.py, mages*.py,
 // montures_orques.py, cavaliers_mages.py, engins_peuples.py, dragon.py) : chaque troupe a ses planches, et ses gestes
 // sont ceux de l'Atlante du même rôle — sauf le Troll et le Golem, qui ont les leurs (peuples_gestes.py).
-const EN_ATTENTE = new Set(['magRam']);   // leurs planches ne sont pas encore livrées
 const PLANCHES_DES_PEUPLES = {
   orcVillager: 'orc-gobelin', orcMilitia: 'orc-cogneur', orcSpearman: 'orc-embrocheur', orcArcher: 'orc-chasseur',
   orcCrossbowman: 'orc-perforeur', orcHorseArcher: 'orc-chevaucheur', orcScout: 'orc-pisteur', orcKnight: 'orc-sanglier',
@@ -346,7 +345,7 @@ const PLANCHES_DES_PEUPLES = {
   magPavoisier: 'mage-egide', magFrondeur: 'mage-apprenti', magSapeur: 'mage-alchimiste', magHydra: 'mage-dragon',
 };
 for (const [cle, nom] of Object.entries(PLANCHES_DES_PEUPLES)) {
-  if (!EN_ATTENTE.has(cle)) MODELES[cle] = {
+  MODELES[cle] = {
     src: `assets/troupes/${nom}.json`, planches: `assets/troupes/${nom}`,
     gestes: MODELES[/Villager$/.test(cle) ? 'villager' : 'militia'].gestes,
   };

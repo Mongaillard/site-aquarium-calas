@@ -54,6 +54,9 @@ export function tirerCurseur(curseurs, i, x) {
   return out;
 }
 
+/** Un mot trop long pour sa case (« Trabajadores », « Campamento »…) s'écrit plus petit, au lieu de déborder ou d'être coupé au milieu. */
+const serre = (nom) => { const n = Math.max(...nom.split(/[\s-]+/).map((mot) => mot.length)); return n > 11 || nom.length > 20 ? ' data-serre="2"' : n > 9 ? ' data-serre="1"' : ''; };
+
 export class BarreBas {
   constructor(game, ui) {
     this.game = game;
@@ -65,8 +68,8 @@ export class BarreBas {
     this.parts = partsRetenues() || { ...PARTS_DE_DEPART };
     this.racine.innerHTML = `
       <div class="bb-onglets">
-        <button data-onglet="batir">${iconeSVG('chantier', 18)}<span>${txt('Bâtir')}</span></button>
-        <button data-onglet="parts">${iconeSVG('ouvriers', 18)}<span>${txt('Ouvriers')}</span></button>
+        <button data-onglet="batir">${iconeSVG('chantier', 18)}<span${serre(txt('Bâtir'))}>${txt('Bâtir')}</span></button>
+        <button data-onglet="parts">${iconeSVG('ouvriers', 18)}<span${serre(txt('Ouvriers'))}>${txt('Ouvriers')}</span></button>
       </div>
       <div class="bb-cartes"></div>
       <div class="bb-parts">
@@ -124,10 +127,10 @@ export class BarreBas {
   poserLesCartes(joueur) {
     this.age = joueur.age;
     this.cartes.innerHTML = batimentsProposes(joueur.age).map((def) => {
-      const image = imageBatiment(def.id, this.game.civ);
+      const image = imageBatiment(def.id, this.game.civ), nom = ficheDe(def.id, this.game.civ).name;
       return `<button class="bb-carte" data-type="${def.id}">
         <span class="bb-image">${image ? `<img src="${image}" alt="" decoding="async" draggable="false">` : iconeSVG(def.icon, 30)}</span>
-        <span class="bb-nom">${ficheDe(def.id, this.game.civ).name}</span>
+        <span class="bb-nom"${serre(nom)}>${nom}</span>
         <span class="bb-prix">${costLabel(def.cost)}</span>
         <span class="bb-signe annuler">${iconeSVG('fermer', 13)}</span><span class="bb-signe cadenas">${iconeSVG('cadenas', 13)}</span>
       </button>`;
