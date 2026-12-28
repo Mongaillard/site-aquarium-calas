@@ -87,6 +87,7 @@ try {
     }, [az, el]);
     check(`caméra tournée de ${az} rad : le doigt touche ce qu’il montre, et le sol tombe juste`, r.vus > 0 && r.bien === r.vus && r.sol > 5 && r.ecart < 0.5, JSON.stringify(r));
   }
+  await posee();   // (la dernière rotation finit : désigner une troupe pendant qu'elle tourne, c'est toucher à côté)
   const cible = await page.evaluate(() => {
     const g = window.__jeu, v = g.vue; g.setSelection([]);
     // La plus isolée d'abord : deux villageois côte à côte, qui bougent le temps de l'appui, se confondraient.
