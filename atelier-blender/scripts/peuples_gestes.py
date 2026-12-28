@@ -32,4 +32,7 @@ T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
  'mage-mage':comme('pretresse','mage',portrait=(MV._R0,(1.50,.80,16,6)))})
 # ---- les Solariens (soleil.py)
 T_.update({'sol-garde':comme('milicien','garde_soleil'),'sol-lancier':comme('lancier','lancier_soleil'),'sol-archer':comme('archer','archere_soleil'),'sol-elite':comme('milicien','elite_soleil',echelle=1.08),'sol-pretre':comme('pretresse','pretre_soleil'),
- 'sol-fellah':comme('villageois','fellah'),'sol-pavoisier':comme('pavoisier','porte_pavois',echelle=1.03),'sol-frondeur':comme('frondeur','frondeuse',echelle=.95),'sol-sapeur':comme('sapeur','sapeur_soleil',cadre=(400,440,200,290)),'sol-arbaletrier':comme('arbaletrier','arbaletrier_soleil')})
+ 'sol-fellah':comme('villageois','fellah'),'sol-pavoisier':comme('pavoisier','porte_pavois',echelle=1.03),'sol-frondeur':comme('frondeur','frondeuse',echelle=.95),'sol-sapeur':comme('sapeur','sapeur_soleil',cadre=(400,440,200,290)),'sol-arbaletrier':comme('arbaletrier','arbaletrier_soleil'),
+ 'sol-mehariste':comme('cavalier','mehariste'),'sol-archer-monte':comme('archer-monte','archer_blanc')})
+from fauves_gestes import FAUVES
+T_.update(FAUVES)

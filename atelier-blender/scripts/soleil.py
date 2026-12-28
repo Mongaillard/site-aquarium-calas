@@ -73,13 +73,13 @@ def _poids(o,f):
             if w>.01: G.setdefault(b,o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([i],float(w),'REPLACE')
     return o
 # ---- la coiffe rayée du pharaon
-def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,penche=-6,zf=.052,flanc=.205,pans=True):
+def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,penche=-6,zf=.052,flanc=.205,pans=True,av=0.):
     """le némès : la calotte serrée sur le crâne, les ailes qui s'évasent derrière les oreilles, les deux pans rayés sur la poitrine, la natte dans le dos"""
     mat=mat or X.nemes; bord=bord or X.or_; arm=A['arm']; t=Tour(A,penche); m=72; an=np.linspace(0,2*pi,m+1)[:-1]; G=[]; ra=[]; n=16; H=t.zt-.001-zf
     for i in range(n):
         s=i/(n-1); h=zf+H*sin(s*pi/2); r=np.array([t.peau(a,min(h,t.zt-.0015)) for a in an])
         for _ in range(3): r=.25*np.roll(r,1)+.5*r+.25*np.roll(r,-1)
-        r=(r+d*cos(s*pi/2))*(1 if i<n-1 else .02); G.append([(cos(a)*k,sin(a)*k,h+(d+.001)*sin(s*pi/2)) for a,k in zip(an,r)]); ra.append([(3.5*sin(s*pi/2)+.8*max(0,sin(a))**2*(1-s)) for a in an])
+        r=(r+d*cos(s*pi/2))*(1 if i<n-1 else .02); G.append([(cos(a)*k,sin(a)*k,h+(d+.005)*sin(s*pi/2)) for a,k in zip(an,r)]); ra.append([(3.25*min(1.,sin(s*pi/2)/.975)+.8*max(0,sin(a))**2*(1-s)) for a in an])
     c=raies(grille('nemes-calotte',G,mat),ra); O=[c]
     # le voile : du bandeau aux épaules, ouvert devant ; u fait le tour par derrière, v descend
     nu,nv=49,26; zb=-.200; ep=float(A['mes']['ep']-t.c.z); G=[]; ra=[]; yr=t.q['ry']
@@ -99,7 +99,7 @@ def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,pench
         for j in range(k_):
             v=j/(k_-1); z=z1-long_*v; xc=s*(.112-.020*v); w_=.034+.008*v; l=[]
             for i in range(9):
-                e=i/4-1; x=xc+e*w_; h=bv.ray_cast(V((x,-.9,z)),V((0,1,0))); y=(h[0][1] if h[0] is not None else -.05)-.030-.004*(1-e*e); f=float(st(v,0,.30)); l.append((x*(1) if v>.0 else x,y*f+(min(hy,-.02)-.012+.010*e*s)*(1-f)+.0,z))
+                e=i/4-1; x=xc+e*w_; h=bv.ray_cast(V((x,-.9,z)),V((0,1,0))); y=(h[0][1] if h[0] is not None else -.05)-.030-av-.004*(1-e*e); f=float(st(v,0,.30)); l.append((x*(1) if v>.0 else x,y*f+(min(hy,-.02)-.012+.010*e*s)*(1-f)+.0,z))
             G.append(l); ra.append([v*long_*RAIES+.10*abs(i/4-1) for i in range(9)])
         for _ in range(3):   # pas de marche d'un rang à l'autre
             Y=np.array([[p[1] for p in l] for l in G]); Y[1:-1]=np.minimum(Y[1:-1],(Y[:-2]+Y[2:])/2); G=[[(p[0],y,p[2]) for p,y in zip(l,ys)] for l,ys in zip(G,Y)]

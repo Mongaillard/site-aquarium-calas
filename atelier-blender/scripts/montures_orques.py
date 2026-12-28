@@ -6,6 +6,8 @@ from harnais import tapis,selle,sangles,coud,voisins,drape,borde,Coupe,Renes,ETR
 from cavaliers import monte_; from tenues import _joint; from orques2 import _devant
 from math import pi,sin,cos
 unit=PO.unit; bosses=PO.bosses; ICI=CC.S; q3=lambda s,z,x=0.:(x,-s,z)
+LUPINS={'loup','chacal'}      # ceux dont la tête suit l'encolure comme chez le loup ; les bêtes de fauves.py s'inscrivent dans ces tables
+COUT=dict(loup=((1.12,1.36),(1.06,1.26),(.78,.98)),sanglier=((.92,1.22),(.86,1.12),(.66,.90))); QUEUE=dict(loup=lambda u:.034+.040*sin(pi*min(1,u*1.05)))
 OREILLE=dict(loup=((.078,-.030,.105),(.112,-.16,.255)),sanglier=((.105,-.02,.110),(.185,-.16,.225)))
 def os_monture(nom):
     O=MC.OS[nom]; B=AL_OS(); p=lambda n,x=0:(x,-O[n][0],O[n][1])
@@ -41,13 +43,13 @@ def corps_leger(nom,n=36000):
     if vide_.any(): from scipy.spatial import cKDTree; W[vide_]=W[~vide_][cKDTree(P[~vide_]).query(P[vide_])[1]]
     for c,k in(('l',1),('r',-1)): W[np.ix_(P[:,0]*k<-.02,[i for i,x in enumerate(N) if x.endswith('_'+c)])]=0
     from scipy.sparse import coo_matrix,diags; e=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); A=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(P),)*2).tocsr(); A=((A+A.T)>0).astype(float); A=diags(1/np.asarray(A.sum(1)).ravel())@A
-    K=dict(loup=((1.12,1.36),(1.06,1.26),(.78,.98)),sanglier=((.92,1.22),(.86,1.12),(.66,.90)))[nom]
+    K=COUT[nom]
     for b,(z0,z1) in zip(('cuisse','bras'),K): h=[i for i,x in enumerate(N) if x.startswith(b)]; W[:,h]*=(1-st(P[:,2],z0,z1))[:,None]
     W/=np.maximum(W.sum(1,keepdims=True),1e-9); tr=st(P[:,2],*K[2])[:,None]
     for i in range(70): f_=.6 if i<8 else .6*tr; W=W*(1-f_)+(A@W)*f_
     # l'encolure plie de partout, du garrot à la mâchoire ; la tête est d'une pièce
-    s,z=-P[:,1],P[:,2]; O=MC.OS[nom]; a_=np.array(O['cou1']); ax=np.array(O['nuque'])-a_; lc=np.linalg.norm(ax); ax/=lc; q=((s-a_[0])*ax[0]+(z-a_[1])*ax[1])/lc; r=((s-a_[0])*ax[1]-(z-a_[1])*ax[0])/lc; q=q+(.55 if nom=='loup' else .10)*r*(1-st(q,.5,1.)); c=[np.ones(len(P)),st(q,-.10,.45),st(q,.25,.80),st(q,.60,1.05),st(q,.88,1.18),np.zeros(len(P))]
-    if nom=='loup': u=tete_u(nom,P)[0]; c[4]=np.maximum(c[4],st(u,.02,.16)*st(s,.95,1.05))
+    s,z=-P[:,1],P[:,2]; O=MC.OS[nom]; a_=np.array(O['cou1']); ax=np.array(O['nuque'])-a_; lc=np.linalg.norm(ax); ax/=lc; q=((s-a_[0])*ax[0]+(z-a_[1])*ax[1])/lc; r=((s-a_[0])*ax[1]-(z-a_[1])*ax[0])/lc; q=q+(.55 if nom in LUPINS else .10)*r*(1-st(q,.5,1.)); c=[np.ones(len(P)),st(q,-.10,.45),st(q,.25,.80),st(q,.60,1.05),st(q,.88,1.18),np.zeros(len(P))]
+    if nom in LUPINS: u=tete_u(nom,P)[0]; c[4]=np.maximum(c[4],st(u,.02,.16)*st(s,.95,1.05))
     for i in(3,2,1): c[i]=np.maximum(c[i],c[i+1])
     jb=[i for i,x in enumerate(N) if x.startswith(('omoplate','bras'))]; W[:,jb]*=(1-st(s,.62,.80))[:,None]; ch=[N.index(x) for x in('pelvis','cou1','cou2','cou3','tete')]; reste=np.maximum(1-W[:,[i for i in range(len(N)) if i not in ch]].sum(1),0); av=st(s,.26,.42)
     for i,k in enumerate(ch): W[:,k]=W[:,k]*(1-av)+reste*(c[i]-c[i+1])*av
@@ -116,7 +118,7 @@ def queue_(nom,mat):
     """la queue : un fuseau de peau que le poil couvrira"""
     O=MC.OS[nom]; Q=np.array([(O[f'queue{i}'][0],O[f'queue{i}'][1]) for i in range(1,6)]); m=22; f=np.linspace(0,4,m); C=np.stack([np.interp(f,range(5),Q[:,i]) for i in(0,1)],1)
     for _ in range(3): C[1:-1]=(C[:-2]+2*C[1:-1]+C[2:])/4
-    r=(lambda u:.034+.040*sin(pi*min(1,u*1.05)) if nom=='loup' else .020*(1-.55*u)); K=12; vs=[]; tg=np.gradient(C,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)
+    r=QUEUE.get(nom,lambda u:.020*(1-.55*u)); K=12; vs=[]; tg=np.gradient(C,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)
     for i,(c,t) in enumerate(zip(C,tg)):
         nn=np.array([-t[1],t[0]]); rr=r(i/(m-1))*(.35 if i==m-1 else 1); vs+=[(rr*cos(a),-(c[0]+nn[0]*rr*sin(a)),c[1]+nn[1]*rr*sin(a)) for a in np.linspace(0,2*pi,K+1)[:-1]]
     fs=[(i*K+j,i*K+(j+1)%K,(i+1)*K+(j+1)%K,(i+1)*K+j) for i in range(m-1) for j in range(K)]+[tuple(range((m-1)*K,m*K))]; V_=np.array(vs); ce=V_.reshape(m,K,3).mean(1); f0=fs[0]; nf=np.cross(V_[f0[1]]-V_[f0[0]],V_[f0[2]]-V_[f0[0]])

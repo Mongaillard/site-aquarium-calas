@@ -3,7 +3,7 @@
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
-from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; from cavaliers_mages import messager,mage_monte,chevalier_etoiles; from soleil import *; from soleil2 import *; import gestes as G, mouvements5 as MV, peuples_gestes
+from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; from cavaliers_mages import messager,mage_monte,chevalier_etoiles; from soleil import *; from soleil2 import *; from fauves import mehariste,archer_blanc; import gestes as G, mouvements5 as MV, peuples_gestes
 SUR=2; PX=PXM*2*SUR*float(os.environ.get('ZOOM','1'))          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
 CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
@@ -17,6 +17,7 @@ def pose_au_sol(o):
         l(p.outputs[0],x.inputs[0]); l(x.outputs[2],m.inputs['Value']); l(x.outputs[2],k.inputs[0]); l(m.outputs[0],k.inputs[1]); l(x.outputs[0],c.inputs[0]); l(x.outputs[1],c.inputs[1]); l(k.outputs[0],c.inputs[2]); l(e.outputs[0],q.inputs['Geometry']); l(c.outputs[0],q.inputs['Position']); l(q.outputs[0],s.inputs[0])
     o.modifiers.new('au sol','NODES').node_group=t
 def monte(nom):
+    if MV.TROUPES[nom].get('fauve'): import fauves; return fauves.monte(nom,MV.TROUPES[nom])
     import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=nom[:4] in('orc-','mage','sol-') and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
     if neuf: couture.tout(A,X,nom0)
     coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
@@ -29,6 +30,7 @@ def monte(nom):
 def mat4(o,x,y,z): return M([[x[i],y[i],z[i],o[i]] for i in range(3)]+[[0,0,0,1]])
 def tient(O,C,p,D,ph):
     """place les outils du geste, cache les autres ; dans le repère du porteur (matrix_basis) : ils grandissent avec lui"""
+    if hasattr(C,'poils'): C.poils()      # une bête seule : son poil suit la peau
     P=C.place(D,ph); vus=p.get('montre',())
     if 'cheval' in p: H=C.monture; Dh,ph_=CH.pose_cheval(H,p['cheval']); H['renes'].tend(Dh,H['sq'].place(Dh,ph_),p['renes'])
     for n,o in O.items():

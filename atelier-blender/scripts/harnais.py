@@ -74,7 +74,7 @@ def sangles(H,X,cuir=None,metal=None,poitrail=True,avaloire=False,pampilles=0,de
     if poitrail: biais((.30,1.36),(.80,1.15),lambda C,D:(-C[:,1]>.30)&(C[:,2]<1.42)&(C[:,2]>1.02),.046,'bricole')
     if avaloire: biais((-.12,1.40),(-.80,1.20),lambda C,D:(-C[:,1]<-.12)&(C[:,2]>1.02),.036,'avaloire')
     return O
-def selle(H,X,cuir=None,metal=None,haut=1.,siege=None,dec=.022,etriers=True):
+def selle(H,X,cuir=None,metal=None,haut=1.,siege=None,dec=.022,etriers=True,quartier=.36):
     """la selle : arçon, pommeau et troussequin relevés, quartiers, étrivières et étriers"""
     cuir=cuir or X.selle; metal=metal or X.or_; k=H.setdefault('coupe',Coupe(H)); O=[]; n,m=17,21; g=[]
     for i in range(n):
@@ -85,7 +85,7 @@ def selle(H,X,cuir=None,metal=None,haut=1.,siege=None,dec=.022,etriers=True):
     for i in(0,n-1): O.append(coud(H,tube('jonc',[tuple(g[i][j]+P3(0,(.004 if i==0 else -.004),.004)) for j in range(4,m-4)],.0105,metal,res=2),tr))
     if siege: O.append(drape(H,'siege',[[g[i][j]+P3(0,0,.012) for j in range(5,m-5)] for i in range(2,n-2)],siege,tr,.018))
     for q in(1,-1):   # quartier : une pièce de cuir sous la jambe
-        qg=[[k.point(.02+.33*b+.05*a,q*(.28+.36*a),dec+.046-.004*a) for b in np.linspace(0,1,8)] for a in np.linspace(0,1,8)]; O.append(drape(H,'quartier',qg,cuir,tr,.010)); O.append(coud(H,tube('passepoil',[tuple(p) for p in [l[0] for l in qg]+qg[-1][1:]+[l[-1] for l in qg[::-1]][1:]],.0050,metal,res=2),tr))
+        qg=[[k.point(.02+.33*b+.05*a,q*(.28+quartier*a),dec+(.046 if quartier>.3 else .020)-.004*a) for b in np.linspace(0,1,8)] for a in np.linspace(0,1,8)]; O.append(drape(H,'quartier',qg,cuir,tr,.010)); O.append(coud(H,tube('passepoil',[tuple(p) for p in [l[0] for l in qg]+qg[-1][1:]+[l[-1] for l in qg[::-1]][1:]],.0050,metal,res=2),tr))
         if etriers:
             E=ETRIER*P3(q,1,1); h=k.point(.20,q*.30,dec+.060); y=E+P3(0,0,.155); O.append(coud(H,tube('etriviere',[tuple(h),tuple(k.point(.215,q*.46,dec+.066)),tuple(y*.35+k.point(.23,q*.62,dec+.062)*.65),tuple(y)],.0095,X.bride,res=2),tr))
             O.append(coud(H,_joint('etrier',[tube('arc',[tuple(E+P3(.062*cos(a),0,.008+.135*max(0,math.sin(a))**.8)) for a in np.linspace(0,pi,13)],.0085,metal,res=3),boite('semelle',E[0]-.066,E[0]+.066,E[1]-.028,E[1]+.028,E[2]-.012,E[2]+.004,metal,.006)]),tr))

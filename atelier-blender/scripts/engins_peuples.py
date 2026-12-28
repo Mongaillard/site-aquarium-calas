@@ -171,4 +171,6 @@ def canon_astral():
     return O,anime
 ENGINS.update({'orc-belier':dict(f=belier_orque,base='belier',ech=.90,cadre=(780,600,390,350),gestes=GESTES['belier'],mat=mat_orq),'mage-belier':dict(f=belier_runique,base='belier',ech=.90,cadre=(780,640,390,390),gestes=GESTES['belier'],mat=mat_mag),
  'orc-lance-rocs':dict(f=lance_rocs,base='catapulte',cadre=(620,640,310,410),gestes=GESTES['catapulte'],mat=mat_orq),'mage-canon':dict(f=canon_astral,base='catapulte',cadre=(620,640,310,410),gestes=GESTES['catapulte'],mat=mat_mag)})
+from engins_soleil import POUR as DU_SOLEIL
+ENGINS.update(DU_SOLEIL)
 if __name__=='__main__': principal()
