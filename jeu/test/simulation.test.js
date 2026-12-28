@@ -1470,15 +1470,9 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     const manquants = [...modules, 'index.html', 'css/jeu.css', 'manifest.webmanifest', ...images].filter((f) => !cache.has(f));
     check('hors ligne : le cache garde tous les modules, la feuille de style et les images', manquants.length === 0,
       manquants.join(', ') || `${modules.size} modules, ${images.size} images`);
-    // Un seul fichier absent, et l'installation du service worker échoue en bloc ;
-    // un modèle 3D cité par le jeu mais non livré laisse son unité en pastille.
-    const modeles3d = new Set();
-    for (const [, f] of lire('js/modele3d.js').matchAll(/'(assets\/modeles\/[\w-]+\.json)'/g)) modeles3d.add(f);
-    const absents = [...new Set([...cache, ...modeles3d])].filter((f) => f && !existsSync(new URL(`../${f}`, import.meta.url)));
-    check('tout fichier cité par le cache hors ligne et par les modèles 3D existe', absents.length === 0,
-      absents.join(', ') || `${cache.size} fichiers en cache, ${modeles3d.size} modèles`);
-    const horsCache = [...modeles3d].filter((f) => !cache.has(f));
-    check('chaque modèle 3D est gardé hors ligne', horsCache.length === 0, horsCache.join(', '));
+    // Un seul fichier absent, et l'installation du service worker échoue en bloc.
+    const absents = [...cache].filter((f) => f && !existsSync(new URL(`../${f}`, import.meta.url)));
+    check('tout fichier cité par le cache hors ligne existe', absents.length === 0, absents.join(', ') || `${cache.size} fichiers en cache`);
     // Les Solariens : seize bâtiments (mur et portail compris) et dix troupes à eux, tous livrés.
     const sol = Object.keys(BUILDING_TYPES).map((t) => ficheCiv(t, 'solarien')).filter(Boolean);
     check('Solariens : les 16 bâtiments ont leur image, gardée hors ligne',
@@ -1492,39 +1486,20 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
 }
 
 // ---------------------------------------------------------------------------
-// Modèles 3D : chaque état du jeu a son animation dans le fichier, et assez
-// d'images pour être montré une image à la fois (le rendu ne fond plus une
-// image dans la suivante : sous cinq poses par seconde, un geste hache).
+// Les troupes : chaque geste a sa planche, et assez d'images pour être montré
+// une image à la fois (le rendu ne fond plus une image dans la suivante : sous
+// cinq poses par seconde, un geste hache).
 // ---------------------------------------------------------------------------
 {
-  const { MODELES, cuissonAllegee } = await import('../js/modele3d.js');
-  const sansAnimation = [], malComptes = [], haches = [];
-  for (const [cle, m] of Object.entries(MODELES)) {
-    if (m.planches) continue;   // livrée toute faite : voir plus bas
-    const g = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
-    const durees = new Map(g.animations.map((a) => [a.name, Math.max(...a.samplers.map((e) => g.accessors[e.input].max[0]))]));
-    for (const [etat, nom] of Object.entries(m.clips)) {
-      if (!durees.has(nom)) { sansAnimation.push(`${cle}.${etat} → ${nom}`); continue; }
-      const n = m.images[etat];
-      // Seize au plus : la bande de travail de la cuisson fait max(images) cases de large.
-      if (!Number.isInteger(n) || n < 1 || n > 16) { malComptes.push(`${cle}.${etat} = ${n}`); continue; }
-      const boucle = m.boucles.includes(etat);
-      const cadence = boucle ? n / durees.get(nom) : (n - 1) / durees.get(nom);
-      if (n > 1 && cadence < 4.9) haches.push(`${cle}.${etat} : ${cadence.toFixed(1)} images/s`);
-    }
-    for (const etat of [...m.boucles, ...m.parDistance]) if (!m.clips[etat]) sansAnimation.push(`${cle} : « ${etat} » sans animation`);
-  }
-  check('modèles 3D : chaque état a son animation dans le fichier', sansAnimation.length === 0, sansAnimation.join(' ; ') || `${Object.keys(MODELES).length} unités`);
-  check('modèles 3D : de 1 à 16 images par animation', malComptes.length === 0, malComptes.join(' ; '));
-  check('modèles 3D : aucune animation sous cinq poses par seconde', haches.length === 0, haches.join(' ; '));
+  const { MODELES } = await import('../js/modele3d.js');
   // Les troupes livrées toutes faites (atelier Blender) : la fiche et les planches disent la même chose.
-  const faites = Object.entries(MODELES).filter(([, m]) => m.planches), fautes = [], sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  const faites = Object.entries(MODELES), fautes = [], sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
   for (const [cle, m] of faites) {
     const fiche = JSON.parse(readFileSync(new URL(`../${m.src}`, import.meta.url), 'utf8'));
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
     // Une roue qui avance d'un rayon, une patte courte et lourde : un cycle bien plus bref que la foulée d'un homme.
     // Une troupe des Gorvaks ou des Astréens se juge comme celle dont elle tient le rôle ; le Golem, tout en pierre, bouge lentement.
-    const role = cle.replace(/^(?:orc|mag)([A-Z])/, (_, c) => c.toLowerCase());
+    const role = cle.replace(/^(?:sol|orc|mag)([A-Z])/, (_, c) => c.toLowerCase());
     const engin = ['ram', 'catapult'].includes(role), lourd = engin || role === 'hydra' || cle === 'magChampion', court = cle === 'pig';
     if (!(fiche.cycle > (lourd ? 5 : court ? 15 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(role) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
@@ -1562,11 +1537,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     }
   }
   check('troupes livrées toutes faites (à pied, à cheval, sur l’eau, engins, Hydre et gibier) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 55 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
-  check('cuisson allégée reconnue à sa finesse (chute à demi-finesse, ou tout à un pixel par pixel monde)',
-    cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 66, hauteurMonde: 66 } })
-      && cuissonAllegee({ marche: { cellH: 49, hauteurMonde: 49 } })
-      && !cuissonAllegee({ marche: { cellH: 97, hauteurMonde: 48.5 }, mort: { cellH: 132, hauteurMonde: 66 } }));
+    faites.length === 71 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
 }
 
 // ---------------------------------------------------------------------------

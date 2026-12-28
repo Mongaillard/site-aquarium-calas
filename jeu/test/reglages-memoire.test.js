@@ -1,5 +1,5 @@
 // Réglages « mémoire » : le témoin de coupure, le plafond de mémoire des
-// troupes cuites et l'empreinte retenue des modèles. Rien de tout cela ne se
+// troupes. Rien de tout cela ne se
 // voit sous Node ; on en vérifie la logique, avec un faux stockage et de
 // fausses toiles (des dimensions, sans un seul pixel).
 // Lancement : node jeu/test/reglages-memoire.test.js
@@ -243,7 +243,7 @@ const sprites = await import('../js/sprites.js');
     troupesADecharger([t('a', 80, maintenant), t('b', 80, maintenant - 119)], maintenant, 120 * MO).length === 0);
   check('sans unité depuis deux minutes : elle sort',
     troupesADecharger([t('a', 80, maintenant), t('b', 80, maintenant - 120)], maintenant, 120 * MO).join() === 'b');
-  check('une troupe qui ne reviendrait pas du cache reste (cuisson allégée, cache indisponible)',
+  check('une troupe qui ne reviendrait pas du cache reste (ouvrier et milicien atlantes)',
     troupesADecharger([t('a', 80, maintenant), t('b', 80, 0, false)], maintenant, 120 * MO).length === 0);
   const sorties = troupesADecharger(
     [t('recente', 40, maintenant - 130), t('enJeu', 60, maintenant), t('ancienne', 40, maintenant - 900), t('moyenne', 40, maintenant - 400)],
@@ -255,8 +255,8 @@ const sprites = await import('../js/sprites.js');
 }
 
 // ---------------------------------------------------------------------------
-// La même chose de bout en bout, avec de fausses toiles : une troupe « cuite »
-// (relue d'un faux cache), sa copie pour l'autre camp, puis le ménage.
+// La même chose de bout en bout, avec de fausses toiles : une troupe et sa vraie
+// fiche, sa copie pour l'autre camp, puis le ménage.
 // ---------------------------------------------------------------------------
 console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
 {
@@ -273,15 +273,6 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   };
   const requetes = [];
   const evenements = [];
-  // Cinq atlas de 4000 × 2000 : 30,5 Mo pièce, soit 152,6 Mo par troupe — au-dessus du budget à elle seule.
-  const CLIPS = ['marche', 'repos', 'attaque', 'touche', 'mort'];
-  const meta = () => ({
-    cycle: 40,
-    clips: Object.fromEntries(CLIPS.map((etat) => [etat, {
-      cellW: 800, cellH: 125, ancreY: 100, hauteurMonde: 62.5, images: 16, directions: 5,
-      colonnes: [0, 1, 2, 3, 4].map((k) => ({ x: k * 800, l: 800, ancre: 400 })), duree: 1, boucle: etat === 'marche' || etat === 'repos',
-    }])),
-  });
   const reponse = (corps) => ({ ok: true, status: 200, headers: new Headers({ etag: '"v1"' }), ...corps });
   globalThis.location = { href: 'http://jeu.test/index.html' };
   globalThis.document = { createElement: () => fausseToile() };
@@ -292,36 +283,28 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   globalThis.fetch = async (src, options = {}) => {
     requetes.push(`${options.method || 'GET'} ${src}`);
     return reponse({
-      arrayBuffer: async () => new TextEncoder().encode(`modele ${src} `.repeat(8)).buffer,
-      // L'ouvrier et le milicien atlantes sont livrés tout faits : leur vraie fiche, et des planches.
+      // Leur vraie fiche, et des planches de 4000 × 2000 : 30,5 Mo pièce.
       json: async () => JSON.parse(readFileSync(new URL(`../${src}`, import.meta.url), 'utf8')), blob: async () => ({}),
     });
   };
-  // Un cache qui a tout : chaque cuisson demandée y est déjà rangée.
-  globalThis.caches = {
-    open: async () => ({
-      match: async (cle) => (String(cle).includes('&clip=') ? { blob: async () => ({}) } : { json: async () => meta() }),
-      put: async () => {}, keys: async () => [], delete: async () => true,
-    }),
-  };
   const attendre = async (pret, tours = 200) => { for (let i = 0; i < tours && !pret(); i++) await new Promise((r) => setTimeout(r, 0)); return pret(); };
   const { spriteDe, memoireTroupes, entretenirMemoire, rendreVariantes, imagePourJoueur } = sprites;
-  const MO_TROUPE = (5 * 4000 * 2000 * 4) / 1048576;
+  const MO_PLANCHE = (4000 * 2000 * 4) / 1048576, MO_TROUPE = 7 * MO_PLANCHE;   // six gestes et leurs ombres : au-dessus du budget à elle seule
   const mo = () => Math.round(memoireTroupes().mo * 10) / 10;
 
   check('rien en mémoire avant la première troupe', memoireTroupes().troupes === 0 && memoireTroupes().octets === 0);
   entretenirMemoire(10, [['priest', 'solarien']]);
-  check('le ménage ne fait rien cuire : une troupe jamais vue attend son premier dessin', requetes.length === 0 && memoireTroupes().troupes === 0);
+  check('le ménage ne charge rien : une troupe jamais vue attend son premier dessin', requetes.length === 0 && memoireTroupes().troupes === 0);
   check('au premier dessin elle est demandée ; en attendant, pas d’image', spriteDe('priest', 'solarien') === null);
   await attendre(() => spriteDe('priest', 'solarien'));
-  check('son modèle n’est lu qu’une fois', requetes.join() === 'GET assets/modeles/sol-pretre.json', requetes.join(', '));
+  check('sa fiche et ses planches ne sont lues qu’une fois, et rien d’autre', requetes[0] === 'GET assets/troupes/sol-pretre.json' && requetes.length === 8 && new Set(requetes).size === 8 && requetes.every((q) => q.includes('/sol-pretre')), requetes.join(', '));
   const pretresse = spriteDe('priest', 'solarien');
-  check('une troupe relue du cache est prête, et comptée', !!pretresse && pretresse.def.cuit3d && memoireTroupes().troupes === 1 && Math.abs(memoireTroupes().mo - MO_TROUPE) < 0.01,
+  check('une troupe chargée est prête, et comptée', !!pretresse && pretresse.def.cuit3d && memoireTroupes().troupes === 1 && Math.abs(memoireTroupes().mo - MO_TROUPE) < 0.01,
     `${mo()} Mo`);
   const origine = pretresse.def.clips.marche.canvas;
   check('le camp d’origine dessine l’atlas lui-même', imagePourJoueur(pretresse, 0) === origine);
   const rouge = imagePourJoueur(pretresse, 1);
-  check('la copie de l’autre camp se fabrique au premier dessin, et pèse', rouge !== origine && rouge.width === 4000 && Math.abs(memoireTroupes().mo - MO_TROUPE * 1.2) < 0.01,
+  check('la copie de l’autre camp se fabrique au premier dessin, et pèse', rouge !== origine && rouge.width === 4000 && Math.abs(memoireTroupes().mo - MO_TROUPE - MO_PLANCHE) < 0.01,
     `${mo()} Mo`);
 
   // (a) La copie de l'autre camp : rendue après trente secondes sans dessin.
@@ -360,7 +343,7 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   await attendre(() => { const s = spriteDe('villager', 'atlante'); return s && s.def.cuit3d; });
   entretenirMemoire(230, [['priest', 'solarien']]);
   entretenirMemoire(900, [['priest', 'solarien']]);
-  check('l’ouvrier et le milicien atlantes, cuits au lancement, ne sont jamais déchargés',
+  check('l’ouvrier et le milicien atlantes, chargés au lancement, ne sont jamais déchargés',
     !!spriteDe('villager', 'atlante').def.cuit3d && !!spriteDe('militia', 'atlante').def.cuit3d, `${memoireTroupes().troupes} troupes`);
 
   // Le retour : un Sphinx en formation suffit à la faire relire, sans rien annoncer au joueur.
@@ -386,122 +369,10 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   spriteDe('spearman', 'solarien');
   await attendre(() => { const s = spriteDe('spearman', 'solarien'); return s && s.def.src && s.def.src.includes('sol-lancier'); });
   const lancierSol = spriteDe('spearman', 'solarien');
-  check('une troupe solarienne est cuite sous sa propre clé', !!lancierSol && lancierSol.def.src.includes('sol-lancier'));
+  check('une troupe solarienne est chargée sous sa propre clé', !!lancierSol && lancierSol.def.src.includes('sol-lancier'));
   entretenirMemoire(2010, [['spearman', 'solarien'], ['priest', 'solarien'], ['hydra', 'solarien']]);
   entretenirMemoire(2200, [['priest', 'solarien'], ['hydra', 'solarien']]);
   check('sans lancier solarien depuis deux minutes : déchargé à son tour', lancierSol.def.clips.marche.canvas.width === 0);
-}
-
-// ---------------------------------------------------------------------------
-// L'empreinte retenue : le modèle n'est plus relu à chaque lancement.
-// (Chaque « lancement » est une instance neuve du module, le stockage local reste.)
-// ---------------------------------------------------------------------------
-console.log('\n--- Les clés du cache des atlas, sur le web et dans l’application iOS ---');
-{
-  const { baseDuCache } = await import('../js/modele3d.js');
-  const dansLApplication = baseDuCache({ href: 'capacitor://localhost/index.html' });
-  check('sur le web, les clés partent de l’adresse de la page (les caches déjà remplis restent bons)',
-    baseDuCache({ href: 'https://site.test/jeu/index.html?x=1' }) === 'https://site.test/jeu/index.html?x=1' && baseDuCache({ href: 'http://localhost:8080/' }) === 'http://localhost:8080/');
-  check('dans l’application (capacitor://, que le cache refuse), elles partent d’une base https', new URL('assets/modeles/sol-pretre.json', dansLApplication).protocol === 'https:', dansLApplication);
-}
-
-console.log('\n--- Empreinte des modèles retenue d’un lancement à l’autre ---');
-{
-  const { marqueFichier } = await import('../js/modele3d.js');
-  check('la marque d’un fichier : son ETag (faible ou fort, c’est le même) et sa date',
-    marqueFichier(new Headers({ etag: 'W/"abc"', 'last-modified': 'hier' })) === marqueFichier(new Headers({ etag: '"abc"', 'last-modified': 'hier' }))
-    && marqueFichier(new Headers({ etag: '"abc"' })) !== marqueFichier(new Headers({ etag: '"abd"' }))
-    && marqueFichier(new Headers({ 'last-modified': 'hier' })) !== '' && marqueFichier(new Headers({ 'content-length': '12' })) === '');
-
-  const SRC = 'assets/modeles/sol-pretre.json';
-  const stockage = fauxStockage();
-  globalThis.localStorage = stockage;
-  let serveur = { etag: '"v1"', corps: 'modele un '.repeat(40), entetes: true, head: 'ok' };
-  let requetes = [], cles = [], cacheVide = false;
-  globalThis.fetch = (src, options = {}) => {
-    const methode = options.method || 'GET';
-    requetes.push(methode);
-    const entetes = new Headers(serveur.entetes ? { etag: serveur.etag, 'last-modified': 'Sun, 04 Oct 2026 10:00:00 GMT' } : {});
-    if (methode === 'HEAD') {
-      if (serveur.head === 'panne') return Promise.reject(new TypeError('hors ligne'));
-      // (Un réseau à la peine : la réponse ne vient jamais ; seul l'abandon de la demande y met fin.)
-      if (serveur.head === 'muet') return new Promise((_, echec) => options.signal.addEventListener('abort', () => echec(new Error('abandon'))));
-      return Promise.resolve({ ok: serveur.head === 'ok', status: serveur.head === 'ok' ? 200 : 405, headers: entetes });
-    }
-    return Promise.resolve({ ok: true, status: 200, headers: entetes, arrayBuffer: async () => new TextEncoder().encode(serveur.corps).buffer });
-  };
-  globalThis.caches = {
-    open: async () => ({
-      match: async (cle) => {
-        if (String(cle).includes('&clip=')) return { blob: async () => ({}) };
-        cles.push(String(cle));
-        return cacheVide ? undefined : { json: async () => ({ cycle: 40, clips: {} }) };
-      },
-      put: async () => {}, keys: async () => [], delete: async () => true,
-    }),
-  };
-  let n = 0;
-  const lancement = async () => (await import(`../js/modele3d.js?lancement=${++n}`)).modeleCuit;
-  const essai = async (modeleCuit) => { requetes = []; cles = []; return modeleCuit('solPriest', 32, null); };
-
-  let modeleCuit = await lancement();
-  let cuit = await essai(modeleCuit);
-  const cle1 = cles[0];
-  check('premier lancement : le modèle est lu une fois, son empreinte retenue', requetes.join() === 'GET' && cuit.enCache === true
-    && JSON.parse(stockage.getItem('aem.empreintes.v1'))[SRC].empreinte.length > 0, requetes.join());
-  await essai(modeleCuit);
-  check('même page (une troupe déchargée qui revient) : plus aucune requête, même clé de cache', requetes.length === 0 && cles[0] === cle1, requetes.join());
-
-  modeleCuit = await lancement();
-  cuit = await essai(modeleCuit);
-  check('lancement suivant, fichier inchangé : les en-têtes seulement, pas le fichier', requetes.join() === 'HEAD' && cles[0] === cle1 && cuit.enCache === true, requetes.join());
-
-  serveur = { ...serveur, etag: '"v2"', corps: 'modele deux '.repeat(40) };
-  modeleCuit = await lancement();
-  await essai(modeleCuit);
-  const cle2 = cles[0];
-  check('fichier changé sur le serveur : il est relu, et la clé de cache change', requetes.join() === 'HEAD,GET' && cle2 !== cle1, requetes.join());
-  modeleCuit = await lancement();
-  await essai(modeleCuit);
-  check('… puis de nouveau les en-têtes seulement, sous la nouvelle clé', requetes.join() === 'HEAD' && cles[0] === cle2, requetes.join());
-
-  for (const [panne, libelle] of [['panne', 'hors ligne'], ['refus', 'demande d’en-têtes refusée par le serveur']]) {
-    serveur = { ...serveur, head: panne };
-    modeleCuit = await lancement();
-    await essai(modeleCuit);
-    check(`${libelle} : on relit le fichier, comme avant`, requetes.join() === 'HEAD,GET' && cles[0] === cle2, requetes.join());
-  }
-  serveur = { ...serveur, head: 'muet' };
-  modeleCuit = await lancement();
-  const debut = Date.now();
-  await essai(modeleCuit);
-  check('réseau à la peine : deux secondes d’attente au plus, puis le fichier', requetes.join() === 'HEAD,GET' && cles[0] === cle2 && Date.now() - debut < 3500,
-    `${Date.now() - debut} ms`);
-
-  serveur = { ...serveur, head: 'ok', entetes: false };
-  modeleCuit = await lancement();
-  await essai(modeleCuit);
-  check('un serveur qui ne dit plus rien du fichier : relu, et plus rien n’est retenu',
-    requetes.join() === 'HEAD,GET' && JSON.parse(stockage.getItem('aem.empreintes.v1'))[SRC] === undefined, requetes.join());
-  modeleCuit = await lancement();
-  await essai(modeleCuit);
-  check('… donc relu à chaque lancement, sans demande inutile', requetes.join() === 'GET', requetes.join());
-
-  globalThis.localStorage = { getItem() { throw new Error('refusé'); }, setItem() { throw new Error('refusé'); } };
-  serveur = { ...serveur, entetes: true };
-  modeleCuit = await lancement();
-  cuit = await essai(modeleCuit).catch((e) => e);
-  check('stockage refusé : le fichier est lu, rien ne casse', requetes.join() === 'GET' && cuit.enCache === true, requetes.join());
-
-  // Empreinte retenue, mais atlas absents du cache : il faut le fichier pour cuire (la cuisson, elle, n'existe pas sous Node).
-  globalThis.localStorage = stockage;
-  await essai(await lancement());          // retient l'empreinte
-  cacheVide = true;
-  const avertir = console.warn; console.warn = () => {};
-  modeleCuit = await lancement();
-  const issue = await essai(modeleCuit).then(() => 'cuit', () => 'cuisson impossible');
-  console.warn = avertir;
-  check('empreinte retenue mais atlas absents du cache : le fichier est relu pour cuire', requetes.join() === 'HEAD,GET' && issue === 'cuisson impossible', `${requetes.join()} → ${issue}`);
 }
 
 console.log(`\n${failures === 0 ? '✅ Tous les tests passent' : `❌ ${failures} test(s) en échec`}`);

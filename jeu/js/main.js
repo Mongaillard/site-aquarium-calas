@@ -138,7 +138,7 @@ export function speedDef(id) {
  * L'ombre portée est à demi transparente : la toucher n'est pas toucher les murs.
  */
 function pixelOpaque(sprite, u, v) {
-  // (Sans déstructurer : l'autre camp d'un modèle cuit se fabrique à la lecture.)
+  // (Sans déstructurer : la planche de l'autre camp se fabrique à la lecture.)
   const { bleu } = sprite.variantes;
   const image = bleu && bleu.getContext ? bleu : sprite.variantes.rouge;
   if (!image || !image.getContext) return true;
@@ -503,7 +503,7 @@ class Game {
   /**
    * Ce que le jeu mesure de lui-même, pour la ligne « Mesures » du menu de
    * pause : images par seconde sur les dernières secondes de jeu (0 : pas
-   * encore mesuré), mémoire et nombre des troupes cuites, pixels par point,
+   * encore mesuré), mémoire et nombre des troupes, pixels par point,
    * incidents relevés par le témoin.
    */
   mesures() {
@@ -1503,7 +1503,7 @@ class Game {
   trainUnit(building, unitType) {
     this.world.trainUnit(building, unitType);
     if (this.guide) this.guide.noter('formation');
-    prevoirTroupe(unitType, building.player.civ);   // son modèle se cuit pendant la formation
+    prevoirTroupe(unitType, building.player.civ);   // ses planches se chargent pendant la formation
   }
   researchTech(building, techId) { this.world.researchTech(building, techId); }
   advanceAge(building) {
@@ -2695,7 +2695,7 @@ document.addEventListener('resume', () => { if (audio.ctx && document.visibility
   const note = document.getElementById('note-autonome');
   if (note && EN_MAGASIN) note.textContent = txt('Le jeu fonctionne sans connexion. Ta progression est gardée sur cet appareil.');
 }
-// Les illustrations se chargent — et les unités en 3D se cuisent — pendant
+// Les illustrations se chargent pendant
 // que le joueur choisit sa partie : elles sont prêtes quand elle commence.
 // Le sol d'abord : 0,4 Mo, mais demandé après tout le reste il arrivait en
 // dernier, et la partie s'ouvrait sur un damier de couleurs.
@@ -2703,18 +2703,16 @@ surveillerLesImages();
 setStyleUnites(loadStyle());
 chargerClimat(imagesDuClimat(settings.climat));
 chargerSprites();
-// (Après : villageois et milicien atlantes, qui servent de repli, se cuisent d'abord.)
+// (Après : villageois et milicien atlantes, qui servent de repli, arrivent d'abord.)
 chargerCivilisation(settings.civ);
 chargerCivilisation(settings.civAdverse);
-// Si la cuisson finit en pleine partie, les personnages changent sous les
-// yeux du joueur : on le lui dit, comme on lui dit si elle a échoué.
+// Une troupe manque : un dessin la remplace, et on le dit au joueur.
 window.addEventListener('modeles3d', (ev) => {
-  if (currentGame && currentGame.renderer) currentGame.renderer.cuissonVue();
+  if (currentGame && currentGame.renderer) currentGame.renderer.troupeArrivee();
   if (ev.detail && ev.detail.retour) return;   // une troupe déchargée revient du cache : rien à annoncer
   if (!currentGame || !currentGame.running || styleUnites() !== '3d') return;
   const e = etatModeles3d();
-  if (e.etat === 'pret' && e.alleges && e.alleges.length) currentGame.ui.toast(txt`Personnages 3D allégés faute de mémoire (${e.alleges.join(', ')})`, 'warn');
-  else if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
+  if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
 });
 
 // Mode hors ligne : uniquement là où le jeu est déployé en entier (le
@@ -2724,7 +2722,7 @@ const deploiementComplet = document.querySelector('link[rel="manifest"]') !== nu
 if (deploiementComplet && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((sw) => {
-      // Les troupes des Gorvaks et des Astréens arrivent après coup (sw.js, PLUS_TARD), sauf chez qui ménage ses données.
+      // Les troupes des Solariens, des Gorvaks et des Astréens arrivent après coup (sw.js, PLUS_TARD), sauf chez qui ménage ses données.
       if (!navigator.connection?.saveData) setTimeout(() => sw.active?.postMessage('plus-tard'), 20000);
     }).catch(() => { /* hors-ligne indisponible, sans gravité */ });
   });

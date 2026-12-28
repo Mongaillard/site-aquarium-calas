@@ -52,11 +52,8 @@
 | `solariens/*.webp` (treize bâtiments, un champ, deux chantiers) | Les **bâtiments des Solariens** : Palais du Soleil en terrasses, maison de terre crue, Cour des Gardes, Champ de tir, Enclos des montures, Atelier des engins, Fonderie à coupole, Temple du Soleil et ses colosses, Grenier et sa meule à dromadaire, camps de bûcherons et de mineurs, ferme au chadouf, tour de guet ; `champ.webp` : la ferme qui se bâtit, `chantier-grand.webp` et `chantier-petit.webp` : les travaux en grès (trois cases chacun). Trois pixels par pixel monde, ombre comprise ; voiles et bannières bleu roi = couleur d'équipe | Modélisés et rendus dans Blender par `atelier-blender/scripts/solariens.py` ; bêtes, engins et statues : les modèles du jeu, figés (`modeles.py`) |
 | `orques/*.webp` (treize bâtiments, un champ, deux chantiers, un port sous ses huit orientations, le mur, le portail et les pièces du rempart) | Les **bâtiments des Gorvaks**, orques des marais : rondins appointés, peaux cousues, côtes et crânes de géants, fer noir et feux. Trois pixels par pixel monde, ombre comprise ; bannières bleu roi = couleur d'équipe | Modélisés et rendus dans Blender par `atelier-blender/scripts/orques_bat.py` et `orques_bat2.py` ; remparts : `remparts_peuples.py` |
 | `mages/*.webp` (les mêmes pièces) | Les **bâtiments des Astréens**, mages des étoiles : pierre blanche, toits de tuiles violettes, or et cristaux | Modélisés et rendus dans Blender par `atelier-blender/scripts/mages_bat.py` et `mages_bat2.py` ; remparts : `remparts_peuples.py` |
-| `modeles/sol-fellah.json`, `sol-garde.json`, `sol-lancier.json`, `sol-archer.json` | Les quatre premières **troupes des Solariens** en 3D : le Fellah (ouvrier, onze animations et six outils), le Garde à coiffe rayée (épée et bouclier), le Lancier, l'Archer | Six vues dessinées par ChatGPT (palette vive, tissu bleu roi), forme et texture TripoSG ; animations des packs Villageois, Milicien, Lancier et Archer de l'Atelier 3D |
-| `portrait-sol-fellah.webp`, `portrait-sol-garde.webp`, `portrait-sol-lancier.webp`, `portrait-sol-archer.webp` | Leurs portraits, 90×108 | Rendus de leurs modèles |
-| `modeles/sol-chacal.json`, `sol-mehariste.json`, `sol-elite.json`, `sol-pretre.json` | La suite des **troupes des Solariens** en 3D : le Chacal dressé (éclaireur, à quatre pattes), le Méhariste sur son dromadaire (cavalerie lourde), le Garde masqué à tête de chacal (élite), le Prêtre du Soleil et son sceptre | Six vues dessinées par ChatGPT (même palette), forme et texture TripoSG ; animations des packs Loup, Cavalier, Milicien et Prêtre de l'Atelier 3D (le sceptre solaire est un accessoire ajouté à l'Atelier pour l'occasion) |
-| `modeles/sol-belier.json`, `sol-catapulte.json` | Les **engins des Solariens** : les anciens bélier et catapulte atlantes, bois reteinté en blond, ferrures en bronze doré | Modèles atlantes repris tels quels (mêmes animations), couleurs changées par programme |
-| `portrait-sol-chacal.webp`, `portrait-sol-mehariste.webp`, `portrait-sol-elite.webp`, `portrait-sol-pretre.webp`, `portrait-sol-belier.webp`, `portrait-sol-catapulte.webp` | Leurs portraits, 90×108 | Rendus de leurs modèles |
+| `troupes/sol-*.json`, `troupes/sol-*.webp` (seize troupes) | Les **troupes des Solariens** : Fellah (ouvrier, onze gestes), Garde à coiffe rayée, Lancier au bouclier en peau de vache, Archère, Arbalétrière, Archère montée, Chacal dressé, Méhariste, Garde à tête de chacal (élite), Prêtre du Soleil, Pavoisier, Frondeuse, Sapeur, Sphinx, Bélier d'Amon et Catapulte solaire. Neuf vues, ombre de chaque pose, tissu bleu roi = couleur d'équipe | Modélisés, animés et rendus dans Blender (`atelier-blender/scripts/soleil.py`, `soleil2.py`, `fauves.py`, `engins_soleil.py`), d'après quatre images de référence générées par l'auteur avec ChatGPT le 28 décembre 2026 (tenues des cinq soldats, têtes de l'archère, du prêtre et du garde) : des guides, rien d'elles n'est dans le jeu |
+| `portrait-sol-*.webp` (seize) | Leurs portraits, 90×108 | Rendus des mêmes modèles (`portrait.py`) |
 | `collections/*.webp` (quatorze planches) | Les **autocollants des collections** : neuf par planche, en grille 3 × 3 de cases de 320 px (planche de 960 × 960), de gauche à droite et de haut en bas dans l'ordre de `js/collections-config.js` — La Basse-cour, La Grande Marée, Les Sables, Le Chantier, Les Gaffes de guerre, Les Monstres, Le Banquet, La Cour, La Nuit des Citrouilles, Le Grand Tournoi et Le Grand Froid (deux planches chacune). Style « boîte de jeu » : aplats vifs, contour d'encre épais, fond transparent | Une planche par demande à ChatGPT (la liste des neuf sujets, le style, l'icône du jeu jointe comme modèle), le 9 octobre 2026 ; chaque dessin isolé par ses pixels opaques, recadré et centré dans sa case par `decouper_planche.py` (hors dépôt). Le « Mouton volant » de la Basse-cour a été redessiné seul le même jour (bonnet d'aviateur, museau rose) : le premier rappelait trop un mouton de dessin animé connu |
 | `vue360/*` (modèles `.bin`, leurs images et leurs ombres) | Les **modèles de la vue à 360°** : bâtiments, chantiers et champs des quatre peuples, navires, douze arbres, or et baies | Les mêmes modèles Blender que les images de la vue classique, faits pour le jeu (`atelier-blender/`), allégés, leur lumière cuite dans l'image ; textures des mêmes sources |
 | `teintures/*.webp` (trente-deux images) | Les **vignettes des teintures** : le Milicien atlante, le Garde solarien, le Cogneur gorvak et le Garde runique astréen au repos, tels qu'ils sont peints (`origine-…`) puis dans chaque matière — les quatre de l'atelier (`argent-…`, `jade-…`, `obsidienne-…`, `amethyste-…`) et les trois de saison (`feuFollet-…`, `pourpre-…`, `neige-…`, faites le 13/10/2026 à partir des vignettes d'origine) —, 112 × 112 | Tirées du jeu lui-même : l'atlas cuit de la troupe, passé par `teindrePixels` (`js/teintures.js`) — à refaire si une matière change de réglage : `python3 outils/vignettes-teintures.py <matière>…` refait les quatre vignettes d'une matière à partir de celles d'origine (`outils/origines-teintures.py` les prend dans les planches du jeu) (`--planche image.jpg` pour comparer avant de garder) |
@@ -104,21 +101,13 @@ repeignait le visage en bleu ; on ne prend donc que les rouges francs (teinte
 
 ## Les unités en 3D
 
-Le milicien et le villageois du style « 3D » (le style par défaut) ne sont pas
-des planches : ce sont les modèles animés de l'Atelier 3D (exportés en `.glb`,
-passés en glTF texte, données en base64 : tout hébergeur sert du JSON), que le
-jeu cuit lui-même au premier lancement (`js/modele3d.js`, avec le paquet
-three.js réduit de l'essai « 3D en direct », `js/vendor/three-jeu.min.js`). Caméra commune des sprites — orthographique, au sud, 30°
-au-dessus de l'horizon —, huit directions par animation, 2 px d'atlas par px
-monde, bords francs et liseré sombre comme les exports de l'Atelier. Le
-résultat est gardé dans le Cache Storage (`aem-modeles-3d`) : les lancements
-suivants le relisent en une seconde, sans three.js. Pour changer de modèle,
-remplacer le fichier : l'empreinte change, la cuisson se refait
-une fois. Les styles « Animé » et « Peint » gardent les planches dessinées, et
-servent aussi le temps de la première cuisson, ou si l'appareil n'a pas de
-WebGL.
+Toutes les troupes du style « 3D » (le style par défaut) sont modélisées, animées
+et rendues dans Blender (`atelier-blender/`) ; le jeu reçoit leurs planches toutes
+faites (`js/modele3d.js` les lit). Jusqu'en décembre 2026, certaines venaient de
+l'Atelier 3D de l'auteur et le téléphone les préparait lui-même : cette étape
+n'existe plus. Les styles « Animé » et « Peint » gardent les planches dessinées.
 
-L'**Hydre** n'existe qu'en 3D, comme l'Atlante et l'archer : cuite à la demande,
+L'**Hydre** n'existe qu'en 3D, comme l'Atlante et l'archer : chargée à la demande,
 à la première invoquée. Sa hauteur de repos fait 66 px monde (un homme : 42), sa
 marche du jeu est le trot de l'Atelier — c'est lui qui couvre, par foulée, la
 distance que l'unité parcourt à sa vitesse. Pour l'adversaire, tout le bleu et

@@ -301,7 +301,7 @@ export function rangImage(clip, image) {
 }
 
 /**
- * Position dans une animation cuite au temps `t` (secondes), en images et
+ * Position dans une animation au temps `t` (secondes), en images et
  * fraction d'image. Une boucle répartit ses images sur un tour et recommence ;
  * un geste va de la première à la dernière, puis y reste.
  */
@@ -697,8 +697,8 @@ export class Renderer {
     if (voulu !== this.dpr) { this.dpr = voulu; this.resize(); }
   }
 
-  /** Une cuisson de modèle vient de finir : la fenêtre de mesure en cours ne vaut rien. */
-  cuissonVue() { this.cadence.souillee = true; }
+  /** Une troupe vient d'arriver : la fenêtre de mesure en cours ne vaut rien. */
+  troupeArrivee() { this.cadence.souillee = true; }
 
   /**
    * Garde-fou de la toile à trois pixels par point, par fenêtres de cent vingt
@@ -709,7 +709,7 @@ export class Renderer {
    * (surToileReduite). Sinon — un téléphone en économie d'énergie tourne à
    * trente images par seconde quoi qu'on dessine — on remonte à trois et on
    * ne réessaiera que si le jeu ralentit encore d'un cinquième par rapport à
-   * cette mesure. Une fenêtre où un modèle se cuisait, ou
+   * cette mesure. Une fenêtre où une troupe arrivait, ou
    * qui contient un retour d'arrière-plan, est écartée. Rien n'est retenu
    * d'une partie à l'autre.
    */
@@ -725,10 +725,10 @@ export class Renderer {
     // (La fenêtre témoin est courte : pendant qu'elle dure, toute l'image est plus douce.)
     if (c.n < (c.temoin ? 40 : 120)) return;
     const moyenne = c.duree / c.n;
-    const ecartee = c.souillee || etatModeles3d().etat === 'cuisson';
+    const ecartee = c.souillee || etatModeles3d().etat === 'chargement';
     c.n = 0; c.duree = 0; c.souillee = false;
     if (ecartee) {
-      // Un témoin écarté (une troupe se cuisait) ne laisse pas la toile réduite.
+      // Un témoin écarté (une troupe arrivait) ne laisse pas la toile réduite.
       if (c.temoin) { this.dpr = c.haut; this.resize(); c.temoin = 0; c.attente = 12; }
       c.suite = 0; return;
     }
@@ -2360,7 +2360,7 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Le bélier dessiné au code ne sert plus qu'en attendant son modèle 3D (ou sans WebGL).
+    // Le bélier dessiné au code ne sert plus qu'en attendant ses planches.
     if (u.type === 'ram' && !spriteDe('ram', u.player.civ)) {
       ctx.fillStyle = '#6b4a2a';
       ctx.save();
@@ -2485,7 +2485,7 @@ export class Renderer {
   /** Ce qu'une troupe illustrée porte au-dessus d'elle : la pastille de sa charge, sa barre de vie, les éclats de son travail. */
   dessinerMarques(u, sprite, x, y) {
     const r = u.radius;
-    // Une troupe cuite est deux fois plus haute que les anciennes : la
+    // Une troupe de l'atelier est deux fois plus haute que les anciennes : la
     // pastille de charge et la barre de vie lui barraient le torse. Elles
     // passent au-dessus de sa tête, sans le balancement de la marche codée.
     let sommet = null;
@@ -2692,7 +2692,7 @@ export class Renderer {
   }
 
   /**
-   * Personnage cuit depuis son modèle 3D (voir modele3d.js) : une animation
+   * Personnage de l'atelier (voir modele3d.js) : une animation
    * par état, chacune dans son atlas, en huit directions — un geste de travail
    * se tourne vers sa cible au lieu d'être retourné en miroir. L'attaque passe
    * avant tout ; en chemin, la marche (le fagot sur l'épaule si l'on rapporte
@@ -2717,7 +2717,7 @@ export class Renderer {
     ctx.globalAlpha = force;
   }
 
-  /** Le geste d'une troupe cuite à cet instant : `{ clip, image, angle }` (son ombre et son corps montrent le même). */
+  /** Le geste d'une troupe à cet instant : `{ clip, image, angle }` (son ombre et son corps montrent le même). */
   poseModele3D(u, sprite, anim) {
     const { clips } = sprite.def;
     if (u.def.naval) return poseNavire(this, u, clips, anim, positionImage);
@@ -2821,7 +2821,7 @@ export class Renderer {
   }
 
   /**
-   * Une image d'un atlas cuit, posée par sa ligne des pieds en (x, sol).
+   * Une image d'une planche, posée par sa ligne des pieds en (x, sol).
    * `image` porte une fraction ; on dessine UNE image, la plus proche. (Un
    * temps, la suivante était fondue par-dessus : le personnage était alors
    * en permanence la superposition de deux poses — bras et jambes dédoublés
@@ -2835,19 +2835,19 @@ export class Renderer {
     const demi = !Number.isInteger(k);
     if (demi) { image *= clip.virage.images / clip.images; clip = clip.virage; k = Math.floor(k); }
     const { cellH, ancreY, hauteurMonde, images, colonnes } = clip;
-    // (e vaut exactement un demi en cuisson normale : deux pixels d'atlas par pixel monde.)
+    // (e vaut un demi : deux pixels de planche par pixel monde.)
     const h = hauteurMonde, e = h / cellH;
     // Les troupes du joueur portent sa teinture (`this.teinture`, posée au lancement de la partie) ;
     // les autres, la couleur de leur bord : bleu pour le sien et ses alliés, rouge en face.
     const source = this.teinture && joueur === this.world.humanIndex ? clip.variantes.teinte(this.teinture)
       : this.world.bordDe(joueur) === 0 ? clip.variantes.bleu : clip.variantes.rouge;
     const ctx = this.ctx;
-    // Cinq directions cuites : nord-ouest, ouest et sud-ouest sont le miroir
+    // Cinq directions dessinées : nord-ouest, ouest et sud-ouest sont le miroir
     // du nord-est, de l'est et du sud-est, retournées autour de l'ancre.
     const miroir = k >= (clip.directions || 8);
     if (miroir) k = (demi ? 7 : 8) - k;
     // L'atlas a une colonne par direction, chacune à sa largeur (voir
-    // recadrer). C'est l'ANCRE qu'on pose sur un pixel entier de la toile :
+    // modele3d.js). C'est l'ANCRE qu'on pose sur un pixel entier de la toile :
     // au zoom de départ une case d'atlas couvre exactement ses pixels d'écran,
     // rien n'est rééchantillonné, et les pieds ne bougent pas quand la troupe
     // change de direction.

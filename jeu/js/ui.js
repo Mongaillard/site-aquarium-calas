@@ -1089,13 +1089,8 @@ export class UI {
   texteModeles3d() {
     const e = etatModeles3d();
     const texte = {
-      cuisson: txt('Tes personnages 3D se préparent (au premier lancement seulement) : les dessins servent en attendant.'),
-      pret: e.alleges && e.alleges.length
-        // (L'application n'a pas d'onglets : on y ferme d'autres applications.)
-        ? (EN_MAGASIN
-          ? txt`Tes personnages 3D sont prêts, mais allégés faute de mémoire (${e.alleges.join(', ')}) : ils paraissent plus flous. Ferme d’autres applications puis relance le jeu.`
-          : txt`Tes personnages 3D sont prêts, mais allégés faute de mémoire (${e.alleges.join(', ')}) : ils paraissent plus flous. Ferme les autres onglets puis relance le jeu.`)
-        : txt('Tes personnages 3D sont prêts, à pleine finesse.'),
+      chargement: txt('Tes personnages arrivent : des dessins servent en attendant.'),
+      pret: txt('Tes personnages 3D sont prêts, à pleine finesse.'),
       // (Dans l'application, pas de chemin de fichier ni de code d'erreur sous les yeux du joueur : la console les garde.)
       absent: EN_MAGASIN
         ? txt('Tes personnages 3D n’ont pas pu se préparer sur cet appareil : les dessins les remplacent.')
@@ -1352,9 +1347,7 @@ export class UI {
         <li>${txt`<b>Illustrations</b> (personnages, bâtiments, arbres, décor, textures de sol et
           d'eau, coffres, autocollants des collections) — générées par l'auteur du jeu, puis
           découpées et détourées pour le jeu.`}</li>
-        <li>${txt`<b>Chevalier, villageois, archer, lancier, Atlante, Champion, Arbalétrier, Archer monté, Éclaireur, Cavalier, Bélier, Catapulte, Prêtresse et Hydre 3D ; Fellah, Garde, Lancier, Archer, Arbalétrier, Archer monté, Chacal dressé, Méhariste, Garde masqué, Prêtre du Soleil et Sphinx des Solariens</b> — modèles et animations de l'auteur du
-          jeu, faits dans son Atelier 3D ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu ; cuits par
-          ${lien('https://threejs.org', 'three.js')} (licence MIT).`}</li>
+        <li>${txt`<b>Personnages, montures, engins, bêtes et navires</b> des quatre peuples — modelés, habillés et animés pour le jeu par son auteur, avec ${lien('https://www.blender.org', 'Blender')} ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu.`}</li>
         <li>${txt`<b>Chevalier 3D d'essai</b> (styles « 3D précalculée » et « 3D en direct ») — KayKit Adventurers, par
           ${lien('https://www.kaylousberg.com', 'Kay Lousberg')},
           domaine public (CC0) ; rendu en direct par

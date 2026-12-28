@@ -3,11 +3,11 @@
 // casques et des bijoux devient argent, jade, obsidienne ou améthyste.
 //
 // Une teinture ne change rien au combat, et elle ne touche JAMAIS au tissu à
-// la couleur du camp : ces pixels-là sont marqués à la cuisson (ALPHA_EQUIPE,
-// js/modele3d.js) et repris tels quels. On reconnaît donc toujours un camp à
+// la couleur du camp : l'atelier a marqué ces pixels-là (estDuCamp,
+// js/modele3d.js), ils sont repris tels quels. On reconnaît donc toujours un camp à
 // son bleu ou à son rouge, quelle que soit la matière de son armure.
 //
-// Elle s'applique à l'atlas CUIT d'une troupe — une copie de plus, fabriquée
+// Elle s'applique aux planches d'une troupe — une copie de plus, fabriquée
 // au premier dessin et rendue quand on ne la dessine plus (voir
 // variantesEquipe, js/sprites.js) —, et seulement aux troupes du joueur.
 //
@@ -24,7 +24,7 @@
 import { retoucher, estDuCamp } from './modele3d.js';
 
 /**
- * Où est l'or sur un modèle cuit — mesuré sur les trente-quatre modèles :
+ * Où est l'or sur une troupe — mesuré sur les trente-quatre modèles :
  *   - l'or franc tient entre 36 et 64° ;
  *   - l'or dans l'ombre descend jusqu'à 30°, où il croise la peau en pleine
  *     lumière : il s'en distingue par sa couleur plus dense (saturation au-delà
@@ -131,13 +131,12 @@ function versRVB(teinte, sat, lum) {
 }
 
 /**
- * Teint les pixels d'un atlas cuit, en place (`p` : quatre octets par pixel) :
+ * Teint les pixels d'une planche, en place (`p` : quatre octets par pixel) :
  * l'or selon `regles` (celles de reglesDeTeinture), puis l'acier selon `acier`
- * (acierDeTeinture) s'il y en a. Le tissu du camp (voir estDuCamp ; `fondu` :
- * une planche à bords fondus) et les pixels vides ne bougent pas. Rend le nombre de pixels changés. Pure : sert
+ * (acierDeTeinture) s'il y en a. Le tissu du camp (voir estDuCamp) et les pixels vides ne bougent pas. Rend le nombre de pixels changés. Pure : sert
  * aux tests.
  */
-export function teindrePixels(p, regles, acier = null, fondu = false) {
+export function teindrePixels(p, regles, acier = null) {
   if ((!regles || !regles.length) && !acier) return 0;
   const avant = p.slice();
   if (regles && regles.length) retoucher(p, regles);
@@ -145,7 +144,7 @@ export function teindrePixels(p, regles, acier = null, fondu = false) {
   for (let i = 0; i < p.length; i += 4) {
     const a = avant[i + 3];
     const r = avant[i], g = avant[i + 1], b = avant[i + 2];
-    if (a === 0 || estDuCamp(a, fondu)) {
+    if (a === 0 || estDuCamp(a)) {
       p[i] = r; p[i + 1] = g; p[i + 2] = b;
       continue;
     }

@@ -138,9 +138,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       await p.evaluate(() => { const w = window.__jeu.world; w.avancer = w.update; w.update = () => {}; });
       if (s.tour) { await p.evaluate(() => window.__jeu.basculerVue(true)); await p.evaluate(([az, el]) => { const t = window.__jeu.vue.tour; t.az = t.versAz = az; t.el = t.versEl = el; }, s.tour); }
       const t0 = Date.now(); await p.waitForTimeout(1500); await calme();
-      // Les troupes solariennes se préparent dans la page, au premier lancement : on attend qu'elles soient toutes prêtes.
+      // Les planches des troupes à l'image : on attend qu'elles soient toutes là.
       const etat = () => p.evaluate(async () => (await import('./js/sprites.js')).etatModeles3d());
-      for (let e = await etat(), i = 0; ['cuisson', 'attente'].includes(e.etat) && i < 300; i++) { await p.waitForTimeout(1000); e = await etat(); if (process.env.BAVARD && i % 10 === 0) console.log(JSON.stringify(e)); }
+      for (let e = await etat(), i = 0; ['chargement', 'attente'].includes(e.etat) && i < 300; i++) { await p.waitForTimeout(1000); e = await etat(); if (process.env.BAVARD && i % 10 === 0) console.log(JSON.stringify(e)); }
       if (process.env.BAVARD) console.log(JSON.stringify(await etat()));
       await calme();
       if (process.env.BAVARD) console.log(langue, n, 'images là en', Math.round((Date.now() - t0) / 1000), 's ; encore en route :', enRoute.size);

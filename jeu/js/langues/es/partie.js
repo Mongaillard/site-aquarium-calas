@@ -111,7 +111,6 @@ export default {
   "Style : seules les troupes des {0} changent, les tiennes n’ont que leur modèle 3D": "Estilo: solo cambian las tropas de los {0}; las tuyas solo tienen su modelo 3D",
   "3D en direct : WebGL indisponible ici — le rendu précalculé le remplace": "3D en directo: WebGL no está disponible aquí — lo sustituye el renderizado precalculado",
   "Vitesse : {0} ({1})": "Velocidad: {0} ({1})",
-  "Personnages 3D allégés faute de mémoire ({0})": "Personajes 3D aligerados por falta de memoria ({0})",
   "Personnages 3D indisponibles ici ({0}) : dessins à la place": "Personajes 3D no disponibles aquí ({0}): se usan dibujos",
   "Personnages 3D indisponibles ici : dessins à la place": "Personajes 3D no disponibles aquí: se usan dibujos",
 
@@ -201,7 +200,7 @@ export default {
   "3D en direct": "3D en directo",
   "Essai : chevalier animé en jeu": "Prueba: caballero animado en el juego",
 
-  // --- js/sprites.js : les modèles 3D, nommés quand l'un échoue ou est allégé ---
+  // --- js/sprites.js : les modèles 3D, nommés quand l'un manque ---
   "ouvrier": "trabajador",
   "chevalier": "caballero a pie",
   "homme-poisson": "hombre pez",
@@ -231,12 +230,8 @@ export default {
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 
-  // --- js/modele3d.js : pourquoi un modèle 3D n'a pas pu se préparer ---
+  // --- js/modele3d.js : pourquoi une troupe n'est pas arrivée ---
   "animation « {0} » absente de {1}": "animación «{0}» ausente en {1}",
-  "mémoire graphique saturée (toile de réduction refusée)": "memoria gráfica saturada (lienzo de reducción rechazado)",
-  "mémoire graphique saturée (toile de travail refusée)": "memoria gráfica saturada (lienzo de trabajo rechazado)",
-  "mémoire graphique saturée (contexte WebGL perdu)": "memoria gráfica saturada (contexto WebGL perdido)",
-  "modèle invisible à la caméra": "modelo invisible para la cámara",
   "mémoire graphique saturée (atlas refusé)": "memoria gráfica saturada (atlas rechazado)",
   // La partie guidée (js/guide.js, js/guide-ecran.js) et son entrée à l'accueil.
   "Passer le guide": "Saltar la guía",

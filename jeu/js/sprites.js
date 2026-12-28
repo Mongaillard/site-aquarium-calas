@@ -30,15 +30,15 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
 const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
 import { TAILLE_TROUPES, TILE, UNIT_TYPES, nomDe, tailleDe } from './config.js';
-import { MODELES, modeleCuit, estDuCamp } from './modele3d.js';
+import { MODELES, lirePlanches, estDuCamp } from './modele3d.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
 import { txt, LANGUE } from './langue.js';
 import { chargerImage } from './chargement.js';
 
 /**
- * Plafond de mémoire des troupes cuites, en mégaoctets (voir « Mémoire des
- * troupes cuites », plus bas). Les quatorze troupes d'un camp en pèsent 160,
+ * Plafond de mémoire des troupes, en mégaoctets (voir « Mémoire des
+ * troupes », plus bas). Les quatorze troupes d'un camp en pèsent 160,
  * leurs copies pour l'autre camp autant : au-delà du plafond, une troupe qui
  * n'a plus d'unité en jeu est déchargée, et relue du cache quand on en reforme.
  */
@@ -292,8 +292,7 @@ let horloge = 0;   // secondes ; tenue par entretenirMemoire, elle date le derni
 
 /**
  * Plusieurs styles cohabitent pour la même unité : `3d`, par défaut (les
- * modèles animés de l'auteur, faits dans l'Atelier 3D et cuits au premier
- * lancement : voir modele3d.js), `anime` (marche dessinée, huit images par
+ * planches de l'atelier Blender : voir modele3d.js), `anime` (marche dessinée, huit images par
  * direction), `peint` (illustration réduite, pose unique), et les deux essais
  * de 3D du milicien sur un chevalier libre de droits, `3d-precalc` et
  * `3d-direct`. Le choix se fait en cours de partie, et l'atlas correspondant
@@ -317,7 +316,7 @@ const ALTERNATIVES = {
   knight: { '3d': 'knightAtelier', anime: 'knightAtelier', peint: 'knightAtelier', '3d-precalc': 'knightAtelier', '3d-direct': 'knightAtelier' },
   // L'Éclaireur : son modèle en style « 3D », sa planche dessinée dans les autres.
   scout: { '3d': 'scoutAtelier', anime: 'scout', peint: 'scout', '3d-precalc': 'scout', '3d-direct': 'scout' },
-  // Le Bélier : dessiné au code le temps de la cuisson, son modèle ensuite.
+  // Le Bélier : dessiné au code en attendant ses planches.
   ram: { '3d': 'ramAtelier', anime: 'ramAtelier', peint: 'ramAtelier', '3d-precalc': 'ramAtelier', '3d-direct': 'ramAtelier' },
   // La Catapulte n'existe qu'en 3D.
   catapult: { '3d': 'catapultAtelier', anime: 'catapultAtelier', peint: 'catapultAtelier', '3d-precalc': 'catapultAtelier', '3d-direct': 'catapultAtelier' },
@@ -352,8 +351,8 @@ export const STYLES = [
 let style = '3d';
 
 /**
- * Unités cuites depuis un modèle 3D. `repli` : l'atlas dessiné, affiché le
- * temps de la cuisson, ou pour de bon si le téléphone n'a pas de WebGL. Le
+ * Les troupes de l'atelier (js/modele3d.js). `repli` : l'atlas dessiné, affiché
+ * en attendant leurs planches, ou pour de bon si elles manquent. Le
  * tabard et le bouclier sont bleu franc, l'acier gris-bleu à peine saturé :
  * seule la fenêtre des bleus francs bascule, comme pour l'illustration.
  */
@@ -368,16 +367,16 @@ const EN_3D = {
     modele: 'villager', unite: 'villager', repli: 'villager', natif: 'bleu',
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
   },
-  // Cuit à la demande, la première fois qu'un Atlante paraît : pas de planche
-  // dessinée pour patienter (il est dessiné au code le temps de la cuisson),
+  // Chargé à la demande, la première fois qu'un Atlante paraît : pas de planche
+  // dessinée pour patienter (il est dessiné au code en attendant),
   // mais aucune attente au démarrage pour qui n'en forme pas. Bleu franc de la
   // crête et du pagne seulement : la peau turquoise (teinte < 205°) ne bascule pas.
   tritonAtelier: {
     modele: 'triton', unite: 'triton', repli: null, natif: 'bleu', aLaDemande: true,
     recolorage: { teinte: [205, 255], vers: 0, satMin: 0.45 },
   },
-  // Cuit à la demande, comme l'Atlante : dessiné au code le temps de la
-  // cuisson. Capuche et tunique bleu roi, pan turquoise (teinte 180 à 200°) :
+  // Chargé à la demande, comme l'Atlante : dessiné au code en attendant.
+  // Capuche et tunique bleu roi, pan turquoise (teinte 180 à 200°) :
   // tout le bleu bascule ; le pantalon blanc, la peau, le cuir, l'or et le
   // bois de l'arc (teinte < 45°) restent.
   archerAtelier: {
@@ -395,7 +394,7 @@ const EN_3D = {
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
   },
   // Cape, bandeau et tapis de selle bleu franc basculent. Chaque camp commence avec un
-  // éclaireur : sa planche dessinée le montre le temps de la cuisson.
+  // éclaireur : sa planche dessinée le montre en attendant.
   // (Son bleu est plus terne que celui des autres troupes : basculé tel quel, il
   // donnait un rose mauve. La fenêtre prend aussi ses bleus pâles, et le rouge est soutenu.)
   scoutAtelier: {
@@ -445,7 +444,7 @@ const EN_3D = {
     modele: 'priest', unite: 'priest', repli: null, natif: 'bleu', aLaDemande: true,
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
   },
-  // Cuit à la demande ; le pixel art du lancier sert le temps de la cuisson.
+  // Chargé à la demande ; le pixel art du lancier sert en attendant.
   // Tunique et cimier bleu franc basculent ; bronze, cuir et peau restent.
   spearmanAtelier: {
     modele: 'spearman', unite: 'spearman', repli: 'spearman', natif: 'bleu', aLaDemande: true,
@@ -597,8 +596,6 @@ const IMAGES_CIV = {
     },
   },
 };
-/** Ce qu'un modèle ne partage pas avec la troupe atlante dont il tient le rôle : le Sphinx a des bleus plus pâles que l'Hydre. */
-const PROPRE_AU_MODELE = { solHydra: { recolorage: { teinte: [176, 255], vers: 0, satMin: 0.3 } } };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
 for (const [civ, c] of Object.entries(IMAGES_CIV)) {
@@ -608,9 +605,8 @@ for (const [civ, c] of Object.entries(IMAGES_CIV)) {
     ATLAS[cles[type]] = { ...def, ...(c.recolorage && { recolorage: c.recolorage }), civ };
   }
   for (const [type, modele] of Object.entries(c.unites)) {
-    if (!MODELES[modele]) continue;   // modèle pas encore livré : la troupe garde le modèle atlante
     cles[type] = `${type}@${civ}`;
-    EN_3D[cles[type]] = { ...EN_3D[ALTERNATIVES[type]['3d']], modele, civ, repli: null, aLaDemande: true, ...PROPRE_AU_MODELE[modele] };
+    EN_3D[cles[type]] = { ...EN_3D[ALTERNATIVES[type]['3d']], modele, civ, repli: null, aLaDemande: true };
   }
 }
 /** La fiche propre à cette civilisation pour ce type, ou null (image atlante). Pure : sert aux tests sans navigateur. */
@@ -622,8 +618,7 @@ export function ficheCiv(type, civ) {
 /**
  * Les types de troupe dont l'image suit le style, dans cette civilisation :
  * ceux qui ont plusieurs images selon le style — sauf là où la civilisation a
- * son propre modèle, le même dans tous les styles. (Modèle impossible à
- * préparer — pas de WebGL, fichier illisible : la troupe retombe sur l'image
+ * son propre modèle, le même dans tous les styles. (Un fichier manque : la troupe retombe sur l'image
  * atlante, et le style agit de nouveau.) Sert au message du menu de pause.
  */
 export function troupesSelonStyle(civ) {
@@ -782,62 +777,11 @@ export function portraitAdverse(type, image) {
 }
 
 /**
- * La règle de couleur d'équipe d'un modèle cuit, sous la forme que la cuisson
- * attend : `dedans(r, g, b)` dit si une couleur peinte est celle du camp
- * (mêmes fenêtres que rotationTeinte et echangeCanaux), `cle` la résume pour
- * le cache, `saturer` ravive ces pixels-là.
+ * La planche de l'autre camp : seuls les pixels que l'atelier a marqués
+ * (estDuCamp) changent de teinte. Un acier bleuté voisin n'est pas marqué, il
+ * ne bouge pas.
  */
-function regleEquipe(d) {
-  const regle = d.recolorage;
-  if (!regle) return null;
-  if (regle === 'echange') return { cle: 'echange', dedans: (r, g, b) => b > r + 18 };
-  const [a, b] = regle.teinte;
-  const satMin = regle.satMin ?? 0.3, lumMax = regle.lumMax ?? 1;
-  const dans = a <= b ? (t) => t >= a && t <= b : (t) => t >= a || t <= b;
-  // La teinte d'une couleur tombe entre 0 et 60° ou 300 et 360° quand son
-  // rouge domine, entre 60 et 180° quand c'est son vert, entre 180 et 300°
-  // quand c'est son bleu : une fenêtre de bleus écarte donc d'une comparaison
-  // tout ce qui est peau, or, cuir ou herbe, sans calculer leur teinte.
-  const touche = (de, vers) => (a <= b ? !(vers < a || de > b) : vers >= a || de <= b);
-  const peutRouge = touche(0, 60) || touche(300, 360), peutVert = touche(60, 180), peutBleu = touche(180, 300);
-  return {
-    cle: [a, b, satMin, lumMax, regle.saturer ?? 1, 'acier'].join('_'),
-    saturer: regle.saturer,
-    // Appelée pour chaque pixel de chaque atlas, à la cuisson : le calcul de
-    // versHSL, dans le même ordre (mêmes arrondis, donc mêmes pixels marqués),
-    // mais sans tableau fabriqué à chaque appel.
-    dedans: (r, g, bl) => {
-      const haut = r > g ? (r > bl ? r : bl) : (g > bl ? g : bl);
-      if (haut === r ? !peutRouge : haut === g ? !peutVert : !peutBleu) return false;
-      const bas = r < g ? (r < bl ? r : bl) : (g < bl ? g : bl);
-      const max = haut / 255, min = bas / 255;
-      const lum = (max + min) / 2, ecart = max - min;
-      const sat = lum > 0.5 ? ecart / (2 - max - min) : ecart / (max + min);
-      if (!(sat > satMin && lum < lumMax)) return false;   // (un gris : saturation nulle)
-      const R = r / 255, G = g / 255, B = bl / 255;
-      const teinte = max === R ? ((G - B) / ecart + (G < B ? 6 : 0)) / 6 : max === G ? ((B - R) / ecart + 2) / 6 : ((R - G) / ecart + 4) / 6;
-      if (!dans(teinte * 360)) return false;
-      // Un acier poli tire sur le bleu pâle, et la saturation « HSL » d'un ton
-      // clair s'emballe : sans ce garde-fou, la lame de l'épée passait au rose
-      // dans le camp rouge. Un tissu d'équipe, même en pleine lumière, garde
-      // au moins un tiers de sa couleur.
-      return !(lum > 0.6 && (haut - bas) / haut < 0.3);
-    },
-  };
-}
-
-/** La règle de couleur d'équipe du modèle 3D de ce type de troupe atlante, ou null. Pure : sert aux tests. */
-export function regleEquipeDe(type) {
-  const d = EN_3D[ALTERNATIVES[type]?.['3d']];
-  return d ? regleEquipe(d) : null;
-}
-
-/**
- * L'atlas cuit de l'autre camp : seuls les pixels marqués à la cuisson
- * (ALPHA_EQUIPE) changent de teinte. L'étalonnage a pu raviver un acier
- * bleuté voisin : il n'était pas marqué, il ne bouge pas.
- */
-function teinterEquipe(d, canvas, fondu) {
+function teinterEquipe(d, canvas) {
   const regle = d.recolorage;
   const l = canvas.width, h = canvas.height;
   let toile = null;
@@ -849,7 +793,7 @@ function teinterEquipe(d, canvas, fondu) {
     const data = c.ctx.getImageData(0, 0, l, h);
     const p = data.data;
     for (let i = 0; i < p.length; i += 4) {
-      if (!estDuCamp(p[i + 3], fondu)) continue;
+      if (!estDuCamp(p[i + 3])) continue;
       if (regle === 'echange') {
         const bleu = p[i + 2];
         p[i] = Math.min(255, bleu + 30);
@@ -872,13 +816,13 @@ function teinterEquipe(d, canvas, fondu) {
 }
 
 /**
- * L'atlas cuit d'une troupe du joueur, dans la matière d'une teinture
+ * La planche d'une troupe du joueur, dans la matière d'une teinture
  * (js/teintures.js) : une copie où l'or change de matière et où le tissu du
  * camp ne bouge pas. `null` quand ce modèle ne se teint pas ; l'atlas
  * d'origine quand la copie est refusée (mémoire) — la troupe reste alors
  * comme elle est, sans erreur.
  */
-function teindre(d, canvas, teinture, fondu) {
+function teindre(d, canvas, teinture) {
   const regles = reglesDeTeinture(teinture, d.modele), acier = acierDeTeinture(teinture, d.modele);
   if (!regles.length && !acier) return null;
   const l = canvas.width, h = canvas.height;
@@ -887,7 +831,7 @@ function teindre(d, canvas, teinture, fondu) {
     const c = copie(canvas, l, h);
     toile = c.canvas;
     const data = c.ctx.getImageData(0, 0, l, h);
-    teindrePixels(data.data, regles, acier, fondu);
+    teindrePixels(data.data, regles, acier);
     c.ctx.putImageData(data, 0, 0);
     return toile;
   } catch {
@@ -897,13 +841,13 @@ function teindre(d, canvas, teinture, fondu) {
 }
 
 /**
- * Les camps d'un atlas cuit. Celui d'origine est l'atlas lui-même ; l'autre ne
+ * Les camps d'une planche. Celui d'origine est l'atlas lui-même ; l'autre ne
  * se fabrique qu'au premier dessin d'une unité de ce camp — une partie où seul
  * le joueur forme des Hydres ne garde pas en mémoire des Hydres rouges que
  * personne ne verra. `teinte(id)` : la copie teinte des troupes du joueur,
  * fabriquée et rendue de la même façon (une seule teinture à la fois).
  */
-function variantesEquipe(d, canvas, fondu = false) {
+function variantesEquipe(d, canvas) {
   let autre = null, vu = 0;
   // La copie teinte : `teintAMoi` dit si c'est une toile à nous (à vider en la rendant) ou, faute de
   // teinture pour ce modèle ou de mémoire pour la copie, l'atlas du camp lui-même.
@@ -914,7 +858,7 @@ function variantesEquipe(d, canvas, fondu = false) {
   const faire = () => {
     vu = horloge;
     if (!autre) {
-      try { autre = teinterEquipe(d, canvas, fondu); } catch { autre = canvas; }
+      try { autre = teinterEquipe(d, canvas); } catch { autre = canvas; }
     }
     return autre;
   };
@@ -931,7 +875,7 @@ function variantesEquipe(d, canvas, fondu = false) {
     vuTeint = horloge;
     if (!teint) {
       let copieTeinte = null;
-      try { copieTeinte = teindre(d, base, id, fondu); } catch { copieTeinte = null; }
+      try { copieTeinte = teindre(d, base, id); } catch { copieTeinte = null; }
       teintAMoi = !!copieTeinte && copieTeinte !== base;
       teint = copieTeinte || base;
     }
@@ -956,19 +900,19 @@ function variantesEquipe(d, canvas, fondu = false) {
 }
 
 /**
- * Une troupe cuite, à l'échelle du jeu (TAILLE_TROUPES, TAILLE_NAVIRES) : sa hauteur, sa foulée et son ombre ensemble,
- * pour que ses pieds ne glissent pas. Des fiches neuves : celles de `cuit` partent telles quelles dans le cache.
+ * Une troupe, à l'échelle du jeu (TAILLE_TROUPES, TAILLE_NAVIRES) : sa hauteur, sa foulée et son ombre ensemble,
+ * pour que ses pieds ne glissent pas.
  */
-function aLEchelle(cuit, k) {
+function aLEchelle(fiche, k) {
   const clips = {};
-  for (const [nom, c] of Object.entries(cuit.clips)) clips[nom] = { ...c, hauteurMonde: c.hauteurMonde * k, ...(c.cycle ? { cycle: c.cycle * k } : {}) };
-  return { cycle: cuit.cycle * k, clips, ombre: cuit.ombre ? { ...cuit.ombre, densite: cuit.ombre.densite / k } : null };
+  for (const [nom, c] of Object.entries(fiche.clips)) clips[nom] = { ...c, hauteurMonde: c.hauteurMonde * k, ...(c.cycle ? { cycle: c.cycle * k } : {}) };
+  return { cycle: fiche.cycle * k, clips, ombre: fiche.ombre ? { ...fiche.ombre, densite: fiche.ombre.densite / k } : null };
 }
 
 /**
- * Cuit un modèle 3D, une seule fois. Chaque animation devient un atlas à part
- * (ses colonnes par direction, son ancre : voir recadrer dans modele3d.js),
- * recoloré pour l'autre camp comme une illustration. La fiche de la marche
+ * Charge les planches d'une troupe, une seule fois. Chaque geste a la sienne
+ * (ses colonnes par direction, son ancre : voir modele3d.js), recolorée pour
+ * l'autre camp comme une illustration. La fiche de la marche
  * reste au premier niveau pour ce qui ne demande que « animé ou non » et la
  * hauteur ; SEUL Renderer.poserImage3D sait lire ces atlas — cadreSource et
  * imageDeMarche valent pour les planches dessinées, pas pour eux.
@@ -981,16 +925,13 @@ function chargerModele(cle) {
   charges.set(cle, entree);
   chargerAtlas(d.repli);
   const unite = UNIT_TYPES[d.unite];
-  // Un message de GLTFLoader peut citer tout un fichier : on n'en garde que le début.
   const raisonDe = (erreur) => String((erreur && erreur.message) || erreur).slice(0, 140);
   // (Un fichier n'est pas arrivé : le dessin de secours, le temps qu'on le redemande.)
   const enPanne = (erreur) => { entree.absent = true; entree.raison = raisonDe(erreur); };
-  modeleCuit(d.modele, unite ? unite.speed * TILE : 32, regleEquipe(d), enPanne)
-    .then((cuit) => {
-      const { cycle, clips, ombre } = aLEchelle(cuit, tailleDe(unite));
-      entree.cuit = cuit;   // `cuit.enCache` : ses atlas sont rangés dans le cache
-      entree.allege = cuit.allege || 0;
-      for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas, cuit.fondu);
+  lirePlanches(d.modele, enPanne)
+    .then((fiche) => {
+      const { cycle, clips, ombre } = aLEchelle(fiche, tailleDe(unite));
+      for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas);
       const { marche } = clips;
       // Les vues intermédiaires d'un geste, quand l'atelier les a calculées (Renderer.vueDe).
       for (const nom of ['marche', 'porter', 'course']) if (clips[`${nom}-virage`]) clips[nom].virage = clips[`${nom}-virage`];
@@ -1006,7 +947,7 @@ function chargerModele(cle) {
       entree.variantes = marche.variantes;
       entree.absent = false;
       entree.pret = true;
-      annoncerModeles3d(retour && !entree.allege);
+      annoncerModeles3d(retour);
     })
     .catch((erreur) => {
       enPanne(erreur);
@@ -1017,7 +958,7 @@ function chargerModele(cle) {
 }
 
 /**
- * Prévient le jeu qu'une cuisson vient de finir (ou d'échouer) : voir
+ * Prévient le jeu qu'une troupe vient d'arriver (ou de manquer) : voir
  * etatModeles3d. `retour` : ce n'est qu'une troupe déchargée qui revient du
  * cache — rien à annoncer au joueur.
  */
@@ -1027,7 +968,7 @@ function annoncerModeles3d(retour = false) {
 
 /**
  * Le nom courant de chaque modèle atlante, pour dire au joueur lequel a échoué
- * ou a été allégé (voir etatModeles3d).
+ * (voir etatModeles3d).
  */
 const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'homme-poisson', archer: 'archer', hydra: 'hydre', spearman: 'lancier', priest: 'prêtresse', knight: 'cavalier', scout: 'éclaireur', champion: 'champion', ram: 'bélier', catapult: 'catapulte', crossbowman: 'arbalétrier', horseArcher: 'archer monté', pavoisier: 'pavoisier', frondeur: 'frondeur', sapeur: 'sapeur', bateauPeche: 'bateau de pêche', trireme: 'trirème', grandNavire: 'grand navire', deer: 'cerf', doe: 'biche', pig: 'cochon' };
 /**
@@ -1040,12 +981,11 @@ const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${
 
 /**
  * Où en sont les unités du style « 3D » : `attente` (pas encore demandées),
- * `cuisson` (le premier lancement les prépare ; les planches dessinées servent
- * en attendant), `pret`, ou `absent` avec sa raison (pas de WebGL, fichier
- * introuvable…).
+ * `chargement` (les planches dessinées servent en attendant), `pret`, ou
+ * `absent` avec sa raison (fichier introuvable…).
  */
 export function etatModeles3d() {
-  // (Les modèles des Atlantes dans leur ordre habituel, puis ceux, cuits à la demande, des autres civilisations.)
+  // (Les modèles des Atlantes dans leur ordre habituel, puis ceux, chargés à la demande, des autres civilisations.)
   const cles = [...Object.values(ALTERNATIVES).map((a) => a['3d']).filter((c) => EN_3D[c]), ...Object.keys(EN_3D).filter((c) => EN_3D[c].civ)]
     .filter((c) => !EN_3D[c].aLaDemande || charges.has(c));
   // « ouvrier », « fellah solarien » : le modèle d'une autre civilisation porte le nom qu'elle lui donne.
@@ -1059,16 +999,12 @@ export function etatModeles3d() {
     // Qui a échoué, et pourquoi : « ouvrier : … », pour qu'on puisse le dire.
     return { etat: 'absent', perdus: echecs.some((c) => charges.get(c).perdue), raison: echecs.map((c) => txt`${nom(c)} : ${charges.get(c).raison}`).join(txt(' ; ')) };
   }
-  // `alleges` : les troupes cuites faute de mieux à finesse réduite (mémoire
-  // graphique insuffisante) — elles paraissent plus floues que les autres.
-  if (entrees.every((e) => e.pret)) {
-    return { etat: 'pret', alleges: cles.filter((c) => charges.get(c).allege).map(nom) };
-  }
-  return { etat: 'cuisson', faits: entrees.filter((e) => e.pret).length, total: entrees.length };
+  if (entrees.every((e) => e.pret)) return { etat: 'pret' };
+  return { etat: 'chargement', faits: entrees.filter((e) => e.pret).length, total: entrees.length };
 }
 
 // ---------------------------------------------------------------------------
-// Mémoire des troupes cuites.
+// Mémoire des troupes.
 //
 // Les atlas d'une troupe pèsent une dizaine de mégaoctets (largeur × hauteur
 // × 4 octets par toile), autant pour la copie de l'autre camp, et rien n'en
@@ -1079,8 +1015,7 @@ export function etatModeles3d() {
 // - La copie de l'autre camp est rendue quand elle n'a pas été dessinée
 //   depuis REPOS_VARIANTE secondes ; elle se refait au dessin suivant.
 // - Au-delà de BUDGET_TROUPES_MO, une troupe sans unité en jeu depuis
-//   REPOS_TROUPE secondes est déchargée ; elle revient du cache, sans
-//   recuisson, dès qu'une unité de ce type est en formation ou en jeu.
+//   REPOS_TROUPE secondes est déchargée ; elle revient du cache dès qu'une unité de ce type est en formation ou en jeu.
 // ---------------------------------------------------------------------------
 
 /** Troupes déchargées au moins une fois : elles reviendront du cache. */
@@ -1088,14 +1023,14 @@ const decharges = new Set();
 
 function octetsDe(toile) { return toile ? toile.width * toile.height * 4 : 0; }
 
-/** Une troupe cuite en mémoire : ses atlas, et les copies de l'autre camp déjà fabriquées. */
+/** Une troupe en mémoire : ses atlas, et les copies de l'autre camp déjà fabriquées. */
 function poidsTroupe(entree) {
   let octets = entree.def.ombre ? octetsDe(entree.def.ombre.canvas) : 0;
   for (const c of Object.values(entree.def.clips)) octets += octetsDe(c.canvas) + (c.variantes.poids ? c.variantes.poids() : 0);
   return octets;
 }
 
-/** Ce que pèsent les troupes cuites : `{ octets, mo, troupes }` (leur nombre en mémoire). */
+/** Ce que pèsent les troupes : `{ octets, mo, troupes }` (leur nombre en mémoire). */
 export function memoireTroupes() {
   let octets = 0, troupes = 0;
   for (const [cle, e] of charges) {
@@ -1130,11 +1065,11 @@ export function troupesADecharger(troupes, maintenant, budget, repos = REPOS_TRO
 }
 
 /**
- * Les troupes cuites dont se sert une unité de ce type dans cette
+ * Les troupes dont se sert une unité de ce type dans cette
  * civilisation : la sienne, et celle des Atlantes tant que la sienne n'est pas
  * prête (elle la remplace : voir spriteDe).
  */
-function clesCuites(type, civ) {
+function clesDeTroupe(type, civ) {
   const propre = CLES_CIV[civ]?.[type], atlante = ALTERNATIVES[type]?.[style];
   const cles = [];
   if (EN_3D[propre]) cles.push(propre);
@@ -1155,7 +1090,7 @@ export function rendreVariantes(avant = Infinity) {
 }
 
 /**
- * Décharge une troupe cuite : ses toiles sont vidées (Safari compte leur
+ * Décharge une troupe : ses toiles sont vidées (Safari compte leur
  * mémoire tant qu'elles ne le sont pas) et son entrée oubliée — spriteDe la
  * redemandera, et elle reviendra du cache.
  */
@@ -1179,16 +1114,14 @@ function decharger(cle) {
  * 1. Leurs troupes sont marquées « en jeu » ; une troupe déchargée est relue
  *    du cache sans attendre qu'on la dessine (le temps d'une formation suffit).
  * 2. Les copies de l'autre camp restées sans dessin sont rendues.
- * 3. Au-delà du budget, les troupes sans unité depuis deux minutes sortent —
- *    sauf celles qu'il faudrait recuire : une cuisson allégée n'est jamais
- *    rangée dans le cache, et une cuisson fraîche ne l'est qu'après coup.
- *    Ouvrier et milicien atlantes, cuits au lancement, restent : ils servent
+ * 3. Au-delà du budget, les troupes sans unité depuis deux minutes sortent.
+ *    Ouvrier et milicien atlantes, chargés au lancement, restent : ils servent
  *    de repli aux autres.
  */
 export function entretenirMemoire(maintenant, enJeu = [], budgetMo = BUDGET_TROUPES_MO) {
   horloge = maintenant;
   for (const [type, civ] of enJeu) {
-    const cles = clesCuites(type, civ);
+    const cles = clesDeTroupe(type, civ);
     for (const cle of cles) { const e = charges.get(cle); if (e) e.vu = maintenant; }
     if (cles.length && !charges.has(cles[0]) && decharges.has(cles[0])) chargerAtlas(cles[0]);
   }
@@ -1198,7 +1131,7 @@ export function entretenirMemoire(maintenant, enJeu = [], budgetMo = BUDGET_TROU
     if (!EN_3D[cle] || !e.pret) continue;
     troupes.push({
       cle, octets: poidsTroupe(e), vu: e.vu,
-      relisible: !!(EN_3D[cle].aLaDemande && e.cuit && e.cuit.enCache && !e.allege),
+      relisible: !!EN_3D[cle].aLaDemande,
     });
   }
   for (const cle of troupesADecharger(troupes, maintenant, budgetMo * 1048576)) decharger(cle);
@@ -1404,8 +1337,8 @@ export function textureSol(cle, zoom = 1) {
 /**
  * Les images propres à une civilisation en jeu : ses bâtiments, et les troupes
  * présentes dès la première image (l'ouvrier, l'éclaireur). Les autres se
- * cuisent quand on les commande (prevoirTroupe) ou à leur première apparition :
- * dix modèles cuits d'avance pèseraient une centaine de mégaoctets pour des
+ * chargent quand on les commande (prevoirTroupe) ou à leur première apparition :
+ * dix troupes chargées d'avance pèseraient une centaine de mégaoctets pour des
  * troupes que la partie ne verra peut-être jamais. Sans effet pour les
  * Atlantes ou une valeur inconnue.
  */
@@ -1426,16 +1359,16 @@ function clesDuPeuple(civ) {
 
 /**
  * Où en sont les images de l'ouverture d'une partie entre ces peuples : `{ faites, total }`. Le sol, la nature, les
- * bâtiments, l'ouvrier et l'éclaireur — sauf les troupes que le téléphone cuit lui-même : trop long pour faire attendre.
+ * bâtiments, l'ouvrier et l'éclaireur.
  */
 export function imagesDeDepart(civs, climat = { nappes: ['grass', 'grassDark', 'dirt'], planches: [] }) {
-  const cles = new Set([...clesCommunes(), ...climat.planches, ...civs.flatMap(clesDuPeuple)].filter((cle) => !EN_3D[cle] || MODELES[EN_3D[cle].modele].planches));
+  const cles = new Set([...clesCommunes(), ...climat.planches, ...civs.flatMap(clesDuPeuple)]);
   const suivies = [...fichiersDesNappes(climat.nappes).map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
   return { faites: suivies.filter((e) => e && (e.pret || e.perdue)).length, total: suivies.length };
 }
 
 /**
- * Une troupe vient d'être commandée : son modèle se cuit pendant sa formation,
+ * Une troupe vient d'être commandée : ses planches se chargent pendant sa formation,
  * et elle sort de son bâtiment sous sa vraie allure.
  */
 export function prevoirTroupe(type, civ) {
@@ -1460,7 +1393,7 @@ export function spriteDe(type, civ) {
     // En route : l'image atlante si elle est déjà là, sans la faire cuire pour rien.
     if (e && !e.absent) return spriteAtlante(type, false);
   }
-  return spriteAtlante(type, true);   // pas d'image propre, fichier manquant, pas de WebGL
+  return spriteAtlante(type, true);   // pas d'image propre, fichier manquant
 }
 
 function spriteAtlante(type, demander) {
@@ -1469,7 +1402,7 @@ function spriteAtlante(type, demander) {
   const e = charges.get(cle);
   if (e && e.pret) return e;
   if (demander && !e && (EN_3D[cle]?.aLaDemande || ATLAS[cle]?.surDemande)) chargerAtlas(cle);   // premier Atlante à l'écran
-  // Un modèle 3D encore en cuisson (ou impossible à cuire) : son illustration.
+  // Des planches encore en chemin (ou manquantes) : son illustration.
   const repli = EN_3D[cle] && charges.get(EN_3D[cle].repli);
   return repli && repli.pret ? repli : null;
 }

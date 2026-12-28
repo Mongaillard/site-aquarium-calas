@@ -2,7 +2,7 @@
 
 Un jeu de stratégie en temps réel inspiré d'Age of Empires, **jouable au doigt**
 dans n'importe quel navigateur moderne. Pas de moteur de jeu, pas de bibliothèque
-(three.js ne sert qu'aux personnages en 3D : il les cuit une fois, puis tout est du Canvas 2D) :
+(three.js ne sert qu'à la vue à 360° et à un style d'essai) :
 ~10 600 lignes de JavaScript, du Canvas 2D, des pictogrammes vectoriels et 1,6 Mo
 d'illustrations et de textures — dont les cycles de marche du milicien, du
 villageois, de l'éclaireur, du cerf et du cochon.
@@ -47,16 +47,15 @@ son dromadaire (leur cavalerie lourde), le Garde masqué à tête de chacal (leu
 Sapeur, les deux engins en bois blond cerclé de bronze doré — et le **Sphinx**,
 lion à tête de pharaon, qui tient chez eux le rôle de l'Hydre (mêmes chiffres,
 autre nom, autre portrait, sa propre fiche : `FICHES_CIV`, `js/fiches-troupes.js`).
-Seul le Mercenaire atlante garde, à dessein, l'allure atlante. Les troupes
-solariennes n'ont que leur modèle 3D : le style choisi au
-menu de pause n'agit que sur les troupes atlantes, et son message le dit
-(`troupesSelonStyle`, `js/sprites.js`). Les Gorvaks et les Astréens ont tout à eux aussi —
-bâtiments, chantiers, port, seize troupes chacun, montures, machines et créature (le **Troll des
-marais**, le **Dragon des étoiles**) —, nés dans l'atelier Blender : leurs planches sont livrées
-toutes faites (`PLANCHES_DES_PEUPLES`, `js/modele3d.js`). Seuls l'ouvrier et l'éclaireur sont
-préparés au lancement ; le modèle
-d'une autre troupe se prépare quand on la commande (`prevoirTroupe`,
-`js/sprites.js`), pour ne pas cuire dix modèles avant la première minute. La civilisation
+Seul le Mercenaire atlante garde, à dessein, l'allure atlante. Les Solariens, les
+Gorvaks et les Astréens ont tout à eux — bâtiments, chantiers, port, seize troupes
+chacun, montures, machines et créature (le **Sphinx**, le **Troll des marais**, le
+**Dragon des étoiles**) —, nés dans l'atelier Blender : leurs planches sont livrées
+toutes faites (`PLANCHES_DES_PEUPLES`, `js/modele3d.js`). Le style choisi au menu de
+pause n'agit que sur les troupes atlantes, et son message le dit (`troupesSelonStyle`,
+`js/sprites.js`). Seuls l'ouvrier et l'éclaireur se chargent au lancement ; les
+planches d'une autre troupe se chargent quand on la commande (`prevoirTroupe`,
+`js/sprites.js`). La civilisation
 est un champ du joueur (`player.civ`, voir `CIVILISATIONS` dans `js/config.js`),
 gardé par la sauvegarde ; l'image d'un type se cherche par `spriteDe(type, civ)`
 (`IMAGES_CIV`, `js/sprites.js`) avec repli sur l'image atlante, son nom par
@@ -675,17 +674,13 @@ troupes, troupes en mémoire, pixels par point. Le **plafond de mémoire**
 copie rouge d'une troupe après trente secondes sans dessin (elle se refait au
 dessin suivant, jamais la toile d'origine) ; au-delà de `BUDGET_TROUPES_MO`
 (120), une troupe sans unité en vie ni en formation, ni corps encore à terre,
-depuis deux minutes est déchargée et relue du cache dès qu'on en reforme (partie
-figée, un corps ne s'efface pas : sa troupe reste) — jamais une cuisson allégée,
-ni une cuisson pas encore rangée dans le cache, ni l'ouvrier et le milicien
+depuis deux minutes est déchargée et relue dès qu'on en reforme (partie
+figée, un corps ne s'efface pas : sa troupe reste) — jamais l'ouvrier et le milicien
 atlantes, qui servent de repli. Page masquée ou partie quittée, le sol en cache
 et les copies rouges sont rendus tout de suite. **Batterie** : menu de pause
 ouvert ou partie finie, la carte n'est redessinée que quatre fois par seconde
 (`IMAGES_FIGEES`, `js/main.js`), et aussitôt si la vue, l'écran, la finesse ou
-le style changent. Enfin l'empreinte de chaque modèle 3D est retenue d'un
-lancement à l'autre (`aem.empreintes.v1`) avec l'ETag et la date que le serveur
-annonce : une demande d'en-têtes remplace le téléchargement de 2 à 3 Mo, et au
-moindre doute le fichier est relu comme avant. Tests : `node
+le style changent. Tests : `node
 test/reglages-memoire.test.js` (94 vérifications).
 
 **L'adversaire, niveau par niveau.** En Facile, l'adversaire laisse le temps
@@ -769,9 +764,8 @@ est de l'affichage (`solDeBase`, `solApparent`, `filtrerDecor` dans
 `js/decor.js`) : la carte que lisent les règles n'est pas modifiée, et le sol
 ne change sous un bâtiment adverse qu'une fois ce bâtiment vu.
 
-**Les troupes** ont le trait des bâtiments : contour sombre, ombres marquées,
-côté gauche plus clair (`REGLAGE` dans `js/modele3d.js`, cuisson version 9 :
-elles se recuisent une fois à la première ouverture). Chacune a une ombre au
+**Les troupes** ont la lumière des bâtiments : le soleil à gauche, des ombres
+marquées (elles viennent du même atelier). Chacune a une ombre au
 sol, en bas à droite, et un anneau de camp franc — bleu ou rouge — posé sous les
 jambes de toutes les troupes, à la place de la pastille pâle. Le panache du
 Milicien suit le camp comme les crêtes de l'Hydre, bélier et catapulte
@@ -1019,13 +1013,13 @@ vient que du dernier palier de la voie du Passe. L'or des armures change —
 et l'acier, pour les troupes en armure de plates (Milicien, Champion,
 Cavalier) ; la peau, le pelage d'une monture, le bois, le lin blanc et le
 trait d'encre restent ce qu'ils sont, et **le tissu à la couleur du camp ne
-change jamais** (ses pixels sont marqués à la cuisson : on reconnaît toujours
+change jamais** (ses pixels sont marqués par l'atelier : on reconnaît toujours
 un camp à son bleu ou à son rouge). Le Sphinx, d'or de la tête aux pattes,
 change tout entier ; béliers, catapultes, Chacal dressé et Mercenaire atlante
 ne se teignent pas (la teinture n'y laissait que des taches). Une teinture se
 porte depuis le blason et ne vaut que pour ses propres troupes : alliés et
 adversaires gardent leur allure. Techniquement, c'est une copie de plus de
-l'atlas cuit d'une troupe, fabriquée au premier dessin et rendue quand on ne
+l'atlas d'une troupe, fabriquée au premier dessin et rendue quand on ne
 la dessine plus, comme la copie de l'autre camp (`variantesEquipe`,
 `js/sprites.js`) ; les règles du jeu n'en savent rien. Pour ajouter une
 matière : une entrée dans `TEINTURES` (éviter les teintes de 170 à 260°, celles
@@ -1317,7 +1311,7 @@ jeu/
 │   ├── musique.js        musique de fond : accueil, partie, bataille qui prend le relais
 │   ├── ordres.js         les ordres des joueurs sous une forme qui se transmet (jeu à plusieurs : la couture du réseau)
 │   ├── fiches-troupes.js les fiches écrites des troupes (rôle, bat, craint, conseil)
-│   ├── modele3d.js       unités 3D (milicien, villageois, archer, Arbalétrier, Archer monté, lancier, Atlante, Champion, Éclaireur, Cavalier, Bélier, Catapulte, Prêtresse, Pavoisier, Frondeur, Sapeur, Hydre) : planches toutes faites (`planches`) ou modèles de l'Atelier cuits en atlas
+│   ├── modele3d.js       unités 3D (milicien, villageois, archer, Arbalétrier, Archer monté, lancier, Atlante, Champion, Éclaireur, Cavalier, Bélier, Catapulte, Prêtresse, Pavoisier, Frondeur, Sapeur, Hydre) et celles des trois autres peuples : planches toutes faites, sorties de l'atelier Blender
 │   ├── rendu3d.js        essai « 3D en direct » : un modèle 3D rendu case par case
 │   ├── main.js           écrans et boucle de jeu
 │   └── vendor/           three.js réduit au nécessaire (chargé à la demande)
@@ -1484,13 +1478,13 @@ premiers), au choix dans le menu de pause :
 
 | Style | Sprite du milicien | Ce qu'on y gagne |
 | --- | --- | --- |
-| **3D** (par défaut) | `troupes/*.webp` (villageois, milicien, lancier, archer, arbalétrier, éclaireur, Cavalier, archer monté, Champion, Atlante, Prêtresse, Pavoisier, Frondeur, Sapeur) : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir ; chaque pose a sa vraie ombre au sol (`*-ombre.webp`). Les autres troupes viennent encore de l'Atelier 3D de l'auteur (`modeles/*.json`), cuites par le jeu au premier lancement, puis gardées en cache | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
+| **3D** (par défaut) | `troupes/*.webp` (villageois, milicien, lancier, archer, arbalétrier, éclaireur, Cavalier, archer monté, Champion, Atlante, Prêtresse, Pavoisier, Frondeur, Sapeur) : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir ; chaque pose a sa vraie ombre au sol (`*-ombre.webp`). Les Solariens (`troupes/sol-*`), les Gorvaks (`orc-*`) et les Astréens (`mage-*`) de même | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
 | **Animé** | `milicien-marche.webp`, 8 images par direction | Le mouvement se lit : on voit qui avance, qui est bloqué |
 | **Peint** | `chevalier.webp`, une pose par direction | Le détail de l'armure, au prix d'une silhouette figée |
 | **3D précalculée** (essai) | `chevalier-3d.webp` : un modèle 3D rendu à l'avance par Blender, 8 directions × course, repos, coup d'épée | Des directions et des pas parfaitement cohérents, sans rien coûter au téléphone |
 | **3D en direct** (essai) | `chevalier-3d.json` (glTF), rendu à chaque image par three.js | L'unité tourne selon sa vraie direction, pas en huit crans ; l'animation se calcule à chaque image |
 
-**Fluidité, netteté et couleurs du style 3D.** Ce qui fait qu'un modèle cuit en
+**Fluidité, netteté et couleurs du style 3D.** Ce qui fait qu'un modèle rendu en
 images ne paraît ni saccadé, ni flou, ni terne :
 
 - *Positions lissées* — la simulation avance vingt fois par seconde, l'écran
@@ -1517,19 +1511,6 @@ images ne paraît ni saccadé, ni flou, ni terne :
   voisines repoussent ne repasse plus à la marche (`unitAnim`). La barre de
   vie et la pastille de charge sont posées au-dessus de la tête, au pixel, et
   non plus en travers du torse.
-- *Une texture lue proprement* — la texture d'un modèle de l'Atelier est un
-  atlas en miettes : des centaines d'îlots serrés, la peau à côté du bronze à
-  côté du bleu. Un personnage de quatre-vingts pixels la lit huit fois trop
-  grande ; lue par ses niveaux réduits (le réglage par défaut de three.js),
-  chaque pixel moyennait des dizaines de texels, voisins d'îlots compris, et
-  toutes les couleurs tiraient vers le même brun. La cuisson la lit donc à sa
-  finesse d'origine, sur un rendu quatre fois plus grand que l'atlas, puis
-  réduit ce RENDU de moitié en moitié (`cuireModele`, `js/modele3d.js`).
-- *Couleurs du dessin* — lumière légère (la texture porte déjà ses ombres) et
-  étalonnage doux (`REGLAGE`), réglés sur un banc d'essai face aux dessins
-  d'origine : même luminosité et même saturation moyennes. La caméra regarde
-  les troupes de 22° au-dessus de l'horizon (les bâtiments sont dessinés de
-  plus haut) : on voit un visage et un torse, pas le dessus d'un casque.
 - *Pixel pour pixel sur le téléphone* — la toile du jeu suit l'écran jusqu'à
   trois pixels par point (elle était plafonnée à deux, donc étirée une fois et
   demie sur un iPhone). Le zoom de départ est calé sur un zoom « net »
@@ -1552,23 +1533,20 @@ images ne paraît ni saccadé, ni flou, ni terne :
   Légère », retenu d'une partie à l'autre, et dit la finesse réellement
   affichée ; `?dpr=2` dans l'adresse l'impose pour un essai.
 - *Cinq directions, trois en miroir* — sud, sud-est, est, nord-est et nord
-  sont cuites ; nord-ouest, ouest et sud-ouest sont leur miroir, comme dans
+  sont livrées ; nord-ouest, ouest et sud-ouest sont leur miroir, comme dans
   Age of Empires (un soldat tourné vers l'ouest tient donc son arme de la
   main gauche).
 - *Une colonne par direction* — dans l'atlas d'une animation, chaque
-  direction a sa colonne, à sa largeur, avec sa propre ancre (`recadrer`,
-  `js/modele3d.js`) : un corps étendu de profil ne réserve plus sa longueur
+  direction a sa colonne, à sa largeur, avec sa propre ancre (`planches_troupes.py`,
+  atelier Blender) : un corps étendu de profil ne réserve plus sa longueur
   aux vues de face et de dos, ni une place vide de l'autre côté de ses pieds.
   Les atlas des quatorze troupes d'un camp pèsent 159 Mo — ils en pesaient
   201 avec une case commune et moins d'images, 372 en huit directions. Si la
-  mémoire graphique manque quand même, la cuisson retente plus léger — la
-  chute à demi-finesse, puis toute la troupe à un pixel par pixel monde —
-  avant de rendre la main à l'illustration ; une cuisson allégée n'est pas
-  gardée d'une partie à l'autre, et le menu de pause la signale. Le sol, lui,
+  mémoire graphique manque, l'illustration sert à la place ; le sol, lui,
   passe au niveau grossier puis à des tuiles de couleur — jamais un écran
   noir.
-- *Couleur d'équipe* — reconnue à la cuisson, avant l'étalonnage, et marquée
-  dans l'opacité du pixel (liseré compris) ; l'acier clair d'une lame n'en fait
+- *Couleur d'équipe* — reconnue par l'atelier, et marquée
+  dans l'opacité du pixel (paire : le tissu du camp, `estDuCamp`) ; l'acier clair d'une lame n'en fait
   pas partie. L'atlas de l'autre camp ne se fabrique qu'à la première unité de
   ce camp à l'écran.
 

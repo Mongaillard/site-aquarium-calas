@@ -1,17 +1,16 @@
 // Direction artistique, lot « des troupes posées dans le monde » (octobre 2026) :
-// la cuisson à l'encre, les retouches de couleur par modèle (peau des
-// Solariens, bois des engins, Hydre), le cochon,
-// l'ombre portée et l'anneau de camp. Rien de tout cela ne se voit sous Node ;
+// les planches de chaque troupe, le tissu du camp, les retouches de couleur, le
+// cochon, l'ombre portée et l'anneau de camp. Rien de tout cela ne se voit sous Node ;
 // on en vérifie les fonctions pures, le dessin sur une fausse toile, et que la
 // simulation n'a pas bougé d'un pas (mêmes parties sur les mêmes graines).
 // Lancement : node test/da-troupes.test.js
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { World } from '../js/game.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import { PLAYER_COLORS, TICKS_PER_SECOND, UNIT_TYPES, tailleDe } from '../js/config.js';
-import { MODELES, REGLAGE, reglageDe, retoucher } from '../js/modele3d.js';
-import { ficheCiv, regleEquipeDe } from '../js/sprites.js';
+import { MODELES, estDuCamp, retoucher } from '../js/modele3d.js';
+import { ficheCiv } from '../js/sprites.js';
 import { Renderer } from '../js/render.js';
 
 const DT = 1 / TICKS_PER_SECOND;
@@ -50,133 +49,45 @@ const dit = (c) => `(${c.join(', ')})`;
 console.log('=== Direction artistique : les troupes posées dans le monde ===\n');
 
 // ---------------------------------------------------------------------------
-// La cuisson : la même encre que les bâtiments.
+// Toutes les troupes des quatre peuples sortent du même atelier.
 // ---------------------------------------------------------------------------
-console.log('--- Réglages de cuisson ---');
+console.log('--- Chaque troupe a ses planches ---');
 {
-  const eclairee = REGLAGE.ambiante + REGLAGE.directe;
-  check('la lumière directe creuse le volume : une face éclairée au moins une fois et demie plus claire que la face à l’ombre',
-    eclairee / REGLAGE.ambiante >= 1.5 && REGLAGE.directe >= 0.5, `${(eclairee / REGLAGE.ambiante).toFixed(2)} fois`);
-  check('des noirs : contraste au-dessus de 1,1, liseré sombre (un quart de la couleur au plus), netteté ajoutée',
-    REGLAGE.contraste > 1.1 && REGLAGE.contour > 0 && REGLAGE.contour <= 0.25 && REGLAGE.nettete > 0, JSON.stringify(REGLAGE));
-  check('les couleurs restent vives : la saturation n’est jamais baissée pour tous', REGLAGE.saturation >= 1.1);
-  check('un modèle sans réglage propre prend ceux de tous, tels quels', reglageDe(MODELES.villager) === REGLAGE && reglageDe(MODELES.solKnight) === REGLAGE);
-  check('les troupes refaites dans l’atelier Blender ont leur lumière dans l’image : aucun réglage de cuisson, aucune retouche',
-    Object.values(MODELES).filter((m) => m.planches).every((m) => !m.reglage && !m.retouches && !m.clips));
-  check('les Solariens à pied, à cheval et le chacal gardent l’étalonnage de tous',
-    ['solMilitia', 'solKnight', 'solScout', 'solSpearman', 'solCrossbowman', 'solHorseArcher', 'solChampion', 'solPriest', 'solSapeur'].every((c) => reglageDe(MODELES[c]) === REGLAGE));
-  check('bélier et catapulte solariens : saturation retenue',
-    ['solRam', 'solCatapult'].every((c) => reglageDe(MODELES[c]).saturation < REGLAGE.saturation));
-  const version = Number((lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1]);
-  check('la version de la cuisson a monté : les anciens atlas ne resservent pas', version >= 9, `version ${version}`);
-}
-
-// La clé de cache : un réglage ou une retouche propre à un modèle la change.
-{
-  globalThis.location = { href: 'http://jeu.test/index.html', search: '' };
-  globalThis.localStorage = { getItem: () => null, setItem: () => {} };
-  globalThis.fetch = async () => ({ ok: true, status: 200, headers: new Headers(), arrayBuffer: async () => new TextEncoder().encode('modele '.repeat(40)).buffer });
-  const cles = [];
-  globalThis.caches = {
-    open: async () => ({
-      match: async (cle) => { cles.push(String(cle)); return { json: async () => ({ cycle: 40, clips: {} }) }; },
-      put: async () => {}, keys: async () => [], delete: async () => true,
-    }),
-  };
-  const { modeleCuit } = await import('../js/modele3d.js?cles');
-  const cle = async (modele) => { cles.length = 0; await modeleCuit(modele, 32, null); return decodeURIComponent(new URL(cles[0]).searchParams.get('cuisson')); };
-  const commun = await cle('solScout'), cedre = await cle('solRam'), garde = await cle('solMilitia');
-  const version = (lire('js/modele3d.js').match(/const VERSION_CUISSON = (\d+);/) || [])[1];
-  check('la clé de cache porte la version et les réglages du modèle', commun.startsWith(`${version}-`) && commun.includes(Object.values(REGLAGE).join('_')), commun);
-  check('un réglage propre change la clé (le Bélier solarien)', !cedre.includes(Object.values(REGLAGE).join('_')) && cedre.includes(Object.values(reglageDe(MODELES.solRam)).join('_')));
-  check('une retouche de couleur entre dans la clé', /-r[0-9a-f]+-/.test(cedre) && /-r[0-9a-f]+-/.test(garde) && !/-r[0-9a-f]+-/.test(commun));
-  const signe = (c) => (c.match(/-r([0-9a-f]+)-/) || [])[1];
-  check('deux retouches différentes, deux clés (cèdre, peau)', signe(cedre) !== signe(garde));
-  delete globalThis.fetch; delete globalThis.caches; delete globalThis.localStorage; delete globalThis.location;
-}
-
-// La règle d'équipe est appelée pour chaque pixel de chaque atlas : elle a été
-// récrite sans tableau fabriqué à chaque appel. Elle doit marquer exactement
-// les mêmes couleurs que l'ancienne (le calcul de versHSL, tel qu'il était).
-{
-  const ancienne = (a, b, satMin) => (r, g, bl) => {
-    const max = Math.max(r, g, bl) / 255, min = Math.min(r, g, bl) / 255;
-    const lum = (max + min) / 2;
-    let teinte = 0, sat = 0;
-    if (max !== min) {
-      const d = max - min;
-      sat = lum > 0.5 ? d / (2 - max - min) : d / (max + min);
-      const R = r / 255, G = g / 255, B = bl / 255;
-      if (max === R) teinte = ((G - B) / d + (G < B ? 6 : 0)) / 6;
-      else if (max === G) teinte = ((B - R) / d + 2) / 6;
-      else teinte = ((R - G) / d + 4) / 6;
-    }
-    if (!(sat > satMin && lum < 1 && teinte * 360 >= a && teinte * 360 <= b)) return false;
-    const haut = Math.max(r, g, bl);
-    return !(lum > 0.6 && (haut - Math.min(r, g, bl)) / haut < 0.3);
-  };
-  let ecarts = 0, essais = 0, marquees = 0;
-  for (const type of ['villager', 'militia', 'triton', 'archer', 'hydra', 'knight']) {
-    const regle = regleEquipeDe(type);
-    const [a, b, satMin] = regle.cle.split('_').map(Number);
-    const reference = ancienne(a, b, satMin);
-    for (let r = 0; r < 256; r += 5) for (let g = 0; g < 256; g += 5) for (let bl = 0; bl < 256; bl += 3) {
-      essais++;
-      const dedans = regle.dedans(r, g, bl);
-      if (dedans) marquees++;
-      if (dedans !== reference(r, g, bl)) ecarts++;
-    }
-  }
-  check('la règle d’équipe récrite marque exactement les mêmes couleurs que l’ancienne', ecarts === 0 && marquees > 1000, `${essais} couleurs, ${marquees} marquées, ${ecarts} écart(s)`);
+  const sans = Object.entries(MODELES).filter(([, m]) => !m.planches || !existsSync(new URL(`../${m.src}`, import.meta.url))).map(([k]) => k);
+  check('aucune troupe n’est plus préparée par le téléphone : une fiche et des planches pour chacune', sans.length === 0, sans.join(', ') || `${Object.keys(MODELES).length} modèles`);
+  const roles = ['villager', 'militia', 'spearman', 'archer', 'scout', 'knight', 'champion', 'priest', 'ram', 'catapult', 'pavoisier', 'frondeur', 'sapeur', 'crossbowman', 'horseArcher', 'hydra'];
+  check('Solariens, Gorvaks et Astréens : seize troupes à eux, aucune en commun', ['solarien', 'orque', 'mage'].every((civ) => roles.every((r) => ficheCiv(r, civ)))
+    && new Set(['solarien', 'orque', 'mage'].flatMap((civ) => roles.map((r) => ficheCiv(r, civ).modele))).size === 48);
 }
 
 // ---------------------------------------------------------------------------
-// Les retouches de la couleur peinte.
+// La couleur du camp, marquée par l'atelier dans l'opacité des pixels.
 // ---------------------------------------------------------------------------
-console.log('\n--- Aucune retouche ne passe d’un peuple à l’autre ---');
+console.log('\n--- Le tissu du camp ---');
 {
-  check('le Garde solarien n’a que la retouche de sa peau (ni aucun modèle solarien une retouche atlante)',
-    !MODELES.solMilitia.retouches.some((r) => r.vers !== undefined) && MODELES.solMilitia.retouches !== MODELES.solRam.retouches && !MODELES.solHydra.retouches);
-  check('les troupes atlantes ne sont pas retouchées', ['villager', 'militia', 'spearman', 'archer', 'champion', 'priest', 'knight', 'scout', 'crossbowman', 'horseArcher', 'triton', 'pavoisier', 'frondeur', 'sapeur', 'hydra', 'ram', 'catapult'].every((k) => !MODELES[k].retouches));
+  check('opacité paire : le tissu du camp, même sur un bord fondu ; opacité impaire, ou pixel vide : le reste',
+    [254, 200, 2].every((a) => estDuCamp(a)) && [255, 201, 1, 0].every((a) => !estDuCamp(a)));
 }
 
-console.log('\n--- La peau des Solariens se détache de l’or ---');
+// ---------------------------------------------------------------------------
+// Les retouches de couleur, dont se servent les teintures (js/teintures.js).
+// ---------------------------------------------------------------------------
+console.log('\n--- Retoucher une fenêtre de teinte ---');
 {
-  const regles = MODELES.solVillager.retouches;
+  const regles = [{ teinte: [14, 30], sat: 0.85, lum: 0.9 }];
   const peau = [202, 122, 67], or = [245, 193, 86], orSombre = [199, 136, 50], lin = [240, 236, 228], bleu = [38, 73, 167];
   const a = tsl(...peau), b = tsl(...retouchee(peau, regles));
-  check('la peau (teinte 14 à 30°) est un peu moins saturée et plus sombre, de même teinte',
+  check('dans la fenêtre : la saturation et la clarté changent, pas la teinte',
     b.s < a.s * 0.9 && b.s > a.s * 0.75 && b.l < a.l * 0.93 && b.l > a.l * 0.85 && Math.abs(b.t - a.t) < 1.5, `${dit(peau)} → ${dit(retouchee(peau, regles))}`);
-  check('l’or des bijoux (teinte 40°) ne bouge pas, ni le lin, ni le bleu', [or, lin, bleu].every((k) => dit(retouchee(k, regles)) === dit(k)));
+  check('hors de la fenêtre, rien ne bouge : ni l’or (40°), ni le lin, ni le bleu', [or, lin, bleu].every((k) => dit(retouchee(k, regles)) === dit(k)));
   const c = tsl(...orSombre), d = tsl(...retouchee(orSombre, regles));
-  check('entre les deux (teinte 35°), l’effet s’éteint sans couture : à peine touché', d.l <= c.l && d.l > c.l * 0.97 && d.s > c.s * 0.95, dit(retouchee(orSombre, regles)));
-  check('fellah, garde, lancier, archer, élite et prêtre solariens partagent cette retouche',
-    ['solVillager', 'solMilitia', 'solSpearman', 'solArcher', 'solChampion', 'solPriest'].every((k) => MODELES[k].retouches === regles));
+  check('au bord de la fenêtre (35°), l’effet s’éteint sans couture : à peine touché', d.l <= c.l && d.l > c.l * 0.97 && d.s > c.s * 0.95, dit(retouchee(orSombre, regles)));
   check('un gris n’a pas de teinte : jamais retouché', dit(retouchee([120, 120, 120], regles)) === dit([120, 120, 120]));
   const p = new Uint8ClampedArray([202, 122, 67, 37]);
   retoucher(p, regles);
-  check('l’opacité d’un texel n’est jamais touchée', p[3] === 37 && p[0] < 202);
-}
-
-console.log('\n--- Bélier et catapulte solariens : du blond au cèdre ---');
-{
-  const orVif = [252, 197, 81];
-  const blond = [194, 151, 96], cedre = retouchee(blond, MODELES.solRam.retouches), e = tsl(...blond), f = tsl(...cedre);
-  check('engins solariens : le bois blond (la couleur des murs) devient un cèdre, un tiers plus sombre et plus coloré',
-    f.l < e.l * 0.72 && f.l > e.l * 0.6 && f.s > e.s && f.s <= 0.56, `${dit(blond)} → ${dit(cedre)}`);
-  check('… et leurs ferrures d’or vif ne virent pas à l’orange pur', tsl(...retouchee(orVif, MODELES.solCatapult.retouches)).s <= 0.56);
-}
-
-console.log('\n--- L’Hydre : ses crêtes sont au camp, pas ses écailles ; le Sphinx garde sa fenêtre ---');
-{
-  const crete = [12, 75, 214], ecaille = [32, 148, 112], or = [220, 159, 24], ventre = [198, 180, 130];
-  const equipe = regleEquipeDe('hydra');
-  check('ses crêtes bleu franc changent de camp ; ses écailles vertes, son ventre et l’or de ses colliers ne bougent pas',
-    equipe.dedans(...crete) && [ecaille, or, ventre].every((k) => !equipe.dedans(...k)));
-  check('le Sphinx, lui, change jusqu’à ses bleus pâles (dès 176°)', ficheCiv('hydra', 'solarien').recolorage.teinte[0] === 176);
-  const turquoise = [5, 147, 175], criniere = [1, 59, 167];
-  check('l’homme-poisson garde sa peau turquoise : seule sa crête bleu franc est au camp',
-    !regleEquipeDe('triton').dedans(...turquoise) && regleEquipeDe('triton').dedans(...criniere));
+  check('l’opacité d’un pixel n’est jamais touchée', p[3] === 37 && p[0] < 202);
+  const cedre = [{ teinte: [18, 60], satMin: 0.12, sat: 1.2, satPlafond: 0.55, lum: 0.66, tourne: -6 }];
+  check('un plafond de saturation tient, même sur un or vif', tsl(...retouchee([252, 197, 81], cedre)).s <= 0.56);
 }
 
 // ---------------------------------------------------------------------------

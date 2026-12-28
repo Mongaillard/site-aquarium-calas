@@ -18,7 +18,9 @@ import { FORMES, MOTIFS, htmlEmbleme, svgCadre, svgBanniere, htmlBlason, htmlPie
 import { ouvrirProgression, htmlBandeau, htmlFinDePartie, installerProgression, reglerPeuple } from '../js/progression-ecrans.js';
 import { pieceEnPhrase } from '../js/collections-ecrans.js';
 import { TEINTURES, reglesDeTeinture, acierDeTeinture, teindrePixels } from '../js/teintures.js';
-import { MODELES, ALPHA_EQUIPE } from '../js/modele3d.js';
+import { MODELES } from '../js/modele3d.js';
+
+const ALPHA_EQUIPE = 254;   // le tissu du camp : une opacité paire (estDuCamp, js/modele3d.js)
 import { matiereDe } from '../js/collections-config.js';
 import { PROGRESSION_KEY } from '../js/save.js';
 import { ICONES } from '../js/icones.js';

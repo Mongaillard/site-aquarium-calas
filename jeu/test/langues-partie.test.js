@@ -311,7 +311,7 @@ const fr = await scenes();
     && fr.jeu.solarien.essai === 'Partie d’essai : 3 Méharistes t’attendent près de ton centre.', JSON.stringify([fr.jeu.atlante, fr.jeu.solarien].map((j) => [j.ouvrier, j.essai])));
   check('les modèles 3D impossibles à préparer : chacun est nommé, avec sa raison',
     fr.modeles.etat === 'absent' && fr.modeles.raison.startsWith('chevalier : assets/troupes/milicien.json : 404 ; ouvrier : assets/troupes/villageois.json : 404 ; ')
-    && fr.modeles.raison.includes(' ; archer monté : ') && fr.modeles.raison.endsWith(' ; fellah solarien : assets/modeles/sol-fellah.json : 404'), fr.modeles.raison.slice(0, 120));
+    && fr.modeles.raison.includes(' ; archer monté : ') && fr.modeles.raison.endsWith(' ; fellah solarien : assets/troupes/sol-fellah.json : 404'), fr.modeles.raison.slice(0, 120));
 }
 
 // --- L'anglais --------------------------------------------------------------------------------
@@ -369,7 +369,7 @@ console.log('\n--- En anglais ---');
     && en.jeu.solarien.essai === 'Trial game: 3 Camel Riders are waiting for you near your main building.', JSON.stringify([en.jeu.atlante, en.jeu.solarien].map((j) => [j.ouvrier, j.essai])));
   check('les modèles 3D impossibles à préparer : nommés et expliqués en anglais, l’adjectif du peuple à sa place',
     en.modeles.etat === 'absent' && en.modeles.raison.startsWith('foot knight: assets/troupes/milicien.json: 404; worker: assets/troupes/villageois.json: 404; ')
-    && en.modeles.raison.includes('; horse archer: ') && en.modeles.raison.endsWith('; Solarian fellah: assets/modeles/sol-fellah.json: 404'), en.modeles.raison.slice(0, 120));
+    && en.modeles.raison.includes('; horse archer: ') && en.modeles.raison.endsWith('; Solarian fellah: assets/troupes/sol-fellah.json: 404'), en.modeles.raison.slice(0, 120));
   check('la simulation ne dépend pas de la langue : la même partie Express, à l’unité près, en français et en anglais',
     /^[0-9a-f]{40}$/.test(fr.empreinte) && en.empreinte === fr.empreinte, `${fr.empreinte.slice(0, 10)} / ${en.empreinte.slice(0, 10)}`);
 }

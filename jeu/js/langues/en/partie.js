@@ -111,7 +111,6 @@ export default {
   "Style : seules les troupes des {0} changent, les tiennes n’ont que leur modèle 3D": "Style: only the troops of the {0} change, yours only have their 3D model",
   "3D en direct : WebGL indisponible ici — le rendu précalculé le remplace": "Live 3D: WebGL unavailable here — the pre-rendered version takes over",
   "Vitesse : {0} ({1})": "Speed: {0} ({1})",
-  "Personnages 3D allégés faute de mémoire ({0})": "3D characters scaled down for lack of memory ({0})",
   "Personnages 3D indisponibles ici ({0}) : dessins à la place": "3D characters unavailable here ({0}): drawings instead",
   "Personnages 3D indisponibles ici : dessins à la place": "3D characters unavailable here: drawings instead",
 
@@ -201,7 +200,7 @@ export default {
   "3D en direct": "Live 3D",
   "Essai : chevalier animé en jeu": "Test: knight animated in-game",
 
-  // --- js/sprites.js : les modèles 3D, nommés quand l'un échoue ou est allégé ---
+  // --- js/sprites.js : les modèles 3D, nommés quand l'un manque ---
   "ouvrier": "worker",
   "chevalier": "foot knight",
   "homme-poisson": "fish-man",
@@ -231,12 +230,8 @@ export default {
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 
-  // --- js/modele3d.js : pourquoi un modèle 3D n'a pas pu se préparer ---
+  // --- js/modele3d.js : pourquoi une troupe n'est pas arrivée ---
   "animation « {0} » absente de {1}": "animation “{0}” missing from {1}",
-  "mémoire graphique saturée (toile de réduction refusée)": "out of graphics memory (downscaling canvas refused)",
-  "mémoire graphique saturée (toile de travail refusée)": "out of graphics memory (work canvas refused)",
-  "mémoire graphique saturée (contexte WebGL perdu)": "out of graphics memory (WebGL context lost)",
-  "modèle invisible à la caméra": "model not visible to the camera",
   "mémoire graphique saturée (atlas refusé)": "out of graphics memory (atlas refused)",
   // La partie guidée (js/guide.js, js/guide-ecran.js) et son entrée à l'accueil.
   "Passer le guide": "Skip the guide",

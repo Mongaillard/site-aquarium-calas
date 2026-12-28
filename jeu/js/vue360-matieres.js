@@ -111,8 +111,9 @@ export function atelier(commun) {
         bas: { value: new T.Vector3(...f.r.min) }, etendue: { value: new T.Vector3(...f.r.max).sub(new T.Vector3(...f.r.min)) }, vent: { value: vent },
         peinture: { value: f.image }, adverse: { value: 0 }, coupe: { value: 1e3 }, spectre: { value: 0 }, force: { value: 1 },
       },
-      vertexShader: `uniform vec3 bas, etendue; uniform float vent, temps; varying vec2 t; varying vec3 p; varying float s, efface;
+      vertexShader: `uniform vec3 bas, etendue; uniform float vent, temps; varying vec2 t, pied; varying vec3 p; varying float s, efface;
         void main(){ vec3 a = bas + position.xyz * etendue; t = uv; ${INSTANCE}
+          pied = M[3].xz;
           #ifdef USE_INSTANCING
             s = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9, 78.2))) * 43758.5);
           #else
@@ -124,13 +125,14 @@ export function atelier(commun) {
             efface = 0.;
           #endif
           vec4 w = M * vec4(a, 1.); w.x += vent * a.y * a.y * sin(temps * 1.3 + w.x * .7 + w.z * .5) * .010; p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `${AIR} uniform sampler2D peinture; uniform float adverse, coupe, spectre, force; varying vec2 t; varying vec3 p; varying float s, efface;
+      fragmentShader: `${AIR} uniform sampler2D peinture; uniform float adverse, coupe, spectre, force; varying vec2 t, pied; varying vec3 p; varying float s, efface;
         float trame(){ return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); }
         void main(){
           vec4 q = texture2D(peinture, t); ${f.r.troue ? 'if (q.a < .5) discard;' : ''} vec3 c = q.rgb;
           if (p.y > coupe || force < trame()) discard;
-          float v = voileEn(clamp(p.xz, vec2(.5), carte.xy - .5));   // ce qui dépasse du bord reste ce qu'il est
-          if (spectre < .5 && smoothstep(.68, .96, v) > trame()) discard;   // à la lisière de l'inconnu, on s'efface : peint couleur de brume, un feuillage n'était plus qu'éclats pâles
+          /* Le brouillard se lit au pied du modèle, pour lui tout entier : lu sous chaque feuille, il laissait des troncs nus dans une poussière pâle. */
+          float v = voileEn(clamp(pied, vec2(.5), carte.xy - .5));
+          if (spectre < .5 && smoothstep(.74, .84, v) > trame()) discard;   // à la lisière de l'inconnu, on s'efface d'un bloc
           ${vent ? `c = c * (.93 + .30 * s) + vec3(.060, .064, .034); if (max(1. - smoothstep(5., 6.5, distance(p, cameraPosition)), efface) > trame()) discard;` : `
           if (adverse > .5) { float h = max(c.r, max(c.g, c.b)), b = min(c.r, min(c.g, c.b)); if (c.b >= h && c.g < c.b - (h - b) * .16 && c.r < c.b - (h - b) * .25 && (h - b) > .32 * (1. - abs(h + b - 1.))) c = vec3(h, b, b); }`}
           ${mobile ? 'vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, cameraPosition - p) < 0.) n = -n; c *= .70 + .52 * max(dot(n, soleil), 0.);' : ''}
