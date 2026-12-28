@@ -209,7 +209,7 @@ export function planterRivage(map, corps = plansDEau(map), sol = map.terrain) {
  * occupées par une ressource. Probabilités par case selon le sol ; au pied
  * d'une forêt (une case voisine porte un arbre) tout est un peu plus dense.
  */
-export function planterCampagne(map, sol = map.terrain) {
+export function planterCampagne(map, sol = map.terrain, aride = false) {
   const { w, h } = map, terrain = sol;
   const graine = map.seed | 0;
   const decor = decorVide(h);
@@ -232,9 +232,9 @@ export function planterCampagne(map, sol = map.terrain) {
       if (rivage) continue;                          // le rivage a son propre décor
       const r = (k) => hacher(tx, ty, graine ^ 0x5bd1e995, k);
       const cx = tx * TILE + TILE / 2, cy = ty * TILE + TILE / 2;
-      const pre = t === TERRAIN.GRASS || t === TERRAIN.GRASS_DARK;
+      const pre = !aride && (t === TERRAIN.GRASS || t === TERRAIN.GRASS_DARK);
       const sombre = t === TERRAIN.GRASS_DARK;
-      const desert = t === SOL_SABLE_OR;
+      const desert = aride || t === SOL_SABLE_OR;
       // Probabilités par sol : herbe, fleurs, buisson, rocher, galets, amas,
       // couvre-sol, fougère, agave, pampa.
       let pHerbe, pFleurs, pBuisson, pRoc, pGalets, pAmas, pCouvre = 0, pFougere = 0, pAgave = 0, pPampa = 0;
@@ -243,6 +243,8 @@ export function planterCampagne(map, sol = map.terrain) {
       else { pHerbe = 0.04; pFleurs = 0; pBuisson = 0; pRoc = 0.03; pGalets = 0.10; pAmas = 0.003; pAgave = 0.03; pPampa = 0.025; }
       // Le désert d'un départ : moins de pampas vertes, plus de touffes sèches.
       if (desert) { pHerbe = 0.06; pPampa = 0.012; }
+      // Les dunes : presque rien n'y tient, et le vent recouvre les pierres.
+      if (aride && t === TERRAIN.GRASS) { pHerbe = 0.022; pPampa = 0.004; pAgave = 0.008; pRoc = 0.008; pGalets = 0.02; pAmas = 0.001; }
       // Au pied d'une forêt : fougères, couvre-sol, plus d'herbe, des buissons
       // (même sur la terre), quelques rochers ; les fleurs restent aux prés.
       // Dans le désert, rien de vert : des touffes sèches, des agaves, des rochers.
@@ -280,12 +282,13 @@ export function planterCampagne(map, sol = map.terrain) {
 
 /**
  * Tout le décor d'une carte : le rivage, puis la campagne, par ligne. `sol` :
- * le sol sur lequel on plante (par défaut celui de la carte).
+ * le sol sur lequel on plante (par défaut celui de la carte) ; `aride` : un
+ * climat où rien ne verdit (js/climats.js).
  */
-export function planterDecor(map, sol = map.terrain) {
+export function planterDecor(map, sol = map.terrain, aride = false) {
   const corps = plansDEau(map);
   const rivage = planterRivage(map, corps, sol);
-  const campagne = planterCampagne(map, sol);
+  const campagne = planterCampagne(map, sol, aride);
   const decor = decorVide(map.h);
   for (let ty = 0; ty < map.h; ty++) {
     decor.debout[ty] = rivage.debout[ty].concat(campagne.debout[ty]);

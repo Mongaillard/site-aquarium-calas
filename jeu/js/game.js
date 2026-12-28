@@ -7,7 +7,7 @@
 import { aspectDe } from './betes.js';
 import {
   TILE, TICKS_PER_SECOND, POP_MAX, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS,
-  START_RESOURCES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, DIFFICULTIES, PLAYER_COLORS, COULEURS_EQUIPES, GAME_MODES, DEFAULT_MODE,
+  START_RESOURCES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, DEFAULT_CLIMAT, DIFFICULTIES, PLAYER_COLORS, COULEURS_EQUIPES, GAME_MODES, DEFAULT_MODE,
   DEFAULT_CIV, estMilitaire, CIVILISATIONS, civDe, nomDe, ficheDe, troupeDe,
 } from './config.js';
 import { rivalConnu, caractereDuRival, ficheDuRival } from './rivaux.js';
@@ -156,6 +156,8 @@ export class World {
     // du milieu, que la mer couperait : ce format et les scénarios gardent les terres.
     this.reliefId = !scenario && !this.mode.positions && Object.hasOwn(RELIEFS, options.relief || '') ? options.relief : DEFAULT_RELIEF;
     this.map = new GameMap(mapSize.tiles, this.seed, equipes.length, this.reliefId);
+    // Le climat ne change que ce qu'on voit (js/climats.js) : la même graine donne la même carte sous tous.
+    this.climatId = Object.hasOwn(CLIMATS, options.climat || '') ? options.climat : DEFAULT_CLIMAT;
     this.scenario = null;       // posé plus bas, une fois le joueur de cet appareil connu
     // Format « Prise de positions » : la carte est aménagée avant tout le reste,
     // partie neuve ou rechargée (voir GameMap.amenagerPositions). Une position :

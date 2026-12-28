@@ -18,6 +18,7 @@
 // ---------------------------------------------------------------------------
 
 import * as T from './vendor/trois-vue.min.js';
+import { tailleDe } from './traces.js';
 import { corpsDe, poseBete, resteDe } from './betes.js';
 import { BUILDING_TYPES, TILE, UNIT_TYPES } from './config.js';
 import { lireFichier } from './chargement.js';
@@ -423,6 +424,7 @@ export class Vue360 {
     this.majBatiments();
     this.majMer();
     this.majOiseaux();
+    this.majTraces();
     this.majTroupes();
     this.majRestes();
     this.majFantome();
@@ -889,6 +891,16 @@ export class Vue360 {
         this.marquer(2, u.x, u.y, a + n, b + n, u._vue3d ? u._vue3d.cap : u.facing, c, 1, 2.2 / (b + n));
       }
     }
+  }
+
+  /** Les pas dans le sable et la poussière qu'ils soulèvent (js/traces.js) : les mêmes qu'en vue classique. */
+  majTraces() {
+    const { traces } = this.rendu, { x, z, d } = this.r, portee = (12 + d * 1.1) * TILE, X = x * TILE, Z = z * TILE;
+    traces.parcourir(X - portee, Z - portee, X + portee, Z + portee, this.temps, (i, o) => {
+      const [a, b] = tailleDe(traces.genre[i]), k = traces.k[i] * 1.35, [r, v, bl] = traces.sol[i].ombre, cap = traces.angle[i];
+      this.marquer(5 + traces.genre[i], traces.x[i], traces.y[i], a * k, b * k, cap, [r / 255, v / 255, bl / 255], o, 0, cap);
+    });
+    traces.parcourirPoussiere(this.temps, (n, px, py, rayon, o) => { const [r, v, b] = n.sol.poussiere; this.marquer(0, px, py, rayon * 1.2, rayon * 1.2, 0, [r / 255, v / 255, b / 255], o); });
   }
 
   /** L'emprise au sol d'une troupe, en long et en large. */

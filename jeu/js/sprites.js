@@ -1241,7 +1241,11 @@ const TEXTURES = {
   dirt: 'assets/sol-terre.webp',
   sand: 'assets/sol-sable.webp',
   water: 'assets/sol-eau.webp',
+  desert: 'assets/climats/sol-desert.webp',
+  reg: 'assets/climats/sol-reg.webp',
 };
+/** Les nappes de tous les climats : l'eau, et le sable des rivages et des cours. Les autres se chargent avec leur climat. */
+const NAPPES_COMMUNES = ['sand', 'water'];
 /**
  * Nappes tirées d'une autre. Le sable doré : la nappe de sable est brune
  * (161, 121, 83 en moyenne) ; le bord des socles solariens, mesuré sur les
@@ -1331,9 +1335,9 @@ function chargerTexture(cle) {
   });
 }
 
-export function chargerTextures() {
+export function chargerTextures(nappesDuSol = ['grass', 'grassDark', 'dirt']) {
   if (typeof document === 'undefined') return;
-  for (const cle of Object.keys(TEXTURES)) chargerTexture(cle);
+  for (const cle of new Set([...NAPPES_COMMUNES, ...nappesDuSol])) if (TEXTURES[cle]) chargerTexture(cle);
 }
 
 /**
@@ -1374,9 +1378,9 @@ function clesDuPeuple(civ) {
  * Où en sont les images de l'ouverture d'une partie entre ces peuples : `{ faites, total }`. Le sol, la nature, les
  * bâtiments, l'ouvrier et l'éclaireur — sauf les troupes que le téléphone cuit lui-même : trop long pour faire attendre.
  */
-export function imagesDeDepart(civs) {
+export function imagesDeDepart(civs, nappesDuSol = ['grass', 'grassDark', 'dirt']) {
   const cles = new Set([...clesCommunes(), ...civs.flatMap(clesDuPeuple)].filter((cle) => !EN_3D[cle] || MODELES[EN_3D[cle].modele].planches));
-  const suivies = [...Object.keys(TEXTURES).map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
+  const suivies = [...[...new Set([...NAPPES_COMMUNES, ...nappesDuSol])].map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
   return { faites: suivies.filter((e) => e && (e.pret || e.perdue)).length, total: suivies.length };
 }
 

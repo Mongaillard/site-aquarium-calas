@@ -14,7 +14,7 @@
 
 import { World } from './game.js';
 import { Projectile } from './entities.js';
-import { entityDef, DEFAULT_RELIEF } from './config.js';
+import { entityDef, DEFAULT_RELIEF, DEFAULT_CLIMAT } from './config.js';
 import { formatTime } from './utils.js';
 import { migrerProfil, regulariser, profilNeuf } from './progression.js';
 import { txt, accord, LOCALE } from './langue.js';
@@ -224,6 +224,7 @@ export function serializeWorld(world, extra = {}) {
     mode: world.modeId,
     mapSize: world.mapSizeId,
     ...(world.reliefId !== DEFAULT_RELIEF ? { relief: world.reliefId } : {}),
+    ...(world.climatId !== DEFAULT_CLIMAT ? { climat: world.climatId } : {}),
     difficulty: world.difficultyId,
     time: world.time,
     humanIndex: world.humanIndex,
@@ -275,7 +276,7 @@ export function serializeWorld(world, extra = {}) {
 export function restoreWorld(data) {
   if (!data || data.version !== SAVE_VERSION) return null;
   const world = new World({
-    seed: data.seed, mode: data.mode, mapSize: data.mapSize, relief: data.relief,
+    seed: data.seed, mode: data.mode, mapSize: data.mapSize, relief: data.relief, climat: data.climat,
     difficulty: data.difficulty, restoring: true,
     // (Champ absent : une partie à deux camps.)
     places: data.places,

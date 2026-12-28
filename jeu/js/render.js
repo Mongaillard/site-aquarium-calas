@@ -16,6 +16,8 @@ import {
 } from './sprites.js';
 import { Rendu3D } from './rendu3d.js';
 import { TERRAIN } from './map.js';
+import { paysageDe, nappesDuClimat } from './climats.js';
+import { Traces } from './traces.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
 import { clamp, bruitPeriodique } from './utils.js';
@@ -110,17 +112,12 @@ const TERRAIN_COLORS = {
   [SOL_SABLE_OR]: ['#d2a557', '#d4a759', '#d0a355'],
 };
 
-// Nappe de sol par terrain, et priorité : là où deux terrains se rencontrent,
+// Nappe de sol par terrain (selon le climat : js/climats.js), et priorité : là où deux terrains se rencontrent,
 // le plus prioritaire se pose par-dessus (l'herbe sur la terre, l'eau sur tout).
 // Le sol peint est le sol APPARENT (decor.js) : celui de la carte, plus le
 // sable doré des peuples du désert, un sol que la carte ne connaît pas. Il
 // passe SOUS tous les autres (priorité -1) : les cinq sols de la carte gardent
 // leur rang, et l'herbe revient sur le bord d'une cour comme sur la terre.
-const NAPPES = {
-  [TERRAIN.GRASS]: 'grass', [TERRAIN.GRASS_DARK]: 'grassDark',
-  [TERRAIN.DIRT]: 'dirt', [TERRAIN.SAND]: 'sand', [TERRAIN.WATER]: 'water',
-  [SOL_SABLE_OR]: 'sandOr',
-};
 const PRIORITE = {
   [SOL_SABLE_OR]: -1, [TERRAIN.DIRT]: 0, [TERRAIN.SAND]: 1, [TERRAIN.GRASS]: 2, [TERRAIN.GRASS_DARK]: 3, [TERRAIN.WATER]: 4,
 };
@@ -370,7 +367,7 @@ function libererTroncon(toile) {
 }
 
 /** La teinte lente du sol : une petite nappe translucide, herbe dorée par le soleil ou vert sombre, raccordée bord à bord. */
-function teinteDuSol() {
+function teinteDuSol({ clair, sombre }) {
   const n = TEINTE_N, m = 1;
   const bruit = bruitPeriodique(n, [{ cellules: 6, poids: 0.55 }, { cellules: 12, poids: 0.3 }, { cellules: 24, poids: 0.15 }], 23);
   const c = document.createElement('canvas');
@@ -379,7 +376,7 @@ function teinteDuSol() {
   for (let y = 0; y < n + 2 * m; y++) {
     for (let x = 0; x < n + 2 * m; x++) {
       const v = bruit[((y - m + n) % n) * n + ((x - m + n) % n)] * 1.7 + 0.22, o = (y * (n + 2 * m) + x) * 4;
-      const [r, vert, b, a] = v > 0 ? [224, 166, 80, 0.38] : [34, 42, 18, 0.26];
+      const [r, vert, b, a] = v > 0 ? clair : sombre;
       img.data[o] = r; img.data[o + 1] = vert; img.data[o + 2] = b;
       img.data[o + 3] = Math.min(1, Math.abs(v)) * a * 255;
     }
@@ -607,14 +604,21 @@ export class Renderer {
     this.effetsVus = new WeakSet();
     this.sorts = new Sorts(this);   // flèches, sorts, impacts (js/sorts.js)
     chargerSprites();
-    chargerTextures();
+    this.paysage = paysageDe(world.climatId);   // les sols, leurs couleurs et ce qu'une troupe y laisse (js/climats.js)
+    this.traces = new Traces();
+    chargerTextures(nappesDuClimat(world.climatId));
     this.buildTileAtlas();
     this.bruitLisiere = bruitPeriodique(BRUIT_N, [{ cellules: 8, poids: 0.65 }, { cellules: 16, poids: 0.35 }], 3);
     this.bruitEcume = bruitPeriodique(BRUIT_N, [{ cellules: 20, poids: 0.6 }, { cellules: 40, poids: 0.4 }], 5);   // strie l'écume
     this.bruitFrange = bruitPeriodique(BRUIT_N, [{ cellules: 27, poids: 0.55 }, { cellules: 40, poids: 0.45 }], 11);
     this.bruitVague = bruitPeriodique(BRUIT_N * 4, [{ cellules: 10, poids: 0.7 }, { cellules: 20, poids: 0.3 }], 7);
-    this.nappeTeinte = teinteDuSol();
+    this.nappeTeinte = teinteDuSol(this.paysage.teinte);
     this.eauVive = true;               // le ressac et les reflets (reglerFinesse les coupe en « Légère »)
+    /** Ce que le sol garde des pas en ce point du monde (js/traces.js), ou rien. */
+    this.solDesTraces = (x, y) => {
+      const { map } = this.world, tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+      return map.inBounds(tx, ty) ? this.paysage.traces[solEn(this.sol, map, ty * map.w + tx)] || null : null;
+    };
     this.initFogCanvas();
     this.resize();
   }
@@ -797,6 +801,7 @@ export class Renderer {
     dessinerOiseaux(this, view, false);
     this.drawRubble();
     dessinerSolDesRemparts(this, view);
+    this.traces.dessiner(ctx, view, this.horloge);
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
     this.sorts.dessinerSous(ctx, versVueClassique);
@@ -843,8 +848,8 @@ export class Renderer {
   /** Les nappes de sol au niveau de ce zoom, ou null tant qu'une manque. */
   nappesPour(zoom) {
     const nappes = {};
-    for (const t of Object.keys(NAPPES)) {
-      nappes[t] = textureSol(NAPPES[t], zoom);
+    for (const [t, cle] of Object.entries(this.paysage.nappes)) {
+      nappes[t] = textureSol(cle, zoom);
       if (!nappes[t]) return null;
     }
     return nappes;
@@ -1566,7 +1571,7 @@ export class Renderer {
     const map = this.world.map;
     if (this.solCarte !== map) this.suivreSol();   // (qui plante le décor)
     if (!this.decor || this.decor.carte !== map) {
-      this.decor = planterDecor(map, solPlein(this.solBase.sol, map));
+      this.decor = planterDecor(map, solPlein(this.solBase.sol, map), !!this.paysage.aride);
       this.decor.carte = map;
     }
     return this.decor;
@@ -2986,7 +2991,9 @@ export class Renderer {
     const foulee = Math.max(2.5, u.radius * 0.5);
     u._walk = ((u._walk || 0) + (u._vitesse * dt) / foulee) % (Math.PI * 2);
     // Distance cumulée : c'est elle qui choisit l'image d'une marche animée.
-    u._distance = (u._distance || 0) + u._vitesse * dt;
+    const avant = u._distance || 0;
+    u._distance = avant + u._vitesse * dt;
+    this.traces.suivre(u, avant, u._distance, this.cycleDe(u), u._avance, this.solDesTraces, this.horloge);
 
     const cadence = u.def.attackSpeed || 2;
     // Le rechargement n'avance qu'à chaque pas de simulation : on y ajoute le
@@ -3002,6 +3009,12 @@ export class Renderer {
       distance: u._distance,
       avance: u._avance,
     };
+  }
+
+  /** La distance d'une foulée complète, en pixels monde : celle de son modèle. */
+  cycleDe(u) {
+    const sprite = spriteDe(u.aspect || u.type, u.player.civ);
+    return (sprite && sprite.def.cuit3d && sprite.def.clips.marche && sprite.def.clips.marche.cycle) || (sprite && sprite.def.cycle) || 34;
   }
 
   /** Quelques éclats qui retombent : copeaux, poussière, étincelles. */
@@ -3209,11 +3222,7 @@ export class Renderer {
     // qu'il ne l'était : sur un sable de la couleur du monde, l'or d'un
     // Solarien ne se voyait presque plus (écart de couleur 19 ; ici 45, comme
     // sur le sable des rivages).
-    const palette = {
-      [TERRAIN.GRASS]: [74, 98, 23], [TERRAIN.GRASS_DARK]: [92, 97, 35],
-      [TERRAIN.DIRT]: [128, 90, 58], [TERRAIN.SAND]: [161, 121, 84],
-      [TERRAIN.WATER]: [15, 101, 132], [SOL_SABLE_OR]: [176, 138, 74],
-    };
+    const palette = this.paysage.carte;
     for (let i = 0; i < map.w * map.h; i++) {
       const c = palette[solEn(this.sol, map, i)] || [90, 130, 70];   // le sol apparent : le désert d'un départ solarien s'y lit
       const o = i * 4;

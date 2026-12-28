@@ -254,14 +254,29 @@ export function atelier(commun) {
           : 'if (c.a < .02 || v > .93) discard; gl_FragColor = vec4(air(c.rgb / c.a, p, v), c.a * force);'} }`,
     }),
 
-    /** Les marques tracées au sol, sans image : 0 tache molle, 1 anneau de camp, 2 trait (ou arc), 3 écume, 4 disque. */
+    /** Les marques tracées au sol, sans image : 0 tache molle, 1 anneau de camp, 2 trait (ou arc), 3 écume, 4 disque ; 5 à 8, une empreinte (js/traces.js) : pied, sabot, ornière, patte. */
     marques: () => matiere({
       transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 lieu, forme, teinte; varying vec2 t; varying vec3 p; varying vec4 f, k; varying float g;
         void main(){ t = uv * 2. - 1.; f = forme; k = teinte; g = lieu.w; vec2 l = t * forme.xy; float c = cos(lieu.z), s = sin(lieu.z); p = vec3(lieu.x + l.x * c - l.y * s, .025, lieu.y + l.x * s + l.y * c);
           vec4 v = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; vec4 q = projectionMatrix * vec4(v.xy, min(v.z + .20, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
       fragmentShader: `${AIR} varying vec2 t; varying vec3 p; varying vec4 f, k; varying float g;
-        void main(){ float d = length(t), e = fwidth(d) * .75, a; vec3 c = k.rgb; float bord = 1. - smoothstep(1. - e, 1. + .2 * e, d);
+        float el(vec2 q, vec2 c, vec2 r){ return (length((q - c) / r) - 1.) * min(r.x, r.y); }
+        /* Le bord de l'empreinte au point q (de -1 à 1, l'avant vers +x) : négatif dedans. */
+        float empreinte(vec2 q){ q *= 1.35;
+          if (g < 5.5) return min(min(el(q, vec2(.36, 0.), vec2(.62, 1.)), el(q, vec2(-.62, 0.), vec2(.38, .8))), max(abs(q.y) - .62, abs(q.x + .12) - .5));
+          if (g < 6.5) return max(el(q, vec2(0.), vec2(1.)), -el(q, vec2(-.75, 0.), vec2(.75, .34)));
+          if (g < 7.5) return abs(q.y) - .62;
+          return min(el(q, vec2(-.28, 0.), vec2(.62, .66)), min(el(q, vec2(.55, 0.), vec2(.34, .22)), min(el(q, vec2(.4, .5), vec2(.34, .22)), el(q, vec2(.4, -.5), vec2(.34, .22))))); }
+        void main(){
+          if (g > 4.5) {
+            float d = empreinte(t), n = .04, c = cos(f.w), s = sin(f.w); vec2 r = vec2(empreinte(t + vec2(n, 0.)) - d, empreinte(t + vec2(0., n)) - d) / n / f.xy; r /= max(length(r), 1e-4);
+            float jour = dot(vec2(r.x * c - r.y * s, r.x * s + r.y * c), normalize(soleil.xz)), creux = 1. - smoothstep(-.42, .10, d), paroi = exp(-pow((d + .14) / .24, 2.)), talus = exp(-pow((d - .24) / .16, 2.));
+            float noir = creux * .46 + max(jour, 0.) * paroi * .50 + max(-jour, 0.) * talus * .30, clair = max(-jour, 0.) * paroi * .50 + max(jour, 0.) * talus * .42, a = max(noir, clair) * k.a, v = voileEn(p.xz);
+            if (g > 6.5 && g < 7.5) a *= 1. - smoothstep(.5, 1., abs(t.x));
+            a *= (1. - smoothstep(.6, .9, v)) * (1. - brume(p.xz)); if (a < .01) discard; gl_FragColor = vec4(air(clair > noir ? mix(k.rgb, vec3(1.), .80) : k.rgb, p, v), a); return;
+          }
+          float d = length(t), e = fwidth(d) * .75, a; vec3 c = k.rgb; float bord = 1. - smoothstep(1. - e, 1. + .2 * e, d);
           if (g < .5) a = 1. - smoothstep(.25, 1., d);
           else if (g < 1.5) { float o = smoothstep(1. - f.z - e, 1. - f.z, d), n = smoothstep(1. - f.z * .30 - e, 1. - f.z * .30, d) + 1. - smoothstep(1. - f.z * .7 - e, 1. - f.z * .7, d); a = bord * mix(.18, 1., o); c = mix(c, vec3(.03, .05, .02), o * n * .55); }
           else if (g < 2.5) { a = bord * smoothstep(1. - f.z - e, 1. - f.z, d); if (f.w < .999 && fract(atan(t.x, -t.y) / 6.2831853) > f.w) a = 0.; }

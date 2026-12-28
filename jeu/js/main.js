@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import {
-  TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, BUILDING_TYPES,
+  TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, BUILDING_TYPES,
   GAME_MODES, DEFAULT_MODE, GAME_SPEEDS, DEFAULT_SPEED,
   CIVILISATIONS, civDe, ficheDe, nomDe, UNIT_TYPES,
 } from './config.js';
@@ -41,6 +41,7 @@ import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
 import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerTextures, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
+import { climatConnu, nappesDuClimat } from './climats.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
 import { webglDisponible } from './rendu3d.js';
@@ -1856,7 +1857,7 @@ class Game {
     const w = this.world;
     const suivante = avecProgression({
       ...this.options, restore: null,
-      mode: w.modeId, difficulty: w.difficultyId, mapSize: w.mapSizeId, relief: w.reliefId,
+      mode: w.modeId, difficulty: w.difficultyId, mapSize: w.mapSizeId, relief: w.reliefId, climat: w.climatId,
       civs: w.players.map((p) => p.civ), speed: this.speedId,
       seed: Math.floor(Math.random() * 1e9),
     }, this.classee);
@@ -1908,6 +1909,7 @@ const settings = {
   formatChoisi,
   difficulty: DIFFICULTIES[stored.difficulty] ? stored.difficulty : 'normal',
   relief: Object.hasOwn(RELIEFS, stored.relief || '') ? stored.relief : DEFAULT_RELIEF,
+  climat: climatConnu(stored.climat),
   mapSize: formatChoisi && MAP_SIZES[stored.mapSize] ? stored.mapSize : GAME_MODES[formatDeDepart].mapSize,
   speed: loadSpeed(),
   civ: civDe(stored.civ),
@@ -1972,7 +1974,7 @@ function quitterLeGuide(jeu, vers) {
   jeu.destroy();
   if (vers !== 'partie' || loadSave()) { showStartScreen(); return; }
   startGame(avecProgression({
-    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief,
+    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief, climat: settings.climat,
     civs: [settings.civ, settings.civAdverse],
     speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
   }, partieClassee()));
@@ -2011,7 +2013,7 @@ function essayerTroupe(type, sur) {
   abandonnerPartieClasseeEnCours();
   clearSave();
   startGame(pourEssai(avecProgression({
-    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief,
+    mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief, climat: settings.climat,
     civs: [settings.civ, settings.civAdverse],
     speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
   }, false), type));
@@ -2408,10 +2410,11 @@ function startGame(options) {
   const moi = ++ouverture, civs = [...new Set((options.restore?.players.map((p) => p?.civ) ?? options.civs ?? [settings.civ, settings.civAdverse]).map(civDe))];
   document.getElementById('attente-partie')?.remove();
   // (Tout ce qu'on va attendre, on le demande : le style a pu changer, des troupes sortir de la mémoire. Le reste est déjà là.)
-  chargerTextures();
+  const nappesDuSol = nappesDuClimat(options.restore?.climat ?? options.climat);
+  chargerTextures(nappesDuSol);
   chargerSprites();
   for (const civ of civs) chargerCivilisation(civ);
-  let { faites, total } = imagesDeDepart(civs);
+  let { faites, total } = imagesDeDepart(civs, nappesDuSol);
   if (faites >= total) { ouvrirPartie(options); return; }
   audio.resume();   // (Tant qu'on est dans le toucher du joueur : le son n'a pas le droit de s'ouvrir plus tard.)
   const voile = document.createElement('div');
@@ -2423,7 +2426,7 @@ function startGame(options) {
   let avance = debut, recus = fichiersRecus();
   const regarder = () => {
     if (moi !== ouverture) return;
-    const etat = imagesDeDepart(civs), maintenant = performance.now();
+    const etat = imagesDeDepart(civs, nappesDuSol), maintenant = performance.now();
     if (etat.faites > faites || fichiersRecus() > recus) { avance = maintenant; recus = fichiersRecus(); }
     ({ faites, total } = etat);
     jauge.style.width = `${Math.round(100 * (faites - depart) / Math.max(1, total - depart))}%`;
@@ -2603,7 +2606,7 @@ function setupStartScreen() {
     abandonnerPartieClasseeEnCours();
     clearSave();
     startGame(avecProgression({
-      mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief,
+      mode: settings.mode, difficulty: settings.difficulty, mapSize: settings.mapSize, relief: settings.relief, climat: settings.climat,
       civs: [settings.civ, settings.civAdverse],   // indice = numéro du joueur
       speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
     }, partieClassee()));
@@ -2674,7 +2677,7 @@ document.addEventListener('resume', () => { if (audio.ctx && document.visibility
 // dernier, et la partie s'ouvrait sur un damier de couleurs.
 surveillerLesImages();
 setStyleUnites(loadStyle());
-chargerTextures();
+chargerTextures(nappesDuClimat(settings.climat));
 chargerSprites();
 // (Après : villageois et milicien atlantes, qui servent de repli, se cuisent d'abord.)
 chargerCivilisation(settings.civ);

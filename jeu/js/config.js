@@ -656,6 +656,13 @@ export const RELIEFS = {
 };
 export const DEFAULT_RELIEF = 'terres';
 
+/** Le climat : ce que la carte montre (sols, arbres, décor), jamais ses règles (js/climats.js). */
+export const CLIMATS = {
+  prairie: { id: 'prairie', name: 'Prairie', desc: 'De l’herbe et des forêts' },
+  desert: { id: 'desert', name: 'Désert', desc: 'Du sable ridé par le vent' },
+};
+export const DEFAULT_CLIMAT = 'prairie';
+
 export const MAP_SIZES = {
   tiny: { id: 'tiny', name: 'Minuscule', tiles: 48 },
   small: { id: 'small', name: 'Petite', tiles: 72 },
@@ -977,7 +984,7 @@ export function entityDef(type) { return UNIT_TYPES[type] || BUILDING_TYPES[type
 /** Les champs qui portent du texte pour le joueur. */
 const CHAMPS_DE_TEXTE = ['name', 'desc', 'short', 'pluriel'];
 /** Les tables qui portent du texte pour le joueur. */
-const TABLES_DE_TEXTE = [STANCES, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS, GAME_SPEEDS, GAME_MODES, DIFFICULTIES, MAP_SIZES, RELIEFS, COULEURS_EQUIPES, CIVILISATIONS];
+const TABLES_DE_TEXTE = [STANCES, AGES, UNIT_TYPES, BUILDING_TYPES, TECHS, GAME_SPEEDS, GAME_MODES, DIFFICULTIES, MAP_SIZES, RELIEFS, CLIMATS, COULEURS_EQUIPES, CIVILISATIONS];
 
 /**
  * Passe sur chaque texte des tables : `visite(objet, champ)`. Sert à traduire
