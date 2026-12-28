@@ -177,6 +177,7 @@ def tout(A,X,nom):
         elif b=='bavette': t=np.clip(np.maximum(1-(z-zc)/.03,1-(z.max()-z)/.02),0,1)
         elif b in('mantelet','echarpe','camail','col','manche'): t=pres([C[int(np.argmax(mz))]],.03 if b=='manche' else .02)
         else: t=np.clip(1.5-(z.max()-z)/(.05 if b!='cape' else .03),0,1)
+        if b=='etole': t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
         fil.update(P.astype('f4').tobytes()+(b'7' if RANG[base(o)]>5 else b'5')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:

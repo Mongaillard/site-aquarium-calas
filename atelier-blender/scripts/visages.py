@@ -107,6 +107,7 @@ def _point(P,q,R): b=R.dirichlet(np.ones(len(q))); return (P[list(q)]*b[:,None])
 def _semis(A,F,ar,n,R):
     """n points au hasard sur la peau : leur face, leur place, et leur place dans les deux images"""
     v=A['vis']; T_=np.array([(f[0],f[a],f[a+1]) for f in F for a in range(1,len(f)-1)]); qf=np.array([i for i,f in enumerate(F) for _ in range(1,len(f)-1)]); k=R.choice(len(T_),n,p=ar[qf]/ar[qf].sum()); b=R.dirichlet(np.ones(3),n)[...,None]; t=T_[k]; m=lambda Q:(Q[t]*b).sum(1); return qf[k],m(A['P']),m(v['face']),m(v['profil'])
+DENSE=float(os.environ.get('BRINS','1'))   # un essai se contente de moins de brins, plus gros
 FIN=bool(os.environ.get('PORTRAIT'))   # de près : beaucoup de brins très fins ; dans le jeu : moins, plus gros, pour qu'ils ne scintillent pas
 def _mg(A):
     I_=INFO[A['vis']['nom']]; return lambda dx,v,p:place(A,I_['milieu']+dx,v,p)
@@ -206,19 +207,20 @@ def coiffure(A,mat,haut=True,barbe=True,graine=4):
             L_+=touffe(G,R,m,.0042,r,serre=.35,folie=.0005,fous=0.)
         O.append(brins(A,'queue',L_,mat))
     if nom=='sol-archere' and haut:   # tirés en arrière depuis la lisière du front et des tempes, par-dessus l'oreille, jusqu'au chignon bas sur la nuque
-        LI=((1322,138),(1348,160),(1385,196),(1420,232),(1458,288),(1496,340),(1530,358),(1580,352),(1602,330),(1640,316),(1684,342),(1706,400),(1702,480),(1706,560),(1738,604),(1990,600),(1990,-90),(1270,-90)); m0=I_['milieu']; q_=lambda dx,v,p:place(A,m0+dx,v,p); C0=q_(0,330,1610); noeud=q_(0,498,1800); un=noeud-C0; un/=np.linalg.norm(un)
-        z=lambda i,f_,q_,dx:_dedans(q_,LI)&((f_[:,1]<np.interp(dx,[0,14,34,76,110,139,165,182,192,214],[166,158,148,146,160,186,222,262,360,560]))|(q_[:,0]>1560)); n,r=(17000,.00036) if FIN else (1500,.0016); N_=24 if FIN else 13; L_=[]
+        LI=((1322,138),(1348,160),(1385,196),(1420,232),(1458,288),(1496,340),(1530,358),(1580,352),(1602,330),(1640,316),(1684,342),(1706,400),(1702,480),(1706,560),(1738,604),(1990,600),(1990,-90),(1270,-90)); m0=I_['milieu']; q_=lambda dx,v,p:place(A,m0+dx,v,p); Cx=q_(0,330,1610); C0=q_(0,425,1585); noeud=q_(0,498,1800)   # vues de C0, assez bas, toutes les mèches montent d'abord : aucune ne redescend sur le visage
+        un=noeud-C0; un/=np.linalg.norm(un)
+        z=lambda i,f_,q_,dx:_dedans(q_,LI)&((f_[:,1]<np.interp(dx,[0,14,34,76,110,139,165,182,192,214],[166,158,148,146,160,186,222,262,360,560]))|(q_[:,0]>1560)); n,r=(int(17000*DENSE),.00036/DENSE**.6) if FIN else (1500,.0016); N_=24 if FIN else 13; L_=[]
         for i,p,f_,q0 in tir(z,n):
             u=p-C0; u/=np.linalg.norm(u); a=math.acos(max(-1,min(1,u@un))); cp=R.uniform(.05,1.)**1.3; ph=R.uniform(0,6.3); meche=.5+.5*math.sin(math.atan2(p[0],p[2]-C0[2])*21+1.7*math.sin(p[1]*55)); vag=R.normal(0,.0007)+.0011*(meche-.5); ax=np.cross(u,un); ax/=max(np.linalg.norm(ax),1e-9); G=[]; bord=min(1.,float(np.min(np.hypot(*(np.array(LI[:12],float)-q0).T)))/60)
             for k in range(N_):
-                t=k/(N_-1); w=(math.sin((1-t)*a)*u+math.sin(t*a)*un)/max(math.sin(a),1e-6); h=bv.ray_cast(V(C0+w*.040),V(w)); base=np.array(h[0]) if h[0] is not None else C0+w*.085
-                if abs(base[0])>.050 and base[1]<C0[1]+.045 and base[2]<C0[2]+.012: base=C0+(base-C0)*min(1,np.interp(base[2],[C0[2]-.05,C0[2]-.02,C0[2]+.012],[186,206,232])*s/max(abs(base[0]),1e-6))   # l'oreille reste dégagée
+                t=k/(N_-1); w=(math.sin((1-t)*a)*u+math.sin(t*a)*un)/max(math.sin(a),1e-6); h=bv.ray_cast(V(C0+w*.040),V(w)); base=np.array(h[0]) if h[0] is not None and np.linalg.norm(np.array(h[0])-C0)<.150 else C0+w*.100
+                if abs(base[0])>.050 and base[1]<Cx[1]+.045 and base[2]<Cx[2]+.012: base=np.array([np.sign(base[0])*min(abs(base[0]),np.interp(base[2],[Cx[2]-.05,Cx[2]-.02,Cx[2]+.012],[186,206,232])*s),base[1],base[2]])   # l'oreille reste dégagée
                 ep=-.0008 if k==0 else (.0008+cp*(.0022+.0030*meche)*(.35+.65*max(bord,float(st(t,0,.4)))))*float(st(t,0,.12)); q=base+w*ep+ax*(vag*math.sin(t*6+ph)*2.2*float(st(t,.05,.3))); f=float(st(t,.93,1.)); G.append(q*(1-f)+(noeud+(q-noeud)*.55)*f)
             L_.append((np.array(G),r*R.uniform(.7,1.15),float(np.clip(.18+.50*meche+R.normal(0,.16),0,1))))
-        O.append(brins(A,'cheveux',L_,mat)); L_=[]   # quelques mèches folles devant l'oreille et sur la nuque
-        for i,p,f_,q0 in tir(lambda i,f_,q_,dx:_dedans(q_,((1500,300),(1560,330),(1556,372),(1524,372)))|_dedans(q_,((1700,520),(1740,560),(1736,606),(1702,590))),110 if FIN else 14):
-            d=np.array([0,.55+R.normal(0,.2),-1.]); l=R.uniform(.012,.034); G=couche_(bv,p,d,l,lambda t:.0010+.0030*t*R.random(),9,R,.16); L_.append((G,r*.7,R.uniform(.2,.8)))
-        O.append(brins(A,'folles',L_,mat)); ce=q_(0,516,1836); ax=nz_(np.array([0,.93,-.36])); e1=np.array([1.,0,0]); e2=np.cross(ax,e1); ra=np.array([.036,.034,.026]); n,r=(5200,.00036) if FIN else (520,.0016); L_=[]   # le chignon : les mèches s'enroulent autour de son axe
+        O.append(brins(A,'cheveux',L_,mat)); L_=[]   # quelques mèches folles devant l'oreille
+        for i,p,f_,q0 in tir(lambda i,f_,q_,dx:_dedans(q_,((1470,290),(1540,340),(1552,372),(1520,372),(1484,340))),110 if FIN else 14):
+            d=np.array([0,.65+R.normal(0,.2),-1.]); l=R.uniform(.010,.026); G=couche_(bv,p,d,l,lambda t:.0010+.0030*t*R.random(),9,R,.16); L_.append((G,r*.7,R.uniform(.2,.8)))
+        O.append(brins(A,'folles',L_,mat)); ce=q_(0,516,1836); ax=nz_(np.array([0,.93,-.36])); e1=np.array([1.,0,0]); e2=np.cross(ax,e1); ra=np.array([.036,.034,.026]); n,r=(int(5200*DENSE),.00036/DENSE**.6) if FIN else (520,.0016); L_=[]   # le chignon : les mèches s'enroulent autour de son axe
         for _ in range(n):
             c0=R.uniform(-.75,.97); th=math.acos(c0); f0=R.uniform(0,2*pi); et=R.uniform(.88,1.); tour_=R.uniform(1.6,3.4); dr=R.normal(.30,.10); gr=.5+.5*math.sin(th*13+f0*1.0); G=[]
             for k in range(N_):

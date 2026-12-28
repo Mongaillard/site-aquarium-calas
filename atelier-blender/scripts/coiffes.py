@@ -48,10 +48,11 @@ class Tour:
     def pose(s,O):
         for o in O: o.data.transform(s.T)
         return O
-def bandeau_(A,X,mat,cheveux=None,z=.058,larg=.026,ep=.0045,penche=-9,noeud=True):
-    """un bandeau d'étoffe serré sur les cheveux, noué derrière"""
+def bandeau_(A,X,mat,cheveux=None,z=.058,larg=.026,ep=.0045,penche=-9,noeud=True,ras=False):
+    """un bandeau d'étoffe serré sur les cheveux, noué derrière ; ras : il épouse un crâne nu à chaque hauteur"""
     t=Tour(A,penche,cheveux); n=56; an,r,_=t.cercle(z,.003,n); G=[]
     for h,e in((-.5,.0),(-.46,.8),(-.25,1.05),(0,1.15),(.25,1.0),(.46,.75),(.5,0)):
+        if ras: r=t.cercle(z+h*larg,.003,n)[1]
         G.append([(cos(a)*(k+ep*e+.0012*sin(a*9+h*5)),sin(a)*(k+ep*e+.0012*sin(a*9+h*5)),z+h*larg*(1-.25*max(0,sin(a))**6)+.0015*sin(a*7+h*3)) for a,k in zip(an,r)])
     O=[grille('bandeau',G,mat)]
     if noeud:
@@ -106,13 +107,13 @@ def foulard_(A,X,mat,tours=((.000,.016,.026),(.030,.008,.022),(-.030,.030,.024))
                 u=i/14; z=z0-.030-l_*u; x=s*(.030+.022*u); h=bv.ray_cast(V((x,-1,z)),V((0,1,0))); y=(h[0][1] if h[0] is not None else -.10)-.030-.010*sin(u*pi); G.append([(x+w*(.55+.45*u)*v,y-.007*cos(v*7+u*2.)-.004*sin(v*13),z+.010*v*v*u) for v in np.linspace(-1,1,17)])
             p=grille('foulard',G,mat,False); e=p.modifiers.new('e','SOLIDIFY'); e.thickness=.003; O.append(maille(p))
     return [lie(o,A['arm'],'spine_03') for o in O]
-def pelerine_(A,mat,ep,bas=.150,d=.030,n=20,m=88,nom='mantelet'):
+def pelerine_(A,mat,ep,bas=.150,d=.030,n=20,m=88,nom='mantelet',cote=.045):
     """une pèlerine ronde, d'une seule pièce, posée sur les épaules et les bras ; elle descend moins sur les bras que devant"""
     from pretresse import _plus_proches; P=A['P']; F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); po=_plus_proches(A,'helper-tights',10); n0=np.array(A['B']['neck_01'][0],float); cy=n0[1]-.010; an=np.linspace(0,2*pi,m+1)[:-1]; R=[]; Z=[]
     for i in range(n):
         s=i/(n-1); l=[]; zz=[]
         for a in an:
-            z0=ep+.070+.022*sin(a); z=z0+(ep-bas+.045*cos(a)**2-z0)*s; u=V((cos(a),sin(a),0)); h=bv.ray_cast(V((0,cy,z))+u*.75,-u); l.append((V(h[0])-V((0,cy,z))).dot(u) if h[0] is not None else .06); zz.append(z)
+            z0=ep+.070+.022*sin(a); z=z0+(ep-bas+cote*cos(a)**2-z0)*s; u=V((cos(a),sin(a),0)); h=bv.ray_cast(V((0,cy,z))+u*.75,-u); l.append((V(h[0])-V((0,cy,z))).dot(u) if h[0] is not None else .06); zz.append(z)
         R.append(l); Z.append(zz)
     R=np.array(R); Z=np.array(Z); R=np.minimum(R,.36)
     for i in range(1,n): R[i]=np.maximum(R[i],R[i-1]*1.0)   # elle ne rentre jamais vers le bas

@@ -3,7 +3,7 @@
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
-from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; from cavaliers_mages import messager,mage_monte,chevalier_etoiles; from soleil import *; import gestes as G, mouvements5 as MV, peuples_gestes
+from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; from cavaliers_mages import messager,mage_monte,chevalier_etoiles; from soleil import *; from soleil2 import *; import gestes as G, mouvements5 as MV, peuples_gestes
 SUR=2; PX=PXM*2*SUR*float(os.environ.get('ZOOM','1'))          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
 CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
