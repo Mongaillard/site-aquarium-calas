@@ -50,6 +50,11 @@ DES MURAILLES AUTOUR DE VOTRE CITÉ
 • Posez-y un portail : il s’ouvre pour les vôtres et reste clos à l’ennemi.
 • Dressez des tours de guet dans la ligne, et tenez bon quand les béliers approchent.
 
+PENSÉ POUR LE DOIGT
+• Tirez un bâtiment depuis le bas de l’écran et posez-le directement sur le terrain : les ouvriers les plus proches s’y mettent.
+• Répartissez vos ouvriers entre nourriture, bois et or, en pourcentage.
+• Gardez vos armées en groupes et rappelez-les d’un toucher.
+
 DEUX VUES DANS LA MÊME PARTIE
 • La vue classique, de haut, pour commander.
 • La vue à 360° : tournez autour de votre cité, descendez au ras du sol, regardez votre flotte partir. On passe de l’une à l’autre quand on veut.

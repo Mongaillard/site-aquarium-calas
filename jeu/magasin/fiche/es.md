@@ -50,6 +50,11 @@ MURALLAS ALREDEDOR DE TU CIUDAD
 • Coloca un portón: se abre para los tuyos y permanece cerrado al enemigo.
 • Levanta torres de vigilancia en la línea y resiste cuando lleguen los arietes.
 
+PENSADO PARA EL DEDO
+• Arrastra un edificio desde la parte baja de la pantalla y suéltalo directamente en el terreno: los trabajadores más cercanos se ponen a ello.
+• Reparte a tus trabajadores entre comida, madera y oro, por porcentajes.
+• Guarda tus ejércitos en grupos y recupéralos con un toque.
+
 DOS VISTAS EN LA MISMA PARTIDA
 • La vista clásica, desde arriba, para mandar.
 • La vista de 360°: rodea tu ciudad, baja a ras de suelo, mira zarpar tu flota. Cambia cuando quieras.

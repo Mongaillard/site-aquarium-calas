@@ -52,6 +52,11 @@ WALLS AROUND YOUR CITY
 • Set a gate in it: it opens for your people and stays shut to the enemy.
 • Raise watchtowers along the line, and hold fast when the rams close in.
 
+MADE FOR YOUR THUMB
+• Drag a building up from the bottom of the screen and drop it right on the ground: the nearest workers get to it.
+• Split your workers between food, wood and gold, by percentage.
+• Keep your armies in groups and call them back with one tap.
+
 TWO VIEWS IN THE SAME GAME
 • The classic view from above, to command.
 • The 360° view: circle your city, drop to ground level, watch your fleet set sail. Switch whenever you like.
