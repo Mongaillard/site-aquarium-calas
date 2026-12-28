@@ -45,6 +45,10 @@ final class EssaiDesAchats: XCTestCase {
         magasin.disableDialogs = true
         magasin.storefront = "FRA"
         magasin.locale = Locale(identifier: "fr_FR")
+        // Le magasin d'essai d'abord, sans le jeu : s'il ne répond pas, ce n'est pas la boutique qui est en cause.
+        try await jusqua("le magasin d'essai d'Apple connaît les six produits (iOS \(UIDevice.current.systemVersion))", 20) {
+            try await Product.products(for: ["couronnes.poignee", "couronnes.bourse", "couronnes.coffret", "couronnes.tresor", "couronnes.butin", "offre.bienvenue"]).count == 6
+        }
         page = try await vueWeb()
         // Un joueur neuf, et le jeu relancé : il ouvre ses ventes devant le magasin d'essai.
         try await jusqua("la page est prête", 90) { try await self.vrai("return !!window.__essaiAchats") }

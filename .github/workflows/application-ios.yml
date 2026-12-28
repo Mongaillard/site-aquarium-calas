@@ -253,22 +253,25 @@ jobs:
         working-directory: jeu/magasin/ios/App
         run: |
           mkdir -p "$RUNNER_TEMP/achats"
+          # Le magasin d'essai d'Apple est cassé dans les simulateurs iOS 26.3 à 26.6 (SKInternalErrorDomain, code 3 : la liste des
+          # produits revient vide) : on prend le plus récent des autres, iOS 26.2 aujourd'hui.
           UDID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
           d = json.load(sys.stdin)["devices"]
-          ios = sorted((k for k in d if "iOS" in k), key=lambda k: [int(x) for x in k.split("iOS-")[-1].split("-")])
-          tels = [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone") and "Pro Max" in x["name"]] \
-              or [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")]
-          print(tels[0]["udid"]); print(tels[0]["name"], file=sys.stderr)')
-          xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+          version = lambda k: tuple(int(x) for x in k.split("iOS-")[-1].split("-"))
+          ios = sorted((k for k in d if "iOS" in k and any(x["name"].startswith("iPhone") for x in d[k]) and not (26, 3) <= version(k)[:2] <= (26, 6)), key=version, reverse=True)
+          tels = sorted((x for k in ios[:1] for x in d[k] if x["name"].startswith("iPhone")), key=lambda x: "Pro Max" not in x["name"])
+          if not tels: sys.exit("aucun iPhone simulé hors iOS 26.3 à 26.6 : " + ", ".join(k for k in d if "iOS" in k))
+          print(tels[0]["udid"]); print(tels[0]["name"], ios[0].split(".")[-1], file=sys.stderr)')
+          xcrun simctl boot "$UDID"   # (il finit de démarrer pendant la compilation)
           # Un joueur français : l'essai lit les prix et les phrases de la boutique en français.
           TEST_RUNNER_CAPTURES="$RUNNER_TEMP/achats" xcodebuild test -project App.xcodeproj -scheme Achats -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-achats" -resultBundlePath "$RUNNER_TEMP/achats.xcresult" \
             -parallel-testing-enabled NO -testLanguage fr -testRegion FR CODE_SIGN_IDENTITY="-" \
             > "$RUNNER_TEMP/achats/journal.txt" 2>&1 || ECHEC=1
-          grep -a -E "ESSAI-ACHATS|Test Case|error:|Executed|TEST (SUCCEEDED|FAILED)" "$RUNNER_TEMP/achats/journal.txt" | cut -c1-900 | tail -120 || true
+          grep -a -E "ESSAI-ACHATS|Test Case|error:|Executed|TEST (SUCCEEDED|FAILED)|NativePurchases|SKTestSession" "$RUNNER_TEMP/achats/journal.txt" | cut -c1-900 | tail -160 || true
           if [ -n "$ECHEC" ]; then
-            echo "--- Fin du journal ---"; tail -60 "$RUNNER_TEMP/achats/journal.txt" | cut -c1-600
+            echo "--- Fin du journal ---"; grep -a -v makeImagePlus "$RUNNER_TEMP/achats/journal.txt" | tail -80 | cut -c1-600
             echo "::error::Un achat ne va pas jusqu'au bout dans le simulateur (voir les lignes « error: » ci-dessus)"; exit 1
           fi
           grep -a -q "Executed 4 tests, with 0 failures" "$RUNNER_TEMP/achats/journal.txt" || { echo "::error::Les quatre essais d'achat n'ont pas tous tourné"; exit 1; }
