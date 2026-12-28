@@ -27,7 +27,7 @@ import { PIECES } from './collections-config.js';
 import { htmlPiece, htmlMedaillon, titreDuBlason, reglerPeupleDesTeintures } from './blason.js';
 import {
   brancherCollections, ECRANS_DES_COLLECTIONS, agirSurLesCollections, eclats, htmlJoueur, htmlBourses,
-  aPrendreDansLaSaison, htmlPiecesDuCoffre, htmlRayonDesCollections, pieceEnEtiquette, resumeDesGains, enEuros,
+  aPrendreDansLaSaison, aLaSaisonDuJour, htmlPiecesDuCoffre, htmlRayonDesCollections, pieceEnEtiquette, resumeDesGains, enEuros,
   boutonAutreMonnaie, deuxPrix,
 } from './collections-ecrans.js';
 import { brancherDefis, ECRANS_DES_DEFIS, agirSurLesDefis, htmlTuileDesDefis } from './defis-ecrans.js';
@@ -681,7 +681,8 @@ const ECRANS = {
   troupes: (p) => ecranTroupes(p),
   probas: (p, arg) => ecranProbas(arg),
   fiche: (p, arg) => ecranFiche(arg, p),
-  boutique: (p) => ecranBoutique(p),
+  // (Le Passe s'y vend : d'abord la saison du jour, et ce que la précédente devait encore.)
+  boutique: (p) => ecranBoutique(...aLaSaisonDuJour(p)),
   confidentialite: () => ecranConfidentialite(),
   ...ECRANS_DES_COLLECTIONS,
   ...ECRANS_DES_DEFIS,

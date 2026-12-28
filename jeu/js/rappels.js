@@ -147,8 +147,20 @@ export function hoteDesRappels(capacitor = typeof globalThis !== 'undefined' ? g
 }
 
 /** Le joueur quitte le jeu : ce qui était programmé s'efface, et l'on reprogramme d'après ce qu'il laisse. Rend ce qui est programmé. */
-export async function quitterLeJeu(hote, etat) {
-  if (!hote) return [];
+export function quitterLeJeu(hote, etat) {
+  return hote ? chacunSonTour(() => programmerTout(hote, etat)) : Promise.resolve([]);
+}
+
+// Un départ et un retour ne se croisent pas : l'iPhone peut endormir la page au milieu d'un départ, qui
+// finirait sinon après le retour et laisserait un rappel sonner en pleine partie.
+let tour = Promise.resolve();
+function chacunSonTour(action) {
+  const suite = tour.then(action, action);
+  tour = suite.catch(() => {});
+  return suite;
+}
+
+async function programmerTout(hote, etat) {
   await hote.annuler();
   if (!etat.reglages.demande || (await hote.permission()) !== 'accordee') return [];
   const rappels = rappelsAProgrammer(etat);
@@ -157,6 +169,6 @@ export async function quitterLeJeu(hote, etat) {
 }
 
 /** Le joueur revient : plus rien à lui rappeler. */
-export async function revenirAuJeu(hote) {
-  if (hote) await hote.annuler();
+export function revenirAuJeu(hote) {
+  return hote ? chacunSonTour(() => hote.annuler()) : Promise.resolve();
 }

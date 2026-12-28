@@ -65,7 +65,7 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 <p>${echapper(nom)} ne collecte aucune donnée personnelle. Le jeu fonctionne sans connexion, sans compte, sans publicité et sans traceur.</p>
 
 <h2>Ce que le jeu garde, et où</h2>
-<p>Votre progression (classement, coffres, troupes, collections, monnaies du jeu), votre partie en cours et vos réglages sont enregistrés uniquement sur votre appareil. Ils ne sont transmis ni à l’éditeur ni à un tiers.</p>
+<p>Votre progression (classement, coffres, troupes, collections, monnaies du jeu), votre partie en cours et vos réglages sont enregistrés uniquement sur votre appareil. Ils ne sont transmis ni à l’éditeur ni à un tiers. Si vous acceptez les rappels, c’est l’appareil lui-même qui les programme et les affiche.</p>
 
 <h2>Ce que le jeu ne fait pas</h2>
 <ul>
@@ -79,7 +79,7 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 <p>Dans le jeu : écran d’accueil, « Confidentialité et données », puis « Effacer toutes mes données ». Désinstaller l’application efface aussi tout ce qu’elle a enregistré.</p>
 
 <h2>Achats</h2>
-<p>Si le jeu propose des achats intégrés, ils sont traités par le magasin d’applications d’où vient le jeu, selon sa propre politique de confidentialité. L’éditeur ne reçoit aucune donnée de paiement.</p>
+<p>Le jeu propose des achats facultatifs. Ils sont traités par le magasin d’applications d’où vient le jeu, selon sa propre politique de confidentialité : l’éditeur ne reçoit ni votre nom, ni votre moyen de paiement. Le jeu garde sur l’appareil les numéros des achats déjà livrés, pour pouvoir vous les rendre.</p>
 
 <h2>Enfants</h2>
 <p>Le jeu ne s’adresse pas spécifiquement aux enfants et ne collecte aucune donnée, quel que soit l’âge du joueur.</p>
@@ -90,9 +90,9 @@ export function pageDeConfidentialite(nom = nomDuJeuEn('fr'), editeur = EDITEUR,
 <h1 id="english">${echapper(nomAnglais)} — Privacy Policy</h1>
 <p><small>Last updated: ${echapper(date)}</small></p>
 <p>${echapper(nomAnglais)} does not collect any personal data. The game works offline, with no account, no advertising and no tracking.</p>
-<p>Your progress, your current game and your settings are stored on your device only. They are never sent to the publisher or to any third party. The game uses no advertising identifier and no analytics tool.</p>
+<p>Your progress, your current game and your settings are stored on your device only. They are never sent to the publisher or to any third party. If you accept reminders, the device itself schedules and shows them. The game uses no advertising identifier and no analytics tool.</p>
 <p>To erase your data: in the game, open “Privacy and data” on the home screen, then “Erase all my data”. Uninstalling the app also removes everything it stored.</p>
-<p>In-app purchases, if any, are processed by the app store you got the game from, under its own privacy policy; the publisher receives no payment data.</p>
+<p>The game offers optional purchases. They are processed by the app store you got the game from, under its own privacy policy; the publisher receives neither your name nor your payment details. The game keeps, on the device, the numbers of the purchases already delivered, so that it can give them back to you.</p>
 <p>Publisher: ${echapper(qui)}. Contact: ${echapper(ou)}.</p>
 </body>
 </html>
@@ -111,6 +111,7 @@ export function confidentialiteEnMarkdown(...infos) {
 export const PAQUETS = Object.freeze({
   '@capacitor/core': '8.7.1', '@capacitor/cli': '8.7.1', '@capacitor/ios': '8.7.1', '@capacitor/android': '8.7.1',
   '@capacitor/preferences': '8.0.1', '@capgo/native-purchases': '8.9.2',
+  '@capacitor/local-notifications': '8.3.2', '@capacitor-community/in-app-review': '8.0.0',
 });
 
 /**

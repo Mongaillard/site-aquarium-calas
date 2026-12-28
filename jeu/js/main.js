@@ -18,6 +18,7 @@ import { appliquerResultat, reglagesDePartie, issueDePartie, formatConseille, de
 import { scenarioDe, optionsDeScenario, etoilesDe, consigneDe } from './scenarios.js';
 import { htmlFinDeScenario, titreDeScenario } from './defis-ecrans.js';
 import { hoteDesRappels, lireReglages as lireRappels, ecrireReglages as ecrireRappels, fautIlDemander, quitterLeJeu, revenirAuJeu, SORTES as SORTES_DE_RAPPELS } from './rappels.js';
+import { hoteDesAvis, demanderUnAvis } from './avis.js';
 import { matiereDe, banniereDe } from './collections-config.js';
 import { EN_MAGASIN, NOM_DU_JEU, nomComplet } from './edition.js';
 import { guichetParDefaut } from './achats.js';
@@ -665,6 +666,7 @@ class Game {
           this.audio.play(event.result.victory ? 'victory' : 'defeat');
           if (!this.tutoriel) clearSave();
           this.fermerMarque('fin');
+          this.victoireClassee = !!(this.classee && event.result.victory);
           // La partie entre au palmarès (victoires, défaites, records) : l'écran
           // de fin dit ce qu'elle y change.
           // Une partie classée compte au classement, pas au palmarès : sa
@@ -1863,8 +1865,10 @@ class Game {
   }
 
   quitToMenu() {
+    const gagnee = this.victoireClassee;
     this.destroy();
     showStartScreen();
+    if (gagnee) demanderLaNote();
   }
 
   destroy() {
@@ -2161,6 +2165,16 @@ function installerLesRappels() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') quitterLeJeu(rappels, etatPourLesRappels()); else revenirAuJeu(rappels);
   });
+  // (Sur iPhone, WebKit ne dit parfois « caché » qu'au retour : c'est la « pause » de Capacitor qui compte. Deux
+  // fois de suite ne double rien : chaque rappel a son numéro, et le nouveau remplace l'ancien.)
+  document.addEventListener('pause', () => quitterLeJeu(rappels, etatPourLesRappels()));
+  document.addEventListener('resume', () => revenirAuJeu(rappels));
+}
+
+/** La note de l'App Store, au retour d'une victoire (js/avis.js) : l'accueil s'installe d'abord. */
+function demanderLaNote() {
+  const hote = hoteDesAvis();
+  if (hote) setTimeout(() => { if (!currentGame) demanderUnAvis(hote, lireProgression().victoires); }, 1200);
 }
 
 /** En partie classée, la difficulté ne se choisit pas : l'adversaire suit la ligue. */

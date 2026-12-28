@@ -85,7 +85,7 @@ const verrou = JSON.parse(lire(MAGASIN, 'package-lock.json'));
 check('… et le verrou installe exactement celles-là', Object.entries(PAQUETS).every(([nom, v]) => verrou.packages[`node_modules/${nom}`] && verrou.packages[`node_modules/${nom}`].version === v));
 const swift = lire(MAGASIN, 'ios', 'App', 'CapApp-SPM', 'Package.swift');
 check('le paquet Swift de Capacitor est de la même version que @capacitor/ios', swift.includes(`capacitor-swift-pm.git", exact: "${PAQUETS['@capacitor/ios']}"`));
-check('… avec les deux extensions natives du jeu (préférences, achats)', /CapacitorPreferences/.test(swift) && /CapgoNativePurchases/.test(swift));
+check('… avec les quatre extensions natives du jeu (préférences, achats, rappels, note)', ['CapacitorPreferences', 'CapgoNativePurchases', 'CapacitorLocalNotifications', 'CapacitorCommunityInAppReview'].every((x) => swift.includes(x)));
 check('le contenu web et les paquets ne sont pas versionnés, le projet Xcode si',
   /^jeu\/magasin\/www\/$/m.test(lire(RACINE, '..', '.gitignore')) && /^jeu\/magasin\/node_modules\/$/m.test(lire(RACINE, '..', '.gitignore')) && !/^jeu\/magasin\/$/m.test(lire(RACINE, '..', '.gitignore')));
 

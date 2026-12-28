@@ -1,6 +1,6 @@
 # App Store listing — English (U.S.)
 
-Chaque bloc se copie tel quel dans App Store Connect. Longueurs vérifiées par `node test/magasin.test.js`.
+Ces blocs montent tout seuls dans App Store Connect (`outils/ios/fiche-appstore.mjs`) ; chacun peut aussi se copier tel quel. Longueurs vérifiées par `node test/magasin.test.js`.
 
 ## Nom (30)
 
@@ -27,6 +27,14 @@ Gather, build, raise your army and your fleet. A true real-time strategy game ma
 ```
 strategy,rts,real time,medieval,kingdom,castle,battle,army,village,civilization,offline,war,ships
 ```
+
+## Mots-clés, variante en-GB (100)
+
+```
+strategy,rts,medieval,kingdom,castle,war,army,orcs,wizards,dragon,ships,siege,village,offline
+```
+
+(Le Royaume-Uni, et tout pays d'Europe où le téléphone est en anglais : même page, à l'orthographe britannique, d'autres mots.)
 
 ## Description (4000)
 
@@ -74,8 +82,9 @@ AND BETWEEN GAMES
 • Collections, a coat of arms to design, colors for your army.
 
 NO STRINGS ATTACHED
-• Plays offline, anywhere.
-• No ads, no account, no data collected.
+• Free, with no ads. Plays offline, anywhere.
+• Optional purchases: Crowns, to unlock a troop sooner or pick your colors. No chest and no level is ever sold: everything that matters in battle can also be earned by playing.
+• No account, no data collected.
 • Your game saves itself: take a call, change trains, and pick up right where you left off.
 • A guided game with a spoken voice teaches you the ropes in minutes.
 

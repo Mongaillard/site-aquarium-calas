@@ -117,6 +117,13 @@ console.log('--- Le téléphone ---');
   await revenirAuJeu(t.hote);
   check('revenir dans le jeu les efface tous', t.programmes.length === 0);
   check('tant que la question n’a pas été posée, rien ne se programme', (await quitterLeJeu(t.hote, etat(reglagesNeufs()))).length === 0 && t.programmes.length === 0);
+  {
+    const lent = telephone('granted'), pose = lent.extension.schedule;
+    lent.extension.schedule = async (x) => { await new Promise((r) => setTimeout(r, 20)); return pose(x); };   // endormi au milieu du départ
+    const depart = quitterLeJeu(lent.hote, etat(oui())), retour = revenirAuJeu(lent.hote);
+    await Promise.all([depart, retour]);
+    check('un retour pendant un départ encore en cours : il n’en reste aucun rappel', lent.programmes.length === 0);
+  }
   const refuse = telephone('denied');
   check('permission refusée : rien ne se programme, et rien n’est redemandé', (await quitterLeJeu(refuse.hote, etat(oui()))).length === 0 && refuse.programmes.length === 0 && refuse.demandes === 0);
   const neuf = telephone('prompt', 'granted');

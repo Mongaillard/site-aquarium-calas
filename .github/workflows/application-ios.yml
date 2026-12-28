@@ -169,6 +169,10 @@ jobs:
           grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-francais.txt" || echo "(aucune ligne ESSAI-CI)"
           echo "--- Erreurs JavaScript recopiées par Capacitor ---"
           grep -a -i -E "\[error\]|error:" "$RUNNER_TEMP/essai/journal-application.txt" | head -40 || true
+          for x in NativePurchases Preferences LocalNotifications InAppReview; do
+            grep -a 'ESSAI-CI accueil ' "$RUNNER_TEMP/essai/journal-application.txt" | grep -q "\"$x\"" \
+              || { echo "::error::L'extension native $x n'est pas dans l'application (ligne ESSAI-CI accueil, « extensions »)"; exit 1; }
+          done
           grep -a -q 'ESSAI-CI partie .*"lancee":true' "$RUNNER_TEMP/essai/journal-application.txt" \
             || { echo "::error::La partie ne s'est pas lancée dans le simulateur (voir journal-application.txt et les captures)"; exit 1; }
           grep -a -q 'ESSAI-CI vue360 {"ouverte":true,.*"absents":0' "$RUNNER_TEMP/essai/journal-application.txt" \

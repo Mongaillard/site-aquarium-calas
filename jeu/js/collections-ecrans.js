@@ -99,8 +99,11 @@ function collectionsVisibles(profil, saison) {
   return visibles.sort((a, b) => (b.id === saison.theme) - (a.id === saison.theme));
 }
 
+/** La saison d'aujourd'hui, pour la nommer — même si le profil en est encore à une autre (sa fin se dira à l'écran de la saison). */
+const saisonDAujourdhui = (profil) => etatDeLaSaison(ouvrirLaSaison(profil, o.jour()).profil, o.jour());
+
 function ecranAlbum(profil) {
-  const saison = etatDeLaSaison(profil, o.jour());
+  const saison = saisonDAujourdhui(profil);
   const total = { reunis: 0, toutes: 0 };
   const lignes = collectionsVisibles(profil, saison).map((c) => {
     const a = avancementDe(profil, c.id);
@@ -156,7 +159,7 @@ function ecranCollection(id, profil, message = '', { confirmer = '' } = {}) {
   const c = collectionDuJeu(id);
   if (!c || c.source === 'depart') return ecranAlbum(profil);
   const a = avancementDe(profil, c.id);
-  const saison = etatDeLaSaison(profil, o.jour());
+  const saison = saisonDAujourdhui(profil);
   const autres = c.pieces.filter((x) => PIECES[x].genre !== 'embleme');
   // (Une collection à vendre se montre en couleurs : on voit ce qu'on achète. Les autres gardent leurs silhouettes.)
   const cache = (x) => !possede(profil, x) && c.source !== 'boutique';
@@ -505,7 +508,7 @@ export const ECRANS_DES_COLLECTIONS = {
  * `[profil, message]` : le message dit ce que la fin de la saison passée a
  * donné, et ce qu'elle a repris au classement. Sans message quand rien n'a été clos.
  */
-function aLaSaisonDuJour(profil) {
+export function aLaSaisonDuJour(profil) {
   const r = ouvrirLaSaison(profil, o.jour());
   if (r.profil.saison !== profil.saison) o.retenir(r.profil);
   if (!r.evenements.length) return [r.profil, ''];

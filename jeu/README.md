@@ -932,14 +932,14 @@ affiché, qu'on ne retrouve dans aucun coffre ni à aucun autre rayon (un achat
 restauré les rend ; une pièce déjà là n'est pas changée en Éclats). Chaque
 nouvelle ligue offre aussi 50 Couronnes.
 
-**Ce qui attend l'application** : tout ce qui se paie en argent réel (lots,
-offre de bienvenue). Ces fonctions existent déjà et n'accordent rien sans une
-preuve dont `valide` vaut exactement `true` — ce sera la réponse du serveur,
-qui aura vérifié l'achat intégré. Tant que `boutique.argentReel` est `false`,
-les lots s'affichent avec leur prix mais ne s'achètent pas, et un
-**porte-monnaie d'essai** (`boutique.essai` : +500 Couronnes par toucher)
-permet d'essayer la boutique ; le mettre à `null` le jour où l'argent réel
-arrive. Un achat en Couronnes demande deux touchers, comme « Détruire ».
+**L'argent réel** (lots, offre de bienvenue) se paie dans l'application, par
+l'App Store (`js/achats.js` : prix du magasin dans la monnaie du joueur,
+livraison une seule fois, reprise après un arrêt, restauration). La page web,
+elle, n'encaisse rien : ses achats sont simulés, et un **porte-monnaie d'essai**
+(`boutique.essai` : +500 Couronnes par toucher) permet d'essayer la boutique.
+La compilation automatique joue de vrais achats dans l'iPhone simulé, devant le
+magasin d'essai d'Apple (`outils/ios/achats/`).
+Un achat en Couronnes demande deux touchers, comme « Détruire ».
 Tests : `node test/boutique.test.js`.
 
 ### Collections, blason et saisons
@@ -1114,7 +1114,12 @@ la compile à chaque envoi, la lance dans le simulateur (captures, journal,
 partie qui doit démarrer), fournit une `.ipa` non signée et l'envoie à
 TestFlight sur demande. Le mode d'emploi complet est dans
 `magasin/LISEZMOI.md`, la fiche de l'App Store — textes en trois langues, captures, réponses aux
-questionnaires, page de confidentialité — dans `magasin/fiche/`. Tests : `node test/application-ios.test.js`.
+questionnaires, page de confidentialité — dans `magasin/fiche/`. Quatre extensions natives :
+préférences (le profil gardé deux fois), achats, rappels (`js/rappels.js`, programmés par l'appareil) et note de
+l'App Store (`js/avis.js` : au retour de la troisième victoire, puis tous les quatre mois au plus).
+La fiche et les six achats montent tout seuls dans App Store Connect (`outils/ios/fiche-appstore.mjs`,
+action **Fiche App Store**). Tests : `node test/application-ios.test.js`, `node test/avis.test.js`,
+`node test/fiche-appstore.test.js`.
 
 ## Les sons
 

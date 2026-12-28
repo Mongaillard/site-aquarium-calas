@@ -1,6 +1,6 @@
 # Fiche App Store — français (France)
 
-Chaque bloc se copie tel quel dans App Store Connect. Longueurs vérifiées par `node test/magasin.test.js`.
+Ces blocs montent tout seuls dans App Store Connect (`outils/ios/fiche-appstore.mjs`) ; chacun peut aussi se copier tel quel. Longueurs vérifiées par `node test/magasin.test.js`.
 
 ## Nom (30)
 
@@ -25,6 +25,14 @@ Récoltez, bâtissez, levez armée et flotte. Un vrai jeu de stratégie en temps
 ```
 stratégie,temps réel,rts,médiéval,royaume,château,bataille,armée,village,civilisation,hors ligne
 ```
+
+## Mots-clés, variante fr-CA (100)
+
+```
+stratégie,rts,médiéval,royaume,château,guerre,armée,orques,mages,dragon,bateaux,village,hors ligne
+```
+
+(Le Canada français : même page, d'autres mots.)
 
 ## Description (4000)
 
@@ -72,8 +80,9 @@ ET ENTRE LES PARTIES
 • Des collections, un blason à composer, des couleurs pour votre armée.
 
 SANS PIÈGE
-• Se joue sans connexion, partout.
-• Aucune publicité, aucun compte à créer, aucune donnée collectée.
+• Gratuit, sans publicité. Se joue sans connexion, partout.
+• Des achats facultatifs : des Couronnes, pour débloquer plus tôt une troupe ou choisir ses couleurs. Aucun coffre et aucun niveau ne se vend : tout ce qui sert au combat se gagne aussi en jouant.
+• Aucun compte à créer, aucune donnée collectée.
 • La partie se garde toute seule : un appel, un arrêt de métro, et vous la reprenez où vous l’aviez laissée.
 • Une partie guidée, avec la voix, pour apprendre en quelques minutes.
 

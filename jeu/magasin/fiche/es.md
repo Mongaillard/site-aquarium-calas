@@ -1,12 +1,14 @@
 # Ficha App Store — español (España)
 
-Chaque bloc se copie tel quel dans App Store Connect. Longueurs vérifiées par `node test/magasin.test.js`.
+Ces blocs montent tout seuls dans App Store Connect (`outils/ios/fiche-appstore.mjs`) ; chacun peut aussi se copier tel quel. Longueurs vérifiées par `node test/magasin.test.js`.
 
 ## Nom (30)
 
 ```
 Rule of Thumb
 ```
+
+Si Apple répond que ce nom est déjà pris : `Rule of Thumb: Reinos`. Le nom sous l'icône ne change pas.
 
 ## Sous-titre (30)
 
@@ -25,6 +27,14 @@ Recolecta, construye, levanta tu ejército y tu flota. Estrategia en tiempo real
 ```
 estrategia,tiempo real,rts,medieval,reino,castillo,batalla,ejército,aldea,civilización,sin conexión
 ```
+
+## Mots-clés, variante es-MX (100)
+
+```
+estrategia,rts,medieval,reino,castillo,guerra,ejército,orcos,magos,dragón,barcos,aldea,sin internet
+```
+
+(Le Mexique, l'Amérique latine et les hispanophones des États-Unis : même page, d'autres mots.)
 
 ## Description (4000)
 
@@ -72,8 +82,9 @@ Y ENTRE PARTIDAS
 • Colecciones, un escudo que componer, colores para tu ejército.
 
 SIN TRAMPAS
-• Se juega sin conexión, en cualquier parte.
-• Sin publicidad, sin cuenta, sin recoger datos.
+• Gratis y sin publicidad. Se juega sin conexión, en cualquier parte.
+• Compras opcionales: Coronas, para desbloquear antes una tropa o elegir tus colores. No se vende ningún cofre ni ningún nivel: todo lo que cuenta en la batalla también se gana jugando.
+• Sin cuenta, sin recoger datos.
 • La partida se guarda sola: atiende una llamada, cambia de tren y sigue donde la dejaste.
 • Una partida guiada para aprender en pocos minutos.
 

@@ -63,34 +63,19 @@ d'iOS. La voie sûre, sans Mac, est TestFlight.
 
 Les mêmes étapes, pas à pas et depuis un iPhone : `fiche/etapes.md`.
 
-Il faut le **programme développeur d'Apple** (99 € par an ; en personne
-physique, ton nom apparaît comme vendeur ; en société, il faut un numéro
-D-U-N-S). Puis, une seule fois :
+Compte, accords, identifiant, app, clé d'équipe et secrets GitHub : ce guide les
+donne dans l'ordre. Les secrets : `ASC_KEY_ID`, `ASC_ISSUER_ID`,
+`ASC_KEY_P8_BASE64` (le texte du fichier `.p8`, collé tel quel, de
+`-----BEGIN PRIVATE KEY-----` à `-----END PRIVATE KEY-----` ; en base64, cela
+marche aussi), `APPLE_TEAM_ID`, et `ASC_TELEPHONE` pour la fiche.
 
-1. [App Store Connect](https://appstoreconnect.apple.com) › *Accords, taxes et
-   opérations bancaires* : accepter le dernier accord (sans lui, impossible
-   d'ajouter une app) ;
-2. [developer.apple.com](https://developer.apple.com/account) › *Certificates,
-   Identifiers & Profiles* › *Identifiers* › **+** › *App IDs* › *App* :
-   identifiant explicite **`fr.mongaillard.ruleofthumb`** (rien d'autre à cocher) ;
-3. App Store Connect › *Apps* › **+** › *Nouvelle app* : iOS, le nom sur
-   l'App Store (unique sur tout le Store : si « Rule of Thumb » est pris, en
-   choisir un autre — le nom sous l'icône ne change pas), langue principale,
-   l'identifiant ci-dessus, une référence (SKU) au choix ;
-4. App Store Connect › *Utilisateurs et accès* › *Intégrations* › *API App
-   Store Connect* › **clé d'équipe**, rôle **Admin** (il faut pouvoir créer
-   certificats et profils) ; noter son identifiant (*Key ID*) et l'*Issuer ID*,
-   télécharger le fichier `AuthKey_XXXX.p8` — une seule fois possible : le
-   garder précieusement ;
-5. dans le dépôt GitHub, *Settings › Secrets and variables › Actions*, créer
-   quatre secrets :
-   - `ASC_KEY_ID` : l'identifiant de la clé ;
-   - `ASC_ISSUER_ID` : l'*Issuer ID* ;
-   - `ASC_KEY_P8_BASE64` : le texte du fichier `.p8`, collé tel quel, de
-     `-----BEGIN PRIVATE KEY-----` à `-----END PRIVATE KEY-----` (ouvrir le
-     fichier dans le Bloc-notes, ou dans Fichiers sur l'iPhone ; en base64,
-     cela marche aussi) ;
-   - `APPLE_TEAM_ID` : l'identifiant d'équipe (developer.apple.com › *Membership*).
+**La fiche se remplit toute seule** : `outils/ios/fiche-appstore.mjs` écrit dans
+App Store Connect les textes de `fiche/`, les captures, la catégorie, l'âge, la
+version, le prix, les pays et les six achats intégrés. L'action **Fiche App
+Store** (`.github/workflows/fiche-app-store.yml`) le lance avec les secrets, sur
+une étiquette : `fiche-essai-…` dit ce qui changerait, `fiche-v…` l'écrit. Se
+relance sans risque ; ne soumet jamais rien. Tests, devant un faux App Store
+Connect : `node test/fiche-appstore.test.js`.
 
 Ensuite, **pour chaque version à essayer** : sur la page GitHub du dépôt,
 *Releases › Draft a new release* › *Choose a tag* : taper un nom qui commence
@@ -143,19 +128,21 @@ Avec un Mac, *Product › Archive* puis *Distribute App* fait la même chose.
   `es.md`), les captures de 1320 × 2868 (`captures/`, refaites par
   `node outils/captures.mjs`) et les réponses aux questionnaires (`reponses.md`).
 - **Statut de commerçant (Union européenne, DSA)** : App Store Connect ›
-  *Entreprise* › déclarer le statut du compte ; sans lui, l'app n'est pas
-  distribuée dans l'UE, France comprise. « Commerçant » publie une adresse,
-  un téléphone et un courriel vérifiés sur la fiche ; un particulier dont le
-  jeu ne vend rien peut se déclarer non-commerçant, et revoir ce choix le jour
-  où les achats s'ouvrent.
+  *Entreprise* : **commerçant**, puisque le jeu vend. Apple affiche alors sur la
+  fiche une adresse, un téléphone et un courriel vérifiés (`fiche/reponses.md`).
 - **Confidentialité** : la page est `jeu/magasin/www/confidentialite.html`,
   fabriquée par `node outils/magasin.mjs`, qui en écrit aussi une copie à
   montrer : `fiche/confidentialite.md`. GitHub l'affiche à une adresse publique ;
   c'est elle à donner à App Store Connect ; à la question
   des données collectées, répondre « aucune » (tout reste sur l'appareil).
-- **Achats** : les ventes sont fermées dans cette version (`argentReel: false`).
-  Ne créer aucun achat intégré dans App Store Connect pour elle.
-- **Notes pour l'examen** : dire que c'est un jeu de stratégie complet,
+- **Achats** : les ventes sont ouvertes (`boutique.argentReel: true`). Six
+  produits, décrits une seule fois (`js/progression-config.js` pour les prix,
+  `outils/ios/achats/produits.mjs` pour les noms), créés dans App Store Connect
+  par la fiche automatique. Rien ne se vend tant que l'accord « Apps payantes »,
+  la banque et les impôts ne sont pas *Actifs*. Les premiers achats se cochent
+  sur la page de la version : Apple ne les examine qu'avec elle.
+- **Notes pour l'examen** (`fiche/reponses.md`) : elles disent où trouver chaque
+  achat, et que c'est un jeu de stratégie complet,
   embarqué, qui fonctionne sans connexion (Apple refuse les « sites web
   emballés »).
 

@@ -9,6 +9,8 @@
     "@capacitor/ios": "8.7.1",
     "@capacitor/android": "8.7.1",
     "@capacitor/preferences": "8.0.1",
-    "@capgo/native-purchases": "8.9.2"
+    "@capgo/native-purchases": "8.9.2",
+    "@capacitor/local-notifications": "8.3.2",
+    "@capacitor-community/in-app-review": "8.0.0"
   }
 }

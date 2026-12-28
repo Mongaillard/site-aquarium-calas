@@ -619,6 +619,19 @@ console.log('\n--- Les écrans ---');
   check('la boutique : le Passe de la saison, trois autocollants du jour en Éclats, la collection à vendre en Couronnes',
     /<b>Passe de saison<\/b>/.test(page) && (page.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length === 3 && /data-ecran="collection" data-arg="cour">/.test(page) && /environ 2,97 €/.test(t.replace(/\u00a0/g, ' ')) && propre(page.replace(/\d,99/g, '')));
   check('… les deux monnaies sont expliquées en une phrase', /Les Couronnes s’achètent\. Les Éclats se gagnent en jouant/.test(t));
+  {
+    // Un joueur neuf, qui ouvre la boutique ou l'album avant tout le reste : la saison du jour, pas la toute première.
+    const garde = lu();
+    poser(profilNeuf());
+    ouvrirProgression('boutique');
+    const enVitrine = texte(noeud.innerHTML), range = lu().saison;
+    poser(profilNeuf());
+    ouvrirProgression('album');
+    check('un profil neuf qui ouvre d’abord la boutique ou l’album y voit la saison du jour',
+      saison > 1 && enVitrine.includes(`Saison ${saison} : ${theme.nom}`) && range === saison && noeud.innerHTML.includes(`data-arg="${theme.id}"`));
+    poser(garde);
+    ouvrirProgression('boutique');
+  }
   const duJour = page.match(/data-act="acheterPiece" data-arg="([\w.-]+)" data-i="s"/)[1];
   toucher({ act: 'acheterPiece', arg: duJour, i: 's' });
   check('acheter un autocollant du jour depuis la boutique : confirmation, sans quitter la boutique', /<h2>Boutique<\/h2>/.test(noeud.innerHTML) && new RegExp(`data-arg="${duJour}" data-i="s1">Encore`).test(noeud.innerHTML));
