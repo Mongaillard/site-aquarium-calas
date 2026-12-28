@@ -4,7 +4,7 @@
 // tout se déduit de l'horloge d'affichage et de la position des navires.
 // ---------------------------------------------------------------------------
 
-import { TILE } from './config.js';
+import { TAILLE_NAVIRES, TILE } from './config.js';
 import { STATE } from './entities.js';
 import { TERRAIN } from './map.js';
 import { spriteDe } from './sprites.js';
@@ -138,7 +138,7 @@ export function dessinerSillages(rendu, view) {
     for (const p of s.points) {
       const q = (t - p.t) / SILLAGE_DUREE;
       if (q >= 1) continue;
-      const r = u.radius * (0.34 + 0.75 * q);
+      const r = u.radius * TAILLE_NAVIRES * (0.34 + 0.75 * q);
       ctx.globalAlpha = 0.55 * (1 - q) * (1 - q);
       ctx.drawImage(tache, p.x - r, p.y - r * COUCHE, r * 2, r * 2 * COUCHE);
     }
@@ -181,7 +181,7 @@ export function tracerCarene(ctx, u, marge) {
   const cap = capMontre(u, u._avance);
   ctx.rotate(Math.atan2(Math.sin(cap) / COUCHE, Math.cos(cap)));
   ctx.beginPath();
-  ctx.ellipse(0, 0, u.def.longueur * 0.53 + marge, u.radius * 1.12 + marge, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, u.def.longueur * 0.53 + marge, u.radius * TAILLE_NAVIRES * 1.12 + marge, 0, 0, Math.PI * 2);
   ctx.restore();
 }
 
@@ -214,7 +214,7 @@ export function poseNavire(rendu, u, clips, anim, positionImage) {
 export function dessinerNaufrage(rendu, fx, def, peindre) {
   const ctx = rendu.ctx, t = fx.max - fx.life + (rendu.sousPas || 0), duree = def.longueur > 120 ? 4.2 : 3;
   const q = Math.min(1, t / duree), sol = fx.y + def.radius * 0.45, demi = def.longueur / 2, couche = Math.abs(Math.cos(fx.facing));
-  const large = demi * (0.45 + 0.55 * couche) + 8, haut = demi * COUCHE * Math.abs(Math.sin(fx.facing)) + def.radius * 0.5;
+  const large = demi * (0.45 + 0.55 * couche) + 8, haut = demi * COUCHE * Math.abs(Math.sin(fx.facing)) + def.radius * TAILLE_NAVIRES * 0.5;
   if (q < 1) {
     const sens = Math.cos(fx.facing) >= 0 ? 1 : -1, enfonce = (q * q * 0.75 + q * 0.25) * (demi * 1.25 + 26);
     ctx.save();
@@ -238,12 +238,12 @@ export function dessinerNaufrage(rendu, fx, def, peindre) {
 
 /** Un navire sans son image (en route, ou téléphone sans mémoire) : une coque, un pont, une voile à la couleur du camp. */
 export function dessinerCoque(ctx, u, x, y) {
-  const l = u.def.longueur / 2, b = u.radius * 0.72, c = Math.cos(u.facing), s = Math.sin(u.facing), P = (a, d, h = 0) => [x + c * a - s * d, y + (s * a + c * d) * COUCHE - h];
+  const l = u.def.longueur / 2, b = u.radius * TAILLE_NAVIRES * 0.72, c = Math.cos(u.facing), s = Math.sin(u.facing), P = (a, d, h = 0) => [x + c * a - s * d, y + (s * a + c * d) * COUCHE - h];
   const coque = (ka, kb, h) => { ctx.beginPath(); ctx.moveTo(...P(l * ka, 0, h)); ctx.quadraticCurveTo(...P(l * 0.35 * ka, b * 1.5 * kb, h), ...P(-l * 0.9 * ka, b * 0.7 * kb, h)); ctx.lineTo(...P(-l * 0.9 * ka, -b * 0.7 * kb, h)); ctx.quadraticCurveTo(...P(l * 0.35 * ka, -b * 1.5 * kb, h), ...P(l * ka, 0, h)); ctx.closePath(); };
-  const bord = u.radius * 0.55;
+  const bord = u.radius * TAILLE_NAVIRES * 0.55;
   ctx.fillStyle = '#3b2616'; for (let h = 0; h <= bord; h += 2) { coque(0.94 + 0.06 * h / bord, 0.86 + 0.14 * h / bord, h); ctx.fill(); }
   ctx.fillStyle = '#a07a4a'; coque(0.93, 0.84, bord); ctx.fill();
-  const mat = u.def.longueur * 0.42, v = u.radius * 1.15;
+  const mat = u.def.longueur * 0.42, v = u.radius * TAILLE_NAVIRES * 1.15;
   ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(...P(0, 0, bord)); ctx.lineTo(...P(0, 0, bord + mat)); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(...P(2, -v, bord + mat * 0.94)); ctx.lineTo(...P(2, v, bord + mat * 0.94)); ctx.lineTo(...P(9, v, bord + mat * 0.3)); ctx.lineTo(...P(9, -v, bord + mat * 0.3)); ctx.closePath();
   ctx.fillStyle = '#efe6d2'; ctx.fill(); ctx.strokeStyle = u.player.color.main; ctx.lineWidth = 4; ctx.stroke();

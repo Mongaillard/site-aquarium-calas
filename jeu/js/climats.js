@@ -14,10 +14,11 @@ import { TERRAIN } from './map.js';
 const { GRASS, GRASS_DARK, DIRT, SAND, WATER } = TERRAIN;
 const SABLE_OR = 5;   // SOL_SABLE_OR (js/decor.js) : le sable des cours solariennes
 
-/** Ce qu'une empreinte montre : son creux à l'ombre, son bord au soleil, combien de secondes elle tient, ce que le pas soulève. */
+/** Ce qu'une empreinte montre : son creux à l'ombre, son bord au soleil, combien de secondes elle tient, ce que le pas soulève.
+ *  Dans la neige, on enfonce : l'empreinte y est plus large (`ampleur`) et plus profonde (`creux`). */
 const SUR_LE_SABLE = { ombre: [112, 66, 20], lumiere: [255, 226, 168], force: 1, duree: 26, poussiere: [226, 184, 126] };
 const SUR_LA_PLAGE = { ombre: [136, 104, 62], lumiere: [255, 244, 214], force: 0.95, duree: 24, poussiere: [238, 220, 180] };
-const DANS_LA_NEIGE = { ombre: [92, 116, 158], lumiere: [255, 255, 255], force: 0.95, duree: 40, poussiere: [244, 248, 255] };
+const DANS_LA_NEIGE = { ombre: [76, 100, 144], lumiere: [255, 255, 255], force: 1, duree: 45, poussiere: [246, 250, 255], ampleur: 1.42, creux: 1.5 };
 
 const SIX = ['cypres', 'sapin', 'olivier', 'parasol', 'saule', 'chene'];
 

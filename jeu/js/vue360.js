@@ -20,7 +20,7 @@
 import * as T from './vendor/trois-vue.min.js';
 import { tailleDe } from './traces.js';
 import { corpsDe, poseBete, resteDe } from './betes.js';
-import { BUILDING_TYPES, TILE, UNIT_TYPES } from './config.js';
+import { BUILDING_TYPES, TAILLE_NAVIRES, TAILLE_TROUPES, TILE, UNIT_TYPES } from './config.js';
 import { lireFichier } from './chargement.js';
 import { ESPECES as ARBRES, nomDeLArbre } from './climats.js';
 import { ECHELLE_DECOR } from './decor.js';
@@ -824,7 +824,7 @@ export class Vue360 {
       if (!u.def.naval || u.dead) continue;
       const s = suivreSillage(u, t);
       if (this.seVoit(u)) for (const p of s.points) {
-        const q = (t - p.t) / SILLAGE_DUREE, r = u.radius * (0.45 + 0.95 * q);
+        const q = (t - p.t) / SILLAGE_DUREE, r = u.radius * TAILLE_NAVIRES * (0.45 + 0.95 * q);
         if (q < 1) this.marquer(3, p.x, p.z, r, r, 0, blanc, 0.9 * (1 - q) * (1 - q));
       }
     }
@@ -847,10 +847,10 @@ export class Vue360 {
     const { rendu } = this, t = this.temps;
     rendu.vueDe(u, capMontre(u, anim.avance), true);
     const cap = u._vue3d.cap, o = this.objet(u, NAVIRES[u.type], { mobile: true, sansOmbre: true }), l = u.def.longueur;
-    this.marquer(0, u.x + 5, u.y + 2, l * 0.55, u.radius * 1.2, cap, [0.0, 0.06, 0.09], 0.42);
+    this.marquer(0, u.x + 5, u.y + 2, l * 0.55, u.radius * TAILLE_NAVIRES * 1.2, cap, [0.0, 0.06, 0.09], 0.42);
     // L'écume au ras de la coque : elle court quand le navire avance.
     const eau = anim.avance ? 0.55 : 0.2;
-    this.marquer(3, u.x + Math.cos(cap) * l * 0.34, u.y + Math.sin(cap) * l * 0.34, l * 0.24, u.radius * 1.15, cap, [0.93, 0.98, 1], eau);
+    this.marquer(3, u.x + Math.cos(cap) * l * 0.34, u.y + Math.sin(cap) * l * 0.34, l * 0.24, u.radius * TAILLE_NAVIRES * 1.15, cap, [0.93, 0.98, 1], eau);
     if (!o) {   // son modèle est en route : ses images de la vue classique
       const sprite = spriteDe(u.aspect || u.type, u.player.civ);
       if (!sprite || !sprite.def.cuit3d) return;
@@ -858,9 +858,9 @@ export class Vue360 {
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, u.x / TILE, u.y / TILE, 1);
       return;
     }
-    this.placer(o, u.x / TILE, Math.sin(t * 0.9 + u.id) * 0.03, u.y / TILE, METRE, Math.PI / 2 - cap, Math.sin(t * 1.1 + u.id) * 0.02, Math.sin(t * 0.8 + u.id) * 0.035);
+    this.placer(o, u.x / TILE, Math.sin(t * 0.9 + u.id) * 0.03, u.y / TILE, METRE * TAILLE_NAVIRES, Math.PI / 2 - cap, Math.sin(t * 1.1 + u.id) * 0.02, Math.sin(t * 0.8 + u.id) * 0.035);
     o.corps.material.uniforms.adverse.value = this.monde.bordDe(u.playerIndex) === 0 ? 0 : 1;
-    o.haut = o.f.r.max[1] * METRE;
+    o.haut = o.f.r.max[1] * METRE * TAILLE_NAVIRES;
   }
 
   // --- Les troupes et les bêtes ---------------------------------------------------------------
@@ -894,15 +894,15 @@ export class Vue360 {
     const { traces } = this.rendu, { x, z, d } = this.r, portee = (12 + d * 1.1) * TILE, X = x * TILE, Z = z * TILE;
     traces.parcourir(X - portee, Z - portee, X + portee, Z + portee, this.temps, (i, o) => {
       const [a, b] = tailleDe(traces.genre[i]), k = traces.k[i] * 1.35, [r, v, bl] = traces.sol[i].ombre, cap = traces.angle[i];
-      this.marquer(5 + traces.genre[i], traces.x[i], traces.y[i], a * k, b * k, cap, [r / 255, v / 255, bl / 255], o, 0, cap);
+      this.marquer(5 + traces.genre[i], traces.x[i], traces.y[i], a * k, b * k, cap, [r / 255, v / 255, bl / 255], o * (traces.sol[i].creux || 1), 0, cap);
     });
     traces.parcourirPoussiere(this.temps, (n, px, py, rayon, o) => { const [r, v, b] = n.sol.poussiere; this.marquer(0, px, py, rayon * 1.2, rayon * 1.2, 0, [r / 255, v / 255, b / 255], o); });
   }
 
   /** L'emprise au sol d'une troupe, en long et en large. */
   empreinte(u) {
-    if (u.def.naval) return [u.def.longueur * 0.53, u.radius * 1.12];
-    const [large, long] = EMPREINTES[u.def.class] || EMPREINTE_A_PIED, k = u.radius * (u.chef ? TAILLE_DU_CHEF : 1);
+    if (u.def.naval) return [u.def.longueur * 0.53, u.radius * TAILLE_NAVIRES * 1.12];
+    const [large, long] = EMPREINTES[u.def.class] || EMPREINTE_A_PIED, k = u.radius * TAILLE_TROUPES * (u.chef ? TAILLE_DU_CHEF : 1);
     return [k * (large + long), k * large];
   }
 
@@ -923,7 +923,7 @@ export class Vue360 {
       const { clip, image, angle } = poseBete(u, harde.clips, anim, rendu.horloge, positionImage), k = rendu.vueDe(u, angle, true), planche = sprite && sprite.def.cuit3d ? sprite.def.clips[clip.nom] : null;
       cap = u._vue3d.cap;
       if (!(planche && sprite.def.ombre && this.ombreExacte(sprite.def.ombre, planche, planche.virage ? k : Math.round(k) % 8, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
-      harde.poser(u._os || (u._os = {}), clip, image, x, z, cap, grand, this.dt || 0);
+      harde.poser(u._os || (u._os = {}), clip, image, x, z, cap, grand * TAILLE_TROUPES, this.dt || 0);
     } else if (sprite && sprite.def.cuit3d) {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
       const k = rendu.vueDe(u, angle, !!clip.virage);
@@ -1020,7 +1020,7 @@ export class Vue360 {
       if (!this.dansLeCadre(x, 0.2, z, 1.6)) continue;
       const sprite = spriteDe(corps.aspect), planche = sprite && sprite.def.cuit3d ? sprite.def.clips.mort : null, vue = caseDirection(corps.cap, 8), t = Math.min(corps.depuis, 60), harde = this.troupeau(corps.aspect);
       if (planche && sprite.def.ombre) this.ombreExacte(sprite.def.ombre, planche, vue, positionImage(planche, t), x, z, 1, k);
-      if (harde) harde.poser(res.corps ? res.corps.os || (res.corps.os = {}) : {}, harde.clips.mort, positionImage(harde.clips.mort, t), x, z, corps.cap, k, this.dt || 0);
+      if (harde) harde.poser(res.corps ? res.corps.os || (res.corps.os = {}) : {}, harde.clips.mort, positionImage(harde.clips.mort, t), x, z, corps.cap, k * TAILLE_TROUPES, this.dt || 0);
       else if (planche) this.vignette(this.sourceDe(planche, -1), planche, ((Math.round(this.angleVu(corps.cap) / DEMI_TOUR) % 8) + 8) % 8, positionImage(planche, t), x, z, 1, k);
     }
     const duree = monde.positions.length ? monde.mode.positions.prise * 20 : 0;
@@ -1041,14 +1041,14 @@ export class Vue360 {
     if (q < 1) {
       const o = this.objet(fx, NAVIRES[fx.type], { mobile: true, sansOmbre: true });
       if (o) {
-        this.placer(o, x, -(q * q * 0.8 + q * 0.2) * (o.f.r.max[1] * METRE + 0.6), z, METRE, Math.PI / 2 - cap, 0.42 * q * q, 0.16 * q);
+        this.placer(o, x, -(q * q * 0.8 + q * 0.2) * (o.f.r.max[1] * METRE * TAILLE_NAVIRES + 0.6), z, METRE * TAILLE_NAVIRES, Math.PI / 2 - cap, 0.42 * q * q, 0.16 * q);
         o.corps.material.uniforms.adverse.value = this.monde.bordDe(fx.joueur) === 0 ? 0 : 1;
       }
     }
     const force = t < duree ? Math.min(1, t * 2.5) : Math.max(0, 1 - (t - duree) / 1.6), c = Math.cos(cap), s = Math.sin(cap);
     for (let i = 0; i < 18; i++) {
       const a = alea(fx.x, i, 1) * Math.PI * 2, d = Math.sqrt(alea(fx.y, i, 2)), v = (t * (0.7 + alea(i, 3, 3)) + alea(i, 4, 4)) % 1, r = (6 + 12 * alea(i, 5, 5)) * (0.5 + 0.8 * v) * (def.longueur / 110);
-      const l = Math.cos(a) * d * def.longueur * 0.55, m = Math.sin(a) * d * def.radius * 1.3;
+      const l = Math.cos(a) * d * def.longueur * 0.55, m = Math.sin(a) * d * def.radius * TAILLE_NAVIRES * 1.3;
       this.marquer(3, fx.x + l * c - m * s, fx.y + l * s + m * c, r, r, 0, [0.92, 0.98, 1], force * (1 - v));
     }
   }

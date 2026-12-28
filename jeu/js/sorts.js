@@ -10,6 +10,7 @@
 // La vue classique et la vue à 360° montrent donc exactement les mêmes sorts.
 // ---------------------------------------------------------------------------
 
+import { TAILLE_NAVIRES, TAILLE_TROUPES, tailleDe } from './config.js';
 import { STATE } from './entities.js';
 import { clamp, dist, lerp } from './utils.js';
 
@@ -181,7 +182,8 @@ export class Sorts {
     if (L) { const B = L.bouts, i = clamp(((t ?? L.lacher) / L.duree) * B.length, 0, B.length - 1), a = B[Math.floor(i)], b = B[Math.min(B.length - 1, Math.ceil(i))], f = i - Math.floor(i); q = a.map((v, j) => lerp(v, b[j], f)); }
     else if (u.type === 'horseArcher') q = [6, 60, 200];
     const cible = this.rendu.cibleDe?.(u) || u.target, a = cible ? Math.atan2(cible.y - u.y, cible.x - u.x) : u.facing || 0, c = Math.cos(a), s = Math.sin(a), pente = this.a360 ? 1 : COUCHE;
-    return { dx: (c * q[1] - s * q[0]) * CM, dy: (s * q[1] + c * q[0]) * CM * pente + (this.a360 ? 0 : (u.radius || 9) * 0.45), h: q[2] * CM };
+    const cm = CM * tailleDe(u.def);
+    return { dx: (c * q[1] - s * q[0]) * cm, dy: (s * q[1] + c * q[0]) * cm * pente + (this.a360 ? 0 : (u.radius || 9) * 0.45), h: q[2] * cm };
   }
 
   /** Les bâtons s'allument un peu avant le coup, puis s'éteignent. */
@@ -206,8 +208,8 @@ export class Sorts {
 
   depart(p) {
     const s = p.source || {}, nature = natureDuTir(p), neuf = p.travel < 40, total = p.sol ? Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y)) : p.totalDist;
-    const mur = s.kind === 'building', b = mur ? { dx: 0, dy: 0, h: s.type === 'tower' ? 74 : 46 } : s.def?.naval ? { dx: 0, dy: 0, h: 30 } : s.def?.splash && !enLumiere(nature) ? { dx: 0, dy: 0, h: 34 } : this.bout(s);
-    const but = p.target, h1 = p.sol ? 0 : but?.kind === 'building' ? 16 + Math.random() * 14 : but?.def?.naval ? 14 : but?.isAnimal ? 9 : 19;
+    const mur = s.kind === 'building', b = mur ? { dx: 0, dy: 0, h: s.type === 'tower' ? 74 : 46 } : s.def?.naval ? { dx: 0, dy: 0, h: 30 * TAILLE_NAVIRES } : s.def?.splash && !enLumiere(nature) ? { dx: 0, dy: 0, h: 34 * TAILLE_TROUPES } : this.bout(s);
+    const but = p.target, h1 = p.sol ? 0 : but?.kind === 'building' ? 16 + Math.random() * 14 : but?.def?.naval ? 14 * TAILLE_NAVIRES : (but?.isAnimal ? 9 : 19) * TAILLE_TROUPES;
     const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' ? clamp(total * 0.12, 3, 20) : 0;
     const v = { nature, total, dx: neuf ? b.dx : 0, dy: neuf ? b.dy : 0, h0: b.h, h1, arc, seme: p.travel, graine: Math.random() * 100 };
     this.vols.set(p, v);

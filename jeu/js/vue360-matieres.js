@@ -130,6 +130,7 @@ export function atelier(commun) {
           vec4 q = texture2D(peinture, t); ${f.r.troue ? 'if (q.a < .5) discard;' : ''} vec3 c = q.rgb;
           if (p.y > coupe || force < trame()) discard;
           float v = voileEn(clamp(p.xz, vec2(.5), carte.xy - .5));   // ce qui dépasse du bord reste ce qu'il est
+          if (spectre < .5 && smoothstep(.68, .96, v) > trame()) discard;   // à la lisière de l'inconnu, on s'efface : peint couleur de brume, un feuillage n'était plus qu'éclats pâles
           ${vent ? `c = c * (.93 + .30 * s) + vec3(.060, .064, .034); if (max(1. - smoothstep(5., 6.5, distance(p, cameraPosition)), efface) > trame()) discard;` : `
           if (adverse > .5) { float h = max(c.r, max(c.g, c.b)), b = min(c.r, min(c.g, c.b)); if (c.b >= h && c.g < c.b - (h - b) * .16 && c.r < c.b - (h - b) * .25 && (h - b) > .32 * (1. - abs(h + b - 1.))) c = vec3(h, b, b); }`}
           ${mobile ? 'vec3 n = normalize(cross(dFdx(p), dFdy(p))); if (dot(n, cameraPosition - p) < 0.) n = -n; c *= .70 + .52 * max(dot(n, soleil), 0.);' : ''}
@@ -272,7 +273,7 @@ export function atelier(commun) {
           if (g > 4.5) {
             float d = empreinte(t), n = .04, c = cos(f.w), s = sin(f.w); vec2 r = vec2(empreinte(t + vec2(n, 0.)) - d, empreinte(t + vec2(0., n)) - d) / n / f.xy; r /= max(length(r), 1e-4);
             float jour = dot(vec2(r.x * c - r.y * s, r.x * s + r.y * c), normalize(soleil.xz)), creux = 1. - smoothstep(-.42, .10, d), paroi = exp(-pow((d + .14) / .24, 2.)), talus = exp(-pow((d - .24) / .16, 2.));
-            float noir = creux * .46 + max(jour, 0.) * paroi * .50 + max(-jour, 0.) * talus * .30, clair = max(-jour, 0.) * paroi * .50 + max(jour, 0.) * talus * .42, a = max(noir, clair) * k.a, v = voileEn(p.xz);
+            float noir = creux * .46 + max(jour, 0.) * paroi * .50 + max(-jour, 0.) * talus * .30, clair = max(-jour, 0.) * paroi * .50 + max(jour, 0.) * talus * .42, a = min(max(noir, clair) * k.a, .95), v = voileEn(p.xz);
             if (g > 6.5 && g < 7.5) a *= 1. - smoothstep(.5, 1., abs(t.x));
             a *= (1. - smoothstep(.6, .9, v)) * (1. - brume(p.xz)); if (a < .01) discard; gl_FragColor = vec4(air(clair > noir ? mix(k.rgb, vec3(1.), .80) : k.rgb, p, v), a); return;
           }

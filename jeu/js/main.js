@@ -5,7 +5,7 @@
 import {
   TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, tailleDeCarte, BUILDING_TYPES,
   GAME_MODES, DEFAULT_MODE, GAME_SPEEDS, DEFAULT_SPEED,
-  CIVILISATIONS, civDe, ficheDe, nomDe, UNIT_TYPES,
+  CIVILISATIONS, civDe, ficheDe, nomDe, TAILLE_TROUPES, UNIT_TYPES,
 } from './config.js';
 import { World, ESSAI_NOMBRE } from './game.js';
 import {
@@ -271,19 +271,17 @@ class Game {
     requestAnimationFrame(this.loop);
   }
 
+  /** Le zoom NET : une case d'atlas d'une troupe (DENSITE pixels par pixel monde, à TAILLE_TROUPES) y couvre exactement ses pixels d'écran. */
+  zoomNet() { return DENSITE / TAILLE_TROUPES / this.renderer.dpr; }
+
   /**
-   * Le zoom de départ : une vingtaine de cases en largeur, mais calé sur un
-   * zoom NET — celui où une case d'atlas d'une troupe (DENSITE pixels par
-   * pixel monde) couvre exactement ses pixels d'écran, ou exactement la
-   * moitié. Sur un iPhone (trois pixels par point) : 2/3, dix-huit cases en
-   * largeur, un fantassin de 84 pixels réels au lieu de 43 étirés à 64.
+   * Le zoom de départ : treize à quatorze cases en largeur (un villageois y est aussi haut qu’avant la mise à l’échelle), ou le zoom
+   * net, son double ou sa moitié s'il en est à 12 % près.
    */
   zoomDeDepart() {
-    const cam = this.camera;
-    const voulu = clamp(cam.viewWidth / (20 * TILE), cam.minZoom, 1.1);
-    let net = DENSITE / this.renderer.dpr;
-    while (net > voulu * 1.42) net /= 2;
-    return clamp(net, cam.minZoom, 1.1);
+    const cam = this.camera, voulu = clamp(cam.viewWidth / (13.5 * TILE), cam.minZoom, 1.25), net = this.zoomNet();
+    const cale = [net, net * 2, net / 2].find((z) => Math.abs(z / voulu - 1) < 0.12);
+    return clamp(cale || voulu, cam.minZoom, 1.25);
   }
 
   /**
@@ -293,7 +291,7 @@ class Game {
    * molle à 0,95 ou 1,05 fois ce zoom.
    */
   calerZoom(x, y) {
-    const cam = this.camera, net = DENSITE / this.renderer.dpr;
+    const cam = this.camera, net = this.zoomNet();
     for (const z of [net, net * 2, net / 2]) {
       if (z < cam.minZoom || z > cam.maxZoom) continue;
       const r = cam.zoom / z;

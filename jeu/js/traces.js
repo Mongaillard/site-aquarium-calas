@@ -12,6 +12,8 @@
 // trace elle-même, à plat sur le sol (js/vue360-matieres.js, genre 5 à 7).
 // ---------------------------------------------------------------------------
 
+import { TAILLE_TROUPES as T } from './config.js';   // les pas sont à l'échelle de qui les fait
+
 const PLACES = 900;                  // traces gardées ; la plus ancienne cède la place
 const BOUFFEES = 90;
 const PIED = 0, SABOT = 1, ORNIERE = 2, PATTE = 3;
@@ -29,11 +31,11 @@ const BETE = [[0.10, 6, 2.0], [0.35, -6, 1.8], [0.60, 6, -2.0], [0.85, -6, -1.8]
 function allure(u) {
   const d = u.def;
   if (d.naval) return null;
-  if (d.class === 'siege') return { appuis: null, genre: ORNIERE, k: 1.15, ecart: 11, pas: 6.5, poussiere: 1 };
-  if (d.class === 'cavalry') return { appuis: A_CHEVAL, genre: SABOT, k: 1, poussiere: 1.7 };
-  if (d.class === 'monster') return { appuis: LOURDS, genre: PATTE, k: 1.1, poussiere: 1.5 };
-  if (d.class === 'animal') return { appuis: BETE, genre: SABOT, k: 0.62, poussiere: 0 };
-  return { appuis: A_PIED, genre: PIED, k: Math.max(0.85, Math.min(1.35, u.radius / 9)), poussiere: 0.8 };
+  if (d.class === 'siege') return { appuis: null, genre: ORNIERE, k: 1.15 * T, ecart: 11 * T, pas: 6.5 * T, poussiere: 1 };
+  if (d.class === 'cavalry') return { appuis: A_CHEVAL, genre: SABOT, k: 1.1 * T, poussiere: 1.7 };
+  if (d.class === 'monster') return { appuis: LOURDS, genre: PATTE, k: 1.1 * T, poussiere: 1.5 };
+  if (d.class === 'animal') return { appuis: BETE, genre: SABOT, k: 0.62 * T, poussiere: 0 };
+  return { appuis: A_PIED, genre: PIED, k: Math.max(0.85, Math.min(1.35, u.radius / 9)) * 1.1 * T, poussiere: 0.8 };
 }
 
 export class Traces {
@@ -48,7 +50,7 @@ export class Traces {
   marquer(x, y, angle, genre, k, sol, t) {
     const i = this.suivante;
     this.suivante = (i + 1) % PLACES; this.nombre = Math.min(PLACES, this.nombre + 1);
-    this.x[i] = x; this.y[i] = y; this.angle[i] = angle; this.genre[i] = genre; this.k[i] = k; this.sol[i] = sol;
+    this.x[i] = x; this.y[i] = y; this.angle[i] = angle; this.genre[i] = genre; this.k[i] = k * (sol.ampleur || 1); this.sol[i] = sol;
     this.ne[i] = t; this.duree[i] = sol.duree; this.force[i] = sol.force * (genre === ORNIERE ? 0.8 : 0.75 + 0.25 * Math.random());
   }
 
@@ -69,7 +71,7 @@ export class Traces {
     let sol = null;
     if (a.appuis) {
       const p = avant / cycle, q = apres / cycle;
-      for (const [quand, devant, droite] of a.appuis) if (Math.floor(q - quand) > Math.floor(p - quand)) sol = poser(devant, droite * a.k) || sol;
+      for (const [quand, devant, droite] of a.appuis) if (Math.floor(q - quand) > Math.floor(p - quand)) sol = poser(devant * T, droite * a.k) || sol;
     } else if (Math.floor(apres / a.pas) > Math.floor(avant / a.pas)) { sol = poser(0, a.ecart); poser(0, -a.ecart); }
     if (sol && a.poussiere) this.souffler(u.x - c * 5, pied - s * 5 - 1, c, s, sol, a.poussiere, t);
   }
@@ -103,7 +105,7 @@ export class Traces {
       const q = (t - b.ne) / b.vie;
       if (!(q >= 0 && q < 1)) continue;
       this.bouffees[reste++] = b;
-      voir(b, b.x + b.vx * q * b.vie, b.y + b.vy * q * b.vie, (3.2 + 7.5 * Math.sqrt(q)) * Math.sqrt(b.k), 0.30 * Math.min(1, b.k) * Math.min(1, q * 6) * (1 - q) ** 1.3);
+      voir(b, b.x + b.vx * q * b.vie, b.y + b.vy * q * b.vie, (2.5 + 6 * Math.sqrt(q)) * Math.sqrt(b.k), 0.30 * Math.min(1, b.k) * Math.min(1, q * 6) * (1 - q) ** 1.3);
     }
     this.bouffees.length = reste;
   }
@@ -182,7 +184,7 @@ function creuser(img, X, Y, cote, res, genre, angle, sol) {
       const a = lum < 0 ? Math.min(0.80, -lum * 0.70 + creux * 0.55) : 0, b = lum > 0 ? Math.min(0.55, lum * 0.95) : 0, sombre = lum < 0 ? a : creux * 0.52;
       const bout = genre === ORNIERE ? 1 - lisse(TAILLES[genre][0] * 0.55, TAILLES[genre][0] * 1.15, Math.abs(((i - n / 2 + 0.5) * c + (j - n / 2 + 0.5) * s) / res)) : 1;
       const o = ((Y + j - 1) * img.width + X + i - 1) * 4, [r, v, bl] = b > sombre ? sol.lumiere : sol.ombre;
-      img.data[o] = r; img.data[o + 1] = v; img.data[o + 2] = bl; img.data[o + 3] = Math.max(b, sombre) * bout * 255;
+      img.data[o] = r; img.data[o + 1] = v; img.data[o + 2] = bl; img.data[o + 3] = Math.min(0.92, Math.max(b, sombre) * (sol.creux || 1)) * bout * 255;
     }
   }
 }

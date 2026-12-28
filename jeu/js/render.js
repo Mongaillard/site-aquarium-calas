@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 
 import { corpsDe, poseBete, resteDe } from './betes.js';
-import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES } from './config.js';
+import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES, tailleDe } from './config.js';
 import { chargerImage } from './chargement.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
@@ -226,7 +226,7 @@ export class Camera {
     this.y = 0;
     this.zoom = 0.7;
     this.minZoom = 0.35;
-    this.maxZoom = 1.7;
+    this.maxZoom = 2.1;
     this.viewWidth = 1;
     this.viewHeight = 1;
     // La vue à 360° ouverte (js/tour.js) : la même place et le même zoom, vus par une caméra qui tourne et s'incline.
@@ -2539,10 +2539,10 @@ export class Renderer {
    * n'avance qu'avec l'horloge.)
    */
   empreinte(u) {
-    const e = EMPREINTES[u.def.class] || EMPREINTE_A_PIED;
-    if (!e[1]) return u.radius * e[0];
+    const e = EMPREINTES[u.def.class] || EMPREINTE_A_PIED, rayon = u.radius * tailleDe(u.def);
+    if (!e[1]) return rayon * e[0];
     const v = u._vue3d;
-    const cible = u.radius * (e[0] + e[1] * (v ? profilVue(v.k) : Math.abs(Math.cos(u.facing))));
+    const cible = rayon * (e[0] + e[1] * (v ? profilVue(v.k) : Math.abs(Math.cos(u.facing))));
     const s = u._empreinte, t = this.horloge;
     // Première image, ou troupe restée hors champ : sa largeur du moment.
     if (!s || !(t - s.t >= 0 && t - s.t < 0.25)) { u._empreinte = { r: cible, t }; return cible; }

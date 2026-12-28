@@ -29,7 +29,7 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
 // de l'image qui tombe au centre de l'emprise ; monte_bat.py donne ces nombres.
 const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
-import { TILE, UNIT_TYPES, nomDe } from './config.js';
+import { TAILLE_TROUPES, TILE, UNIT_TYPES, nomDe, tailleDe } from './config.js';
 import { MODELES, modeleCuit, estDuCamp } from './modele3d.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
@@ -84,8 +84,8 @@ function suite(n) { return Array.from({ length: n }, (_, i) => i); }
 const ATLAS = {
   militia: {
     src: 'assets/milicien-marche.webp',
-    cellW: 51, cellH: 76, cases: 8, images: 8, cycle: 40,
-    ancreY: 75, hauteurMonde: 44, natif: 'bleu',
+    cellW: 51, cellH: 76, cases: 8, images: 8, cycle: 40 * TAILLE_TROUPES,
+    ancreY: 75, hauteurMonde: 44 * TAILLE_TROUPES, natif: 'bleu',
     // L'armure est un acier bleuté : un échange de canaux la ferait virer au
     // cuivre. Seuls les bleus francs — bouclier et tabard — basculent.
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
@@ -95,7 +95,7 @@ const ATLAS = {
   militiaPeint: {
     src: 'assets/chevalier.webp',
     cellW: 76, cellH: 104, cases: 8, images: 1,
-    ancreY: 104, hauteurMonde: 40, natif: 'bleu',
+    ancreY: 104, hauteurMonde: 40 * TAILLE_TROUPES, natif: 'bleu',
     // Ici le bleu couvre une grande cape peinte, sans acier bleuté à épargner :
     // l'échange de canaux suffit et coûte moins cher qu'une conversion HSL.
     recolorage: 'echange',
@@ -109,8 +109,8 @@ const ATLAS = {
   // (voir rendu3d.js), avec la même caméra : les deux se superposent.
   militia3d: {
     src: 'assets/chevalier-3d.webp',
-    cellW: 128, cellH: 128, cases: 8, images: 16, cycle: 20,
-    ancreY: 91.6, hauteurMonde: 70, natif: 'rouge',
+    cellW: 128, cellH: 128, cases: 8, images: 16, cycle: 20 * TAILLE_TROUPES,
+    ancreY: 91.6, hauteurMonde: 70 * TAILLE_TROUPES, natif: 'rouge',
     // Cape et bouclier rouges ; la peau, orangée, reste hors de la fenêtre.
     recolorage: { teinte: [338, 14], vers: 216, satMin: 0.35 },
     poses8: {
@@ -220,7 +220,7 @@ const ATLAS = {
   // peu moins que le chevalier.
   villager: {
     src: 'assets/villageois.webp',
-    cellW: 99, cellH: 87, cases: 4, images: 24, cycle: 36,
+    cellW: 99, cellH: 87, cases: 4, images: 24, cycle: 36 * TAILLE_TROUPES,
     // Quatre marches dessinées, quatre secteurs. Une rangée nord-est demandée
     // à Gemini a été essayée puis retirée : ses huit dessins mêlaient vue de
     // face et vue de dos.
@@ -247,7 +247,7 @@ const ATLAS = {
       or: { ligne: 9, images: 12, cadence: 14, sens: -1 },
       viande: { ligne: 10, images: 9, cadence: 9, sens: 1 },
     },
-    ancreY: 86, hauteurMonde: 40.5, natif: 'bleu',
+    ancreY: 86, hauteurMonde: 40.5 * TAILLE_TROUPES, natif: 'bleu',
     // L'écharpe est bleu franc ; peau, cuir et chemise sont orangés ou crème.
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
   },
@@ -257,9 +257,9 @@ const ATLAS = {
   // à pied : 54 px de face.
   scout: {
     src: 'assets/eclaireur.webp',
-    cellW: 106, cellH: 111, cases: 8, images: 4, cycle: 56,
+    cellW: 106, cellH: 111, cases: 8, images: 4, cycle: 56 * TAILLE_TROUPES,
     lignes: [4, 3, 2, 1, 0, 7, 6, 5],
-    ancreY: 110, hauteurMonde: 54, natif: 'bleu',
+    ancreY: 110, hauteurMonde: 54 * TAILLE_TROUPES, natif: 'bleu',
     // Cape et tapis de selle sont bleu franc ; la robe du cheval, la peau et
     // la tunique sont brunes ou crème.
     recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
@@ -277,7 +277,7 @@ const ATLAS = {
   spearman: {
     src: 'assets/lancier.png',
     cellW: 48, cellH: 48, cases: 8, images: 1,
-    ancreY: 46, hauteurMonde: 44, natif: 'rouge', pixel: true,
+    ancreY: 46, hauteurMonde: 44 * TAILLE_TROUPES, natif: 'rouge', pixel: true,
     // Le rouge du tabard voisine avec la peau et le cuir, dont la teinte est
     // orangée : la fenêtre s'arrête aux rouges francs.
     recolorage: { teinte: [338, 14], vers: 216, satMin: 0.35, lumMax: 0.75 },
@@ -954,6 +954,16 @@ function variantesEquipe(d, canvas, fondu = false) {
 }
 
 /**
+ * Une troupe cuite, à l'échelle du jeu (TAILLE_TROUPES, TAILLE_NAVIRES) : sa hauteur, sa foulée et son ombre ensemble,
+ * pour que ses pieds ne glissent pas. Des fiches neuves : celles de `cuit` partent telles quelles dans le cache.
+ */
+function aLEchelle(cuit, k) {
+  const clips = {};
+  for (const [nom, c] of Object.entries(cuit.clips)) clips[nom] = { ...c, hauteurMonde: c.hauteurMonde * k, ...(c.cycle ? { cycle: c.cycle * k } : {}) };
+  return { cycle: cuit.cycle * k, clips, ombre: cuit.ombre ? { ...cuit.ombre, densite: cuit.ombre.densite / k } : null };
+}
+
+/**
  * Cuit un modèle 3D, une seule fois. Chaque animation devient un atlas à part
  * (ses colonnes par direction, son ancre : voir recadrer dans modele3d.js),
  * recoloré pour l'autre camp comme une illustration. La fiche de la marche
@@ -975,9 +985,9 @@ function chargerModele(cle) {
   const enPanne = (erreur) => { entree.absent = true; entree.raison = raisonDe(erreur); };
   modeleCuit(d.modele, unite ? unite.speed * TILE : 32, regleEquipe(d), enPanne)
     .then((cuit) => {
-      const { cycle, clips, allege } = cuit;
+      const { cycle, clips, ombre } = aLEchelle(cuit, tailleDe(unite));
       entree.cuit = cuit;   // `cuit.enCache` : ses atlas sont rangés dans le cache
-      entree.allege = allege || 0;
+      entree.allege = cuit.allege || 0;
       for (const c of Object.values(clips)) c.variantes = variantesEquipe(d, c.canvas, cuit.fondu);
       const { marche } = clips;
       // Les vues intermédiaires d'un geste, quand l'atelier les a calculées (Renderer.vueDe).
@@ -989,7 +999,7 @@ function chargerModele(cle) {
         cuit3d: true, src: MODELES[d.modele].src, cellW: marche.cellW, cellH: marche.cellH, cases: 8, images: marche.images, cycle,
         ancreY: marche.ancreY, hauteurMonde: marche.hauteurMonde, natif: d.natif, clips,
         poses: Object.keys(poses).length > 1 ? poses : null,
-        ombre: cuit.ombre || null,   // les ombres portées d'une troupe de l'atelier (voir Renderer.dessinerOmbre)
+        ombre,   // les ombres portées d'une troupe de l'atelier (voir Renderer.dessinerOmbre)
       };
       entree.variantes = marche.variantes;
       entree.absent = false;

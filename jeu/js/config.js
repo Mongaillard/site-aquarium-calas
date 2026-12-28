@@ -95,6 +95,17 @@ export const AGES = [
     requis: { types: ['archery', 'stable', 'blacksmith', 'temple'], nombre: 2 } },
 ];
 
+// --- Échelle -----------------------------------------------------------------
+// Un personnage n'est pas à l'échelle des maisons, il l'est dans leur esprit : assez petit pour qu'elles paraissent
+// grandes, assez grand pour se lire au doigt. Le rapport est celui d'Age of Empires II, mesuré sur ses images : une
+// maison y a trois à quatre fois la hauteur d'un villageois. Les images et les modèles sortent tous de l'atelier à
+// 25,65 pixels monde par mètre ; ces deux nombres les ramènent à l'échelle du jeu, dans les deux vues. Ils ne changent
+// que ce qu'on voit : la place que chacun occupe (`radius`), sa portée et sa vitesse n'en dépendent pas.
+export const TAILLE_TROUPES = 0.64;   // les gens, les bêtes, les montures, les engins
+export const TAILLE_NAVIRES = 0.8;    // les navires, équipage compris
+/** L'échelle à laquelle se montre une troupe (ou un navire) de cette fiche. */
+export const tailleDe = (def) => (def && def.naval ? TAILLE_NAVIRES : TAILLE_TROUPES);
+
 // --- Unités -----------------------------------------------------------------
 //  class    : catégorie utilisée pour les bonus de dégâts
 //  attackType: 'melee' ou 'pierce' (confronté à l'armure correspondante)
@@ -315,12 +326,12 @@ export const UNIT_TYPES = {
   },
   // --- La flotte : formée au Port, elle ne quitte jamais l'eau (`naval` : la carte marine qu'elle suit, voir
   // js/mer.js — 'mer' : toute l'eau ; 'large' : à une case au moins de la terre ; 'haute' : à deux).
-  // `longueur` : de l'étrave à la poupe, en pixels monde, pour le doigt et l'anneau de sélection. ---
+  // `longueur` : de l'étrave à la poupe, en pixels monde (à TAILLE_NAVIRES), pour le doigt et l'anneau de sélection. ---
   bateauPeche: {
     id: 'bateauPeche', name: 'Bateau de pêche', pluriel: 'Bateaux de pêche', icon: 'bateauPeche', class: 'ship',
     cost: { wood: 60 }, trainTime: 20, hp: 60, speed: 1.5,
     attack: 0, attackType: 'melee', range: 0, attackSpeed: 2.0,
-    meleeArmor: 0, pierceArmor: 2, los: 6, radius: 21, longueur: 92,
+    meleeArmor: 0, pierceArmor: 2, los: 6, radius: 21, longueur: 74,
     naval: 'mer', peche: true, carry: 20, gather: { food: 0.7 },
     from: 'port', age: 0,
     desc: 'Pêche sur les bancs de poissons et rapporte la viande au port. Sans défense.',
@@ -330,7 +341,7 @@ export const UNIT_TYPES = {
     cost: { wood: 90, gold: 40 }, trainTime: 26, hp: 150, speed: 1.75,
     attack: 7, attackType: 'pierce', range: 5, attackSpeed: 1.8,
     bonus: { ship: 3 },
-    meleeArmor: 1, pierceArmor: 4, los: 8, radius: 30, longueur: 164, pop: 2,
+    meleeArmor: 1, pierceArmor: 4, los: 8, radius: 30, longueur: 131, pop: 2,
     naval: 'large', projectile: true,
     from: 'port', age: 1,
     desc: 'Navire de guerre rapide : ses archers tirent sur les navires et sur les rives.',
@@ -340,7 +351,7 @@ export const UNIT_TYPES = {
     cost: { wood: 220, gold: 160 }, trainTime: 48, hp: 420, speed: 1.15,
     attack: 24, attackType: 'melee', range: 7, attackSpeed: 4.5,
     bonus: { building: 30, ship: 14 }, splash: 0.8,
-    meleeArmor: 3, pierceArmor: 8, los: 9, radius: 38, longueur: 196, pop: 3,
+    meleeArmor: 3, pierceArmor: 8, los: 9, radius: 38, longueur: 157, pop: 3,
     naval: 'haute', projectile: true,
     from: 'port', age: 2,
     desc: 'Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage.',

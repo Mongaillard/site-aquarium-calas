@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { World } from '../js/game.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
-import { PLAYER_COLORS, TICKS_PER_SECOND, UNIT_TYPES } from '../js/config.js';
+import { PLAYER_COLORS, TICKS_PER_SECOND, UNIT_TYPES, tailleDe } from '../js/config.js';
 import { MODELES, REGLAGE, reglageDe, retoucher } from '../js/modele3d.js';
 import { ficheCiv, regleEquipeDe } from '../js/sprites.js';
 import { Renderer } from '../js/render.js';
@@ -232,9 +232,10 @@ console.log('\n--- Ombre portée et anneau de camp ---');
 
   // L'empreinte au sol.
   const e = (u) => rendu.empreinte(u);
-  check('l’empreinte d’un fantassin : son rayon, à peu près', e(soldat) >= soldat.radius && e(soldat) <= soldat.radius * 1.15, `${e(soldat).toFixed(1)} px`);
+  const vu = (u) => u.radius * tailleDe(u.def);   // son rayon tel qu'on le montre (js/config.js, TAILLE_TROUPES)
+  check('l’empreinte d’un fantassin : son rayon à l’échelle, à peu près', e(soldat) >= vu(soldat) && e(soldat) <= vu(soldat) * 1.15, `${e(soldat).toFixed(1)} px`);
   check('un cheval de profil a une empreinte plus large que de face, et qu’un homme', e(cavalierProfil) > e(cavalierFace) * 1.3 && e(cavalierFace) > e(soldat));
-  check('engins et Hydre : plus larges encore (cavalerie < bélier < Hydre)', e(belier) > e(cavalierProfil) && e(hydre) > e(belier) && e(hydre) >= hydre.radius * 1.8,
+  check('engins et Hydre : plus larges encore (cavalerie < bélier < Hydre)', e(belier) > e(cavalierProfil) && e(hydre) > e(belier) && e(hydre) >= vu(hydre) * 1.8,
     `${e(cavalierProfil).toFixed(1)} < ${e(belier).toFixed(1)} < ${e(hydre).toFixed(1)} px`);
   // Une troupe cuite est montrée sous une de huit vues (voir vueDe) : c'est
   // elle qui donne le profil, pas le cap de la simulation ni son lissage.
@@ -322,7 +323,7 @@ console.log('\n--- Ombre portée et anneau de camp ---');
   check('un animal sauvage n’a pas de camp : pas d’anneau ; un cochon capturé en a un', anneau(cerf).length === 0 && anneau(cochonSauvage).length === 0
     && anneau(cochonPris).some((c) => c.nom === 'stroke' && c.trait === PLAYER_COLORS[0].main));
   const grand = anneau(hydre).find((c) => c.nom === 'ellipse');
-  check('l’anneau de l’Hydre est à la taille de son empreinte, pas de son rayon', !!grand && grand.args[2] >= hydre.radius * 1.8);
+  check('l’anneau de l’Hydre est à la taille de son empreinte, pas de son rayon', !!grand && grand.args[2] >= vu(hydre) * 1.8);
   delete globalThis.document;
 
   // Les couleurs de camp.
