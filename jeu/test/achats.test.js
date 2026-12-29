@@ -401,7 +401,7 @@ console.log('\n--- L’application, ventes ouvertes ---');
   const b = texte(m.boutique);
   check('seuls les produits dont le magasin a dit le prix se montrent, à ce prix-là — pas de prix du jeu en euros sur un bouton',
     /data-act="acheterLot" data-arg="poignee">CHF 1\.00</.test(m.boutique) && /data-act="acheterLot" data-arg="bourse">CHF 5\.00</.test(m.boutique)
-    && !/Coffret|Trésor|Butin royal/.test(b) && !/<button[^>]*>[^<]*€/.test(m.boutique));
+    && [...m.boutique.matchAll(/data-act="acheterLot" data-arg="(\w+)"/g)].map((l) => l[1]).join() === 'poignee,bourse' && !/<button[^>]*>[^<]*€/.test(m.boutique));
   check('… l’offre de bienvenue à son prix du magasin ; rien n’est annoncé « bientôt », aucun bouton d’essai', /CHF 3\.00, une seule fois/.test(b) && /data-act="acheterOffre" data-arg="bienvenue">CHF 3\.00</.test(m.boutique) && !/Bientôt|arrivera|essai|simul/i.test(b));
   check('… ce que valent les Couronnes se dit dans la monnaie du magasin, jamais en euros : le Passe, 500 Couronnes, vaut 5 francs suisses',
     /500 Couronnes, environ 5,00 CHF/.test(b.replace(/[\u00a0\u202f]/g, ' ')) && !/€/.test(b));

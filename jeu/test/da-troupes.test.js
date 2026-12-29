@@ -284,8 +284,9 @@ console.log('\n--- La simulation se déroule à l’identique ---');
   // pas bouger. (Si une règle change un jour à dessein, les relever de nouveau.)
   const parties = [
     // (Relevées de nouveau le 13/10/2026 : une règle a changé à dessein — les deux peuples se jouent autrement ;
-    // et le 29/12/2026 : les troupes contournent les murs qui dépassent des bâtiments, js/debords.js.)
-    [{ seed: 2026, mapSize: 'small', difficulty: 'normal', civs: ['atlante', 'solarien'] }, 11, '44e5e9f9-2748'],
+    // et le 29/12/2026 : les troupes contournent les murs qui dépassent des bâtiments, js/debords.js,
+    // puis marchent en ordre de bataille, js/formation.js.)
+    [{ seed: 2026, mapSize: 'small', difficulty: 'normal', civs: ['atlante', 'solarien'] }, 11, '2d9fab72-2746'],
     [{ seed: 77, mapSize: 'medium', difficulty: 'hard', civs: ['solarien', 'atlante'] }, 9, 'b3ed4df7-3038'],
   ];
   for (const [options, minutes, attendue] of parties) {

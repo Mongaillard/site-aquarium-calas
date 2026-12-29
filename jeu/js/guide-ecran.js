@@ -8,7 +8,7 @@ import { cheminDeLaVoix, LANGUES_DITES } from './guide.js';
 import { txt, LANGUE } from './langue.js';
 
 /** Où est le bout du doigt dans le dessin (assets/guide/doigt.webp), en fraction de sa largeur et de sa hauteur. */
-const BOUT_DU_DOIGT = { x: 0.015, y: 0.215 };
+const BOUT_DU_DOIGT = { x: 0.005, y: 0.348 };
 /** La marge qui garde le doigt à l'écran quand sa cible est hors champ. */
 const MARGE = 30;
 

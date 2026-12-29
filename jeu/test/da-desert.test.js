@@ -483,6 +483,7 @@ console.log('\n--- Arbres et sable ---');
 // jeu, commit 08481a4) : âges, scores, ressources, nombre d'entités, et un
 // hachage de toutes les positions et de tous les points de vie. Si une règle
 // change un jour à dessein, ces valeurs se relèvent avec la fonction empreinte.
+// (Le 29/12/2026 : les troupes en groupe marchent en ordre de bataille, js/formation.js ; seules les positions bougent.)
 console.log('\n--- La simulation, à l’identique ---');
 {
   const hacher = (h, v) => Math.imul(h ^ (v | 0), 16777619) >>> 0;
@@ -501,8 +502,8 @@ console.log('\n--- La simulation, à l’identique ---');
   const AVANT = [
     // (Relevées de nouveau le 29/12/2026 : les troupes contournent les murs qui dépassent, js/debords.js — et le 13/10/2026 : les peuples se jouent autrement — js/config.js, CIVILISATIONS. Le terrain, lui, n'a pas bougé.)
     { seed: 4101, civs: ['solarien', 'atlante'], temps: 600, ages: [0, 1], scores: [4071, 4429], entites: 129, positions: 3434284828, terrain: 4156755414, ressources: [[31, 389, 291], [55, 201, 382]] },
-    { seed: 77, civs: ['atlante', 'solarien'], temps: 600, ages: [0, 0], scores: [3912, 4264], entites: 121, positions: 2949623777, terrain: 1086135328, ressources: [[264, 239, 291], [70, 370, 374]] },
-    { seed: 2024, civs: ['solarien', 'solarien'], temps: 600, ages: [1, 1], scores: [4485, 4754], entites: 131, positions: 515210686, terrain: 1239323807, ressources: [[84, 59, 283], [105, 270, 347]] },
+    { seed: 77, civs: ['atlante', 'solarien'], temps: 600, ages: [0, 0], scores: [3912, 4264], entites: 121, positions: 1396592775, terrain: 1086135328, ressources: [[264, 239, 291], [70, 370, 374]] },
+    { seed: 2024, civs: ['solarien', 'solarien'], temps: 600, ages: [1, 1], scores: [4485, 4754], entites: 131, positions: 3158696536, terrain: 1239323807, ressources: [[84, 59, 283], [105, 270, 347]] },
   ];
   /** Une partie IA contre IA ; `afficher` : tout ce que le rendu calcule désormais, refait toutes les cinq secondes de jeu. */
   const partie = ({ seed, civs }, afficher) => {

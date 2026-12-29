@@ -305,7 +305,7 @@ export default {
   "Messager à cheval": "Mounted Messenger",
   "Garde aux runes": "Rune-Bearing Guard",
   "Guérisseuse au bâton": "Staff Healer",
-  "Chevalier des étoiles": "Knight of the Stars",
+  "Chevalier des étoiles": "Star Knight",
   "Le Grand Mage": "The Grand Mage",
   "Astrologue": "Stargazer",
   "Bannière des Étoiles": "Star Banner",

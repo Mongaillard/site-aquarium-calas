@@ -183,7 +183,7 @@ export class Unit extends Entity {
     this.guardPoint = null;      // poste à tenir
     this.autoTarget = false;     // cible prise d'initiative (poursuite limitée)
     this.groupSpeed = 0;         // vitesse imposée par le groupe (0 = libre)
-    this.groupe = ''; this.recul = 0; this.allure = 1; this.escorte = false; this.place = null;   // l'ordre de bataille (js/formation.js)
+    this.groupe = ''; this.recul = 0; this.allure = 1; this.escorte = false; this.place = null; this.front = null;   // l'ordre de bataille (js/formation.js)
     this.garrisonedIn = null;    // bâtiment qui l'abrite, ou navire qui la porte
     // Les troupes à bord d'un navire, et la passerelle qu'elles franchissent (js/transport.js).
     if (this.def.transport) this.garrison = [];
@@ -258,7 +258,7 @@ export class Unit extends Entity {
     if (this.escale) this.world.transport.larguer(this);                       // un navire qui allait accoster
     if (this.passage && this.passage.monte) this.world.transport.rebrousser(this);   // une troupe qui y montait
     this.groupSpeed = 0;
-    this.groupe = ''; this.recul = 0; this.allure = 1; this.escorte = false; this.place = null;
+    this.groupe = ''; this.recul = 0; this.allure = 1; this.escorte = false; this.place = null; this.front = null;
     this.posteAvantAbri = null;
     this.breche = null;
     return true;
@@ -313,9 +313,9 @@ export class Unit extends Entity {
 
   /** Le combat fini, elle repart où elle allait — avec sa troupe : ce n'est pas un ordre nouveau (js/formation.js). */
   reprendreLaMarche(but) {
-    const { groupe, recul, escorte, place } = this;
+    const { groupe, recul, escorte, place, front } = this;
     this.moveTo(but.x, but.y, true);
-    this.groupe = groupe; this.recul = recul; this.escorte = escorte; this.place = place;
+    this.groupe = groupe; this.recul = recul; this.escorte = escorte; this.place = place; this.front = front;
   }
 
   /**
@@ -807,6 +807,15 @@ export class Unit extends Entity {
       const dest = aggressive && this.world.remparts.nombre > 0 ? this.destination : null;
       const mur = dest && dist(this.x, this.y, dest.x, dest.y) > TILE * 1.2 ? this.world.remparts.percee(this, dest.x, dest.y) : null;
       if (mur) { this.percer(mur, null, dest); return; }
+      // Dans un groupe, un chemin s'arrête au milieu d'une case : les derniers pas mènent à sa place exacte, puis on fait front.
+      if (this.groupe && this.destination) {
+        const reste = dist(this.x, this.y, this.destination.x, this.destination.y);
+        if (reste > 2 && reste < TILE * 1.2 && this.approcheSuspendue <= 0) {
+          this.repathCooldown = 0;
+          if (this.approach(this.destination.x, this.destination.y, dt)) return;
+        }
+        if (this.front !== null) this.facing = this.front;
+      }
       this.state = STATE.IDLE;
       this.destination = null;
       this.groupSpeed = 0;

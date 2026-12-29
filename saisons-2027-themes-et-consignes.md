@@ -1,5 +1,10 @@
 # Saisons de janvier à mars 2027 : trois thèmes, six planches
 
+> **Mis à jour le 29 décembre 2026.** Les emblèmes ne se dessinent plus dans un générateur d'images : l'atelier
+> les calcule d'après nos propres troupes, bâtiments et terrains (`atelier-blender/scripts/vignettes.py`, une
+> scène par emblème). Les thèmes ci-dessous restent des idées valables ; les consignes de dessin, elles, sont
+> gardées pour mémoire et ne servent plus.
+
 État des lieux du 12 octobre 2026, étape 6. Le jeu n'a que trois thèmes de saison (octobre, novembre,
 décembre) : sans nouveaux thèmes, la saison de janvier rejouerait la Nuit des Citrouilles, avec les mêmes
 autocollants.

@@ -472,7 +472,7 @@ essai('pas de groupe', () => {
     const enGroupe = v.speedPx();
     ordre(v);   // avant l'arrivée
     check(`pas de groupe : l’ordre « ${nom} » rend sa vitesse à l’ouvrier`,
-      enGroupe < propre * 0.7 && v.groupSpeed === 0 && Math.abs(v.speedPx() - propre) < 0.01,
+      enGroupe < propre && v.groupSpeed === 0 && v.groupe === '' && Math.abs(v.speedPx() - propre) < 0.01,
       `${enGroupe.toFixed(1)} px/s en groupe, ${v.speedPx().toFixed(1)} après (${propre.toFixed(1)} à lui)`);
   });
 });

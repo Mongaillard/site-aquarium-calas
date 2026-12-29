@@ -68,17 +68,10 @@
   font-family: var(--b-titres);
   font-size: 15.5px;
   letter-spacing: .01em;
-  color: var(--b-encre);
-  background: var(--b-choisi);
-  border: 1px solid var(--b-trait);
-  border-radius: 6px;
-  box-shadow: var(--b-ombre);
 }
-.guide-boutons .btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
-.guide-boutons .btn.ghost { font-family: var(--b-texte); font-size: 15px; font-weight: 700; background: var(--b-blanc); }
+.guide-boutons .btn.ghost { font-family: var(--b-texte); font-size: 15px; font-weight: 700; }
 /* La dernière étape, quand le coffre de recrue vient d'être donné : il s'annonce, et « Ouvrir mon coffre » passe devant « Jouer ». */
 .guide-cadeau { margin: 10px 0 0; padding: 8px 12px; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--b-encre); background: var(--b-choisi); border: 1px solid var(--b-trait); border-radius: 5px; }
-.guide-boutons .btn.second { background: var(--b-blanc); }
 
 /* L'anneau : il bat sur la cible, au rythme du doigt. */
 .guide-anneau, .guide-doigt, .guide-trace { position: absolute; left: 0; top: 0; width: 0; height: 0; }
@@ -106,11 +99,11 @@
 .guide-main { position: absolute; left: 0; top: 0; will-change: transform; }
 .guide-main img {
   position: absolute;
-  left: -1.9px;
-  top: -15.2px;
+  left: -0.6px;
+  top: -18.3px;
   width: 124px;
   max-width: none;
-  transform-origin: 1.5% 21.5%;
+  transform-origin: .5% 34.8%;
   transform: rotate(46deg);
 }
 

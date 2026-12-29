@@ -1299,6 +1299,7 @@ jeu/
 │   ├── game.js           le monde : ordres, économie, combat, troupeau, brouillard, victoire
 │   ├── ai.js             l'adversaire
 │   ├── ai-debarquement.js  ses débarquements : port, embarquement, traversée, tête de pont
+│   ├── formation.js     l'ordre de bataille d'un groupe : solides devant, tireurs derrière, soigneuses au fond
 │   ├── scenarios.js      les scénarios : vagues, monstre-chef, buts à étoile, défi du jour
 │   ├── save.js           sauvegarde et reprise, palmarès, profil du joueur
 │   ├── progression-config.js  classement, ligues, coffres, niveaux : tous les réglages

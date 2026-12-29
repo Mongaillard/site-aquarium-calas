@@ -52,7 +52,6 @@
 .defi-buts li > b { font-variant-numeric: tabular-nums; }
 .defi-buts li.fait span { color: var(--b-gris); }
 #progression .defi-carte .btn { width: 100%; margin-top: 2px; }
-#progression .defi-carte .btn.arme { background: var(--b-rouge); color: var(--b-papier); }
 
 /* --- La campagne : un chapitre, ses missions dans l'ordre, ce qu'il donne. --- */
 .campagne-compte { display: inline-flex; flex: none; align-items: center; gap: 4px; font-weight: 800; font-variant-numeric: tabular-nums; }

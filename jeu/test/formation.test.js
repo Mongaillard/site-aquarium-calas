@@ -103,6 +103,10 @@ console.log('=== Ordre de bataille ===');
     const dit = (l) => l.map((v) => (v - l[3]).toFixed(1)).join(' / ');
     check(`${nom} : l’ordre se forme en marchant (solides devant les tireurs, tireurs devant les soigneuses)`, route[0] > route[2] && route[2] > route[3], dit(route));
     check(`${nom} : à l’arrivée, solides, cogneurs, tireurs, soigneuses`, enOrdre(but, 0.5), dit(but));
+    // Dans un rang, des écarts égaux ; et tous regardent devant.
+    const cotes = g.solides.map((u) => (-u.x * dy + u.y * dx) / TILE).sort((a, b) => a - b), pas = cotes.slice(1).map((c, i) => c - cotes[i]);
+    check(`${nom} : le rang est régulier, et tout le monde fait front`, Math.max(...pas) - Math.min(...pas) < 0.3
+      && g.tous.every((u) => Math.cos(u.facing - Math.atan2(dy, dx)) > 0.99), pas.map((e) => e.toFixed(2)).join(' '));
   }
 }
 

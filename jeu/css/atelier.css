@@ -93,8 +93,7 @@
   -webkit-user-select: text;
 }
 .at-nom:focus { outline: 3px solid var(--b-or); outline-offset: 0; }
-#atelier .at-jouer { flex: none; min-height: 44px; padding: 0 14px; border: 1px solid var(--b-trait); border-radius: 6px; background: var(--b-choisi); box-shadow: var(--b-ombre); color: var(--b-encre); font: 900 16px var(--b-texte); }
-#atelier .at-jouer:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#atelier .at-jouer { flex: none; min-height: 44px; padding: 0 14px; font: 800 16px var(--b-texte); }
 .at-mini {
   position: absolute;
   top: calc(64px + var(--safe-top));

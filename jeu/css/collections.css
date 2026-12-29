@@ -352,7 +352,6 @@
 #progression .col-case.pris { background: var(--b-sable); }
 #progression .col-case.pris .col-recompense { opacity: .5; }
 #progression .col-case.aPrendre { background: var(--b-choisi); box-shadow: var(--b-ombre); }
-#progression .col-case.aPrendre .btn.primary { background: var(--b-blanc); }
 #progression .col-recompense { display: grid; justify-items: center; gap: 2px; }
 #progression .col-recompense small { font-size: 12px; font-weight: 700; line-height: 1.15; }
 /* (Une pièce qu'on a déjà : la route dit d'avance les Éclats qu'elle rendra.) */

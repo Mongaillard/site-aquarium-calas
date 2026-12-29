@@ -251,9 +251,9 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
   align-self: end;
   font-family: var(--b-titres);
   font-weight: 700;
-  font-size: clamp(13px, 4vw, 16px);
+  font-size: clamp(12px, 3.55vw, 16px);
   line-height: 1.1;
-  letter-spacing: 0;
+  letter-spacing: -.01em;
 }
 #start-screen .option.peuple .option-desc { align-self: start; font-size: 13px; font-weight: 500; line-height: 1.1; color: var(--b-gris); }
 /* Le peuple choisi : sa tuile s'éclaire, un rubis d'or la signe. */
@@ -465,11 +465,7 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
   font-weight: 800;
 }
 #progression .btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
-#progression .btn.primary,
-#progression .btn.prog-attend { background: var(--b-choisi); border-color: var(--b-trait); color: var(--b-encre); }
-#progression .btn.danger { border-color: var(--b-trait); background: var(--b-rouge); color: var(--b-papier); }
 #progression .btn.small { min-height: 40px; padding: 6px 12px; font-size: 14px; font-weight: 800; }
-#progression .btn[disabled] { opacity: 1; background: var(--b-sable); box-shadow: none; color: var(--b-gris); }
 #progression .btn svg { fill: currentColor; }
 #progression .icon-btn {
   width: 42px;
@@ -568,7 +564,6 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
 }
 /* Une offre : la même rangée, en jaune et sur son ombre. Le lot de troupes : sur le sable. */
 #progression .prog-offre { background: var(--b-choisi); box-shadow: var(--b-ombre); }
-#progression .prog-offre .btn.primary { background: var(--b-blanc); }
 #progression .prog-lot-troupes { background: var(--b-sable); }
 #progression .prog-article.acquis { border-style: dashed; background: none; }
 #progression .prog-offre-texte { display: grid; flex: 1; gap: 2px; min-width: 0; }
@@ -577,7 +572,6 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
 #progression .prog-offre-texte s { color: var(--b-gris); }
 #progression .prog-article .btn.small,
 #progression .prog-offre .btn.small { flex: none; min-width: 78px; justify-content: center; }
-#progression .btn.small.prog-cher { background: var(--b-sable); box-shadow: none; color: var(--b-gris); }
 #progression .prog-acquis { flex: none; font-size: 13px; font-weight: 800; color: var(--good); }
 /* (Le portrait d'un article est un bouton : il ouvre la fiche de la troupe.) */
 #progression .prog-article-fiche { display: grid; flex: none; padding: 0; border: 0; border-radius: 5px; background: none; cursor: pointer; }
@@ -908,12 +902,8 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
   font-weight: 800;
 }
 #modal .btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
-#modal .btn.primary,
-#modal .btn.prog-attend { background: var(--b-choisi); border-color: var(--b-trait); color: var(--b-encre); }
-#modal .btn.danger { border-color: var(--b-trait); background: var(--b-rouge); color: var(--b-papier); }
 #modal .btn.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--b-gris); text-decoration: underline; }
 #modal .btn.small { min-height: 40px; font-weight: 800; }
-#modal .btn[disabled] { opacity: 1; background: var(--b-sable); box-shadow: none; color: var(--b-gris); }
 #modal .btn svg { fill: currentColor; }
 #modal .option {
   border: 1px solid var(--b-trait);
@@ -964,6 +954,7 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
    sang pour ce qui détruit. L'image remplace fond, bord et ombre. */
 #start-screen .btn, #progression .btn, #modal .btn, .guide-boutons .btn, #atelier .at-jouer {
   border: 1px solid transparent;
+  border-color: transparent;
   border-image: url("../assets/interface/bouton-fer.webp") 51 fill / 17px;
   border-radius: 0;
   background: none;

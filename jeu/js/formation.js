@@ -12,7 +12,8 @@
 //                   ralentit, qui est en retard force : l'ordre se forme en marchant ;
 //   unite.escorte : une soigneuse derrière sa troupe. Tant que la troupe se bat,
 //                   elle se tient dans son dos au lieu de marcher sur le but ;
-//   unite.place   : sa place à l'arrivée, qu'elle reprend le combat fini.
+//   unite.place   : sa place à l'arrivée, qu'elle reprend le combat fini ;
+//   unite.front   : de quel côté regarder une fois arrivé.
 //
 // Sur « attaquer », le groupe s'approche aussi en ordre — une cible au loin et
 // qui ne bouge pas —, puis chacun reprend son pas au contact.
@@ -104,7 +105,7 @@ export class Formation {
     return vers(ici, but, TILE) || { x: Math.cos(unites[0].facing || 0), y: Math.sin(unites[0].facing || 0) };
   }
 
-  /** La place de chacun autour du but : [{ u, x, y, recul }]. */
+  /** La place de chacun autour du but : [{ u, x, y, recul, front }]. */
   places(unites, x, y) {
     const { map } = this.world, face = this.devant(unites, { x, y }), rangs = rangsDe(unites);
     // (Des navires se tiennent plus au large l'un de l'autre.)
@@ -118,7 +119,7 @@ export class Formation {
       [...rang].sort((a, b) => cote(a) - cote(b) || a.id - b.id).forEach((u, i) => {
         const d = (i - (rang.length - 1) / 2) * ecart;
         places.push({
-          u, recul,
+          u, recul, front: Math.atan2(face.y, face.x),
           x: clamp(x - face.x * fond - face.y * d, TILE, map.pixelWidth - TILE),
           y: clamp(y - face.y * fond + face.x * d, TILE, map.pixelHeight - TILE),
         });
@@ -145,7 +146,7 @@ export class Formation {
     for (const p of places) {
       p.u.moveTo(p.x, p.y, aggressive);
       p.u.groupSpeed = lent;
-      p.u.groupe = numero; p.u.recul = p.recul;
+      p.u.groupe = numero; p.u.recul = p.recul; p.u.front = p.front;
       if (p.u.def.heal && soldats) { p.u.escorte = true; p.u.place = { x: p.x, y: p.y }; }
     }
   }

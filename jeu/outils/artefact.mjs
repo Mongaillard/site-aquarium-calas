@@ -5,7 +5,7 @@
 //
 // Copie ce que le jeu charge vraiment (la liste du cache hors ligne, sw.js), sans service worker ni manifeste — une
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
-// Une version ne tient que 512 fichiers : les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
+// Une version ne tient que 512 fichiers : les feuilles de style n'en font qu'une, les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
 // dans le même (relus par `octets`, js/vue360.js), et les images d'une troupe en un seul fichier (`lirePlanches`, js/modele3d.js).
 import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 
@@ -85,6 +85,11 @@ for (const f of fichiers.filter((x) => /^js\/langues\/\w+\.js$/.test(x))) {
   });
   fs.writeFileSync(path.join(base, f), texte);
 }
+// Les feuilles de style, dans leur ordre, en une seule (les chemins des images se lisent du même dossier).
+const feuilles = [...page.matchAll(/<link rel="stylesheet" href="(css\/[\w-]+\.css)">/g)].map((m) => m[1]), ENSEMBLE = 'css/ensemble.css';
+if (feuilles.length < 2 || fichiers.some((f) => f.endsWith('.css') && !feuilles.includes(f)) || feuilles.some((f) => /@import|@charset/.test(lire(f)))) { console.error('index.html : feuilles de style inattendues'); process.exit(1); }
+fs.writeFileSync(path.join(base, ENSEMBLE), feuilles.map((f) => { fs.rmSync(path.join(base, f)); reunis[f] = [ENSEMBLE]; return lire(f); }).join('\n'));
+feuilles.forEach((f, i) => { page = page.replace(`<link rel="stylesheet" href="${f}">`, i ? '' : `<link rel="stylesheet" href="${ENSEMBLE}">`); });
 page = page.replace('<script type="module" src="js/main.js"></script>', '<script src="js/paquets.js"></script>\n<script type="module" src="js/main.js"></script>');
 if (!page.includes('js/paquets.js')) { console.error('index.html : où lancer le jeu ?'); process.exit(1); }
 fs.writeFileSync(path.join(base, 'index.html'), page);
