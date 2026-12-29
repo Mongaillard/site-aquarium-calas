@@ -549,4 +549,10 @@ export default {
   "Pluie d’étoiles : écartez vos soldats du cercle !": "Star shower: move your soldiers out of the circle!",
   "Un dôme protège l’ennemi : vos flèches n’y entrent pas": "A dome protects the enemy: your arrows can’t get in",
   "Aucun puits d’étoiles à portée : explorez": "No star well within reach: explore",
+
+  // Le Grand Gel des Boréens (js/pouvoirs.js).
+  "Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler": "The Great Freeze is ready: tap its button, then the place to freeze",
+  "La glace craque ! Ramenez vos troupes à terre": "The ice is cracking! Bring your troops back to land",
+  "La glace a cédé sous {0} des vôtres": "The ice gave way under {0} of yours",
+  "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Enemy Great Freeze: get your soldiers out of the frost, they take more damage in it",
 };

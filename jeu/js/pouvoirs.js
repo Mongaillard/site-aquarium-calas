@@ -10,6 +10,9 @@
 //                             jauge de rage (les pertes aussi) ; pleine, un cri, et tous chargent.
 //   Astréens  — la Poussière d'étoiles : des puits de lumière hors du village, où puisent leurs ouvriers, et
 //                             trois sorts : Pluie d'étoiles, Dôme, Portail.
+//   Boréens   — le Grand Gel : une jauge se remplit seule ; pleine, le givre prend où l'on touche. L'eau y devient
+//                             glace (js/glace.js) : tout le monde y marche, les navires y restent pris. Sur terre,
+//                             l'ennemi y est cassant. Elle craque avant de fondre ; qui reste dessus est perdu.
 //
 // La même règle pour tous : un moment fort d'une demi-minute, toutes les deux à trois minutes ; l'adversaire le
 // voit venir et peut y répondre. TOUT ce qui se règle est dans POUVOIRS, ci-dessous : outils/duels.mjs (armées
@@ -56,12 +59,20 @@ export const POUVOIRS = {
     dome: { cout: 45, rayon: 3.2, duree: 9 },
     portail: { cout: 90, ouverture: 5, duree: 12, places: 10, ecart: 10, appel: 8 },
   },
+  gel: {
+    recharge: 180,
+    montee: 2, duree: 30,   // le givre gagne (sans effet encore), puis tient
+    rayon: 5.5,
+    appui: 7,               // comme la Marée
+    cassant: 125,           // ce qu'encaisse un ennemi pris dans le givre — ou frappé par le Géant (`coupCassant`, js/config.js)
+    craque: 6,              // la glace craque pendant les dernières secondes de sa durée
+  },
 };
 
 /** Le pouvoir de chaque peuple. */
-export const POUVOIR_DE = { atlante: 'maree', solarien: 'zenith', orque: 'rage', mage: 'etoiles' };
+export const POUVOIR_DE = { atlante: 'maree', solarien: 'zenith', orque: 'rage', mage: 'etoiles', boreen: 'gel' };
 /** Les gestes de chaque pouvoir : ce que porte l'ordre « pouvoir » (js/ordres.js). Le soleil, lui, tourne tout seul. */
-export const GESTES = { maree: ['maree'], zenith: [], rage: ['rage'], etoiles: ['pluie', 'dome', 'portail'] };
+export const GESTES = { maree: ['maree'], zenith: [], rage: ['rage'], etoiles: ['pluie', 'dome', 'portail'], gel: ['gel'] };
 /** Ce que ramassent les ouvriers des Astréens aux puits d'étoiles : une ressource à eux seuls. */
 export const POUSSIERE = 'poussiere';
 
@@ -74,6 +85,19 @@ export function soleilA(temps) {
   return { midi: t >= debut, fatigue: temps >= periode && t < fatigue, tour: t / periode, avant: t >= debut ? 0 : debut - t, reste: t >= debut ? periode - t : 0 };
 }
 
+/** Les moments d'un Grand Gel : le givre gagne, il tient, il craque. (Le numéro est dans `zone.phase`, et la sauvegarde.) */
+const PHASES_DU_GEL = ['montee', 'prise', 'craque'];
+const phaseDuGel = (z) => (z.age < POUVOIRS.gel.montee ? 0 : z.age < z.vie - POUVOIRS.gel.craque ? 1 : 2);
+/**
+ * Où en est un Grand Gel (une zone de `world.pouvoirs.zones` dont le `genre` est 'gel'). C'est ce que lisent le rendu et
+ * le son : { phase : 'montee' | 'prise' | 'craque', montee : 0 à 1, craquement : 0 à 1, reste : secondes avant la fonte }.
+ * Ce qui est glace à cette heure, case par case, est dans `world.map.glace` (js/glace.js).
+ */
+export function etatDuGel(z) {
+  const { montee, craque } = POUVOIRS.gel;
+  return { phase: PHASES_DU_GEL[z.phase || 0], montee: clamp(z.age / montee, 0, 1), craquement: clamp((z.age - (z.vie - craque)) / craque, 0, 1), reste: Math.max(0, z.vie - z.age) };
+}
+
 export class Pouvoirs {
   /**
    * @param {boolean|boolean[]} choix les pouvoirs de la partie : `false`, personne n'en a ; une liste, un oui ou un
@@ -81,7 +105,7 @@ export class Pouvoirs {
    */
   constructor(world, choix = true) {
     this.world = world;
-    this.zones = [];         // ce qui est posé sur la carte : marées, pluies, dômes, portails
+    this.zones = [];         // ce qui est posé sur la carte : marées, pluies, dômes, portails, gels
     this.puits = [];         // les puits d'étoiles
     this.prochaine = 1;      // le numéro de la prochaine zone
     this.camps = world.players.map((p, i) => {
@@ -185,6 +209,19 @@ export class Pouvoirs {
     return this.zones.some((z) => z.genre === 'dome' && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2);
   }
 
+  /**
+   * Cette troupe est-elle cassante ? Prise dans le givre d'un camp ennemi, ou frappée il y a peu par un Géant de givre
+   * (`cassantJusque`). Ni les bâtiments, ni les navires, ni les bêtes. (Lu aussi par le rendu.)
+   */
+  cassante(e) {
+    if (e.kind !== 'unit' || e.isAnimal || e.def.naval) return false;
+    if (e.cassantJusque > this.world.time) return true;
+    return this.zones.some((z) => z.genre === 'gel' && z.phase > 0 && !this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2);
+  }
+
+  /** Ce qu'elle encaisse, en part d'un coup ordinaire. (Deux raisons d'être cassante ne s'ajoutent pas.) */
+  fragilite(e) { return this.cassante(e) ? POUVOIRS.gel.cassant / 100 : 1; }
+
   /** Ce que rend un champ de ce camp, en part de l'ordinaire. */
   champs(i) { const c = this.camps[i]; return c && c.genre === 'rage' ? POUVOIRS.rage.champs / 100 : 1; }
 
@@ -234,7 +271,7 @@ export class Pouvoirs {
    * Ce camp peut-il lancer ce geste ici ? Rend null si oui, sinon la raison :
    *   'attente'  la jauge n'est pas pleine, ou la réserve ne suffit pas ;
    *   'lieu'     hors de la carte, ou un endroit que l'on n'a pas exploré ;
-   *   'appui'    la Marée : aucun des siens à proximité ;
+   *   'appui'    la Marée, le Grand Gel : aucun des siens à proximité ;
    *   'ennemi'   le Portail : trop près d'un bâtiment ennemi ;
    *   'sol'      le Portail : on ne peut pas s'y tenir ;
    *   'proche'   le Portail : l'arrivée touche le départ ;
@@ -246,7 +283,7 @@ export class Pouvoirs {
     const w = this.world, dedans = (px, py) => Number.isFinite(px) && Number.isFinite(py) && w.map.inBounds(Math.floor(px / TILE), Math.floor(py / TILE))
       && (i !== w.humanIndex || w.isExplored(Math.floor(px / TILE), Math.floor(py / TILE)));
     if (!dedans(x, y)) return 'lieu';
-    if (geste === 'maree') return this.appuyee(i, x, y) ? null : 'appui';
+    if (geste === 'maree' || geste === 'gel') return this.appuyee(i, x, y, POUVOIRS[geste].appui) ? null : 'appui';
     if (geste !== 'portail') return null;
     const depart = this.boucheEn(i, x, y);
     if (depart) return depart;
@@ -265,8 +302,8 @@ export class Pouvoirs {
   }
 
   /** L'un de ses soldats, ou l'un de ses bâtiments, est-il assez près de ce point ? */
-  appuyee(i, x, y) {
-    const loin = POUVOIRS.maree.appui * TILE;
+  appuyee(i, x, y, appui) {
+    const loin = appui * TILE;
     return this.world.units.some((u) => u.playerIndex === i && estSoldat(u) && dist2(u.x, u.y, x, y) <= loin * loin)
       || this.world.buildings.some((b) => b.playerIndex === i && !b.dead && b.complete && b.edgeDistanceTo(x, y) <= loin);
   }
@@ -288,6 +325,9 @@ export class Pouvoirs {
     if (geste === 'maree') {
       c.jauge = 0;
       this.poser({ genre: 'maree', camp: i, x, y, rayon: POUVOIRS.maree.rayon * TILE, vie: POUVOIRS.maree.montee + POUVOIRS.maree.duree });
+    } else if (geste === 'gel') {
+      c.jauge = 0;
+      this.poser({ genre: 'gel', camp: i, x, y, rayon: POUVOIRS.gel.rayon * TILE, vie: POUVOIRS.gel.montee + POUVOIRS.gel.duree, phase: 0 });
     } else if (geste === 'rage') {
       c.jauge = 0;
       c.jusque = w.time + POUVOIRS.rage.duree;
@@ -319,7 +359,9 @@ export class Pouvoirs {
       else if (z.genre === 'pluie') this.pleuvoir(z);
       else if (z.genre === 'portail') this.ouvrir(z, dt);
     }
+    const passees = this.zones.filter((z) => z.age >= z.vie);
     for (let i = this.zones.length - 1; i >= 0; i--) if (this.zones[i].age >= this.zones[i].vie) this.zones.splice(i, 1);
+    this.geler(passees.filter((z) => z.genre === 'gel'));
     this.accorder(true);
   }
 
@@ -334,6 +376,10 @@ export class Pouvoirs {
         for (const u of w.units) if (u.playerIndex === i && u.def.peche && !u.dead && (u.state === STATE.GATHER || u.state === STATE.RETURN)) bateaux++;
         c.jauge = Math.min(1, c.jauge + (dt * vite * (1 + (Math.min(bateaux, m.bateaux) * m.parBateau) / 100)) / m.recharge);
         if (etait < 1 && c.jauge >= 1) w.pushEvent({ type: 'pouvoirPret', geste: 'maree', player: i });
+      } else if (c.genre === 'gel') {
+        const etait = c.jauge;
+        c.jauge = Math.min(1, c.jauge + (dt * vite) / POUVOIRS.gel.recharge);
+        if (etait < 1 && c.jauge >= 1) w.pushEvent({ type: 'pouvoirPret', geste: 'gel', player: i });
       } else if (c.genre === 'rage') {
         if (vite > 1) c.jauge = w.time < c.jusque ? 0 : Math.min(1, c.jauge + (dt * vite) / 100);
         else if (c.jauge > 0 && w.time - c.combat > (c.jauge >= 1 ? POUVOIRS.rage.garde : POUVOIRS.rage.calme)) c.jauge = Math.max(0, c.jauge - (POUVOIRS.rage.retombe * dt) / 100);
@@ -366,6 +412,21 @@ export class Pouvoirs {
       c.pas = pas;
       w.players[i].force = force;
     });
+  }
+
+  /**
+   * Les gels passent d'un moment à l'autre, et la glace suit (js/glace.js). Le jeu le dit : `gelPris` (le givre tient),
+   * puis, là où il y a de l'eau, `glaceCraque` et `glaceFond` (`noyes` : les troupes perdues, par camp).
+   */
+  geler(finis) {
+    const w = this.world, changes = [];
+    for (const z of this.zones) if (z.genre === 'gel' && phaseDuGel(z) !== z.phase) { z.phase = phaseDuGel(z); changes.push(z); }
+    if (changes.length || finis.length) {
+      const surLEau = finis.map((z) => w.glace.couvre(z)), noyes = w.glace.changer();
+      for (const z of changes) if (z.phase === 1 || w.glace.couvre(z)) w.pushEvent({ type: z.phase === 1 ? 'gelPris' : 'glaceCraque', player: z.camp, x: z.x, y: z.y });
+      finis.forEach((z, k) => { if (surLEau[k]) w.pushEvent({ type: 'glaceFond', player: z.camp, x: z.x, y: z.y, noyes }); });
+    }
+    w.glace.evacuer();
   }
 
   /** L'eau rend des points de vie aux soldats de son camp. */

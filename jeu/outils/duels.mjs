@@ -28,7 +28,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 
 const ICI = fileURLToPath(import.meta.url);
 const RACINE = path.join(path.dirname(ICI), '..');
-const { CIVILISATIONS, UNIT_TYPES } = await import(path.join(RACINE, 'js/config.js'));
+const { CIVILISATIONS, peuplesOfferts, UNIT_TYPES } = await import(path.join(RACINE, 'js/config.js'));
 
 /** Les armées types : la même des deux côtés. */
 export const ARMEES = {
@@ -102,7 +102,8 @@ if (!isMainThread) {
   parentPort.postMessage(await combattre(workerData));
 } else {
   const [nombre = '12', choix = '', retouche = ''] = process.argv.slice(2);
-  const tous = Object.keys(CIVILISATIONS);
+  // (Un peuple en préparation ne se mesure que si on le demande par son identifiant.)
+  const tous = [...new Set([...peuplesOfferts().map((c) => c.id), ...choix.split(':').filter((id) => Object.hasOwn(CIVILISATIONS, id))])];
   let rencontres = tous.flatMap((x, i) => tous.slice(i + 1).map((y) => [x, y]));
   if (choix.includes(':')) rencontres = [choix.split(':')];
   else if (choix && choix !== 'tous') rencontres = rencontres.filter((r) => r.includes(choix));

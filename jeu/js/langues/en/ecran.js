@@ -294,4 +294,10 @@ export default {
   "Midi ! {0}": "Noon! {0}",
   "Fatigue {0}": "Tired {0}",
   "Midi dans {0}": "Noon in {0}",
+
+  // Le Grand Gel des Boréens (js/pouvoirs.js).
+  "Grand Gel": "Great Freeze",
+  "Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts": "Frost takes hold where you tap, near your people: frozen water can be crossed on foot, ships stay stuck in it, and the enemy takes more damage there",
+  "Touchez l’endroit à geler": "Tap the place to freeze",
+  "Le froid revient : {0} %. Le Grand Gel se prépare tout seul": "The cold is returning: {0}%. The Great Freeze builds up on its own",
 };

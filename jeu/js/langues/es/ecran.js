@@ -294,4 +294,10 @@ export default {
   "Midi ! {0}": "¡Mediodía! {0}",
   "Fatigue {0}": "Cansancio {0}",
   "Midi dans {0}": "Mediodía en {0}",
+
+  // Le Grand Gel des Boréens (js/pouvoirs.js).
+  "Grand Gel": "Gran Helada",
+  "Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts": "La escarcha cuaja donde tocas, cerca de los tuyos: el agua helada se cruza a pie, los navíos quedan atrapados y el enemigo recibe más daño en ella",
+  "Touchez l’endroit à geler": "Toca el lugar que quieres helar",
+  "Le froid revient : {0} %. Le Grand Gel se prépare tout seul": "El frío regresa: {0} %. La Gran Helada se prepara sola",
 };

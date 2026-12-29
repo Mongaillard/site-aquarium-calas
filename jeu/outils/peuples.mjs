@@ -36,7 +36,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 
 const ICI = fileURLToPath(import.meta.url);
 const RACINE = path.join(path.dirname(ICI), '..');
-const { CIVILISATIONS, GAME_MODES } = await import(path.join(RACINE, 'js/config.js'));
+const { CIVILISATIONS, peuplesOfferts, GAME_MODES } = await import(path.join(RACINE, 'js/config.js'));
 
 /** Un lot de cartes entre deux peuples : ce que chacun a gagné, perdu et récolté. */
 async function jouer({ format, peuples, de, a, retouche }) {
@@ -73,7 +73,8 @@ if (!isMainThread) {
     console.error(`Format inconnu, ou par équipes : ${format}`);
     process.exit(1);
   }
-  const tous = Object.keys(CIVILISATIONS);
+  // (Un peuple en préparation ne se mesure que si on le demande par son identifiant.)
+  const tous = [...new Set([...peuplesOfferts().map((c) => c.id), ...choix.split(':').filter((id) => Object.hasOwn(CIVILISATIONS, id))])];
   let rencontres = tous.flatMap((x, i) => tous.slice(i + 1).map((y) => [x, y]));
   if (choix.includes(':')) rencontres = [choix.split(':')];
   else if (choix) rencontres = rencontres.filter((r) => r.includes(choix));

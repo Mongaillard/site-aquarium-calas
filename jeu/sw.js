@@ -52,6 +52,7 @@ const ASSETS = [
   './js/parts.js',
   './js/barre-bas.js',
   './js/pouvoirs.js',
+  './js/glace.js',
   './js/ai-pouvoirs.js',
   './js/rendu-pouvoirs.js',
   './js/pathfinding.js',

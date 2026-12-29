@@ -73,9 +73,9 @@ function numeroterLesEaux(carte) {
   carte.tailleDuPlan = (tx, ty) => { const k = carte.planDuPort(tx, ty); return k < 0 ? 0 : plans[k].length; };
 }
 
-/** Refait les cartes marines dans ce rectangle (toute la carte, par défaut) : après la pose ou la perte d'un port. */
+/** Refait les cartes marines dans ce rectangle (toute la carte, par défaut) : après la pose ou la perte d'un port, ou quand la glace prend ou fond. */
 export function releverLaMer(carte, x0 = 0, y0 = 0, x1 = carte.w - 1, y1 = carte.h - 1) {
-  const { w, h, terrain, blocked, mer, large, haute } = carte;
+  const { w, h, terrain, blocked, mer, large, haute, glace } = carte;
   const porte = (x, y) => x < 0 || y < 0 || x >= w || y >= h || (terrain[y * w + x] === TERRAIN.WATER && !(blocked[y * w + x] & BLOCK.BUILDING));
   for (let y = Math.max(0, y0); y <= Math.min(h - 1, y1); y++) {
     for (let x = Math.max(0, x0); x <= Math.min(w - 1, x1); x++) {
@@ -87,6 +87,8 @@ export function releverLaMer(carte, x0 = 0, y0 = 0, x1 = carte.w - 1, y1 = carte
       };
       large.blocked[i] = !mer.blocked[i] && degage(1) ? 0 : BLOCK.TERRAIN;
       haute.blocked[i] = !large.blocked[i] && degage(2) ? 0 : BLOCK.TERRAIN;
+      // (La glace ferme ses cases, sans tenir les navires à distance comme le fait une rive.)
+      if (glace && glace[i]) { mer.blocked[i] |= BLOCK.GLACE; large.blocked[i] |= BLOCK.GLACE; haute.blocked[i] |= BLOCK.GLACE; }
     }
   }
 }
