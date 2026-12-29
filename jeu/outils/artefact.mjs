@@ -75,10 +75,20 @@ fs.writeFileSync(path.join(base, 'js/paquets.js'), `(() => {
   };
 })();
 `);
+// Une langue : ses cahiers dans le fichier qui les réunit (cinq fichiers au lieu de quarante).
+for (const f of fichiers.filter((x) => /^js\/langues\/\w+\.js$/.test(x))) {
+  const texte = lire(f).replace(/^import (\w+) from '\.\/(\w+\/\w+\.js)';$/gm, (_, nom, cahier) => {
+    const source = lire(`js/langues/${cahier}`), corps = source.replace(/^export default /m, `const ${nom} = `);
+    if (/^import /m.test(source) || corps === source) { console.error(`${cahier} : cahier inattendu`); process.exit(1); }
+    fs.rmSync(path.join(base, 'js/langues', cahier)); reunis[`js/langues/${cahier}`] = [f];
+    return corps;
+  });
+  fs.writeFileSync(path.join(base, f), texte);
+}
 page = page.replace('<script type="module" src="js/main.js"></script>', '<script src="js/paquets.js"></script>\n<script type="module" src="js/main.js"></script>');
 if (!page.includes('js/paquets.js')) { console.error('index.html : où lancer le jeu ?'); process.exit(1); }
 fs.writeFileSync(path.join(base, 'index.html'), page);
-fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !reunis[f]), 'js/paquets.js', ...new Set(Object.values(reunis).map(([p]) => p))].sort());
+fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !reunis[f]), 'js/paquets.js', ...new Set(Object.values(reunis).map(([p]) => p).filter((p) => !fichiers.includes(p)))].sort());
 if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 
 // Répartis en envois ; la page est dans le premier, qui crée l'artefact.
