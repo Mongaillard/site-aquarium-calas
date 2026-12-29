@@ -112,8 +112,9 @@ try {
   const ordre = await page.evaluate(() => {
     // Un vrai coin de sol : à moins d'une case d'un arbre ou d'un bâtiment, le jeu comprend « va récolter » ou « choisis-le ».
     const g = window.__jeu, v = g.vue, w = g.world, u = g.selection[0], pres = (x, y, q, d) => Math.hypot(x - q.x, y - q.y) < d;
-    const libre = (q) => !(u && pres(u.x, u.y, q, 90)) && ![...w.map.resources.values()].some((r) => pres((r.tx + 0.5) * 32, (r.ty + 0.5) * 32, q, 80)) && ![...w.units, ...w.buildings].some((e) => e !== u && !e.dead && pres(e.x, e.y, q, 80 + (e.size || 0) * 20));
-    for (let i = 0; i < 300; i++) { const x = 40 + (i * 71) % 300, y = 250 + (i * 43) % 260, q = v.viser(x, y, { gisements: true }); if (!q.quoi && libre(q) && g.world.map.isWalkable(Math.floor(q.x / 32), Math.floor(q.y / 32)) && document.elementFromPoint(x, y) === g.canvas) return { x, y, wx: q.x, wy: q.y }; }
+    const libre = (q, m) => !(u && pres(u.x, u.y, q, 90)) && ![...w.map.resources.values()].some((r) => pres((r.tx + 0.5) * 32, (r.ty + 0.5) * 32, q, m)) && ![...w.units, ...w.buildings].some((e) => e !== u && !e.dead && pres(e.x, e.y, q, m + (e.size || 0) * 20));
+    // Au plus dégagé d'abord ; une carte boisée n'en laisse parfois qu'à une case et demie.
+    for (const m of [80, 64, 48]) for (let i = 0; i < 300; i++) { const x = 40 + (i * 71) % 300, y = 250 + (i * 43) % 260, q = v.viser(x, y, { gisements: true }); if (!q.quoi && libre(q, m) && g.world.map.isWalkable(Math.floor(q.x / 32), Math.floor(q.y / 32)) && document.elementFromPoint(x, y) === g.canvas) return { x, y, wx: q.x, wy: q.y }; }
     return null;
   });
   if (ordre) await page.touchscreen.tap(ordre.x, ordre.y);
