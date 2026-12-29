@@ -88,6 +88,17 @@ try {
     check(`caméra tournée de ${az} rad : le doigt touche ce qu’il montre, et le sol tombe juste`, r.vus > 0 && r.bien === r.vus && r.sol > 5 && r.ecart < 0.5, JSON.stringify(r));
   }
   await posee();   // (la dernière rotation finit : désigner une troupe pendant qu'elle tourne, c'est toucher à côté)
+  // (La carte est tirée au sort : selon où sont les gisements, les ouvriers ont pu tous quitter l'écran. Deux miliciens de plus, en terrain libre.)
+  await page.evaluate(() => {
+    const g = window.__jeu, v = g.vue, w = g.world; let n = 0, dernier = null;
+    for (let i = 0; i < 300 && n < 2; i++) {
+      const x = 60 + (i * 71) % 220, y = 280 + (i * 43) % 200, q = v.viser(x, y, { gisements: true }), k = Math.floor(q.y / 32) * w.map.w + Math.floor(q.x / 32);
+      if (q.quoi || !w.map.isWalkable(Math.floor(q.x / 32), Math.floor(q.y / 32)) || (w.debords.cases && w.debords.cases[k]) || document.elementFromPoint(x, y) !== g.canvas) continue;
+      if ([...w.units, ...w.buildings].some((e) => !e.dead && Math.hypot(e.x - q.x, e.y - q.y) < 45 + (e.size || 0) * 20) || (dernier && Math.hypot(dernier.x - q.x, dernier.y - q.y) < 70)) continue;
+      dernier = w.spawnUnit(0, 'militia', q.x, q.y); n++;
+    }
+  });
+  await page.waitForTimeout(500);
   const cible = await page.evaluate(() => {
     const g = window.__jeu, v = g.vue; g.setSelection([]);
     // La plus isolée d'abord : deux villageois côte à côte, qui bougent le temps de l'appui, se confondraient.
