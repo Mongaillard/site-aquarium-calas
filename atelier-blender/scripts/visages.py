@@ -12,6 +12,9 @@ INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,1
  'sol-soldat':dict(taille=(1356,802),coupe=1225,milieu=291,front=([0,84,150,172,192],[62,62,95,170,400]),ech=.00037,tete=1.12,oeil=(291,1394),cornee=1357,iris=dict(l=(385,291),r=(197,291.5)),rayon=37.5,gain=(1.14,1.10,1.06),creux=(.055,.022,.012),oeil_=1.05,vernis=.15,menton=640),
  'sol-pretre':dict(taille=(1357,802),coupe=1225,milieu=292,front=([0,84,150,170,188],[62,62,95,170,400]),ech=.00038,tete=1.12,oeil=(270.5,1413.6),cornee=1377,iris=dict(l=(386,270.5),r=(201.5,271.5)),rayon=36.6,gain=(1.32,1.24,1.22),creux=(.055,.022,.012),oeil_=1.05,vernis=.15,menton=622),
  'sol-archere':dict(taille=(1357,801),coupe=1225,milieu=302,front=([0,60,110,150,166,176],[120,125,140,185,340,520]),ech=.000345,tete=1.10,oeil=(356,1365),cornee=1326,iris=dict(l=(394,356),r=(211,356)),rayon=39,gain=(1.16,1.08,1.0),creux=(.055,.024,.013),oeil_=1.05,vernis=.20,menton=672),
+ 'nor-guerrier':dict(droite=True,barbe=(455,480),taille=(1232,724),coupe=1560,milieu=368,front=([0,20,60,110,140,152,160],[100,90,88,94,112,170,300]),ech=.0005,tete=1.12,oeil=(229,1736.5),cornee=1709,iris=dict(l=(435.7,228.3),r=(297.3,229)),rayon=27.5,gain=(1.18,1.08,1.02),creux=(.055,.022,.012),oeil_=1.10,vernis=.15,menton=478),
+ 'nor-archere':dict(droite=True,taille=(1232,724),coupe=1560,milieu=403.6,front=([0,60,100,130,148,158],[122,124,142,180,250,360]),ech=.000406,tete=1.10,oeil=(285.3,1732),cornee=1699,iris=dict(l=(482,285.4),r=(325.3,285)),rayon=33,gain=(1.18,1.10,1.04),creux=(.055,.024,.013),oeil_=1.05,vernis=.20,menton=566),
+ 'nor-voyante':dict(droite=True,taille=(1322,724),coupe=1470,milieu=371.5,front=([0,60,100,130,148,160],[86,94,122,170,235,330]),ech=.000363,tete=1.10,oeil=(273.5,1677),cornee=1640,iris=dict(l=(459.7,273.3),r=(280.4,273.9)),rayon=37,gain=(1.18,1.10,1.06),creux=(.055,.024,.014),oeil_=1.05,vernis=.20,menton=573),
  'gobelin':dict(taille=(1352,724),coupe=1440,milieu=372,front=([0,60,110,150,170,186],[20,24,50,90,130,200]),ech=.00056,tete=1.36,oeil=(236.5,1675),cornee=1645,iris=dict(l=(458,237),r=(285,237)),rayon=30,gain=(.98,1.06,.74),creux=(.016,.018,.006),oeil_=1.10)}
 def prend(A,nom,k=1.,forme=True):
     R=_N.setdefault(nom,np.load(D+nom+'.npz')); P=A['P']; e0=P[A['I']['helper-l-eye']].mean(0)*[0,1,1]   # l'oeil d'avant : le point d'appui de toutes les mesures
@@ -51,7 +54,7 @@ def normales(P,F):
     return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12)
 def reperes(A):
     """par sommet : place dans l'image de face et poids de la face ; place dans l'image de profil et poids de l'image"""
-    v=A['vis']; I=INFO[v['nom']]; w,h=I['taille']; F=[f for g,f in A['F'] if g=='body']; n=normales(A['P'],F); f,p=v['face'],v['profil'].copy(); ha=np.interp(np.abs(f[:,0]-I['milieu']),*I['front']); kf=st(-n[:,1],.30,.72)*st(f[:,1],ha,ha+16)*(1-st(np.abs(f[:,0]-I['milieu']),172,190))
+    v=A['vis']; I=INFO[v['nom']]; w,h=I['taille']; F=[f for g,f in A['F'] if g=='body']; n=normales(A['P'],F); f,p=v['face'],v['profil'].copy(); ha=np.interp(np.abs(f[:,0]-I['milieu']),*I['front']); kf=st(-n[:,1],.30,.72)*st(f[:,1],ha,ha+16)*(1-st(np.abs(f[:,0]-I['milieu']),172,190))*(1-st(f[:,1],*I.get('barbe',(9e3,9e4))))
     pw=v['w']
     if v['nom']=='orque':   # passé le bord de la crête, on prend la peau rasée juste dessous
         c=np.array([1650,330.]); d=p-c; r=np.linalg.norm(d,axis=1); a=np.arctan2(-d[:,1],d[:,0]); lim=np.interp(a,*LIM); k=np.where((a>-1.25)&(a<2.8),np.minimum(1,lim/np.maximum(r,1)),1); p=c+d*k[:,None]; pw=np.where((a>-1.25)&(a<2.5)&(p[:,0]>1500),pw*(1-st(r-lim,6,40)),pw)
@@ -68,7 +71,7 @@ def _prise(t,nom,nue,quoi,brut=False):
     """l'image lue au point, face et profil mêlés ; l'image a trois étages : telle quelle, sans cicatrice, nue. Le profil du côté droit est celui du gauche, sans la cicatrice"""
     N=t.nodes; at=lambda n:(lambda a:(setattr(a,'attribute_name',n),a)[1])(N.new('ShaderNodeAttribute')); f,p=at('vis_f'),at('vis_p'); sf,sp,sr=(N.new('ShaderNodeSeparateXYZ') for _ in range(3)); L(t,f.outputs['Vector'],sf.inputs[0]); L(t,p.outputs['Vector'],sp.inputs[0]); L(t,repos_(t),sr.inputs[0]); O=[]
     for s in(sf,sp):
-        c=N.new('ShaderNodeCombineXYZ'); L(t,s.outputs[0],c.inputs[0]); y=mth(t,'MULTIPLY',s.outputs[1],1/3); et=mth(t,'MULTIPLY',mth(t,'GREATER_THAN',sr.outputs[0],0),1/3) if s is sp else None   # le côté droit prend le profil gauche, sans sa cicatrice
+        c=N.new('ShaderNodeCombineXYZ'); L(t,s.outputs[0],c.inputs[0]); y=mth(t,'MULTIPLY',s.outputs[1],1/3); et=mth(t,'MULTIPLY',mth(t,'LESS_THAN' if INFO[nom].get('droite') else 'GREATER_THAN',sr.outputs[0],0),1/3) if s is sp else None   # le côté droit prend le profil gauche, sans sa cicatrice
         L(t,y if nue else mth(t,'ADD',y,2/3) if et is None else mth(t,'ADD',mth(t,'ADD',y,1/3),et),c.inputs[1]); i=N.new('ShaderNodeTexImage'); i.image=_image(f'{nom}-{quoi}',brut); i.interpolation='Cubic'; i.extension='EXTEND'; L(t,c.outputs[0],i.inputs[0]); O.append(i.outputs[0])
     m=N.new('ShaderNodeMix'); m.data_type='RGBA'; L(t,sf.outputs[2],m.inputs['Factor']); L(t,O[1],m.inputs['A']); L(t,O[0],m.inputs['B']); return m.outputs['Result'],sp.outputs[2]
 def peau_ref(mat,A,nue=False,gain=None,relief_=.9,prof=.0024):

@@ -22,3 +22,8 @@ terre, l'ennemi pris dans le givre devient cassant (il encaisse plus de dégâts
 | horseArcher | Archer sur élan | | catapult | Catapulte de givre |
 | scout | Éclaireur sur renne | | hydra | Géant de givre |
 | knight | Cavalier ours (ours polaire) | | champion | Berserker |
+
+## Images de référence reçues (29 décembre)
+Dans les envois de la conversation (hors du dépôt), sous `/root/.claude/uploads/60b45b6c-2e27-5613-ba48-476454990b78/` :
+`b338a9cf` tête du guerrier, `48359758` tête de l'archère, `31a45275` tête de la voyante, `fec4f75f` les cinq tenues (guerrier au bouclier, lancier au casque à lunettes, archère, berserker à la peau d'ours, voyante), `f4d5d15c` géant de givre, `b2e29c41` ours de guerre harnaché, `3c631632` bâtiments (Grande Halle, maison longue au toit d'herbe, tour de guet, forge).
+Les trois têtes sont `visages/nor-guerrier`, `nor-archere`, `nor-voyante`.
