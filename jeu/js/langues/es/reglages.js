@@ -367,4 +367,15 @@ export default {
   "Glissez le doigt pour tracer le rempart. L’ennemi doit le contourner ou l’abattre.": "Desliza el dedo para trazar la muralla. El enemigo debe rodearla o derribarla.",
   "Portail": "Puerta",
   "S’ouvre pour les vôtres et reste fermé à l’ennemi. À poser sur un mur, ou seul avec ses deux montants.": "Se abre para los tuyos y queda cerrada al enemigo. Colócala sobre un muro, o sola con sus dos montantes.",
+
+  // Le pouvoir de chaque peuple (js/config.js, CIVILISATIONS ; js/pouvoirs.js).
+  "Pouvoir, la Marée : l’eau monte 30 secondes là où vous touchez. L’ennemi y perd près de la moitié de son allure, ses tours y tirent deux fois moins vite, vos soldats s’y soignent.": "Poder, la Marea: el agua sube durante 30 segundos donde tocas. En ella, el enemigo pierde casi la mitad de su velocidad, sus torres disparan la mitad de rápido y tus soldados se curan.",
+  "La marée se remplit seule, plus vite avec des bateaux de pêche.": "La marea se llena sola, más rápido con barcos de pesca.",
+  "Pouvoir, le Zénith : toutes les 2 minutes, il est midi pendant 30 secondes. Toute l’armée court 20 % plus vite et frappe 20 % plus fort.": "Poder, el Cénit: cada 2 minutos es mediodía durante 30 segundos. Todo el ejército corre un 20% más rápido y golpea un 20% más fuerte.",
+  "Après midi, l’armée est fatiguée : 10 % plus lente pendant 30 secondes.": "Después del mediodía, el ejército está cansado: un 10% más lento durante 30 segundos.",
+  "Leurs chantiers avancent 12 % plus vite.": "Construyen un 12% más rápido.",
+  "Pouvoir, la Rage : les combats remplissent une jauge. Pleine, touchez le cor : pendant 20 secondes, tout le clan charge et frappe plus fort, gobelins compris.": "Poder, la Furia: los combates llenan un indicador. Cuando esté lleno, toca el cuerno: durante 20 segundos todo el clan carga y golpea más fuerte, goblins incluidos.",
+  "Pillage : chaque ennemi abattu rapporte des vivres et de l’or, chaque bâtiment détruit davantage. En échange, leurs fermes donnent 15 % de moins.": "Saqueo: cada enemigo abatido da comida y oro, y cada edificio destruido, aún más. A cambio, sus granjas rinden un 15% menos.",
+  "Pouvoir, la Poussière d’étoiles : vos ouvriers la puisent dans des puits qui brillent sur la carte. Elle paie trois sorts : la pluie d’étoiles, le dôme et le portail.": "Poder, el Polvo de estrellas: tus obreros lo sacan de pozos que brillan en el mapa. Paga tres hechizos: la lluvia de estrellas, la cúpula y el portal.",
+  "Leurs chantiers avancent 15 % moins vite.": "Construyen un 15% más despacio.",
 };

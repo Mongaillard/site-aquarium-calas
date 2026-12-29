@@ -40,7 +40,8 @@ check('chaque trait écrit dit le chiffre que le jeu applique', (() => {
   const pourCent = (v) => `${Math.abs(v - 100)} %`;
   return (!A.mods.vieDesBatiments || a.includes(pourCent(A.mods.vieDesBatiments))) && (!A.mods.porteeDesTours || a.includes(`${A.mods.porteeDesTours} case`))
     && a.includes(`${A.troupes.hydra.regen} points de vie par seconde`) && s.includes(pourCent(S.vitesse.villager))
-    && a.includes('+10 points de vie') && s.includes('+10 % de vitesse');
+    && a.includes('+10 points de vie') && s.includes('+10 % de vitesse')
+    && Object.values(CIVILISATIONS).every((c) => !c.mods?.construction || c.mods.construction === 100 || c.traits.some((t) => t.includes(`${pourCent(c.mods.construction)} ${c.mods.construction > 100 ? 'plus' : 'moins'} vite`)));
 })(), `${A.traits.join(' ')} / ${S.traits.join(' ')}`);
 check('les prix, les âges et les bâtiments restent les mêmes pour tous : un peuple ne change que ses traits', ['cost', 'trainTime', 'hp', 'attack', 'age', 'from', 'pop'].every((champ) => Object.keys(UNIT_TYPES).every((t) => JSON.stringify(troupeDe(t, 'solarien')[champ]) === JSON.stringify(UNIT_TYPES[t][champ]) && JSON.stringify(troupeDe(t, 'atlante')[champ]) === JSON.stringify(UNIT_TYPES[t][champ]))));
 {
@@ -63,7 +64,7 @@ console.log('--- Dans la partie ---');
   const w = partie();
   const [atlante, solarien] = w.players;
   check('chaque camp reçoit les traits de son peuple au départ', atlante.mods.porteeDesTours === (A.mods.porteeDesTours || 0) && atlante.mods.vieDesBatiments === (A.mods.vieDesBatiments || 100) && atlante.mods.construction === 100
-    && solarien.mods.construction === 100 && solarien.mods.porteeDesTours === 0 && solarien.mods.vieDesBatiments === 100);
+    && solarien.mods.construction === (S.mods.construction || 100) && solarien.mods.porteeDesTours === 0 && solarien.mods.vieDesBatiments === 100);
   const fellah = w.units.find((u) => u.playerIndex === 1 && u.isVillager), villageois = w.units.find((u) => u.playerIndex === 0 && u.isVillager);
   check('un Fellah marche 10 % plus vite qu’un Villageois', proche(fellah.speedPx(), villageois.speedPx() * 1.1, 1e-9) && fellah.def !== villageois.def);
   const centres = w.buildings.filter((b) => b.type === 'towncenter');
@@ -71,16 +72,16 @@ console.log('--- Dans la partie ---');
   check('les bâtiments des Atlantes ont les points de vie que dit leur trait ; ceux des Solariens, ceux du jeu', centres[0].maxHp === Math.round((vieDeBase * atlante.mods.vieDesBatiments) / 100) && centres[0].hp === centres[0].maxHp && centres[1].maxHp === vieDeBase);
   const tourA = w.spawnBuilding(0, 'tower', centres[0].tx + 6, centres[0].ty, true), tourS = w.spawnBuilding(1, 'tower', centres[1].tx - 6, centres[1].ty, true);
   check('une tour atlante tire plus loin, pas leur bâtiment principal', proche(tourA.rangePx(), tourS.rangePx() + (A.mods.porteeDesTours || 0) * TILE) && proche(centres[0].rangePx(), centres[1].rangePx()));
-  // Deux chantiers pareils, un bâtisseur chacun : aujourd'hui aucun peuple ne bâtit plus vite — le réglage existe
-  // (`construction`, en pour cent), et il a été écarté : à 120, les Solariens gagnaient 70 % des parties.
+  // Deux chantiers pareils, un bâtisseur chacun : les Solariens bâtissent plus vite, de ce que dit leur trait.
+  // (Réglage écarté en octobre 2026, à 120 ; repris avec les pouvoirs, qui ont changé l'équilibre.)
   const chantierA = w.spawnBuilding(0, 'house', centres[0].tx + 6, centres[0].ty + 5, false), chantierS = w.spawnBuilding(1, 'house', centres[1].tx - 6, centres[1].ty + 5, false);
   for (const c of [chantierA, chantierS]) { c.builderCount = 1; for (let i = 0; i < 100; i++) c.addBuildProgress(1 / 20); }
-  check('les deux peuples bâtissent à la même vitesse', proche(chantierS.buildProgress, chantierA.buildProgress, 1e-9) && chantierA.buildProgress > 0 && !S.mods);
-  solarien.mods.construction = 120;
+  check('les Solariens bâtissent plus vite, de ce que dit leur trait', proche(chantierS.buildProgress, (chantierA.buildProgress * (S.mods.construction || 100)) / 100, 1e-9) && chantierA.buildProgress > 0);
+  solarien.mods.construction = 150;
   const avant = chantierS.buildProgress;
   for (let i = 0; i < 100; i++) chantierS.addBuildProgress(1 / 20);
-  check('le réglage de vitesse des chantiers fait ce qu’il dit (en pour cent)', proche(chantierS.buildProgress - avant, avant * 1.2, 1e-9));
-  solarien.mods.construction = 100;
+  check('le réglage de vitesse des chantiers fait ce qu’il dit (en pour cent)', proche(chantierS.buildProgress - avant, chantierA.buildProgress * 1.5, 1e-9));
+  solarien.mods.construction = S.mods.construction || 100;
   check('une maison atlante en chantier part de 5 % de sa vie, comme les autres', (() => { const c = w.spawnBuilding(0, 'house', centres[0].tx + 9, centres[0].ty + 5, false); return proche(c.hp, c.maxHp * 0.05, 1e-9); })());
 }
 {
@@ -97,7 +98,7 @@ console.log('--- Dans la partie ---');
   avancer(w, 2);
   check('elle ne dépasse jamais ses points de vie', hydre.hp === hydre.maxHp);
   const copie = restoreWorld(JSON.parse(JSON.stringify(serializeWorld(w))));
-  check('une partie reprise garde les traits des deux camps', copie.players[0].mods.vieDesBatiments === w.players[0].mods.vieDesBatiments && copie.players[1].mods.construction === 100
+  check('une partie reprise garde les traits des deux camps', copie.players[0].mods.vieDesBatiments === w.players[0].mods.vieDesBatiments && copie.players[1].mods.construction === w.players[1].mods.construction
     && copie.units.find((u) => u.id === hydre.id).def.regen === 3 && copie.units.find((u) => u.id === sphinx.id).def.balayage === true);
 }
 {

@@ -276,6 +276,8 @@ export function serializeWorld(world, extra = {}) {
       positions: world.positions.map((p) => ({ camp: p.camp, preneur: p.preneur, prise: p.prise })),
       pasDePoints: world.pasDePoints,
     } : {}),
+    // (Les pouvoirs des peuples : jauges, réserve, ce qui est posé sur la carte. Champ absent : une partie sans pouvoirs.)
+    ...(world.pouvoirs.actifs ? { pouvoirs: world.pouvoirs.etat() } : {}),
     ...extra,
   };
 }
@@ -308,6 +310,8 @@ export function restoreWorld(data) {
     rival: data.rival,
     // (Champ absent : une partie ordinaire. Un scénario que le jeu ne connaît plus est ignoré de même.)
     scenario: data.scenario,
+    // (Une partie commencée avant les pouvoirs se finit sans eux : ses puits tomberaient au milieu d'un village.)
+    pouvoirs: data.pouvoirs ? data.pouvoirs.camps.map(Boolean) : false,
   });
   // (Une sauvegarde de scénario que cette version ne sait plus lire : mieux vaut une partie neuve.)
   if (data.scenario && !world.scenario) return null;
@@ -329,6 +333,7 @@ export function restoreWorld(data) {
     pos.prise = Math.max(0, Math.floor(saved.prise) || 0);
   });
   world.pasDePoints = Math.max(0, Math.floor(data.pasDePoints) || 0);
+  world.pouvoirs.reprendre(data.pouvoirs);
 
   // 1. La carte : gisements disparus, puis contenu restant.
   for (const i of data.map.disparus) world.map.clearResource(i);

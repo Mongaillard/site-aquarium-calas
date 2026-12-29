@@ -367,4 +367,15 @@ export default {
   "Glissez le doigt pour tracer le rempart. L’ennemi doit le contourner ou l’abattre.": "Drag your finger to draw the wall. The enemy must go around it or knock it down.",
   "Portail": "Gate",
   "S’ouvre pour les vôtres et reste fermé à l’ennemi. À poser sur un mur, ou seul avec ses deux montants.": "Opens for your people and stays shut to the enemy. Place it on a wall, or alone with its two posts.",
+
+  // Le pouvoir de chaque peuple (js/config.js, CIVILISATIONS ; js/pouvoirs.js).
+  "Pouvoir, la Marée : l’eau monte 30 secondes là où vous touchez. L’ennemi y perd près de la moitié de son allure, ses tours y tirent deux fois moins vite, vos soldats s’y soignent.": "Power, the Tide: the water rises for 30 seconds where you tap. In it, enemies lose almost half their speed, their towers shoot half as fast and your soldiers heal.",
+  "La marée se remplit seule, plus vite avec des bateaux de pêche.": "The tide fills on its own, faster with fishing boats.",
+  "Pouvoir, le Zénith : toutes les 2 minutes, il est midi pendant 30 secondes. Toute l’armée court 20 % plus vite et frappe 20 % plus fort.": "Power, the Zenith: every 2 minutes, it is noon for 30 seconds. The whole army runs 20% faster and hits 20% harder.",
+  "Après midi, l’armée est fatiguée : 10 % plus lente pendant 30 secondes.": "After noon, the army is tired: 10% slower for 30 seconds.",
+  "Leurs chantiers avancent 12 % plus vite.": "They build 12% faster.",
+  "Pouvoir, la Rage : les combats remplissent une jauge. Pleine, touchez le cor : pendant 20 secondes, tout le clan charge et frappe plus fort, gobelins compris.": "Power, the Rage: fighting fills a gauge. Once it is full, tap the horn: for 20 seconds the whole clan charges and hits harder, goblins included.",
+  "Pillage : chaque ennemi abattu rapporte des vivres et de l’or, chaque bâtiment détruit davantage. En échange, leurs fermes donnent 15 % de moins.": "Plunder: every enemy slain brings food and gold, every building destroyed brings more. In return, their farms yield 15% less.",
+  "Pouvoir, la Poussière d’étoiles : vos ouvriers la puisent dans des puits qui brillent sur la carte. Elle paie trois sorts : la pluie d’étoiles, le dôme et le portail.": "Power, the Stardust: your workers draw it from wells that glow on the map. It pays for three spells: the star shower, the dome and the portal.",
+  "Leurs chantiers avancent 15 % moins vite.": "They build 15% slower.",
 };

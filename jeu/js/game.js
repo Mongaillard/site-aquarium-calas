@@ -23,6 +23,7 @@ import { Remparts } from './remparts.js';
 import { Debords } from './debords.js';
 import { Transport } from './transport.js';
 import { Formation } from './formation.js';
+import { Pouvoirs, POUSSIERE } from './pouvoirs.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -267,6 +268,10 @@ export class World {
     // « La nature » : le camp des animaux sauvages, qui n'est pas un joueur.
     this.gaia = makePlayer(-1, 'Nature', false);
     this.gaia.color = { main: '#8b7d66', light: '#c2b59f', dark: '#5c5142', name: 'Nature' };
+
+    // Le pouvoir de chaque peuple (js/pouvoirs.js), et ses puits sur la carte. La partie guidée s'en passe : elle montre
+    // d'abord comment on joue. `pouvoirs: false` rend la partie d'avant, au pas près — c'est ainsi qu'on les mesure.
+    this.pouvoirs = new Pouvoirs(this, this.tutoriel || this.atelier ? false : options.pouvoirs ?? true);
 
     this.fog = this.createFog();
     this.ais = [];
@@ -637,6 +642,7 @@ export class World {
       if (this.effects[i].life <= 0) this.effects.splice(i, 1);
     }
 
+    this.pouvoirs.update(dt);
     for (const player of this.players) this.updateAgeProgress(player, dt);
     for (const player of this.players) if (player.parts) tenirLesParts(this, player, dt);
     for (const ai of this.ais) ai.update(dt);
@@ -1271,7 +1277,7 @@ export class World {
       if (e.dead || e.garrisonedIn || e === tireur) return;
       if (this.allies(e.playerIndex, tireur.playerIndex) && (e.kind !== 'unit' || e.isAnimal)) return;
       if (e.isAnimal && e.playerIndex < 0) return;
-      if (e.edgeDistanceTo(pr.x, pr.y) <= rayon) touches.push(e);
+      if (e.edgeDistanceTo(pr.x, pr.y) <= rayon && !this.pouvoirs.sousUnDome(e)) touches.push(e);
     });
     let amis = 0;
     for (const e of touches) {
@@ -1294,6 +1300,7 @@ export class World {
   }
 
   onDamaged(entity, source, amount) {
+    this.pouvoirs.coup(entity, source);
     // Riposte : une unité inoccupée rend les coups, sauf attitude « sans
     // attaque ». Les villageois ne se défendent que contre d'autres villageois
     // (comme dans AoE : face à un soldat, mieux vaut fuir ou se réfugier).
@@ -1345,6 +1352,7 @@ export class World {
     // Ce qu'un camp abat chez l'autre lui est compté, à son prix : le score s'en sert.
     const tueur = source && !this.allies(source.playerIndex, entity.playerIndex) ? this.players[source.playerIndex] : null;
     if (tueur && !entity.isAnimal) tueur.stats.destroyed += valeurDe(entity.def);
+    this.pouvoirs.chute(entity, tueur);
 
     if (entity.kind === 'unit') {
       const i = this.units.indexOf(entity);
@@ -1913,7 +1921,8 @@ export class World {
     const target = options.cible
       || sansBeteFrolee(this.enemyAt(worldX, worldY, playerIndex, tolerance))
       || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance));
-    const res = this.resourceNear(worldX, worldY);
+    let res = this.resourceNear(worldX, worldY);
+    if (res && res.type === POUSSIERE && !this.pouvoirs.puise(playerIndex)) res = null;   // (un puits d'étoiles : pour les autres, du sol)
 
     // Sa propre bête sous le doigt : les villageois l'abattent — elle finit en
     // nourriture au village.

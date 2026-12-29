@@ -18,7 +18,7 @@ import { ficheCiv, spriteDe, imagePourJoueur } from './sprites.js';
 import { resumeIncident } from './save.js';
 import { EN_MAGASIN } from './edition.js';
 import { butsDe } from './scenarios.js';
-import { BarreBas, BarreGroupes } from './barre-bas.js';
+import { BarreBas, BarreGroupes, BarrePouvoir } from './barre-bas.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -345,6 +345,7 @@ export class UI {
     // Rien en main : la barre pour bâtir et répartir les ouvriers. À droite de l'écran, les groupes d'armée.
     this.barre = new BarreBas(this.game, this);
     this.groupes = new BarreGroupes(this.game, this);
+    this.pouvoir = new BarrePouvoir(this.game, this);
     this.nodes.autoWorkers.addEventListener('change', (e) => {
       this.game.setAutoWorkers(e.target.checked);
       this.renderWorkerRows();
@@ -447,6 +448,7 @@ export class UI {
     this.refreshSelection();
     this.barre.rafraichir();
     this.groupes.rafraichir();
+    this.pouvoir.rafraichir();
     this.refreshDisabledStates();
     if (!this.nodes.workerMenu.classList.contains('hidden')) this.renderWorkerRows();
     if (!this.nodes.buildMenu.classList.contains('hidden')) this.refreshBuildMenu();
@@ -509,6 +511,7 @@ export class UI {
       { task: 'food', icon: 'food', name: txt('Nourriture'), hint: txt('buissons et fermes'), assignable: true },
       { task: 'wood', icon: 'wood', name: txt('Bois'), hint: txt('forêts'), assignable: true },
       { task: 'gold', icon: 'gold', name: txt('Or'), hint: txt('filons'), assignable: true },
+      ...(this.world.pouvoirs.puise(this.world.humanIndex) ? [{ task: 'poussiere', icon: 'poussiere', name: txt('Poussière d’étoiles'), hint: txt('puits d’étoiles, trois ouvriers au plus par puits'), assignable: true }] : []),
       {
         task: 'build', icon: 'chantier', name: txt('Chantiers'), assignable: true, noSource: sites === 0,
         hint: sites > 0

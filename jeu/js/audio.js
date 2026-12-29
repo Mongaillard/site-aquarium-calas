@@ -274,6 +274,12 @@ export class AudioEngine {
         this.noise({ duration: 0.16, gain: 0.30, filter: 420 });
         this.noise({ duration: 0.42, gain: 0.12, filter: 2600, delay: 0.03 });
         break;
+      // Les pouvoirs : l'eau qui monte, le cor du clan, le gong de midi, les étoiles qui tombent, le portail qui s'ouvre.
+      case 'maree': [0, 0.35, 0.8].forEach((d, i) => this.noise({ duration: 0.9, gain: 0.16 + 0.05 * i, filter: 520 + 260 * i, delay: d })); break;
+      case 'cor': [[147, 0, 0.5], [147, 0.52, 0.16], [220, 0.7, 0.9]].forEach(([f, d, l]) => { this.tone({ freq: f, type: 'sawtooth', duration: l, gain: 0.13, delay: d }); this.tone({ freq: f * 1.5, type: 'triangle', duration: l, gain: 0.06, delay: d }); }); break;
+      case 'midi': [262, 392, 523, 660].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 1.5 - i * 0.25, gain: 0.13 - i * 0.02 })); break;
+      case 'etoiles': [2093, 1760, 1397].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 0.26, gain: 0.07, slide: -700, delay: i * 0.05 })); this.noise({ duration: 0.3, gain: 0.16, filter: 900, delay: 0.12 }); break;
+      case 'portail': [196, 294, 440].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 0.8, gain: 0.09, slide: 160, delay: i * 0.12 })); break;
       case 'destroyed': this.noise({ duration: 0.4, gain: 0.3, filter: 500 }); break;
       case 'alert':
         this.tone({ freq: 380, type: 'square', duration: 0.16, gain: 0.2 });

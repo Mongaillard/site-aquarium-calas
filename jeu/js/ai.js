@@ -13,6 +13,8 @@ import { portLePlusProche } from './mer.js';
 import { gererRempart, surLaLigne } from './ai-rempart.js';
 import { dernierVoyage, enMission, menerLeDebarquement, merNeuve, placesDe, placesVoulues, portVersLAdversaire, prendreLaMer, prixDeLaTraversee, regarderLaMer } from './ai-debarquement.js';
 import { txt } from './langue.js';
+import { POUSSIERE } from './pouvoirs.js';
+import { heureDeLaVague, rentrerParPortail, tenirLesPuits, userDuPouvoir } from './ai-pouvoirs.js';
 
 const JOB_RATIOS = [
   { food: 0.45, wood: 0.40, gold: 0.15 }, // Âge Sombre
@@ -164,6 +166,7 @@ export class AIPlayer {
       this.lastStand();
       return;
     }
+    tenirLesPuits(this);
     this.manageEconomy();
     this.manageConstruction();
     this.manageResearch();
@@ -171,6 +174,7 @@ export class AIPlayer {
     this.gererLaMer();   // (avant l'armée de terre : sinon elle boit tout l'or, et aucun navire ne sort)
     this.manageMilitary();
     this.tenirPositions();
+    userDuPouvoir(this.world, this.index);
   }
 
   /**
@@ -487,6 +491,7 @@ export class AIPlayer {
       // En train de se mettre à l'abri, ou déjà dedans : pas disponible.
       if (v.fleeUntil > now || v.garrisonedIn) continue;
       const job = this.jobOf(v);
+      if (job === POUSSIERE) continue;   // (aux puits d'étoiles : comptés à part, js/ai-pouvoirs.js)
       if (job) jobs[job]++;
       else idle.push(v);
     }
@@ -980,6 +985,7 @@ export class AIPlayer {
 
     if (threat) {
       this.defendUntil = this.world.time + 8;
+      rentrerParPortail(this, threat);
       for (const u of this.army) {
         if (u.def.heal) continue;   // une soigneuse ne « frappe » pas : elle soigne d'elle-même
         if (this.auLoin.has(u.id)) continue;   // (en mer ou de l'autre côté de l'eau : il ne reviendra pas à pied)
@@ -1064,6 +1070,7 @@ export class AIPlayer {
       // (Et par la mer, rien de tout cela : voir ai-debarquement.js.)
       const voie = target ? prendreLaMer(this, vague, target) : 'pied';
       if (voie === 'attendre') { target = null; attente = true; }
+      else if (target && voie === 'pied' && !heureDeLaVague(this, vague, target)) { target = null; attente = true; }   // (les Solariens attendent midi)
       const pertes = target && voie === 'pied' && this.niveauZone(target.x, target.y) < 2 ? this.pertesEnChemin(target) : 0;
       if (pertes > 0) {
         const camp = this.troupesAuCamp();

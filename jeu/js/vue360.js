@@ -430,7 +430,7 @@ export class Vue360 {
     if (this.perdue) return;
     const { rendu, monde, tour, camera, commun } = this;
     this.image++; this.dt = dt;
-    this.temps = commun.temps.value = rendu.horloge || 0;
+    this.temps = commun.temps.value = rendu.horloge || 0; commun.midi.value = rendu.pouvoirs.midi;
     this.releves = 0;
     this.surveiller(dt);   // avant de peindre : changer de finesse vide les toiles
     tour.avancer(dt);
@@ -667,6 +667,7 @@ export class Vue360 {
     this.carcasses = [];
     for (const res of map.resources.values()) {
       if (!this.connu(res.tx, res.ty)) continue;
+      if (res.puits) continue;   // (js/rendu-pouvoirs.js)
       if (res.gibier) { this.carcasses.push(res); continue; }
       const nom = this.modeleDeRessource(res), etape = etapeDe(res);
       if (etape < 2 || this.rendu.arbresEnChute.has(res)) ajouter(nom, res);
@@ -1101,6 +1102,7 @@ export class Vue360 {
       if (harde) harde.poser(res.corps ? res.corps.os || (res.corps.os = {}) : {}, harde.clips.mort, positionImage(harde.clips.mort, t), x, z, corps.cap, k * TAILLE_TROUPES, this.dt || 0);
       else if (planche) this.vignette(this.sourceDe(planche, -1), planche, ((Math.round(this.angleVu(corps.cap) / DEMI_TOUR) % 8) + 8) % 8, positionImage(planche, t), x, z, 1, k);
     }
+    rendu.pouvoirs.marques(this);
     const duree = monde.positions.length ? monde.mode.positions.prise * 20 : 0;
     for (const pos of monde.positions) {
       const c = rendu.couleurDePosition(pos.camp), r = monde.mode.positions.rayon * TILE, images = imagesDePosition(), im = images && (pos.camp === 0 ? images.bleu : pos.camp === 1 ? images.rouge : images.neutre);
@@ -1246,7 +1248,7 @@ export class Vue360 {
       for (const b of monde.buildings) if (this.seVoit(b)) this.marquesDuBatiment(b);
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
       const enVue = (x, y, h) => { const p = this.tour.versEcran(x, y, h, this.r); return p.z > 0.4 ? p : null; };
-      rendu.sorts.dessinerSous(ctx, enVue); rendu.sorts.dessiner(ctx, enVue);
+      rendu.sorts.dessinerSous(ctx, enVue); rendu.sorts.dessiner(ctx, enVue); rendu.pouvoirs.dessus(ctx, enVue); rendu.pouvoirs.auLoin(ctx, enVue);
       for (const u of this.devant) {
         const sprite = spriteDe(u.aspect || u.type, u.player.civ);
         if ((u.hp < u.maxHp || u.gatherAnim > 0 || (u.carry && u.carry.amount > 0.5)) && !this.enVue(u.x / TILE, u.y / TILE, u.def.naval ? 0.6 : 0.9)) continue;

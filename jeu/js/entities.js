@@ -11,6 +11,7 @@ import { dist, dist2, clamp } from './utils.js';
 import { BLOCK } from './map.js';
 import { pointDeCoupe } from './abattage.js';
 import { CAPS, capDuPort, releverLaMer } from './mer.js';
+import { POUSSIERE } from './pouvoirs.js';
 
 /** Une troupe est « hors du combat » quand elle n'a plus reçu de coup depuis tant de secondes (voir `regen`). */
 const HORS_DU_COMBAT = 5;
@@ -94,6 +95,8 @@ export function computeDamage(attackerDef, player, target) {
   // Le bonus contre un type précis s'ajoute à celui de la classe : le Frondeur
   // vise l'Archer monté, qui est de la cavalerie. Sans ce champ, rien ne change.
   if (attackerDef.bonusType && attackerDef.bonusType[target.type]) atk += attackerDef.bonusType[target.type];
+  // (Le midi des Solariens, le cri des Gorvaks : l'armée cogne plus fort, pas les bâtiments — js/pouvoirs.js.)
+  if (attackerDef.class && player.force && player.force !== 100) atk = (atk * player.force) / 100;
   const armor = type === 'melee' ? target.meleeArmor() : target.pierceArmor();
   return Math.max(1, atk - armor);
 }
@@ -216,7 +219,8 @@ export class Unit extends Entity {
     // En groupe, tout le monde va au rythme du plus lent (principe d'AoE :
     // une armée arrive ensemble, pas en file indienne).
     // (À `allure` près : qui est en avance sur sa place ralentit, qui est en retard force.)
-    return this.groupSpeed > 0 ? Math.min(own, this.groupSpeed * this.allure) : own;
+    // (Puis ce que son peuple y ajoute à ce moment, et l'eau qui la retient : js/pouvoirs.js.)
+    return (this.groupSpeed > 0 ? Math.min(own, this.groupSpeed * this.allure) : own) * this.world.pouvoirs.pas(this);
   }
 
   get stanceDef() { return STANCES[this.stance] || STANCES.aggressive; }
@@ -1035,9 +1039,15 @@ export class Unit extends Entity {
     this.path = null;
     if (farm || resType !== 'wood') this.faceTowards(targetX, targetY);
     else { const p = pointDeCoupe(this.carte.resourceAt(this.resourceTile.tx, this.resourceTile.ty), this.x, this.y); this.faceTowards(p.x, p.y); }   // à terre, c'est le tronc qu'on débite
+    // Un puits d'étoiles : la poussière va droit à la réserve, rien ne se porte (js/pouvoirs.js).
+    if (resType === POUSSIERE) {
+      this.world.pouvoirs.puiser(this, this.resourceTile.tx, this.resourceTile.ty);
+      this.gatherAnim = 0.4;
+      return;
+    }
     if (this.carry.type !== resType) this.carry = { type: resType, amount: 0 };
 
-    const rate = this.def.gather[resType] * this.player.mods.gatherRate;
+    const rate = this.def.gather[resType] * this.player.mods.gatherRate * (farm ? this.world.pouvoirs.champs(this.playerIndex) : 1);
     let amount = rate * dt;
     if (farm) amount = farm.takeFarmFood(amount);
     else amount = this.carte.harvest(this.resourceTile.tx, this.resourceTile.ty, amount, this);
@@ -1950,7 +1960,7 @@ export class Building extends Entity {
     if (this.target && this.attackCooldown <= 0) {
       const arrows = this.arrowCount();
       if (arrows <= 0) return;         // bâtiment vide : il n'y a personne pour tirer
-      this.attackCooldown = this.def.attackSpeed;
+      this.attackCooldown = this.def.attackSpeed * this.world.pouvoirs.attenteDuTir(this);   // (les pieds dans l'eau, il tire moins vite)
       for (let i = 0; i < arrows; i++) this.world.performAttack(this, this.target);
     }
   }
@@ -2017,6 +2027,10 @@ export class Projectile {
     if (d <= step) {
       this.x = tx; this.y = ty;
       this.dead = true;
+      if (enJeu && this.world.pouvoirs.sousUnDome(this.target)) {   // (le trait s'éteint sur le dôme)
+        this.world.effects.push({ kind: 'pare', x: tx, y: ty, life: 0.3, max: 0.3 });
+        return;
+      }
       if (enJeu) {
         this.target.takeDamage(this.damage, this.source);
         const camp = this.world.players[this.source.playerIndex];

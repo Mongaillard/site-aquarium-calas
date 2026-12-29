@@ -47,6 +47,7 @@ export const ORDRES = {
   repartition: 'parts ({food, wood, gold}, en %, ou null)',   // qui récolte quoi (js/parts.js)
   ralliement: 'batiment, x, y',
   consigne: 'allie, consigne [, x, y]',       // par équipes : à un allié tenu par l'ordinateur
+  pouvoir: 'geste [, x, y [, x2, y2]]',       // le pouvoir de son peuple (js/pouvoirs.js)
 };
 
 const fini = (v) => typeof v === 'number' && Number.isFinite(v);
@@ -147,6 +148,11 @@ export function executer(world, ordre) {
     }
     case 'consigne':
       return world.consigner(place, ordre.allie, ordre.consigne, ordre.x, ordre.y) ? { ok: true } : refus('consigne refusée');
+    case 'pouvoir': {
+      const deux = ordre.x2 !== undefined && ordre.x2 !== null;
+      if (ordre.geste !== 'rage' && (!fini(ordre.x) || !fini(ordre.y) || (deux && (!fini(ordre.x2) || !fini(ordre.y2))))) return refus('pouvoir illisible');
+      return world.pouvoirs.lancer(place, ordre.geste, ordre.x || 0, ordre.y || 0, deux ? ordre.x2 : null, deux ? ordre.y2 : null) ? { ok: true } : refus('pouvoir refusé');
+    }
     default:
       return refus('type inconnu');
   }

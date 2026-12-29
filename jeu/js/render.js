@@ -24,6 +24,7 @@ import { STATE, villagerTask } from './entities.js';
 import { clamp, bruitPeriodique } from './utils.js';
 import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerEclair, Sorts, versVueClassique } from './sorts.js';
+import { RenduPouvoirs } from './rendu-pouvoirs.js';
 import { dessinerPasserelle, hautDuMat, porteeParLaPlanche, rangDeLaPasserelle, rangSurLaPlanche } from './passerelle.js';
 import { dessinerBancs, dessinerSillages, dessinerNaufrage, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
@@ -600,6 +601,7 @@ export class Renderer {
     this.arbresEnChute = new Map(); this.arbresVersion = 0;   // js/arbres-dessin.js
     this.effetsVus = new WeakSet();
     this.sorts = new Sorts(this);   // flèches, sorts, impacts (js/sorts.js)
+    this.pouvoirs = new RenduPouvoirs(this);   // marée, midi, rage, étoiles (js/rendu-pouvoirs.js)
     chargerSprites();
     this.paysage = paysageDe(world.climatId);   // les sols, leurs couleurs et ce qu'une troupe y laisse (js/climats.js)
     this.traces = new Traces();
@@ -767,6 +769,7 @@ export class Renderer {
     this.surveillerCadence(dt);
     this.dt = Math.min(0.05, dt);
     this.sorts.suivre(this.dt);
+    this.pouvoirs.suivre(this.dt);
     this.suivreEffets();
     this.majParticules(this.dt);
     suivreLesArbres(this);
@@ -802,17 +805,21 @@ export class Renderer {
     this.traces.dessiner(ctx, view, this.horloge);
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
+    this.pouvoirs.sous(ctx);
     this.sorts.dessinerSous(ctx, versVueClassique);
     this.drawEntities();
     this.sorts.dessiner(ctx, versVueClassique);
     this.drawEffects();
+    this.pouvoirs.dessus(ctx, versVueClassique);
     this.drawParticules();
     dessinerOiseaux(this, view, true);
     if (!this.ghost?.trace) this.drawGhost();
     ctx.restore();
 
     this.eclairer(view);   // sous le brouillard : une case oubliée n'a pas de soleil
+    this.pouvoirs.lumiere(ctx, ctx.canvas.width, ctx.canvas.height);
     this.drawFog();
+    this.pouvoirs.auLoin(ctx, versVueClassique);
     if (this.ghost?.trace) {   // le tracé d'un rempart passe par-dessus le brouillard : on voit où il s'arrête
       ctx.save();
       ctx.setTransform(this.versToile.echelle, 0, 0, this.versToile.echelle, this.versToile.x, this.versToile.y);
@@ -1953,6 +1960,11 @@ export class Renderer {
       if (pos.x < view.left - TILE * 3 || pos.x > view.right + TILE * 3 || pos.y < view.top - TILE * 2 || pos.y > view.bottom + TILE * 5) continue;
       list.push({ kind: 'position', pos, y: pos.y + 12 });
     }
+    // Les puits d'étoiles (js/pouvoirs.js), classés de même.
+    for (const p of this.world.pouvoirs.puits) {
+      if (!this.fogMasque.connu[p.ty * this.world.map.w + p.tx] || p.x < view.left - TILE * 2 || p.x > view.right + TILE * 2 || p.y < view.top - TILE * 2 || p.y > view.bottom + TILE * 2) continue;
+      list.push({ kind: 'puits', p, y: p.y - 2 });
+    }
     // L'étendard du joueur : planté au sol à l'angle de chacun de ses bâtiments principaux, classé à son pied.
     if (this.etendard) {
       for (const b of this.world.buildings) {
@@ -1981,6 +1993,7 @@ export class Renderer {
       else if (e.kind === 'decor') this.dessinerPiece(e.d, e.sprite);
       else if (e.kind === 'position') this.dessinerMonument(e.pos);
       else if (e.kind === 'etendard') this.dessinerEtendard(e.x, e.y);
+      else if (e.kind === 'puits') this.pouvoirs.dessinerPuits(e.p);
       else if (e.kind === 'passerelle') dessinerPasserelle(this.ctx, e.navire);
       else {
         // Ce qui est au sol d'abord, pour toute une suite de troupes : leurs
@@ -2177,6 +2190,7 @@ export class Renderer {
       devant.repasser(this.ctx, x, y, x + p.w * k, y + p.h * k, e.d.y);
     } else if (e.kind === 'position') devant.repasser(this.ctx, e.pos.x - TILE * 1.2, e.pos.y - TILE * 4, e.pos.x + TILE * 1.6, e.pos.y + TILE, e.pos.y + 8);
     else if (e.kind === 'etendard') devant.repasser(this.ctx, e.x - TILE * 1.6, e.y - TILE * 4, e.x + TILE * 1.6, e.y + 8, e.y);
+    else if (e.kind === 'puits') devant.repasser(this.ctx, e.p.x - TILE * 1.5, e.p.y - TILE * 1.6, e.p.x + TILE * 1.3, e.p.y + TILE * 1.2, e.p.y - 2);
     else if (e.kind === 'passerelle') {
       const { hx, hy, px, py } = e.navire.passerelle;
       devant.repasser(this.ctx, Math.min(hx, px) - 12, Math.min(hy, py) - 34, Math.max(hx, px) + 16, Math.max(hy, py) + 26, Math.max(hy, py));
@@ -3132,6 +3146,7 @@ export class Renderer {
     }
     for (const res of map.resources.values()) {
       const o = (res.ty * map.w + res.tx) * 4;
+      if (res.puits) continue;   // (une étoile, posée par-dessus : drawMinimap)
       const c = res.type === 'wood' ? [42, 94, 47] : res.type === 'gold' ? [255, 214, 64] : [209, 67, 74];
       data[o] = c[0]; data[o + 1] = c[1]; data[o + 2] = c[2];
     }
@@ -3169,6 +3184,8 @@ export class Renderer {
       const s = e.kind === 'building' ? (e.def.rempart ? Math.max(1.5, scale) : Math.max(3, e.size * scale)) : Math.max(2, scale * 1.2);
       ctx.fillRect(e.x / TILE * scale - s / 2, e.y / TILE * scale - s / 2, s, s);
     }
+
+    this.pouvoirs.surLaCarte(ctx, scale);
 
     // Prise de positions : un losange par position, à la couleur de qui la tient —
     // toujours visible, brouillard ou non : ce sont les objectifs de la partie.

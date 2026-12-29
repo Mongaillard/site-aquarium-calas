@@ -37,6 +37,8 @@ import { Musique } from './musique.js';
 import { villagerTask } from './entities.js';
 import { portLePlusProche, capDuPort } from './mer.js';
 import { TraceRempart } from './trace-rempart.js';
+import { FICHES_DES_GESTES } from './barre-bas.js';
+import { POUVOIRS, POUSSIERE } from './pouvoirs.js';
 import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
@@ -587,6 +589,7 @@ class Game {
         // (Un bâtiment s'effondre ; une troupe ou une bête tombe.)
         case 'destroyed': if (this.world.isVisible(event.x, event.y)) this.audio.play(event.entity && event.entity.kind === 'building' ? 'destroyed' : 'death'); break;
         case 'notice': this.ui.toast(event.text, 'warn'); break;
+        case 'pouvoir': case 'pouvoirPret': case 'midi': case 'midiPasse': case 'etoiles': case 'portail': this.direLePouvoir(event); break;
         case 'idleWorker':
           // On prévient sans harceler : le compteur des inactifs reste la source de vérité.
           if (this.idleNoticeCooldown <= 0) {
@@ -803,6 +806,9 @@ class Game {
   tapAt(screenX, screenY, isDouble) {
     const p = this.camera.tour ? this.pointVise(screenX, screenY) : this.camera.screenToWorld(screenX, screenY);
     this.audio.resume();
+
+    // Un pouvoir attend ce toucher (js/barre-bas.js, BarrePouvoir).
+    if (this.pouvoirArme) { this.poserLePouvoir(p.x, p.y); return; }
 
     // Par équipes : « Attaque ici » attend ce toucher — c'est le point donné à l'allié.
     if (this.consigneArmee) {
@@ -1131,7 +1137,8 @@ class Game {
    * pris sa place et doit rester tant que le fantôme est là.
    */
   desarmer() {
-    if (!this.attackMoveArmed && !this.rallyArmed && !this.garrisonArmed && !this.consigneArmee) return;
+    if (!this.attackMoveArmed && !this.rallyArmed && !this.garrisonArmed && !this.consigneArmee && !this.pouvoirArme) return;
+    if (this.pouvoirArme) { this.pouvoirArme = null; this.tirage = null; this.renderer.pouvoirs.visee = null; }
     this.attackMoveArmed = false; this.rallyArmed = false; this.garrisonArmed = false; this.consigneArmee = false;
     if (!this.buildMode) this.ui.setBuildHint('');
   }
@@ -1338,12 +1345,126 @@ class Game {
 
   /** Le bâtiment tiré approche d'un bord : la carte avance d'elle-même. */
   avancerAuBord(dt) {
-    if (!this.tirage || !this.buildMode) return;
+    if (!this.tirage || !(this.buildMode || this.pouvoirArme)) return;
     const { x, y } = this.tirage, l = this.camera.viewWidth, bord = 38, haut = 96, pas = 460 * dt;
     const dx = x < bord ? 1 : x > l - bord ? -1 : 0, dy = y < haut ? 1 : 0;
     if (!dx && !dy) return;
     this.camera.panByScreen(dx * pas, dy * pas);
-    if (!this.buildMode.trace) this.updateGhost(x, y);
+    if (this.pouvoirArme) this.viserLePouvoir(x, y);
+    else if (!this.buildMode.trace) this.updateGhost(x, y);
+  }
+
+  // --- Le pouvoir de son peuple (js/pouvoirs.js) : un bouton touché ou tiré, puis le terrain (js/barre-bas.js).
+
+  /** Le bouton est touché : le prochain toucher sur le terrain lance ce geste. */
+  armerPouvoir(geste) {
+    this.desarmer();
+    if (this.buildMode) this.cancelBuild();
+    this.pouvoirArme = { geste, depart: null };
+    this.ui.setBuildHint(FICHES_DES_GESTES[geste].consigne);
+    this.ui.pouvoir.rafraichir();
+  }
+
+  /** Le cercle sous le doigt : bleu là où le geste peut partir, rouge ailleurs. (x, y : points de l'écran de jeu.) */
+  viserLePouvoir(x, y) {
+    const { geste, depart } = this.pouvoirArme, p = this.camera.tour ? this.pointVise(x, y) : this.camera.screenToWorld(x, y);
+    const raison = depart ? this.world.pouvoirs.obstacle(this.world.humanIndex, geste, depart.x, depart.y, p.x, p.y) : this.world.pouvoirs.obstacle(this.world.humanIndex, geste, p.x, p.y);
+    const rayon = TILE * (geste === 'maree' ? POUVOIRS.maree.rayon : POUVOIRS.etoiles[geste].rayon || 1.3);
+    this.renderer.pouvoirs.visee = { geste, x: p.x, y: p.y, bon: !raison, depart, rayon };
+    return p;
+  }
+
+  /** `chezLui` : le doigt est revenu sur le bouton — lâché là, rien ne part. */
+  tirerLePouvoir(clientX, clientY, chezLui = false) {
+    if (!this.pouvoirArme) return;
+    const r = this.canvas.getBoundingClientRect(), x = clientX - r.left, y = clientY - r.top;
+    this.tirage = chezLui ? null : { x, y };
+    if (chezLui) this.renderer.pouvoirs.visee = this.pouvoirArme.depart ? { depart: this.pouvoirArme.depart, rayon: TILE * 1.3 } : null;
+    else this.viserLePouvoir(x, y);
+  }
+
+  lacherLePouvoir(clientX, clientY) {
+    this.tirage = null;
+    if (!this.pouvoirArme) return;
+    const r = this.canvas.getBoundingClientRect(), p = this.viserLePouvoir(clientX - r.left, clientY - r.top);
+    this.poserLePouvoir(p.x, p.y);
+  }
+
+  /** Le point est donné. Le portail en demande deux : ceux qui partent, puis l'arrivée. */
+  poserLePouvoir(x, y) {
+    const { geste, depart } = this.pouvoirArme, moi = this.world.humanIndex, p = this.world.pouvoirs;
+    if (geste === 'portail' && !depart) {
+      const raison = p.obstacle(moi, geste, x, y);
+      if (raison) { this.refuserLePouvoir(geste, raison); return; }
+      this.pouvoirArme.depart = { x, y };
+      this.renderer.pouvoirs.visee = { depart: { x, y }, rayon: TILE * 1.3 };
+      this.ui.setBuildHint(txt('Touchez maintenant l’endroit où le portail doit mener'));
+      this.audio.play('order');
+      this.vibrate(8);
+      return;
+    }
+    if (depart) this.lancerLePouvoir(geste, depart.x, depart.y, x, y); else this.lancerLePouvoir(geste, x, y);
+  }
+
+  lancerLePouvoir(geste, x = 0, y = 0, x2 = null, y2 = null) {
+    const p = this.world.pouvoirs, moi = this.world.humanIndex, raison = p.obstacle(moi, geste, x, y, x2, y2);
+    if (raison) { this.refuserLePouvoir(geste, raison); return false; }
+    p.lancer(moi, geste, x, y, x2, y2);
+    this.desarmer();
+    this.vibrate([14, 40, 24]);
+    this.ui.pouvoir.rafraichir();
+    return true;
+  }
+
+  /** Le geste ne part pas : on dit pourquoi, et il reste armé — sauf si la jauge s'est vidée entre-temps. */
+  refuserLePouvoir(geste, raison) {
+    this.audio.play('error');
+    const v = this.renderer.pouvoirs.visee;
+    this.renderer.pouvoirs.visee = v && v.depart ? { depart: v.depart, rayon: v.rayon } : null;
+    if (raison === 'attente') { this.desarmer(); this.ui.pouvoir.attendre(geste); return; }
+    this.ui.toast({
+      appui: txt('Trop loin : il faut un de vos soldats ou de vos bâtiments tout près'),
+      ennemi: txt('Trop près d’un bâtiment ennemi : un portail ne s’y ouvre pas'),
+      sol: txt('Un portail ne peut pas s’ouvrir ici'),
+      proche: txt('Trop près du départ : touchez plus loin'),
+      troupe: txt('Aucun de vos soldats par ici : touchez ceux qui doivent partir'),
+      lieu: txt('Vous n’avez pas encore exploré cet endroit'),
+    }[raison], 'warn');
+  }
+
+  /** Ce que font les pouvoirs s'entend et se dit : le sien en bref, celui d'en face avec sa parade. */
+  direLePouvoir(e) {
+    const w = this.world, mien = e.player === w.humanIndex, ami = w.allies(e.player, w.humanIndex), vu = e.x === undefined || w.isVisible(e.x, e.y);
+    const voir = () => { this.lastAttackPoint = { x: e.x, y: e.y }; this.voirAttaque(); };
+    if (e.type === 'pouvoirPret') {
+      if (!mien) return;
+      this.audio.play('trained');
+      if (this.gestesDits.has(e.geste)) return;   // (la première fois avec des mots ; ensuite le bouton s'allume)
+      this.gestesDits.add(e.geste);
+      this.ui.toast(e.geste === 'maree' ? txt('La marée est haute : touchez son bouton, puis l’endroit où l’eau doit monter')
+        : e.geste === 'rage' ? txt('Le clan est en rage : touchez le cor pour sonner la charge !')
+          : txt('Assez de poussière pour un sort : touchez un bouton, puis le terrain'), 'good');
+    } else if (e.type === 'midi') {
+      this.audio.play('midi');
+      if (mien) this.ui.toast(txt('Midi ! Votre armée court et frappe plus fort'), 'good');
+      else if (!ami) this.ui.toast(txt('Midi ! L’armée des Solariens court et frappe plus fort : tenez bon'), 'warn');
+    } else if (e.type === 'midiPasse') {
+      if (mien) this.ui.toast(txt('Le soleil redescend : votre armée est fatiguée un moment'));
+      else if (!ami) this.ui.toast(txt('Les Solariens sont fatigués : c’est le moment de frapper'), 'good');
+    } else if (e.type === 'etoiles') {
+      if (vu) this.audio.play('etoiles');
+    } else if (e.type === 'portail') {
+      if (vu || mien) this.audio.play('portail');
+    } else if (e.geste === 'rage') {
+      this.audio.play('cor');
+      if (!ami) this.ui.toast(txt('Les Gorvaks sonnent la charge ! 20 secondes à tenir : rentrez derrière vos murs'), 'error');
+    } else if (e.geste === 'portail') {
+      this.audio.play('portail');
+      if (!ami) { this.foyers.signaler(e.x2, e.y2); this.ui.toast(txt('Un portail ennemi s’ouvre ! Touchez pour voir où'), 'error', () => { this.lastAttackPoint = { x: e.x2, y: e.y2 }; this.voirAttaque(); }); }
+    } else if (vu || ami) {
+      this.audio.play(e.geste === 'maree' ? 'maree' : 'sort');
+      if (!ami) this.ui.toast(e.geste === 'maree' ? txt('Marée ennemie : sortez vos soldats de l’eau') : e.geste === 'pluie' ? txt('Pluie d’étoiles : écartez vos soldats du cercle !') : txt('Un dôme protège l’ennemi : vos flèches n’y entrent pas'), 'warn', voir);
+    }
   }
 
   /** Qui récolte quoi, en pourcentage ; null : on ne tient plus de parts (js/parts.js). */
@@ -1648,7 +1769,7 @@ class Game {
     }
     if (!best || !this.world.assignVillager(best, type)) {
       const labels = { food: txt('nourriture'), wood: txt('bois'), gold: txt('or') };
-      this.ui.toast(txt`Plus de ${labels[type]} à portée — construisez une ferme ou explorez`, 'warn');
+      this.ui.toast(type === POUSSIERE ? txt('Aucun puits d’étoiles à portée : explorez') : txt`Plus de ${labels[type]} à portée — construisez une ferme ou explorez`, 'warn');
       this.audio.play('error');
       return false;
     }
@@ -1780,6 +1901,7 @@ class Game {
       return;
     }
     if (this.buildMode) { this.cancelBuild(); return; }
+    if (this.pouvoirArme) { this.desarmer(); return; }
     if (this.attackMoveArmed || this.rallyArmed || this.garrisonArmed || this.consigneArmee) {
       this.attackMoveArmed = false; this.rallyArmed = false; this.garrisonArmed = false; this.consigneArmee = false;
       this.ui.setBuildHint('');

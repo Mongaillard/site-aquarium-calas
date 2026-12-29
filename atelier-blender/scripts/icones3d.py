@@ -296,6 +296,63 @@ def _(X):
             x0=(i-.5+(j%2)*.5)*.16; x1=x0+.155; x0,x1=max(-.40,x0),min(.40,x1)
             if x1-x0>.04: O.append(boite('b',x0,x1,-.09-R.uniform(0,.010),.09,-.26+j*.105,-.26+(j+1)*.105-.006,X.pierre,.012))
     O+=[boite('cor',-.42,.42,-.115,.115,.162,.198,X.pierre,.010)]+[boite('cr',x-.068,x+.068,-.105,.02,.198,.31,X.pierre,.014) for x in(-.345,-.115,.115,.345)]; return [J('mur',O)]
+# ---- le pouvoir de chaque peuple
+def _astre(X): X.astre=pierre_precieuse('astre',(.075,.035,.80),.34); X.astre2=pierre_precieuse('astre2',(.13,.42,1.),.75); X.ambre=pierre_precieuse('ambre',(1.,.30,.012),.62); return X
+def _brillant(R,r,e,mat,n=4,p=(0,0,0),t=0):   # une étoile à branches fines
+    return met(taille('br',[((R if i%2==0 else r)*math.sin(i*pi/n),(R if i%2==0 else r)*cos(i*pi/n)) for i in range(2*n)],e,e*.3,mat,e*.9),p,(0,t,0))
+@icone('maree',az=0,el=6)
+def _(X):   # le trident au-dessus de la lame qui déferle
+    def vague(s,mat):   # la crête s'enroule : un dos en pente, une volute
+        dos=[(-.42,-.30),(-.40,-.16),(-.30,-.02),(-.16,.09),(.00,.13),(.12,.10),(.20,.02),(.205,-.07),(.15,-.13),(.085,-.115),(.07,-.06),(.11,-.035)]; ventre=[(.075,-.005),(.02,-.03),(.00,-.10),(.03,-.18),(.12,-.225),(.26,-.215),(.42,-.17),(.42,-.30)]
+        return taille('vague',[(x*s,z*s) for x,z in dos+ventre],.10,.020,mat,.03)
+    X.mer=pierre_precieuse('mer_',(.003,.085,.62),.10); X.mer2=pierre_precieuse('mer2',(.006,.30,.74),.20); T=[tube('hampe',[(0,0,-.34),(0,0,.20)],.021,X.or_,res=3),tube('u',[(-.135,0,.40),(-.135,0,.235),(-.10,0,.17),(0,0,.150),(.10,0,.17),(.135,0,.235),(.135,0,.40)],.019,X.or_,res=4),tube('mi',[(0,0,.15),(0,0,.44)],.019,X.or_,res=3),boule_('n',(0,0,.15),.040,X.or_,n=3)]+[taille('pt',[(x-.045,z),(x,z+.105),(x+.045,z),(x,z+.022)],.020,.006,X.or_) for x,z in((-.135,.385),(0,.43),(.135,.385))]
+    return [J('trident',met(T,(.05,.02,.05),(0,12,0),1.12)),met(vague(.98,X.mer),(-.015,-.03,-.05)),met(vague(.66,X.mer2),(.13,-.13,-.128))]
+@icone('zenith',az=0,el=4)
+def _(X):
+    _astre(X); return [J('soleil',[met(revolution('d',[(.001,.060),(.10,.055),(.150,.034),(.172,.040),(.190,.020),(.190,0),(.001,-.02)],X.or_,56),r=(90,0,0)),met(revolution('c',[(.001,.082),(.06,.078),(.105,.064),(.125,.040)],X.ambre,48),r=(90,0,0))]+[taille('r',[(.20*cos(a-w),.20*math.sin(a-w)),(R*cos(a),R*math.sin(a)),(.20*cos(a+w),.20*math.sin(a+w))],.026,.007,m) for i,a in enumerate(np.linspace(0,2*pi,25)[:-1]+pi/2) for R,w,m in [((.44,.115,X.or_),(.30,.07,X.bronze),(.37,.095,X.or_))[(0,1,2,1)[i%4]]]])]
+@icone('cri',az=-6,el=8)
+def _(X):   # la corne de guerre : os sombre, embouchure, bagues et pavillon de bronze
+    c=lambda t:np.array([-.36*cos(t)+.02,0,.14-.33*math.sin(t)]); T0,T1=.10,pi*.93; at=lambda u:T0+(T1-T0)*u; r=lambda u:.026+.100*u**1.6
+    def bague(u,prof,mat):   # une pièce tournée, enfilée sur la corne à cet endroit
+        p=c(at(u)); d=c(at(u)+.01)-c(at(u)-.01); return met(revolution('bg',prof,mat,44),tuple(p),(0,math.degrees(math.atan2(d[0],d[2])),0))
+    an=lambda u,h:[(r(u)*.9,-h),(r(u)*1.16,-h*.9),(r(u)*1.22,0),(r(u)*1.16,h*.9),(r(u)*.9,h)]; X.corne=m_uni('corne_',(.62,.44,.24),.38,0,.25,18)
+    O=[tube('corne',[tuple(c(at(u))) for u in np.linspace(0,1,30)],r,X.corne,res=2),bague(1.,[(.118,-.05),(.132,-.02),(.150,.030),(.176,.066),(.184,.066),(.176,.050),(.10,-.03),(.001,-.05)],X.bronze),bague(0.,[(.001,-.075),(.036,-.075),(.044,-.062),(.026,-.030),(.034,.015),(.022,.035)],X.bronze)]
+    O+=[bague(.80,an(.80,.030),X.or_),bague(.52,an(.52,.026),X.or_),bague(.26,an(.26,.020),X.or_)]
+    return [J('corne',O),tube('lien',[tuple(c(at(.26))+V((0,-.045,.03))),(-.20,-.07,.10),(-.05,-.08,.17),(.12,-.09,.14),(.22,-.10,.02),tuple(c(at(.80))+V((0,-.10,.02)))],.013,X.rouge_c,res=6)]
+@icone('pluie',az=0,el=4)
+def _(X):   # trois étoiles qui tombent, chacune sa traîne
+    _astre(X); O=[]
+    for x,z,k in((.13,-.17,1.),(-.20,-.06,.66),(.23,.17,.52)):
+        for d,l,w,m in((0,.56,.052,X.astre),(-.085,.36,.026,X.astre2),(.085,.40,.026,X.astre2)): O.append(met(taille('tr',[(-w,0),(w,0),(0,l)],.030,.008,m),((x+d*k*.78),.03,z+d*k*.62),(0,-38,0),k))
+        O.append(met(etoile_(X,X.or_,.175,.072,.085),(x,-.03,z),(0,14,0),k))
+    return [J('pluie',O)]
+@icone('dome',az=0,el=14)
+def _(X):
+    _astre(X); m=X.astre; A=np.linspace(0,pi,25); O=[revolution('d',[(.300*cos(t),.300*math.sin(t)-.12) for t in np.linspace(0,pi/2-.002,16)],m,56),revolution('s',[(.30,-.19),(.385,-.19),(.395,-.165),(.385,-.135),(.350,-.130),(.340,-.112),(.302,-.108)],X.or_,64)]
+    for k in range(6): c_,s_=cos(k*pi/6+.26),math.sin(k*pi/6+.26); O.append(tube('n',[(.306*cos(t)*c_,.306*cos(t)*s_,.306*math.sin(t)-.12) for t in A],.0095,X.or_,res=2))
+    O+=[tube('tour',[(.268*cos(t),.268*math.sin(t),.03) for t in np.linspace(0,2*pi,40)[:-1]],.0085,X.or_,ferme=True,res=2),boule_('b',(0,0,.205),.040,X.or_,n=3)]; return [J('dome',O),_brillant(.13,.030,.03,X.astre2,4,(0,0,.33))]
+@icone('portailAstral',az=16,el=8)
+def _(X):   # l'arche des Astréens : un anneau d'or, la lumière qui y tourne
+    _astre(X); n=30; O=[tube('an',[(.30*cos(t),0,.30*math.sin(t)+.04) for t in np.linspace(0,2*pi,49)[:-1]],.038,X.or_,ferme=True,res=2),tube('an2',[(.245*cos(t),-.02,.245*math.sin(t)+.04) for t in np.linspace(0,2*pi,49)[:-1]],.014,X.bronze,ferme=True,res=2),met(revolution('f',[(.001,.0),(.245,.0)],X.astre,48),(0,.012,.04),(90,0,0))]
+    for k in range(3): O.append(tube('v',[((.018+.21*u)*cos(k*2.094+4.4*u),-.022,(.018+.21*u)*math.sin(k*2.094+4.4*u)+.04) for u in np.linspace(0,1,n)],lambda u:.022*(1-.75*u)+.003,X.astre2,res=2))
+    O+=[boule_('g',(.30*cos(a),-.035,.30*math.sin(a)+.04),.036,X.saphir,(1,.7,1),3) for a in(pi/2,pi/2+1.257,pi/2-1.257)]+[boite('m1',-.25,.25,-.10,.10,-.345,-.295,X.pierre,.010),boite('m2',-.18,.18,-.075,.075,-.295,-.250,X.pierre,.010)]; return [J('arche',O)]
+@icone('poussiere',az=0,el=4)
+def _(X):
+    _astre(X); return [_brillant(.36,.085,.085,X.astre2,4,(-.03,0,-.02)),met(_brillant(.20,.070,.07,X.astre,4,(0,.0,0),45),(-.03,.02,-.02)),_brillant(.150,.036,.045,X.or_,4,(.235,-.02,.235)),_brillant(.105,.026,.035,X.or_,4,(-.27,-.02,-.265))]
+# ---- posé sur la carte, pas dans l'interface : vu de haut comme en jeu (icones_vers_jeu.py le range au bas de la planche)
+GRANDS={}
+def _puits(X):   # un puits d'étoiles : une margelle de vieilles pierres, huit bornes gravées d'or, l'eau de lumière au milieu
+    m,t,p=nt('pierre_v'); n=bruitr(t,7,6,rug=.7); k=ramp(t,n,[(.28,(.085,.075,.070)),(.46,(.235,.215,.195)),(.60,(.36,.335,.30)),(.80,(.50,.47,.42))]); k=mixc(t,plage(t,bruitr(t,5,5,(1.3,1,1),.75),.56,.70,0,.75),k,(.070,.105,.030)); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.92; relief(t,p,(bruitr(t,16,6,rug=.75),.9,.022)); X=_astre(X); X.pierre=m; R=random.Random(7); O=[]; X.eau=pierre_precieuse('eau_',(.05,.10,.95),.9); X.rune=lueur_('rune',(.30,.55,1.),2.2)
+    for ray,z0,z1,n,j in((.355,0,.060,15,.004),(.290,.055,.130,12,.006)):
+        for i in range(n):
+            a=2*pi*(i+R.uniform(-.06,.06))/n; w=ray*pi/n*.93; b=boite('p',-w,w,-.060-R.uniform(0,.010),.060,z0,z1-R.uniform(0,.014),X.pierre,.014); O.append(met(b,(ray*cos(a),ray*math.sin(a),0),(R.uniform(-j,j)*180,0,a*180/pi+90)))
+    O.append(met(revolution('eau',[(.001,.096),(.18,.096),(.255,.090)],X.eau,48))); O.append(tube('filet',[(.262*cos(t),.262*math.sin(t),.124) for t in np.linspace(0,2*pi,49)[:-1]],.012,X.or_,ferme=True,res=2))
+    for i in range(5):
+        a=2*pi*i/5+pi/2; h=.36 if i==0 else .27; q=taille('borne',[(-.052,0),(.052,0),(.046,h*.72),(0,h),(-.046,h*.72)],.060,.012,X.pierre); g=[_brillant(.050,.013,.012,X.rune,4,(0,-.043,h*.55)),tube('tr',[(-.024,-.042,h*.20),(0,-.042,h*.28),(.024,-.042,h*.20)],.006,X.or_,res=2)]
+        O+=met([q]+g,(.43*cos(a),.43*math.sin(a),0),(0,0,0))
+    for i in range(9): a=R.uniform(0,6.28); r_=R.uniform(.47,.56); b=boule_('c',(0,0,0),R.uniform(.018,.040),X.pierre,(1,.8,.6),2); O.append(met(b,(r_*cos(a),r_*math.sin(a),.012),(0,0,R.uniform(0,180))))
+    return O
+GRANDS['puits']=(_puits,'puits',dict(az=0,el=40)); ICI['puits']=GRANDS['puits']
 # ---- les dix ligues : le même écu, de plus en plus riche ; le numéro se pose au milieu (l'interface l'écrit)
 def _ecu(X,n):
     P=[(-.25,.28),(-.13,.262),(0,.30),(.13,.262),(.25,.28)]; b=[(.25,.05),(.225,-.09),(.15,-.22),(0,-.33)]; C=P+b+[(-x,z) for x,z in b[:-1]][::-1]; s=lambda k,dz=0:[(x*k,z*k+dz) for x,z in C]

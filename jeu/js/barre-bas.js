@@ -9,6 +9,8 @@
 //                  de trois couleurs et deux curseurs.
 //   Les groupes  : jusqu'à trois, à droite de l'écran. Un toucher reprend les
 //                  soldats d'un groupe, où qu'ils soient ; un second y va.
+//   Le pouvoir   : à gauche, les boutons du pouvoir de son peuple ; en haut,
+//                  le cadran du soleil dès qu'un Solarien joue.
 //
 // Une vignette ou un bouton n'est jamais recréé sous le doigt : seuls ses
 // chiffres et ses couleurs changent, dix fois par seconde.
@@ -18,6 +20,7 @@ import { txt, accord } from './langue.js';
 import { BUILDING_TYPES, UNIT_TYPES, ficheDe } from './config.js';
 import { costLabel } from './utils.js';
 import { iconeSVG } from './icones.js';
+import { GESTES, POUVOIRS, soleilA } from './pouvoirs.js';
 import { POSTES, PARTS_DE_DEPART, partsLisibles } from './parts.js';
 import { imageBatiment, poserIconesDeCout, coeurDe } from './ui.js';
 
@@ -398,5 +401,157 @@ export class BarreGroupes {
       b.querySelector('b').textContent = g.length || '';
       b.setAttribute('aria-label', g.length ? `${txt`Groupe ${i + 1}`} · ${g.length} ${accord(g.length, 'soldat', 'soldats')}` : txt`Enregistrer ces soldats : groupe ${i + 1}`);
     });
+  }
+}
+
+// --- Le pouvoir du peuple (js/pouvoirs.js) ---------------------------------------------
+
+/** Ce que l'on lit d'un geste : son icône, son nom, ce qu'il fait, et la consigne une fois le bouton touché. */
+export const FICHES_DES_GESTES = {
+  maree: { icone: 'maree', get nom() { return txt('Marée'); }, get dit() { return txt('L’eau monte où vous touchez, près des vôtres : l’ennemi y avance à moitié, ses tours tirent deux fois moins, vos soldats s’y soignent'); }, get consigne() { return txt('Touchez l’endroit où l’eau doit monter'); } },
+  rage: { icone: 'cri', get nom() { return txt('Cri de guerre'); }, get dit() { return txt('Pendant 20 secondes, tout le clan charge et frappe plus fort, gobelins compris'); }, consigne: '' },
+  pluie: { icone: 'pluie', get nom() { return txt('Pluie d’étoiles'); }, get dit() { return txt('Des étoiles tombent là où vous touchez'); }, get consigne() { return txt('Touchez l’endroit où les étoiles doivent tomber'); } },
+  dome: { icone: 'dome', get nom() { return txt('Dôme'); }, get dit() { return txt('Vos troupes sous le dôme ne craignent plus les flèches'); }, get consigne() { return txt('Touchez vos soldats à protéger'); } },
+  portail: { icone: 'portailAstral', get nom() { return txt('Portail d’étoiles'); }, get dit() { return txt('Dix soldats passent d’un endroit à un autre ; il met 5 secondes à s’ouvrir, et tout le monde le voit'); }, get consigne() { return txt('Touchez d’abord les soldats qui doivent partir'); } },
+};
+
+/** Les boutons du pouvoir, à gauche de l'écran, et le cadran du soleil, en haut, dès qu'un Solarien joue. */
+export class BarrePouvoir {
+  constructor(game, ui) {
+    this.game = game;
+    this.ui = ui;
+    this.racine = document.getElementById('pouvoir');
+    this.cadran = document.getElementById('cadran');
+    this.boutons = new Map();
+    this.racine.innerHTML = '';
+    this.racine.classList.add('hidden');
+    this.cadran.classList.add('hidden');
+    document.getElementById('hud').classList.remove('au-soleil');
+    this.opts = { signal: game.ecouteurs?.signal };
+  }
+
+  get moi() { return this.game.world.humanIndex; }
+
+  /** Les boutons de ce peuple : un par geste. (Posés une fois, au premier passage.) */
+  poser(camp) {
+    this.genre = camp.genre;
+    const gestes = GESTES[camp.genre], { racine } = this;
+    racine.classList.toggle('hidden', !gestes.length);
+    racine.innerHTML = gestes.map((g) => `<button class="pv" data-geste="${g}" aria-label="${FICHES_DES_GESTES[g].nom}"><span class="pv-rond">${iconeSVG(FICHES_DES_GESTES[g].icone, 40)}</span><b></b></button>`).join('')
+      + (camp.genre === 'etoiles' ? `<button class="pv-reserve" aria-label="${txt('Poussière d’étoiles')}">${iconeSVG('poussiere', 20)}<b>0</b></button>` : '');
+    for (const b of racine.querySelectorAll('[data-geste]')) { this.boutons.set(b.dataset.geste, { b, chiffre: b.querySelector('b') }); this.ecouter(b); }
+    const r = racine.querySelector('.pv-reserve');
+    if (!r) return;
+    this.reserve = r.querySelector('b');
+    r.addEventListener('click', () => { this.game.audio.play('click'); this.ui.openWorkerMenu(); }, this.opts);
+  }
+
+  /** Toucher : le bouton s'arme, puis on touche le terrain. Tirer : le cercle suit le doigt, et part là où on le lâche. */
+  ecouter(b) {
+    const { game, opts } = this, { geste } = b.dataset;
+    const enPlace = (e) => { const r = this.racine.getBoundingClientRect(); return e.clientX < r.right + 6 && e.clientY > r.top - 6 && e.clientY < r.bottom + 30; };
+    const dessus = (e) => (e.pointerType === 'mouse' ? 0 : AU_DESSUS);
+    b.addEventListener('pointerdown', (e) => {
+      if (e.button > 0 || this.prise) return;
+      this.muet = false;
+      this.prise = { id: e.pointerId, x: e.clientX, y: e.clientY, tiree: false };
+      clearTimeout(this.minuterie);
+      this.minuterie = setTimeout(() => {
+        if (!this.prise || this.prise.tiree) return;
+        this.muet = true;
+        this.ui.toast(`${FICHES_DES_GESTES[geste].nom} : ${FICHES_DES_GESTES[geste].dit}`);
+        game.vibrate(8);
+      }, APPUI_LONG);
+    }, opts);
+    b.addEventListener('pointermove', (e) => {
+      const p = this.prise;
+      if (!p || e.pointerId !== p.id || geste === 'rage') return;
+      if (!p.tiree) {
+        if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < TIRER) return;
+        clearTimeout(this.minuterie);
+        this.muet = true;
+        if (!game.world.pouvoirs.pret(this.moi, geste)) { this.prise = null; this.attendre(geste); return; }
+        try { b.setPointerCapture(p.id); } catch { /* doigt déjà relevé */ }
+        p.tiree = true;
+        if (game.pouvoirArme?.geste !== geste) game.armerPouvoir(geste);
+        game.vibrate(10);
+      }
+      game.tirerLePouvoir(e.clientX, e.clientY - dessus(e), enPlace(e));
+    }, { ...opts, passive: true });
+    b.addEventListener('pointerup', (e) => {
+      const p = this.prise;
+      if (!p || e.pointerId !== p.id) return;
+      clearTimeout(this.minuterie); this.prise = null;
+      if (!p.tiree) return;
+      if (enPlace(e)) game.desarmer(); else game.lacherLePouvoir(e.clientX, e.clientY - dessus(e));
+    }, opts);
+    b.addEventListener('pointercancel', (e) => {
+      const p = this.prise;
+      if (!p || e.pointerId !== p.id) return;
+      clearTimeout(this.minuterie); this.prise = null;
+      if (p.tiree) game.desarmer();
+    }, opts);
+    b.addEventListener('contextmenu', (e) => e.preventDefault(), opts);
+    b.addEventListener('click', () => {
+      if (this.muet) { this.muet = false; return; }
+      if (!game.world.pouvoirs.pret(this.moi, geste)) { this.attendre(geste); return; }
+      game.audio.play('click');
+      if (geste === 'rage') game.lancerLePouvoir(geste);
+      else if (game.pouvoirArme?.geste === geste) game.desarmer();
+      else game.armerPouvoir(geste);
+      this.rafraichir();
+    }, opts);
+  }
+
+  /** Pas encore prêt : ce qu'il manque, et ce qui le remplit. */
+  attendre(geste) {
+    const { world } = this.game, c = world.pouvoirs.camp(this.moi), part = Math.floor(c.jauge * 100);
+    this.game.audio.play('error');
+    if (geste === 'maree') this.ui.toast(txt`La marée monte : ${part} %. Des bateaux de pêche au travail la remplissent plus vite`);
+    else if (geste === 'rage') this.ui.toast(world.time < c.jusque ? txt('Le clan charge déjà !') : txt`Rage : ${part} %. Elle monte quand le clan se bat, et retombe en temps de paix`);
+    else this.ui.toast(txt`Il faut ${world.pouvoirs.cout(geste)} de poussière d’étoiles : envoyez des ouvriers aux puits qui brillent`);
+  }
+
+  rafraichir() {
+    const { world } = this.game, p = world.pouvoirs, c = p.camp(this.moi);
+    if (c && this.genre !== c.genre) this.poser(c);
+    if (c) for (const [geste, { b, chiffre }] of this.boutons) {
+      const cout = p.cout(geste), reste = geste === 'rage' ? c.jusque - world.time : 0, enCours = reste > 0;
+      const part = enCours ? reste / POUVOIRS.rage.duree : cout ? Math.min(1, c.poussiere / cout) : c.jauge, pret = p.pret(this.moi, geste);
+      const image = `${Math.round(part * 100)}|${pret}|${enCours}|${this.game.pouvoirArme?.geste === geste}`;
+      if (b.dataset.image === image) continue;
+      b.dataset.image = image;
+      b.style.setProperty('--part', `${Math.round(part * 100)}%`);
+      b.classList.toggle('pret', pret);
+      b.classList.toggle('en-cours', enCours);
+      b.classList.toggle('actif', this.game.pouvoirArme?.geste === geste);
+      chiffre.textContent = enCours ? String(Math.ceil(reste)) : cout ? String(cout) : pret ? '' : `${Math.floor(part * 100)}%`;
+    }
+    if (this.reserve) { const n = String(Math.floor(c.poussiere)); if (this.reserve.textContent !== n) this.reserve.textContent = n; }
+    this.suivreLeSoleil();
+  }
+
+  /** Le cadran : la course du soleil, midi en or, la fatigue en gris. */
+  suivreLeSoleil() {
+    const { world } = this.game, p = world.pouvoirs;
+    if (this.solaire === undefined) {
+      this.solaire = p.actifs && p.camps.some((c) => c && c.genre === 'zenith');
+      this.cadran.classList.toggle('hidden', !this.solaire);
+      document.getElementById('hud').classList.toggle('au-soleil', this.solaire);
+      if (this.solaire) {
+        const { periode, midi, fatigue } = POUVOIRS.zenith;
+        this.cadran.innerHTML = `<span class="cd-piste"><i class="cd-gris" style="width:${(100 * fatigue) / periode}%"></i><i class="cd-or" style="width:${(100 * midi) / periode}%"></i><b>${iconeSVG('zenith', 24)}</b></span><span class="cd-texte"></span>`;
+        this.astre = this.cadran.querySelector('b');
+        this.heure = this.cadran.querySelector('.cd-texte');
+      }
+    }
+    if (!this.solaire) return;
+    const s = soleilA(world.time), { fatigue, periode } = POUVOIRS.zenith;
+    const horloge = (n) => { const t = Math.ceil(n); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+    const texte = s.midi ? txt`Midi ! ${horloge(s.reste)}` : s.fatigue ? txt`Fatigue ${horloge(fatigue - (world.time % periode))}` : txt`Midi dans ${horloge(s.avant)}`;
+    this.astre.style.left = `${(100 * s.tour).toFixed(1)}%`;
+    if (this.heure.textContent !== texte) this.heure.textContent = texte;
+    this.cadran.classList.toggle('midi', s.midi);
+    this.cadran.classList.toggle('las', s.fatigue);
   }
 }

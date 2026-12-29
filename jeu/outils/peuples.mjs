@@ -8,7 +8,10 @@
 //     npm run peuples -- express 40 orque:mage   → une seule rencontre
 //     npm run peuples -- express 40 orque "C.orque.mods.vieDesBatiments = 80"
 //                                           → la même mesure avec un réglage retouché : `C` est
-//                                             CIVILISATIONS (js/config.js), changé avant la première partie
+//                                             CIVILISATIONS (js/config.js), et `P` POUVOIRS (js/pouvoirs.js), changés
+//                                             avant la première partie
+//     SANS=1 npm run peuples                → sans le pouvoir de chaque peuple (js/pouvoirs.js)
+//     SANS=mage npm run peuples             → sans celui d'un seul peuple
 //
 // Chaque carte se joue deux fois, les peuples échangeant leurs places : la carte
 // ne favorise alors personne. Sans aucun trait, le résultat est exactement
@@ -35,13 +38,15 @@ const { CIVILISATIONS, GAME_MODES } = await import(path.join(RACINE, 'js/config.
 
 /** Un lot de cartes entre deux peuples : ce que chacun a gagné, perdu et récolté. */
 async function jouer({ format, peuples, de, a, retouche }) {
-  if (retouche) new Function('C', retouche)(CIVILISATIONS);
   const { World } = await import(path.join(RACINE, 'js/game.js'));
+  const { POUVOIRS } = await import(path.join(RACINE, 'js/pouvoirs.js'));
+  if (retouche) new Function('C', 'P', retouche)(CIVILISATIONS, POUVOIRS);
+  const sans = process.env.SANS || '', pouvoirs = peuples.map((id) => sans !== '1' && sans !== id);
   const gains = [0, 0], pertes = [0, 0], recolte = [0, 0];
   let egalites = 0, nettes = 0, duree = 0;
   for (let carte = de; carte < a; carte++) {
     for (const ordre of [[0, 1], [1, 0]]) {
-      const monde = new World({ mode: format, difficulty: 'normal', seed: 1000 + carte * 7919, civs: ordre.map((i) => peuples[i]), places: ['ordinateur', 'ordinateur'] });
+      const monde = new World({ mode: format, difficulty: 'normal', seed: 1000 + carte * 7919, civs: ordre.map((i) => peuples[i]), places: ['ordinateur', 'ordinateur'], pouvoirs: ordre.map((i) => pouvoirs[i]) });
       // (Un format sans chronomètre s'arrête de lui-même ; à défaut, au bout de 45 minutes de jeu.)
       const plafond = 20 * 60 * (GAME_MODES[format].timeLimit ? 25 : 45);
       for (let pas = 0; pas < plafond && !monde.gameOver; pas++) monde.update(1 / 20);
@@ -90,7 +95,7 @@ if (!isMainThread) {
   };
   await Promise.all(Array.from({ length: Number(process.env.COEURS) || Math.min(4, os.cpus().length) }, ouvrier));
   const parties = Number(cartes) * 2, bilan = Object.fromEntries(tous.map((id) => [id, [0, 0]]));
-  console.log(`${GAME_MODES[format].name} — ${parties} parties par rencontre, entre ordinateurs${retouche ? ` (réglage retouché : ${retouche})` : ''}`);
+  console.log(`${GAME_MODES[format].name} — ${parties} parties par rencontre, entre ordinateurs${process.env.SANS ? (process.env.SANS === '1' ? ', sans aucun pouvoir' : `, sans le pouvoir : ${process.env.SANS}`) : ''}${retouche ? ` (réglage retouché : ${retouche})` : ''}`);
   rencontres.forEach((peuples, r) => {
     const t = totaux[r], tranchees = t.gains[0] + t.gains[1];
     const camp = (i) => `${CIVILISATIONS[peuples[i]].name} ${t.gains[i]} (${tranchees ? Math.round((100 * t.gains[i]) / tranchees) : 0} %, ${t.pertes[i]} pertes, ${Math.round(t.recolte[i] / parties)} de récolte)`;

@@ -821,6 +821,31 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
 #hud .groupe b { border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); color: var(--b-encre); font-weight: 800; }
 #hud .groupe b { background: var(--b-blanc); }
 
+/* Le pouvoir : un médaillon de bronze, sa jauge tout autour ; prêt, il s'allume et bat doucement. */
+#hud .pv { border: 0; background: conic-gradient(var(--pv-vif, #e9bd62) var(--part, 0%), #3a2918 0); box-shadow: 0 0 0 1px var(--b-contour), 0 0 0 2.5px var(--b-trait), 0 0 0 3.5px var(--b-contour), 0 3px 7px rgba(0, 0, 0, .55); color: var(--b-encre); }
+#hud .pv[data-geste="maree"] { --pv-vif: #4fc9ee; }
+#hud .pv[data-geste="rage"] { --pv-vif: #f0531f; }
+#hud .pv[data-geste="pluie"], #hud .pv[data-geste="dome"], #hud .pv[data-geste="portail"] { --pv-vif: #9b95ff; }
+#hud .pv-rond { background: radial-gradient(circle at 38% 30%, #5d4426, #2a1c10 72%); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6), inset 0 2px 5px rgba(0, 0, 0, .55); }
+#hud .pv:not(.pret):not(.en-cours) .pv-rond svg { filter: saturate(.55) brightness(.72); }
+#hud .pv.pret { animation: pouvoir-pret 1.8s ease-in-out infinite; }
+#hud .pv.pret .pv-rond, #hud .pv.en-cours .pv-rond { background: radial-gradient(circle at 38% 30%, #a47a37, #4a3014 74%); }
+#hud .pv.actif { animation: none; outline: 3px solid #fff3cf; outline-offset: 4px; }
+#hud .pv:active { transform: translateY(1px) scale(.98); }
+@keyframes pouvoir-pret { 0%, 100% { box-shadow: 0 0 0 1px var(--b-contour), 0 0 0 2.5px var(--b-trait), 0 0 0 3.5px var(--b-contour), 0 0 7px 2px color-mix(in srgb, var(--pv-vif) 45%, transparent); } 50% { box-shadow: 0 0 0 1px var(--b-contour), 0 0 0 2.5px #f3d58c, 0 0 0 3.5px var(--b-contour), 0 0 17px 7px color-mix(in srgb, var(--pv-vif) 80%, transparent); } }
+@media (prefers-reduced-motion: reduce) { #hud .pv.pret { animation: none; box-shadow: 0 0 0 1px var(--b-contour), 0 0 0 2.5px #f3d58c, 0 0 0 3.5px var(--b-contour), 0 0 13px 5px var(--pv-vif); } }
+#hud .pv b { border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); color: var(--b-encre); font-weight: 800; }
+#hud .pv-reserve { border: 1px solid var(--b-trait); border-radius: 5px; background: var(--b-papier); box-shadow: var(--b-ombre); color: var(--b-encre); }
+#hud .pv-reserve b { font-weight: 800; }
+#hud #cadran { border: 1px solid var(--b-trait); border-radius: 5px; background: var(--b-papier); box-shadow: var(--b-ombre); color: var(--b-gris); font-weight: 700; }
+#hud .cd-piste { border: 1px solid var(--b-contour); border-radius: 4px; background: linear-gradient(90deg, #4b5a78, #7d8fb0 60%, #b9a479); overflow: visible; }
+#hud .cd-piste .cd-or { border-radius: 0 3px 3px 0; background: linear-gradient(90deg, #f0a52c, #ffe08a); }
+#hud .cd-piste .cd-gris { border-radius: 3px 0 0 3px; background: #3c3a42; }
+#hud #cadran.midi { background: var(--b-choisi); color: #fff0c4; box-shadow: var(--b-ombre), 0 0 12px 3px rgba(255, 190, 70, .6); }
+#hud #cadran.las .cd-texte { color: #b9b3c2; }
+#hud.au-soleil #alerts { top: calc(104px + var(--safe-top)); }
+#hud.au-soleil #chef-box:not(.hidden) ~ #alerts { top: calc(148px + var(--safe-top)); }
+
 /* --- Les menus qui montent du bas : Construire, Ouvriers ---------------------------- */
 
 #build-menu .sheet,

@@ -19,11 +19,12 @@ export function communs(w, h, marge) {
     horizon: { value: new T.Color(0.79, 0.88, 0.93) }, zenith: { value: new T.Color(0.30, 0.58, 0.90) }, nue: { value: new T.Color(0.60, 0.70, 0.78) },
     carte: { value: new T.Vector3(w, h, marge) }, voile: { value: null }, bruit: { value: bruit() },
     dore: { value: 1 },   // la lumière dorée : 0, les images telles quelles ; 1, le soleil d'une fin d'après-midi
+    midi: { value: 0 },   // le Zénith des Solariens (js/rendu-pouvoirs.js) : tout s'embrase
   };
 }
 
 const AIR = `
-  uniform vec3 cible, horizon, zenith, nue, soleil, carte; uniform float temps, portee, dore; uniform sampler2D voile, bruit;
+  uniform vec3 cible, horizon, zenith, nue, soleil, carte; uniform float temps, portee, dore, midi; uniform sampler2D voile, bruit;
   /* Le brouillard de guerre sous ce point du sol : 0 en vue, 0,55 exploré, 1 jamais vu — et hors de la carte. */
   float voileEn(vec2 q){
     float v = texture2D(voile, (q + carte.z) / (carte.xy + 2. * carte.z)).r; vec2 b = max(-q, q - carte.xy);
@@ -33,13 +34,13 @@ const AIR = `
   /* Le bord de la carte se perd dans les nuages, sans ligne droite : 0 au sol, 1 dans la brume. */
   float brume(vec2 q){ vec2 r = max(-q, q - carte.xy); float n = (texture2D(bruit, q * .017).b - .5) * 2.6 + (texture2D(bruit, q.yx * .041 + .37).b - .5) * 1.4; return smoothstep(-3.4, -.4, max(r.x, r.y) + clamp(n, -1.6, .4)); }
   /* L'air éclairé dans la direction d : blond du côté du soleil, bleuté à l'opposé. */
-  vec3 lointain(vec3 d){ float s = dot(normalize(d.xz + 1e-4), normalize(soleil.xz)) * .5 + .5; return mix(horizon, mix(horizon * vec3(.93, .97, 1.03), vec3(1., .87, .66), s * s), dore); }
+  vec3 lointain(vec3 d){ float s = dot(normalize(d.xz + 1e-4), normalize(soleil.xz)) * .5 + .5; vec3 h = mix(horizon, mix(horizon * vec3(.93, .97, 1.03), vec3(1., .87, .66), s * s), dore); return mix(h, vec3(1., .80, .46), midi * .6); }
   /* Ce que le soleil touche se dore, ce qui est à l'ombre bleuit — l'herbe garde son vert ; les couleurs gagnent en profondeur. */
   vec3 soleiller(vec3 c){
     float l = dot(c, vec3(.30, .59, .11)), vert = clamp((c.g - max(c.r, c.b)) * 7., 0., 1.);
     vec3 g = c * mix(vec3(.93, .97, 1.07), mix(vec3(1.11, 1.04, .91), vec3(1.02, 1.05, .93), vert), smoothstep(.12, .62, l));
     g = mix(vec3(dot(g, vec3(.30, .59, .11))), g, 1.07); g = clamp(mix(g, g * g * (3. - 2. * g), .20), 0., 1.);
-    return mix(c, g, dore);
+    c = mix(c, g, dore); return mix(c, min(c * vec3(1.34, 1.10, .66) + vec3(.055, .030, .0), vec3(1.)), midi);
   }
   /* L'air entre l'œil et ce point : lumière, ombre des nuages, brouillard, brume au loin. */
   vec3 air(vec3 c, vec3 p, float v){
@@ -257,7 +258,7 @@ export function atelier(commun) {
           : 'if (c.a < .02 || v > .93) discard; gl_FragColor = vec4(air(c.rgb / c.a, p, v), c.a * force);'} }`,
     }),
 
-    /** Les marques tracées au sol, sans image : 0 tache molle, 1 anneau de camp, 2 trait (ou arc), 3 écume, 4 disque ; 5 à 8, une empreinte (js/traces.js) : pied, sabot, ornière, patte. */
+    /** Les marques tracées au sol, sans image : 0 tache molle, 1 anneau de camp, 2 trait (ou arc), 3 écume, 4 disque ; 5 à 8, une empreinte (js/traces.js) : pied, sabot, ornière, patte ; 9, l'eau d'une marée (js/rendu-pouvoirs.js). */
     marques: () => matiere({
       transparent: true, depthWrite: false,
       vertexShader: `attribute vec4 lieu, forme, teinte; varying vec2 t; varying vec3 p; varying vec4 f, k; varying float g;
@@ -271,7 +272,22 @@ export function atelier(commun) {
           if (g < 6.5) return max(el(q, vec2(0.), vec2(1.)), -el(q, vec2(-.75, 0.), vec2(.75, .34)));
           if (g < 7.5) return abs(q.y) - .62;
           return min(el(q, vec2(-.28, 0.), vec2(.62, .66)), min(el(q, vec2(.55, 0.), vec2(.34, .22)), min(el(q, vec2(.4, .5), vec2(.34, .22)), el(q, vec2(.4, -.5), vec2(.34, .22))))); }
+        /* L'eau d'une marée : un bord qui ondule, le fond plus sombre au milieu, des reflets qui glissent, l'écume. */
+        void eau(){
+          float a = atan(t.y, t.x), v = voileEn(p.xz);
+          vec3 b1 = texture2D(bruit, p.xz * .43 + temps * vec2(.030, .017)).rgb, b2 = texture2D(bruit, p.zx * .39 - temps * vec2(.021, .034)).rgb, b3 = texture2D(bruit, p.xz * 1.35 + temps * vec2(-.05, .04)).rgb, b4 = texture2D(bruit, p.xz * .12 + temps * .008).rgb;
+          float d = length(t) * 1.08 / (1. + .030 * sin(3. * a + temps * .6) + .020 * sin(5. * a - temps * .9) + .013 * sin(9. * a + temps * 1.2) + .009 * sin(16. * a - temps * 1.7)) + (b3.b - .5) * .055 + (b1.b - .5) * .05;
+          if (d > 1.02) discard;
+          float filet = pow(1. - clamp(abs(b1.b - b2.b) * 3.4, 0., 1.), 7.) * smoothstep(.35, .62, b4.b + (b3.b - .5) * .5), lames = 0.;
+          for (int i = 0; i < 3; i++) { float u = fract(temps * .2 + float(i) / 3.), q = .5 + .44 * u; lames += (1. - smoothstep(.0, .030, abs(d - q))) * smoothstep(.50, .66, b3.b * .55 + b1.b * .45) * sin(u * 3.1416) * .85; }
+          vec3 c = mix(vec3(.05, .32, .50), vec3(.13, .52, .62), smoothstep(.1, .85, d + (b4.b - .5) * .5)); c = mix(c, vec3(.38, .72, .72), smoothstep(.80, .98, d));
+          c += vec3(.55, .78, .78) * filet * .55;
+          float ecume = max(lames, smoothstep(.930, .975, d + (b3.g - .5) * .06) * smoothstep(.30, .56, b3.b + smoothstep(.95, 1., d) * .35));
+          c = mix(c, k.rgb, (1. - smoothstep(.0, .009, abs(d - .925))) * .55); c = mix(c, vec3(.97), clamp(ecume, 0., 1.));
+          float o = mix(.84, .62, smoothstep(.55, .95, d)) + .4 * ecume; gl_FragColor = vec4(air(c, p, v), min(o, 1.) * k.a * (1. - smoothstep(.99, 1.02, d)) * (1. - smoothstep(.6, .9, v)));
+        }
         void main(){
+          if (g > 8.5) { eau(); return; }
           if (g > 4.5) {
             float d = empreinte(t), n = .04, c = cos(f.w), s = sin(f.w); vec2 r = vec2(empreinte(t + vec2(n, 0.)) - d, empreinte(t + vec2(0., n)) - d) / n / f.xy; r /= max(length(r), 1e-4);
             float jour = dot(vec2(r.x * c - r.y * s, r.x * s + r.y * c), normalize(soleil.xz)), creux = 1. - smoothstep(-.42, .10, d), paroi = exp(-pow((d + .14) / .24, 2.)), talus = exp(-pow((d - .24) / .16, 2.));

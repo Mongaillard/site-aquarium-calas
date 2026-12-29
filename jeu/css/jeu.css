@@ -515,6 +515,8 @@ ul.help a { color: var(--gold); }
   text-align: center;
   max-width: 82vw;
 }
+/* (Entre les boutons du pouvoir, à gauche, et les groupes, à droite.) */
+@media (max-width: 560px) { #hud:has(#pouvoir:not(.hidden)) #build-hint { max-width: calc(100vw - 142px); box-sizing: border-box; } }
 
 /* Le rempart qu'on trace : défaire, renoncer, bâtir. À la place de la barre des ouvriers ; la consigne monte d'un cran. */
 #barre-rempart {
@@ -884,6 +886,36 @@ img.visage {
 .groupe b { right: -5px; bottom: -5px; }
 .groupe b:empty { display: none; }
 
+/* --- Le pouvoir du peuple : à gauche, en face des groupes ; le cadran du soleil, en haut ---- */
+
+#pouvoir {
+  position: absolute;
+  left: calc(8px + var(--safe-left));
+  bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 56px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  pointer-events: none;
+}
+#pouvoir.hidden, #cadran.hidden { display: none; }
+.pv, .pv-reserve { position: relative; padding: 0; cursor: pointer; pointer-events: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pv { width: 58px; height: 58px; border-radius: 50%; touch-action: none; }
+#pouvoir:has(.pv-reserve) .pv { width: 52px; height: 52px; }
+.pv-rond { position: absolute; inset: 5px; display: grid; place-items: center; border-radius: 50%; pointer-events: none; }
+.pv-rond svg.ic { width: 84%; height: 84%; }
+.pv b { position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); min-width: 20px; padding: 0 4px; font-size: 11px; line-height: 15px; text-align: center; font-variant-numeric: tabular-nums; }
+.pv b:empty { display: none; }
+.pv-reserve { order: -1; display: flex; align-items: center; gap: 3px; min-height: 30px; min-width: 52px; justify-content: center; padding: 0 6px 0 3px; font-size: 14px; font-variant-numeric: tabular-nums; touch-action: manipulation; }
+
+#cadran { display: flex; align-items: center; gap: 9px; align-self: flex-start; margin-top: 2px; padding: 3px 9px 3px 14px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cd-piste { position: relative; width: 112px; height: 8px; flex: none; }
+.cd-piste i { position: absolute; top: 0; bottom: 0; }
+.cd-piste .cd-gris { left: 0; }
+.cd-piste .cd-or { right: 0; }
+.cd-piste b { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; }
+.cd-texte { min-width: 86px; }
+
 /* --- Panneaux superposés -------------------------------------------------- */
 
 .overlay {
@@ -1016,6 +1048,8 @@ img.visage {
   .pt-bas, .pt-agir { min-height: 30px; }
   #groupes { flex-direction: row-reverse; bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 8px); }
   .groupe { width: 44px; height: 44px; }
+  #pouvoir { flex-direction: row; align-items: flex-end; bottom: calc(var(--bottom-height, calc(126px + var(--safe-bottom))) + 50px); }
+  .pv, #pouvoir:has(.pv-reserve) .pv { width: 46px; height: 46px; }
   #minimap { width: 84px; height: 84px; }
   #vues { top: calc(154px + var(--safe-top)); }
   .res { padding: 4px 7px; font-size: 12px; }
