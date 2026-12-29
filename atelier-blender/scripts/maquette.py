@@ -7,6 +7,16 @@ GENRE='remparts' if NOM.split('/')[-1]=='remparts' else NOM.split('/')[0] if NOM
 import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
 # ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
+def image_plaquee(me): return any(m and m.node_tree and any(n.type=='TEX_IMAGE' and n.image for n in m.node_tree.nodes) for m in me.materials)
+def frontieres(me):
+    """les points qu'on peut déplacer sans salir une couleur : tous, sauf ceux où deux matières se touchent (bande d'un drapeau, galon d'une bannière) et ceux où se coud une image plaquée. None : aucun à protéger"""
+    nl=len(me.loops); vi=np.empty(nl,np.int32); me.loops.foreach_get('vertex_index',vi); nb=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('loop_total',nb); mi=np.empty(len(me.polygons),np.int32); me.polygons.foreach_get('material_index',mi); fixe=np.zeros(len(me.vertices),bool)
+    def differe(v):   # un point dont les coins ne portent pas tous la même valeur
+        a=np.full(len(me.vertices),np.inf); b=np.full(len(me.vertices),-np.inf); np.minimum.at(a,vi,v); np.maximum.at(b,vi,v); return b-a>1e-4
+    if len(np.unique(mi))>1: fixe|=differe(np.repeat(mi,nb).astype(float))
+    if me.uv_layers.active and image_plaquee(me):
+        uv=np.empty(nl*2,np.float32); me.uv_layers.active.data.foreach_get('uv',uv); fixe|=differe(uv[::2])|differe(uv[1::2])
+    return np.nonzero(~fixe)[0].tolist() if fixe.any() else None
 def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
@@ -18,7 +28,9 @@ def allege(o,me):
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
         q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' or sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
-        t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); return r
+        t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
+        if g is not None: t.vertex_groups.new(name='libre').add(g,1.,'REPLACE'); d.vertex_group='libre'
+        bpy.context.view_layer.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); return r
     return me
 def endroit(me):
     """tuiles et faîtières : des demi-tuyaux de 12 points, dont l'extérieur doit regarder dehors (l'envers d'un toit s'enlève)"""
@@ -41,6 +53,8 @@ def rassemble(O):
         dehors(me)
         me=allege(o,me); n=len(me.vertices); c=np.empty(n*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); a,b=c.min(0),c.max(0); g=(c-a)/np.maximum(b-a,1e-5); no=np.empty(n*3,np.float32); me.vertices.foreach_get('normal',no)
         for nom,v in(('co0',c),('gen0',g),('no0',no.reshape(-1,3))): at=me.attributes.new(nom,'FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',v.reshape(-1).astype(np.float32))
+        if me.uv_layers.active and image_plaquee(me):   # une image plaquée garde ses repères : le dépliage pour la cuisson les remplacerait
+            uv=np.zeros((len(me.loops),3),np.float32); d=np.empty(len(me.loops)*2,np.float32); me.uv_layers.active.data.foreach_get('uv',d); uv[:,:2]=d.reshape(-1,2); me.attributes.new('uv0','FLOAT_VECTOR','CORNER').data.foreach_set('vector',uv.reshape(-1))
         q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q)
     for o in O: bpy.data.objects.remove(o)
     bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in P]; bpy.context.view_layer.objects.active=P[0]; bpy.ops.object.join(); return bpy.context.view_layer.objects.active
@@ -53,6 +67,7 @@ def rattache(m):
     for n in list(t.nodes):
         if n.type=='TEX_COORD':
             for k,v in(('Object','co0'),('Generated','gen0'),('Normal','no0')): [L(t,A(v),l.to_socket) for l in list(n.outputs[k].links)]
+        if n.type=='TEX_IMAGE' and n.image and not n.inputs['Vector'].links: L(t,A('uv0'),n.inputs['Vector'])
         if n.type.startswith('TEX_') and n.type not in('TEX_COORD','TEX_IMAGE','TEX_WHITE_NOISE') and 'Vector' in n.inputs and not n.inputs['Vector'].links: L(t,A('gen0'),n.inputs['Vector'])
 def debruite(sc,im,guide,f):
     g=bpy.data.node_groups.new('net','CompositorNodeTree'); g.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor'); N=g.nodes.new; o=N('NodeGroupOutput'); d=N('CompositorNodeDenoise'); a,b=N('CompositorNodeImage'),N('CompositorNodeImage'); a.image,b.image=im,guide

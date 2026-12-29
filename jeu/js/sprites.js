@@ -485,7 +485,7 @@ const IMAGES_CIV = {
       barracks: bati('assets/solariens/caserne.webp', 581, 455, 193.7, 254, 291),
       archery: bati('assets/solariens/archerie.webp', 575, 432, 187.9, 262, 274),
       stable: bati('assets/solariens/ecurie.webp', 579, 445, 193.0, 252, 286),
-      siege: bati('assets/solariens/atelier-siege.webp', 577, 435, 192.3, 248, 271),
+      siege: bati('assets/solariens/atelier-siege.webp', 577, 434, 192.3, 248, 271),
       blacksmith: bati('assets/solariens/forge.webp', 617, 440, 197.5, 270, 280),
       temple: bati('assets/solariens/temple.webp', 571, 439, 190.3, 247, 288),
       house: bati('assets/solariens/maison.webp', 384, 327, 128.0, 176, 213),
