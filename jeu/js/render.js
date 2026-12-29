@@ -166,7 +166,8 @@ const VAGUES_LARGE = 0.95;         // d'où part un rouleau, en cases du bord
 // l'herbe et la terre par grandes plages : sans elle, on voit la nappe se répéter.
 const TEINTE_N = 96, TEINTE_TEXEL = 14;
 export const TRONCON = 8;                 // cases de côté d'un tronçon de sol pré-rendu
-const TRONCONS_MAX = 40;           // tronçons gardés en cache (≈ 1,1 Mo chacun en fin)
+const TRONCONS_MAX = 28;           // tronçons gardés en cache (≈ 1,1 Mo chacun en fin)
+const MARGE_SOL = 40;              // ce que le sol gardé tout prêt déborde de l'écran, en points (voir solPret)
 // Tronçons PÉRIMÉS (le sol a changé dessous) refaits dans une même image :
 // les autres restent affichés tels quels et attendent leur tour.
 const RECUISSONS_PAR_IMAGE = 1;
@@ -769,7 +770,7 @@ export class Renderer {
     this.suivreEffets();
     this.majParticules(this.dt);
     suivreLesArbres(this);
-    if (this.camera.tour && this.vue360) { this.vue360.dessiner(this.dt); return; }   // la vue à 360° (js/vue360.js) a ses propres toiles
+    if (this.camera.tour && this.vue360) { this.libererSol(); this.vue360.dessiner(this.dt); return; }   // la vue à 360° (js/vue360.js) a ses propres toiles
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.globalAlpha = 1;   // un dessin interrompu à l'image d'avant ne voile pas celle-ci
     ctx.fillStyle = FOND_HORS_CARTE;   // hors de la carte : la teinte du brouillard
@@ -887,6 +888,13 @@ export class Renderer {
     // boucle sur plus qu'il n'en tient rate chaque accès — tout était recuit
     // à chaque image.
     this.tronconsMax = Math.max(TRONCONS_MAX, (cx1 - cx0 + 1) * (cy1 - cy0 + 1) + 4);
+    const pret = this.solPret(niveau, nappes);
+    if (pret) {
+      this.ctx.save();
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.ctx.drawImage(pret.toile, this.versToile.x - pret.x, this.versToile.y - pret.y);
+      this.ctx.restore();
+    }
     // Le recouvrement s'arrête au bord de la carte : au-delà, aucun brouillard
     // ne le couvre, et une bande du terrain inexploré restait visible.
     this.ctx.save();
@@ -899,7 +907,7 @@ export class Renderer {
       for (let cx = cx0; cx <= cx1; cx++) {
         const t = this.troncon(cx, cy, niveau, nappes);
         if (!t) { manque = true; break; }
-        this.ctx.drawImage(t, cx * taille - r, cy * taille - r, taille + 2 * r, taille + 2 * r);
+        if (!pret) this.ctx.drawImage(t, cx * taille - r, cy * taille - r, taille + 2 * r, taille + 2 * r);
         vus.push({ t, x: cx * taille - r, y: cy * taille - r });
       }
     }
@@ -914,6 +922,62 @@ export class Renderer {
       if (niveau === 0) { this.solFinRefuse = true; this.viderTroncons('0:'); }
       this.drawTerrainTuiles(view);
     }
+  }
+
+  /**
+   * Le sol de l'écran, gardé tout prêt : les tronçons en vue, déjà à l'échelle
+   * de la toile, avec MARGE_SOL points de plus tout autour. Tant que la vue
+   * reste dans cette marge, le sol est une seule image recopiée pixel pour
+   * pixel, au lieu d'une quinzaine agrandies à chaque image. Il est repeint
+   * quand la vue en sort, ou qu'un de ses tronçons a été refait. Rend
+   * { toile, x, y } (l'origine du monde dans cette toile), ou null pendant un
+   * zoom (tout y change à chaque image) et si la mémoire manque : le sol se
+   * peint alors directement.
+   */
+  solPret(niveau, nappes) {
+    const { echelle, x, y } = this.versToile, fixe = this.echelleDuSol === echelle;
+    this.echelleDuSol = echelle;
+    if (!fixe || this.solPretRefuse) return null;
+    const marge = Math.round(MARGE_SOL * this.dpr), W = this.canvas.width + 2 * marge, H = this.canvas.height + 2 * marge;
+    let s = this.solGarde;
+    if (!s || s.toile.width !== W || s.toile.height !== H) {
+      this.libererSol();
+      const toile = document.createElement('canvas');
+      toile.width = W; toile.height = H;
+      const g = toile.getContext('2d', { alpha: false });
+      if (!g) { this.solPretRefuse = true; return null; }
+      s = this.solGarde = { toile, g, x: 0, y: 0, echelle: 0, niveau, troncons: [] };
+    }
+    let bon = s.echelle === echelle && s.niveau === niveau && x <= s.x && x >= s.x - 2 * marge && y <= s.y && y >= s.y - 2 * marge;
+    // (Demander chaque tronçon le garde en cache, et fait refaire ceux qui sont périmés.)
+    if (bon) for (const v of s.troncons) if (this.troncon(v.cx, v.cy, niveau, nappes) !== v.t) bon = false;
+    if (bon) return s;
+    const taille = TRONCON * TILE, r = RECOUVREMENT, { pixelWidth, pixelHeight } = this.world.map, g = s.g;
+    Object.assign(s, { x: x + marge, y: y + marge, echelle, niveau, troncons: [] });
+    const premier = (o) => Math.floor(Math.max(0, -o / echelle) / taille), dernier = (o, cote, carte) => Math.floor(Math.min(carte - 1, (cote - o) / echelle) / taille);
+    const cx0 = premier(s.x), cx1 = dernier(s.x, W, pixelWidth), cy0 = premier(s.y), cy1 = dernier(s.y, H, pixelHeight);
+    this.tronconsMax = Math.max(TRONCONS_MAX, (cx1 - cx0 + 1) * (cy1 - cy0 + 1) + 4);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.fillStyle = FOND_HORS_CARTE;
+    g.fillRect(0, 0, W, H);
+    g.setTransform(echelle, 0, 0, echelle, s.x, s.y);
+    g.save();
+    g.beginPath(); g.rect(0, 0, pixelWidth, pixelHeight); g.clip();
+    for (let cy = cy0; cy <= cy1; cy++) {
+      for (let cx = cx0; cx <= cx1; cx++) {
+        const t = this.troncon(cx, cy, niveau, nappes);
+        if (!t) { g.restore(); this.solPretRefuse = true; this.libererSol(); return null; }
+        g.drawImage(t, cx * taille - r, cy * taille - r, taille + 2 * r, taille + 2 * r);
+        s.troncons.push({ cx, cy, t });
+      }
+    }
+    g.restore();
+    return s;
+  }
+
+  libererSol() {
+    if (this.solGarde) this.solGarde.toile.width = this.solGarde.toile.height = 0;
+    this.solGarde = null;
   }
 
   /**
@@ -1021,6 +1085,7 @@ export class Renderer {
   viderTroncons(prefixe = '') {
     // Le tampon de travail aussi (tamponTroncon le recrée à la demande).
     if (this.tampon) { this.tampon.width = this.tampon.height = 0; this.tampon = null; }
+    this.libererSol();
     if (!this.troncons) return;
     for (const [cle, toile] of [...this.troncons]) {
       if (!cle.startsWith(prefixe)) continue;

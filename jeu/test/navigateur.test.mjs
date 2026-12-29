@@ -1574,6 +1574,23 @@ const relecture = await page.evaluate(async () => {
   await attendre(300);
   const apres = g.renderer.troncons.get(cle);
   r.sol = { avant: !!avant, refait: !!apres && apres !== avant, terrain: `${terrain0} → ${w.map.terrain[i]}` };
+  // Le sol gardé tout prêt à la taille de l'écran (solPret, js/render.js) : il porte le tronçon refait, et rend la même image que peint directement.
+  {
+    const rendu = g.renderer, pause = g.paused, lire = () => rendu.ctx.getImageData(0, 0, rendu.canvas.width, rendu.canvas.height).data;
+    const seul = ['drawEntities', 'drawFog', 'eclairer', 'drawParticules', 'drawEffects', 'animerEau'];
+    for (const f of seul) rendu[f] = () => {};
+    g.paused = true;
+    try {
+      rendu.render(0); rendu.render(0);
+      const garde = rendu.solGarde, pret = lire();
+      r.solPret = { garde: !!garde, aJour: !!garde && garde.troncons.some((v) => v.t === rendu.troncons.get(cle)) };
+      rendu.solPretRefuse = true; rendu.render(0);
+      const direct = lire();
+      let somme = 0;
+      for (let k = 0; k < pret.length; k++) somme += Math.abs(pret[k] - direct[k]);
+      r.solPret.ecart = +(somme / pret.length).toFixed(4);
+    } finally { rendu.solPretRefuse = false; for (const f of seul) delete rendu[f]; g.paused = pause; }
+  }
   // Une bête abattue tombe là où elle était, tournée comme elle : la dernière image de sa chute est la carcasse.
   const mod = await import('./js/sprites.js');
   const cerf = w.units.find((u) => u.type === 'deer' && !u.dead), { aspect, x: xb, y: yb } = cerf;
@@ -1597,6 +1614,7 @@ check('la charge d’un villageois s’affiche avec l’icône de la ressource',
 check('le coin transparent de l’illustration du palais ne le sélectionne pas, ses dômes si', relecture.coin !== 'towncenter' && relecture.dome === 'towncenter',
   `coin : ${relecture.coin} · dômes : ${relecture.dome}`);
 check('un gisement d’or épuisé refait le sol en cache', relecture.sol.avant && relecture.sol.refait, JSON.stringify(relecture.sol));
+check('le sol gardé tout prêt est à jour, et identique au sol peint directement', relecture.solPret.garde && relecture.solPret.aJour && relecture.solPret.ecart < 0.1, JSON.stringify(relecture.solPret));
 check('une carcasse est la bête elle-même, tombée là où elle était, tournée comme elle', relecture.carcasse.chute && relecture.carcasse.ici && relecture.carcasse.vue === relecture.carcasse.attendue && relecture.carcasse.image === relecture.carcasse.derniere,
   JSON.stringify(relecture.carcasse));
 
