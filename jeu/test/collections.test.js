@@ -356,8 +356,9 @@ console.log('\n--- Les teintures ---');
   check('les troupes en armure de plates changent aussi d’acier — sauf en argent, qui est déjà leur matière ; les autres gardent leur gris',
     ['jade', 'obsidienne', 'amethyste'].every((m) => ['militia', 'champion', 'knight'].every((modele) => !egal(essai(m, modele, [ACIER_])[0], ACIER_)) && egal(essai(m, 'villager', [ACIER_])[0], ACIER_) && egal(essai(m, 'solMilitia', [ACIER_])[0], ACIER_))
     && acierDeTeinture('argent', 'militia') === null && Math.abs(hsl(...essai('jade', 'champion', [ACIER_])[0])[0] - 150) < 8);
-  check('béliers, catapultes et Mercenaire atlante ne se teignent pas ; le Sphinx, lui, change de la tête aux pattes',
+  check('béliers, catapultes et Mercenaire atlante ne se teignent pas ; le Sphinx, lui, change de robe tout entier et garde son visage',
     ['ram', 'catapult', 'solRam', 'solCatapult', 'triton'].every((modele) => MODELES[modele] && Object.keys(TEINTURES).every((m) => reglesDeTeinture(m, modele).length === 0 && acierDeTeinture(m, modele) === null))
+    && Object.keys(TEINTURES).every((m) => [[214, 150, 84], [128, 106, 78], [150, 96, 44]].every((pelage) => !egal(essai(m, 'solHydra', [pelage])[0], pelage)) && egal(essai(m, 'solHydra', [[150, 96, 76]])[0], [150, 96, 76]))
     && !egal(essai('jade', 'solHydra', [[214, 150, 84]])[0], [214, 150, 84]) && egal(essai('jade', 'solMilitia', [[214, 150, 84]])[0], [214, 150, 84])
     && ['solHydra', 'militia', 'champion', 'knight'].every((modele) => MODELES[modele]));
   // Les Gorvaks et les Astréens : chaque troupe change, leur peau et le tissu du camp jamais.

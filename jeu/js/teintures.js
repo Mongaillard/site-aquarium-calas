@@ -45,8 +45,8 @@ const OR = [
 const CUIR = [{ teinte: [14, 40], satMin: 0.3, lumMin: 0.12, lumMax: 0.8, fondu: 0 }];
 const ETOFFE = [...OR, { teinte: [250, 304], satMin: 0.08, lumMin: 0.08, lumMax: 0.86, fondu: 0 }];
 const FENETRES = {
-  // Le Sphinx est d'or de la tête aux pattes : c'est tout son corps qui change de matière.
-  solHydra: [{ teinte: [20, 64], satMin: 0.34, lumMin: 0.2, lumMax: 0.9, fondu: 0 }],
+  // Le Sphinx, lui, change de robe : tout son pelage, son or et ses galons. Son visage d'homme (moins de 22°) reste de chair.
+  solHydra: [{ teinte: [24, 64], satMin: 0.14, lumMin: 0.1, lumMax: 0.94, fondu: 0 }],
   // Béliers et catapultes : leurs ferrures sont trop menues, la teinture n'y laissait que des taches.
   ram: [], catapult: [], solRam: [], solCatapult: [],
   // Le Mercenaire atlante : des écailles turquoise, pas d'or à changer.
