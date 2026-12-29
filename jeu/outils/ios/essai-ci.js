@@ -47,6 +47,11 @@
     const s = sauvee();
     dire('resume', { etat: document.visibilityState, ...etatDuJeu(), ecriteALaPause: typeof s === 'number' && heureDeLaPause !== null && s >= heureDeLaPause });
   });
+  // Entre deux mesures, le jeu ne dessine que quatre images par seconde : à plein régime, la carte graphique simulée du Mac de
+  // GitHub déborde (5 Go le 29/12/2026), et ni la capture ni le passage à l'arrière-plan n'arrivent plus jusqu'au téléphone.
+  const vraieImage = window.requestAnimationFrame.bind(window);
+  let doucement = false;
+  window.requestAnimationFrame = (f) => (doucement ? setTimeout(() => vraieImage(f), 250) : vraieImage(f));
   const imagesParSeconde = () => new Promise((r) => {
     let n = 0;
     const t0 = performance.now();
@@ -78,6 +83,7 @@
       canevas: g && g.renderer ? g.renderer.canvas.width : 0, ips: await imagesParSeconde(), erreurs: erreurs.slice(),
     });
     document.documentElement.dataset.essaiCi = 'partie';
+    doucement = true;
     // Les adversaires ne décident plus rien : la compilation automatique est lente
     // (simulateur sans carte graphique), et une partie perdue pendant qu'elle
     // attend ne s'enregistrerait plus à l'arrière-plan — l'essai qui suit le vérifie.
@@ -108,6 +114,7 @@
 
     // La vue à 360° : elle s'ouvre pendant la partie, dans le WebKit de l'iPhone (carte graphique, paquets, images).
     await attendre(6000);   // la compilation automatique capture d'abord la vue classique
+    doucement = false;
     const t0 = performance.now();
     if (g && g.basculerVue) await g.basculerVue(true).catch((e) => erreurs.push(`vue 360 : ${String((e && e.message) || e)}`));
     await attendre(3000);
@@ -117,5 +124,6 @@
       modeles: formes.filter((f) => f.pret).length, absents: formes.filter((f) => f.absent).length,
       ips: await imagesParSeconde(), erreurs: erreurs.slice(),
     });
+    doucement = true;
   });
 })();

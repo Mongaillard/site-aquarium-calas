@@ -174,11 +174,17 @@ jobs:
           sleep 2
           # À l'arrière-plan (les Réglages passent devant), puis de retour : la partie
           # doit s'être écrite et mise en pause (lignes visibilite, pause, resume).
-          # (Une commande restée sans réponse n'arrête pas l'essai : c'est la ligne « resume », exigée plus bas, qui fait foi.)
-          borne 120 xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null || echo "(ouverture des Réglages sans réponse)"
-          sleep 6
-          borne 120 xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null || echo "(retour au jeu sans réponse)"
-          sleep 6
+          # (C'est la ligne « resume », exigée plus bas, qui fait foi. Un simulateur débordé peut ne jamais recevoir l'ordre : tant que le jeu
+          # n'en a rien vu, on le redonne, trois fois au plus. Une ligne « resume » écrite, bonne ou mauvaise, ne se rejoue pas.)
+          J="$RUNNER_TEMP/essai/journal-application.txt"
+          for fois in 1 2 3; do
+            borne 60 xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null || echo "(ouverture des Réglages sans réponse, $fois)"
+            attendre "$J" pause 30; sleep 3
+            borne 60 xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null || echo "(retour au jeu sans réponse, $fois)"
+            attendre "$J" resume 30
+            if grep -a -q "ESSAI-CI resume " "$J"; then break; fi
+          done
+          sleep 2
           date "+%H:%M:%S capture 3-retour"; capture 3-retour
           borne 30 xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
