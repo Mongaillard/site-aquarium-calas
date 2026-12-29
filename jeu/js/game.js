@@ -14,11 +14,12 @@ import { rivalConnu, caractereDuRival, ficheDuRival } from './rivaux.js';
 import { Scenario, refDeScenario, scenarioDe, formatDe, interditesDe } from './scenarios.js';
 import { GameMap, BLOCK, TERRAIN } from './map.js';
 import { dresserLaMer, bancPres, capDuPort } from './mer.js';
-import { PathFinder } from './pathfinding.js';
+import { BUDGET_DE_CHEMIN, PathFinder } from './pathfinding.js';
 import { Unit, Animal, Building, Projectile, STATE, computeDamage } from './entities.js';
 import { SpatialGrid, RNG, dist, dist2, canAfford, payCost, clamp } from './utils.js';
 import { AIPlayer } from './ai.js';
 import { Remparts } from './remparts.js';
+import { Debords } from './debords.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -177,6 +178,7 @@ export class World {
     // La mer (js/mer.js), dressée une fois la carte finie : les navires y ont leurs cartes, et leurs chemins.
     dresserLaMer(this.map);
     this.remparts = new Remparts(this);   // murs et portails (js/remparts.js)
+    this.debords = new Debords(this);     // les cases où un bâtiment dépasse de son emprise (js/debords.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
@@ -522,6 +524,7 @@ export class World {
     if (solidite !== 100) { const part = b.hp / b.maxHp; b.maxHp = Math.round((b.maxHp * solidite) / 100); b.hp = b.maxHp * part; }
     this.entities.push(b);
     this.buildings.push(b);
+    this.debords.perime = true;
     this.byId.set(b.id, b);
     this.remparts.ajouter(b);
     if (complete) this.recomputePopulation();
@@ -722,10 +725,11 @@ export class World {
       // (En marche offensive, elle va jusqu'au pied de ce mur en engageant ce qu'elle croise : voir Unit.updateMove.)
       if (this.remparts.nombre > 0 && unit.state === STATE.ATTACK_MOVE && !req.rect) {
         const mur = this.remparts.percee(unit, req.x, req.y);
-        if (mur) { unit.setPath(pathfinder.find(Math.floor(unit.x / TILE), Math.floor(unit.y / TILE), mur.tx, mur.ty, { adjacent: true, smooth: false, cout: this.zoneEvitee(unit.playerIndex) }) || []); continue; }
+        if (mur) { unit.setPath(pathfinder.find(Math.floor(unit.x / TILE), Math.floor(unit.y / TILE), mur.tx, mur.ty, { adjacent: true, smooth: false, cout: this.casesContournees(unit), budget: this.zoneEvitee(unit.playerIndex) ? 0 : BUDGET_DE_CHEMIN }) || []); continue; }
       }
-      // Les cases que son camp évite (voir makePlayer) : le chemin en fait le tour.
-      const cout = this.zoneEvitee(unit.playerIndex);
+      // Les cases que son camp évite (voir makePlayer), et les murs qui dépassent : le chemin en fait le tour.
+      // (Les zones d'un camp sont vastes : la recherche peut s'étaler, voir PathFinder.find. Un pied de mur, lui, ne change rien à son budget.)
+      const cout = this.casesContournees(unit), budget = this.zoneEvitee(unit.playerIndex) ? 0 : BUDGET_DE_CHEMIN;
       const sx = Math.floor(unit.x / TILE);
       const sy = Math.floor(unit.y / TILE);
       if (req.rect) {
@@ -734,12 +738,18 @@ export class World {
         const r = req.rect;
         const gxr = clamp(Math.floor(req.x / TILE), r.x0, r.x1);
         const gyr = clamp(Math.floor(req.y / TILE), r.y0, r.y1);
-        unit.setPath(pathfinder.find(sx, sy, gxr, gyr, { rect: r, smooth: false, cout }) || []);
+        unit.setPath(pathfinder.find(sx, sy, gxr, gyr, { rect: r, smooth: false, cout, budget, angles: true }) || []);
         continue;
       }
       let gx = clamp(Math.floor(req.x / TILE), 0, this.map.w - 1);
       let gy = clamp(Math.floor(req.y / TILE), 0, this.map.h - 1);
       let adjacent = req.adjacent;
+      // Envoyée dans un mur qui dépasse de son bâtiment : elle s'arrête au pied, sur la case ouverte la plus proche.
+      const { cases: murs } = this.debords, but = unit.destination;
+      if (murs && !adjacent && !unit.def.naval && murs[this.map.idx(gx, gy)] && but && but.x === req.x && but.y === req.y) {
+        const pied = carte.findOpenTile(gx, gy, 4, 40, (i) => murs[i] !== 0);
+        if (pied) { gx = pied.tx; gy = pied.ty; unit.destination = { x: gx * TILE + TILE / 2, y: gy * TILE + TILE / 2 }; }
+      }
       // Cible bloquée dont aucune case voisine n'est libre (centre d'un grand
       // bâtiment, par exemple) : l'A* explorerait toute la carte pour rien.
       // On vise alors directement la case libre la plus proche.
@@ -749,10 +759,10 @@ export class World {
         gx = free.tx; gy = free.ty; adjacent = false;
       }
       // Chemin complet, sans lissage : l'unité lisse elle-même en marchant.
-      let path = pathfinder.find(sx, sy, gx, gy, { adjacent, smooth: false, cout });
+      let path = pathfinder.find(sx, sy, gx, gy, { adjacent, smooth: false, cout, budget, angles: true });
       if (!path && !adjacent) {
         const free = carte.findFreeTile(gx, gy, unit.def.naval ? 24 : 6);   // (un navire envoyé à terre s'arrête au plus près de la rive)
-        if (free) path = pathfinder.find(sx, sy, free.tx, free.ty, { smooth: false, cout });
+        if (free) path = pathfinder.find(sx, sy, free.tx, free.ty, { smooth: false, cout, budget, angles: true });
       }
       unit.setPath(path || []);
     }
@@ -768,17 +778,24 @@ export class World {
     return (player && player.zoneEvitee) || null;
   }
 
+  /** Tout ce que les chemins de cette unité contournent : les cases que son camp évite et, à terre, les murs qui dépassent (js/debords.js) — ou null. */
+  casesContournees(unit) {
+    const zone = this.zoneEvitee(unit.playerIndex);
+    return unit.def.naval ? zone : this.debords.avec(unit.playerIndex, zone);
+  }
+
   /**
    * Ce segment ne passe-t-il par aucune case pire que `permis`, dans le
    * relevé des cases à éviter ? (Son point de départ ne compte pas : on a le
    * droit de sortir d'une zone.)
    */
   segmentHorsZone(evite, x0, y0, x1, y1, permis) {
-    const map = this.map;
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TILE / 2));
-    for (let k = 2; k <= n; k++) {
-      const tx = Math.floor((x0 + ((x1 - x0) * k) / n) / TILE), ty = Math.floor((y0 + ((y1 - y0) * k) / n) / TILE);
-      if (map.inBounds(tx, ty) && evite[map.idx(tx, ty)] > permis) return false;
+    const { map } = this, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TILE / 4)), depart = map.idx(Math.floor(x0 / TILE), Math.floor(y0 / TILE)), M = 4;
+    // (À quatre pixels près : couper court n'est pas frôler l'angle.)
+    const pire = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return map.inBounds(tx, ty) && map.idx(tx, ty) !== depart && evite[map.idx(tx, ty)] > permis; };
+    for (let k = 1; k <= n; k++) {
+      const x = x0 + ((x1 - x0) * k) / n, y = y0 + ((y1 - y0) * k) / n;
+      if (pire(x - M, y - M) || pire(x + M, y - M) || pire(x - M, y + M) || pire(x + M, y + M)) return false;
     }
     return true;
   }
@@ -1291,6 +1308,7 @@ export class World {
   killEntity(entity, source, silent = false) {
     if (entity.dead) return;
     entity.dead = true;
+    if (entity.kind === 'building') this.debords.perime = true;
     entity.selected = false;
     this.byId.delete(entity.id);
     const owner = this.players[entity.playerIndex] || this.gaia;
@@ -1819,6 +1837,7 @@ export class World {
   }
 
   onBuildingCompleted(building) {
+    this.debords.perime = true;
     this.recomputePopulation();
     this.map.dirty = true;
     // (Une ligne de mur s'annonce une fois, à son dernier morceau.)

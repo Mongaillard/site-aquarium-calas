@@ -539,6 +539,7 @@ export function restoreWorld(data) {
   world.updateFog(true);
   world.events.length = 0;
   world.map.dirty = true;
+  world.debords.perime = true;   // (les murs qui dépassent, d'après les bâtiments repris : js/debords.js)
   return world;
 }
 

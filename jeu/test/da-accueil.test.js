@@ -511,11 +511,11 @@ function partie(options, secondes) {
   return w;
 }
 essai('parties témoins', () => {
-  // Empreintes relevées par ce même calcul — de nouveau le 13/10/2026 : les deux peuples se jouent autrement.
+  // Empreintes relevées par ce même calcul — de nouveau le 13/10/2026 : les deux peuples se jouent autrement ; le 29/12/2026 : les troupes contournent les murs qui dépassent (js/debords.js), et l'ordinateur commence toujours par les tireurs en Express.
   const classique = partie({ seed: 808, mapSize: 'small', mode: 'classique', civs: ['atlante', 'solarien'] }, 240);
-  check('la partie Classique témoin (graine 808, quatre minutes) se rejoue à l’identique', empreinte(classique) === '5e567654', empreinte(classique));
+  check('la partie Classique témoin (graine 808, quatre minutes) se rejoue à l’identique', empreinte(classique) === '0e6a217c', empreinte(classique));
   const express = partie({ seed: 4242, mapSize: 'small', mode: 'express', civs: ['solarien', 'atlante'] }, 180);
-  check('la partie Express témoin (graine 4242, trois minutes) aussi', empreinte(express) === '5f10839c', empreinte(express));
+  check('la partie Express témoin (graine 4242, trois minutes) aussi', empreinte(express) === '28d3ef86', empreinte(express));
 
   const instantane = JSON.parse(JSON.stringify(serializeWorld(classique)));
   const repris = restoreWorld(instantane);

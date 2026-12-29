@@ -412,6 +412,8 @@ function advance(world, seconds, stop) {
 {
   // Sans attaque : l'unité ignore l'ennemi, même collé.
   const world = sandbox(4);
+  // (L'éclaireur du joueur, lui, garde son attitude : il viendrait frapper l'ennemi à sa place.)
+  for (const u of world.units.slice()) if (!u.isVillager && !u.isAnimal) world.killEntity(u, null, true);
   const tc = world.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
   const pacifist = world.spawnUnit(0, 'militia', tc.x + TILE * 6, tc.y + TILE * 6);
   const enemy = world.spawnUnit(1, 'militia', pacifist.x + TILE, pacifist.y);

@@ -2,16 +2,9 @@
 # Pour chaque pixel de son image : à quelle hauteur (en pixels d'écran) est ce qu'on y voit. Son pied au sol est donc à y + hauteur ;
 # une troupe dont les pieds sont plus haut que ce pied-là est derrière, et ce pixel la cache (jeu/js/devant.js).
 # Une planche par peuple -> jeu/assets/hauteurs-<peuple>.webp, et jeu/js/hauteurs-planche.js. Un point par pixel monde, des hauteurs au pas de 2.
-import json,re,os,zlib,math,numpy as np; from PIL import Image
-J=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),'jeu'); V=J+'/assets/vue360/'; R=json.load(open(V+'modeles.json'))
-BATI=13; EL=math.radians(40); PAS=2; PORTS=['portEst','portSudEst','port','portSudOuest','portOuest','portNordOuest','portNord','portNordEst']
-def lit(nom):
-    r=R[nom]; b=np.frombuffer(zlib.decompress(open(f'{V}{nom}.bin','rb').read()),np.uint8); n,i=r['n'],r['i']; e=np.zeros((n,5),np.int64)
-    for c in range(5): e[:,c]=b[2*c*n:2*c*n+n].astype(np.int64)+(b[2*c*n+n:2*c*n+2*n].astype(np.int64)<<8)
-    k=np.cumsum(np.where(e&1,-(e+1)//2,e//2),axis=0)%65536; t=b[10*n:].astype(np.int64); d=t[:i]+(t[i:2*i]<<8)+(t[2*i:3*i]<<16)
-    x=np.empty(i,np.int64); haut=0
-    for q,v in enumerate(d.tolist()): x[q]=haut-v; haut=max(haut,x[q]+1)
-    lo,hi=np.array(r['min']),np.array(r['max']); return (k[:,:3]/8191*(hi-lo)+lo)[x].reshape(-1,3,3)
+import re,os,math,numpy as np; from PIL import Image
+from modele import J,BATI,lit
+EL=math.radians(40); PAS=2; PORTS=['portEst','portSudEst','port','portSudOuest','portOuest','portNordOuest','portNord','portNordEst']
 def carte(P,tour,L,W,H,ax,ay):
     """P en mètres (x : l'est, y : le haut, z : le sud) ; L : largeur monde d'une case de W pixels"""
     e=L/W; s=BATI*3*e; c_,s_=math.cos(tour),math.sin(tour); P=np.stack([P[...,0]*c_+P[...,2]*s_,P[...,1],-P[...,0]*s_+P[...,2]*c_],-1)*s

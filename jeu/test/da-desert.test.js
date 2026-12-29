@@ -499,10 +499,10 @@ console.log('\n--- La simulation, à l’identique ---');
     };
   };
   const AVANT = [
-    // (Relevées de nouveau le 13/10/2026 : les peuples se jouent autrement — js/config.js, CIVILISATIONS. Le terrain, lui, n'a pas bougé.)
-    { seed: 4101, civs: ['solarien', 'atlante'], temps: 600, ages: [1, 1], scores: [4765, 4698], entites: 136, positions: 3551583723, terrain: 4156755414, ressources: [[165, 15, 320], [151, 119, 343]] },
-    { seed: 77, civs: ['atlante', 'solarien'], temps: 600, ages: [0, 0], scores: [3968, 4161], entites: 119, positions: 3922527211, terrain: 1086135328, ressources: [[271, 308, 403], [25, 362, 400]] },
-    { seed: 2024, civs: ['solarien', 'solarien'], temps: 600, ages: [0, 1], scores: [4471, 5064], entites: 129, positions: 3800167612, terrain: 1239323807, ressources: [[59, 448, 384], [165, 121, 277]] },
+    // (Relevées de nouveau le 29/12/2026 : les troupes contournent les murs qui dépassent, js/debords.js — et le 13/10/2026 : les peuples se jouent autrement — js/config.js, CIVILISATIONS. Le terrain, lui, n'a pas bougé.)
+    { seed: 4101, civs: ['solarien', 'atlante'], temps: 600, ages: [0, 1], scores: [4071, 4429], entites: 129, positions: 3434284828, terrain: 4156755414, ressources: [[31, 389, 291], [55, 201, 382]] },
+    { seed: 77, civs: ['atlante', 'solarien'], temps: 600, ages: [0, 0], scores: [3912, 4264], entites: 121, positions: 2949623777, terrain: 1086135328, ressources: [[264, 239, 291], [70, 370, 374]] },
+    { seed: 2024, civs: ['solarien', 'solarien'], temps: 600, ages: [1, 1], scores: [4485, 4754], entites: 131, positions: 515210686, terrain: 1239323807, ressources: [[84, 59, 283], [105, 270, 347]] },
   ];
   /** Une partie IA contre IA ; `afficher` : tout ce que le rendu calcule désormais, refait toutes les cinq secondes de jeu. */
   const partie = ({ seed, civs }, afficher) => {

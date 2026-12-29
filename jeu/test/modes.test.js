@@ -474,7 +474,11 @@ console.log('--- Les ordinateurs ---');
   let trajet = 0;
   while (pres(mien, 9) < 4 && trajet < 150) { w.update(DT); trajet += DT; }
   check('… ils traversent la carte et arrivent à sa base', pres(mien, 9) === 4, `${pres(mien, 9)} sur place après ${Math.round(trajet)} s`);
+  // (Une minute de calme : les ordinateurs d'en face se tiennent tranquilles. Un éclaireur qui passe, et la garde le poursuit.)
+  const enFace = w.ais.filter((a) => !w.allies(a.index, 0)); w.ais = w.ais.filter((a) => !enFace.includes(a));
+  for (const u of w.units) if (!u.dead && !u.isAnimal && u.playerIndex >= 0 && !w.allies(u.playerIndex, 0) && !u.isVillager) u.stop();
   for (let i = 0; i < 60 * TICKS_PER_SECOND; i++) w.update(DT);
+  w.ais.push(...enFace);
   check('… une minute plus tard ils y sont toujours : la garde dure trois minutes, comptées du départ',
     pres(mien, 11) >= 3 && ia.gardes.size >= 3, `${pres(mien, 11)} sur place, ${ia.gardes.size} postés`);
   check('« À toi de voir » les libère', w.consigner(0, 1, 'libre') === true && ia.consigne === null && ia.gardes.size === 0);

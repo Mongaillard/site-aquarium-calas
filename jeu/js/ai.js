@@ -639,6 +639,11 @@ export class AIPlayer {
     if (popRoom <= 3 && player.popCap < popMax) return 'house';
     if (!this.aDepot('lumbercamp', 'wood') && this.villagers.length >= 4) return 'lumbercamp';
     if (!this.aDepot('mill') && this.villagers.length >= 6) return 'mill';
+    // Une partie qui s'ouvre à l'Âge Féodal (Express, Positions) commence par les tireurs, ou par le bâtiment que son caractère préfère :
+    // une caserne d'abord, et ses lanciers mangent la nourriture des ouvriers (Positions : 13 minutes au lieu de 11, mesuré sur 77
+    // graines). Ce choix tenait jusque-là à l'instant où sortait le huitième ouvrier.
+    const prefere = this.caractere ? this.caractere.prefere : CIVILISATIONS[player.civ].prefere;
+    if (player.age >= 1 && !['barracks', 'archery', prefere].some((type) => type && this.has(type))) return prefere || 'archery';
     if (!this.has('barracks') && this.villagers.length >= 8) return 'barracks';
     if (!this.aDepot('miningcamp', 'gold') && this.villagers.length >= 9) return 'miningcamp';
     if (RELIEFS[this.world.reliefId].mer && !this.has('port') && this.villagers.length >= 9 && this.world.time >= (this.rechercheDuPort || 0)) return 'port';
@@ -656,7 +661,6 @@ export class AIPlayer {
     if (player.age >= 1) {
       // (Un rival bâtit d'abord le bâtiment de son caractère : l'écurie du Cavalier passe avant l'archerie.)
       // (Sans rival, c'est son peuple qui dit par où commencer : l'enclos des montures, chez les Solariens.)
-      const prefere = this.caractere ? this.caractere.prefere : CIVILISATIONS[player.civ].prefere;
       if (prefere && !this.has(prefere)) return prefere;
       if (!this.has('archery')) return 'archery';
       if (!this.has('stable')) return 'stable';

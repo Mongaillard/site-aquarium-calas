@@ -727,8 +727,21 @@ export class Unit extends Entity {
   }
 
   updateIdle(dt) {
+    // Au repos là où un mur vient de se dresser (les bâtisseurs, le chantier fini) : elle en sort d'elle-même.
+    if (this.sortirDuMur(dt)) { this.guardPoint = null; return; }
     if (!this.guardPoint) this.guardPoint = { x: this.x, y: this.y };
     this.tryAcquireTarget(dt);
+  }
+
+  /** Un pas vers la case ouverte la plus proche, si elle se tient dans un mur qui dépasse de son bâtiment (js/debords.js). */
+  sortirDuMur(dt) {
+    const { debords } = this.world;
+    if (this.def.naval || !debords.en(this.x, this.y, TILE)) return false;
+    const pied = this.carte.findOpenTile(Math.floor(this.x / TILE), Math.floor(this.y / TILE), 4, 40, (i) => debords.cases[i] !== 0);
+    if (!pied) return false;
+    const x = this.x, y = this.y;
+    this.stepToward(pied.tx * TILE + TILE / 2, pied.ty * TILE + TILE / 2, dt);
+    return this.x !== x || this.y !== y;
   }
 
   /**
@@ -1431,10 +1444,10 @@ export class Unit extends Entity {
     // Examen croissant depuis le nœud courant, arrêté au premier nœud caché :
     // un ou deux tests par tick dans le cas courant. Viser un nœud lointain
     // acquiert ceux d'avant — on n'a plus à passer par leurs cases.
-    // Le chemin contourne les cases que son camp évite (voir World.zoneEvitee) :
+    // Le chemin contourne les cases que son camp évite et les murs qui dépassent (voir World.casesContournees) :
     // couper droit vers un nœud lointain ramènerait l'unité au travers. Le
     // raccourci ne passe donc par rien de pire que les nœuds qu'il saute.
-    const evite = this.world.zoneEvitee(this.playerIndex);
+    const evite = this.world.casesContournees(this);
     const fin = Math.min(last, this.pathIndex + LOOKAHEAD);
     let target = -1, pire = 0;
     for (let j = this.pathIndex; j <= fin; j++) {
@@ -1776,7 +1789,9 @@ export class Building extends Entity {
     // Une case OUVERTE : la case libre la plus proche peut être une poche murée
     // par les bâtiments voisins, d'où l'unité formée — ou sortie de l'abri — ne
     // sortirait jamais.
-    let free = map.findOpenTile(this.tx + milieu, this.ty + this.size, 8);
+    // (Et pas dans un mur qui dépasse, du sien ou du voisin : js/debords.js.)
+    const { cases: murs } = this.world.debords, dansUnMur = murs && ((i) => murs[i] !== 0);
+    let free = (murs && map.findOpenTile(this.tx + milieu, this.ty + this.size, 3, 40, dansUnMur)) || map.findOpenTile(this.tx + milieu, this.ty + this.size, 8);
     // Pour un camp qui a relevé les bâtiments ennemis qui tirent près de chez
     // lui (voir World.zoneEvitee) : si cette sortie est sous leurs flèches, ou
     // ne débouche que là, on sort par une autre case de son pourtour (ou une
@@ -1786,7 +1801,8 @@ export class Building extends Entity {
     const evite = this.world.zoneEvitee(this.playerIndex);
     const battue = evite && ((i) => evite[i] === 2);
     if (battue && free && (battue(map.idx(free.tx, free.ty)) || map.floodSize(free.tx, free.ty, 40, battue) < 40)) {
-      free = map.findOpenTile(this.tx + milieu, this.ty + milieu, milieu + 2, 40, battue) || free;
+      free = (murs && map.findOpenTile(this.tx + milieu, this.ty + milieu, milieu + 2, 40, (i) => battue(i) || dansUnMur(i)))
+        || map.findOpenTile(this.tx + milieu, this.ty + milieu, milieu + 2, 40, battue) || free;
     }
     free = free || map.findFreeTile(this.tx - 1, this.ty + this.size, 10);
     if (free) return { x: free.tx * TILE + TILE / 2, y: free.ty * TILE + TILE / 2 };

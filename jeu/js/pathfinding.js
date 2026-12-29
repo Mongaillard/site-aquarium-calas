@@ -15,6 +15,8 @@ const DIAGONAL = 14;
  * `cout` (1 : à éviter, 2 : dangereuse) : quatre cases de détour, ou huit.
  */
 const COUT_ZONE = 4 * STRAIGHT;
+/** Ce qu'une recherche peut explorer de cases avant de se contenter du plus près. */
+export const BUDGET_DE_CHEMIN = 6000;
 
 export class PathFinder {
   constructor(map) {
@@ -49,6 +51,7 @@ export class PathFinder {
    *   cout : surcoût par case (0, 1 ou 2, voir COUT_ZONE) — des cases à éviter
    *     sans les interdire : le chemin en fait le tour quand le détour reste
    *     raisonnable, et les traverse au plus court sinon
+   *   angles : une diagonale compte aussi les deux cases qu'elle frôle
    * @returns {{tx:number,ty:number}[] | null}
    */
   find(sx, sy, gx, gy, opts = {}) {
@@ -57,9 +60,9 @@ export class PathFinder {
     if (!map.inBounds(sx, sy) || !map.inBounds(gx, gy)) return null;
     const adjacent = !!opts.adjacent;
     const rect = opts.rect || null;
-    const cout = opts.cout || null;
+    const cout = opts.cout || null, angles = !!opts.angles;
     // (Avec des cases à éviter, la recherche s'étale : on lui laisse la carte entière.)
-    const budget = opts.budget || (cout ? w * h : 6000);
+    const budget = opts.budget || (cout ? w * h : BUDGET_DE_CHEMIN);
     const { blocked, masque } = map;
     const passable = opts.passable || ((i) => (blocked[i] & masque) === 0);
     const smooth = opts.smooth !== false;
@@ -127,7 +130,9 @@ export class PathFinder {
             // interdiction de couper un angle entre deux obstacles
             if (!passable(cy * w + nx) || !passable(ny * w + cx)) continue;
           }
-          const tentative = gScore[current] + (diagonal ? DIAGONAL : STRAIGHT) + (cout ? cout[ni] * COUT_ZONE : 0);
+          // (En diagonale, on frôle les deux cases de l'angle : à la marche, la pire des trois compte.)
+          const evite = !cout ? 0 : diagonal && angles ? Math.max(cout[ni], cout[cy * w + nx], cout[ny * w + cx]) : cout[ni];
+          const tentative = gScore[current] + (diagonal ? DIAGONAL : STRAIGHT) + evite * COUT_ZONE;
           const seen = stamp[ni] === gen;
           if (seen && closed[ni] === 1) continue;
           if (!seen || tentative < gScore[ni]) {
