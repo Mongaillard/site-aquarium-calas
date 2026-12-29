@@ -126,7 +126,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.mkdirSync(SORTIE, { recursive: true });
   try {
     for (const langue of langues.split(',')) for (const n of numeros.split(',').map(Number)) {
-      const s = { ...SCENES[n], ...(process.env.SCENE ? JSON.parse(process.env.SCENE) : {}) }, ctx = await nav.newContext({ viewport: { width: JEU.l - 10, height: JEU.h - 10 }, deviceScaleFactor: FINESSE, hasTouch: true, isMobile: true, serviceWorkers: 'block', locale: { fr: 'fr-FR', en: 'en-US', es: 'es-ES' }[langue] }), p = await ctx.newPage();
+      const s = { ...SCENES[n], ...(process.env.SCENE ? JSON.parse(process.env.SCENE) : {}) }, ctx = await nav.newContext({ viewport: { width: JEU.l - 10, height: JEU.h - 10 }, deviceScaleFactor: FINESSE, hasTouch: true, isMobile: true, serviceWorkers: 'block', locale: { fr: 'fr-FR', en: 'en-US', es: 'es-ES' }[langue] }), p = await ctx.newPage(); p.setDefaultTimeout(240000);
       p.on('pageerror', (e) => console.log('ERREUR', e.message));
       // Ce qui est en route : on ne photographie que quand plus rien n'arrive.
       const enRoute = new Set(); let dernier = Date.now(); const fini = (r) => { if (enRoute.delete(r)) dernier = Date.now(); };

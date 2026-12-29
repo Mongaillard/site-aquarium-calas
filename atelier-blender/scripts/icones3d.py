@@ -264,7 +264,10 @@ def _(X):   # un temple : trois marches, quatre colonnes, un fronton d'or
 def _(X): return [J('soleil',[met(revolution('d',[(.001,.050),(.09,.045),(.135,.022),(.150,.030),(.165,0),(.001,-.02)],X.or_,48),r=(90,0,0))]+[taille('r',[((.18)*cos(a-.13),.18*sin(a-.13)),((.33 if i%2==0 else .26)*cos(a),(.33 if i%2==0 else .26)*sin(a)),(.18*cos(a+.13),.18*sin(a+.13))],.020,.006,X.or_ if i%2==0 else X.bronze) for i,a in enumerate(np.linspace(0,2*pi,17)[:-1])]+[met(boule_('g',(0,0,0),.052,X.rubis,(1,.6,1),3),(0,-.052,0))])]
 @icone('rage',az=0,el=4)
 def _(X):   # deux haches de guerre, croisées sur un crâne : le clan
-    def h(): return J('hg',[tube('m',[(0,0,-.34),(0,0,.34)],.022,X.bois,res=3),tube('lien',[(0,0,.08),(0,0,.14)],.028,X.cuirn,res=3)]+[lame('l',[(s*a,b) for a,b in((.0,.17),(.05,.18),(.13,.12),(.20,.09),(.235,.20),(.235,.27),(.20,.38),(.13,.34),(.05,.29),(.0,.30))][::s],.044,X.fer,.5 if s<0 else .12) for s in(1,-1)])
+    def h():   # le fer : un corps de bronze qui s'évase, un tranchant d'acier en croissant, l'œil cerclé
+        def corps(s): return [(s*a,b) for a,b in((.0,.16),(.05,.175),(.10,.15),(.150,.105),(.178,.17),(.186,.235),(.178,.30),(.150,.365),(.10,.32),(.05,.295),(.0,.31))][::s]
+        def fil(s): A=np.linspace(-1,1,15); return ([(s*(.150+.036*(1-a*a)),.235+.130*a) for a in A]+[(s*(.168+.075*(1-a*a)),.235+.165*a) for a in A[::-1]])[::-s]
+        return J('hg',[tube('m',[(0,0,-.34),(0,0,.36)],.020,X.bois,res=3),tube('lien',[(0,0,.06),(0,0,.13)],.026,X.cuirn,res=3),tube('oeil',[(0,0,.165),(0,0,.305)],.034,X.bronze,res=3)]+[o for s in(1,-1) for o in(taille('corps',corps(s),.026,.008,X.bronze,bombe=.012),taille('fil',fil(s),.012,.006,X.fer))])
     return [met(h(),(-.02,.05,-.02),(0,52,0)),met(h(),(.02,.09,-.02),(0,-52,0))]+_crane(X,(0,-.10,-.06),.92)
 def _crane(X,p=(0,-.08,-.03),s=1.):
     vs=[];n,m=40,28

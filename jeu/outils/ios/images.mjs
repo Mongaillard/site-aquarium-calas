@@ -9,7 +9,7 @@
 //   - l'icône de l'App Store : 1024 × 1024, carrée et pleine — iOS arrondit
 //     lui-même les coins, et Apple refuse toute transparence ;
 //   - l'écran de lancement : 2732 × 2732, l'icône aux coins arrondis au
-//     centre, sur le papier du jeu (#fff4dc). Le storyboard de Capacitor le
+//     centre, sur la nuit du jeu (#17100a). Le storyboard de Capacitor le
 //     pose en « aspect fill » : un téléphone n'en montre que la bande
 //     centrale, d'où une icône qui n'occupe que le cinquième du carré.
 //
@@ -24,12 +24,12 @@ import { fileURLToPath } from 'node:url';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ACTIFS = path.join(RACINE, 'magasin', 'ios', 'App', 'App', 'Assets.xcassets');
-export const PAPIER = '#fff4dc';
+export const NUIT = '#17100a';
 export const ICONE = path.join(RACINE, 'magasin', 'fiche', 'icone-1024.png');
 
 async function rendre(page, corps, cote, chemin) {
   await page.setViewportSize({ width: cote, height: cote });
-  await page.setContent(`<!DOCTYPE html><html><body style="margin:0;background:${PAPIER}">${corps}</body></html>`);
+  await page.setContent(`<!DOCTYPE html><html><body style="margin:0;background:${NUIT}">${corps}</body></html>`);
   await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
   // Capture PNG sans canal alpha (fond opaque) : ce qu'Apple exige pour l'icône.
   await page.screenshot({ path: chemin, omitBackground: false });

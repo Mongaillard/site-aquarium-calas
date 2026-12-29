@@ -131,7 +131,7 @@ export function configDeLApplication(nom = nomDuJeuEn('fr'), identifiant = IDENT
     appName: essai ? 'Essai du jeu' : nom,
     webDir: 'www',
     // La couleur du papier sous la vue web : pas d'éclair blanc ou noir entre l'écran de lancement et l'accueil.
-    backgroundColor: '#fff4dc',
+    backgroundColor: '#17100a',
     // (Un doigt qui reste sur un lien n'ouvre pas l'aperçu du site.)
     ios: { allowsLinkPreview: false },
     plugins: {
