@@ -102,11 +102,11 @@ function makePlayer(index, name, isAI, civ = DEFAULT_CIV) {
     ageProgress: null,
     techs: new Set(),
     defeated: false,
-    // (Les sept derniers sont affaire de peuple : ses traits de départ, puis sa technologie — voir CIVILISATIONS.)
+    // (Les huit derniers sont affaire de peuple : ses traits de départ, puis sa technologie — voir CIVILISATIONS.)
     mods: {
       attackMelee: 0, attackPierce: 0, meleeArmor: 0, pierceArmor: 0,
       villagerSpeed: 1, villagerCarry: 0, range: 0, gatherRate: 1,
-      porteeDesTours: 0, vieDesBatiments: 100, construction: 100, vieInfanterie: 0, vitesseArmee: 100, rage: 0, chaine: 0,
+      porteeDesTours: 0, vieDesBatiments: 100, construction: 100, formation: 100, vieInfanterie: 0, vitesseArmee: 100, rage: 0, chaine: 0,
       ...(CIVILISATIONS[civDe(civ)].mods || {}),
     },
     // `destroyed` : le prix cumulé des troupes et bâtiments adverses abattus (voir detailScore).
@@ -1559,6 +1559,12 @@ export class World {
     return { ok: true };
   }
 
+  /** Le temps, en secondes, que ce camp met à former cette troupe (certains peuples forment leurs soldats plus vite). */
+  tempsDeFormation(playerIndex, unitType) {
+    const def = UNIT_TYPES[unitType], soldat = unitType !== 'villager' && !def.naval;
+    return soldat ? (def.trainTime * 100) / (this.players[playerIndex].mods.formation || 100) : def.trainTime;
+  }
+
   trainUnit(building, unitType) {
     const check = this.canTrain(building, unitType);
     if (!check.ok) {
@@ -1567,7 +1573,8 @@ export class World {
     }
     const def = UNIT_TYPES[unitType];
     payCost(this.players[building.playerIndex].resources, def.cost);
-    building.enqueue({ kind: 'unit', id: unitType, timeLeft: def.trainTime, total: def.trainTime, cost: def.cost });
+    const temps = this.tempsDeFormation(building.playerIndex, unitType);
+    building.enqueue({ kind: 'unit', id: unitType, timeLeft: temps, total: temps, cost: def.cost });
     return true;
   }
 

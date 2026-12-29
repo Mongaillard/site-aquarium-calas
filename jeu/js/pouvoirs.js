@@ -27,7 +27,7 @@ import { dist, dist2, clamp } from './utils.js';
 /** Les réglages. Durées en secondes, distances en cases, forces en pour cent. */
 export const POUVOIRS = {
   maree: {
-    recharge: 150,          // de vide à pleine
+    recharge: 180,          // de vide à pleine
     parBateau: 10, bateaux: 5,   // chaque bateau de pêche au travail : tant de plus par seconde, jusqu'à tant de bateaux
     montee: 2, duree: 30,   // l'eau monte (sans effet encore), puis tient
     rayon: 5.5,
@@ -37,20 +37,20 @@ export const POUVOIRS = {
     tir: 50,                // la cadence des bâtiments ennemis pris dans l'eau
   },
   zenith: {
-    periode: 120, midi: 30, fatigue: 30,   // midi occupe la fin de chaque période ; la fatigue suit
+    periode: 120, midi: 30, fatigue: 20,   // midi occupe la fin de chaque période ; la fatigue suit
     pas: 120, force: 120, pasFatigue: 90,
   },
   rage: {
-    parEnnemi: 7, parPerte: 7, parBatiment: 15,   // ce que chacun ajoute à la jauge, sur cent
+    parEnnemi: 5, parPerte: 5, parBatiment: 15,   // ce que chacun ajoute à la jauge, sur cent
     calme: 25, retombe: 1.5,                      // sans combat depuis tant de secondes, elle perd tant par seconde
     garde: 50,                                    // … pleine, elle attend tout ce temps avant de retomber
     duree: 20, souffle: 60,                       // le cri dure ; ensuite la jauge ne se remplit pas tout de suite
-    pas: 122, force: 145,
-    butinTroupe: 12, butinBatiment: 25,           // part du prix de l'abattu, moitié en vivres, moitié en or
-    champs: 85,                                   // ce que rendent leurs fermes
+    pas: 122, force: 142,
+    butinTroupe: 16, butinBatiment: 32,           // part du prix de l'abattu, moitié en vivres, moitié en or
+    champs: 92,                                   // ce que rendent leurs fermes
   },
   etoiles: {
-    reserve: 100, depart: 0,
+    reserve: 100,                                 // (vide au départ)
     debit: 0.22, parPuits: 3,   // poussière par seconde et par ouvrier, et ouvriers utiles à un puits
     pluie: { cout: 60, rayon: 2.8, delai: 1.5, vagues: 3, ecart: 0.8, part: 13, plafond: 11, batiments: 20 },   // part de la vie d'une troupe, en pour cent, et au plus tant de points
     dome: { cout: 45, rayon: 3.2, duree: 9 },
@@ -88,7 +88,7 @@ export class Pouvoirs {
       const oui = Array.isArray(choix) ? choix[i] !== false : choix !== false;
       const genre = oui ? POUVOIR_DE[p.civ] : null;
       if (!genre) return null;
-      return { genre, jauge: 0, jusque: 0, combat: -999, poussiere: genre === 'etoiles' ? POUVOIRS.etoiles.depart : 0 };
+      return { genre, jauge: 0, jusque: 0, combat: -999, poussiere: 0 };
     });
     this.actifs = this.camps.some(Boolean);
     if (this.camps.some((c) => c && c.genre === 'etoiles')) this.creuserLesPuits();
@@ -204,10 +204,11 @@ export class Pouvoirs {
     this.echauffer(autre, batiment ? r.parBatiment : r.parEnnemi);
     let prix = 0;
     for (const k in entity.def.cost) prix += entity.def.cost[k];
-    const part = Math.max(1, Math.round((prix * (batiment ? r.butinBatiment : r.butinTroupe)) / 200));
+    const taux = ((batiment ? r.butinBatiment : r.butinTroupe) * (w.mode.pillage ?? 100)) / 100;
+    const part = Math.max(1, Math.round((prix * taux) / 200));
     tueur.resources.food += part;
     tueur.resources.gold += part;
-    if (tueur.index === w.humanIndex) w.effects.push({ kind: 'butin', x: entity.x, y: entity.y - 10, montant: part, life: 1.4, max: 1.4 });
+    if (tueur.index === w.humanIndex) w.effects.push({ kind: 'butin', x: entity.x, y: entity.y - 10, montant: 2 * part, life: 1.4, max: 1.4 });
   }
 
   /** (Pendant le cri et le temps de reprendre son souffle, la jauge ne se remplit pas.) */

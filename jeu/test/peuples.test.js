@@ -41,7 +41,8 @@ check('chaque trait écrit dit le chiffre que le jeu applique', (() => {
   return (!A.mods.vieDesBatiments || a.includes(pourCent(A.mods.vieDesBatiments))) && (!A.mods.porteeDesTours || a.includes(`${A.mods.porteeDesTours} case`))
     && a.includes(`${A.troupes.hydra.regen} points de vie par seconde`) && s.includes(pourCent(S.vitesse.villager))
     && a.includes('+10 points de vie') && s.includes('+10 % de vitesse')
-    && Object.values(CIVILISATIONS).every((c) => !c.mods?.construction || c.mods.construction === 100 || c.traits.some((t) => t.includes(`${pourCent(c.mods.construction)} ${c.mods.construction > 100 ? 'plus' : 'moins'} vite`)));
+    && Object.values(CIVILISATIONS).every((c) => !c.mods?.construction || c.mods.construction === 100 || c.traits.some((t) => t.includes(`${pourCent(c.mods.construction)} ${c.mods.construction > 100 ? 'plus' : 'moins'} vite`)))
+    && Object.values(CIVILISATIONS).every((c) => !c.mods?.formation || c.traits.some((t) => t.includes(`soldats se forment ${pourCent(c.mods.formation)} ${c.mods.formation > 100 ? 'plus' : 'moins'} vite`)));
 })(), `${A.traits.join(' ')} / ${S.traits.join(' ')}`);
 check('les prix, les âges et les bâtiments restent les mêmes pour tous : un peuple ne change que ses traits', ['cost', 'trainTime', 'hp', 'attack', 'age', 'from', 'pop'].every((champ) => Object.keys(UNIT_TYPES).every((t) => JSON.stringify(troupeDe(t, 'solarien')[champ]) === JSON.stringify(UNIT_TYPES[t][champ]) && JSON.stringify(troupeDe(t, 'atlante')[champ]) === JSON.stringify(UNIT_TYPES[t][champ]))));
 {
@@ -51,7 +52,7 @@ check('les prix, les âges et les bâtiments restent les mêmes pour tous : un p
 
 console.log('--- Les troupes d’un peuple ---');
 check('une troupe que le peuple ne change pas reste celle du jeu, sans copie', troupeDe('militia', 'solarien') === UNIT_TYPES.militia && troupeDe('villager', 'atlante') === UNIT_TYPES.villager && troupeDe('archer', 'atlante') === UNIT_TYPES.archer);
-check('Fellahs, Chacals dressés et Méharistes marchent plus vite, de ce que dit le trait', ['villager', 'scout', 'knight'].every((t) => proche(troupeDe(t, 'solarien').speed, (UNIT_TYPES[t].speed * S.vitesse[t]) / 100)) && S.vitesse.villager === 110);
+check('Fellahs, Chacals dressés et Méharistes marchent plus vite, de ce que dit le trait', ['villager', 'scout', 'knight'].every((t) => proche(troupeDe(t, 'solarien').speed, (UNIT_TYPES[t].speed * S.vitesse[t]) / 100)) && S.vitesse.villager === 115);
 check('la même troupe demandée deux fois est le même objet, et il ne se modifie pas', troupeDe('villager', 'solarien') === troupeDe('villager', 'solarien') && Object.isFrozen(troupeDe('villager', 'solarien')));
 check('l’Hydre des Atlantes mord trois ennemis et se soigne ; le Sphinx balaie et ne se soigne pas', troupeDe('hydra', 'atlante').morsures === 3 && troupeDe('hydra', 'atlante').regen === 3 && !troupeDe('hydra', 'atlante').balayage
   && troupeDe('hydra', 'solarien').balayage === true && !(troupeDe('hydra', 'solarien').morsures > 1) && !troupeDe('hydra', 'solarien').regen);
@@ -66,8 +67,9 @@ console.log('--- Dans la partie ---');
   check('chaque camp reçoit les traits de son peuple au départ', atlante.mods.porteeDesTours === (A.mods.porteeDesTours || 0) && atlante.mods.vieDesBatiments === (A.mods.vieDesBatiments || 100) && atlante.mods.construction === 100
     && solarien.mods.construction === (S.mods.construction || 100) && solarien.mods.porteeDesTours === 0 && solarien.mods.vieDesBatiments === 100);
   const fellah = w.units.find((u) => u.playerIndex === 1 && u.isVillager), villageois = w.units.find((u) => u.playerIndex === 0 && u.isVillager);
-  check('un Fellah marche 10 % plus vite qu’un Villageois', proche(fellah.speedPx(), villageois.speedPx() * 1.1, 1e-9) && fellah.def !== villageois.def);
+  check('un Fellah marche 15 % plus vite qu’un Villageois', proche(fellah.speedPx(), villageois.speedPx() * 1.15, 1e-9) && fellah.def !== villageois.def);
   const centres = w.buildings.filter((b) => b.type === 'towncenter');
+  check('les Solariens forment leurs soldats plus vite, pas leurs ouvriers', proche(w.tempsDeFormation(1, 'militia'), (UNIT_TYPES.militia.trainTime * 100) / S.mods.formation) && w.tempsDeFormation(0, 'militia') === UNIT_TYPES.militia.trainTime && w.tempsDeFormation(1, 'villager') === UNIT_TYPES.villager.trainTime);
   const vieDeBase = Math.round(BUILDING_TYPES.towncenter.hp * w.mode.townCenterHp);
   check('les bâtiments des Atlantes ont les points de vie que dit leur trait ; ceux des Solariens, ceux du jeu', centres[0].maxHp === Math.round((vieDeBase * atlante.mods.vieDesBatiments) / 100) && centres[0].hp === centres[0].maxHp && centres[1].maxHp === vieDeBase);
   const tourA = w.spawnBuilding(0, 'tower', centres[0].tx + 6, centres[0].ty, true), tourS = w.spawnBuilding(1, 'tower', centres[1].tx - 6, centres[1].ty, true);

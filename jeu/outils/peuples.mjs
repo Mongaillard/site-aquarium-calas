@@ -12,11 +12,13 @@
 //                                             avant la première partie
 //     SANS=1 npm run peuples                → sans le pouvoir de chaque peuple (js/pouvoirs.js)
 //     SANS=mage npm run peuples             → sans celui d'un seul peuple
+//     GRAINES=880011 npm run peuples        → d'autres cartes : un réglage se confirme là où il n'a pas été cherché
 //
 // Chaque carte se joue deux fois, les peuples échangeant leurs places : la carte
 // ne favorise alors personne. Sans aucun trait, le résultat est exactement
 // moitié-moitié — c'est le zéro de la mesure. À 80 parties, un écart de moins de
-// dix points n'est pas un écart : c'est le bruit. Quatre rencontres se jouent à la
+// dix points n'est pas un écart : c'est le bruit. Pour départager deux réglages voisins,
+// il en faut deux ou trois cents. Quatre rencontres se jouent à la
 // fois, une par processeur (COEURS=2 pour en laisser à d'autres).
 //
 // Les traits des peuples (js/config.js, CIVILISATIONS) se règlent ici : aucun
@@ -46,7 +48,7 @@ async function jouer({ format, peuples, de, a, retouche }) {
   let egalites = 0, nettes = 0, duree = 0;
   for (let carte = de; carte < a; carte++) {
     for (const ordre of [[0, 1], [1, 0]]) {
-      const monde = new World({ mode: format, difficulty: 'normal', seed: 1000 + carte * 7919, civs: ordre.map((i) => peuples[i]), places: ['ordinateur', 'ordinateur'], pouvoirs: ordre.map((i) => pouvoirs[i]) });
+      const monde = new World({ mode: format, difficulty: 'normal', seed: (Number(process.env.GRAINES) || 1000) + carte * 7919, civs: ordre.map((i) => peuples[i]), places: ['ordinateur', 'ordinateur'], pouvoirs: ordre.map((i) => pouvoirs[i]) });
       // (Un format sans chronomètre s'arrête de lui-même ; à défaut, au bout de 45 minutes de jeu.)
       const plafond = 20 * 60 * (GAME_MODES[format].timeLimit ? 25 : 45);
       for (let pas = 0; pas < plafond && !monde.gameOver; pas++) monde.update(1 / 20);

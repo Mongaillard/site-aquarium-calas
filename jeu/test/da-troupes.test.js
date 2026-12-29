@@ -285,9 +285,9 @@ console.log('\n--- La simulation se déroule à l’identique ---');
   const parties = [
     // (Relevées de nouveau le 13/10/2026 : une règle a changé à dessein — les deux peuples se jouent autrement ;
     // et le 29/12/2026 : les troupes contournent les murs qui dépassent des bâtiments, js/debords.js,
-    // puis marchent en ordre de bataille, js/formation.js.)
-    [{ seed: 2026, mapSize: 'small', difficulty: 'normal', civs: ['atlante', 'solarien'] }, 11, '2d9fab72-2746'],
-    [{ seed: 77, mapSize: 'medium', difficulty: 'hard', civs: ['solarien', 'atlante'] }, 9, 'b3ed4df7-3038'],
+    // puis marchent en ordre de bataille, js/formation.js, et chaque peuple a son pouvoir, js/pouvoirs.js.)
+    [{ seed: 2026, mapSize: 'small', difficulty: 'normal', civs: ['atlante', 'solarien'] }, 11, 'b998fbe3-2756'],
+    [{ seed: 77, mapSize: 'medium', difficulty: 'hard', civs: ['solarien', 'atlante'] }, 9, '7168a39f-3038'],
   ];
   for (const [options, minutes, attendue] of parties) {
     const w = new World(options);

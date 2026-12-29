@@ -842,6 +842,8 @@ body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { displ
 #hud .cd-piste .cd-gris { border-radius: 3px 0 0 3px; background: #3c3a42; }
 #hud #cadran.midi { background: var(--b-choisi); color: #fff0c4; box-shadow: var(--b-ombre), 0 0 12px 3px rgba(255, 190, 70, .6); }
 #hud #cadran.las .cd-texte { color: #b9b3c2; }
+/* (Le cadran ajoute une ligne à gauche : les boutons de droite restent en haut, pas sous la petite carte.) */
+#hud.au-soleil #topbar { align-items: flex-start; }
 #hud.au-soleil #chef-box { top: calc(102px + var(--safe-top)); }
 #hud.au-soleil #alerts { top: calc(104px + var(--safe-top)); }
 #hud.au-soleil #chef-box:not(.hidden) ~ #alerts { top: calc(148px + var(--safe-top)); }

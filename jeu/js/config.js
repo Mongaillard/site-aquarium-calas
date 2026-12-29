@@ -566,6 +566,8 @@ export const GAME_MODES = {
     victory: 'towncenter', aiRush: 0.25, aiVillagers: 8,
     aiBatiments: ['archery'], aiTroupes: ['militia', 'spearman', 'archer'],
     townCenterHp: 0.5, timeLimit: 300,
+    // (Presque personne n'y récolte : à plein, le Pillage des Gorvaks y vaudrait une armée — js/pouvoirs.js.)
+    pillage: 30,
   },
   express: {
     id: 'express', name: 'Express', icon: 'modeExpress',
@@ -734,7 +736,8 @@ export const DEFAULT_CIV = 'atlante';
  *   mods    : ce que le camp reçoit dès le départ (voir makePlayer, js/game.js) —
  *             `porteeDesTours` (cases de portée en plus pour ses tours),
  *             `vieDesBatiments` (leurs points de vie, en pour cent),
- *             `construction` (vitesse des chantiers, en pour cent) ;
+ *             `construction` (vitesse de leurs chantiers, en pour cent),
+ *             `formation` (vitesse à former leurs soldats, en pour cent) ;
  *   vitesse : ses troupes qui marchent plus vite, en pour cent de leur vitesse ;
  *   troupes : ce qui change dans la définition d'une troupe (voir troupeDe) —
  *             `regen` (points de vie rendus par seconde hors du combat),
@@ -742,13 +745,21 @@ export const DEFAULT_CIV = 'atlante';
  *   tech    : sa technologie propre (TECHS) ;
  *   armee, prefere : ce que son ordinateur forme, âge par âge, et le bâtiment
  *             militaire qu'il bâtirait d'abord (js/ai.js) — absents, il joue comme toujours.
- * Les peuples sont réglés les uns contre les autres par des parties entre
- * ordinateurs (`npm run peuples`, outils/peuples.mjs) : aucun ne doit l'emporter
- * nettement. Ce que ces mesures ont écarté, le 13/10/2026, sur 80 parties
- * Express chacune : une portée en plus pour le bâtiment principal des Atlantes
- * (98 % de victoires) ou une tour offerte au départ (100 %) — l'ordinateur ne
- * sait pas attaquer ce qui tire ; des chantiers 20 % plus rapides pour les
- * Solariens (70 %). Avec les traits ci-dessous : 50 %.
+ * Chacun a aussi son pouvoir (js/pouvoirs.js) : la Marée, le Zénith, le Pillage et la Rage, la Poussière d'étoiles.
+ * Les peuples et leurs pouvoirs sont réglés les uns contre les autres de deux façons : des armées pareilles qui se
+ * rencontrent, avec et sans pouvoir (`npm run duels`), et des parties entières entre ordinateurs (`npm run
+ * peuples`), en Escarmouche ET en Express — un réglage bon dans l'une peut être mauvais dans l'autre. Aucun peuple
+ * ne doit l'emporter nettement. Ce que ces mesures ont écarté : une portée en plus pour le bâtiment principal des
+ * Atlantes (98 % de victoires) ou une tour offerte au départ (100 %) — l'ordinateur ne sait pas attaquer ce qui
+ * tire. Ce qu'elles ont donné, le 29/12/2026 :
+ *   – à armée égale les Astréens valent les autres, mais ils gagnaient neuf parties Express sur dix sans même leur
+ *     pouvoir : ils bâtissent et forment donc leurs soldats plus lentement — peu nombreux, mais redoutables ;
+ *   – le Zénith des Solariens reste modeste : à +26 % de force au lieu de 20, il gagne tous les combats où chacun a
+ *     son pouvoir. Et ils ne forment leurs soldats qu'un peu plus vite : à +20 %, ils en envoyaient davantage se
+ *     faire abattre de loin, et perdaient sept parties sur dix contre les Astréens ;
+ *   – le Pillage des Gorvaks pèse surtout là où l'on récolte peu : voir `pillage` dans GAME_MODES.
+ * Une mesure se confirme sur d'autres cartes que celles qui ont servi à régler, et sur une centaine de parties par
+ * rencontre : un réglage tenu pour bon sur seize cartes donnait 70 % aux Gorvaks sur vingt-quatre autres.
  */
 export const CIVILISATIONS = {
   atlante: {
@@ -771,14 +782,14 @@ export const CIVILISATIONS = {
     devise: 'Ils vont vite.',
     traits: [
       'Pouvoir, le Zénith : toutes les 2 minutes, il est midi pendant 30 secondes. Toute l’armée court 20 % plus vite et frappe 20 % plus fort.',
-      'Après midi, l’armée est fatiguée : 10 % plus lente pendant 30 secondes.',
-      'Leurs chantiers avancent 12 % plus vite.',
-      'Fellahs, Chacals dressés et Méharistes marchent 10 % plus vite.',
+      'Après midi, l’armée est fatiguée : 10 % plus lente pendant 20 secondes.',
+      'Leurs chantiers avancent 30 % plus vite, et leurs soldats se forment 10 % plus vite.',
+      'Les Fellahs marchent 15 % plus vite, Chacals dressés et Méharistes 10 %.',
       'Le Sphinx frappe tous les ennemis devant lui, mais ne se soigne pas.',
       'Technologie propre : Marche du Soleil, +10 % de vitesse à toute l’armée.',
     ],
-    mods: { construction: 112 },
-    vitesse: { villager: 110, scout: 110, knight: 110 },
+    mods: { construction: 130, formation: 110 },
+    vitesse: { villager: 115, scout: 110, knight: 110 },
     troupes: { hydra: { morsures: 1, balayage: true } },
     tech: 'marche',
     // (Aux deux premiers âges, son ordinateur forme ce que forment les autres : des éclaireurs en première ligne
@@ -831,7 +842,7 @@ export const CIVILISATIONS = {
     devise: 'Ils cognent fort.',
     traits: [
       'Pouvoir, la Rage : les combats remplissent une jauge. Pleine, touchez le cor : pendant 20 secondes, tout le clan charge et frappe plus fort, gobelins compris.',
-      'Pillage : chaque ennemi abattu rapporte des vivres et de l’or, chaque bâtiment détruit davantage. En échange, leurs fermes donnent 15 % de moins.',
+      'Pillage : chaque ennemi abattu rapporte des vivres et de l’or, chaque bâtiment détruit davantage. En échange, leurs fermes donnent 8 % de moins.',
       'Cogneurs, Embrocheurs et Briseurs frappent plus fort : +1 attaque.',
       'Leurs bâtiments ont 8 % de points de vie en moins.',
       'Le Troll des marais écrase un ennemi à la fois, d’un coup énorme, et démolit les murs.',
@@ -894,15 +905,15 @@ export const CIVILISATIONS = {
     devise: 'Ils frappent de loin.',
     traits: [
       'Pouvoir, la Poussière d’étoiles : vos ouvriers la puisent dans des puits qui brillent sur la carte. Elle paie trois sorts : la pluie d’étoiles, le dôme et le portail.',
-      'Leurs chantiers avancent 15 % moins vite.',
+      'Leurs chantiers avancent 20 % moins vite, et leurs soldats se forment 35 % moins vite.',
       'Mages et Arcanistes tirent 1 case plus loin.',
       'Mages, Arcanistes et troupes au corps à corps ont moins de points de vie.',
       'Le Dragon des étoiles crache son feu à 4 cases.',
       'Technologie propre : Chaîne d’éclairs, chaque tir rebondit sur un deuxième ennemi.',
     ],
-    mods: { construction: 85 },
+    mods: { construction: 80, formation: 65 },
     troupes: {
-      archer: { range: 6, hp: 25, attack: 5 }, crossbowman: { range: 7, hp: 40, attack: 10 },
+      archer: { range: 6, hp: 23, attack: 5 }, crossbowman: { range: 7, hp: 40, attack: 10 },
       militia: { hp: 40 }, spearman: { hp: 40 }, knight: { hp: 92 }, champion: { hp: 78 },
       hydra: { morsures: 1, attack: 15, attackType: 'pierce', range: 4, projectile: true, hp: 240, bonus: { building: 6 } },
     },

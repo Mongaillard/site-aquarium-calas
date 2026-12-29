@@ -452,7 +452,7 @@ export class RenduPouvoirs {
     ctx.globalCompositeOperation = 'lighter'; lueur(ctx, cx, cy, cote * 0.72, ASTRE, 0.45 * f);
   }
 
-  /** Ce que rapporte un ennemi abattu, au-dessus de lui (le joueur seul le voit : c'est à lui). */
+  /** Ce que rapporte un ennemi abattu, vivres et or ensemble, au-dessus de lui (le joueur seul le voit : c'est à lui). */
   butin(ctx, P, fx) {
     const v = 1 - fx.life / fx.max, s = P(fx.x, fx.y, 18 + v * 26);
     if (!s) return;

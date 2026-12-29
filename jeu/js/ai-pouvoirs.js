@@ -108,7 +108,7 @@ export function tenirLesPuits(ia) {
  * part. (Attendre midi à chaque fois les faisait gagner trois Escarmouches sur quatre, et perdre en Express : c'était
  * l'heure de l'attaque qui jouait, pas le soleil.)
  */
-const PATIENCE = +(globalThis.process?.env?.PATIENCE ?? 25);
+const PATIENCE = 25;
 export function heureDeLaVague(ia, vague, cible) {
   const c = ia.world.pouvoirs.camp(ia.index);
   if (!c || c.genre !== 'zenith' || !vague.length || !cible) return true;

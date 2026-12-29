@@ -126,6 +126,14 @@ console.log('--- Gorvaks : le Pillage et la Rage ---');
   const autre = w.spawnUnit(1, 'spearman', O.x + 6 * TILE, O.y), tombe = w.spawnUnit(0, 'spearman', O.x + 5 * TILE, O.y);
   w.killEntity(tombe, autre);
   check('perdre un des siens l’échauffe aussi : le camp dominé finit par charger', proche(P.camp(0).jauge, (R.parEnnemi + R.parBatiment + R.parPerte) / 100));
+  {
+    const court = new World({ mode: 'escarmouche', difficulty: 'normal', seed: 4242, civs: ['orque', 'atlante'], places: ['distant', 'distant'] }), Q = plaine(court), avant = court.players[0].resources.gold;
+    court.killEntity(court.spawnUnit(1, 'champion', Q.x + 3 * TILE, Q.y), court.spawnUnit(0, 'champion', Q.x, Q.y));
+    const longue = partie(['orque', 'atlante']), L = plaine(longue), avantL = longue.players[0].resources.gold;
+    longue.killEntity(longue.spawnUnit(1, 'champion', L.x + 3 * TILE, L.y), longue.spawnUnit(0, 'champion', L.x, L.y));
+    const g = court.players[0].resources.gold - avant, gL = longue.players[0].resources.gold - avantL;
+    check('en Escarmouche, où l’on récolte peu, le Pillage rapporte moins — mais il rapporte', g > 0 && g < gL && Math.abs(g / gL - court.mode.pillage / 100) < 0.12, `${g} / ${gL}`);
+  }
   check('l’adversaire, lui, ne gagne rien', w.players[1].resources.food === partie(['orque', 'atlante']).players[1].resources.food);
   w.killEntity(autre, null, true);
   const j = P.camp(0).jauge;
