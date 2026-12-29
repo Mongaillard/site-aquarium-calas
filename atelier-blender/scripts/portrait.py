@@ -12,6 +12,7 @@ POSES={'villageois':(dict(bassin_r=(0,0,-4),dos=(2,0,0),regard=(-2,2,-12),main_l
  'sapeur':(dict(bassin=(0,.01,0),dos=(0,0,-2),regard=(-6,0,-8)),(1.50,.80,18,8)),
  'triton':(dict(bassin=(0,.02,-.03),bassin_r=(4,0,-12),dos=(6,0,-4),regard=(-6,0,-6),main=(-.40,-.25,1.10),hampe=(87,-60),prise_r=1.10,main_l=('pend',18,10,30)),(1.58,.84,20,8)),
  'pretresse':(dict(MV._R0,dos=(-1,0,-2),regard=(-4,2,-8),main_l=('pend',14,4,16)),(1.42,.66,16,8))}   # à cheval : une pose du geste, et le recul vers l'avant du cheval
+POSES.update({'sol-chacal':(('repos',.30),(0,1.12,-64,8)),'sol-sphinx':(('repos',.30),(0,1.30,-34,8))})      # une bête seule : le cadre vise sa tête
 def tenue_(nom,C,p):
     nom=MV.TROUPES[nom].get('base',nom)
     if nom=='arbaletrier': return MV.arbalete(C,{**__import__('mouvements4')._B0,**p})
@@ -23,5 +24,9 @@ def tenue_(nom,C,p):
 if __name__=='__main__':
     nom=sys.argv[1]; X,A,C,O,T_=monte(nom); arm=A['arm']; ba=T_.get('base',nom); p,vue=T_['portrait'] if 'portrait' in T_ else POSES[ba]; z,larg,an,el,y0=((*map(float,os.environ['VUE'].split(',')),) if 'VUE' in os.environ else vue)+(0,)*(4==len(vue)); p,D,ph=T_['gestes'][p[0]]['f'](C,p[1]) if isinstance(p,tuple) else tenue_(nom,C,{**MV.APLOMB,**p} if ba in('pavoisier','frondeur','sapeur') else G.manche({**MV.APLOMB,**p})); p.setdefault('montre',()); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); bpy.context.view_layer.update()
     sc,_=eclairage(int(sys.argv[3]) if len(sys.argv)>3 else 96); cd=bpy.data.cameras.new('p'); cd.type='ORTHO'; cd.ortho_scale=larg*1.2; co=bpy.data.objects.new('p',cd); sc.collection.objects.link(co); sc.camera=co; a,e=math.radians(an),math.radians(el); d=V((-math.sin(a)*cos(e),-cos(a)*cos(e),math.sin(e))); co.location=V((0,y0,z))+d*10; co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
+    if 'fauve' in T_:
+        q=arm.pose.bones['tete']; m=arm.matrix_world@((q.head*.35+q.tail*.65)); co.location+=m-V((0,y0,z))-V((0,0,cd.ortho_scale*(.10 if nom=='sol-chacal' else .17))); print('cadre',m[:])
+    elif nom.startswith('sol-') and 'VUE' not in os.environ:      # le cadre suit la tête : les Solariens n'ont pas tous la taille de leurs modèles atlantes
+        t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.235,'sol-mehariste':.20,'sol-archer-monte':.20}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
     l=bpy.data.lights.new('face','SUN'); l.energy=1.6; l.angle=.6; o=bpy.data.objects.new('face',l); sc.collection.objects.link(o); o.rotation_euler=V((.35,1,-.25)).to_track_quat('-Z','Y').to_euler()
     k=int(os.environ.get('TAILLE','720')); sc.render.resolution_x,sc.render.resolution_y=k,k*6//5; sc.cycles.use_denoising=True; f=f"{sys.argv[2] if len(sys.argv)>2 else '.'}/portrait-{nom}.png"; sc.render.filepath=f; bpy.ops.render.render(write_still=True); print('FINI',f)
