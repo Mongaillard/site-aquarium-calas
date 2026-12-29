@@ -24,7 +24,7 @@ def fabrique(nom):
 def dromadaire(X):
     """celui du méhariste, sans son cavalier ; à cette taille son poil ne se voit plus : la peau prend la couleur du pelage"""
     import fauves as F; F.matieres_soleil2(X); H=F.bete('dromadaire',X,dru=.02,housse=(-.10,.47,lambda u:.62-.05*abs(2*u-1)**3)); H['O']+=F.harnache_dromadaire(H,X)
-    o=next(o for o in H['O'] if o.name.split('.')[0]=='robe'); n=np.array([v.normal for v in o.data.vertices]); c=F.robe('dromadaire',H['P'],n)[1]*(.95,.77,.58); o.data.color_attributes['robe'].data.foreach_set('color',np.c_[c,np.ones(len(c))].astype('f4').ravel()); return H
+    o=next(o for o in H['O'] if o.name.split('.')[0]=='robe'); n=np.array([v.normal for v in o.data.vertices]); c=F.robe('dromadaire',H['P'],n)[1]*(.66,.54,.38); o.data.color_attributes['robe'].data.foreach_set('color',np.c_[c,np.ones(len(c))].astype('f4').ravel()); return H
 def range_(nom):
     vide(); X,H,O=fabrique(nom); dg=bpy.context.evaluated_depsgraph_get(); C=bpy.data.collections.new('m-'+nom); P=[]; t_=.70 if nom.startswith('drom') else TAILLE; ech=Matrix.Scale(t_,4)
     for o in O:
