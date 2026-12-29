@@ -88,17 +88,30 @@ if __name__=='__main__':
             b_,c_=v[i],v[(i+1)%len(v)]; n=min(24,max(2,int(max((b_-c0).length,(c_-c0).length)/.20)))
             P+=[c0+(b_-c0)*(k_/n)+(c_-b_)*(j/k_)*(k_/n) for k_ in range(1,n+1) for j in range(k_)] if n>1 else []
         return [c0.lerp(x,.985) for x in P]
+    # une feuille sans épaisseur (bannière, store, peau tendue) se voit de ses deux côtés : son endroit regarde parfois le mur
+    feuillet=set(); faite=set()
+    for q0 in bm.faces:
+        if q0 in faite: continue
+        pile,morceau,ouvert=[q0],[],False; faite.add(q0)
+        while pile:
+            q=pile.pop(); morceau.append(q)
+            for e in q.edges:
+                ouvert|=len(e.link_faces)==1
+                for w in e.link_faces:
+                    if w not in faite: faite.add(w); pile.append(w)
+        if ouvert and len(morceau)<=4000: feuillet.update(morceau)
     mince=[]
     for q in bm.faces:
         if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
         n_=q.normal; c0=q.calc_center_median(); P_=[c0]+semis(q,c0); vu=False
-        for n_,c_,r in((n__,p_,r_) for n__ in((n_,-n_) if q.material_index in etoffe else(n_,)) for p_ in P_ for r_ in R_):   # (une étoffe d'un rempart se voit d'un côté ou de l'autre)
+        for n_,c_,r in((n__,p_,r_) for n__ in((n_,-n_) if q.material_index in etoffe or (GENRE!='remparts' and q in feuillet and not os.environ.get('UN_COTE')) else(n_,)) for p_ in P_ for r_ in R_):   # (une étoffe d'un rempart se voit d'un côté ou de l'autre)
             d=r
             if r.dot(n_)<.05: continue
-            if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; mince.append((q.calc_area(),q.normal.copy(),P_[1:],q.material_index)) if q.calc_area()>.25 and not any((c_-c0.lerp(v_.co,k_)).length<.02 for v_ in q.verts for k_ in(0,.55,.93)) else None; break
+            if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; mince.append((q.calc_area(),n_.copy(),P_[1:],q.material_index)) if q.calc_area()>.25 and not any((c_-c0.lerp(v_.co,k_)).length<.02 for v_ in q.verts for k_ in(0,.55,.93)) else None; break
         if not vu: mort.append(q)
     if mince:
         haut=[r_ for r_ in R_ if r_.z>.45]; bilan=sorted(((a*sum(any(r_.dot(n_)>.05 and bvh.ray_cast(p_+n_*.004,r_)[0] is None for r_ in haut) for p_ in P_)/len(P_),round(a,2),[round(x,1) for x in P_[0]],me.materials[i].name) for a,n_,P_,i in mince),key=lambda x:-x[0]); dit('grandes faces vues par un bord seulement :',len(mince),'dont on voit',round(sum(b[0] for b in bilan),2),'m²',[(round(b[0],2),)+b[1:] for b in bilan[:5]])
+    toile=[q for q in bm.faces if q in feuillet and me.materials[q.material_index] in X.equipe]; otees=set(mort); dit('toiles du camp : ôté',round(sum(q.calc_area() for q in toile if q in otees),2),'m² sur',round(sum(q.calc_area() for q in toile),2),'; facettes gardées',len(bm.faces)-len(mort))
     if os.environ.get('TROUS'): dit('FINI trous',NOM); os._exit(0)     # (pour chercher les modèles à refaire, sans rien cuire)
     __import__('bmesh').ops.delete(bm,geom=mort,context='FACES')
     # une toile (store, bannière) n'a qu'une face, vue des deux côtés : c'est la mieux éclairée des deux qu'on cuit, pas son envers à l'ombre
