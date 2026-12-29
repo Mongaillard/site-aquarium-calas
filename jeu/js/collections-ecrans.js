@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Les écrans des collections : l'Album, la page d'une collection, le blason à
 // composer, la route de la saison et son Passe — et les morceaux que les
-// autres écrans leur empruntent (les autocollants d'un coffre, le rayon des
+// autres écrans leur empruntent (les emblèmes d'un coffre, le rayon des
 // collections à la boutique, la carte de joueur de l'accueil).
 //
 // Aucune règle ici : tout vient de js/progression.js, tous les nombres de
@@ -69,14 +69,14 @@ export function enEuros(couronnes, avant = ', ', apres = '') {
 const SOURCES = { coffres: txt('Dans les coffres'), boutique: txt('À la boutique'), ligues: txt('Par les ligues'), saison: txt('Route de saison'), atelier: txt('En Éclats'), offre: txt('Offre de bienvenue'), campagne: txt('Campagne') };
 /** Les genres de pièces qui s'accordent au féminin : « la Bannière », « Portée ». */
 const FEMININS = ['banniere', 'teinture'];
-/** La rareté d'un autocollant : « Commun », « Rare », « Épique ». */
+/** La rareté d'un emblème : « Commun », « Rare », « Épique ». */
 const rarete = (p) => `<span class="prog-categorie" data-categorie="${p.rarete}">${R.collections.raretes[p.rarete]}</span>`;
 /** « le titre « Fermier » », « la Bannière de la Basse-cour », « l'Étendard de la Nuit », « le Cadre d'Or » : une pièce dans une phrase. */
 export function pieceEnPhrase(id) {
   const p = PIECES[id];
   if (p.genre === 'grade') return txt`le titre «\u00a0${p.nom}\u00a0»`;
   if (p.genre === 'epithete') return txt`le titre «\u00a0…\u00a0${p.nom}\u00a0»`;
-  if (p.genre === 'embleme') return txt`l’autocollant «\u00a0${p.nom}\u00a0»`;
+  if (p.genre === 'embleme') return txt`l’emblème «\u00a0${p.nom}\u00a0»`;
   // (L'article est affaire de français : chaque forme a sa clé, qu'une autre langue traduit comme elle l'entend.)
   if (/^[AEÉIOU]/.test(p.nom)) return txt`l’${p.nom}`;
   return FEMININS.includes(p.genre) ? txt`la ${p.nom}` : txt`le ${p.nom}`;
@@ -123,7 +123,7 @@ function ecranAlbum(profil) {
       ${htmlBlason(profil.blason, { sous: txt('Toucher pour composer ton blason') })}
     </button>
     <p class="col-bourses">${eclats(profil.eclats, 18)} <span>${accord(profil.eclats, 'Éclat', 'Éclats')}</span> · ${o.couronnes(profil.couronnes, 18)} <span>${accord(profil.couronnes, 'Couronne', 'Couronnes')}</span></p>
-    <p class="subtitle">${txt`${o.pluriel(total.reunis, 'pièce')} sur ${total.toutes}.`} ${txt('Chaque coffre contient au moins un autocollant ; un doublon devient des Éclats, qui achètent ceux qui te manquent.')}</p>
+    <p class="subtitle">${txt`${o.pluriel(total.reunis, 'pièce')} sur ${total.toutes}.`} ${txt('Chaque coffre contient au moins un emblème ; un doublon devient des Éclats, qui achètent ceux qui te manquent.')}</p>
     <ul class="col-liste">${lignes}</ul>`);
 }
 
@@ -177,7 +177,7 @@ function ecranCollection(id, profil, message = '', { confirmer = '' } = {}) {
   let suite = '';
   if (c.source === 'coffres') {
     const manque = a.total - a.reunis;
-    chapeau = manque ? `${txt('Ses autocollants sortent des coffres.')} ${txt`Il t’en manque ${manque} : chacun s’achète aussi en Éclats.`}` : txt('Tu as réuni tous ses autocollants.');
+    chapeau = manque ? `${txt('Ses emblèmes sortent des coffres.')} ${txt`Il t’en manque ${manque} : chacun s’achète aussi en Éclats.`}` : txt('Tu as réuni tous ses emblèmes.');
     const paliers = Object.entries(R.collections.paliers).map(([court, seuil]) => ({ seuil, piece: pieceDe(c.id, court) })).filter((x) => x.piece);
     const seuils = [...new Set(paliers.map((x) => x.seuil))].sort((x, y) => x - y);
     suite = `<h3>${txt('Ce que la collection donne')}</h3><ul class="col-paliers">${seuils.map((seuil) => {
@@ -185,7 +185,7 @@ function ecranCollection(id, profil, message = '', { confirmer = '' } = {}) {
       return `<li class="${a.reunis >= seuil ? 'atteint' : ''}"><span class="col-seuil">${seuil}</span>
         <span class="col-palier-pieces">${pieces.map((x) => `<span class="col-lot">${htmlPiece(x, { manque: cache(x) })}<small>${legende(x)}</small>${possede(profil, x) ? piedDePiece(profil, x) : ''}</span>`).join('')}</span></li>`;
     }).join('')}</ul>
-      <p class="hint">${txt`Un autocollant commun vaut ${R.collections.eclats.prix.commune} Éclats, un rare ${R.collections.eclats.prix.rare}, un épique ${R.collections.eclats.prix.epique}.`} ${txt`Les ${R.collections.eclats.selection.nombre} autocollants du jour, à la boutique, sont à moitié prix.`}</p>`;
+      <p class="hint">${txt`Un emblème commun vaut ${R.collections.eclats.prix.commune} Éclats, un rare ${R.collections.eclats.prix.rare}, un épique ${R.collections.eclats.prix.epique}.`} ${txt`Les ${R.collections.eclats.selection.nombre} emblèmes du jour, à la boutique, sont à moitié prix.`}</p>`;
   } else {
     if (c.source === 'boutique') {
       const lot = catalogueBoutique(profil, o.heure(), o.jour()).collections.find((x) => x.collection === c.id);
@@ -218,7 +218,7 @@ function ecranCollection(id, profil, message = '', { confirmer = '' } = {}) {
 
 // --- Le blason ---------------------------------------------------------------------
 
-const TITRES_DES_GENRES = { embleme: txt('Autocollant'), cadre: txt('Cadre'), banniere: txt('Bannière'), grade: txt('Titre : le premier mot'), epithete: txt('Titre : la suite'), teinture: txt('Teinture des troupes') };
+const TITRES_DES_GENRES = { embleme: txt('Emblème'), cadre: txt('Cadre'), banniere: txt('Bannière'), grade: txt('Titre : le premier mot'), epithete: txt('Titre : la suite'), teinture: txt('Teinture des troupes') };
 
 function ecranBlason(profil, message = '') {
   const sections = GENRES.map((genre) => {
@@ -226,13 +226,13 @@ function ecranBlason(profil, message = '') {
     const porte = profil.blason[genre];
     const choix = miennes.map((id) => `
       <button class="col-choix ${porte === id ? 'porte' : ''}" data-act="porter" data-arg="${id}" data-i="b" aria-pressed="${porte === id}" aria-label="${PIECES[id].nom}">${htmlPiece(id)}</button>`);
-    // (L'autocollant, la suite du titre et la teinture peuvent manquer.)
+    // (L'emblème, la suite du titre et la teinture peuvent manquer.)
     if (genre === 'embleme' || genre === 'epithete') {
       choix.unshift(`<button class="col-choix ${porte === null ? 'porte' : ''}" data-act="retirer" data-arg="${genre}" aria-pressed="${porte === null}"><span class="piece-vignette piece-mot"><b>${genre === 'embleme' ? txt('Aucun') : txt('Rien')}</b></span></button>`);
     } else if (genre === 'teinture') {
       choix.unshift(`<button class="col-choix ${porte === null ? 'porte' : ''}" data-act="retirer" data-arg="teinture" aria-pressed="${porte === null}" aria-label="${txt('Sans teinture : les troupes telles qu’elles sont')}">${htmlSansTeinture()}</button>`);
     }
-    let vide = genre === 'embleme' && !miennes.length ? `<p class="hint">${txt('Ton premier autocollant t’attend dans un coffre.')}</p>` : '';
+    let vide = genre === 'embleme' && !miennes.length ? `<p class="hint">${txt('Ton premier emblème t’attend dans un coffre.')}</p>` : '';
     if (genre === 'teinture') {
       vide = `<p class="hint">${txt('En partie, l’or et l’acier de tes troupes changent de matière ; le tissu de ton camp ne change jamais.')} <button class="btn small" data-ecran="collection" data-arg="teintures">${miennes.length ? txt('Les autres teintures') : txt('Voir les teintures')}</button></p>`;
     }
@@ -259,7 +259,7 @@ function htmlRecompense(r, deja = 0) {
   return `<span class="col-recompense">${htmlPiece(r.piece)}<small>${nom}</small>${deja ? `<small class="col-deja">${txt`Déjà à toi : ${eclats(deja)}`}</small>` : ''}</span>`;
 }
 
-/** Ce que contient la voie du Passe, compté sur la route : « 12 autocollants, la bannière… ». */
+/** Ce que contient la voie du Passe, compté sur la route : « 12 emblèmes, la bannière… ». */
 function contenuDuPasse() {
   const compte = { embleme: 0, autres: 0, couronnes: 0, eclats: 0 };
   for (const ligne of R.saisons.route) {
@@ -270,7 +270,7 @@ function contenuDuPasse() {
     else if (r.eclats) compte.eclats += r.eclats;
   }
   // (La teinture de la saison se dit à part : c'est la vedette — voir htmlVedette.)
-  return txt`la teinture de la saison, ${compte.embleme} autocollants, ${compte.autres - 1} pièces de blason (bannière, cadre, deux mots de titre), ${o.nombre(compte.couronnes)} Couronnes et ${o.nombre(compte.eclats)} Éclats`;
+  return txt`la teinture de la saison, ${compte.embleme} emblèmes, ${compte.autres - 1} pièces de blason (bannière, cadre, deux mots de titre), ${o.nombre(compte.couronnes)} Couronnes et ${o.nombre(compte.eclats)} Éclats`;
 }
 
 /**
@@ -353,7 +353,7 @@ function ecranSaison(profil, message = '', { confirmer = false } = {}) {
   if (ici && ici.scrollIntoView && !message && !confirmer && s.palier > 2) ici.scrollIntoView({ block: 'center' });
 }
 
-/** Ce que des événements ont donné, en une phrase : « 20 Éclats, l'autocollant « Citrouille casquée » ». */
+/** Ce que des événements ont donné, en une phrase : « 20 Éclats, l'emblème « Citrouille casquée » ». */
 export function resumeDesGains(evenements) {
   const gains = [];
   let nEclats = 0, nCouronnes = 0;
@@ -384,7 +384,7 @@ export function htmlBourses(profil) {
 /** Le nombre de choses qui attendent dans la saison : les paliers à prendre. */
 export const aPrendreDansLaSaison = (profil) => etatDeLaSaison(profil, o.jour()).aPrendre;
 
-/** À l'ouverture d'un coffre : ses autocollants, ce qu'une collection avancée donne alors, et ses Éclats. */
+/** À l'ouverture d'un coffre : ses emblèmes, ce qu'une collection avancée donne alors, et ses Éclats. */
 export function htmlPiecesDuCoffre(resultat, delai) {
   const lignes = [];
   let rang = 0;
@@ -412,13 +412,13 @@ export function htmlPiecesDuCoffre(resultat, delai) {
   return lignes.join('');
 }
 
-/** Ce que la boutique dit des autocollants du jour : combien il en reste, ou pourquoi il n'y en a plus. */
+/** Ce que la boutique dit des emblèmes du jour : combien il en reste, ou pourquoi il n'y en a plus. */
 function texteDeLaSelection(c) {
   const n = c.selection.length, max = R.collections.eclats.selection.nombre;
-  if (n === 0) return c.selectionPrise ? txt`Tu as pris tes autocollants du jour. D’autres demain : ${max} par jour, à moitié prix, en Éclats.` : txt('Il ne te manque aucun autocollant des coffres.');
-  const debut = n === 1 ? txt`Un autocollant qui te manque : ${max} par jour, à moitié prix, en Éclats.`
-    : txt`${['', '', txt('Deux'), txt('Trois')][n] || n} autocollants qui te manquent : ${max} par jour, à moitié prix, en Éclats.`;
-  return `${debut} ${txt('Un autocollant acheté n’est pas remplacé avant demain.')}`;
+  if (n === 0) return c.selectionPrise ? txt`Tu as pris tes emblèmes du jour. D’autres demain : ${max} par jour, à moitié prix, en Éclats.` : txt('Il ne te manque aucun emblème des coffres.');
+  const debut = n === 1 ? txt`Un emblème qui te manque : ${max} par jour, à moitié prix, en Éclats.`
+    : txt`${['', '', txt('Deux'), txt('Trois')][n] || n} emblèmes qui te manquent : ${max} par jour, à moitié prix, en Éclats.`;
+  return `${debut} ${txt('Un emblème acheté n’est pas remplacé avant demain.')}`;
 }
 
 /** À la boutique : le Passe, la sélection du jour (en Éclats), les collections vendues entières (en Couronnes). */
@@ -474,7 +474,7 @@ export function htmlRayonDesCollections(profil, c, confirmer) {
         <button class="col-bande" data-ecran="collection" data-arg="${col.id}" aria-label="${txt`Voir la collection : ${col.nom}`}">${col.emblemes.map((id) => htmlEmbleme(id)).join('')}</button>
         <span class="prog-offre-texte">
           <b>${col.nom}</b>
-          <small>${txt`${col.emblemes.length} autocollants, sa bannière, son cadre et ses deux mots de titre`}${lot.manquantes.length ? enEuros(lot.prix, ' · ') : ''}</small>
+          <small>${txt`${col.emblemes.length} emblèmes, sa bannière, son cadre et ses deux mots de titre`}${lot.manquantes.length ? enEuros(lot.prix, ' · ') : ''}</small>
         </span>
         ${lot.manquantes.length
     // (Ses deux prix mènent à sa page : l'achat s'y fait, tout son contenu sous les yeux.)
@@ -485,7 +485,7 @@ export function htmlRayonDesCollections(profil, c, confirmer) {
   }).join('');
   return `
     ${passe}
-    <h3>${txt('Autocollants du jour')}</h3>
+    <h3>${txt('Emblèmes du jour')}</h3>
     <p class="subtitle">${texteDeLaSelection(c)}</p>
     ${selection ? `<ul class="prog-articles">${selection}</ul>` : ''}
     ${teintures ? `<h3>${txt('Teintures des troupes')}</h3><p class="subtitle">${txt('L’or et l’acier de tes troupes dans une autre matière. En Éclats.')}</p><ul class="prog-articles">${teintures}</ul>` : ''}
@@ -529,7 +529,7 @@ const REFUS = txt('Sauvegarde impossible sur cet appareil : ce ne sera pas reten
 
 /**
  * Une action d'un de ces écrans. Renvoie true si elle était pour lui.
- * `revenir(profil, message, confirmer)` : pour un autocollant acheté depuis
+ * `revenir(profil, message, confirmer)` : pour un emblème acheté depuis
  * la boutique, redessine la boutique.
  */
 export function agirSurLesCollections(act, arg, i, profil, revenir, m) {
@@ -553,7 +553,7 @@ export function agirSurLesCollections(act, arg, i, profil, revenir, m) {
     const sonPrix = prixDePiece(profil, arg, o.jour());
     if (sonPrix === null) { montrer(profil, ''); return true; }
     const prix = autre ? enCouronnes(sonPrix) : sonPrix, solde = autre ? profil.couronnes : profil.eclats, dire = autre ? o.couronnes : eclats;
-    if (solde < prix) { montrer(profil, p.genre === 'teinture' ? txt`Il te manque ${dire(prix - solde)} pour cette teinture.` : txt`Il te manque ${dire(prix - solde)} pour cet autocollant.`); return true; }
+    if (solde < prix) { montrer(profil, p.genre === 'teinture' ? txt`Il te manque ${dire(prix - solde)} pour cette teinture.` : txt`Il te manque ${dire(prix - solde)} pour cet emblème.`); return true; }
     if (i !== '1' && i !== 's1') { montrer(profil, '', autre ? `${arg}~` : arg); return true; }
     const r = acheterPiece(profil, arg, o.jour(), autre ? 'couronnes' : undefined);
     if (r.erreur) { montrer(profil, ''); return true; }

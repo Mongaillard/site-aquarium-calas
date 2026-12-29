@@ -22,6 +22,7 @@ import { AIPlayer } from './ai.js';
 import { Remparts } from './remparts.js';
 import { Debords } from './debords.js';
 import { Transport } from './transport.js';
+import { Formation } from './formation.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -195,6 +196,7 @@ export class World {
     this.remparts = new Remparts(this);   // murs et portails (js/remparts.js)
     this.debords = new Debords(this);     // les cases où un bâtiment dépasse de son emprise (js/debords.js)
     this.transport = new Transport(this);   // les troupes à bord des navires (js/transport.js)
+    this.formation = new Formation(this);   // l'ordre de bataille des groupes (js/formation.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
@@ -620,6 +622,7 @@ export class World {
       if (u.target && u.target.kind === 'building' && !u.target.complete) u.target.assignedBuilders++;
     }
 
+    this.formation.update(dt);
     for (let i = 0; i < this.units.length; i++) this.units[i].update(dt);
     for (let i = 0; i < this.buildings.length; i++) this.buildings[i].update(dt);
 
@@ -1938,14 +1941,16 @@ export class World {
     }
     // (Ni soi ni un allié : on n'attaque que l'autre bord — et les bêtes.)
     if (target && !this.allies(target.playerIndex, playerIndex) && !target.dead) {
+      const combattants = [];
       for (const u of units) {
         if (u.isVillager && target.kind === 'building' && !target.complete) continue;
         // Un navire chargé, une cible trop loin dans les terres pour ses armes : ce sont ses troupes qui y vont.
         if (u.garrison && u.garrison.length > 0 && this.transport.horsDePortee(u, target) && this.transport.debarquer(u, target.x, target.y)) continue;
-        // Une soigneuse n'attaque pas : elle suit la troupe jusque-là.
-        if (u.def.heal || u.def.peche) { u.moveTo(worldX, worldY); continue; }
-        u.attackEntity(target);
+        if (u.def.peche) { u.moveTo(worldX, worldY); continue; }
+        combattants.push(u);
       }
+      // Les soigneuses n'attaquent pas : elles suivent la troupe, dans son dos (js/formation.js).
+      this.formation.attaquer(combattants, target);
       return { kind: target.isAnimal ? 'hunt' : 'attack', target, workers: units.filter((u) => u.isVillager).length };
     }
     if (target && target.playerIndex === playerIndex && target.kind === 'building') {
@@ -2196,7 +2201,7 @@ export class World {
     return prises.size;
   }
 
-  /** Déplacement de groupe : les unités visent des points répartis autour de la cible. */
+  /** Déplacement de groupe : chacun à sa place autour du but, les plus solides devant (js/formation.js). */
   formationMove(units, x, y, aggressive) {
     // Une unité à l'abri ne prend pas l'ordre (la sélection peut encore la
     // contenir) : elle n'a ni place dans la formation ni pas du groupe — elle
@@ -2204,26 +2209,7 @@ export class World {
     units = units.filter((u) => !u.garrisonedIn);
     if (units.length === 0) return;
     if (units.length === 1) { units[0].groupSpeed = 0; units[0].moveTo(x, y, aggressive); return; }
-    // Le groupe avance au rythme du plus lent : l'armée arrive ensemble.
-    let slowest = Infinity;
-    for (const u of units) {
-      const own = u.def.speed * TILE * (u.isVillager ? u.player.mods.villagerSpeed : 1);
-      if (own < slowest) slowest = own;
-    }
-    // (Des navires se tiennent plus au large l'un de l'autre.)
-    let spacing = TILE * 1.15;
-    for (const u of units) if (u.def.naval) spacing = Math.max(spacing, u.radius * 2.3);
-    const cols = Math.ceil(Math.sqrt(units.length));
-    const sorted = [...units].sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y));
-    sorted.forEach((u, i) => {
-      const col = i % cols, row = Math.floor(i / cols);
-      const ox = (col - (cols - 1) / 2) * spacing;
-      const oy = (row - (Math.ceil(units.length / cols) - 1) / 2) * spacing;
-      const px = clamp(x + ox, TILE, this.map.pixelWidth - TILE);
-      const py = clamp(y + oy, TILE, this.map.pixelHeight - TILE);
-      u.moveTo(px, py, aggressive);
-      u.groupSpeed = slowest;
-    });
+    this.formation.marcher(units, x, y, aggressive);
   }
 
   /** Envoie des unités s'abriter dans un bâtiment. */

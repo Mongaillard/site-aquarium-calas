@@ -238,9 +238,9 @@ console.log('\n--- L’écran ---');
     couronnes: 250, boutique: { offreLigue: { troupe: 'horseArcher', jusqua: maintenant + 30 * HEURE }, bienvenueJusqua: maintenant + 60 * HEURE, bienvenuePrise: false } }));
   ouvrirProgression('boutique');
   let page = noeud.innerHTML, t = texte(page);
-  check('la boutique s’ouvre : les deux bourses, les offres du moment, les autocollants du jour, les collections, les troupes, les lots',
+  check('la boutique s’ouvre : les deux bourses, les offres du moment, les emblèmes du jour, les collections, les troupes, les lots',
     /<h2>Boutique<\/h2>/.test(page) && /class="prog-bourse">[\s\S]*250/.test(page) && /class="prog-bourse-eclats"/.test(page)
-    && ['Offres du moment', 'Autocollants du jour', 'Collections', 'Troupes', 'Couronnes'].every((titre) => page.includes(`<h3>${titre}</h3>`)) && !page.includes('<h3>Apparence</h3>'));
+    && ['Offres du moment', 'Emblèmes du jour', 'Collections', 'Troupes', 'Couronnes'].every((titre) => page.includes(`<h3>${titre}</h3>`)) && !page.includes('<h3>Apparence</h3>'));
   check('l’offre de ligue : la troupe, son prix barré, ce qu’il reste', /Offre de ligue : Archer monté à moitié prix/.test(t) && /100 au lieu de 200 · encore 30 h/.test(t));
   check('l’offre de bienvenue : son contenu — ses deux pièces d’abord —, son prix, « Bientôt »', /Offre de bienvenue : Cadre du Pionnier \+ titre « Pionnier » \+ Archer monté \+ 300 Couronnes/.test(t.replace(/\u00a0/g, ' '))
     && /Le cadre et le titre ne viennent que d’ici/.test(t) && /2,99 €, une seule fois · encore 2 j/.test(t) && /<button class="btn small" disabled>Bientôt<\/button>/.test(page));
@@ -278,10 +278,10 @@ console.log('\n--- L’écran ---');
 // --- La page ---------------------------------------------------------------------------------
 console.log('\n--- La page ---');
 {
-  const boite = fs.readFileSync(path.join(RACINE, 'css/boite.css'), 'utf8');
+  const royaume = fs.readFileSync(path.join(RACINE, 'css/royaume.css'), 'utf8');
   check('la monnaie a son pictogramme, dessiné pour le jeu', !!ICONES.couronne && /dessin original/.test(ICONES.couronne.n));
   check('la boutique est habillée dans la feuille des menus : porte-monnaie, articles, offres',
-    ['#progression .prog-bourse', '#progression .prog-articles', '#progression .prog-offre', '#progression .prog-couronnes svg', '#progression .btn.small.prog-cher'].every((s) => boite.includes(s)));
+    ['#progression .prog-bourse', '#progression .prog-articles', '#progression .prog-offre', '#progression .prog-couronnes svg', '#progression .btn.small.prog-cher'].every((s) => royaume.includes(s)));
 }
 
 console.log(`\n${failures === 0 ? 'Tous les tests passent' : failures + ' test(s) en échec'}`);

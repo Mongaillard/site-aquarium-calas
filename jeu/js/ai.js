@@ -1111,11 +1111,8 @@ export class AIPlayer {
     // De même sur un bâtiment qui tire près de la base, ou sur ce qu'il
     // couvre : aucune troupe ne s'y attaque d'elle-même (voir World.findEnemyNear).
     if (target.kind === 'building' && (this.world.mode.victory === 'towncenter' || this.niveauZone(target.x, target.y) === 2)) {
-      // (Une soigneuse ne « frappe » pas un bâtiment : elle suit la troupe.)
-      for (const u of vague) {
-        if (u.def.heal) u.moveTo(target.x, target.y + TILE * 3, true);
-        else u.attackEntity(target);
-      }
+      // (En ordre de bataille ; une soigneuse ne « frappe » pas un bâtiment : elle suit la troupe — js/formation.js.)
+      this.world.formation.attaquer(vague, target);
     } else {
       this.world.formationMove(vague, target.x, target.y, true);
     }

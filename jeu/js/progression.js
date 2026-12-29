@@ -88,7 +88,7 @@ const ligueValide = (ligue) => entier(ligue, 1, NB_LIGUES, 1);
 const existePiece = (id) => typeof id === 'string' && possede(PIECES, id);
 /** Ce que tout profil possède d'office. */
 const PIECES_DE_DEPART = COLLECTIONS.filter((c) => c.source === 'depart').flatMap((c) => c.pieces);
-/** Les autocollants que les coffres donnent, par rareté : ceux des collections « coffres ». */
+/** Les emblèmes que les coffres donnent, par rareté : ceux des collections « coffres ». */
 const RESERVE = {};
 for (const rarete of R.categories) RESERVE[rarete] = [];
 for (const c of COLLECTIONS) {
@@ -157,7 +157,7 @@ function semaineDe(jour) {
  *   troupes         : niveau et fragments de chaque troupe du jeu
  *   debloquees      : type → d'où vient la troupe (base, ligue, parties, achat)
  *   eclats          : la monnaie gratuite — donnée par les coffres et par les
- *                     autocollants en double ; elle n'achète que de l'apparence
+ *                     emblèmes en double ; elle n'achète que de l'apparence
  *   couronnes       : la monnaie payante (voir « Boutique », plus bas)
  *   pieces          : les pièces de collection possédées (leurs identifiants)
  *   blason          : celles que l'on porte — `embleme`, `epithete` et
@@ -165,7 +165,7 @@ function semaineDe(jour) {
  *                     (null), `cadre`, `banniere` et `grade` jamais
  *   route           : la route de la saison en cours — ses `points`, le Passe
  *                     (`passe`), les paliers déjà pris sur chaque voie (`pris`)
- *   selection       : les autocollants du jour déjà achetés à prix réduit — le
+ *   selection       : les emblèmes du jour déjà achetés à prix réduit — le
  *                     `jour` où on les a pris, et combien (`achats`)
  *   boutique        : ses offres en cours — `offreLigue` (une troupe à prix
  *                     réduit jusqu'à une heure, en secondes), `bienvenueJusqua`
@@ -910,11 +910,11 @@ function tirer(p, regles, groupe, alea) {
  * `{ erreur }` ('alea', 'coffre'). Chaque tirage dit son `genre` (ordinaire,
  * garanti), la catégorie `tiree`, la `categorie` où il a fini (null s'il n'a
  * rien trouvé), la `troupe`, ses `fragments`, ou les `eclats` qu'il est
- * devenu. `pieces` : les autocollants du coffre, chacun avec sa `rarete`, et
+ * devenu. `pieces` : les emblèmes du coffre, chacun avec sa `rarete`, et
  * `doublon` et ses `eclats` quand on l'avait déjà. `eclats` : ce que le coffre
  * a donné d'Éclats en tout — sa part fixe, les doublons, les fragments en trop.
  *
- * Les autocollants se tirent APRÈS les fragments : la suite des fragments ne
+ * Les emblèmes se tirent APRÈS les fragments : la suite des fragments ne
  * dépend pas d'eux. Les événements : coffreOuvert (le total par troupe, les
  * Éclats, les pièces nouvelles), piece (une par pièce reçue, celles qu'une
  * collection avancée donne comprises), ameliorationPossible.
@@ -938,12 +938,12 @@ export function ouvrirCoffre(profil, indice, alea) {
     eclats += t.eclats;
   }
 
-  // Les autocollants, puis la part fixe d'Éclats.
+  // Les emblèmes, puis la part fixe d'Éclats.
   const recues = [];
   const pieces = [];
   const regle = R.collections.tirages[coffre.type];
   for (let i = 0; regle && i < regle.nombre; i++) {
-    const id = autocollantTire(regle.table, alea);
+    const id = emblèmeTire(regle.table, alea);
     if (!id) continue;
     const nouvelle = donnerPiece(p, id, 'coffre', recues);
     const rendu = nouvelle ? 0 : R.collections.eclats.doublon[PIECES[id].rarete] || 0;
@@ -969,13 +969,13 @@ export function ouvrirCoffre(profil, indice, alea) {
 }
 
 /**
- * Un autocollant de coffre : sa rareté selon la table, puis un autocollant de
+ * Un emblème de coffre : sa rareté selon la table, puis un emblème de
  * cette rareté à chances égales parmi ceux des collections « coffres » — qu'on
  * l'ait déjà ou non : un doublon devient des Éclats (voir donnerPiece). Une
- * rareté sans autocollant passe à celle du dessous, puis à celles du dessus.
+ * rareté sans emblème passe à celle du dessous, puis à celles du dessus.
  * Consomme toujours deux nombres. null si aucune collection n'est dans les coffres.
  */
-function autocollantTire(table, alea) {
+function emblèmeTire(table, alea) {
   const tiree = categorieTiree(table, alea());
   const hasard = alea();
   const depart = R.categories.indexOf(tiree);
@@ -1026,7 +1026,7 @@ export function probabilitesDe(typeDeCoffre) {
     moyenne[categorie] = parts[categorie] / 1000;
     surCent[categorie] = parts[categorie] / 10;
   }
-  // Les autocollants : leurs chances par rareté, et ce que rend un doublon.
+  // Les emblèmes : leurs chances par rareté, et ce que rend un doublon.
   const regle = R.collections.tirages[typeDeCoffre];
   const pieces = { nombre: regle ? regle.nombre : 0, lignes: [], total: 0 };
   for (const categorie of R.categories) {
@@ -1035,7 +1035,7 @@ export function probabilitesDe(typeDeCoffre) {
     pieces.total += pourMille;
     pieces.lignes.push({
       categorie, nom: R.collections.raretes[categorie], pourMille, pourCent: pourMille / 10,
-      autocollants: RESERVE[categorie].length, doublon: R.collections.eclats.doublon[categorie],
+      emblèmes: RESERVE[categorie].length, doublon: R.collections.eclats.doublon[categorie],
     });
   }
   return { coffre: typeDeCoffre, nom: regles.nom, tirages, groupes, moyenne, surCent, pieces, eclats: R.collections.eclats.parCoffre[typeDeCoffre] || 0 };
@@ -1045,7 +1045,7 @@ export function probabilitesDe(typeDeCoffre) {
  * Vérifie les tables de tous les coffres : des parts entières, positives, en
  * pour-cent ronds, qui somment à 1000 ; des catégories connues ; un nombre de
  * fragments pour chacune. Et les tables du coffre d'une partie, par issue :
- * des pour-cent entiers qui somment à 100. Et les tables des autocollants,
+ * des pour-cent entiers qui somment à 100. Et les tables des emblèmes,
  * aux mêmes conditions. Renvoie `{ valide, erreurs }`.
  */
 export function verifierProbabilites() {
@@ -1091,17 +1091,17 @@ export function verifierProbabilites() {
       if (total !== 100) erreurs.push(`${ou} : la table somme à ${total}, pas à 100`);
     }
   }
-  // Les autocollants : une table par rang de coffre, des pour-cent ronds, des raretés qui ont de quoi donner.
+  // Les emblèmes : une table par rang de coffre, des pour-cent ronds, des raretés qui ont de quoi donner.
   for (const type of Object.keys(R.coffres)) {
     const regle = R.collections.tirages[type];
-    const ou = `autocollants du coffre « ${type} »`;
+    const ou = `emblèmes du coffre « ${type} »`;
     if (!estObjet(regle)) { erreurs.push(`${ou} : pas de table`); continue; }
     if (!Number.isInteger(regle.nombre) || regle.nombre <= 0) erreurs.push(`${ou} : nombre de tirages invalide`);
     let total = 0;
     for (const rarete of Object.keys(regle.table)) {
       const part = regle.table[rarete];
       if (!R.categories.includes(rarete)) erreurs.push(`${ou} : rareté inconnue « ${rarete} »`);
-      else if (part > 0 && RESERVE[rarete].length === 0) erreurs.push(`${ou} : aucun autocollant « ${rarete} » à donner`);
+      else if (part > 0 && RESERVE[rarete].length === 0) erreurs.push(`${ou} : aucun emblème « ${rarete} » à donner`);
       if (!Number.isInteger(part) || part < 0) erreurs.push(`${ou} : part invalide pour « ${rarete} »`);
       if (part % 10 !== 0) erreurs.push(`${ou} : la part de « ${rarete} » n'est pas un pour-cent rond`);
       total += part;
@@ -1356,7 +1356,7 @@ function lotDeTroupes(p) {
  *   eclats    : sa monnaie gratuite ;
  *   atelier   : les pièces vendues une à une, en Éclats (les teintures) —
  *               leur `prix`, et `possedee` ;
- *   selection : les autocollants du jour (`jour`, « AAAA-MM-JJ »), en Éclats —
+ *   selection : les emblèmes du jour (`jour`, « AAAA-MM-JJ »), en Éclats —
  *               chacun son `prix` et son `prixPlein` ; `selectionPrise` : ceux
  *               déjà achetés à prix réduit ce jour-là ;
  *   collections : celles qui se vendent entières, en Couronnes — leur `prix`,
@@ -1510,7 +1510,7 @@ export function prendreOffreDeBienvenue(profil, preuve) {
 // --- Collections et blason -------------------------------------------------------
 //
 // Deux monnaies. Les Couronnes s'achètent ; les Éclats se gagnent en jouant
-// (les coffres, les autocollants en double, la route de saison) et n'achètent
+// (les coffres, les emblèmes en double, la route de saison) et n'achètent
 // que de l'apparence. Une pièce de collection ne change rien à une partie.
 
 /** Ajoute des Éclats au profil et le dit. */
@@ -1522,7 +1522,7 @@ function donnerEclats(p, eclats, origine, evenements) {
 
 /**
  * Donne une pièce de collection. Déjà possédée, elle devient des Éclats (selon
- * sa rareté) : renvoie alors false. Le tout premier autocollant reçu se porte
+ * sa rareté) : renvoie alors false. Le tout premier emblème reçu se porte
  * d'office. Une pièce de plus peut en amener d'autres : celles que sa
  * collection donne à qui avance (voir completer).
  */
@@ -1535,7 +1535,7 @@ function donnerPiece(p, id, origine, evenements) {
     evenements.push({ type: 'piece', piece: id, origine, doublon: true, eclats });
     return false;
   }
-  // (Le tout premier autocollant se porte d'office ; ensuite, « aucun » est un choix qu'on respecte.)
+  // (Le tout premier emblème se porte d'office ; ensuite, « aucun » est un choix qu'on respecte.)
   const premier = piece.genre === 'embleme' && !p.blason.embleme && !p.pieces.some((x) => PIECES[x].genre === 'embleme');
   p.pieces.push(id);
   if (premier) p.blason.embleme = id;
@@ -1544,7 +1544,7 @@ function donnerPiece(p, id, origine, evenements) {
   return true;
 }
 
-/** Les pièces qu'une collection des coffres doit à qui a réuni assez de ses autocollants : grade, bannière, cadre, épithète. */
+/** Les pièces qu'une collection des coffres doit à qui a réuni assez de ses emblèmes : grade, bannière, cadre, épithète. */
 function completer(p, collectionId, evenements) {
   const c = collectionDuJeu(collectionId);
   if (!c || c.source !== 'coffres') return;
@@ -1581,7 +1581,7 @@ function rattraperLesPieces(p, evenements) {
   for (const c of COLLECTIONS) completer(p, c.id, evenements);
 }
 
-/** Où en est une collection pour ce profil : `reunis` autocollants sur `total`, et `complete`. null si elle n'existe pas. */
+/** Où en est une collection pour ce profil : `reunis` emblèmes sur `total`, et `complete`. null si elle n'existe pas. */
 export function avancementDe(profil, collectionId) {
   const c = collectionDuJeu(collectionId);
   if (!c) return null;
@@ -1601,7 +1601,7 @@ export function titreDe(profil) {
 /**
  * Porte une pièce possédée à la place de celle du même genre (`embleme`,
  * `cadre`, `banniere`, `grade`, `epithete`, `teinture`) ; `null` retire
- * l'autocollant, l'épithète ou la teinture. Renvoie `{ profil, evenements }` (blason), ou `{ erreur }` :
+ * l'emblème, l'épithète ou la teinture. Renvoie `{ profil, evenements }` (blason), ou `{ erreur }` :
  * 'genre', 'obligatoire', 'pasPossedee'.
  */
 export function equiper(profil, genre, id) {
@@ -1628,10 +1628,10 @@ function resteDeLaSelection(p, jour) {
 }
 
 /**
- * La sélection du jour : parmi les autocollants des coffres qui manquent à ce
+ * La sélection du jour : parmi les emblèmes des coffres qui manquent à ce
  * profil, ceux que ce jour met en avant, à prix réduit. La même pour tous ceux
  * à qui il manque les mêmes ; vide sans jour lisible, ou quand il ne manque
- * rien. Un autocollant acheté n'est pas remplacé : `selection.nombre` par jour,
+ * rien. Un emblème acheté n'est pas remplacé : `selection.nombre` par jour,
  * pas un de plus — sans quoi tout s'achèterait à prix réduit le même jour.
  */
 function selectionDuJour(p, jour) {
@@ -1644,7 +1644,7 @@ function selectionDuJour(p, jour) {
 }
 
 /**
- * Le prix d'une pièce en Éclats, ce jour-là. Un autocollant des coffres : son
+ * Le prix d'une pièce en Éclats, ce jour-là. Un emblème des coffres : son
  * prix selon sa rareté, réduit s'il est dans la sélection du jour. Une pièce
  * de l'atelier (une teinture) : son prix fixe. null si elle ne se vend pas, ou
  * qu'on l'a déjà.
@@ -1660,7 +1660,7 @@ export function prixDePiece(profil, id, jour) {
 }
 
 /**
- * Achète une pièce choisie (un autocollant des coffres, une teinture de
+ * Achète une pièce choisie (un emblème des coffres, une teinture de
  * l'atelier) avec des Éclats, au prix de ce jour. Renvoie
  * `{ profil, evenements }` (eclats, piece — et les pièces que sa collection
  * donne alors), ou `{ erreur }` : 'pasEnVente', 'fonds' (avec `manque`).

@@ -1,0 +1,1066 @@
+/* ---------------------------------------------------------------------------
+   La matière de l'interface, direction « Royaume » (décembre 2026) : du bronze
+   ciselé, du cuir sombre, du parchemin. Ce qu'on touche est de métal, ce qu'on
+   lit est de parchemin, ce qui encadre est de bronze ; pendant la partie, des
+   plaques sombres et fines, pour que la carte reste le sujet.
+
+   Les pièces — cadres, boutons, moulure, anneau, cuir, parchemin — sont sculptées
+   et rendues dans Blender (atelier-blender/scripts/interface.py) et rangées dans
+   assets/interface ; `border-image` les étire en neuf morceaux.
+
+   Cette feuille habille tout ce qui n'est pas la carte : l'écran d'accueil
+   (#start-screen), les écrans de la progression (#progression : ligues, coffres,
+   troupes, boutique), et la partie — sa barre du haut, sa barre du bas (#hud),
+   ses menus (#build-menu, #worker-menu) et ses fenêtres (#modal : pause, aide,
+   consignes, fin de partie). css/jeu.css et css/progression.css portent la mise
+   en place — tailles, positions, cibles de toucher — et les couleurs (:root).
+
+   Les caractères : « Cinzel » (titres) et « Alegreya Sans » (texte), livrés avec
+   le jeu (assets/polices, licence SIL OFL à côté ; outils/polices.py les réduit) :
+   rien ne vient du réseau, l'accueil est le même hors ligne.
+   --------------------------------------------------------------------------- */
+
+/* (Sans ses chiffres : le 1 de Cinzel se lit « I ». Un titre prend les siens dans le texte.) */
+@font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap; src: url("../assets/polices/cinzel-700.woff2") format("woff2"); unicode-range: U+0020-002F, U+003A-00FF, U+0152-0153, U+0178, U+2013-2014, U+2018-201E, U+2026, U+2212; }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 100 600; font-display: swap; src: url("../assets/polices/alegreya-sans-500.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 700; font-display: swap; src: url("../assets/polices/alegreya-sans-700.woff2") format("woff2"); }
+@font-face { font-family: "Alegreya Sans"; font-style: normal; font-weight: 800 900; font-display: swap; src: url("../assets/polices/alegreya-sans-800.woff2") format("woff2"); }
+
+/* --- Sur le cuir ---------------------------------------------------------------
+   L'accueil, la partie et l'atelier : l'encre y devient ivoire, les cartons des
+   plaques sombres. */
+#start-screen, #hud, #atelier, .attente-carte {
+  --b-papier: #20160e;
+  --b-blanc: rgba(32, 22, 13, .9);
+  --b-sable: rgba(64, 45, 25, .92);
+  --b-encre: #f4e8cd;
+  --b-gris: #d3bf97;
+  --b-trait: #a27a3f;
+  --b-or: #e9bd62;
+  --b-creux: rgba(244, 232, 205, .16);
+  --b-contour: #1a0f06;
+  --b-choisi: linear-gradient(180deg, #86601f, #553711);
+  --b-rouge: #8e2414;
+  --b-eclat: #5cc6e6;
+  --b-ombre: inset 0 0 0 1px rgba(0, 0, 0, .45), 0 2px 5px rgba(0, 0, 0, .5);
+  --b-ombre-basse: inset 0 0 0 1px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .5);
+  --panel: var(--b-papier);
+  --panel-solid: var(--b-papier);
+  --border: var(--b-trait);
+  --text: var(--b-encre);
+  --muted: var(--b-gris);
+  --lisere: var(--b-trait);
+  --fond-bouton: var(--b-blanc);
+  --gold: #f0cd84;
+  --good: #a5d583;
+  --warn: #f0c060;
+  --error: #ff9a7c;
+}
+
+/* ---------------------------------------------------------------------------
+   L'accueil : l'affiche du peuple, le titre d'or, puis ce qui se choisit.
+   --------------------------------------------------------------------------- */
+
+#start-screen {
+  padding: 0;
+  background: url("../assets/interface/cuir.webp") 0 0 / 128px, var(--b-nuit);
+  color: var(--b-encre);
+  font-family: var(--b-texte);
+}
+
+/* La carte : sur un téléphone, tout l'écran — l'affiche touche les bords.
+   Douze colonnes : tout y prend la largeur, sauf les tuiles du bas. La première
+   rangée, celle de l'affiche, prend la place qui reste en hauteur. */
+#start-screen .start-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(clamp(290px, 44vh, 430px), 1fr);
+  grid-auto-rows: auto;
+  column-gap: 8px;
+  align-content: start;
+  width: min(430px, 100%);
+  min-height: calc(100% - 12px - var(--safe-bottom));
+  margin: 0;
+  padding: 0 16px 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  color: var(--b-encre);
+}
+#start-screen .start-card > * { grid-column: 1 / -1; }
+/* Sur un écran large, la carte redevient un tableau dans son cadre. */
+@media (min-width: 460px) {
+  #start-screen { padding: calc(16px + var(--safe-top)) 12px 0; }
+  #start-screen .start-card {
+    min-height: 0;
+    margin: auto 0;
+    border: 9px solid transparent;
+    border-image: url("../assets/interface/cadre.webp") 87 / 29px;
+    box-shadow: 0 12px 44px rgba(0, 0, 0, .75);
+    overflow: clip;
+  }
+}
+#start-screen :focus-visible { outline: 2px solid var(--b-or); outline-offset: 2px; }
+
+/* --- L'affiche ---------------------------------------------------------------- */
+
+#start-screen .start-head {
+  position: relative;
+  margin: 0 -16px;
+  overflow: hidden;
+  text-align: center;
+}
+/* L'affiche du peuple choisi : les quatre sont dans la page, la feuille montre la bonne. */
+#start-screen .couvercle-capitale {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+  pointer-events: none;
+}
+body[data-civ="atlante"] #start-screen .couvercle-capitale[data-civ="atlante"],
+body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"],
+body[data-civ="orque"] #start-screen .couvercle-capitale[data-civ="orque"],
+body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"] { display: block; }
+/* Elle se fond dans le cuir par le bas, et s'assombrit derrière la ligue et les bourses. */
+#start-screen .start-head::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(16, 9, 4, .62) 0, rgba(16, 9, 4, 0) 24%, rgba(16, 9, 4, 0) 52%, rgba(20, 13, 7, .82) 82%, #1c130b 100%);
+}
+
+/* Le titre : des capitales d'or, éclairées d'en haut. */
+#start-screen .start-head h1 {
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  font-family: var(--b-titres);
+  font-weight: 700;
+  font-size: clamp(34px, 11.4vw, 48px);
+  line-height: 1;
+  letter-spacing: .01em;
+  text-wrap: balance;
+  color: transparent;
+  background: linear-gradient(180deg, #fff6d2 8%, #f4d07c 34%, #c98a31 52%, #f1cb7c 66%, #a96f24 92%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(0 1px 0 #40230a) drop-shadow(0 2px 0 #241205) drop-shadow(0 4px 12px rgba(0, 0, 0, .85));
+}
+/* La phrase d'accroche reste pour qui écoute la page ; l'affiche parle seule. */
+#start-screen .tagline,
+#start-screen .start-card > h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- La ligue : une plaque posée sur l'affiche --------------------------------- */
+
+#start-screen .prog-bandeau,
+#start-screen .prog-bandeau-actions { display: contents; }
+#start-screen .prog-bandeau-ligue {
+  position: absolute;
+  z-index: 3;
+  left: 14px;
+  top: calc(14px + var(--safe-top));
+  flex: none;
+  gap: 8px;
+  max-width: calc(100% - 28px);
+  min-height: 44px;
+  padding: 3px 14px 3px 5px;
+  border: 1px solid var(--b-trait);
+  border-radius: 4px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+}
+#start-screen .prog-bandeau-ligue:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#start-screen .prog-ecu { width: 34px; height: 34px; }
+#start-screen .prog-ecu svg { width: 34px; height: 34px; filter: none; stroke: var(--b-contour); stroke-width: 22px; paint-order: stroke; }
+#start-screen .prog-ecu b { font-family: var(--b-texte); font-weight: 800; font-size: 16px; color: #1e1207; }
+#start-screen .prog-bandeau-texte { gap: 0; }
+#start-screen .prog-bandeau-texte b { font-family: var(--b-titres); font-weight: 700; font-size: 14.5px; line-height: 1.15; letter-spacing: .01em; }
+#start-screen .prog-bandeau-texte small { font-size: 13px; font-weight: 500; line-height: 1.15; color: var(--b-gris); }
+#start-screen .prog-barre { display: none; }
+
+/* Une partie dort : sa carte passe avant le reste. */
+#start-screen .resume-box {
+  margin: 14px 0 0;
+  padding: 12px 12px 14px;
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-sable);
+  box-shadow: var(--b-ombre);
+}
+#start-screen .resume-info { color: var(--b-encre); font-size: 14px; font-weight: 500; }
+
+/* --- Les quatre peuples --------------------------------------------------------- */
+
+#start-screen .options.peuples { gap: 9px; margin-top: 12px; }
+/* Sous les tuiles : la devise du peuple choisi sur une ligne, ses traits repliés dessous — ce qu'il change à la partie. */
+#start-screen .civ-traits { margin: 9px 2px 0; color: var(--b-encre); font-size: 14px; font-weight: 500; line-height: 1.35; }
+#start-screen .civ-traits summary { display: flex; align-items: baseline; gap: 10px; min-height: 30px; cursor: pointer; list-style: none; }
+#start-screen .civ-traits summary::-webkit-details-marker { display: none; }
+#start-screen .civ-traits summary b { font-family: var(--b-titres); font-weight: 700; font-size: 15px; letter-spacing: .01em; color: var(--gold); }
+#start-screen .civ-traits summary span { color: var(--b-gris); font-weight: 700; }
+#start-screen .civ-traits summary span::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border: solid var(--b-or); border-width: 0 2px 2px 0; transform: translateY(-3px) rotate(45deg); }
+#start-screen .civ-traits[open] summary span::after { transform: translateY(1px) rotate(-135deg); }
+#start-screen .civ-traits ul { display: grid; gap: 3px; margin: 4px 0 0; padding: 0; list-style: none; }
+#start-screen .civ-traits li { position: relative; padding-left: 16px; color: var(--b-gris); }
+#start-screen .civ-traits li::before { content: ''; position: absolute; left: 3px; top: .5em; width: 6px; height: 6px; background: var(--b-or); transform: rotate(45deg); }
+/* Une tuile : le visage du peuple dans la lumière de son pays, son nom à côté, une baguette de bronze autour. */
+#start-screen .option.peuple {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 0;
+  min-height: 78px;
+  padding: 4px 8px 4px 5px;
+  border: 1px solid transparent;
+  border-image: url("../assets/interface/filet.webp") 39 / 13px;
+  border-radius: 0;
+  background: linear-gradient(90deg, var(--b-tuile), rgba(24, 16, 9, .94) 78%) padding-box;
+  box-shadow: none;
+  color: var(--b-encre);
+  opacity: 1;
+  text-align: left;
+}
+#start-screen .option.peuple[data-civ="atlante"] { --b-tuile: #2f6d9e; }
+#start-screen .option.peuple[data-civ="solarien"] { --b-tuile: #a8682a; }
+#start-screen .option.peuple[data-civ="orque"] { --b-tuile: #59692f; }
+#start-screen .option.peuple[data-civ="mage"] { --b-tuile: #60479e; }
+/* (Sur 375 points, une tuile fait 165 points : l'image et le nom se resserrent pour que « Solariens » tienne.) */
+#start-screen .option.peuple img { grid-row: 1 / span 2; width: clamp(48px, 14.4vw, 60px); height: 68px; margin: -4px 0 -4px 0; object-fit: cover; object-position: 50% 0; filter: brightness(.86) saturate(.9); }
+#start-screen .option.peuple .option-name {
+  align-self: end;
+  font-family: var(--b-titres);
+  font-weight: 700;
+  font-size: clamp(13px, 4vw, 16px);
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+#start-screen .option.peuple .option-desc { align-self: start; font-size: 13px; font-weight: 500; line-height: 1.1; color: var(--b-gris); }
+/* Le peuple choisi : sa tuile s'éclaire, un rubis d'or la signe. */
+#start-screen .option.peuple.active { background: linear-gradient(90deg, var(--b-tuile), color-mix(in srgb, var(--b-tuile) 38%, #1a1109) 88%) padding-box; box-shadow: 0 0 0 1px #f0cd84, 0 0 16px rgba(240, 197, 101, .5); }
+#start-screen .option.peuple.active img { filter: none; }
+#start-screen .option.peuple.active .option-name { color: #ffe9b0; }
+#start-screen .option.peuple.active .option-desc { color: var(--b-encre); }
+
+/* --- La carte ------------------------------------------------------------------ */
+
+/* Cinq paysages : les îles, plus larges, puis quatre autres. Le nom est écrit sur l'image. */
+#start-screen .options.cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+#start-screen .option.carte {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 86px;
+  padding: 6px 9px 7px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 0;
+  background: var(--b-nuit);
+  box-shadow: none;
+  color: var(--b-ivoire);
+  opacity: 1;
+  text-align: left;
+}
+#start-screen .option.carte:first-child { grid-column: span 2; }
+#start-screen .option.carte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.8) saturate(.92); }
+/* (Le cadre et l'ombre du nom, par-dessus l'image.) */
+#start-screen .option.carte::after { content: ""; position: absolute; inset: 0; border: 1px solid transparent; border-image: url("../assets/interface/filet.webp") 39 / 13px; background: linear-gradient(180deg, rgba(16, 9, 4, 0) 42%, rgba(16, 9, 4, .82) 100%); pointer-events: none; }
+#start-screen .option.carte .option-name {
+  position: relative;
+  z-index: 1;
+  font-family: var(--b-titres);
+  font-weight: 700;
+  font-size: clamp(12.5px, 3.7vw, 16px);
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--b-ivoire);
+  text-shadow: 0 1px 3px #000, 0 0 8px rgba(0, 0, 0, .8);
+}
+/* (La phrase ne tient que sur la grande tuile ; les autres la gardent pour la lecture à voix haute.) */
+#start-screen .option.carte .option-desc { position: relative; z-index: 1; font-size: 13px; font-weight: 500; line-height: 1.15; color: var(--b-ivoire); text-shadow: 0 1px 3px #000; }
+#start-screen .option.carte:not(:first-child) .option-desc { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#start-screen .option.carte.active { box-shadow: 0 0 0 1px #f0cd84, 0 0 16px rgba(240, 197, 101, .55); }
+#start-screen .option.carte.active img { filter: none; }
+#start-screen .option.carte.active .option-name { color: #ffe9b0; }
+
+/* --- Les réglages -------------------------------------------------------------- */
+
+#start-screen .reglages {
+  margin-top: 12px;
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+}
+#start-screen .reglages summary { min-height: 48px; padding: 6px 40px 7px 12px; }
+#start-screen .reglages summary::after { width: 8px; height: 8px; border-color: var(--b-or); border-width: 2px; }
+#start-screen .reglages-titre { font-family: var(--b-titres); font-weight: 700; font-size: 14px; }
+#start-screen .reglages-resume { font-size: 13px; font-weight: 500; color: var(--b-gris); }
+#start-screen .reglages > h2 {
+  margin-top: 14px;
+  margin-bottom: 8px;
+  font-family: var(--b-titres);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--gold);
+}
+#start-screen .reglages .option {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: rgba(74, 53, 30, .5);
+  color: var(--b-encre);
+}
+#start-screen .reglages .option.active { border-color: #f0cd84; background: var(--b-choisi); box-shadow: var(--b-ombre), 0 0 10px rgba(240, 197, 101, .3); }
+#start-screen .reglages .option.active .option-desc { color: var(--b-encre); }
+#start-screen .reglages .option-name { font-weight: 800; }
+/* Le format conseillé au joueur porte sa mention (js/main.js, suivreLeFormatConseille). */
+#start-screen .option .option-conseil { display: none; }
+#start-screen .option.conseille .option-conseil { display: inline-block; margin-left: 6px; padding: 0 8px 1px; vertical-align: middle; font-family: var(--b-texte); font-size: 12.5px; font-weight: 700; letter-spacing: .02em; text-transform: none; color: var(--b-ivoire); background: var(--b-rouge); border: 1px solid var(--b-or); border-radius: 3px; }
+#start-screen .reglages .option-desc { font-weight: 500; color: var(--b-gris); }
+#start-screen .reglages .option svg { fill: var(--b-or); }
+#start-screen .reglage-note { font-weight: 500; color: var(--b-gris); }
+
+/* --- Jouer ----------------------------------------------------------------------- */
+
+#start-screen .start-actions {
+  display: block;
+  margin: 12px -16px 0;
+  padding: 6px 14px calc(16px + var(--safe-bottom));
+  background: linear-gradient(180deg, rgba(26, 18, 11, 0) 0, #1c130b 16px);
+}
+#start-screen #btn-play {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 14px;
+  font-family: var(--b-titres);
+  font-weight: 700;
+  font-size: 20px;
+  line-height: 1.05;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+#start-screen #btn-play.primary {
+  min-height: 86px;
+  padding: 4px 14px 7px;
+  font-size: 32px;
+  letter-spacing: .07em;
+}
+#start-screen #btn-play.arme { border-image-source: url("../assets/interface/bouton-rouge.webp"); color: var(--b-ivoire); text-shadow: 0 1px 2px #000; font-size: 17px; letter-spacing: .02em; }
+/* La promesse sous « Jouer » : « Encore 3 victoires pour la ligue de Pierre » (js/main.js, refreshJouer). */
+#start-screen #btn-play small { display: block; margin-top: 3px; font-family: var(--b-texte); font-size: 15px; font-weight: 700; line-height: 1.2; letter-spacing: 0; text-transform: none; }
+#start-screen .palmares { margin: 0 0 12px; font-size: 13px; font-weight: 500; color: var(--b-gris); }
+
+/* --- Les tuiles du bas : Coffres, Troupes, Album, Saison, Boutique, Aide ------------ */
+
+#start-screen .prog-bandeau-actions .btn,
+#start-screen #btn-howto {
+  order: 1;
+  grid-column: span 3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: auto;
+  min-height: 66px;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: normal;
+}
+#start-screen .prog-bandeau-actions .btn svg,
+#start-screen #btn-howto svg { width: 28px; height: 28px; margin: 0; fill: var(--b-or); }
+#start-screen .prog-pastille {
+  position: absolute;
+  right: -4px;
+  top: -8px;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 5px;
+  border: 1px solid var(--b-or);
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 30%, #c23a20, #7c1a0d);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .6);
+  color: var(--b-ivoire);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+#start-screen .howto { order: 2; margin-top: 14px; }
+#start-screen .howto ul { color: var(--b-gris); font-weight: 500; }
+#start-screen .howto b { color: var(--b-encre); font-weight: 800; }
+#start-screen #btn-confidentialite { order: 4; justify-self: center; min-height: 36px; margin: 2px 0 6px; font-size: 13px; }
+#progression .prog-selection { user-select: all; -webkit-user-select: all; -webkit-touch-callout: default; font-weight: 900; }
+#start-screen .credits { order: 3; margin-top: 12px; font-size: 12.5px; font-weight: 500; color: var(--b-gris); opacity: 1; }
+
+/* ---------------------------------------------------------------------------
+   Les écrans de la progression : ligues, coffres, troupes, fiche, boutique.
+   Chaque pièce y reçoit son contour d'encre et son ombre pleine.
+   --------------------------------------------------------------------------- */
+
+#progression {
+  /* (Les bords de l'écran : l'île et la barre d'en haut, le trait du bas, les côtés d'un téléphone couché.) */
+  padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
+  color: var(--b-encre);
+  font-family: var(--b-texte);
+  font-weight: 500;
+}
+#progression :focus-visible { outline: 3px solid var(--b-rouge); outline-offset: 2px; }
+#progression .modal-card {
+  max-height: min(90vh, 100%);
+  padding: 16px 14px 20px;
+  border: 2px solid var(--b-trait);
+  border-radius: 8px;
+  background: var(--b-papier);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+}
+#progression .modal-card h2 { font-family: var(--b-titres); font-weight: 700; font-size: 23px; line-height: 1.05; letter-spacing: 0; }
+#progression .prog-carte h3 { margin-top: 18px; font-size: 12.5px; font-weight: 800; letter-spacing: .08em; color: var(--b-gris); }
+#progression .modal-card .subtitle,
+#progression .modal-card .hint { font-size: 13.5px; font-weight: 500; line-height: 1.4; color: var(--b-gris); }
+#progression .prog-vide,
+#progression .prog-annonce { font-weight: 700; }
+
+/* Ce qui se touche. */
+#progression .btn {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-family: var(--b-texte);
+  font-weight: 800;
+}
+#progression .btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#progression .btn.primary,
+#progression .btn.prog-attend { background: var(--b-choisi); border-color: var(--b-trait); color: var(--b-encre); }
+#progression .btn.danger { border-color: var(--b-trait); background: var(--b-rouge); color: var(--b-papier); }
+#progression .btn.small { min-height: 40px; padding: 6px 12px; font-size: 14px; font-weight: 800; }
+#progression .btn[disabled] { opacity: 1; background: var(--b-sable); box-shadow: none; color: var(--b-gris); }
+#progression .btn svg { fill: currentColor; }
+#progression .icon-btn {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+}
+#progression .icon-btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#progression .prog-coffre .icon-btn { width: 40px; height: 40px; min-width: 40px; }
+
+/* Les petites pièces : jauge, vignette, écu, catégorie. */
+#progression .prog-barre { height: 10px; border: 1px solid var(--b-trait); border-radius: 6px; background: var(--b-blanc); }
+#progression .prog-barre > span { border-radius: 0; background: var(--b-or); }
+#progression .prog-vignette { border: 1px solid var(--b-trait); border-radius: 5px; background: var(--b-sable); }
+#progression .prog-vignette[data-categorie="rare"] { border-color: var(--b-trait); background: #cfe6fb; }
+#progression .prog-vignette[data-categorie="epique"] { border-color: var(--b-trait); background: #e6d5fb; }
+#progression .prog-vignette svg { fill: var(--b-encre); opacity: 1; }
+#progression .prog-vignette.grande { border-radius: 6px; }
+#progression .prog-vignette.petite { border-width: 2px; }
+#progression .prog-ecu svg { filter: none; stroke: var(--b-contour); stroke-width: 22px; paint-order: stroke; }
+#progression .prog-ecu b { font-family: var(--b-titres); font-weight: 700; color: var(--b-encre); }
+#progression .prog-categorie { font-size: 11.5px; font-weight: 800; }
+
+/* Les rangées : une ligue, un coffre, un tirage, un article. */
+#progression .prog-ligue,
+#progression .prog-coffre,
+#progression .prog-tirage {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+}
+/* (Une ligue pas encore atteinte : en pointillé, sans fond. Atteinte : pleine. La sienne : jaune, sur son ombre.) */
+#progression .prog-ligue { opacity: 1; border-style: dashed; background: none; }
+#progression .prog-ligue.atteinte { opacity: 1; border-style: solid; background: var(--b-blanc); }
+#progression .prog-ligue.actuelle { border-style: solid; border-color: var(--b-trait); background: var(--b-choisi); box-shadow: var(--b-ombre); }
+#progression .prog-ligue-texte b { font-family: var(--b-texte); font-weight: 800; font-size: 16px; }
+#progression .prog-ligue-texte small { font-size: 12.5px; }
+#progression .prog-ici { padding: 2px 7px; border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); color: var(--b-encre); font-weight: 800; }
+#progression .prog-coffre-texte b,
+#progression .prog-tirage-texte b { font-weight: 800; }
+#progression .prog-coffre-nom { font-weight: 800; }
+#progression .prog-gain,
+#progression .prog-niveau,
+#progression .prog-monte { color: var(--b-encre); font-weight: 800; }
+#progression .scores th,
+#progression .scores td,
+#progression .prog-prochains li { border-bottom-color: rgba(90, 60, 24, .35); }
+#progression .scores tr.total td { border-top: 1px solid var(--b-trait); color: var(--b-encre); font-weight: 800; }
+#progression .prog-regles { font-weight: 500; }
+
+/* La collection : une troupe par carte. */
+#progression .prog-troupe { border: 1px solid var(--b-trait); border-radius: 6px; background: var(--b-blanc); color: var(--b-encre); font-family: var(--b-texte); }
+#progression .prog-troupe:active { transform: translateY(1px); }
+#progression .prog-troupe b { font-weight: 800; }
+#progression .prog-troupe.prete { border-color: var(--b-trait); background: var(--b-choisi); box-shadow: var(--b-ombre); }
+#progression .prog-troupe.verrouillee { border-style: dashed; background: none; }
+#progression .prog-fiche-texte dt { font-weight: 800; }
+#progression .prog-fiche-texte dd { font-weight: 500; }
+#progression .prog-fiche-tete p b { font-weight: 800; }
+
+/* --- La boutique ------------------------------------------------------------ */
+
+/* Un montant en Couronnes : le pictogramme d'or cerclé d'encre, puis le nombre. */
+#progression .prog-couronnes { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#progression .prog-couronnes svg { flex: none; fill: var(--b-or); stroke: var(--b-contour); stroke-width: 22px; paint-order: stroke; }
+#progression .btn.primary .prog-couronnes svg { fill: var(--b-blanc); }
+#progression .prog-bourse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-sable);
+  font-family: var(--b-titres);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1;
+}
+#progression .prog-bourse > span:last-child { font-family: var(--b-texte); font-size: 15px; font-weight: 800; color: var(--b-gris); }
+#progression .prog-articles { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#progression .prog-article,
+#progression .prog-offre {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 6px 8px;
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+}
+/* Une offre : la même rangée, en jaune et sur son ombre. Le lot de troupes : sur le sable. */
+#progression .prog-offre { background: var(--b-choisi); box-shadow: var(--b-ombre); }
+#progression .prog-offre .btn.primary { background: var(--b-blanc); }
+#progression .prog-lot-troupes { background: var(--b-sable); }
+#progression .prog-article.acquis { border-style: dashed; background: none; }
+#progression .prog-offre-texte { display: grid; flex: 1; gap: 2px; min-width: 0; }
+#progression .prog-offre-texte b { font-size: 15px; font-weight: 800; line-height: 1.2; }
+#progression .prog-offre-texte small { font-size: 12.5px; font-weight: 500; line-height: 1.3; color: var(--b-gris); }
+#progression .prog-offre-texte s { color: var(--b-gris); }
+#progression .prog-article .btn.small,
+#progression .prog-offre .btn.small { flex: none; min-width: 78px; justify-content: center; }
+#progression .btn.small.prog-cher { background: var(--b-sable); box-shadow: none; color: var(--b-gris); }
+#progression .prog-acquis { flex: none; font-size: 13px; font-weight: 800; color: var(--good); }
+/* (Le portrait d'un article est un bouton : il ouvre la fiche de la troupe.) */
+#progression .prog-article-fiche { display: grid; flex: none; padding: 0; border: 0; border-radius: 5px; background: none; cursor: pointer; }
+
+/* ---------------------------------------------------------------------------
+   La partie. Chaque pièce y reçoit son contour d'encre et son ombre pleine,
+   plus petits que ceux des menus (deux points de bord, trois d'ombre) : la
+   carte doit rester le sujet.
+   --------------------------------------------------------------------------- */
+
+#hud, #build-menu, #worker-menu, #modal {
+  color: var(--b-encre);
+  font-family: var(--b-texte);
+  font-weight: 500;
+}
+#hud :focus-visible, #build-menu :focus-visible, #worker-menu :focus-visible, #modal :focus-visible { outline: 3px solid var(--b-rouge); outline-offset: 2px; }
+/* (Un bouton ne prend pas de lui-même les caractères de ce qui l'entoure.) */
+#hud button, #build-menu button, #worker-menu button, #modal button { font-family: var(--b-texte); }
+
+/* --- La barre du haut : des pastilles posées sur la carte, sans bandeau ------- */
+
+#hud #topbar { background: none; }
+/* (Quatre pastilles et deux boutons sur 375 points : elles sont serrées, pour que « 1000 » y tienne.) */
+#hud .res-group { gap: 4px; }
+#hud .res {
+  gap: 2px;
+  padding: 2px 5px;
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-size: 12px;
+  font-weight: 800;
+}
+#hud .res-icon { color: var(--b-encre); }
+#hud .res-icon svg.ic { width: 15px; height: 15px; }
+#hud #res-pop.warn { color: var(--error); }
+#hud #age-box {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 2px 8px;
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-papier);
+  box-shadow: var(--b-ombre);
+  font-size: 12px;
+  font-weight: 700;
+}
+#hud #age-label { color: var(--b-encre); font-family: var(--b-titres); font-weight: 700; font-size: 11.5px; letter-spacing: 0; }
+#hud #age-box .sep,
+#hud #game-timer { color: var(--b-gris); }
+#hud #game-timer.urgent { color: var(--error); font-weight: 800; }
+#hud .age-progress { height: 6px; border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-blanc); }
+#hud .age-progress span { background: var(--b-or); }
+#hud .score-icone { color: var(--b-encre); }
+#hud #score-box b { font-weight: 800; }
+#hud #positions-box i { border: 1px solid var(--b-trait); width: 11px; height: 11px; }
+#hud .icon-btn,
+#build-menu .icon-btn,
+#worker-menu .icon-btn,
+#modal .icon-btn {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+}
+#hud .icon-btn:active,
+#build-menu .icon-btn:active,
+#worker-menu .icon-btn:active,
+#modal .icon-btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+
+/* Par équipes, le bouton de l'allié n'a pas sa place en haut à côté des deux autres : sur un
+   téléphone il recouvrait la quatrième pastille. Il se range sous la mini-carte, à sa largeur. */
+#hud #btn-allie {
+  position: absolute;
+  top: calc(222px + var(--safe-top));
+  right: calc(8px + var(--safe-right));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 114px;
+  height: 38px;
+  font-size: 13px;
+  font-weight: 800;
+}
+#hud #btn-allie::after { content: "Allié"; }
+/* (Dans une autre langue, le code pose le libellé : js/ui.js.) */
+#hud #btn-allie[data-libelle]::after { content: attr(data-libelle); }
+@media (min-width: 720px) { #hud #btn-allie { top: calc(268px + var(--safe-top)); width: 160px; } }
+@media (orientation: landscape) and (max-height: 480px) { #hud #btn-allie { top: calc(196px + var(--safe-top)); width: 94px; height: 34px; } }
+
+/* La mini-carte : une vignette encadrée d'encre. */
+#hud #minimap-wrap {
+  top: calc(52px + var(--safe-top));
+  padding: 2px;
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-papier);
+  box-shadow: var(--b-ombre);
+}
+#hud #minimap { border-radius: 4px; }
+
+/* Les annonces : un carton, sa tranche à la couleur de ce qu'il dit. */
+#hud .toast {
+  padding: 7px 11px;
+  border: 1px solid var(--b-trait);
+  border-left: 7px solid var(--b-gris);
+  border-radius: 5px;
+  background: var(--b-papier);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-weight: 700;
+}
+#hud .toast.good { border-left-color: #2fae4f; }
+#hud .toast.warn { border-left-color: var(--b-or); }
+#hud .toast.error { border-left-color: var(--b-rouge); }
+#hud .toast.touchable:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#hud #build-hint {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-choisi);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-weight: 800;
+}
+
+#hud #barre-rempart button {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-papier);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-weight: 800;
+}
+#hud #barre-rempart .principal { background: var(--b-choisi); }
+#hud #barre-rempart .principal.disabled { background: #d9cfb4; color: rgba(40, 32, 20, .55); }
+#hud #barre-rempart button:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+
+/* --- La barre des ouvriers ---------------------------------------------------- */
+
+/* (Sa marge du bas loge l'ombre des pastilles : la barre défile, et rognerait ce qui dépasse.) */
+#hud #worker-bar { padding-bottom: 6px; }
+#hud .worker-chip,
+#hud .worker-open {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-weight: 800;
+}
+#hud .worker-chip:active,
+#hud .worker-open:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#hud .worker-open { border-color: var(--b-trait); background: var(--b-sable); color: var(--b-encre); }
+#hud .worker-chip.idle.has-idle { border-color: var(--b-trait); background: var(--b-choisi); color: var(--b-encre); }
+
+/* --- La barre du bas : le bord de la boîte --------------------------------------- */
+
+#hud #bottombar {
+  border-top: 2px solid var(--b-trait);
+  background: var(--b-papier);
+  box-shadow: none;
+}
+#hud #selection-panel .hint { color: var(--b-gris); font-weight: 500; }
+#hud #selection-panel .name { font-family: var(--b-titres); font-weight: 700; font-size: 15.5px; letter-spacing: 0; }
+#hud #selection-panel .name .enemy { font-family: var(--b-texte); font-weight: 800; color: var(--error); }
+#hud #selection-panel .hp { height: 9px; margin: 4px 0; border: 1px solid var(--b-trait); border-radius: 5px; background: var(--b-blanc); }
+#hud #selection-panel .hp span { background: #2fae4f; }
+#hud #selection-panel .stats { color: var(--b-gris); font-size: 12px; font-weight: 700; }
+/* Le portrait : son cadre à la couleur du camp, cerclé d'encre. */
+#hud .portrait {
+  border: 3px solid var(--team, var(--b-encre));
+  border-radius: 5px;
+  background: var(--fond-portrait, var(--b-sable));
+  box-shadow: 0 0 0 1px var(--b-trait);
+}
+#hud .multi-title { color: var(--b-gris); font-weight: 700; }
+#hud .chip,
+#hud .queue-item {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-blanc);
+  box-shadow: none;
+  color: var(--b-encre);
+  font-weight: 800;
+}
+#hud .qbar { height: 5px; border: 1px solid var(--b-trait); background: var(--b-blanc); }
+#hud .qbar span { background: var(--b-or); }
+#hud img.visage { border-radius: 6px; box-shadow: 0 0 0 1px var(--b-trait); }
+/* (La marge du bas loge l'ombre des boutons : le panneau défile, et rognerait ce qui dépasse.) */
+#hud #command-panel { padding-bottom: 6px; }
+#hud .cmd {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+}
+#hud .cmd:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#hud .cmd.disabled { opacity: .5; box-shadow: none; }
+#hud .cmd.toggled,
+#hud .cmd.highlight { border-color: var(--b-trait); background: var(--b-choisi); }
+#hud .cmd.danger { border-color: var(--b-trait); background: var(--b-rouge); color: var(--b-papier); }
+#hud .cmd-label { font-weight: 800; }
+#hud .cmd-cost { color: var(--b-gris); font-weight: 700; }
+#hud .cmd.danger .cmd-cost { color: var(--b-papier); }
+#hud .cmd-verrou svg { fill: var(--b-encre); }
+
+/* --- Rien en main : les vignettes à tirer sur le terrain, les parts, les groupes ------ */
+
+#hud .bb-onglets button,
+#hud .bb-carte,
+#hud .pt-agir,
+#hud .groupe {
+  border: 1px solid var(--b-trait);
+  border-radius: 5px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-weight: 800;
+}
+#hud .bb-onglets button:active,
+#hud .pt-agir:active,
+#hud .groupe:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#hud .bb-onglets button.actif,
+#hud .bb-carte.actif,
+#hud .pt-agir.principal,
+#hud .groupe.actif { background: var(--b-choisi); }
+#hud .bb-carte.disabled { background: var(--b-sable); box-shadow: none; }
+#hud .bb-carte.disabled:not(.verrou) .bb-prix { color: var(--error); }
+#hud .bb-prix { color: var(--b-gris); font-weight: 700; }
+#hud .bb-signe { padding: 2px; border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); }
+#hud .pt-barre { border: 1px solid var(--b-trait); border-radius: 5px; background: var(--b-blanc); box-shadow: var(--b-ombre); }
+#hud .pt-part { color: var(--b-encre); font-weight: 800; }
+#hud .pt-part.food { background: #ffb39a; border-radius: 4px 0 0 4px; }
+#hud .pt-part.wood { background: #b7dc8a; }
+#hud .pt-part.gold { background: var(--b-choisi); border-radius: 0 4px 4px 0; }
+#hud .pt-barre:not(.tenues) .pt-part { opacity: .62; }
+#hud .pt-curseur { border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); box-shadow: var(--b-ombre); }
+#hud .pt-etat { color: var(--b-gris); font-weight: 700; }
+#hud .groupe.libre { border-style: dashed; background: var(--b-papier); }
+#hud .groupe i,
+#hud .groupe b { border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); color: var(--b-encre); font-weight: 800; }
+#hud .groupe b { background: var(--b-blanc); }
+
+/* --- Les menus qui montent du bas : Construire, Ouvriers ---------------------------- */
+
+#build-menu .sheet,
+#worker-menu .sheet {
+  border: 0;
+  border-top: 2px solid var(--b-trait);
+  border-radius: 8px 8px 0 0;
+  background: var(--b-papier);
+  color: var(--b-encre);
+}
+#build-menu .sheet-head h2,
+#worker-menu .sheet-head h2 { font-family: var(--b-titres); font-weight: 700; font-size: 20.5px; letter-spacing: 0; }
+#build-menu .build-card,
+#worker-menu .worker-row {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+  box-shadow: none;
+  color: var(--b-encre);
+}
+#build-menu .build-list { padding-bottom: 6px; }
+#build-menu .build-card { box-shadow: var(--b-ombre); }
+#build-menu .build-card:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#build-menu .build-card.disabled { opacity: .5; box-shadow: none; }
+#build-menu .bc-icon { color: var(--b-encre); }
+#build-menu .bc-icon.vignette img { filter: none; }
+#build-menu .bc-name { font-family: var(--b-texte); font-weight: 800; font-size: 16px; letter-spacing: 0; }
+#build-menu .bc-desc { color: var(--b-gris); font-weight: 500; }
+#build-menu .bc-cost { font-weight: 800; }
+#worker-menu .worker-row .wr-label { color: var(--b-encre); }
+#worker-menu .worker-row .wr-icon { color: var(--b-encre); }
+#worker-menu .worker-row .wr-name { font-weight: 800; }
+#worker-menu .worker-row .wr-hint { color: var(--b-gris); font-weight: 500; }
+#worker-menu .worker-row .wr-count { font-weight: 800; }
+#worker-menu .wr-btn { border: 1px solid var(--b-trait); border-radius: 5px; background: var(--b-papier); box-shadow: var(--b-ombre); color: var(--b-encre); font-weight: 800; }
+#worker-menu .wr-btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#worker-menu .wr-btn[disabled] { opacity: .4; box-shadow: none; }
+#worker-menu .switch-row { border: 1px solid var(--b-trait); border-radius: 6px; background: var(--b-sable); }
+#worker-menu .switch-row input { accent-color: var(--b-rouge); }
+#worker-menu .switch-row b { font-weight: 800; }
+#worker-menu .switch-row small { color: var(--b-gris); font-weight: 500; }
+@media (min-width: 720px) {
+  #build-menu .sheet,
+  #worker-menu .sheet { border: 2px solid var(--b-trait); border-radius: 8px; box-shadow: var(--b-ombre); }
+}
+
+/* --- Les fenêtres : pause, aide, crédits, consignes, fin de partie ------------------- */
+
+#modal { padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left)); }
+#modal .modal-card {
+  max-height: min(90vh, 100%);
+  padding: 16px 14px 20px;
+  border: 2px solid var(--b-trait);
+  border-radius: 8px;
+  background: var(--b-papier);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+}
+#modal .modal-card.fin { padding-bottom: 0; }
+#modal .modal-card h2 { font-family: var(--b-titres); font-weight: 700; font-size: 23px; line-height: 1.05; letter-spacing: 0; }
+#modal .modal-sub { margin-top: 18px; font-size: 12.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--b-gris); }
+#modal .modal-card .subtitle,
+#modal .modal-card .hint,
+#modal .fin-note,
+#modal .fin-palmares { font-weight: 500; color: var(--b-gris); }
+#modal .modal-card .hint { font-size: 13.5px; }
+#modal .fin-palmares .record { color: var(--gold); font-weight: 800; }
+#modal ul.help { color: var(--b-gris); font-weight: 500; }
+#modal ul.help b { color: var(--b-encre); font-weight: 800; }
+#modal ul.help a { color: var(--b-encre); }
+#modal .credits-auteurs { color: var(--b-gris); }
+#modal .btn {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+  box-shadow: var(--b-ombre);
+  color: var(--b-encre);
+  font-family: var(--b-texte);
+  font-weight: 800;
+}
+#modal .btn:active { transform: translateY(1px); box-shadow: var(--b-ombre-basse); }
+#modal .btn.primary,
+#modal .btn.prog-attend { background: var(--b-choisi); border-color: var(--b-trait); color: var(--b-encre); }
+#modal .btn.danger { border-color: var(--b-trait); background: var(--b-rouge); color: var(--b-papier); }
+#modal .btn.ghost { border-color: transparent; background: none; box-shadow: none; color: var(--b-gris); text-decoration: underline; }
+#modal .btn.small { min-height: 40px; font-weight: 800; }
+#modal .btn[disabled] { opacity: 1; background: var(--b-sable); box-shadow: none; color: var(--b-gris); }
+#modal .btn svg { fill: currentColor; }
+#modal .option {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-blanc);
+  color: var(--b-encre);
+}
+#modal .option.active { border-color: var(--b-trait); background: var(--b-choisi); box-shadow: var(--b-ombre); }
+/* (Deux par rangée dans une fenêtre : à trois, « Tous les pixels de l'écran » se repliait sur quatre lignes.) */
+#modal .options.row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#modal .option-name { font-weight: 800; }
+#modal .option-desc { font-weight: 500; color: var(--b-gris); }
+#modal .option svg { fill: var(--b-encre); }
+#modal .scores th,
+#modal .scores td { border-bottom-color: rgba(90, 60, 24, .35); }
+#modal .scores th { font-weight: 800; }
+#modal .scores td { font-weight: 700; }
+#modal .scores tr.total td { border-top: 1px solid var(--b-trait); color: var(--b-encre); font-weight: 800; }
+/* Ce qu'une partie classée a changé : un carton de sable dans la fenêtre de fin. */
+#modal .prog-fin {
+  border: 1px solid var(--b-trait);
+  border-radius: 6px;
+  background: var(--b-sable);
+  font-weight: 700;
+}
+#modal .prog-fin-elo b { font-family: var(--b-titres); font-weight: 700; font-size: 26px; line-height: 1; }
+#modal .prog-fin-elo span,
+#modal .prog-fin-coffre small { color: var(--b-gris); }
+#modal .prog-coffre-nom { font-weight: 800; }
+#modal .prog-couronnes svg { fill: var(--b-or); stroke: var(--b-contour); stroke-width: 22px; paint-order: stroke; }
+#modal .prog-vignette { border: 1px solid var(--b-trait); background: var(--b-blanc); }
+#modal .prog-ecu svg { filter: none; stroke: var(--b-contour); stroke-width: 22px; paint-order: stroke; }
+#modal .prog-ecu b { font-family: var(--b-titres); font-weight: 700; color: var(--b-encre); }
+
+/* L'attente des images, à l'ouverture d'une partie (js/main.js, startGame) : par-dessus l'accueil ou l'écran de fin. */
+#attente-partie { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(8, 18, 30, .62); }
+#attente-partie .attente-carte { width: min(320px, 100%); padding: 20px 22px 24px; border: 1px solid var(--b-trait); border-radius: 6px; background: var(--b-papier); color: var(--b-encre); text-align: center; }
+#attente-partie .attente-carte p { margin: 0 0 14px; font-weight: 700; font-size: 18px; }
+#attente-partie .attente-jauge { height: 14px; border: 1px solid var(--b-trait); border-radius: 4px; overflow: hidden; }
+#attente-partie .attente-jauge i { display: block; height: 100%; width: 0; background: var(--b-or); transition: width .2s linear; }
+
+/* ---------------------------------------------------------------------------
+   Les pièces de métal : posées en dernier, elles valent partout.
+   --------------------------------------------------------------------------- */
+
+/* --- Ce qui se touche ---------------------------------------------------------
+   Une plaque de fer cerclée de bronze ; d'or pour ce qu'on propose de faire ; de
+   sang pour ce qui détruit. L'image remplace fond, bord et ombre. */
+#start-screen .btn, #progression .btn, #modal .btn, .guide-boutons .btn, #atelier .at-jouer {
+  border: 1px solid transparent;
+  border-image: url("../assets/interface/bouton-fer.webp") 51 fill / 17px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--b-ivoire);
+  font-family: var(--b-texte);
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .8);
+}
+#start-screen .btn.small, #progression .btn.small, #modal .btn.small { border-image-width: 12px; }
+#start-screen .btn.primary, #progression .btn.primary, #progression .btn.prog-attend, #modal .btn.primary, #modal .btn.prog-attend, .guide-boutons .btn:not(.ghost):not(.second), #atelier .at-jouer {
+  border-image-source: url("../assets/interface/bouton-or.webp");
+  color: #2a1604;
+  font-weight: 800;
+  text-shadow: 0 1px 0 rgba(255, 234, 178, .55);
+}
+#start-screen .btn.danger, #progression .btn.danger, #modal .btn.danger, #progression .defi-carte .btn.arme { border-image-source: url("../assets/interface/bouton-rouge.webp"); color: var(--b-ivoire); text-shadow: 0 1px 2px rgba(0, 0, 0, .8); }
+#start-screen .btn.ghost, #progression .btn.ghost, #modal .btn.ghost { border-image: none; color: var(--b-gris); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-shadow: none; }
+#start-screen .btn:active, #progression .btn:active, #modal .btn:active, .guide-boutons .btn:active, #atelier .at-jouer:active { transform: translateY(1px); filter: brightness(.82); box-shadow: none; }
+#start-screen .btn[disabled], #progression .btn[disabled], #modal .btn[disabled], #progression .btn.small.prog-cher { opacity: .62; filter: grayscale(.7); background: none; box-shadow: none; color: var(--b-ivoire); }
+#progression .btn.primary .prog-couronnes svg, #modal .btn.primary .prog-couronnes svg { fill: #7a4b0c; stroke: none; }
+
+/* Les petites touches carrées : son, menu, fermer. */
+#progression .icon-btn, #hud .icon-btn, #build-menu .icon-btn, #worker-menu .icon-btn, #modal .icon-btn, #atelier .icon-btn {
+  border: 1px solid transparent;
+  border-image: url("../assets/interface/bouton-fer.webp") 51 fill / 12px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: #f0d59a;
+}
+#progression .icon-btn:active, #hud .icon-btn:active, #build-menu .icon-btn:active, #worker-menu .icon-btn:active, #modal .icon-btn:active, #atelier .icon-btn:active { transform: translateY(1px); filter: brightness(.8); box-shadow: none; }
+
+/* --- Ce qui se lit : le parchemin dans son cadre ------------------------------- */
+
+#progression .modal-card, #modal .modal-card {
+  border: 9px solid transparent;
+  border-image: url("../assets/interface/cadre.webp") 87 / 29px;
+  border-radius: 0;
+  background: url("../assets/interface/parchemin.webp") 0 0 / 170px padding-box, var(--b-papier) padding-box;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 14px 46px rgba(0, 0, 0, .8);
+}
+#build-menu .sheet, #worker-menu .sheet {
+  border: 0;
+  border-top: 10px solid transparent;
+  border-radius: 0;
+  background: url("../assets/interface/barre.webp") 0 0 / 8px 10px repeat-x border-box, url("../assets/interface/parchemin.webp") 0 0 / 170px padding-box, var(--b-papier) padding-box;
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, .6);
+}
+@media (min-width: 720px) {
+  #build-menu .sheet, #worker-menu .sheet {
+    border: 9px solid transparent;
+    border-image: url("../assets/interface/cadre.webp") 87 / 29px;
+    background: url("../assets/interface/parchemin.webp") 0 0 / 170px padding-box, var(--b-papier) padding-box;
+  }
+}
+
+/* --- La partie : la barre du bas, de cuir, sous sa moulure ----------------------- */
+
+#hud #bottombar {
+  border-top: 8px solid transparent;
+  background: url("../assets/interface/barre.webp") 0 0 / 6.4px 8px repeat-x border-box, url("../assets/interface/cuir.webp") 0 0 / 128px padding-box, var(--b-nuit) padding-box;
+  box-shadow: 0 -3px 10px rgba(0, 0, 0, .5);
+}
+#hud .cmd, #hud .bb-onglets button, #hud .pt-agir, #hud #barre-rempart button {
+  border: 1px solid transparent;
+  border-image: url("../assets/interface/bouton-fer.webp") 51 fill / 13px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#hud .cmd.toggled, #hud .cmd.highlight, #hud .bb-onglets button.actif, #hud .pt-agir.principal, #hud #barre-rempart .principal { border-image-source: url("../assets/interface/bouton-or.webp"); background: none; color: #2a1604; }
+#hud .cmd.toggled .cmd-cost, #hud .cmd.highlight .cmd-cost { color: #4a2c0a; }
+#hud .cmd.danger { border-image-source: url("../assets/interface/bouton-rouge.webp"); background: none; }
+#hud .cmd:active, #hud .bb-onglets button:active, #hud .pt-agir:active, #hud #barre-rempart button:active { transform: translateY(1px); filter: brightness(.82); box-shadow: none; }
+#hud .bb-carte { border: 1px solid transparent; border-image: url("../assets/interface/filet.webp") 39 / 11px; border-radius: 0; background: linear-gradient(180deg, #4b3822, #21160d) padding-box; box-shadow: none; }
+#hud .bb-carte.actif { background: linear-gradient(180deg, #9a7230, #523610) padding-box; box-shadow: 0 0 10px rgba(240, 197, 101, .5); }
+#hud .bb-carte.disabled { background: linear-gradient(180deg, #33271b, #1a120b) padding-box; }
+#hud #minimap-wrap { padding: 4px; border: 1px solid transparent; border-image: url("../assets/interface/filet.webp") 39 / 13px; border-radius: 0; background: var(--b-nuit) padding-box; box-shadow: 0 3px 10px rgba(0, 0, 0, .55); }
+#hud #minimap { border-radius: 0; }
+
+/* --- Les objets rendus (js/icones-objets.js) -------------------------------------
+   Une case de la planche : rien n'en déborde. Ce qui n'est pas encore gagné — une
+   étoile, un prix — est le même objet, sans sa lumière. */
+svg.ic.objet { overflow: hidden !important; stroke: none !important; }
+.defi-etoiles i:not(.pleine) svg.objet,
+.defi-buts li > i:not(.pleine) svg.objet,
+.campagne-prix li > i:not(.pleine) svg.objet,
+.pause-buts i:not(.pleine) svg.objet { filter: grayscale(1) brightness(.62); opacity: .42; }
+#hud .res-icon svg.objet { width: 19px; height: 19px; margin: -2px 0; }
+#hud .worker-chip svg.objet { width: 22px; height: 22px; margin: -2px 0; opacity: 1; }
+#start-screen .prog-bandeau-actions .btn svg.objet { width: 34px; height: 34px; margin: -2px 0 0; }
+/* Le numéro d'une ligue, gravé clair sur son écu. (Couronné, l'écu descend un peu dans sa case.) */
+#start-screen .prog-ecu b, #progression .prog-ecu b, #modal .prog-ecu b { margin-top: -2px; font-family: var(--b-texte); font-weight: 800; color: #fff6dc; text-shadow: 0 0 3px #1c0f04, 0 1px 2px #1c0f04, 0 0 1px #1c0f04; }
+.prog-ecu[data-ligue="6"] b, .prog-ecu[data-ligue="7"] b { padding-top: 5px; }
+.prog-ecu[data-ligue="8"] b, .prog-ecu[data-ligue="10"] b { padding-top: 3px; }
+
+/* --- Une mission : une carte de parchemin, pas une plaque de fer ------------------ */
+#progression .defi-carte .btn.mission-bouton { border: 1px solid var(--b-trait); border-image: none; border-radius: 5px; background: var(--b-blanc); box-shadow: var(--b-ombre); color: var(--b-encre); text-shadow: none; }
+#progression .defi-carte .mission.a-jouer .btn.mission-bouton { background: var(--b-choisi); }

@@ -210,7 +210,7 @@ export class Remparts {
     const carte = this.carteDe(unit.playerIndex);
     const sx = Math.floor(unit.x / TILE), sy = Math.floor(unit.y / TILE);
     const gx = clamp(Math.floor(x / TILE), 0, carte.w - 1), gy = clamp(Math.floor(y / TILE), 0, carte.h - 1);
-    const cle = this.zonesDe(unit.playerIndex)[carte.idx(sx, sy)] + ':' + (batiment ? 'b' + batiment.id : gx + ',' + gy);
+    const cle = this.zonesDe(unit.playerIndex)[carte.idx(sx, sy)] + ':' + (batiment ? 'b' + batiment.id : unit.groupe || gx + ',' + gy);   // (une troupe partie ensemble perce au même endroit)
     let breche = this.breches.get(cle);
     if (!breche || breche.version !== this.version || (breche.mur && breche.mur.dead)) {
       if (this.breches.size > 40) this.breches.clear();

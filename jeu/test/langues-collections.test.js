@@ -37,12 +37,12 @@ const francais = [];
 textesATraduire((objet, champ) => francais.push(objet[champ]));
 {
   check('sans rien demander, les tables des collections sont en français, et rien n’est noté « sans traduction »',
-    LANGUE === 'fr' && NOMS_DES_GENRES.embleme === 'Autocollant' && COLLECTIONS[1].nom === 'La Basse-cour' && PIECES['gaffes.general-boulette'].nom === 'Le Général Boulette'
-    && PIECES['bassecour.banniere'].nom === 'Bannière de la Basse-cour' && PIECES['bassecour.epithete'].nom === 'de la Basse-cour' && SANS_TRADUCTION.size === 0);
+    LANGUE === 'fr' && NOMS_DES_GENRES.embleme === 'Emblème' && COLLECTIONS[1].nom === 'La Vie sauvage' && PIECES['gaffes.general-boulette'].nom === 'Le Gros Bouclier'
+    && PIECES['bassecour.banniere'].nom === 'Bannière des Grands Bois' && PIECES['bassecour.epithete'].nom === 'des Grands Bois' && SANS_TRADUCTION.size === 0);
   check(`les tables donnent leurs textes à traduire : ${GENRES.length} genres, ${COLLECTIONS.length} collections, ${Object.keys(PIECES).length} pièces`,
     francais.length === GENRES.length + COLLECTIONS.length + Object.keys(PIECES).length && francais.every((t) => typeof t === 'string' && t.length > 1), `${new Set(francais).size} textes différents`);
-  check('le titre français : le grade, puis l’épithète', titreDuBlason({ ...BLASON_DE_DEPART, grade: 'monstres.grade', epithete: 'banquet.epithete' }) === 'Dompteur du Banquet' && titreDuBlason(null) === 'Villageois'
-    && composerTitre('Dompteur', 'du Banquet') === 'Dompteur du Banquet' && composerTitre('Dompteur', null) === 'Dompteur');
+  check('le titre français : le grade, puis l’épithète', titreDuBlason({ ...BLASON_DE_DEPART, grade: 'monstres.grade', epithete: 'banquet.epithete' }) === 'Dompteur des Étoiles' && titreDuBlason(null) === 'Villageois'
+    && composerTitre('Dompteur', 'des Étoiles') === 'Dompteur des Étoiles' && composerTitre('Dompteur', null) === 'Dompteur');
 }
 
 // --- Le cahier ----------------------------------------------------------------------------
@@ -62,8 +62,8 @@ console.log('\n--- Le cahier ---');
   const noms = [...new Set(francais)];
   check('chaque nom des tables a un nom anglais, différent du français, sans emoji ni chiffre',
     noms.every((t) => typeof cahier[t] === 'string' && cahier[t] !== t && !/\p{Extended_Pictographic}|\d/u.test(cahier[t])), noms.filter((t) => cahier[t] === t).slice(0, 3).join(' | '));
-  const autocollants = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => cahier[p.nom]);
-  check(`deux autocollants ne portent jamais le même nom anglais (${autocollants.length} autocollants)`, new Set(autocollants).size === autocollants.length);
+  const emblèmes = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => cahier[p.nom]);
+  check(`deux emblèmes ne portent jamais le même nom anglais (${emblèmes.length} emblèmes)`, new Set(emblèmes).size === emblèmes.length);
   check('l’anglais du cahier : pas d’espace avant « : », « ? », « ! » ; pas de guillemets français',
     Object.values(cahier).flatMap((v) => (typeof v === 'string' ? [v] : Object.values(v))).every((v) => !/[\u00a0\u202f ][:?!;]/.test(v) && !/[«»]/.test(v)));
   check('ces fichiers ne posent plus de texte sans passer par la langue : chaque écran prend ses phrases à `txt`',
@@ -160,50 +160,50 @@ console.log('\n--- L’anglais ---');
   const annonce = (html) => texte((html.match(/<p class="prog-annonce">([\s\S]*?)<\/p>/) || ['', ''])[1]).trim();
   const propre = (html) => !/\p{Extended_Pictographic}/u.test(html) && !/undefined|NaN|\[object/.test(html);
   // (Les mots que seuls ces écrans écrivent : aucun ne doit rester sur une page anglaise.)
-  const restes = (html) => texte(html).match(/autocollant|blason|Bannière|Cadre |Titre|Teinture|Saison|Palier|Éclat|Porté|Prendre|Pris\b|Aucun|Rien\b|Dernier jour|Il reste|Tu reçois|Il te manque|Toucher|Encore|À toi|environ/gi) || [];
+  const restes = (html) => texte(html).match(/emblème|blason|Bannière|Cadre |Titre|Teinture|Saison|Palier|Éclat|Porté|Prendre|Pris\b|Aucun|Rien\b|Dernier jour|Il reste|Tu reçois|Il te manque|Toucher|Encore|À toi|environ/gi) || [];
 
   check('marqué « en », le jeu parle anglais', m.langue === 'en');
   check('les tables sont traduites : les genres, les collections',
-    egal(m.genres, { embleme: 'Sticker', cadre: 'Frame', banniere: 'Banner', grade: 'Title', epithete: 'Title', teinture: 'Dye' })
-    && egal(m.collections, ['The Start', 'The Barnyard', 'The High Tide', 'The Sands', 'The Construction Site', 'War Bloopers', 'The Monsters', 'The Banquet', 'The Court', 'The Leagues', 'The Dyes', 'Night of the Pumpkins', 'The Grand Tournament', 'The Big Freeze', 'The Pioneer', 'The Campaign']), m.collections.join(', '));
-  check('… les pièces : un grade, un autocollant, une bannière et un cadre nommés d’après leur collection, une épithète, un étendard, une teinture',
-    egal(m.noms, ['Villager', 'Major Blunder', 'Barnyard Banner', 'Barnyard Frame', 'Barnyard', 'Night Pennant', 'Jade Dye', 'Bear Hug', 'Gold Frame']), m.noms.join(', '));
+    egal(m.genres, { embleme: 'Emblem', cadre: 'Frame', banniere: 'Banner', grade: 'Title', epithete: 'Title', teinture: 'Dye' })
+    && egal(m.collections, ['The Start', 'Wild Things', 'The Atlanteans', 'The Solarians', 'The Great Cities', 'The Gorvaks', 'The Creatures', 'The Astreans', 'The Royal Treasury', 'The Leagues', 'The Dyes', 'Night of the Pumpkins', 'The Grand Tournament', 'The Big Freeze', 'The Pioneer', 'The Campaign']), m.collections.join(', '));
+  check('… les pièces : un grade, un emblème, une bannière et un cadre nommés d’après leur collection, une épithète, un étendard, une teinture',
+    egal(m.noms, ['Villager', 'The Big Shield', 'Deep Woods Banner', 'Deep Woods Frame', 'Deep Woods', 'Night Pennant', 'Jade Dye', 'Snow Troll', 'Gold Frame']), m.noms.join(', '));
   check('… pas les identifiants, que les sauvegardes contiennent : les pièces, leur genre, leur rareté, leur dessin ; les collections et leur rangement ; le blason de départ',
     egal(m.pieces, Object.values(PIECES).map(sansNom)) && egal(m.rangement, COLLECTIONS.map((c) => [c.id, c.source, c.planches, c.pieces, c.emblemes])) && egal(m.depart, BLASON_DE_DEPART));
   check('… et les tables traduites sont figées comme les françaises', m.figees === true);
 
-  check('le titre se compose à l’anglaise, l’épithète devant : « Banquet Tamer », « Court Jester »',
-    egal(m.titres, ['Villager', 'Banquet Tamer', 'Seven Seas Scarecrow-in-Chief', 'Court Jester']), m.titres.join(' | '));
-  check('… un mot de titre sur sa vignette : le grade tel quel, l’épithète devant ses points', /<b>Tamer<\/b>/.test(m.mots[0]) && /<b>Banquet …<\/b>/.test(m.mots[1]));
+  check('le titre se compose à l’anglaise, l’épithète devant : « Star Tamer », « Court Chamberlain »',
+    egal(m.titres, ['Villager', 'Star Tamer', 'Seven Seas Midnight Lord', 'Court Chamberlain']), m.titres.join(' | '));
+  check('… un mot de titre sur sa vignette : le grade tel quel, l’épithète devant ses points', /<b>Tamer<\/b>/.test(m.mots[0]) && /<b>Star …<\/b>/.test(m.mots[1]));
   check('une pièce dans une phrase : « the », jamais « le », « la » ni « l’ »',
-    egal(m.phrases, ['the Barnyard Banner', 'the Gold Frame', 'the Night Pennant', 'the title “Tamer”', 'the title “Pumpkin …”', 'the sticker “Major Blunder”', 'the Silver Dye']), m.phrases.join(' | '));
+    egal(m.phrases, ['the Deep Woods Banner', 'the Gold Frame', 'the Night Pennant', 'the title “Tamer”', 'the title “Pumpkin …”', 'the emblem “The Big Shield”', 'the Silver Dye']), m.phrases.join(' | '));
   check('… et derrière deux points', egal(m.etiquettes, ['title “Tamer”', 'title “Pumpkin …”', 'Gold Frame']), m.etiquettes.join(' | '));
-  check('ce que des gains ont donné, en une phrase', /^70 Shards, 50 Crowns, the sticker “Helmeted Pumpkin”, the title “Gourd Gobbler”$/.test(m.gains), m.gains);
+  check('ce que des gains ont donné, en une phrase', /^70 Shards, 50 Crowns, the emblem “Helmeted Pumpkin”, the title “Night Watcher”$/.test(m.gains), m.gains);
   check('le prix en euros d’un prix en Couronnes', m.euros === ', about €4.95', m.euros);
   check('à l’accueil, les étiquettes du médaillon et des bourses', /aria-label="My crest: Villager"/.test(m.joueur) && /aria-label="400 Shards, 520 Crowns: open the shop"/.test(m.joueur));
 
   let t = texte(m.album);
   check('l’Album : son titre, la carte de joueur, les bourses, le compte, la règle des doublons',
     /<h2>Album<\/h2>/.test(m.album) && /aria-label="Customize my crest"/.test(m.album) && /Tap to customize your crest/.test(t) && /<span>Shards<\/span> · [\s\S]*<span>Crowns<\/span>/.test(m.album)
-    && /\d+ \S+ out of \d+\. Every chest holds at least one sticker; a duplicate turns into Shards, which buy the ones you’re missing\./.test(t) && propre(m.album), t.slice(0, 200));
+    && /\d+ \S+ out of \d+\. Every chest holds at least one emblem; a duplicate turns into Shards, which buy the ones you’re missing\./.test(t) && propre(m.album), t.slice(0, 200));
   check('… la saison en cours d’abord, puis chaque collection et d’où elle vient',
-    /Night of the Pumpkins 0 of 25 · Season 1 The Barnyard 2 of 13 · In chests/.test(t) && /The Court 0 of 13 · In the shop/.test(t) && /The Leagues 2 of 10 · From leagues/.test(t) && /The Dyes 0 of 4 · For Shards/.test(t)
-    && /aria-label="Major Blunder"/.test(m.album) && !/The Pioneer/.test(t) && restes(m.album).length === 0, restes(m.album).join(' | '));
+    /Night of the Pumpkins 0 of 25 · Season 1 Wild Things 2 of 13 · In chests/.test(t) && /The Royal Treasury 0 of 13 · In the shop/.test(t) && /The Leagues 2 of 10 · From leagues/.test(t) && /The Dyes 0 of 4 · For Shards/.test(t)
+    && /aria-label="The Big Shield"/.test(m.album) && !/The Pioneer/.test(t) && restes(m.album).length === 0, restes(m.album).join(' | '));
 
   t = texte(m.collection);
   check('la page d’une collection : ce qu’il manque, ce qu’on porte, ce qu’elle donne, les prix',
-    /<h2>The Barnyard<\/h2>/.test(m.collection) && /Its stickers come from chests\. You’re missing 7: each can also be bought with Shards\./.test(t) && /class="col-porte">Equipped</.test(m.collection) && /data-act="porter" data-arg="bassecour.poule-guerriere">Equip</.test(m.collection)
-    && /What the collection gives/.test(t) && /Farmer Title, main part/.test(t) && /Barnyard … Title, front part/.test(t)
-    && /A common sticker costs 30 Shards, a rare one 100, an epic one 300\. The 3 stickers of the day, in the shop, are half price\./.test(t) && restes(m.collection).length === 0 && propre(m.collection), restes(m.collection).join(' | '));
-  check('acheter un autocollant : l’écran le dit, et ce que la collection donne avec', annonce(m.achat) === 'Flying Sheep: in your album. The collection gives you the title “Farmer”.', annonce(m.achat));
-  check('porter un autocollant ; trop cher : ce qu’il manque', annonce(m.porte) === 'Warrior Hen: it’s on your crest.' && /^You’re \d+ short for this sticker\.$/.test(annonce(m.tropCher)), `${annonce(m.porte)} | ${annonce(m.tropCher)}`);
+    /<h2>Wild Things<\/h2>/.test(m.collection) && /Its emblems come from chests\. You’re missing 7: each can also be bought with Shards\./.test(t) && /class="col-porte">Equipped</.test(m.collection) && /data-act="porter" data-arg="bassecour.poule-guerriere">Equip</.test(m.collection)
+    && /What the collection gives/.test(t) && /Tracker Title, main part/.test(t) && /Deep Woods … Title, front part/.test(t)
+    && /A common emblem costs 30 Shards, a rare one 100, an epic one 300\. The 3 emblems of the day, in the shop, are half price\./.test(t) && restes(m.collection).length === 0 && propre(m.collection), restes(m.collection).join(' | '));
+  check('acheter un emblème : l’écran le dit, et ce que la collection donne avec', annonce(m.achat) === 'The Doe and Her Fawn: in your album. The collection gives you the title “Tracker”.', annonce(m.achat));
+  check('porter un emblème ; trop cher : ce qu’il manque', annonce(m.porte) === 'Watchful Doe: it’s on your crest.' && /^You’re \d+ short for this emblem\.$/.test(annonce(m.tropCher)), `${annonce(m.porte)} | ${annonce(m.tropCher)}`);
   check('la collection de la boutique, celle des teintures, celle des ligues',
     /A shop collection: all 13 pieces at once, for 300 Crowns \(about €2\.97\)\./.test(texte(m.cour)) && /And with it/.test(texte(m.cour))
     && /A dye dresses your troops in another material during games: gold and steel change, never your side’s cloth\. It changes nothing in combat\. Each one is bought with Shards\./.test(texte(m.teintures)) && /Its pieces Silver Dye/.test(texte(m.teintures))
     && /League gifts: they arrive with each promotion\./.test(texte(m.ligues)) && /class="col-porte">Equipped</.test(m.ligues) && [m.cour, m.teintures, m.ligues].every((p) => restes(p).length === 0));
 
   check('le blason à composer : son titre, ses six rayons, ce qu’on peut retirer',
-    /<h2>My crest<\/h2>/.test(m.blason) && egal([...m.blason.matchAll(/<h3>([^<]*)<\/h3>/g)].map((x) => x[1]), ['Sticker', 'Frame', 'Banner', 'Title: main part', 'Title: front part', 'Troop dye'])
+    /<h2>My crest<\/h2>/.test(m.blason) && egal([...m.blason.matchAll(/<h3>([^<]*)<\/h3>/g)].map((x) => x[1]), ['Emblem', 'Frame', 'Banner', 'Title: main part', 'Title: front part', 'Troop dye'])
     && (m.blason.match(/<b>None<\/b>/g) || []).length === 2 && /aria-label="No dye: the troops as they are"/.test(m.blason) && /aria-label="Bronze Banner"/.test(m.blason)
     && /Your crest shows on the home screen and at the end of every ranked game\. It changes nothing in combat\./.test(texte(m.blason)) && /See the dyes/.test(texte(m.blason)) && restes(m.blason).length === 0 && propre(m.blason), restes(m.blason).join(' | '));
 
@@ -212,14 +212,14 @@ console.log('\n--- L’anglais ---');
     /<h2>Season 1<\/h2>/.test(m.saison) && /Night of the Pumpkins 23 days left Tier 2 of 30 · 50 \S+ out of 200 toward the next/.test(t)
     && /A ranked game: 20 points\. A win: 20 more\. The first win of the day: another 40\./.test(t) && propre(m.saison), t.slice(0, 200));
   check('… le Passe : ce qu’il contient, ce qu’il ne contient pas, son prix et son équivalent en euros',
-    /<b>The Season Pass<\/b> opens the right-hand track: the season’s dye, 12 stickers, 4 crest pieces \(banner, frame, two title words\), 200 Crowns and 440 Shards\. No chests, no fragments, no levels\./.test(m.saison)
+    /<b>The Season Pass<\/b> opens the right-hand track: the season’s dye, 12 emblems, 4 crest pieces \(banner, frame, two title words\), 200 Crowns and 440 Shards\. No chests, no fragments, no levels\./.test(m.saison)
     && /500 Crowns, about €4\.95\. Bought mid-season, it also gives you the tiers you’ve already reached\./.test(t));
   check('… la vedette de la saison : sa teinture, et où elle se gagne',
     /Will-o’-the-Wisp Dye The star of the season: your troops wear it in games\. At tier 30 of the Pass, and nowhere else\./.test(t)
     && /The star of the season: it’s yours\. Equip it from your crest\./.test(texte(m.finie)) && /<small>Will-o’-the-Wisp Dye<\/small>|Will-o’-the-Wisp Dye/.test(m.saison));
   check('… la route : les deux voies, ce qui est pris, ce qui est à prendre, les récompenses',
     /<b>For everyone<\/b>/.test(m.saison) && /<b>[\s\S]{0,400}?<\/svg> Pass<\/b>/.test(m.saison) && /class="col-pris">Claimed</.test(m.saison) && /data-i="2">Claim</.test(m.saison)
-    && /<small>20 Shards<\/small>/.test(m.saison) && /<small>100 Crowns<\/small>/.test(m.saison) && /<small>Title: Gourd Gobbler<\/small>/.test(m.saison) && /<small>Title: Pumpkin …<\/small>/.test(m.saison)
+    && /<small>20 Shards<\/small>/.test(m.saison) && /<small>100 Crowns<\/small>/.test(m.saison) && /<small>Title: Night Watcher<\/small>/.test(m.saison) && /<small>Title: Pumpkin …<\/small>/.test(m.saison)
     && /At the end of the month, tiers you’ve reached but not yet claimed are given to you, then the next season begins\./.test(t) && restes(m.saison).length === 0, restes(m.saison).join(' | '));
   check('prendre un palier ; le Passe en deux touchers ; sans les Couronnes, ce qu’il manque et la boutique',
     /^You get: a [^.]+\.$/.test(annonce(m.palier)) && /data-act="passe" data-i="1">Tap again: /.test(m.confirmer) && annonce(m.passe) === 'The Season Pass is yours: the right-hand track is open.'
@@ -229,14 +229,14 @@ console.log('\n--- L’anglais ---');
     && (m.finie.match(/class="col-deja">Already yours: /g) || []).length === 23 && restes(m.finie).length === 0);
 
   t = texte(m.boutique);
-  check('le rayon des collections, à la boutique : le Passe, les autocollants du jour, les teintures, la collection à vendre',
+  check('le rayon des collections, à la boutique : le Passe, les emblèmes du jour, les teintures, la collection à vendre',
     /<h3>Season 1: Night of the Pumpkins<\/h3>/.test(m.boutique) && /<b>Season Pass<\/b>/.test(m.boutique) && /500 Crowns, about €4\.95 · no chests, no fragments, no levels/.test(t) && /data-ecran="saison">View</.test(m.boutique)
-    && /<h3>Stickers of the day<\/h3>/.test(m.boutique) && /Three stickers you’re missing: 3 a day, half price, for Shards\. A sticker you buy isn’t replaced until tomorrow\./.test(t)
+    && /<h3>Emblems of the day<\/h3>/.test(m.boutique) && /Three emblems you’re missing: 3 a day, half price, for Shards\. An emblem you buy isn’t replaced until tomorrow\./.test(t)
     && /<h3>Troop dyes<\/h3>/.test(m.boutique) && /Your troops’ gold and steel in another material\. For Shards\./.test(t) && /Jade Dye For all your troops/.test(t)
     && /<h3>Collections<\/h3>/.test(m.boutique) && /A whole collection at once\. Everything in it is shown: nothing is drawn at random\./.test(t)
-    && /aria-label="View the collection: The Court"/.test(m.boutique) && /The Court 9 stickers, its banner, its frame and its two title words · about €2\.97/.test(t), t.slice(0, 300));
-  check('… un autocollant du jour acheté : il en reste deux, et le texte le dit', /: in your album\.$/.test(annonce(m.resteDeux)) && /Two stickers you’re missing: 3 a day, half price, for Shards\./.test(texte(m.resteDeux)));
-  check('ouvrir un coffre : son autocollant (« New ») et ses Éclats', /class="col-nouveau">New</.test(m.coffre) && /<b>Shards<\/b><small>in every chest<\/small>/.test(m.coffre));
+    && /aria-label="View the collection: The Royal Treasury"/.test(m.boutique) && /The Royal Treasury 9 emblems, its banner, its frame and its two title words · about €2\.97/.test(t), t.slice(0, 300));
+  check('… un emblème du jour acheté : il en reste deux, et le texte le dit', /: in your album\.$/.test(annonce(m.resteDeux)) && /Two emblems you’re missing: 3 a day, half price, for Shards\./.test(texte(m.resteDeux)));
+  check('ouvrir un coffre : son emblème (« New ») et ses Éclats', /class="col-nouveau">New</.test(m.coffre) && /<b>Shards<\/b><small>in every chest<\/small>/.test(m.coffre));
   check('le mois suivant : ce que la saison passée a donné, et repris au classement',
     /<h2>Season 2<\/h2>/.test(m.moisSuivant) && /^Last season is over; a new one begins\. Above 750 points, the ranking tightens: your score restarts at [\d.,\s]+, in the [^.]+\. You get: a [^.]+\.$/.test(annonce(m.moisSuivant)), annonce(m.moisSuivant));
 

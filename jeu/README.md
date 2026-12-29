@@ -716,28 +716,42 @@ l'âge suivant. Tests : `node test/reglages-ia.test.js`.
 
 ## La direction artistique d'octobre 2026
 
-**Toute l'interface, depuis le 08/10/2026 : direction « Boîte de jeu ».**
-L'accueil, les écrans de la progression (ligues, coffres, troupes, boutique)
-et la partie — barre du haut, barre du bas, menus Construire et Ouvriers,
-fenêtres de pause, d'aide, de consignes et de fin — sont habillés par une même
-feuille, `css/boite.css` : le couvercle d'une boîte de jeu de société — fond
-de papier, contour d'encre épais, ombre pleine sous ce qui se touche, jaune
-pour ce qui est choisi, rouge pour ce qui alerte, titres en « Lilita One »,
-texte en « Nunito » (livrés dans `assets/polices`, licence SIL OFL jointe).
-Chaque règle y passe par l'un de ces écrans (`#start-screen`, `#progression`,
-`#hud`, `#build-menu`, `#worker-menu`, `#modal`). `css/jeu.css` et
-`css/progression.css` portent la mise en place — tailles, positions, cibles de
-toucher — et les couleurs de la boîte (`:root` : `--b-papier`, `--b-encre`,
-`--b-jaune`, `--b-rouge`… et les noms d'avant, `--text`, `--border`, `--panel`,
-qui valent maintenant les mêmes couleurs). L'habillage sombre par peuple a été
-retiré, avec ses dégradés, ses halos et ses voiles : il n'y a plus qu'un
-design. Le peuple se lit au couvercle de l'accueil et au fond des portraits.
-En partie, les pièces sont plus fines (deux points de bord, trois d'ombre)
-pour que la carte reste le sujet, la barre du haut n'a plus de bandeau, et le
-bouton de l'allié (2 contre 2) se range sous la mini-carte. Les couleurs de
-camp écrites en texte prennent leur ton sombre, lisible sur le papier. Le fond
-de la page, la couleur donnée au navigateur et l'icône de l'application sont
-ceux de la boîte. (La suite de cette section décrit le travail d'origine sur
+**Toute l'interface, depuis décembre 2026 : direction « Royaume ».** Le jeu est
+devenu réaliste, son interface l'a suivi (la précédente, « Boîte de jeu » —
+papier crème, contours d'encre, aplats —, est dans l'historique du dépôt). Ce
+qu'on touche est de métal, ce qu'on lit est de parchemin, ce qui encadre est de
+bronze ; pendant la partie, des plaques de cuir sombre et fines, pour que la
+carte reste le sujet. L'accueil, les écrans de la progression (ligues, coffres,
+troupes, boutique) et la partie — barre du haut, barre du bas, menus Construire
+et Ouvriers, fenêtres de pause, d'aide, de consignes et de fin — sont habillés
+par une même feuille, `css/royaume.css`. Chaque règle y passe par l'un de ces
+écrans (`#start-screen`, `#progression`, `#hud`, `#build-menu`, `#worker-menu`,
+`#modal`…). `css/jeu.css` et `css/progression.css` portent la mise en place —
+tailles, positions, cibles de toucher — et les couleurs du parchemin (`:root` :
+`--b-papier`, `--b-encre`, `--b-or`, `--b-rouge`… et les noms d'avant, `--text`,
+`--border`, `--panel`, qui en sont tirés) ; sur le cuir (l'accueil, la partie,
+l'atelier), la feuille « Royaume » les renverse : encre ivoire sur fond sombre.
+Titres en « Cinzel » (sans ses chiffres : son 1 se lit « I »), texte en
+« Alegreya Sans », livrés dans `assets/polices` avec leur licence SIL OFL
+(`outils/polices.py` les réduit).
+
+Tout ce qui se voit sort de l'atelier Blender (`atelier-blender/scripts`), des
+mêmes modèles que la partie :
+
+| Dans le jeu | Scripts |
+| --- | --- |
+| `assets/interface/*` : cadres et boutons étirés en neuf morceaux, cuir, parchemin | `interface.py`, `interface_vers_jeu.py` |
+| `assets/interface/icones.webp`, `js/icones-objets.js` : les pictogrammes qui sont des objets (viande, bois, or, ordres, écus des ligues) | `icones3d.py`, `icones_vers_jeu.py` |
+| `assets/affiches/<peuple>.webp` et `<peuple>-visage.webp` : l'affiche de l'accueil et la tuile de chaque peuple | `portrait.py` (`AFFICHE=1.35`), `affiche.py` |
+| `assets/collections/*.webp` : les emblèmes | `vignettes_scenes.py`, `vignettes.py` |
+| `assets/interface/cadres.webp`, `etoffe.webp` : les seize cadres du blason, les plis des bannières | `objets3d.py`, `cadres_vers_jeu.py` |
+| `assets/coffres/*.webp`, `assets/guide/doigt.webp` : les coffres, le gantelet du guide | `accessoires3d.py` |
+
+`js/icones.js` choisit : une clé présente dans `js/icones-objets.js` montre
+l'objet rendu, les autres gardent leur tracé. Le peuple se lit à l'affiche de
+l'accueil et au fond des portraits. Les couleurs de camp écrites en texte
+prennent leur ton clair sur le cuir et un ton foncé sur le parchemin
+(`encreDeCamp`, `js/ui.js`). (La suite de cette section décrit le travail d'origine sur
 la carte, le brouillard et les troupes, qui n'a pas changé.)
 
 Un principe : **les bâtiments et les arbres sont la référence** — un dessin à
@@ -931,7 +945,7 @@ du profil (`js/progression.js`) : `catalogueBoutique`, `acheterTroupe`,
 **Ce qui ne s'y vend pas, et ne s'y vendra pas** : ni coffre, ni fragment, ni
 niveau. Rien d'aléatoire, et pas de puissance — la boutique vend du temps gagné
 (une troupe plus tôt) et de l'apparence : le Passe de saison, une collection
-entière, les autocollants du jour (voir « Collections, blason et saisons »).
+entière, les emblèmes du jour (voir « Collections, blason et saisons »).
 
 **Offres**, à contenu fixe et à vraie date de fin (pas de faux compte à
 rebours) : l'**offre de ligue** — à chaque ligue atteinte pour la première
@@ -958,20 +972,20 @@ Tests : `node test/boutique.test.js`.
 
 **Deux monnaies.** Les **Couronnes** s'achètent (ci-dessus). Les **Éclats** se
 gagnent en jouant, et seulement en jouant : chaque coffre en donne (5, 10, 20
-ou 50 selon son rang), un autocollant en double en devient (5, 15 ou 50 selon
+ou 50 selon son rang), un emblème en double en devient (5, 15 ou 50 selon
 sa rareté), la route de saison en donne. Les Éclats n'achètent que de
 l'apparence.
 
 **Les collections** (`js/collections-config.js`) sont des thèmes : La
-Basse-cour, La Grande Marée, Les Sables, Le Chantier, Les Gaffes de guerre, Les
-Monstres, Le Banquet, La Cour, et une par saison. Chacune a neuf
-**autocollants** dessinés (cinq communs, trois rares, un épique ; dix-huit pour
+Vie sauvage, Les Atlantes, Les Solariens, Les Grandes Cités, Les Gorvaks, Les
+Créatures, Les Astréens, Le Trésor royal, et une par saison. Chacune a neuf
+**emblèmes** — nos troupes, nos bêtes, nos bâtiments, sur nos terrains — (cinq communs, trois rares, un épique ; dix-huit pour
 une saison), et à ses couleurs un **grade**, une **épithète**, une **bannière**
 et un **cadre**. Avec les quatre teintures de l'atelier, celle de chaque
 saison et les deux pièces de l'offre de bienvenue, 198 pièces en tout. Ce qu'on
-porte fait le **blason** : le cadre, l'autocollant posé dessus, la bannière en
+porte fait le **blason** : le cadre, l'emblème posé dessus, la bannière en
 fond, et un titre en deux mots qui se mélangent d'une collection à l'autre
-(« Dompteur du Banquet »). Le blason se voit à l'accueil, à la fin d'une partie
+(« Dompteur des Étoiles »). Le blason se voit à l'accueil, à la fin d'une partie
 classée et à la fin d'un scénario ; il ne change rien au combat (aucune pièce
 n'entre dans `js/game.js`).
 
@@ -986,9 +1000,9 @@ qui les voit, sur son écran : rien n'en passe par les règles. Tests :
 
 | D'où vient une pièce | Règle |
 |---|---|
-| Les coffres | Chaque coffre contient un autocollant (deux pour un légendaire), tiré dans les sept collections « coffres » : bois 90 % commun / 10 % rare ; argent 75 / 22 / 3 ; or 50 / 40 / 10 ; légendaire 60 % rare / 40 % épique. Affiché avec les chances du coffre. |
-| Une collection qui avance | 3 autocollants : son grade ; 6 : sa bannière ; 9 : son cadre et son épithète |
-| Les Éclats | Un autocollant choisi qui manque : 30, 100 ou 300 selon sa rareté ; les « autocollants du jour » de la boutique sont à moitié prix — trois par jour, pas un de plus : un autocollant acheté n'est pas remplacé avant le lendemain |
+| Les coffres | Chaque coffre contient un emblème (deux pour un légendaire), tiré dans les sept collections « coffres » : bois 90 % commun / 10 % rare ; argent 75 / 22 / 3 ; or 50 / 40 / 10 ; légendaire 60 % rare / 40 % épique. Affiché avec les chances du coffre. |
+| Une collection qui avance | 3 emblèmes : son grade ; 6 : sa bannière ; 9 : son cadre et son épithète |
+| Les Éclats | Un emblème choisi qui manque : 30, 100 ou 300 selon sa rareté ; les « emblèmes du jour » de la boutique sont à moitié prix — trois par jour, pas un de plus : un emblème acheté n'est pas remplacé avant le lendemain |
 | Les ligues | Chaque promotion donne une pièce de la collection « Les Ligues » : titres Recrue, Capitaine, Stratège, Empereur, Légende ; bannières de Bronze et de Fer ; cadres d'Or, d'Orichalque et des Légendes |
 | La boutique | La Cour, vendue entière : ses treize pièces pour 300 Couronnes, contenu affiché avant l'achat |
 | La saison | Sa route, ci-dessous |
@@ -1037,9 +1051,9 @@ la saison 1 est octobre 2026 : La Nuit des Citrouilles, puis Le Grand Tournoi
 en novembre et Le Grand Froid en décembre). Une partie classée comptée rapporte 20 points,
 une victoire 20 de plus, la première victoire du jour encore 40 ; tous les 100
 points, un palier s'ouvre, trente en tout, sur deux voies. La **voie gratuite**
-donne 8 coffres, 150 Couronnes, 6 autocollants de la saison et des Éclats. La
+donne 8 coffres, 150 Couronnes, 6 emblèmes de la saison et des Éclats. La
 **voie du Passe** (500 Couronnes, environ 5 €, pour la saison en cours) donne
-les 12 autres autocollants, la bannière, le cadre et les deux mots de titre de
+les 12 autres emblèmes, la bannière, le cadre et les deux mots de titre de
 la saison, 200 Couronnes, 440 Éclats — et, au trentième palier, **la teinture
 de la saison**, sa vedette : la seule pièce de la route qu'on voit à chaque
 partie, sur ses troupes, et qui ne se gagne nulle part ailleurs. L'écran de la
@@ -1069,16 +1083,19 @@ Tout est fonction pure du profil dans `js/progression.js` (`ouvrirCoffre`,
 `avancementDe`, `equiper`, `titreDe`, `prixDePiece`, `acheterPiece`,
 `acheterCollection`, `saisonDuJour`, `etatDeLaSaison`, `prendrePalier`,
 `prendreTout`, `acheterPasse`, `ouvrirLaSaison`). Le dessin des pièces est dans
-`js/blason.js` (cadres et bannières sont tracés d'après leurs réglages, les
-autocollants sont des cases de leur planche), les écrans dans
+`js/blason.js` (les emblèmes et les cadres sont des cases de leur planche, les
+bannières sont tracées d'après leurs réglages, sous les plis d'une étoffe), les écrans dans
 `js/collections-ecrans.js`, leur feuille dans `css/collections.css`. La date
 vient de l'appareil tant qu'aucun serveur ne fait foi : avancer l'horloge
 avance la saison. Tests : `node test/collections.test.js`.
 
-**Ajouter une collection** : demander une planche de neuf autocollants (grille
-3 × 3, fond transparent, dans le style des autres), la passer par le script de
-découpe (voir `assets/SOURCES.md`), la poser dans `assets/collections`, ajouter
-son entrée dans `js/collections-config.js` et son nom dans `sw.js`.
+**Ajouter une collection** : décrire ses neuf scènes dans
+`atelier-blender/scripts/vignettes_scenes.py` (un terrain, une troupe et son
+geste, ou un objet d'`objets3d.py`), les composer avec `vignettes.py` (elle
+écrit la planche dans `assets/collections`), modeler son cadre dans
+`objets3d.py` et refaire la planche des cadres (`cadres_vers_jeu.py`), puis
+ajouter son entrée dans `js/collections-config.js`, son anneau dans `ANNEAUX`
+(`js/blason.js`) et sa planche dans `sw.js`.
 
 ## Vers les magasins d'applications
 
@@ -1269,6 +1286,7 @@ jeu/
 ├── index.html            page unique
 ├── css/jeu.css           interface (DOM), pensée « pouce d'abord »
 ├── css/progression.css   classement, coffres, collection
+├── css/royaume.css       la matière de tout ce qui n'est pas la carte : bronze, cuir, parchemin
 ├── js/
 │   ├── config.js         données de jeu et équilibrage
 │   ├── utils.js          maths, RNG déterministe, tas binaire, grille spatiale, bruit
@@ -1280,14 +1298,15 @@ jeu/
 │   ├── entities.js       unités (machine à états), animaux, bâtiments, projectiles
 │   ├── game.js           le monde : ordres, économie, combat, troupeau, brouillard, victoire
 │   ├── ai.js             l'adversaire
+│   ├── ai-debarquement.js  ses débarquements : port, embarquement, traversée, tête de pont
 │   ├── scenarios.js      les scénarios : vagues, monstre-chef, buts à étoile, défi du jour
 │   ├── save.js           sauvegarde et reprise, palmarès, profil du joueur
 │   ├── progression-config.js  classement, ligues, coffres, niveaux : tous les réglages
 │   ├── progression.js    … et toutes les règles, en fonctions pures
 │   ├── progression-ecrans.js  bandeau de ligue, coffres, probabilités, collection
-│   ├── collections-config.js  le catalogue des pièces de collection : autocollants, cadres, bannières, mots de titre
+│   ├── collections-config.js  le catalogue des pièces de collection : emblèmes, cadres, bannières, mots de titre
 │   ├── collections-ecrans.js  l'Album, une collection, le blason, la route de la saison et le Passe
-│   ├── blason.js           le dessin des pièces : un autocollant est une case de sa planche, cadres et bannières sont tracés
+│   ├── blason.js           le dessin des pièces : un emblème ou un cadre est une case de sa planche, les bannières sont tracées
 │   ├── lumiere.js          la lumière du jour : ombres de nuages qui glissent sur la carte, soleil doré entre elles
 │   ├── teintures.js        les teintures des troupes : où est l'or sur un modèle, et ce que chaque matière en fait
 │   ├── edition.js          l'édition (web ou magasin), le nom du jeu, l'éditeur

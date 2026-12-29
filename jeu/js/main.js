@@ -2303,11 +2303,8 @@ function habiller(civ) {
   if (meta && fond) meta.content = fond;
 }
 
-/** La capitale d'un peuple, pour sa tuile de l'accueil : son image propre, à défaut le Centre-Ville atlante. */
-function capitaleDe(civ) {
-  const propre = ficheCiv('towncenter', civ);
-  return propre ? propre.src : 'assets/centre-ville.webp';
-}
+/** Le héros d'un peuple, pour sa tuile de l'accueil : celui du milieu de son affiche (atelier-blender/scripts/affiche.py). */
+const visageDe = (civ) => `assets/affiches/${civ}-visage.webp`;
 
 /**
  * Sous les peuples : ce qui fait jouer autrement celui qu'on a choisi — sa devise, puis ses traits
@@ -2629,7 +2626,7 @@ function setupStartScreen() {
     const box = document.getElementById(idBoite);
     box.innerHTML = Object.values(CIVILISATIONS).map((c) => `
     <button class="option compact ${illustre ? 'peuple ' : ''}${c.id === settings[cle] ? 'active' : ''}" data-civ="${c.id}">
-      ${illustre ? `<img src="${capitaleDe(c.id)}" alt="" decoding="async">` : ''}
+      ${illustre ? `<img src="${visageDe(c.id)}" alt="" decoding="async">` : ''}
       <span class="option-name">${c.name}</span>
       <span class="option-desc">${c.desc}</span>
     </button>`).join('');

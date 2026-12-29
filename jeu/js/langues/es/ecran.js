@@ -154,12 +154,12 @@ export default {
 
   // --- Les crédits ---
   "<b>Icônes</b> — {0},\n          sous licence {1}.": "<b>Iconos</b> — {0}, con licencia {1}.",
-  "<b>Illustrations</b> (personnages, bâtiments, arbres, décor, textures de sol et\n          d'eau, coffres, autocollants des collections) — générées par l'auteur du jeu, puis\n          découpées et détourées pour le jeu.": "<b>Ilustraciones</b> (personajes, edificios, árboles, decorado, texturas de suelo y de agua, cofres, pegatinas de las colecciones) — generadas por el autor del juego y luego recortadas y perfiladas para el juego.",
+  "<b>Images</b> (bâtiments, arbres, paysages, affiches, cadres, coffres, icônes d'objets, emblèmes) — modelées et rendues pour le jeu par son auteur, avec les mêmes modèles que la partie.": "<b>Imágenes</b> (edificios, árboles, paisajes, carteles, marcos, cofres, iconos de objetos, emblemas) — modeladas y renderizadas para el juego por su autor, con los mismos modelos que las partidas.",
   "<b>Personnages, montures, engins, bêtes et navires</b> des quatre peuples — modelés, habillés et animés pour le jeu par son auteur, avec {0} ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu.": "<b>Personajes, monturas, máquinas, animales y barcos</b> de los cuatro pueblos — modelados, vestidos y animados para el juego por su autor, con {0}; iconos del tridente, de la Hidra y del Templo dibujados para el juego.",
   "<b>Vue à 360°</b> — dessinée avec {0}, sous licence MIT.": "<b>Vista de 360°</b> — dibujada con {0}, bajo licencia MIT.",
   "<b>Bruitages</b> — paquets audio de {0}, domaine public (CC0).": "<b>Efectos de sonido</b> — paquetes de audio de {0}, dominio público (CC0).",
   "<b>Musique</b> — « Minstrel Dance » et « Harvest Season » de RandomMind, « Determined Pursuit » d'Emma_MA,\n          publiés sur {0}, domaine public (CC0).": "<b>Música</b> — «Minstrel Dance» y «Harvest Season» de RandomMind, «Determined Pursuit» de Emma_MA, publicadas en {0}, dominio público (CC0).",
-  "<b>Caractères</b> — « Lilita One » de Juan Montoreano et « Nunito » de The Nunito Project Authors,\n          sous licence {0}.": "<b>Tipografías</b> — «Lilita One» de Juan Montoreano y «Nunito» de The Nunito Project Authors, con licencia {0}.",
+  "<b>Caractères</b> — « Cinzel » de The Cinzel Project Authors et « Alegreya Sans » de The Alegreya Sans Project Authors,\n          sous licence {0}.": "<b>Tipografías</b> — «Cinzel» de The Cinzel Project Authors y «Alegreya Sans» de The Alegreya Sans Project Authors, con licencia {0}.",
   "<b>Jeu</b> — inspiré des classiques de la stratégie en temps réel, sans en\n          reprendre aucun contenu.": "<b>Juego</b> — inspirado en los clásicos de la estrategia en tiempo real, sin reutilizar ningún contenido suyo.",
 
   // --- La fin de partie : ce qui a tranché ---

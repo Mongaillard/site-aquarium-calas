@@ -412,7 +412,7 @@ console.log('=== Réglages « alerte » ===');
   const croix = (page.match(/<button id="btn-lacher"[^>]*>/) || [''])[0];
   const icones = [...(pastille + croix).matchAll(/data-icone="([^"]+)"/g)].map((m) => m[1]);
   check('ses icônes existent : une épée pour l’armée, la croix pour lâcher',
-    icones.join() === 'forging,fermer' && icones.every((c) => !!ICONES[c]) && ICONES.forging.n === 'broadsword',
+    icones.join() === 'aggressive,fermer' && icones.every((c) => !!ICONES[c]) ,
     icones.join(', '));
   check('la croix « lâcher » précède le panneau de sélection, dans la barre du bas, cachée au départ',
     /<footer id="bottombar">\s*<button id="btn-lacher" class="icon-btn hidden"[^>]*><\/button>\s*<div id="selection-panel">/.test(page));

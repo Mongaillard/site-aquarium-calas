@@ -184,9 +184,6 @@ export function preparer({ sortie = SORTIE, force = quandMeme, enveloppe = false
   if (!page.includes('window.__EDITION')) throw new Error('index.html : la balise du script principal a changé, la marque d’édition n’a pas pu être posée.');
   fs.writeFileSync(path.join(sortie, 'index.html'), page);
 
-  // Les caractères : leurs fichiers sont dans l'application, la seconde source (chez Google) n'a plus lieu d'être.
-  const feuille = path.join(sortie, 'css', 'boite.css');
-  fs.writeFileSync(feuille, fs.readFileSync(feuille, 'utf8').replace(/,\s*url\("https:\/\/fonts\.gstatic\.com[^"]*"\)\s*format\("woff2"\)/g, ''));
   // Plus aucune adresse extérieure dans une feuille de style : une feuille appelle ce qu'elle nomme.
   for (const nom of fs.readdirSync(path.join(sortie, 'css'))) {
     const texte = fs.readFileSync(path.join(sortie, 'css', nom), 'utf8');

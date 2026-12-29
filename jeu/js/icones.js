@@ -5,11 +5,16 @@
 // téléphone — un Centre-Ville n'avait pas la même tête sur un Samsung et sur un
 // iPhone. Ce sont des tracés vectoriels : nets à tout zoom, teintés librement,
 // et rendus aussi bien dans le DOM (interface) que sur le canvas (carte).
+// Dans l'interface, une cinquantaine d'entre elles sont depuis décembre 2026 de
+// vrais objets rendus dans Blender (js/icones-objets.js) ; leur tracé sert encore
+// à la carte.
 //
 // Source : game-icons.net, sous licence Creative Commons BY 3.0. Le nom de
 // chaque icône d'origine est conservé (`n`) et les auteurs sont crédités dans
 // l'écran « Crédits » du jeu, comme la licence l'exige.
 // ---------------------------------------------------------------------------
+
+import { OBJETS, PLANCHE_OBJETS } from './icones-objets.js';
 
 /** Toutes les icônes sont dessinées dans un carré de 512 unités. */
 export const ICON_BOX = 512;
@@ -162,8 +167,22 @@ export function iconePath(cle) {
   return path;
 }
 
-/** Balise `<svg>` autonome, pour l'interface en DOM. */
+/** Le rang de chaque objet rendu sur sa planche (js/icones-objets.js). */
+const RANG = new Map(OBJETS.map((cle, i) => [cle, i]));
+
+/**
+ * L'icône pour l'interface en DOM. Ce qui se compte, se tient ou s'ordonne (la
+ * nourriture, l'or, l'épée, le cadenas…) est un objet rendu dans Blender, découpé
+ * sur sa planche ; le reste (retour, fermer, menu, son…) un tracé à la couleur du
+ * texte. Dans les deux cas une balise `<svg>` : les mêmes règles la dimensionnent.
+ */
 export function iconeSVG(cle, taille = 24, classe = '') {
+  const rang = RANG.get(cle);
+  if (rang !== undefined) {
+    const { image, case: c, colonnes, lignes } = PLANCHE_OBJETS;
+    return `<svg class="ic objet ${classe}" viewBox="${(rang % colonnes) * c} ${Math.floor(rang / colonnes) * c} ${c} ${c}" width="${taille}" height="${taille}"`
+      + ` aria-hidden="true" focusable="false"><image href="${image}" width="${colonnes * c}" height="${lignes * c}"/></svg>`;
+  }
   const def = ICONES[cle];
   if (!def) return '';
   const traces = def.d.map((d) => `<path d="${d}"/>`).join('');

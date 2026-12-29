@@ -123,7 +123,7 @@ console.log('--- Les écrans ---');
 // --- Le branchement (lu dans le code : ces fichiers ont besoin d'un navigateur) ----------------------
 console.log('--- Le branchement ---');
 {
-  const main = lire('js/main.js'), guide = lire('js/guide-ecran.js'), ui = lire('js/ui.js'), css = lire('css/boite.css') + lire('css/guide.css') + lire('css/progression.css');
+  const main = lire('js/main.js'), guide = lire('js/guide-ecran.js'), ui = lire('js/ui.js'), css = lire('css/royaume.css') + lire('css/guide.css') + lire('css/progression.css');
   check('l’accueil part du format conseillé tant que le joueur n’a pas choisi le sien',
     /const formatDeDepart = formatChoisi \? stored\.mode : formatConseille\(lireProgression\(\)\);/.test(main) && /mode: formatDeDepart,\n  formatChoisi,/.test(main));
   check('… un réglage enregistré avant cette question vaut choix, sauf pour qui débute',

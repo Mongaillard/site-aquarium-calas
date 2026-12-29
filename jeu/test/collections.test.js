@@ -1,5 +1,5 @@
 // Les collections, le blason et les saisons : le catalogue des pièces, les
-// autocollants des coffres, les deux monnaies (Couronnes payantes, Éclats
+// emblèmes des coffres, les deux monnaies (Couronnes payantes, Éclats
 // gratuits), la route d'une saison et son Passe — et la règle qui tient le
 // tout : la voie payante ne contient que de l'apparence.
 // Lancement : node test/collections.test.js
@@ -14,7 +14,7 @@ import {
   catalogueBoutique, avancementDe, titreDe, equiper, prixDePiece, acheterPiece, acheterCollection,
   saisonDuJour, themeDeSaison, joursRestants, recompenseDePalier, ouvrirLaSaison, etatDeLaSaison, prendrePalier, prendreTout, acheterPasse,
 } from '../js/progression.js';
-import { FORMES, MOTIFS, htmlEmbleme, svgCadre, svgBanniere, htmlBlason, htmlPiece, titreDuBlason } from '../js/blason.js';
+import { ANNEAUX, MOTIFS, htmlEmbleme, htmlCadre, svgBanniere, htmlBlason, htmlPiece, titreDuBlason } from '../js/blason.js';
 import { ouvrirProgression, htmlBandeau, htmlFinDePartie, installerProgression, reglerPeuple } from '../js/progression-ecrans.js';
 import { pieceEnPhrase } from '../js/collections-ecrans.js';
 import { TEINTURES, reglesDeTeinture, acierDeTeinture, teindrePixels } from '../js/teintures.js';
@@ -66,14 +66,14 @@ console.log('--- Le catalogue ---');
     && COLLECTIONS.filter((c) => c.source === 'ligues').length === 1 && COLLECTIONS.filter((c) => c.source === 'depart').length === 1,
     COLLECTIONS.map((c) => `${c.id} ${c.pieces.length}`).join(', '));
   const themes = COLLECTIONS.filter((c) => c.emblemes.length);
-  check('une collection à thème : neuf autocollants (cinq communs, trois rares, un épique), un grade, une bannière, un cadre, une épithète',
+  check('une collection à thème : neuf emblèmes (cinq communs, trois rares, un épique), un grade, une bannière, un cadre, une épithète',
     themes.filter((c) => c.source !== 'saison').every((c) => c.emblemes.length === 9
       && egal(c.emblemes.map((id) => PIECES[id].rarete[0]).join(''), 'cccccrrre')
       && ['grade', 'banniere', 'cadre', 'epithete'].every((court) => pieceDe(c.id, court)) && c.pieces.length === 13));
-  check('une collection de saison : dix-huit autocollants sur deux planches, et en plus un étendard, un grade de champion et la teinture de la saison',
+  check('une collection de saison : dix-huit emblèmes sur deux planches, et en plus un étendard, un grade de champion et la teinture de la saison',
     DE_SAISON.every((c) => c.emblemes.length === 18 && c.planches.length === 2 && c.pieces.length === 25
       && PIECES[pieceDe(c.id, 'etendard')].genre === 'banniere' && PIECES[pieceDe(c.id, 'champion')].genre === 'grade' && PIECES[pieceDe(c.id, 'teinture')].genre === 'teinture'));
-  check('chaque autocollant a sa planche et sa case, de 0 à 8 ; deux autocollants ne partagent jamais une case',
+  check('chaque emblème a sa planche et sa case, de 0 à 8 ; deux emblèmes ne partagent jamais une case',
     themes.every((c) => new Set(c.emblemes.map((id) => `${PIECES[id].planche}#${PIECES[id].rang}`)).size === c.emblemes.length
       && c.emblemes.every((id) => c.planches.includes(PIECES[id].planche) && Number.isInteger(PIECES[id].rang) && PIECES[id].rang >= 0 && PIECES[id].rang < 9)));
   const planches = [...new Set(COLLECTIONS.flatMap((c) => c.planches))];
@@ -81,8 +81,8 @@ console.log('--- Le catalogue ---');
   check(`les ${planches.length} planches sont livrées avec le jeu, et gardées pour le hors-ligne`,
     planches.length === 14 && planches.every((p) => fs.existsSync(path.join(RACINE, p)) && sw.includes(`'./${p}'`)),
     planches.filter((p) => !fs.existsSync(path.join(RACINE, p))).join(', '));
-  check('chaque cadre a une forme que l’on sait tracer, chaque bannière un motif — et leurs couleurs',
-    ids.every((id) => { const p = PIECES[id]; return p.genre === 'cadre' ? FORMES.includes(p.forme) && /^#/.test(p.couleur) && /^#/.test(p.fond) : p.genre === 'banniere' ? MOTIFS.includes(p.motif) && /^#/.test(p.fond) && /^#/.test(p.trait) : true; }));
+  check('chaque cadre a son anneau sur la planche, chaque bannière un motif et ses couleurs',
+    ids.every((id) => { const p = PIECES[id]; return p.genre === 'cadre' ? ANNEAUX.includes(p.anneau) : p.genre === 'banniere' ? MOTIFS.includes(p.motif) && /^#/.test(p.fond) && /^#/.test(p.trait) : true; }));
   check('aucun nom de pièce ne porte d’emoji ni de chiffre', ids.every((id) => !/\p{Extended_Pictographic}|\d/u.test(PIECES[id].nom)));
   check('les grades et les épithètes font des titres : 22 premiers mots (dont « Pionnier », celui de l’offre de bienvenue, et « Découvreur », celui de la campagne), 12 suites',
     ids.filter((id) => PIECES[id].genre === 'grade').length === 22 && ids.filter((id) => PIECES[id].genre === 'epithete').length === 12
@@ -127,29 +127,29 @@ console.log('\n--- Le profil ---');
   check('… les points de la route ne dépassent jamais la route entière', migrerProfil({ ...p, route: { points: 999999 } }).route.points === S.paliers * S.pointsParPalier);
 }
 
-// --- Les autocollants des coffres ----------------------------------------------------------
-console.log('\n--- Les autocollants des coffres ---');
+// --- Les emblèmes des coffres ----------------------------------------------------------
+console.log('\n--- Les emblèmes des coffres ---');
 {
-  check('les tables des coffres sont valides, autocollants compris', verifierProbabilites().valide, verifierProbabilites().erreurs.join(' ; '));
-  check('un autocollant par coffre de bois, d’argent ou d’or ; deux dans un légendaire, rares ou mieux',
+  check('les tables des coffres sont valides, emblèmes compris', verifierProbabilites().valide, verifierProbabilites().erreurs.join(' ; '));
+  check('un emblème par coffre de bois, d’argent ou d’or ; deux dans un légendaire, rares ou mieux',
     egal(Object.keys(R.coffres).map((t) => C.tirages[t].nombre), [1, 1, 1, 2]) && !('commune' in C.tirages.legendaire.table));
   check('chaque coffre donne des Éclats, de plus en plus : 5, 10, 20, 50', egal(Object.keys(R.coffres).map((t) => C.eclats.parCoffre[t]), [5, 10, 20, 50]));
-  // Bois : deux tirages de fragments (quatre nombres), puis l'autocollant (deux nombres) : commune sous 900, rare au-delà.
+  // Bois : deux tirages de fragments (quatre nombres), puis l'emblème (deux nombres) : commune sous 900, rare au-delà.
   const depart = avecCoffre(profilNeuf(), 'bois');
   const alea = aleaEcrit(0, 0, 0, 0, 0.5, 0);
   const o = ouvrirCoffre(depart, 0, alea);
   const premiere = DES_COFFRES[0].emblemes[0];
-  check('un coffre de bois : après ses fragments, deux nombres de hasard pour son autocollant', alea.appels() === 6 && o.pieces.length === 1);
-  check('… la rareté vient de la table, l’autocollant du second nombre : le premier commun de la première collection',
+  check('un coffre de bois : après ses fragments, deux nombres de hasard pour son emblème', alea.appels() === 6 && o.pieces.length === 1);
+  check('… la rareté vient de la table, l’emblème du second nombre : le premier commun de la première collection',
     egal(o.pieces, [{ piece: premiere, rarete: 'commune', doublon: false, eclats: 0 }]) && o.profil.pieces.includes(premiere));
-  check('… le premier autocollant reçu se porte d’office', o.profil.blason.embleme === premiere && depart.blason.embleme === null);
+  check('… le premier emblème reçu se porte d’office', o.profil.blason.embleme === premiere && depart.blason.embleme === null);
   check('… les Éclats du coffre : sa part fixe, 5', o.eclats === 5 && o.profil.eclats === 5);
   check('… les événements : le coffre (ses Éclats, sa pièce nouvelle), puis la pièce',
     egal(o.evenements[0], { type: 'coffreOuvert', coffre: 'bois', origine: 'victoire', fragments: o.evenements[0].fragments, eclats: 5, pieces: [premiere] })
     && egal(parType(o.evenements, 'piece'), [{ type: 'piece', piece: premiere, origine: 'coffre', doublon: false, eclats: 0 }]));
-  // Le même autocollant, une seconde fois.
+  // Le même emblème, une seconde fois.
   const encore = ouvrirCoffre(avecCoffre(o.profil, 'bois'), 0, aleaEcrit(0, 0, 0, 0, 0.5, 0));
-  check('un autocollant en double devient des Éclats : 5 pour un commun, en plus des 5 du coffre',
+  check('un emblème en double devient des Éclats : 5 pour un commun, en plus des 5 du coffre',
     egal(encore.pieces, [{ piece: premiere, rarete: 'commune', doublon: true, eclats: 5 }]) && encore.eclats === 10 && encore.profil.eclats === 15
     && encore.profil.pieces.filter((id) => id === premiere).length === 1 && egal(encore.evenements[0].pieces, []));
   const bornes = (table, n) => ouvrirCoffre(avecCoffre(profilNeuf(), table), 0, aleaEcrit(...Array(R.coffres[table].tirages.reduce((s, g) => s + g.nombre * 2, 0)).fill(0), n, 0)).pieces[0].rarete;
@@ -157,12 +157,12 @@ console.log('\n--- Les autocollants des coffres ---');
     egal([bornes('bois', 0.8995), bornes('bois', 0.9005), bornes('argent', 0.7495), bornes('argent', 0.7505), bornes('argent', 0.9695), bornes('argent', 0.9705), bornes('or', 0.4995), bornes('or', 0.5005), bornes('or', 0.9005)],
       ['commune', 'rare', 'commune', 'rare', 'rare', 'epique', 'commune', 'rare', 'epique']));
   const leg = ouvrirCoffre(avecCoffre(profilNeuf(), 'legendaire'), 0, aleaDeGraine(12));
-  check('un coffre légendaire : deux autocollants, rares ou épiques, et 50 Éclats', leg.pieces.length === 2 && leg.pieces.every((x) => x.rarete !== 'commune') && leg.eclats >= 50);
+  check('un coffre légendaire : deux emblèmes, rares ou épiques, et 50 Éclats', leg.pieces.length === 2 && leg.pieces.every((x) => x.rarete !== 'commune') && leg.eclats >= 50);
   // Les seuils d'une collection des coffres.
   const col = DES_COFFRES[0];
   const deux = avecPieces(profilNeuf(), col.emblemes[1], col.emblemes[2]);
   const trois = ouvrirCoffre(avecCoffre(deux, 'bois'), 0, aleaEcrit(0, 0, 0, 0, 0.5, 0));
-  check('le troisième autocollant d’une collection donne son grade', trois.profil.pieces.includes(`${col.id}.grade`)
+  check('le troisième emblème d’une collection donne son grade', trois.profil.pieces.includes(`${col.id}.grade`)
     && egal(parType(trois.evenements, 'piece').map((e) => [e.piece, e.origine]), [[col.emblemes[0], 'coffre'], [`${col.id}.grade`, 'collection']]));
   const cinq = avecPieces(profilNeuf(), ...col.emblemes.slice(1, 6));
   const six = ouvrirCoffre(avecCoffre(cinq, 'bois'), 0, aleaEcrit(0, 0, 0, 0, 0.5, 0));
@@ -183,13 +183,13 @@ console.log('\n--- Les autocollants des coffres ---');
     p = r.profil; ouverts++;
   }
   const reserve = DES_COFFRES.flatMap((c) => c.emblemes);
-  check(`${ouverts} coffres : tous les autocollants des coffres finissent par sortir, et jamais une pièce de la boutique, d’une saison ou des ligues`,
+  check(`${ouverts} coffres : tous les emblèmes des coffres finissent par sortir, et jamais une pièce de la boutique, d’une saison ou des ligues`,
     reserve.every((id) => sorties.has(id)) && [...sorties].every((id) => reserve.includes(id)), `${sorties.size} sur ${reserve.length}`);
   check('… toutes les collections des coffres sont alors finies, les autres intactes',
     DES_COFFRES.every((c) => avancementDe(p, c.id).complete) && COLLECTIONS.filter((c) => !['coffres', 'depart'].includes(c.source)).every((c) => avancementDe(p, c.id).pieces === 0));
   // L'affichage des chances.
   const t = probabilitesDe('argent');
-  check('les chances affichées d’un coffre d’argent : son autocollant (75 %, 22 %, 3 %), ce que rend un doublon, ses 10 Éclats',
+  check('les chances affichées d’un coffre d’argent : son emblème (75 %, 22 %, 3 %), ce que rend un doublon, ses 10 Éclats',
     t.pieces.nombre === 1 && t.pieces.total === 1000 && egal(t.pieces.lignes.map((l) => [l.categorie, l.pourCent, l.doublon]), [['commune', 75, 5], ['rare', 22, 15], ['epique', 3, 50]]) && t.eclats === 10);
   check('… des pour-cent ronds pour tous les coffres', Object.keys(R.coffres).every((type) => probabilitesDe(type).pieces.lignes.every((l) => Number.isInteger(l.pourCent))));
 }
@@ -202,31 +202,31 @@ console.log('\n--- Les Éclats ---');
   const riche = { ...profilNeuf(), eclats: 1000 };
   const choix = catalogueBoutique(riche, 0, JOUR).selection;
   const hors = (id) => !choix.some((x) => x.piece === id);
-  check('un autocollant des coffres vaut 30, 100 ou 300 Éclats selon sa rareté',
+  check('un emblème des coffres vaut 30, 100 ou 300 Éclats selon sa rareté',
     [commune, rare, epique].filter(hors).every((id) => prixDePiece(riche, id, JOUR) === C.eclats.prix[PIECES[id].rarete]) && egal(C.eclats.prix, { commune: 30, rare: 100, epique: 300 }));
-  check('la sélection du jour : trois autocollants qui manquent, à moitié prix, en chiffres ronds',
+  check('la sélection du jour : trois emblèmes qui manquent, à moitié prix, en chiffres ronds',
     choix.length === 3 && choix.every((x) => !riche.pieces.includes(x.piece) && x.prix * 2 === x.prixPlein && prixDePiece(riche, x.piece, JOUR) === x.prix));
   check('… la même toute la journée, une autre le lendemain',
     egal(catalogueBoutique(riche, 99, JOUR).selection, choix) && !egal(catalogueBoutique(riche, 0, '2026-10-10').selection, choix));
   const unDeMoins = acheterPiece(riche, choix[0].piece, JOUR).profil;
-  check('… un autocollant acheté en sort, et aucun autre ne prend sa place : il en reste deux, les mêmes',
+  check('… un emblème acheté en sort, et aucun autre ne prend sa place : il en reste deux, les mêmes',
     egal(catalogueBoutique(unDeMoins, 0, JOUR).selection.map((x) => x.piece), [choix[1].piece, choix[2].piece]) && catalogueBoutique(unDeMoins, 0, JOUR).selectionPrise === 1);
   let vide = riche, payes = 0;
   for (const x of choix) { payes += x.prix; vide = acheterPiece(vide, x.piece, JOUR).profil; }
-  check('… les trois pris, la sélection est vide jusqu’au lendemain, et tout autre autocollant est à son prix',
+  check('… les trois pris, la sélection est vide jusqu’au lendemain, et tout autre emblème est à son prix',
     catalogueBoutique(vide, 0, JOUR).selection.length === 0 && catalogueBoutique(vide, 0, JOUR).selectionPrise === 3 && vide.eclats === 1000 - payes
     && DES_COFFRES.flatMap((c) => c.emblemes).filter((id) => !vide.pieces.includes(id)).every((id) => prixDePiece(vide, id, JOUR) === C.eclats.prix[PIECES[id].rarete])
     && catalogueBoutique(vide, 0, '2026-10-10').selection.length === 3);
-  check('… en une journée, on n’achète jamais plus de trois autocollants à prix réduit',
+  check('… en une journée, on n’achète jamais plus de trois emblèmes à prix réduit',
     (() => { let p = { ...profilNeuf(), eclats: 99999 }, reduits = 0; for (const id of DES_COFFRES.flatMap((c) => c.emblemes)) { const prix = prixDePiece(p, id, JOUR); if (prix === null) continue; if (prix < C.eclats.prix[PIECES[id].rarete]) reduits++; p = acheterPiece(p, id, JOUR).profil; } return reduits === 3 && DES_COFFRES.every((c) => avancementDe(p, c.id).complete); })());
-  check('… un autocollant acheté à son prix, hors sélection, n’entame pas la sélection',
+  check('… un emblème acheté à son prix, hors sélection, n’entame pas la sélection',
     (() => { const hors = DES_COFFRES.flatMap((c) => c.emblemes).find((id) => !choix.some((x) => x.piece === id)); const p = acheterPiece(riche, hors, JOUR).profil; return catalogueBoutique(p, 0, JOUR).selection.length === 3 && catalogueBoutique(p, 0, JOUR).selectionPrise === 0; })());
   check('… le compte des achats du jour survit à un aller-retour, et un compte abîmé repart de zéro',
     egal(migrerProfil(JSON.parse(JSON.stringify(unDeMoins))).selection, { jour: JOUR, achats: 1 })
     && [{ jour: 'hier', achats: 2 }, { jour: JOUR, achats: -4 }, 'trois', null].every((v) => { const s = migrerProfil({ ...profilNeuf(), selection: v }).selection; return s.achats === 0 || (s.jour === JOUR && s.achats >= 0); }));
   check('… sans jour lisible, pas de sélection : chacun à son prix', catalogueBoutique(riche, 0).selection.length === 0 && prixDePiece(riche, choix[0].piece) === choix[0].prixPlein);
   const achat = acheterPiece(riche, choix[0].piece, JOUR);
-  check('acheter un autocollant : les Éclats partent, la pièce arrive',
+  check('acheter un emblème : les Éclats partent, la pièce arrive',
     achat.profil.eclats === 1000 - choix[0].prix && achat.profil.pieces.includes(choix[0].piece)
     && egal(achat.evenements.slice(0, 2).map((e) => e.type), ['eclats', 'piece']) && achat.profil.journal.at(-1).piece === choix[0].piece);
   check('… pas deux fois, pas sans les Éclats, et jamais une pièce qui ne sort pas des coffres',
@@ -234,7 +234,7 @@ console.log('\n--- Les Éclats ---');
     && egal(acheterPiece({ ...profilNeuf(), eclats: 4 }, commune, '2026-01-01'), { erreur: 'fonds', manque: prixDePiece(profilNeuf(), commune, '2026-01-01') - 4 })
     && ['cour.roi-grenouille', 'citrouilles.citrouille-casquee', 'ligues.recrue', `${DES_COFFRES[0].id}.cadre`, 'depart.cadre', 'rien'].every((id) => prixDePiece(riche, id, JOUR) === null && acheterPiece(riche, id, JOUR).erreur === 'pasEnVente'));
   // Les Couronnes n'achètent pas d'Éclats, les Éclats pas de Couronnes : deux bourses séparées.
-  check('acheter un autocollant ne touche pas aux Couronnes', acheterPiece({ ...riche, couronnes: 70 }, commune, '2026-01-01').profil.couronnes === 70);
+  check('acheter un emblème ne touche pas aux Couronnes', acheterPiece({ ...riche, couronnes: 70 }, commune, '2026-01-01').profil.couronnes === 70);
 }
 
 // --- Une collection vendue entière ---------------------------------------------------------------
@@ -244,7 +244,7 @@ console.log('\n--- La collection de la boutique ---');
   check('la boutique vend une collection entière : La Cour, 300 Couronnes, ses treize pièces affichées',
     lot.length === 1 && lot[0].collection === 'cour' && lot[0].prix === 300 && lot[0].pieces.length === 13 && lot[0].manquantes.length === 13);
   const achat = acheterCollection({ ...profilNeuf(), couronnes: 350 }, 'cour');
-  check('l’acheter : 300 Couronnes, les neuf autocollants, le grade, la bannière, le cadre et l’épithète d’un coup',
+  check('l’acheter : 300 Couronnes, les neuf emblèmes, le grade, la bannière, le cadre et l’épithète d’un coup',
     achat.profil.couronnes === 50 && collection('cour').pieces.every((id) => achat.profil.pieces.includes(id)) && avancementDe(achat.profil, 'cour').complete
     && parType(achat.evenements, 'piece').length === 13 && achat.evenements[0].type === 'couronnes');
   check('… rien d’aléatoire : deux achats donnent exactement les mêmes pièces',
@@ -261,9 +261,9 @@ console.log('\n--- Le blason ---');
   const p = avecPieces(profilNeuf(), 'monstres.grade', 'banquet.epithete', 'sables.cadre', 'maree.banniere', 'gaffes.general-boulette');
   let b = p;
   for (const [genre, id] of [['grade', 'monstres.grade'], ['epithete', 'banquet.epithete'], ['cadre', 'sables.cadre'], ['banniere', 'maree.banniere'], ['embleme', 'gaffes.general-boulette']]) b = equiper(b, genre, id).profil;
-  check('porter ses pièces : le titre se compose de deux mots — « Dompteur du Banquet »', titreDe(b) === 'Dompteur du Banquet' && titreDuBlason(b.blason) === 'Dompteur du Banquet'
+  check('porter ses pièces : le titre se compose de deux mots — « Dompteur des Étoiles »', titreDe(b) === 'Dompteur des Étoiles' && titreDuBlason(b.blason) === 'Dompteur des Étoiles'
     && egal(b.blason, { embleme: 'gaffes.general-boulette', cadre: 'sables.cadre', banniere: 'maree.banniere', grade: 'monstres.grade', epithete: 'banquet.epithete', teinture: null }));
-  check('… on peut retirer l’autocollant et la suite du titre, jamais le cadre, la bannière ni le premier mot',
+  check('… on peut retirer l’emblème et la suite du titre, jamais le cadre, la bannière ni le premier mot',
     equiper(b, 'embleme', null).profil.blason.embleme === null && titreDe(equiper(b, 'epithete', null).profil) === 'Dompteur'
     && ['cadre', 'banniere', 'grade'].every((genre) => equiper(b, genre, null).erreur === 'obligatoire'));
   check('… on ne porte ni ce qu’on n’a pas, ni une pièce à la place d’une autre',
@@ -271,26 +271,27 @@ console.log('\n--- Le blason ---');
     && equiper(p, 'chapeau', 'sables.cadre').erreur === 'genre' && equiper(p, 'grade', 'rien').erreur === 'genre');
   const sansRien = equiper(b, 'embleme', null).profil;
   const apresCoffre = ouvrirCoffre(avecCoffre(sansRien, 'bois'), 0, aleaEcrit(0, 0, 0, 0, 0.5, 0)).profil;
-  check('« aucun autocollant » est un choix qu’on respecte : le suivant ne se pose pas tout seul', apresCoffre.pieces.length === sansRien.pieces.length + 1 && apresCoffre.blason.embleme === null);
+  check('« aucun emblème » est un choix qu’on respecte : le suivant ne se pose pas tout seul', apresCoffre.pieces.length === sansRien.pieces.length + 1 && apresCoffre.blason.embleme === null);
   check('porter une pièce compte comme une opération : c’est ce qui la fait recopier dans le rangement durable',
     equiper(p, 'cadre', 'sables.cadre').profil.operations === (p.operations || 0) + 1 && equiper(p, 'cadre', 'sables.cadre').profil.journal.at(-1).op === 'blason');
   check('le blason ne change rien à une partie : il n’est dans aucun réglage de partie', !/blason|pieces/.test(fs.readFileSync(path.join(RACINE, 'js/game.js'), 'utf8')));
   // Le dessin.
   const embleme = htmlEmbleme('bassecour.roi-des-cochons');
-  check('un autocollant est une case de sa planche : la neuvième, en bas à droite', /background-image:url\(assets\/collections\/bassecour\.webp\);background-position:100% 100%/.test(embleme) && /aria-label="Le Roi des cochons"/.test(embleme));
-  check('… celui qu’on n’a pas se montre en silhouette', /class="piece-embleme manque/.test(htmlEmbleme('bassecour.roi-des-cochons', { manque: true })));
+  check('un emblème est une case de sa planche : la neuvième, en bas à droite', /background-image:url\(assets\/collections\/bassecour\.webp\);background-position:100% 100%/.test(embleme) && embleme.includes(`aria-label="${PIECES['bassecour.roi-des-cochons'].nom}"`));
+  check('… celui qu’on n’a pas se montre en gravure pâle', /class="piece-embleme manque/.test(htmlEmbleme('bassecour.roi-des-cochons', { manque: true })));
   const cadres = Object.keys(PIECES).filter((id) => PIECES[id].genre === 'cadre');
   const bannieres = Object.keys(PIECES).filter((id) => PIECES[id].genre === 'banniere');
-  check(`les ${cadres.length} cadres se tracent : un dessin cerné d’encre, sans nombre illisible`,
-    cadres.every((id) => { const s = svgCadre(id); return /^<svg class="piece-cadre" viewBox="0 0 100 100"/.test(s) && s.includes('#17120e') && !/NaN|undefined|Infinity/.test(s); }));
+  check(`les ${cadres.length} cadres sont des cases de la planche des anneaux, seize, quatre par rangée`,
+    ANNEAUX.length === 16 && cadres.every((id) => /^<span class="piece-cadre" aria-hidden="true" style="background-position:[\d.]+% [\d.]+%"><\/span>$/.test(htmlCadre(id)))
+    && fs.existsSync(path.join(RACINE, 'assets/interface/cadres.webp')));
   check(`les ${bannieres.length} bannières aussi, chacune à ses deux couleurs`,
     bannieres.every((id) => { const s = svgBanniere(id); return s.includes(PIECES[id].fond) && s.includes(PIECES[id].trait) && !/NaN|undefined|Infinity/.test(s); }));
-  check('deux cadres de formes différentes ne donnent pas le même dessin', new Set(FORMES.map((forme) => svgCadre(cadres.find((id) => PIECES[id].forme === forme)))).size === FORMES.length,
-    FORMES.filter((forme) => !cadres.some((id) => PIECES[id].forme === forme)).join(', '));
+  check('deux cadres ne montrent jamais le même anneau, et chaque anneau sert', new Set(cadres.map(htmlCadre)).size === cadres.length && cadres.length === ANNEAUX.length,
+    ANNEAUX.filter((a) => !cadres.some((id) => PIECES[id].anneau === a)).join(', '));
   const carte = htmlBlason(b.blason, { sous: 'Ligue de Bois' });
-  check('la carte de joueur : la bannière, le médaillon, l’autocollant, le titre', /piece-banniere/.test(carte) && /blason-medaillon/.test(carte) && /gaffes\.webp/.test(carte) && /<b>Dompteur du Banquet<\/b><small>Ligue de Bois<\/small>/.test(carte));
-  check('une pièce inconnue ne casse rien : le cadre et la bannière de départ, pas d’autocollant',
-    svgCadre('rien') === svgCadre('depart.cadre') && svgBanniere(null) === svgBanniere('depart.banniere') && htmlPiece('rien') === '' && /blason-vide/.test(htmlBlason(null)));
+  check('la carte de joueur : la bannière, le médaillon, l’emblème, le titre', /piece-banniere/.test(carte) && /blason-medaillon/.test(carte) && /gaffes\.webp/.test(carte) && /<b>Dompteur des Étoiles<\/b><small>Ligue de Bois<\/small>/.test(carte));
+  check('une pièce inconnue ne casse rien : le cadre et la bannière de départ, pas d’emblème',
+    htmlCadre('rien') === htmlCadre('depart.cadre') && svgBanniere(null) === svgBanniere('depart.banniere') && htmlPiece('rien') === '' && /blason-vide/.test(htmlBlason(null)));
 }
 
 // --- Les teintures des troupes ---------------------------------------------------------------------
@@ -397,13 +398,13 @@ console.log('\n--- La route ---');
   check('trente paliers de deux cents points, deux voies pleines', route.length === 30 && S.paliers === 30 && S.pointsParPalier === 200 && route.every((l) => Object.keys(l.gratuit).length === 1 && Object.keys(l.passe).length === 1));
   check('LA RÈGLE : la voie du Passe ne contient ni coffre, ni fragment, ni niveau — que des pièces, des Couronnes et des Éclats',
     route.every((l) => ['embleme', 'piece', 'couronnes', 'eclats'].includes(Object.keys(l.passe)[0])) && !/coffre|fragment|niveau/.test(JSON.stringify(route.map((l) => l.passe))));
-  check('la voie gratuite : 8 coffres, 150 Couronnes, 6 autocollants, des Éclats',
+  check('la voie gratuite : 8 coffres, 150 Couronnes, 6 emblèmes, des Éclats',
     compte('gratuit', 'coffre') === 8 && somme(route.map((l) => l.gratuit.couronnes || 0)) === 150 && compte('gratuit', 'embleme') === 6 && compte('gratuit', 'eclats') === 13);
-  check('la voie du Passe : 12 autocollants, la bannière, le cadre, le grade, l’épithète et la teinture de la saison, 200 Couronnes, des Éclats',
+  check('la voie du Passe : 12 emblèmes, la bannière, le cadre, le grade, l’épithète et la teinture de la saison, 200 Couronnes, des Éclats',
     compte('passe', 'embleme') === 12 && egal(route.map((l) => l.passe.piece).filter(Boolean).sort(), ['banniere', 'cadre', 'epithete', 'grade', 'teinture'])
     && somme(route.map((l) => l.passe.couronnes || 0)) === 200 && compte('passe', 'eclats') === 11);
   const rangs = route.flatMap((l) => [l.gratuit.embleme, l.passe.embleme]).filter((x) => x !== undefined).sort((a, b) => a - b);
-  check('les dix-huit autocollants de la saison sont sur la route, chacun une fois ; les trois épiques aux paliers 15, 22 et 28 du Passe',
+  check('les dix-huit emblèmes de la saison sont sur la route, chacun une fois ; les trois épiques aux paliers 15, 22 et 28 du Passe',
     egal(rangs, [...Array(18).keys()]) && egal([15, 16, 17].map((e) => route.findIndex((l) => l.passe.embleme === e) + 1), [15, 22, 28]) && DE_SAISON.every((c) => [15, 16, 17].every((e) => PIECES[c.emblemes[e]].rarete === 'epique')));
   check('le Passe : 500 Couronnes, dont 200 reviennent à qui finit la route — il ne se rembourse plus presque en entier', S.passe.prix === 500 && somme(route.map((l) => l.passe.couronnes || 0)) * 2 < S.passe.prix);
   check('toute récompense de la route existe, pour chaque saison, sur les deux voies',
@@ -442,7 +443,7 @@ console.log('\n--- La route ---');
   const deux = prendrePalier(un.profil, 'gratuit', 2);
   check('… le palier 2 : un coffre de bois, venu de la route', deux.profil.coffres.length === 1 && egal(deux.profil.coffres[0], { type: 'bois', origine: 'route' }));
   const trois = prendrePalier(deux.profil, 'gratuit', 3);
-  check('… le palier 3 : l’autocollant « Citrouille casquée », aussitôt porté', trois.profil.pieces.includes('citrouilles.citrouille-casquee') && trois.profil.blason.embleme === 'citrouilles.citrouille-casquee');
+  check('… le palier 3 : l’emblème « Citrouille casquée », aussitôt porté', trois.profil.pieces.includes('citrouilles.citrouille-casquee') && trois.profil.blason.embleme === 'citrouilles.citrouille-casquee');
   check('… pas deux fois, pas avant d’y être, pas un palier qui n’existe pas',
     prendrePalier(un.profil, 'gratuit', 1).erreur === 'dejaPris' && prendrePalier(p, 'gratuit', 4).erreur === 'pasAtteint'
     && [0, 31, 1.5, '1'].every((n) => prendrePalier(p, 'gratuit', n).erreur === 'palier') && prendrePalier(p, 'or', 1).erreur === 'palier');
@@ -459,13 +460,13 @@ console.log('\n--- La route ---');
   check('… acheté en cours de route, il donne les paliers déjà atteints : trois à prendre', etatDeLaSaison(passe.profil, J).aPrendre === 3
     && etatDeLaSaison(passe.profil, J).route.slice(0, 4).map((l) => l.passe.etat).join() === 'aPrendre,aPrendre,aPrendre,aVenir');
   const pris = prendreTout(passe.profil);
-  check('… un autocollant et deux fois 40 Éclats', pris.profil.pieces.includes('citrouilles.araignee-au-hamac') && pris.profil.eclats === 100 && pris.profil.couronnes === 20, `${pris.profil.eclats} Éclats, ${pris.profil.couronnes} Couronnes`);
+  check('… un emblème et deux fois 40 Éclats', pris.profil.pieces.includes('citrouilles.araignee-au-hamac') && pris.profil.eclats === 100 && pris.profil.couronnes === 20, `${pris.profil.eclats} Éclats, ${pris.profil.couronnes} Couronnes`);
   // Toute la route, les deux voies.
   const bout = prendreTout(acheterPasse({ ...enRoute(S.paliers * S.pointsParPalier), couronnes: 500 }).profil);
   check('la route entière avec le Passe : toute la collection de la saison — sa teinture comprise — sauf son étendard et son grade de champion, 350 Couronnes, 700 Éclats, 8 coffres',
     collection('citrouilles').pieces.filter((id) => !bout.profil.pieces.includes(id)).join() === 'citrouilles.etendard,citrouilles.champion' && bout.profil.pieces.includes('citrouilles.teinture')
     && bout.profil.couronnes === 350 && bout.profil.eclats === 700 && bout.profil.coffres.length === 8, `${bout.profil.couronnes} Couronnes, ${bout.profil.eclats} Éclats, ${bout.profil.coffres.length} coffres`);
-  check('… sans le Passe : 6 autocollants, 150 Couronnes, 260 Éclats, 8 coffres — et aucune pièce de la voie payante',
+  check('… sans le Passe : 6 emblèmes, 150 Couronnes, 260 Éclats, 8 coffres — et aucune pièce de la voie payante',
     (() => { const g = prendreTout(enRoute(S.paliers * S.pointsParPalier)).profil; return g.pieces.filter((id) => PIECES[id].collection === 'citrouilles').length === 6 && g.couronnes === 150 && g.eclats === 260 && g.coffres.length === 8; })());
 }
 
@@ -566,30 +567,30 @@ console.log('\n--- Les écrans ---');
   ouvrirProgression('collection', col.id);
   page = noeud.innerHTML; t = texte(page);
   const manquante = col.emblemes[2];
-  check('la page d’une collection : ses neuf autocollants, celui qu’on porte, ceux qu’on peut porter, et le prix en Éclats de ceux qui manquent',
+  check('la page d’une collection : ses neuf emblèmes, celui qu’on porte, ceux qu’on peut porter, et le prix en Éclats de ceux qui manquent',
     (page.match(/class="col-piece/g) || []).length === 9 && /class="col-porte">Porté/.test(page) && new RegExp(`data-act="porter" data-arg="${col.emblemes[1]}"`).test(page)
     && new RegExp(`data-act="acheterPiece" data-arg="${manquante}"`).test(page) && propre(page));
   check('… ce que la collection donne : à 3, à 6, à 9', /Ce que la collection donne/.test(t) && egal([...page.matchAll(/class="col-seuil">(\d)</g)].map((m) => m[1]), ['3', '6', '9']));
   toucher({ act: 'acheterPiece', arg: manquante });
-  check('acheter un autocollant : le premier toucher demande confirmation, rien n’est dépensé', new RegExp(`data-arg="${manquante}" data-i="1">Encore`).test(noeud.innerHTML) && lu().eclats === 400);
+  check('acheter un emblème : le premier toucher demande confirmation, rien n’est dépensé', new RegExp(`data-arg="${manquante}" data-i="1">Encore`).test(noeud.innerHTML) && lu().eclats === 400);
   toucher({ act: 'acheterPiece', arg: manquante, i: '1' });
   check('… le second l’achète : c’est le troisième de la collection, elle donne son grade, et l’écran le dit',
     lu().pieces.includes(manquante) && lu().pieces.includes(`${col.id}.grade`) && lu().eclats < 400 && /dans ton album\. La collection te donne le titre « /.test(texte(noeud.innerHTML).replace(/\u00a0/g, ' ')));
   toucher({ act: 'porter', arg: col.emblemes[1] });
-  check('porter un autocollant depuis sa collection', lu().blason.embleme === col.emblemes[1] && /c’est sur ton blason/.test(texte(noeud.innerHTML)));
+  check('porter un emblème depuis sa collection', lu().blason.embleme === col.emblemes[1] && /c’est sur ton blason/.test(texte(noeud.innerHTML)));
   poser({ ...lu(), eclats: 3 });
   toucher({ act: 'acheterPiece', arg: col.emblemes[3] });
-  check('trop cher : l’écran dit ce qu’il manque, sans rien dépenser', /Il te manque\s+\d+\s+pour cet autocollant/.test(texte(noeud.innerHTML)) && lu().eclats === 3 && !lu().pieces.includes(col.emblemes[3]));
+  check('trop cher : l’écran dit ce qu’il manque, sans rien dépenser', /Il te manque\s+\d+\s+pour cet emblème/.test(texte(noeud.innerHTML)) && lu().eclats === 3 && !lu().pieces.includes(col.emblemes[3]));
 
   // Le blason.
   ouvrirProgression('blason');
   page = noeud.innerHTML;
-  check('le blason à composer : six rayons — autocollant, cadre, bannière, les deux mots du titre, la teinture des troupes — et seulement ce qu’on possède',
+  check('le blason à composer : six rayons — emblème, cadre, bannière, les deux mots du titre, la teinture des troupes — et seulement ce qu’on possède',
     egal([...page.matchAll(/class="col-choix-liste" data-genre="(\w+)"/g)].map((m) => m[1]), GENRES) && (page.match(/data-act="porter"/g) || []).length === lu().pieces.length && propre(page));
   toucher({ act: 'porter', arg: `${col.id}.grade`, i: 'b' });
   check('… choisir un titre : il s’écrit sur la carte', lu().blason.grade === `${col.id}.grade` && new RegExp(`<b>${PIECES[`${col.id}.grade`].nom}</b>`).test(noeud.innerHTML) && /<h2>Mon blason<\/h2>/.test(noeud.innerHTML));
   toucher({ act: 'retirer', arg: 'embleme' });
-  check('… retirer l’autocollant', lu().blason.embleme === null && /blason-vide/.test(noeud.innerHTML));
+  check('… retirer l’emblème', lu().blason.embleme === null && /blason-vide/.test(noeud.innerHTML));
 
   // La saison.
   poser({ ...lu(), eclats: 0 });
@@ -601,7 +602,7 @@ console.log('\n--- Les écrans ---');
     (page.match(/class="col-palier /g) || []).length === 30 && /class="col-case pris" data-voie="gratuit"/.test(page) && /data-act="palier" data-arg="gratuit" data-i="2"/.test(page)
     && (page.match(/class="col-case ferme" data-voie="passe"/g) || []).length === 30 && propre(page));
   check('… le Passe dit son prix, son équivalent en euros et ce qu’il contient — et ce qu’il ne contient pas',
-    /500 Couronnes, environ 4,95 €/.test(t.replace(/\u00a0/g, ' ')) && /la teinture de la saison, 12 autocollants, 4 pièces de blason/.test(t) && /200 Couronnes et 440 Éclats/.test(t) && /Ni coffre, ni fragment, ni niveau/.test(t));
+    /500 Couronnes, environ 4,95 €/.test(t.replace(/\u00a0/g, ' ')) && /la teinture de la saison, 12 emblèmes, 4 pièces de blason/.test(t) && /200 Couronnes et 440 Éclats/.test(t) && /Ni coffre, ni fragment, ni niveau/.test(t));
   check('… la vedette de la saison, en tête de l’écran : sa teinture, ce qu’elle est et où elle se gagne',
     /class="col-vedette "/.test(page) && page.indexOf('col-vedette') < page.indexOf('col-route') && page.indexOf('col-vedette') < page.indexOf('Le Passe de saison')
     && t.includes(`${PIECES[pieceDe(theme.id, 'teinture')].nom} La vedette de la saison : tes troupes la portent en partie. Au palier 30 du Passe, et nulle part ailleurs.`));
@@ -622,7 +623,7 @@ console.log('\n--- Les écrans ---');
   poser({ ...lu(), eclats: 400, couronnes: 350 });
   ouvrirProgression('boutique');
   page = noeud.innerHTML; t = texte(page);
-  check('la boutique : le Passe de la saison, trois autocollants du jour en Éclats, la collection à vendre en Couronnes',
+  check('la boutique : le Passe de la saison, trois emblèmes du jour en Éclats, la collection à vendre en Couronnes',
     /<b>Passe de saison<\/b>/.test(page) && (page.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length === 3 && /data-ecran="collection" data-arg="cour">/.test(page) && /environ 2,97 €/.test(t.replace(/\u00a0/g, ' ')) && propre(page.replace(/\d,99/g, '')));
   check('… les deux monnaies sont expliquées en une phrase', /Les Couronnes s’achètent\. Les Éclats se gagnent en jouant/.test(t));
   {
@@ -640,7 +641,7 @@ console.log('\n--- Les écrans ---');
   }
   const duJour = page.match(/data-act="acheterPiece" data-arg="([\w.-]+)" data-i="s"/)[1];
   toucher({ act: 'acheterPiece', arg: duJour, i: 's' });
-  check('acheter un autocollant du jour depuis la boutique : confirmation, sans quitter la boutique', /<h2>Boutique<\/h2>/.test(noeud.innerHTML) && new RegExp(`data-arg="${duJour}" data-i="s1">Encore`).test(noeud.innerHTML));
+  check('acheter un emblème du jour depuis la boutique : confirmation, sans quitter la boutique', /<h2>Boutique<\/h2>/.test(noeud.innerHTML) && new RegExp(`data-arg="${duJour}" data-i="s1">Encore`).test(noeud.innerHTML));
   toucher({ act: 'acheterPiece', arg: duJour, i: 's1' });
   check('… acheté à moitié prix, et la boutique le dit', lu().pieces.includes(duJour) && lu().eclats === 400 - C.eclats.prix[PIECES[duJour].rarete] / 2 && /dans ton album/.test(texte(noeud.innerHTML)) && /<h2>Boutique<\/h2>/.test(noeud.innerHTML));
   ouvrirProgression('collection', 'cour');
@@ -654,9 +655,9 @@ console.log('\n--- Les écrans ---');
   poser(avecCoffre(profilNeuf(), 'argent'));
   toucher({ act: 'ouvrir', i: '0' });
   page = noeud.innerHTML; t = texte(page);
-  check('ouvrir un coffre : après les fragments, son autocollant (« Nouveau ») et ses Éclats', /class="col-nouveau">Nouveau/.test(page) && /Éclats dans chaque coffre \+\s*10/.test(t) && lu().pieces.length === 4 && lu().eclats === 10 && propre(page));
+  check('ouvrir un coffre : après les fragments, son emblème (« Nouveau ») et ses Éclats', /class="col-nouveau">Nouveau/.test(page) && /Éclats dans chaque coffre \+\s*10/.test(t) && lu().pieces.length === 4 && lu().eclats === 10 && propre(page));
   ouvrirProgression('probas', 'or');
-  check('les chances d’un coffre disent celles de son autocollant et ce que rend un doublon', /Autocollant — 1 tirage/.test(texte(noeud.innerHTML)) && /Un doublon rend/.test(texte(noeud.innerHTML)) && /50 %/.test(texte(noeud.innerHTML)));
+  check('les chances d’un coffre disent celles de son emblème et ce que rend un doublon', /Emblème — 1 tirage/.test(texte(noeud.innerHTML)) && /Un doublon rend/.test(texte(noeud.innerHTML)) && /50 %/.test(texte(noeud.innerHTML)));
   ouvrirProgression('ligues');
   t = texte(noeud.innerHTML).replace(/\u00a0/g, ' ');
   check('la route des ligues nomme ses cadeaux : titre « Recrue », Bannière de Bronze, Cadre d’Or, 50 Couronnes',
@@ -672,25 +673,25 @@ console.log('\n--- Les écrans ---');
   // Le français des phrases.
   check('une pièce dans une phrase porte son article : la Bannière, le Cadre, l’Étendard',
     egal(['bassecour.banniere', 'ligues.or', 'citrouilles.etendard', 'monstres.grade'].map((id) => pieceEnPhrase(id).replace(/\u00a0/g, ' ')),
-      ['la Bannière de la Basse-cour', 'le Cadre d’Or', 'l’Étendard de la Nuit', 'le titre « Dompteur »']));
+      ['la Bannière des Grands Bois', 'le Cadre d’Or', 'l’Étendard de la Nuit', 'le titre « Dompteur »']));
   poser({ ...avecPieces(profilNeuf(), 'ligues.bronze', 'ligues.or'), saison, blason: { ...BLASON_DE_DEPART, banniere: 'ligues.bronze', cadre: 'ligues.or' } });
   ouvrirProgression('collection', 'ligues');
   check('une bannière est « Portée », un cadre « Porté »', (noeud.innerHTML.match(/class="col-porte">Portée</g) || []).length === 1 && (noeud.innerHTML.match(/class="col-porte">Porté</g) || []).length === 1);
   ouvrirProgression('saison');
   check('« 0 point », pas « 0 points »', /Palier 0 sur 30 · 0 point sur 200/.test(texte(noeud.innerHTML)));
-  check('un autocollant est « Commun », pas « Commune »', (() => { ouvrirProgression('collection', col.id); return />Commun</.test(noeud.innerHTML) && !/>Commune</.test(noeud.innerHTML); })());
+  check('un emblème est « Commun », pas « Commune »', (() => { ouvrirProgression('collection', col.id); return />Commun</.test(noeud.innerHTML) && !/>Commune</.test(noeud.innerHTML); })());
 
-  // Les autocollants du jour : la boutique dit combien il en reste.
+  // Les emblèmes du jour : la boutique dit combien il en reste.
   poser({ ...profilNeuf(), saison, eclats: 2000 });
   ouvrirProgression('boutique');
-  check('la boutique annonce la règle : trois par jour, et pas de remplaçant avant demain', /Trois autocollants qui te manquent : 3 par jour, à moitié prix, en Éclats\. Un autocollant acheté n’est pas remplacé avant demain\./.test(texte(noeud.innerHTML)));
+  check('la boutique annonce la règle : trois par jour, et pas de remplaçant avant demain', /Trois emblèmes qui te manquent : 3 par jour, à moitié prix, en Éclats\. Un emblème acheté n’est pas remplacé avant demain\./.test(texte(noeud.innerHTML)));
   for (let k = 0; k < 3; k++) {
     const id = noeud.innerHTML.match(/data-act="acheterPiece" data-arg="([\w.-]+)" data-i="s"/)[1];
     toucher({ act: 'acheterPiece', arg: id, i: 's' });
     toucher({ act: 'acheterPiece', arg: id, i: 's1' });
-    if (k === 0) check('… un acheté : il en reste deux, et le texte le dit', (noeud.innerHTML.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length === 2 && /Deux autocollants qui te manquent/.test(texte(noeud.innerHTML)));
+    if (k === 0) check('… un acheté : il en reste deux, et le texte le dit', (noeud.innerHTML.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length === 2 && /Deux emblèmes qui te manquent/.test(texte(noeud.innerHTML)));
   }
-  check('… les trois achetés : plus de bouton, « d’autres demain »', !/data-act="acheterPiece" data-arg="(?!teintures)/.test(noeud.innerHTML) && /Tu as pris tes autocollants du jour\. D’autres demain/.test(texte(noeud.innerHTML)) && lu().pieces.length === 6);
+  check('… les trois achetés : plus de bouton, « d’autres demain »', !/data-act="acheterPiece" data-arg="(?!teintures)/.test(noeud.innerHTML) && /Tu as pris tes emblèmes du jour\. D’autres demain/.test(texte(noeud.innerHTML)) && lu().pieces.length === 6);
 
   // Les teintures : à la boutique, dans leur collection, sur le blason.
   poser({ ...profilNeuf(), saison, eclats: 1000 });
@@ -759,10 +760,10 @@ console.log('\n--- La page ---');
   const css = fs.readFileSync(path.join(RACINE, 'css/collections.css'), 'utf8');
   const page = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');
   const sw = fs.readFileSync(path.join(RACINE, 'sw.js'), 'utf8');
-  check('la feuille des collections est dans la page, après celle de la boîte, et gardée pour le hors-ligne avec les trois modules',
-    page.indexOf('css/collections.css') > page.indexOf('css/boite.css') && ['./css/collections.css', './js/collections-config.js', './js/collections-ecrans.js', './js/blason.js'].every((f) => sw.includes(`'${f}'`)));
-  check('un autocollant est une case de planche 3 × 3 ; celui qui manque, une silhouette', /\.piece-embleme \{[^}]*background-size: 300% 300%/.test(css) && /\.piece-embleme\.manque \{ filter: brightness\(0\)/.test(css));
-  check('direction « Boîte de jeu » : aucun dégradé, aucun flou, les couleurs de la boîte', !/gradient|blur\(/.test(css) && /var\(--b-encre\)/.test(css) && /var\(--b-eclat\)/.test(css)
+  check('la feuille des collections est dans la page, après celle des matières, et gardée pour le hors-ligne avec les trois modules',
+    page.indexOf('css/collections.css') > page.indexOf('css/royaume.css') && ['./css/collections.css', './js/collections-config.js', './js/collections-ecrans.js', './js/blason.js'].every((f) => sw.includes(`'${f}'`)));
+  check('un emblème est une case de planche 3 × 3 ; celui qui manque, une gravure pâle, sans couleur ; un cadre, une case de planche 4 × 4', /\.piece-embleme \{[^}]*background-size: 300% 300%/.test(css) && /\.piece-embleme\.manque[^{]*\{[^}]*filter: [^;]*sepia/.test(css) && /\.piece-cadre \{[^}]*cadres\.webp[^}]*400% 400%/.test(css));
+  check('ses couleurs sont celles de l’interface, nommées dans css/jeu.css', /var\(--b-encre\)/.test(css) && /var\(--b-eclat\)/.test(css)
     && /--b-eclat:/.test(fs.readFileSync(path.join(RACINE, 'css/jeu.css'), 'utf8')));
   check('six tuiles à l’accueil, trois par rangée', /#start-screen #btn-howto \{ grid-column: span 4;/.test(css));
   check('trois pictogrammes dessinés pour le jeu : l’éclat, l’album, le fanion de la saison', ['eclat', 'album', 'saison'].every((cle) => ICONES[cle] && /dessin original/.test(ICONES[cle].n)));

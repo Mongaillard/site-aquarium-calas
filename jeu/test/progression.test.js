@@ -88,7 +88,7 @@ function aleaEcrit(...nombres) {
 }
 
 const R = PROGRESSION;
-// Ce qu'un coffre donne d'Éclats en dehors de ses fragments : sa part fixe, et ses autocollants en double.
+// Ce qu'un coffre donne d'Éclats en dehors de ses fragments : sa part fixe, et ses emblèmes en double.
 const FIXES = R.collections.eclats.parCoffre;
 const eclatsDesFragments = (o) => o.tirages.reduce((s, t) => s + t.eclats, 0);
 const eclatsDesDoublons = (o) => o.pieces.reduce((s, x) => s + x.eclats, 0);
@@ -711,8 +711,8 @@ console.log('\n--- Ouvrir un coffre ---');
   const depart = geler(avecCoffre(profilNeuf(), 'argent'));
   const alea = aleaEcrit(0.1, 0, 0.9, 0.99, 0.99, 0.5);
   const o = ouvrirCoffre(depart, 0, alea);
-  // (Après ses trois tirages de fragments, le coffre tire son autocollant : deux nombres de plus. Voir test/collections.test.js.)
-  check('un coffre d’argent : trois tirages, deux nombres de hasard chacun — puis deux pour son autocollant',
+  // (Après ses trois tirages de fragments, le coffre tire son emblème : deux nombres de plus. Voir test/collections.test.js.)
+  check('un coffre d’argent : trois tirages, deux nombres de hasard chacun — puis deux pour son emblème',
     o.coffre === 'argent' && o.tirages.length === 3 && o.pieces.length === 1 && alea.appels() === 8);
   check('un coffre de bois : deux tirages', ouvrirCoffre(avecCoffre(profilNeuf(), 'bois'), 0, aleaEcrit()).tirages.length === 2);
   check('… la catégorie vient de la table, la troupe du second nombre, la quantité est fixe',

@@ -93,15 +93,17 @@ async function mettreEnScene(s) {
   return { port: port && Math.round(port[2]), vise: s.vise[0], trouve: !!lieux[s.vise[0]] };
 }
 
-/** La planche finie : le titre en haut, le jeu dessous, dans le style de la boîte du jeu. */
+/** La planche finie : le titre d'or en haut, le jeu dessous dans son cadre de bronze, sur le cuir du jeu — teinté à la couleur de la scène. */
 const planche = (titre, image, fond) => `<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>
-@font-face { font-family: Lilita; src: url(/assets/polices/lilita-one.woff2); }
+@font-face { font-family: Cinzel; src: url(/assets/polices/cinzel-700.woff2); }
 * { box-sizing: border-box; margin: 0; }
-body { width: ${L}px; height: ${H}px; overflow: hidden; background: ${fond}; position: relative; }
-h1 { position: absolute; left: 24px; right: 24px; top: 0; height: 132px; display: flex; align-items: center; justify-content: center; text-align: center; font: 400 ${titre.length > 26 ? 34 : 40}px/1.04 Lilita, sans-serif; color: #fff4dc; text-wrap: balance; -webkit-text-stroke: 7px #17120e; paint-order: stroke fill; }
-img { position: absolute; left: ${(L - JEU.l) / 2}px; top: 138px; width: ${JEU.l}px; height: ${JEU.h}px; border: 5px solid #17120e; border-radius: 34px; box-shadow: 0 8px 0 #17120e; }
-</style></head><body><h1>${titre}</h1><img src="${image}"></body></html>`;
-const FONDS = ['#2f6fe8', '#e8452f', '#0b7fa8', '#7a4cc2', '#d98a1a', '#4a8f2f'];
+body { width: ${L}px; height: ${H}px; overflow: hidden; position: relative; background: radial-gradient(120% 60% at 50% 0, ${fond}, transparent 78%), linear-gradient(rgba(16, 9, 4, .30), rgba(16, 9, 4, .62)), url(/assets/interface/cuir.webp) 0 0 / 128px, #1c130b; }
+h1 { position: absolute; left: 22px; right: 22px; top: 0; height: 132px; display: grid; place-items: center; text-align: center; font: 700 ${titre.length > 26 ? 31 : 36}px/1.1 Cinzel, serif; text-wrap: balance; filter: drop-shadow(0 1px 0 #40230a) drop-shadow(0 2px 0 #241205) drop-shadow(0 4px 10px rgba(0, 0, 0, .8)); }
+h1 span { color: transparent; background: linear-gradient(180deg, #fff6d2 8%, #f4d07c 40%, #d89a3c 62%, #f1cb7c 90%); -webkit-background-clip: text; background-clip: text; padding: 4px 0; }
+.jeu { position: absolute; left: ${(L - JEU.l) / 2}px; top: 138px; width: ${JEU.l}px; height: ${JEU.h}px; background: url("${image}") center / calc(100% - 10px) calc(100% - 10px) no-repeat, #140c06; box-shadow: 0 10px 30px rgba(0, 0, 0, .7); }
+.jeu::after { content: ""; position: absolute; inset: -7px; border: 13px solid transparent; border-image: url(/assets/interface/cadre.webp) 87 / 24px; }
+</style></head><body><h1><span>${titre}</span></h1><div class="jeu"></div></body></html>`;
+const FONDS = ['rgba(47, 111, 180, .62)', 'rgba(170, 52, 30, .60)', 'rgba(14, 120, 150, .60)', 'rgba(110, 66, 170, .60)', 'rgba(200, 122, 30, .58)', 'rgba(74, 120, 50, .60)'];
 
 const lireTitres = (langue) => [...fs.readFileSync(path.join(FICHE, `${langue}.md`), 'utf8').split('## Titres des captures')[1].matchAll(/^\d+\. (.+)$/gm)].map((m) => m[1].trim());
 

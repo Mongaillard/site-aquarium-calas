@@ -13,7 +13,7 @@
 import { PROGRESSION as R } from './progression-config.js';
 import { etatDeScenario, etatDeLaCampagne } from './progression.js';
 import { SCENARIOS, SCENARIOS_LIBRES, CHAPITRES, REGLES, scenarioDe, butsDe, nomDuChef, recitDe } from './scenarios.js';
-import { GAME_MODES, nomDe, portraitDe } from './config.js';
+import { DEFAULT_CIV, GAME_MODES, UNIT_TYPES, nomDe, portraitDe } from './config.js';
 import { iconeSVG } from './icones.js';
 import { htmlMedaillon, titreDuBlason } from './blason.js';
 import { pieceEnPhrase } from './collections-ecrans.js';
@@ -65,6 +65,12 @@ function boutonJouer(arg, etat, confirmer) {
   return `<button class="btn ${confirmer === arg ? 'arme' : 'primary'}" data-act="jouerScenario" data-arg="${arg}" ${confirmer === arg ? 'data-i="1"' : ''}>${confirmer === arg ? txt('Effacer la partie en cours ?') : etat.etoiles === 3 ? txt('Rejouer') : txt('Jouer')}</button>`;
 }
 
+/** L'image d'un scénario : le visage de la troupe qui s'y joue, dans le peuple du joueur, sinon l'objet qui le dit. */
+function htmlSigne(icone) {
+  const src = UNIT_TYPES[icone] ? portraitDe(icone, peuple() || DEFAULT_CIV) : null;
+  return src ? `<img class="defi-visage" src="${src}" alt="" decoding="async">` : iconeSVG(icone, 34, 'inline');
+}
+
 /** La carte d'un scénario : ce qu'il est, ses trois buts, ce qu'ils rapportent, et le bouton. */
 function carte(ref, etat, confirmer) {
   const def = scenarioDe(ref);
@@ -73,7 +79,7 @@ function carte(ref, etat, confirmer) {
   const record = phraseDuRecord(def, etat.record);
   return `
     <section class="defi-carte">
-      <p class="defi-tete">${iconeSVG(def.icone || 'attaquer', 26, 'inline')}<b>${titreDeScenario(def)}</b>${htmlEtoiles(etat.acquis)}</p>
+      <p class="defi-tete">${htmlSigne(def.icone || 'attaquer')}<b>${titreDeScenario(def)}</b>${htmlEtoiles(etat.acquis)}</p>
       <p class="defi-resume">${txt(def.resume)}</p>
       <p class="defi-bref">${enBref(def)}</p>
       ${htmlButs(def, etat.acquis)}

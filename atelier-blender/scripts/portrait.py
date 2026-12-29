@@ -1,4 +1,4 @@
-# portrait.py : le buste d'une troupe pour le panneau de sélection.   portrait.py <nom> [dossier de sortie] [échantillons]
+# portrait.py : le buste d'une troupe pour le panneau de sélection.   portrait.py <nom> [dossier de sortie] [échantillons] ; AFFICHE=1.4 : le même, cadré plus large et à contre-jour (LARGE=.4 HAUT=.2 : tant de largeur et de hauteur en plus)
 import sys,os; os.environ['PORTRAIT']='1'; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from troupe import *
 POSES={'villageois':(dict(bassin_r=(0,0,-4),dos=(2,0,0),regard=(-2,2,-12),main_l=('pend',16,-4,14),main_r=('pend',16,-4,14),epaule=0),(1.50,.60,18,8)),
@@ -28,5 +28,8 @@ if __name__=='__main__':
         q=arm.pose.bones['tete']; m=arm.matrix_world@((q.head*.35+q.tail*.65)); co.location+=m-V((0,y0,z))-V((0,0,cd.ortho_scale*(.10 if nom=='sol-chacal' else .17))); print('cadre',m[:])
     elif nom.startswith('sol-') and 'VUE' not in os.environ:      # le cadre suit la tête : les Solariens n'ont pas tous la taille de leurs modèles atlantes
         t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.262,'sol-mehariste':.20,'sol-archer-monte':.20}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
+    if 'AFFICHE' in os.environ:   # pour une affiche (affiche.py) : le cadre s'élargit vers le bas, le soleil se couche derrière les épaules
+        q=float(os.environ['AFFICHE']); co.location.z-=cd.ortho_scale*(q-1)/2-cd.ortho_scale*.04; cd.ortho_scale*=q; dr=V((cos(a),-math.sin(a),0))
+        for n_,vers,en,te,an_ in(('dos',d*1.+dr*-.9+V((0,0,-.35)),4.6,(1,.66,.30),.12),('dos2',d*1.+dr*1.1+V((0,0,-.2)),2.6,(1,.76,.48),.2)): q_=bpy.data.lights.new(n_,'SUN'); q_.energy=en; q_.angle=an_; q_.color=te; w_=bpy.data.objects.new(n_,q_); sc.collection.objects.link(w_); w_.rotation_euler=vers.to_track_quat('-Z','Y').to_euler()
     l=bpy.data.lights.new('face','SUN'); l.energy=1.6; l.angle=.6; o=bpy.data.objects.new('face',l); sc.collection.objects.link(o); o.rotation_euler=V((.35,1,-.25)).to_track_quat('-Z','Y').to_euler()
-    k=int(os.environ.get('TAILLE','720')); sc.render.resolution_x,sc.render.resolution_y=k,k*6//5; sc.cycles.use_denoising=True; f=f"{sys.argv[2] if len(sys.argv)>2 else '.'}/portrait-{nom}.png"; sc.render.filepath=f; bpy.ops.render.render(write_still=True); print('FINI',f)
+    k=int(os.environ.get('TAILLE','720')); la,ha=(float(os.environ.get(x,'0')) for x in('LARGE','HAUT')); cd.sensor_fit='VERTICAL'; co.location.z+=cd.ortho_scale*ha/2; cd.ortho_scale*=1+ha; sc.render.resolution_x,sc.render.resolution_y=int(k*(1+la)),int(k*6//5*(1+ha)); sc.cycles.use_denoising=True; f=f"{sys.argv[2] if len(sys.argv)>2 else '.'}/portrait-{nom}.png"; sc.render.filepath=f; bpy.ops.render.render(write_still=True); print('FINI',f)

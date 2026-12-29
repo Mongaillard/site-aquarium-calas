@@ -183,6 +183,7 @@ export class Unit extends Entity {
     this.guardPoint = null;      // poste à tenir
     this.autoTarget = false;     // cible prise d'initiative (poursuite limitée)
     this.groupSpeed = 0;         // vitesse imposée par le groupe (0 = libre)
+    this.groupe = ''; this.recul = 0; this.allure = 1; this.escorte = false; this.place = null;   // l'ordre de bataille (js/formation.js)
     this.garrisonedIn = null;    // bâtiment qui l'abrite, ou navire qui la porte
     // Les troupes à bord d'un navire, et la passerelle qu'elles franchissent (js/transport.js).
     if (this.def.transport) this.garrison = [];
@@ -214,7 +215,8 @@ export class Unit extends Entity {
     const own = this.def.speed * TILE * mult;
     // En groupe, tout le monde va au rythme du plus lent (principe d'AoE :
     // une armée arrive ensemble, pas en file indienne).
-    return this.groupSpeed > 0 ? Math.min(own, this.groupSpeed) : own;
+    // (À `allure` près : qui est en avance sur sa place ralentit, qui est en retard force.)
+    return this.groupSpeed > 0 ? Math.min(own, this.groupSpeed * this.allure) : own;
   }
 
   get stanceDef() { return STANCES[this.stance] || STANCES.aggressive; }
@@ -256,6 +258,7 @@ export class Unit extends Entity {
     if (this.escale) this.world.transport.larguer(this);                       // un navire qui allait accoster
     if (this.passage && this.passage.monte) this.world.transport.rebrousser(this);   // une troupe qui y montait
     this.groupSpeed = 0;
+    this.groupe = ''; this.recul = 0; this.allure = 1; this.escorte = false; this.place = null;
     this.posteAvantAbri = null;
     this.breche = null;
     return true;
@@ -306,6 +309,13 @@ export class Unit extends Entity {
     this.guardPoint = { x, y };   // le poste devient le point d'arrivée
     this.state = aggressive ? STATE.ATTACK_MOVE : STATE.MOVE;
     this.requestPathTo(x, y);
+  }
+
+  /** Le combat fini, elle repart où elle allait — avec sa troupe : ce n'est pas un ordre nouveau (js/formation.js). */
+  reprendreLaMarche(but) {
+    const { groupe, recul, escorte, place } = this;
+    this.moveTo(but.x, but.y, true);
+    this.groupe = groupe; this.recul = recul; this.escorte = escorte; this.place = place;
   }
 
   /**
@@ -824,7 +834,7 @@ export class Unit extends Entity {
       }
       if (libre && !vers) {
         this.breche = null;
-        if (rally) { this.moveTo(rally.x, rally.y, true); return; }
+        if (rally) { this.reprendreLaMarche(rally); return; }
         if (!tombe) this.target = null;   // (sa cible est tombée entre-temps : rien à aller chercher derrière ce mur)
         return;
       }
@@ -843,7 +853,7 @@ export class Unit extends Entity {
       }
       const rally = this.rallyAfterFight;
       this.rallyAfterFight = null;
-      if (rally) { this.moveTo(rally.x, rally.y, true); return; }
+      if (rally) { this.reprendreLaMarche(rally); return; }
       // Cible abattue : on prend la suivante si l'attitude le permet, sinon
       // on regagne son poste.
       if (this.stance !== 'passive' && this.stance !== 'standGround') {

@@ -243,7 +243,7 @@ export const UNIT_TYPES = {
     attack: 0, attackType: 'melee', range: 4, attackSpeed: 2.0, heal: 8,
     meleeArmor: 0, pierceArmor: 0, los: 6, radius: 8,
     from: 'temple', age: 1,
-    desc: 'Soigne les unités blessées à portée : 8 points de vie toutes les 2 s. Sans défense — gardez-la derrière vos lignes.',
+    desc: 'Soigne les unités blessées à portée : 8 points de vie toutes les 2 s. Sans défense : dans un groupe, elle reste derrière la troupe.',
   },
   // La Catapulte : un boulet lancé sur un POINT (là où se tenait la cible),
   // qui blesse tout ce qui s'y trouve à l'arrivée dans un rayon de `splash`
@@ -845,7 +845,7 @@ export const CIVILISATIONS = {
       scout: { name: 'Chevaucheur de loup', pluriel: 'Chevaucheurs de loup' },
       knight: { name: 'Cavalier sanglier', pluriel: 'Cavaliers sangliers', desc: 'Un sanglier de guerre et son cavalier. Fonce sur les tireurs et les ouvriers.' },
       champion: { name: 'Briseur', desc: 'Le plus gros du clan, bardé de fer, une masse à deux mains : il tient la ligne là où les autres plient.' },
-      priest: { name: 'Chamane', desc: 'Soigne les unités blessées à portée : 8 points de vie toutes les 2 s. Sans défense — gardez-le derrière vos lignes.' },
+      priest: { name: 'Chamane', desc: 'Soigne les unités blessées à portée : 8 points de vie toutes les 2 s. Sans défense : dans un groupe, il reste derrière la troupe.' },
       ram: { name: 'Bélier à cornes', pluriel: 'Béliers à cornes' },
       catapult: { name: 'Lance-rocs', pluriel: 'Lance-rocs' },
       pavoisier: { name: 'Gros-bouclier', pluriel: 'Gros-boucliers' },

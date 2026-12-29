@@ -70,7 +70,7 @@ function vignette(type, classe = '') {
   return `<span class="prog-vignette ${classe}" data-categorie="${R.troupes[type].categorie}">${
     src ? `<img src="${src}" alt="" decoding="async">` : iconeSVG(UNIT_TYPES[type].icon, 30)}</span>`;
 }
-const ecu = (numero, classe = '') => `<span class="prog-ecu ${classe}" data-ligue="${numero}">${iconeSVG('ligue', 40)}<b>${numero}</b></span>`;
+const ecu = (numero, classe = '') => `<span class="prog-ecu ${classe}" data-ligue="${numero}">${iconeSVG(`ligue${numero}`, 40)}<b>${numero}</b></span>`;
 
 /** Ce qu'il manque à une troupe pour monter : `null` au niveau maximum. */
 function versLeNiveauSuivant(profil, type) {
@@ -323,13 +323,13 @@ function ecranProbas(type) {
       ${compte(t.surCent.rare, accord(t.surCent.rare, 'rare'))}, ${compte(t.surCent.epique, accord(t.surCent.epique, 'épique'))}.`}</p>
     ${groupes}
     ${t.pieces.nombre ? `
-    <h3>${t.pieces.nombre > 1 ? txt`Autocollants — ${t.pieces.nombre} tirages` : txt('Autocollant — 1 tirage')}</h3>
+    <h3>${t.pieces.nombre > 1 ? txt`Emblèmes — ${t.pieces.nombre} tirages` : txt('Emblème — 1 tirage')}</h3>
     <table class="scores prog-probas">
       <tr><th>${txt('Rareté')}</th><th>${txt('Chance')}</th><th>${txt('Un doublon rend')}</th></tr>
       ${t.pieces.lignes.map((l) => `<tr><td><span class="prog-categorie" data-categorie="${l.categorie}">${l.nom}</span></td><td>${pourCent(nombre(l.pourCent))}</td><td>${eclats(l.doublon)}</td></tr>`).join('')}
       <tr class="total"><td>${txt('Total')}</td><td>${pourCent(nombre(t.pieces.total / 10))}</td><td></td></tr>
     </table>
-    <p class="subtitle">${txt`Dans la rareté tirée, chaque autocollant des collections des coffres a la même chance. Et dans chaque ${t.nom.toLowerCase()} : ${eclats(t.eclats)} Éclats, toujours.`}</p>` : ''}
+    <p class="subtitle">${txt`Dans la rareté tirée, chaque emblème des collections des coffres a la même chance. Et dans chaque ${t.nom.toLowerCase()} : ${eclats(t.eclats)} Éclats, toujours.`}</p>` : ''}
     <h3>${txt('Comment un tirage se fait')}</h3>
     <ol class="prog-regles">
       <li>${txt('Il choisit une catégorie selon le tableau.')}</li>
@@ -593,7 +593,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
   montrer(txt('Boutique'), `
     <p class="prog-bourse">${couronnes(c.couronnes, 22)} <span>${accord(c.couronnes, 'Couronne')}</span>
       <span class="prog-bourse-eclats">${eclats(c.eclats, 22)} <span>${accord(c.eclats, 'Éclat')}</span></span></p>
-    <p class="hint prog-monnaies">${montrerLArgentReel ? txt('Les Couronnes s’achètent.') : txt('Les Couronnes se gagnent aux ligues et sur la route de la saison.')} ${txt('Les Éclats se gagnent en jouant : dans chaque coffre, et pour chaque autocollant en double.')} ${txt`Tout s’achète avec les unes ou avec les autres : il faut ${c.change} Éclats pour 1 Couronne.`}</p>
+    <p class="hint prog-monnaies">${montrerLArgentReel ? txt('Les Couronnes s’achètent.') : txt('Les Couronnes se gagnent aux ligues et sur la route de la saison.')} ${txt('Les Éclats se gagnent en jouant : dans chaque coffre, et pour chaque emblème en double.')} ${txt`Tout s’achète avec les unes ou avec les autres : il faut ${c.change} Éclats pour 1 Couronne.`}</p>
     ${message ? `<p class="prog-annonce">${message}</p>` : ''}
     ${offres ? `<h3>${txt('Offres du moment')}</h3><ul class="prog-articles">${offres}</ul>` : ''}
     ${ventes && montrerLArgentReel ? rayonDesCouronnes : ''}
@@ -648,10 +648,10 @@ function ecranConfidentialite(message = '', { confirmer = false } = {}) {
     <h3>${txt('Licences')}</h3>
     <ul class="prog-regles">
       <li>${txt`Pictogrammes : ${l.source}, licence ${l.licence}.`} <small>${l.auteurs.join(' · ')}</small></li>
-      <li>${txt('Caractères « Lilita One » (Juan Montoreano) et « Nunito » (The Nunito Project Authors) : licence SIL OFL 1.1.')}</li>
+      <li>${txt('Caractères « Cinzel » (The Cinzel Project Authors) et « Alegreya Sans » (The Alegreya Sans Project Authors) : licence SIL OFL 1.1.')}</li>
       <li>${txt('Rendu 3D : three.js, licence MIT.')}</li>
       <li>${txt('Bruitages (Kenney) et musiques (RandomMind, Emma_MA) : domaine public, CC0.')}</li>
-      <li>${txt('Illustrations, modèles et autocollants : créés pour le jeu par son auteur.')}</li>
+      <li>${txt('Illustrations, modèles et emblèmes : créés pour le jeu par son auteur.')}</li>
     </ul>`);
 }
 

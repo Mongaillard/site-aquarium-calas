@@ -499,29 +499,29 @@ export const PROGRESSION = figer(traduire({
   // --- Collections -------------------------------------------------------------
   // Le jeu a deux monnaies. Les COURONNES s'achètent (boutique, ci-dessus) ;
   // les ÉCLATS se gagnent en jouant, et seulement en jouant : chaque coffre en
-  // donne, un autocollant en double en devient. Leurs prix d'origine sont ceux
-  // de l'apparence (autocollants, teintures) ; au change (boutique.change), ils
+  // donne, un emblème en double en devient. Leurs prix d'origine sont ceux
+  // de l'apparence (emblèmes, teintures) ; au change (boutique.change), ils
   // paient aussi tout ce qui se dit en Couronnes — il en faut simplement plus.
   //
   // Les pièces elles-mêmes (noms, dessins, couleurs) sont dans
   // js/collections-config.js. Leurs raretés sont les `categories` des troupes.
   //
   //  eclats.parCoffre : ce que chaque coffre donne d'office, selon son rang
-  //  eclats.doublon   : ce que devient un autocollant déjà possédé
-  //  eclats.prix      : un autocollant choisi, dans une collection des coffres
-  //  eclats.selection : chaque jour, `nombre` autocollants qui manquent au
+  //  eclats.doublon   : ce que devient un emblème déjà possédé
+  //  eclats.prix      : un emblème choisi, dans une collection des coffres
+  //  eclats.selection : chaque jour, `nombre` emblèmes qui manquent au
   //                     joueur sont proposés à `part` pour-cent de leur prix ;
-  //                     un autocollant acheté n'est pas remplacé avant le lendemain
-  //  tirages   : les autocollants d'un coffre — `nombre` tirages dans la
-  //              `table` (pour-mille, total 1000), puis un autocollant de
+  //                     un emblème acheté n'est pas remplacé avant le lendemain
+  //  tirages   : les emblèmes d'un coffre — `nombre` tirages dans la
+  //              `table` (pour-mille, total 1000), puis un emblème de
   //              cette rareté à chances égales parmi ceux des collections
   //              « coffres ». Les coffres sont gratuits : ce hasard-là ne se
   //              vend pas.
-  //  paliers   : dans une collection des coffres, le nombre d'autocollants qui
+  //  paliers   : dans une collection des coffres, le nombre d'emblèmes qui
   //              donne chacune de ses autres pièces (elle en a neuf)
   //  lots      : les collections vendues entières à la boutique, en Couronnes.
   //              Leur contenu est affiché pièce par pièce avant l'achat.
-  //  raretes   : le nom d'une rareté pour un autocollant (« commun », là où une
+  //  raretes   : le nom d'une rareté pour un emblème (« commun », là où une
   //              troupe est « commune »)
   //  atelier   : les pièces qui s'achètent une à une, en Éclats, chacune à son
   //              prix — les teintures des troupes (js/teintures.js). De
@@ -558,7 +558,7 @@ export const PROGRESSION = figer(traduire({
   //  passe.prix : en Couronnes. Il ouvre la seconde voie de la saison en cours.
   //  route    : une ligne par palier, `gratuit` et `passe`. Une récompense est
   //             un coffre (son rang), des `couronnes`, des `eclats`, un
-  //             autocollant de la collection de la saison (`embleme` : son rang
+  //             emblème de la collection de la saison (`embleme` : son rang
   //             dans la collection, de 0 à 17) ou une autre de ses pièces
   //             (`piece` : « grade », « banniere », « cadre », « epithete »).
   //
@@ -571,7 +571,7 @@ export const PROGRESSION = figer(traduire({
   // termine par la TEINTURE de la saison (`piece: 'teinture'`), qui se voit à
   // chaque partie et ne vient de nulle part ailleurs. Elle rend 200 Couronnes
   // (aux paliers 11 et 26), plus 400 : à 400 pour 500 payées, le Passe ne se
-  // payait qu'une fois par joueur. Et ses trois autocollants épiques (15, 16,
+  // payait qu'une fois par joueur. Et ses trois emblèmes épiques (15, 16,
   // 17) sont aux paliers 15, 22 et 28 : qui joue une partie par jour en touche
   // un, au lieu de s'arrêter avant le premier.
   saisons: {

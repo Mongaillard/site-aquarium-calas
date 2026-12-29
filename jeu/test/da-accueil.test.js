@@ -1,6 +1,6 @@
 // Direction artistique, lot « accueil et habillage » : l'accueil se choisit sur
-// les capitales et tient sur un écran, l'habillage prend les couleurs du peuple
-// joué, et l'interface montre les images du jeu — bâtiments au menu Construire
+// les visages des peuples et tient sur un écran, l'interface est de bronze, de
+// cuir et de parchemin (direction « Royaume »), et l'interface montre les images du jeu — bâtiments au menu Construire
 // et dans le panneau, troupes sur leurs boutons, capitale à l'écran de fin.
 // Sans navigateur : les fonctions pures se jouent sous Node, le HTML produit
 // par l'interface se lit sur de faux nœuds, la page et la feuille de style se
@@ -15,7 +15,7 @@ import {
   AGES, BUILDING_TYPES, UNIT_TYPES, CIVILISATIONS, DIFFICULTIES, GAME_MODES, GAME_SPEEDS, MAP_SIZES,
   TICKS_PER_SECOND, civDe, nomDe, portraitDe, PLAYER_COLORS, COULEURS_EQUIPES,
 } from '../js/config.js';
-import { UI, imageBatiment, illustrationDeFin, resumeReglages, toucherNouvellePartie, DELAI_EFFACER } from '../js/ui.js';
+import { UI, encreDeCamp, imageBatiment, illustrationDeFin, resumeReglages, toucherNouvellePartie, DELAI_EFFACER } from '../js/ui.js';
 import { ficheCiv } from '../js/sprites.js';
 import { readFileSync, existsSync } from 'node:fs';
 
@@ -120,16 +120,15 @@ console.log('\n--- L’accueil ---');
   check('l’ordre de l’écran : reprise, peuple, réglages, Jouer, palmarès',
     rang('resume-box') < rang('civ-options') && rang('civ-options') < rang('reglages') && rang('reglages') < rang('btn-play') && rang('btn-play') < rang('palmares'));
 
-  // Les tuiles de peuple, écrites par js/main.js : une image de capitale, et toujours la classe « option ».
+  // Les tuiles de peuple, écrites par js/main.js : un visage du peuple, et toujours la classe « option ».
   const tuile = (main.match(/<button class="option compact \$\{illustre \? 'peuple ' : ''\}[^>]*data-civ="\$\{c\.id\}">[\s\S]*?<\/button>/) || [''])[0];
-  check('main.js : la tuile de son peuple porte l’image de sa capitale (et reste une « .option » à data-civ)',
-    tuile.includes('<img src="${capitaleDe(c.id)}"') && /choixCiv\('civ-options', 'civ', true\)/.test(main)
+  check('main.js : la tuile de son peuple porte un visage de ce peuple (et reste une « .option » à data-civ)',
+    tuile.includes('<img src="${visageDe(c.id)}"') && /choixCiv\('civ-options', 'civ', true\)/.test(main)
     && /choixCiv\('civ-adverse-options', 'civAdverse', false\)/.test(main), tuile.slice(0, 80));
-  const capitale = (main.match(/function capitaleDe\(civ\) \{[\s\S]*?\n\}/) || [''])[0];
-  const repli = (capitale.match(/'(assets\/[\w\/-]+\.webp)'/) || [])[1];
-  check('main.js : la capitale d’un peuple est son image propre, à défaut le Centre-Ville atlante — un fichier livré',
-    capitale.includes("ficheCiv('towncenter', civ)") && repli === 'assets/centre-ville.webp' && existe(repli)
-    && civs.filter((c) => c !== 'atlante').every((c) => ficheCiv('towncenter', c) && existe(ficheCiv('towncenter', c).src)));
+  const visage = (main.match(/visageDe = \(civ\) => `([^`]*)`/) || [])[1] || '';
+  const visages = civs.map((c) => visage.replace('${civ}', c));
+  check('main.js : le visage d’un peuple est taillé dans son affiche — un fichier livré par peuple, gardé hors ligne',
+    visages.every((x) => /^assets\/affiches\/\w+-visage\.webp$/.test(x) && existe(x) && lire('../sw.js').includes(`'./${x}'`)), visages.filter((x) => !existe(x)).join(', '));
   check('main.js : le résumé suit chaque réglage (peuple adverse, format, difficulté, carte, vitesse) et le retour à l’accueil',
     (main.match(/refreshReglages\(\);/g) || []).length >= 6, `${(main.match(/refreshReglages\(\);/g) || []).length} appels`);
 
@@ -158,21 +157,21 @@ console.log('\n--- L’accueil ---');
   const tardif = toucherNouvellePartie(true, premier.armeJusqua, T0 + DELAI_EFFACER);
   check('… passé le délai, il faut recommencer : le toucher réarme', tardif.lancer === false && tardif.armeJusqua === T0 + 2 * DELAI_EFFACER
     && toucherNouvellePartie(true, premier.armeJusqua, T0 + DELAI_EFFACER + 5000).lancer === false);
-  // (La matière est dans la feuille des menus ; la mise en place, ici.)
-  const boiteAccueil = lire('../css/boite.css');
-  const dansLaBoite = (selecteur) => (boiteAccueil.match(new RegExp('(?:^|\\n)' + selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || ['', ''])[1];
-  const arme = dansLaBoite('#start-screen #btn-play.arme');
-  check('css : armé, le bouton est rouge et sa question, plus petite, tient sur une ligne',
-    /background:\s*var\(--b-rouge\)/.test(arme) && /font-size:\s*19px/.test(arme) && /font-size:\s*44px/.test(dansLaBoite('#start-screen #btn-play.primary'))
+  // (La matière est dans la feuille « Royaume » ; la mise en place, ici.)
+  const royaumeAccueil = lire('../css/royaume.css');
+  const matiere = (selecteur) => (royaumeAccueil.match(new RegExp('(?:^|\\n)' + selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || ['', ''])[1];
+  const arme = matiere('#start-screen #btn-play.arme'), taille = (x) => Number((x.match(/font-size:\s*(\d+)px/) || [])[1]);
+  check('css : armé, le bouton est de métal rouge et sa question, plus petite, tient sur une ligne',
+    /bouton-rouge\.webp/.test(arme) && taille(arme) <= 18 && taille(matiere('#start-screen #btn-play.primary')) >= 30
     && !css.includes('.start-actions .btn.arme'));
   const actions = regle('.start-actions');
   check('css : la barre « Jouer » colle au bas de l’écran, sur un fond plein',
     /position:\s*sticky/.test(actions) && /bottom:\s*0/.test(actions) && actions.includes('var(--panel-solid)') && actions.includes('var(--safe-bottom)'));
   check('css : la marge du bas de l’accueil n’est pas un retrait du conteneur (la barre collante s’y arrêterait)',
     /padding:\s*calc\(12px \+ var\(--safe-top\)\) 12px 0;/.test(regle('.screen')) && /\.screen::after\s*\{[^}]*var\(--safe-bottom\)/.test(css));
-  const tuilesDesPeuples = civs.map((c) => variable(dansLaBoite(`#start-screen .option.peuple[data-civ="${c}"]`), '--b-tuile'));
-  check('css : chaque peuple a sa tuile à sa couleur, en aplat — plus de dégradé',
-    tuilesDesPeuples.every((t) => /^#[0-9a-f]{6}$/i.test(t)) && new Set(tuilesDesPeuples).size === civs.length && !/\.option\.peuple[^{]*\{[^}]*gradient/.test(css), tuilesDesPeuples.join(', '));
+  const tuilesDesPeuples = civs.map((c) => variable(matiere(`#start-screen .option.peuple[data-civ="${c}"]`), '--b-tuile'));
+  check('css : chaque peuple a sa tuile à sa couleur',
+    tuilesDesPeuples.every((t) => /^#[0-9a-f]{6}$/i.test(t)) && new Set(tuilesDesPeuples).size === civs.length, tuilesDesPeuples.join(', '));
 }
 
 // ---------------------------------------------------------------------------
@@ -208,89 +207,98 @@ console.log('\n--- Le résumé des réglages ---');
 }
 
 // ---------------------------------------------------------------------------
-// 2 bis. Les menus en direction « Boîte de jeu » (css/boite.css) : l'accueil
+// 2 bis. La matière de l'interface, direction « Royaume » (css/royaume.css) : l'accueil
 // ---------------------------------------------------------------------------
-console.log('\n--- L’accueil, direction « Boîte de jeu » ---');
+console.log('\n--- L’accueil, direction « Royaume » ---');
 {
-  const boite = lire('../css/boite.css'), sw = lire('../sw.js');
-  const sansCommentaires = boite.replace(/\/\*[\s\S]*?\*\//g, '');
-  const regleB = (selecteur) => (sansCommentaires.match(new RegExp('(?:^|\\n|\\}|,)\\s*' + selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*(?:,[^{]*)?\\{([^}]*)\\}')) || ['', ''])[1];
+  const royaume = lire('../css/royaume.css'), sw = lire('../sw.js');
+  const sansCommentaires = royaume.replace(/\/\*[\s\S]*?\*\//g, '');
+  // (Une feuille en couches : toutes les règles d'un sélecteur, à la suite.)
+  const regleB = (selecteur) => [...sansCommentaires.matchAll(/([^{}@]+)\{([^{}]*)\}/g)]
+    .filter((m) => m[1].split(',').some((x) => x.trim() === selecteur)).map((m) => m[2]).join(';');
   const hex = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
   const lum = (c) => { const [r, g, b] = hex(c).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const contraste = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05); };
-  // (Les couleurs de la boîte sont celles de toute la page — :root, dans css/jeu.css ; celles du couvercle, à l'accueil seul.)
-  const racine = `${regle(':root')};${(sansCommentaires.match(/(?:^|\n|\})\s*#start-screen\s*\{([^}]*)\}/) || ['', ''])[1]}`;
-  const v = (nom) => variable(racine, nom);
+  // Deux fonds, deux jeux de couleurs : le parchemin des fenêtres (:root), et le cuir de l'accueil, de la partie et de l'atelier.
+  const parchemin = (nom) => variable(regle(':root'), nom);
+  const cuir = (nom) => variable((sansCommentaires.match(/#start-screen, #hud, #atelier, \.attente-carte\s*\{([^}]*)\}/) || ['', ''])[1], nom);
 
-  check('la feuille des menus vient après les deux autres, et elle est gardée hors ligne',
-    html.indexOf('css/boite.css') > html.indexOf('css/progression.css') && html.indexOf('css/progression.css') > html.indexOf('css/jeu.css')
-    && sw.includes("'./css/boite.css'") && existe('css/boite.css') && !existe('css/accueil.css'));
+  const feuilles = [...html.matchAll(/<link rel="stylesheet" href="(css\/[\w-]+\.css)"/g)].map((m) => m[1]);
+  check('la feuille des matières vient après celles de la mise en place, et toutes sont gardées hors ligne',
+    feuilles.indexOf('css/royaume.css') > feuilles.indexOf('css/progression.css') && feuilles.indexOf('css/progression.css') > feuilles.indexOf('css/jeu.css')
+    && feuilles.every((x) => existe(x) && sw.includes(`'./${x}'`)) && !existe('css/boite.css'), feuilles.join(', '));
   // Chaque sélecteur passe par l'un des écrans habillés : rien ne s'applique « partout » par accident, et la carte du jeu n'est pas touchée.
   const selecteurs = [...sansCommentaires.matchAll(/(?:^|\})\s*([^{}@]+?)\s*\{/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())).filter(Boolean);
-  const ECRANS = ['#start-screen', '#progression', '#hud', '#build-menu', '#worker-menu', '#modal', '#attente-partie'];
-  const horsAccueil = selecteurs.filter((x) => !ECRANS.some((e) => x.includes(e)));
-  check('chaque règle passe par un écran habillé : accueil, progression, barres de la partie, menus, fenêtres', selecteurs.length > 250 && horsAccueil.length === 0, horsAccueil.slice(0, 5).join(' | '));
-  check('ses couleurs : papier, encre, jaune, rouge — et le couvercle de chaque peuple a les siennes',
-    ['--b-papier', '--b-sable', '--b-encre', '--b-gris', '--b-jaune', '--b-rouge', '--b-ciel', '--b-bande', '--b-socle', '--b-etiquette'].every((n) => hex(v(n)))
-    && ['--b-ciel', '--b-socle', '--b-etiquette'].every((n) => hex(variable(regleB('body[data-civ="solarien"] #start-screen'), n)) && variable(regleB('body[data-civ="solarien"] #start-screen'), n) !== v(n)));
-  const lisible = [['--b-encre', '--b-papier', 7], ['--b-encre', '--b-sable', 7], ['--b-encre', '--b-jaune', 7], ['--b-gris', '--b-papier', 7], ['--b-gris', '--b-sable', 7]]
-    .map(([a, b, mini]) => [a, b, mini, contraste(v(a), v(b))]);
-  check('l’encre et le texte secondaire se lisent sur le papier, le sable et le jaune (contraste d’au moins 7)',
-    lisible.every(([, , mini, c]) => c >= mini), lisible.map(([a, b, , c]) => `${a.slice(4)}/${b.slice(4)} ${c.toFixed(1)}`).join(', '));
-  const tuiles = ['atlante', 'solarien'].map((c) => variable(regleB(`#start-screen .option.peuple[data-civ="${c}"]`), '--b-tuile'));
-  check('le texte d’encre se lit sur la tuile du peuple choisi (4,5 au moins)', tuiles.every((t) => hex(t) && contraste(v('--b-encre'), t) >= 4.5), tuiles.map((t) => contraste(v('--b-encre'), t).toFixed(1)).join(', '));
-  check('les titres : Lilita One, puis les caractères ronds du téléphone ; jamais engraissés à la machine',
-    /"Lilita One", ui-rounded, "Arial Rounded MT Bold"[^;]*sans-serif/.test(v('--b-titres')) && /"Nunito", ui-rounded[^;]*sans-serif/.test(v('--b-texte'))
-    && ['#start-screen .start-head h1', '#start-screen #btn-play', '#start-screen .option.peuple .option-name'].every((x) => /font-synthesis:\s*none/.test(regleB(x))));
-  const faces = [...boite.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
+  const ECRANS = ['#start-screen', '#progression', '#hud', '#build-menu', '#worker-menu', '#modal', '#attente-partie', '#atelier', '.attente-carte', '.guide-boutons', '.defi-', '.campagne-', '.pause-buts', '.prog-ecu', 'svg.ic.objet'];
+  const hors = selecteurs.filter((x) => !ECRANS.some((e) => x.includes(e)));
+  check('chaque règle passe par un écran habillé : accueil, progression, barres de la partie, menus, fenêtres, atelier', selecteurs.length > 250 && hors.length === 0, hors.slice(0, 5).join(' | '));
+  const NOMS = ['--b-papier', '--b-encre', '--b-gris', '--b-trait', '--b-or', '--b-rouge', '--b-eclat'];
+  check('ses couleurs sont dites deux fois : sur le parchemin, et renversées sur le cuir',
+    NOMS.every((n) => hex(parchemin(n)) && hex(cuir(n))) && lum(parchemin('--b-papier')) > 0.4 && lum(cuir('--b-papier')) < 0.02, NOMS.filter((n) => !hex(parchemin(n)) || !hex(cuir(n))).join(', '));
+  const lisible = [parchemin, cuir].flatMap((v) => [['--b-encre', '--b-papier', 7], ['--b-gris', '--b-papier', 5]].map(([a, b, mini]) => [mini, contraste(v(a), v(b))]))
+    .concat([[7, contraste(parchemin('--b-encre'), parchemin('--b-sable'))], [7, contraste(parchemin('--b-encre'), parchemin('--b-blanc'))]]);
+  check('l’encre et le texte secondaire se lisent sur le parchemin comme sur le cuir (contraste d’au moins 7, et 5)',
+    lisible.every(([mini, c]) => c >= mini), lisible.map(([mini, c]) => `${c.toFixed(1)}/${mini}`).join(', '));
+  const tuiles = civs.map((c) => variable(regleB(`#start-screen .option.peuple[data-civ="${c}"]`), '--b-tuile'));
+  check('le texte se lit sur la tuile de chaque peuple : elle fond vers le brun du cuir derrière le nom (4,5 au moins)',
+    tuiles.every((t) => hex(t)) && /linear-gradient\(90deg, var\(--b-tuile\), rgba\(24, 16, 9/.test(regleB('#start-screen .option.peuple')) && contraste(cuir('--b-encre'), '#3a2a20') >= 4.5
+    && /color:\s*#ffe9b0/.test(regleB('#start-screen .option.peuple.active .option-name')) && tuiles.every((t) => contraste('#ffe9b0', t) >= 3), tuiles.map((t) => contraste('#ffe9b0', t).toFixed(1)).join(', '));
+  check('les titres : Cinzel, dont les chiffres viennent du caractère du texte, Alegreya Sans',
+    /^"Cinzel", "Alegreya Sans",.* serif$/.test(parchemin('--b-titres')) && /^"Alegreya Sans",.* sans-serif$/.test(parchemin('--b-texte')));
+  const faces = [...royaume.matchAll(/@font-face\s*\{([^}]*)\}/g)].map((m) => m[1]);
   const fichiers = faces.map((b) => (b.match(/src:\s*url\("\.\.\/(assets\/polices\/[^"]+\.woff2)"\)/) || [])[1]);
-  check('les caractères sont dans le jeu : deux fichiers livrés, gardés hors ligne, leur licence à côté',
-    faces.length === 2 && fichiers.every((x) => x && existe(x) && sw.includes(`'./${x}'`))
-    && faces.every((b) => /font-display:\s*swap/.test(b)) && /font-weight:\s*700 900/.test(faces[1])
-    && existe('assets/polices/OFL-LilitaOne.txt') && existe('assets/polices/OFL-Nunito.txt'));
-  check('… et ni la page ni le jeu ne demandent de feuille de style au réseau', !/fonts\.googleapis/.test(html) && !/fonts\.googleapis/.test(main) && !/chargerCaracteres/.test(main));
-  check('le couvercle porte la capitale de chaque peuple — deux images livrées, la feuille montre celle du peuple choisi',
+  const plage = (faces[0].match(/unicode-range:\s*([^;]+);/) || ['', ''])[1];
+  check('les caractères sont dans le jeu : quatre fichiers livrés, gardés hors ligne, leur licence à côté',
+    faces.length === 4 && fichiers.every((x) => x && existe(x) && sw.includes(`'./${x}'`)) && faces.every((b) => /font-display:\s*swap/.test(b))
+    && existe('assets/polices/OFL-Cinzel.txt') && existe('assets/polices/OFL-AlegreyaSans.txt'), fichiers.join(', '));
+  check('… Cinzel laisse les chiffres (son 1 se lirait « I »)', /U\+0020-002F, U\+003A/.test(plage));
+  check('… et ni la page ni le jeu ne demandent de feuille de style au réseau', !/fonts\.googleapis|fonts\.gstatic/.test(html + royaume + css) && !/fonts\.googleapis/.test(main) && !/chargerCaracteres/.test(main));
+  const pieces = [...new Set([...['jeu', 'progression', 'collections', 'defis', 'guide', 'atelier'].map((n) => lire(`../css/${n}.css`)), royaume].join('').match(/assets\/interface\/[\w-]+\.webp/g))];
+  check('le bronze, le cuir et le parchemin sont des images du jeu : livrées, gardées hors ligne', pieces.length >= 9 && pieces.every((x) => existe(x) && sw.includes(`'./${x}'`)), pieces.filter((x) => !existe(x) || !sw.includes(`'./${x}'`)).join(', ') || `${pieces.length} pièces`);
+  check('l’affiche montre le peuple choisi — une image livrée par peuple',
     civs.every((c) => new RegExp(`<img class="couvercle-capitale" data-civ="${c}" src="([^"]+)" alt=""`).test(html)
       && existe(html.match(new RegExp(`<img class="couvercle-capitale" data-civ="${c}" src="([^"]+)"`))[1])
       && sansCommentaires.includes(`body[data-civ="${c}"] #start-screen .couvercle-capitale[data-civ="${c}"]`))
     && /display:\s*none/.test(regleB('#start-screen .couvercle-capitale')));
-  check('la ligue est une pastille sur le couvercle ; Coffres, Troupes, Boutique et Aide sont quatre tuiles en bas',
+  check('la ligue est une plaque sur l’affiche ; les six portes du jeu sont des tuiles en bas',
     /position:\s*absolute/.test(regleB('#start-screen .prog-bandeau-ligue')) && /display:\s*contents/.test(regleB('#start-screen .prog-bandeau'))
-    && /grid-column:\s*span 3/.test(regleB('#start-screen .prog-bandeau-actions .btn')) && /grid-template-columns:\s*repeat\(12,/.test(regleB('#start-screen .start-card')));
+    && /grid-column:\s*span 4/.test(lire('../css/collections.css').match(/#start-screen \.prog-bandeau-actions \.btn,[^}]*\}/)[0]) && /grid-template-columns:\s*repeat\(12,/.test(regleB('#start-screen .start-card')));
   const actions = html.slice(html.indexOf('<div class="start-actions">'), html.indexOf('<p id="palmares"'));
   check('« Jouer » est seul dans sa barre ; « Aide » est une tuile, qui dit si la liste est ouverte',
     actions.includes('id="btn-play"') && !actions.includes('btn-howto') && /<button id="btn-howto" class="btn" aria-expanded="false" aria-controls="howto" data-txt>Aide<\/button>/.test(html)
     && html.indexOf('id="btn-howto"') > html.indexOf('id="palmares"') && html.indexOf('id="btn-howto"') < html.indexOf('id="howto"')
     && /iconeSVG\('info', 16, 'inline'\)/.test(main) && /setAttribute\('aria-expanded'/.test(main));
   const hauteur = (x) => Number((regleB(x).match(/min-height:\s*(\d+)px/) || [0, 0])[1]);
-  check('ce qui se touche garde 44 points au moins : pastille de ligue, tuiles, « Jouer », réglages, peuples',
-    [hauteur('#start-screen .prog-bandeau-ligue'), hauteur('#start-screen .prog-bandeau-actions .btn'), hauteur('#start-screen #btn-play'), hauteur('#start-screen .reglages summary'), hauteur('#start-screen .option.peuple')].every((h) => h >= 44));
-  check('rien que la page embarquée refuserait, et pas d’emoji', !/data:|blob:/.test(boite) && !/\p{Extended_Pictographic}/u.test(boite));
+  check('ce qui se touche garde 44 points au moins : plaque de ligue, tuiles, « Jouer », réglages, peuples',
+    ['.prog-bandeau-ligue', '.prog-bandeau-actions .btn', '#btn-play', '.reglages summary', '.option.peuple', '.option.carte'].every((x) => hauteur(`#start-screen ${x}`) >= 44));
+  check('rien que la page embarquée refuserait, et pas d’emoji', !/data:|blob:/.test(royaume) && !/\p{Extended_Pictographic}/u.test(royaume));
 
   // La partie : barres, menus, fenêtres.
-  // Les noms de couleurs que lisent les règles de mise en place : ceux de la boîte, pour toute la page.
-  const base = regle(':root'), progressionCss = lire('../css/progression.css');
+  // Les noms de couleurs que lisent les règles de mise en place : ceux du parchemin pour toute la page, ceux du cuir là où il est le fond.
+  const progressionCss = lire('../css/progression.css');
   const baseProgression = (progressionCss.match(/(?:^|\n):root\s*\{([^}]*)\}/) || ['', ''])[1];
-  check('toute la page lit les couleurs de la boîte : texte et bords à l’encre, fonds de papier, caractères des menus',
-    ['--text', '--border', '--lisere'].every((n) => variable(base, n) === v('--b-encre')) && ['--bg', '--panel', '--panel-solid'].every((n) => variable(base, n) === v('--b-papier'))
-    && variable(base, '--muted') === v('--b-gris') && variable(base, '--titre') === 'var(--b-titres)'
-    && /background:\s*var\(--b-papier\)/.test(regle('html, body')) && /font-family:\s*var\(--b-texte\)/.test(regle('html, body')));
-  const accents = [...['--gold', '--good', '--warn', '--error'].map((n) => [n, variable(base, n)]),
-    ...['--commune', '--rare', '--epique', '--coffre-bois', '--coffre-argent', '--coffre-or', '--coffre-legendaire'].map((n) => [n, variable(baseProgression, n)])];
-  check('… et leurs accents s’y lisent (contraste d’au moins 4,5 sur le papier)', accents.every(([, c]) => hex(c) && contraste(c, v('--b-papier')) >= 4.5),
-    accents.map(([n, c]) => `${n.slice(2)} ${hex(c) ? contraste(c, v('--b-papier')).toFixed(1) : c}`).join(', '));
-  check('la barre du haut n’a plus de bandeau : des pastilles posées sur la carte, la barre du bas est le bord de la boîte',
-    /background:\s*none/.test(regleB('#hud #topbar')) && /border-top:\s*4px solid var\(--b-encre\)/.test(regleB('#hud #bottombar')) && /background:\s*var\(--b-papier\)/.test(regleB('#hud #bottombar')));
+  check('toute la page lit ces couleurs : texte à l’encre, fonds de parchemin ou de cuir, caractères des menus',
+    [parchemin, cuir].every((v) => v('--text') === 'var(--b-encre)' && v('--border') === 'var(--b-trait)' && v('--muted') === 'var(--b-gris)' && v('--panel') === 'var(--b-papier)')
+    && parchemin('--titre') === 'var(--b-titres)' && /background:\s*var\(--b-nuit\)/.test(regle('html, body')) && /font-family:\s*var\(--b-texte\)/.test(regle('html, body')));
+  const NOMS_ACCENTS = ['--gold', '--good', '--warn', '--error'];
+  const accents = [...NOMS_ACCENTS.map((n) => [n, parchemin(n), parchemin('--b-papier')]), ...NOMS_ACCENTS.map((n) => [n, cuir(n), cuir('--b-papier')])];
+  check('… et leurs accents s’y lisent (contraste d’au moins 4,5)', accents.every(([, c, sur]) => hex(c) && contraste(c, sur) >= 4.5),
+    accents.map(([n, c, sur]) => `${n.slice(2)} ${hex(c) ? contraste(c, sur).toFixed(1) : c}`).join(', '));
+  const rangs = ['--commune', '--rare', '--epique', '--coffre-bois', '--coffre-argent', '--coffre-or', '--coffre-legendaire'].map((n) => [n, variable(baseProgression, n)]);
+  check('… comme les rangs des troupes et des coffres', rangs.every(([, c]) => hex(c) && contraste(c, parchemin('--b-papier')) >= 4.5),
+    rangs.map(([n, c]) => `${n.slice(2)} ${hex(c) ? contraste(c, parchemin('--b-papier')).toFixed(1) : c}`).join(', '));
+  check('la barre du haut n’a pas de bandeau : des plaques posées sur la carte ; celle du bas est de cuir, sous sa baguette de bronze',
+    /background:\s*none/.test(regleB('#hud #topbar')) && /barre\.webp/.test(regleB('#hud #bottombar')) && /cuir\.webp/.test(regleB('#hud #bottombar')));
   check('par équipes, le bouton de l’allié se range sous la mini-carte : les quatre pastilles gardent leur place sur un téléphone',
     /position:\s*absolute/.test(regleB('#hud #btn-allie')) && /width:\s*114px/.test(regleB('#hud #btn-allie')) && /content:\s*"Allié"/.test(regleB('#hud #btn-allie::after'))
-    && /font-size:\s*12px/.test(regleB('#hud .res')) && /padding:\s*2px 5px/.test(regleB('#hud .res')));
+    && /padding:\s*2px 5px/.test(regleB('#hud .res')));
   check('une barre qui défile garde la place de l’ombre de ses boutons', /padding-bottom:\s*6px/.test(regleB('#hud #worker-bar')) && /padding-bottom:\s*6px/.test(regleB('#hud #command-panel')));
-  check('les boutons de la partie prennent les caractères des menus', /font-family:\s*var\(--b-texte\)/.test(regleB('#hud button, #build-menu button, #worker-menu button, #modal button')));
-  // Les couleurs de camp écrites en texte (score du haut, tableau de fin) : leur ton sombre, lisible sur le papier.
-  const tons = [...PLAYER_COLORS, ...COULEURS_EQUIPES].map((c) => c.dark);
-  check('le score et le tableau de fin écrivent chaque camp dans son ton sombre, qui se lit sur le papier (3 au moins, en gras)',
-    !/color\.light/.test(ui) && (ui.match(/color\.dark/g) || []).length >= 3 && tons.every((c) => contraste(c, v('--b-papier')) >= 3),
-    tons.map((c) => contraste(c, v('--b-papier')).toFixed(1)).join(', '));
+  check('les boutons de la partie prennent les caractères des menus', /font-family:\s*var\(--b-texte\)/.test(regleB('#hud button')));
+  // Les couleurs de camp écrites en texte : claires sur le cuir (score du haut), foncées sur le parchemin (tableau de fin).
+  const camps = [...PLAYER_COLORS, ...COULEURS_EQUIPES], clairs = camps.map((c) => contraste(c.light, cuir('--b-papier'))), fonces = camps.map((c) => contraste(encreDeCamp(c), parchemin('--b-papier')));
+  check('le score et le tableau de fin écrivent chaque camp dans un ton qui se lit : clair sur le cuir, foncé sur le parchemin (4,5 au moins)',
+    /scoreMoi\.style\.color = [^;]*color\.light;/.test(ui) && /scoreAdverse\.style\.color = [^;]*color\.light;/.test(ui) && /color:\$\{encreDeCamp\(p\.color\)\}/.test(ui) && [...clairs, ...fonces].every((c) => c >= 4.5),
+    `${clairs.map((c) => c.toFixed(1)).join(', ')} · ${fonces.map((c) => c.toFixed(1)).join(', ')}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -298,29 +306,21 @@ console.log('\n--- L’accueil, direction « Boîte de jeu » ---');
 // ---------------------------------------------------------------------------
 console.log('\n--- L’habillage ---');
 {
-  const hex = (c) => { const m = /^#([0-9a-f]{6})$/i.exec(c); return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : null; };
-  const lum = (c) => { const [r, g, b] = hex(c).map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-  const contraste = (a, b) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05); };
-  const texte = variable(regle(':root'), '--text'), fond = variable(regle(':root'), '--panel-solid'), sourd = variable(regle(':root'), '--muted');
-  const boite = lire('../css/boite.css');
-  check('le texte se lit sur le papier (contraste d’au moins 7, et 4,5 pour le texte secondaire)',
-    hex(texte) && hex(fond) && hex(sourd) && contraste(texte, fond) >= 7 && contraste(sourd, fond) >= 4.5, `${contraste(texte, fond).toFixed(1)} et ${contraste(sourd, fond).toFixed(1)}`);
-  check('plus d’habillage sombre par peuple : aucun peuple ne redéfinit les fonds, les bords ni le texte',
-    civs.every((c) => !new RegExp(`body\\[data-civ="${c}"\\]\\s*\\{`).test(css)) && !/--lueur|--creme/.test(css) && !/#0c1f2b|#11303f|#1f1409|#2c1c0c|#141b24/i.test(css));
+  const royaume = lire('../css/royaume.css');
+  check('un seul habillage pour les quatre peuples : aucun ne redéfinit les fonds, les bords ni le texte',
+    civs.every((c) => !new RegExp(`body\\[data-civ="${c}"\\]\\s*\\{`).test(css + royaume)) && !/--lueur|--creme/.test(css));
   const portraits = civs.map((c) => (css.match(new RegExp(`body\\[data-civ="${c}"\\], \\.portrait\\[data-civ="${c}"\\]\\s*\\{([^}]*)\\}`)) || ['', ''])[1]);
   for (const [i, c] of civs.entries()) {
-    check(`${CIVILISATIONS[c].name} : le fond des portraits suit le peuple de ce qu’ils montrent, en aplat`,
-      hex(variable(portraits[i], '--fond-portrait')) !== null && hex(variable(portraits[i], '--fond-vignette')) !== null);
+    check(`${CIVILISATIONS[c].name} : le fond des portraits est la lumière du pays de ce qu’ils montrent`,
+      ['--fond-portrait', '--fond-vignette'].every((n) => /^radial-gradient\(.*#[0-9a-f]{6}, #[0-9a-f]{6}\)$/i.test(variable(portraits[i], n) || '')));
   }
-  const couvercles = civs.map((c) => (c === 'atlante' ? variable((boite.match(/(?:^|\n)#start-screen\s*\{([^}]*)\}/) || ['', ''])[1], '--b-ciel')
-    : variable((boite.match(new RegExp(`body\\[data-civ="${c}"\\] #start-screen\\s*\\{([^}]*)\\}`)) || ['', ''])[1], '--b-ciel')));
-  check('deux peuples : deux couvercles à l’accueil, deux fonds de portrait en partie',
-    new Set(couvercles).size === civs.length && couvercles.every((x) => hex(x)) && new Set(portraits.map((p) => variable(p, '--fond-portrait'))).size === civs.length, couvercles.join(' / '));
-  // (Cachée en attendant ses couleurs, la carte laissait un écran sombre au lancement. Elle se montre tout de
-  // suite, sous un couvercle neutre tant que le jeu n'a pas dit le peuple.)
-  const neutre = (boite.match(/(?:^|\n)body:not\(\[data-civ\]\) #start-screen\s*\{([^}]*)\}/) || ['', ''])[1];
-  check('au lancement, la carte d’accueil se montre tout de suite, sous un couvercle neutre : jamais cachée, jamais aux couleurs d’un autre peuple',
-    hex(variable(neutre, '--b-ciel')) !== null && !couvercles.includes(variable(neutre, '--b-ciel')) && !/attente-habillage/.test(css) && !/\.start-card[^{]*\{[^}]*visibility:\s*hidden/.test(css));
+  check('quatre peuples : quatre affiches à l’accueil, quatre fonds de portrait en partie',
+    new Set(civs.map((c) => (html.match(new RegExp(`couvercle-capitale" data-civ="${c}" src="([^"]+)"`)) || [])[1])).size === civs.length && new Set(portraits.map((p) => variable(p, '--fond-portrait'))).size === civs.length);
+  // (Cachée en attendant ses couleurs, la carte laissait un écran vide au lancement. Elle se montre tout de
+  // suite, sur le cuir, tant que le jeu n'a pas dit le peuple : aucune affiche avant lui.)
+  check('au lancement, la carte d’accueil se montre tout de suite, sur le cuir : jamais cachée, jamais à l’affiche d’un autre peuple',
+    /cuir\.webp/.test((royaume.match(/(?:^|\n)#start-screen\s*\{([^}]*)\}/) || ['', ''])[1]) && !/body:not\(\[data-civ\]\)[^{]*couvercle-capitale[^{]*\{[^}]*display:\s*block/.test(royaume)
+    && !/attente-habillage/.test(css) && !/\.start-card[^{]*\{[^}]*visibility:\s*hidden/.test(css + royaume));
   check('la page attend le jeu pour s’habiller (pas de couleurs d’un peuple à la place d’un autre), puis porte celui que l’on joue',
     /<body>/.test(html)
     && /document\.body\.dataset\.civ = civDe\(civ\);/.test(main)
@@ -329,15 +329,11 @@ console.log('\n--- L’habillage ---');
     && /if \(illustre\) habiller\(settings\[cle\]\);/.test(main));
   check('une sauvegarde d’avant les civilisations s’habille en Atlantes', civDe(undefined) === 'atlante' && civDe('martien') === 'atlante' && civDe('solarien') === 'solarien');
 
-  const bas = (boite.match(/(?:^|\n)#hud #bottombar\s*\{([^}]*)\}/) || ['', ''])[1];
-  check('la barre du bas a un bord d’encre franc, sur un panneau de papier plein',
-    /border-top:\s*4px solid var\(--b-encre\)/.test(bas) && /background:\s*var\(--b-papier\)/.test(bas) && !/gradient|rgba/.test(bas) && !/gradient|rgba/.test(regle('#bottombar')));
-  check('plus aucune pastille en gélule', !/999px/.test(css));
-  check('la mini-carte a son cadre au liseré', /border:\s*2px solid var\(--lisere\)/.test(regle('#minimap-wrap')));
-  check('les titres sont en « Lilita One », le reste en « Nunito » : les caractères de la boîte, livrés avec le jeu',
-    /--titre:\s*var\(--b-titres\);/.test(css) && /--b-titres:\s*"Lilita One", ui-rounded/.test(css) && /--b-texte:\s*"Nunito", ui-rounded/.test(css) && /font-family:\s*var\(--b-texte\)/.test(regle('html, body'))
+  check('la mini-carte a son cadre de bronze', /border-image:\s*url\("\.\.\/assets\/interface\/filet\.webp"\)/.test(royaume.slice(royaume.lastIndexOf('#hud #minimap-wrap {')).split('}')[0]));
+  check('les titres sont en « Cinzel », le reste en « Alegreya Sans » : les caractères livrés avec le jeu',
+    /--titre:\s*var\(--b-titres\);/.test(css) && /font-family:\s*var\(--b-texte\)/.test(regle('html, body'))
     && ['.start-card h1', '#selection-panel .name', '.sheet-head h2', '.bc-name', '.modal-card h2'].every((s) => regle(s).includes('var(--titre)'))
-    && !regle('.cmd-label').includes('--titre') && !regle('.bc-desc').includes('--titre'));
+    && !regle('.cmd-label').includes('--titre') && !regle('.bc-desc').includes('--titre') && !/Lilita|Nunito/.test(css + royaume + main + ui + html));
   // Les cibles de toucher ne bougent pas.
   const cibles = [['.btn', /min-height:\s*48px/], ['.option', /min-height:\s*52px/], ['.cmd', /min-height:\s*62px/],
     ['#btn-lacher', /width:\s*44px;\s*height:\s*44px/], ['.reglages summary', /min-height:\s*52px/], ['.bc-icon', /min-height:\s*46px/]];
@@ -355,7 +351,7 @@ console.log('\n--- L’habillage ---');
   const marges = (pastille.match(/margin:\s*(-?\d+)px 0 (-?\d+)px/) || []).slice(1).map(Number);
   check('sélection multiple : une pastille à portrait n’est pas plus haute qu’une pastille à pictogramme (17 points d’icône)',
     cote >= 20 && marges.length === 2 && cote + marges[0] + marges[1] <= 17 && /padding:\s*5px 9px/.test(regle('.chip')), `${cote} px, marges ${marges.join(' et ')}`);
-  check('la barre du bas garde sa marge d’origine sous son bord franc', /padding:\s*8px calc\(8px \+ var\(--safe-right\)\)/.test(regle('#bottombar')) && /top:\s*8px/.test(regle('#btn-lacher')));
+  check('la barre du bas garde sa marge d’origine sous sa baguette', /padding:\s*8px calc\(8px \+ var\(--safe-right\)\)/.test(regle('#bottombar')) && /top:\s*8px/.test(regle('#btn-lacher')));
   check('rien dans la feuille de style que la page embarquée refuserait (ni « data: » ni « blob: »)', !/data:|blob:/.test(css));
   check('aucun emoji dans la page', !/\p{Extended_Pictographic}/u.test(html));
 }
@@ -474,8 +470,8 @@ essai('écran de fin', () => {
     && /padding-bottom:\s*0/.test(regle('.modal-card.fin')));
   const court = (css.match(/@media \(max-height: (\d+)px\) \{ \.fin-illustration \{ height: (\d+)px; \} \}/) || []).slice(1).map(Number);
   check('css : sur un écran court, la capitale laisse la place au tableau des scores', court.length === 2 && court[0] >= 667 && court[1] < 132 && court[1] >= 60, court.join(' / '));
-  check('css : debout elle est posée sur son ombre d’encre, sans halo ; tombée elle est éteinte',
-    /filter:\s*drop-shadow\(0 6px 0 rgba\(23, 18, 14/.test(regle('.fin-illustration.debout')) && !/232, 182, 76/.test(css) && /grayscale/.test(regle('.fin-illustration.tombe')));
+  check('css : debout elle est posée sur son ombre, sans halo ; tombée elle est éteinte',
+    /filter:\s*drop-shadow\(0 2px 4px rgba\(20, 10, 2/.test(regle('.fin-illustration.debout')) && !/232, 182, 76/.test(css) && /grayscale/.test(regle('.fin-illustration.tombe')));
 });
 
 // ---------------------------------------------------------------------------
@@ -511,11 +507,11 @@ function partie(options, secondes) {
   return w;
 }
 essai('parties témoins', () => {
-  // Empreintes relevées par ce même calcul — de nouveau le 13/10/2026 : les deux peuples se jouent autrement ; le 29/12/2026 : les troupes contournent les murs qui dépassent (js/debords.js), et l'ordinateur commence toujours par les tireurs en Express.
+  // Empreintes relevées par ce même calcul — de nouveau le 13/10/2026 : les deux peuples se jouent autrement ; le 29/12/2026 : les troupes contournent les murs qui dépassent (js/debords.js), et marchent en ordre de bataille (js/formation.js ; l'Express seule en change), et l'ordinateur commence toujours par les tireurs en Express.
   const classique = partie({ seed: 808, mapSize: 'small', mode: 'classique', civs: ['atlante', 'solarien'] }, 240);
   check('la partie Classique témoin (graine 808, quatre minutes) se rejoue à l’identique', empreinte(classique) === '0e6a217c', empreinte(classique));
   const express = partie({ seed: 4242, mapSize: 'small', mode: 'express', civs: ['solarien', 'atlante'] }, 180);
-  check('la partie Express témoin (graine 4242, trois minutes) aussi', empreinte(express) === '28d3ef86', empreinte(express));
+  check('la partie Express témoin (graine 4242, trois minutes) aussi', empreinte(express) === 'a9ca8f4c', empreinte(express));
 
   const instantane = JSON.parse(JSON.stringify(serializeWorld(classique)));
   const repris = restoreWorld(instantane);

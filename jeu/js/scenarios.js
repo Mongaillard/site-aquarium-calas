@@ -57,7 +57,7 @@ export const REGLES = {
     format: { batimentsDeDepart: ['archery'], aiBatiments: [], aiTroupes: ['archer'] },
   },
   papier: {
-    id: 'papier', nom: 'Palais de papier', base: 'escarmouche', icone: 'towncenter',
+    id: 'papier', nom: 'Palais de papier', base: 'escarmouche', icone: 'ralliement',
     resume: 'Les deux bâtiments principaux tiennent à peine debout : le premier qui frappe fort gagne.',
     format: { townCenterHp: 0.25 },
   },
@@ -104,7 +104,7 @@ const vague = (a, troupes, porte = 0) => ({ a, troupes, porte });
 
 export const SCENARIOS = {
   survie: {
-    id: 'survie', nom: 'Tenir le Fort', icone: 'tower',
+    id: 'survie', nom: 'Tenir le Fort', icone: 'mur',
     resume: 'Douze vagues, une par minute, de plus en plus fortes. La dernière amène une Hydre.',
     base: 'escarmouche', graine: 20261013, adversaire: 'aucun', civAdverse: 'atlante', portes: 'coins',
     format: { timeLimit: 0, townCenterHp: 1, popMax: 40, popStart: 32 },
@@ -166,7 +166,7 @@ export const SCENARIOS = {
     },
   },
   riveCamp: {
-    id: 'riveCamp', nom: 'Le camp d’en face', icone: 'barracks', chapitre: 'rive',
+    id: 'riveCamp', nom: 'Le camp d’en face', icone: 'attaquer', chapitre: 'rive',
     resume: 'Les maraudeurs sortent d’un camp, de l’autre côté de la carte. Va le raser.',
     base: 'escarmouche', graine: 20261102, adversaire: 'aucun', civAdverse: 'autre', maraudeurs: true,
     format: { timeLimit: 600, townCenterHp: 1, popMax: 40, popStart: 32 },

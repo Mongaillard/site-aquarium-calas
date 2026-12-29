@@ -116,6 +116,7 @@ function serializeUnit(u) {
     meilleurReste: Number.isFinite(u.meilleurReste) ? u.meilleurReste : null, sansProgres: u.sansProgres,
     stuckTime: u.stuckTime, blockedTime: u.blockedTime,
     autoTarget: u.autoTarget, groupSpeed: u.groupSpeed, ...(u.enGarde ? { enGarde: true } : {}),
+    ...(u.groupe ? { groupe: u.groupe, recul: u.recul, allure: u.allure, ...(u.escorte ? { escorte: true, place: point(u.place) } : {}) } : {}),   // (js/formation.js)
     rallyAfterFight: point(u.rallyAfterFight),
     // Bâtiment délaissé le temps d'une riposte : par numéro, comme la cible.
     reprise: u.reprise ? { ...u.reprise, batiment: refId(u.reprise.batiment), ...(u.reprise.breche ? { breche: serializeBreche(u.reprise.breche) } : {}) } : null,
@@ -439,6 +440,7 @@ export function restoreWorld(data) {
     u.autoTarget = saved.autoTarget;
     u.groupSpeed = saved.groupSpeed;
     u.enGarde = !!saved.enGarde;
+    u.groupe = saved.groupe || ''; u.recul = saved.recul || 0; u.allure = saved.allure || 1; u.escorte = !!saved.escorte; u.place = saved.place ? { ...saved.place } : null;
     u.rallyAfterFight = saved.rallyAfterFight ? { ...saved.rallyAfterFight } : null;
     u.pendingJob = null;   // rattaché plus bas : il peut désigner une ferme
     u.failedDropoffs = saved.failedDropoffs ? new Set(saved.failedDropoffs) : null;

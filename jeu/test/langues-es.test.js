@@ -187,17 +187,17 @@ const inversees = mal((cle, v) => !/dpr=/.test(cle) && ((/\?/.test(v) && !/¿/.t
 check('chaque ? et chaque ! est ouvert par ¿ et ¡ (sauf l’adresse « ?dpr= »)', inversees.length === 0, inversees.slice(0, 3).join(' | '));
 const restesFrancais = mal((cle, v) => /[ÀÂÇÈÊËÎÏÔÙÛÜŒœ]|[èêçùûîô]/.test(sansHtml(v).replace(/\{[^}]*\}/g, '')));
 check('aucune lettre française dans une traduction (è ê ç ù û î ô œ)', restesFrancais.length === 0, restesFrancais.slice(0, 3).join(' | '));
-const anglais = mal((cle, v) => /\b(the|and|your|you|of|with|for|is|are)\b/i.test(sansHtml(v).replace(/\{[^}]*\}/g, '')) && !/Lilita|Nunito|Project|KayKit|Minstrel|Harvest|Determined|Pursuit/.test(v));
+const anglais = mal((cle, v) => /\b(the|and|your|you|of|with|for|is|are)\b/i.test(sansHtml(v).replace(/\{[^}]*\}/g, '')) && !/Cinzel|Alegreya|Project|KayKit|Minstrel|Harvest|Determined|Pursuit/.test(v));
 check('aucun mot anglais resté au milieu d’une traduction', anglais.length === 0, anglais.slice(0, 3).join(' | '));
 const vous = mal((cle, v) => /\b(vosotros|vuestr[oa]s?|usted(es)?|vos)\b/i.test(sansHtml(v)));
 check('on tutoie le joueur (tú) : ni « vosotros », ni « vuestro », ni « usted »', vous.length === 0, vous.slice(0, 3).join(' | '));
 const identiques = traductions.filter(([cle, v]) => cle === v && !/^(Atlantes|Gorvaks|\{0\} gorvak|Fellah|Sphinx|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
 check('pas de phrase restée en français par oubli : une traduction n’est jamais égale à sa clé (sauf les noms qui ne changent pas)', identiques.length === 0, identiques.slice(0, 3).join(' | '));
-const autocollants = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => dictionnaire[p.nom]);
-check(`deux autocollants ne portent jamais le même nom espagnol (${autocollants.length} autocollants)`, new Set(autocollants).size === autocollants.length);
+const emblèmes = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => dictionnaire[p.nom]);
+check(`deux emblèmes ne portent jamais le même nom espagnol (${emblèmes.length} emblèmes)`, new Set(emblèmes).size === emblèmes.length);
 const noms = Object.values(PIECES).map((p) => dictionnaire[p.nom]);
 check(`… ni deux pièces d’un même genre (${noms.length} pièces en tout)`, Object.values(PIECES).every((p, i, tout) => tout.every((q, j) => i === j || p.genre !== q.genre || dictionnaire[p.nom] !== dictionnaire[q.nom])));
-check('le titre du joueur garde l’ordre du français : le grade, puis l’épithète (« Domador del Banquete »)', dictionnaire['{grade} {épithète}'] === '{grade} {épithète}');
+check('le titre du joueur garde l’ordre du français : le grade, puis l’épithète (« Domador de las Estrellas »)', dictionnaire['{grade} {épithète}'] === '{grade} {épithète}');
 check('le titre du jeu ne se traduit jamais : il n’est dans aucune traduction, sous aucune forme', traductions.every(([, v]) => !/doigt|Au doigt/i.test(v)) && !Object.keys(dictionnaire).some((cle) => /^Au doigt et à l/.test(cle)));
 check('les mots accordés ont une forme pour un et une pour plusieurs', Object.entries(dictionnaire).filter(([cle]) => cle.includes('|')).every(([, v]) => v && typeof v.one === 'string' && typeof v.other === 'string'));
 
@@ -244,17 +244,17 @@ check('… la fiche d’une troupe, la boutique, un achat refusé, la confidenti
   && m.boutique.includes('Oferta de liga: Catapulta a mitad de precio') && m.boutique.includes('Pase de temporada 500 Coronas')
   && m.manque === 'Te faltan 50 para esta compra.' && m.confidentialite.includes('Rule of Thumb está publicado por'), m.manque);
 check('les collections : les genres, le titre du joueur (grade puis épithète), les pièces dans une phrase, les gains',
-  egal(m.genres, { embleme: 'Pegatina', cadre: 'Marco', banniere: 'Estandarte', grade: 'Título', epithete: 'Título', teinture: 'Tinte' })
-  && egal(m.titres, ['Aldeano', 'Domador del Banquete', 'Espantapájaros en jefe de los Siete Mares', 'Friolero de las Arenas'])
-  && egal(m.pieces, ['el Estandarte del Corral', 'el Marco de Oro', 'el Gallardete de la Noche', 'el título «Domador»', 'el título «… de las Calabazas»', 'la pegatina «El General Metepatas»', 'el Tinte de plata'])
-  && m.gains === '20 Esquirlas, 50 Coronas, la pegatina «Calabaza con casco», el título «Zampacalabazas»', m.titres.join(' | '));
+  egal(m.genres, { embleme: 'Emblema', cadre: 'Marco', banniere: 'Estandarte', grade: 'Título', epithete: 'Título', teinture: 'Tinte' })
+  && egal(m.titres, ['Aldeano', 'Domador de las Estrellas', 'Señor de la medianoche de los Siete Mares', 'Guardián del hielo de las Arenas'])
+  && egal(m.pieces, ['el Estandarte de los Grandes Bosques', 'el Marco de Oro', 'el Gallardete de la Noche', 'el título «Domador»', 'el título «… de las Calabazas»', 'el emblema «El gran escudo»', 'el Tinte de plata'])
+  && m.gains === '20 Esquirlas, 50 Coronas, el emblema «Calabaza con casco», el título «Vigía»', m.titres.join(' | '));
 check('… l’album, une collection, le blason, la saison et son Pase, un coffre ouvert',
-  m.album.includes('Cada cofre contiene al menos una pegatina') && m.album.includes('La Noche de las Calabazas 0 de 25 · Temporada 1')
-  && m.collection.includes('Sus pegatinas salen de los cofres.') && m.collection.includes('Una pegatina común vale 30 Esquirlas, una rara 100 y una épica 300.')
-  && m.porte.includes('Gallina guerrera: ya está en tu blasón.') && m.blason.includes('Título: la primera palabra') && m.blason.includes('Tinte de las tropas')
+  m.album.includes('Cada cofre contiene al menos un emblema') && m.album.includes('La Noche de las Calabazas 0 de 25 · Temporada 1')
+  && m.collection.includes('Sus emblemas salen de los cofres.') && m.collection.includes('Un emblema común vale 30 Esquirlas, uno raro 100 y uno épico 300.')
+  && m.porte.includes('Cierva al acecho: ya está en tu blasón.') && m.blason.includes('Título: la primera palabra') && m.blason.includes('Tinte de las tropas')
   && m.saison.includes('Hito 2 de 30') && m.saison.includes('El Pase de temporada abre la vía de la derecha') && m.passe.includes('Pase de temporada: es tuyo.')
   && m.saison.includes('Tinte de fuego fatuo La estrella de la temporada: tus tropas la llevan en la partida. En el hito 30 del Pase, y en ningún otro sitio.')
-  && m.saison.includes('el tinte de la temporada, 12 pegatinas, 4 piezas de blasón (estandarte, marco, dos palabras de título), 200 Coronas y 440 Esquirlas')
+  && m.saison.includes('el tinte de la temporada, 12 emblemas, 4 piezas de blasón (estandarte, marco, dos palabras de título), 200 Coronas y 440 Esquirlas')
   && m.coffreOuvert.includes('Cofre de plata') && m.coffreOuvert.includes('Mis tropas') && m.coffreOuvert.includes('Mi álbum'), m.saison.slice(0, 120));
 check('rien n’est resté sans traduction dans toutes ces scènes', m.sansTraduction.length === 0, m.sansTraduction.slice(0, 3).join(' | '));
 check('aucun écran ne montre « undefined », « NaN » ou un trou « {0} » resté dans le texte',

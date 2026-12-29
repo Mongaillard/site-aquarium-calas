@@ -178,13 +178,13 @@ console.log('\n--- Le dossier de l’application ---');
     !fs.existsSync(path.join(sortie, 'test')) && !fs.existsSync(path.join(sortie, 'README.md')) && !fs.existsSync(path.join(sortie, 'outils')) && !fs.existsSync(path.join(sortie, 'assets', 'SOURCES.md')));
   const feuilles = fs.readdirSync(path.join(sortie, 'css')).map((f) => fs.readFileSync(path.join(sortie, 'css', f), 'utf8')).join('\n');
   check('aucune feuille de style n’appelle une adresse extérieure : les caractères viennent de l’application',
-    !/https?:\/\//.test(feuilles.replace(/\/\*[\s\S]*?\*\//g, '')) && /assets\/polices\/lilita-one\.woff2/.test(feuilles) && /fonts\.gstatic\.com/.test(lire('css/boite.css')));
+    !/https?:\/\//.test(feuilles.replace(/\/\*[\s\S]*?\*\//g, '')) && /assets\/polices\/cinzel-700\.woff2/.test(feuilles));
   // Tout ce que la page et le jeu nomment est dans le dossier.
   const cites = [...page.matchAll(/(?:src|href)="((?:css|js|assets|icons)\/[^"]+)"/g)].map((x) => x[1]);
   const modules = fs.readdirSync(path.join(RACINE, 'js')).filter((f) => f.endsWith('.js'));
   check(`les fichiers que la page cite (${cites.length}) et les ${modules.length} modules du jeu y sont, avec les planches, les modèles et les sons`,
     cites.every((f) => fs.existsSync(path.join(sortie, f))) && modules.every((f) => fs.existsSync(path.join(sortie, 'js', f)))
-    && ['assets/collections/bassecour.webp', 'assets/teintures/jade-atlante.webp', 'assets/troupes/milicien.json', 'assets/polices/nunito.woff2', 'assets/musique/menu.mp4', 'icons/icone-512.png'].every((f) => fs.existsSync(path.join(sortie, f))));
+    && ['assets/collections/bassecour.webp', 'assets/teintures/jade-atlante.webp', 'assets/troupes/milicien.json', 'assets/polices/alegreya-sans-500.woff2', 'assets/interface/cuir.webp', 'assets/musique/menu.mp4', 'icons/icone-512.png'].every((f) => fs.existsSync(path.join(sortie, f))));
   check('le compte est rendu : des fichiers, un poids', r.fichiers > 200 && r.octets > 50 * 1048576 && r.octets < 300 * 1048576, `${r.fichiers} fichiers, ${Math.round(r.octets / 1048576)} Mo`);
   const politique = fs.readFileSync(path.join(sortie, 'confidentialite.html'), 'utf8');
   check('la politique de confidentialité est écrite, en français et en anglais, au nom du jeu',

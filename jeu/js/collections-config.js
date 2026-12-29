@@ -1,16 +1,16 @@
 // ---------------------------------------------------------------------------
-// Les collections : ce qui se collectionne et se porte. Des autocollants (les
-// emblèmes), des cadres, des bannières et des mots de titre — de l'apparence,
+// Les collections : ce qui se collectionne et se porte. Des emblèmes (nos
+// troupes, nos bêtes et nos cités, en image), des cadres, des bannières et des mots de titre — de l'apparence,
 // jamais de puissance.
 //
-// Une collection est un thème. Elle a neuf autocollants (dix-huit pour une
+// Une collection est un thème. Elle a neuf emblèmes (dix-huit pour une
 // collection de saison : deux planches) et, à ses couleurs, un grade, une
 // épithète, une bannière et un cadre. Les deux mots font un titre, et ils se
-// mélangent d'une collection à l'autre : « Dompteur » + « du Banquet ».
+// mélangent d'une collection à l'autre : « Dompteur » + « des Étoiles ».
 //
 // `source` dit d'où viennent ses pièces :
 //   depart   : données à tous ;
-//   coffres  : ses autocollants sortent des coffres et s'achètent en Éclats ;
+//   coffres  : ses emblèmes sortent des coffres et s'achètent en Éclats ;
 //              le grade, la bannière, le cadre et l'épithète se gagnent en
 //              avançant dans la collection (PROGRESSION.collections.paliers) ;
 //   boutique : vendue entière, en Couronnes, contenu affiché
@@ -31,10 +31,13 @@
 // dans les menus. Elle se porte comme le reste du blason, et ne change rien
 // au combat. Chaque saison a la sienne (`teinture`) : la vedette de son Passe.
 //
-// Les autocollants sont dessinés (par ChatGPT, d'après nos demandes) et rangés
-// par planches de neuf, 3 × 3 : `rang` est la case, de gauche à droite et de
-// haut en bas. Cadres et bannières sont tracés par js/blason.js d'après leurs
-// réglages d'ici (forme, motif, couleurs).
+// Les emblèmes sont montés par atelier-blender/scripts/vignettes.py — les
+// troupes, les bâtiments et les terrains du jeu — et rangés par planches de
+// neuf, 3 × 3 : `rang` est la case, de gauche à droite et de haut en bas. Leur
+// identifiant est celui de la pièce dans les sauvegardes : il ne change plus,
+// même quand l'image et le nom changent. Les cadres sont des anneaux modelés
+// (`anneau` : leur case dans assets/interface/cadres.webp), les bannières un
+// motif tracé par js/blason.js (motif, couleurs) sous les plis d'une étoffe.
 //
 // Ni prix, ni chances, ni seuils ici : ils sont avec les autres réglages, dans
 // js/progression-config.js. Pour ajouter une collection : une planche dans
@@ -45,174 +48,174 @@ import { LANGUE, txt } from './langue.js';
 
 /** Les sortes de pièces, dans l'ordre où le blason les montre. */
 export const GENRES = ['embleme', 'cadre', 'banniere', 'grade', 'epithete', 'teinture'];
-export const NOMS_DES_GENRES = { embleme: 'Autocollant', cadre: 'Cadre', banniere: 'Bannière', grade: 'Titre', epithete: 'Titre', teinture: 'Teinture' };
+export const NOMS_DES_GENRES = { embleme: 'Emblème', cadre: 'Cadre', banniere: 'Bannière', grade: 'Titre', epithete: 'Titre', teinture: 'Teinture' };
 
 const C = 'commune', R = 'rare', E = 'epique';
 const planche = (nom) => `assets/collections/${nom}.webp`;
 
-// Les couleurs de la boîte (css/jeu.css) et celles des thèmes.
-const ENCRE = '#17120e', PAPIER = '#fff4dc', BLANC = '#fffaf0', SABLE = '#ffe9b8';
-const JAUNE = '#ffc93c', ROUGE = '#f0562d', BLEU = '#3aa0e8', MARINE = '#173a7a';
-const PRE = '#7cc45a', ROSE = '#f29aa6', CYAN = '#5fd3e6', BOIS = '#d98b45', FER = '#9aa3ad';
-const VIOLET = '#7a4fc4', JADE = '#3fbf7f', CITROUILLE = '#ff8a1f', NUIT = '#3b2a66', BRONZE = '#c9803a', CUIVRE = '#e2725b';
-const GLACE = '#bfe6f5';
+// Les couleurs des bannières : des teintures de héraldique, sourdes — la lumière vient des plis de l'étoffe.
+const ENCRE = '#17120e', PAPIER = '#e6d6b2', BLANC = '#efe7d6', SABLE = '#cdb27a';
+const OR = '#cf9c38', GUEULES = '#8f2419', AZUR = '#2c659c', MARINE = '#152c56';
+const SINOPLE = '#41602a', BOIS = '#80522a', FER = '#747d88';
+const POURPRE = '#46297a', CITROUILLE = '#c9641a', NUIT = '#221a3e', BRONZE = '#96632f';
+const GLACE = '#9fc2d4';
 
 const DEFINITIONS = [
   {
     id: 'depart', nom: 'Le Départ', source: 'depart',
     grade: 'Villageois',
-    banniere: { nom: 'Bannière de papier', fond: SABLE, trait: '#ffd98a', motif: 'bandes' },
-    cadre: { nom: 'Cadre simple', forme: 'rond', couleur: BLANC, fond: PAPIER },
+    banniere: { nom: 'Bannière de toile', fond: SABLE, trait: '#bd9f63', motif: 'bandes' },
+    cadre: { nom: 'Cadre de corde' },
   },
   {
-    id: 'bassecour', nom: 'La Basse-cour', source: 'coffres', planches: ['bassecour'],
+    id: 'bassecour', nom: 'La Vie sauvage', source: 'coffres', planches: ['bassecour'],
     emblemes: [
-      ['cochon-couronne', 'Cochon couronné', C],
-      ['poule-guerriere', 'Poule guerrière', C],
-      ['mouton-volant', 'Mouton volant', C],
-      ['cerf-a-lunettes', 'Cerf à lunettes', C],
-      ['ane-charge', 'Âne chargé d’or', C],
-      ['chevre-du-rempart', 'Chèvre du rempart', R],
-      ['canard-amiral', 'Canard amiral', R],
-      ['cochon-chevalier', 'Cochon chevalier', R],
-      ['roi-des-cochons', 'Le Roi des cochons', E],
+      ['cochon-couronne', 'Cochon des bois', C],
+      ['poule-guerriere', 'Biche aux aguets', C],
+      ['mouton-volant', 'La Biche et son faon', C],
+      ['cerf-a-lunettes', 'Cerf au galop', C],
+      ['ane-charge', 'Compagnie de cochons', C],
+      ['chevre-du-rempart', 'Cerf des neiges', R],
+      ['canard-amiral', 'Harde au bord de l’eau', R],
+      ['cochon-chevalier', 'Biche de l’oasis', R],
+      ['roi-des-cochons', 'Le Grand Cerf', E],
     ],
-    grade: 'Fermier', epithete: 'de la Basse-cour',
-    banniere: { fond: PRE, trait: PAPIER, motif: 'pois' },
-    cadre: { forme: 'fleur', dents: 8, couleur: ROSE, fond: PAPIER },
+    grade: 'Traqueur', epithete: 'des Grands Bois',
+    banniere: { fond: SINOPLE, trait: '#2f4a1f', motif: 'losanges' },
+    cadre: {},
   },
   {
-    id: 'maree', nom: 'La Grande Marée', source: 'coffres', planches: ['maree'],
+    id: 'maree', nom: 'Les Atlantes', source: 'coffres', planches: ['maree'],
     emblemes: [
-      ['crabe-garde', 'Crabe garde du corps', C],
-      ['poisson-bouffon', 'Poisson bouffon', C],
-      ['meduse-lanterne', 'Méduse lanterne', C],
-      ['bernard-proprietaire', 'Bernard propriétaire', C],
-      ['etoile-en-vacances', 'Étoile en vacances', C],
-      ['poulpe-forgeron', 'Poulpe forgeron', R],
-      ['hippocampe-de-course', 'Hippocampe de course', R],
-      ['tortue-forteresse', 'Tortue forteresse', R],
-      ['requin-couronne', 'Requin couronné', E],
+      ['crabe-garde', 'Milicien au bouclier rond', C],
+      ['poisson-bouffon', 'Lancier au cimier', C],
+      ['meduse-lanterne', 'Archer encapuchonné', C],
+      ['bernard-proprietaire', 'Frondeur des collines', C],
+      ['etoile-en-vacances', 'Pavoisier au trident', C],
+      ['poulpe-forgeron', 'Cavalier caparaçonné', R],
+      ['hippocampe-de-course', 'Triton des profondeurs', R],
+      ['tortue-forteresse', 'Prêtresse des marées', R],
+      ['requin-couronne', 'Le Champion d’Atlantide', E],
     ],
     grade: 'Amiral', epithete: 'des Sept Mers',
-    banniere: { fond: BLEU, trait: MARINE, motif: 'vagues' },
-    cadre: { forme: 'festons', dents: 14, couleur: CYAN, fond: BLANC },
+    banniere: { fond: AZUR, trait: MARINE, motif: 'vagues' },
+    cadre: {},
   },
   {
-    id: 'sables', nom: 'Les Sables', source: 'coffres', planches: ['sables'],
+    id: 'sables', nom: 'Les Solariens', source: 'coffres', planches: ['sables'],
     emblemes: [
-      ['dromadaire-a-lunettes', 'Dromadaire à lunettes', C],
-      ['scarabee-du-soleil', 'Scarabée du soleil', C],
-      ['cactus-boxeur', 'Cactus boxeur', C],
-      ['momie-emmelee', 'Momie emmêlée', C],
-      ['fennec-curieux', 'Fennec curieux', C],
-      ['chat-pharaon', 'Chat pharaon', R],
-      ['crocodile-a-bouee', 'Crocodile à bouée', R],
-      ['scorpion-barbier', 'Scorpion barbier', R],
-      ['sphinx-qui-baille', 'Sphinx qui bâille', E],
+      ['dromadaire-a-lunettes', 'Garde du palais', C],
+      ['scarabee-du-soleil', 'Lancier du Soleil', C],
+      ['cactus-boxeur', 'Frondeuse des dunes', C],
+      ['momie-emmelee', 'Fellah au travail', C],
+      ['fennec-curieux', 'Chacal dressé pour la guerre', C],
+      ['chat-pharaon', 'Archère du désert', R],
+      ['crocodile-a-bouee', 'Méhariste au galop', R],
+      ['scorpion-barbier', 'Prêtre du Soleil levant', R],
+      ['sphinx-qui-baille', 'Le Garde à tête de chacal', E],
     ],
     grade: 'Pharaon', epithete: 'des Sables',
-    banniere: { fond: JAUNE, trait: ROUGE, motif: 'rayons' },
-    cadre: { forme: 'rayons', dents: 16, couleur: JAUNE, fond: SABLE },
+    banniere: { fond: OR, trait: GUEULES, motif: 'rayons' },
+    cadre: {},
   },
   {
-    id: 'chantier', nom: 'Le Chantier', source: 'coffres', planches: ['chantier'],
+    id: 'chantier', nom: 'Les Grandes Cités', source: 'coffres', planches: ['chantier'],
     emblemes: [
-      ['villageois-endormi', 'Villageois endormi', C],
-      ['brouette-de-course', 'Brouette de course', C],
-      ['seau-perce', 'Seau percé', C],
-      ['navet-geant', 'Navet géant', C],
-      ['casse-croute', 'Casse-croûte', C],
-      ['arbre-tetu', 'L’Arbre têtu', R],
-      ['pepite-geante', 'Pépite géante', R],
-      ['maison-de-travers', 'Maison de travers', R],
-      ['grand-architecte', 'Le Grand Architecte', E],
+      ['villageois-endormi', 'Villageois au travail', C],
+      ['brouette-de-course', 'Moulin atlante', C],
+      ['seau-perce', 'Grenier du désert', C],
+      ['navet-geant', 'Tour de guet des marais', C],
+      ['casse-croute', 'Mine aux cristaux', C],
+      ['arbre-tetu', 'La Forteresse d’os', R],
+      ['pepite-geante', 'Le Palais du Soleil', R],
+      ['maison-de-travers', 'L’Observatoire des étoiles', R],
+      ['grand-architecte', 'La Cité d’Atlantide', E],
     ],
-    grade: 'Contremaître', epithete: 'du Chantier',
-    banniere: { fond: BOIS, trait: '#8a4b1c', motif: 'chevrons' },
-    cadre: { forme: 'engrenage', dents: 10, couleur: FER, fond: PAPIER },
+    grade: 'Bâtisseur', epithete: 'des Cités',
+    banniere: { fond: BOIS, trait: '#553314', motif: 'chevrons' },
+    cadre: {},
   },
   {
-    id: 'gaffes', nom: 'Les Gaffes de guerre', source: 'coffres', planches: ['gaffes'],
+    id: 'gaffes', nom: 'Les Gorvaks', source: 'coffres', planches: ['gaffes'],
     emblemes: [
-      ['fleche-ventouse', 'Flèche ventouse', C],
-      ['carte-a-l-envers', 'Carte à l’envers', C],
-      ['bouclier-marmite', 'Bouclier marmite', C],
-      ['lance-tordue', 'Lance tordue', C],
-      ['drapeau-blanc', 'Drapeau blanc', C],
-      ['belier-coince', 'Bélier coincé', R],
-      ['chevalier-a-l-envers', 'Chevalier à l’envers', R],
-      ['catapulte-a-cochon', 'Catapulte à cochon', R],
-      ['general-boulette', 'Le Général Boulette', E],
+      ['fleche-ventouse', 'Gobelin aux aguets', C],
+      ['carte-a-l-envers', 'Cogneur au hachoir', C],
+      ['bouclier-marmite', 'Caillasseur teigneux', C],
+      ['lance-tordue', 'Embrocheur au crâne', C],
+      ['drapeau-blanc', 'Chasseur des marais', C],
+      ['belier-coince', 'Chevaucheur de sanglier', R],
+      ['chevalier-a-l-envers', 'Chamane aux bois de cerf', R],
+      ['catapulte-a-cochon', 'Briseur à la grande hache', R],
+      ['general-boulette', 'Le Gros Bouclier', E],
     ],
-    grade: 'Maladroit', epithete: 'des Gaffes',
-    banniere: { fond: ROUGE, trait: PAPIER, motif: 'damier' },
-    cadre: { forme: 'pointes', dents: 12, couleur: ROUGE, fond: BLANC },
+    grade: 'Chef de clan', epithete: 'des Marais',
+    banniere: { fond: GUEULES, trait: '#2a1613', motif: 'damier' },
+    cadre: {},
   },
   {
-    id: 'monstres', nom: 'Les Monstres', source: 'coffres', planches: ['monstres'],
+    id: 'monstres', nom: 'Les Créatures', source: 'coffres', planches: ['monstres'],
     emblemes: [
-      ['dragon-enrhume', 'Dragon enrhumé', C],
-      ['cyclope-myope', 'Cyclope myope', C],
-      ['kraken-tricoteur', 'Kraken tricoteur', C],
-      ['griffon-facteur', 'Griffon facteur', C],
-      ['minotaure-perdu', 'Minotaure perdu', C],
-      ['sirene-rockeuse', 'Sirène rockeuse', R],
-      ['phenix-frileux', 'Phénix frileux', R],
-      ['sphinx-aux-enigmes', 'Sphinx aux énigmes', R],
-      ['hydre-aux-trois-glaces', 'L’Hydre aux trois glaces', E],
+      ['dragon-enrhume', 'Loup des marais', C],
+      ['cyclope-myope', 'Chacal noir', C],
+      ['kraken-tricoteur', 'Destrier des étoiles', C],
+      ['griffon-facteur', 'Sanglier de guerre', C],
+      ['minotaure-perdu', 'Dromadaire des sables', C],
+      ['sirene-rockeuse', 'Golem de pierre blanche', R],
+      ['phenix-frileux', 'Troll à la massue', R],
+      ['sphinx-aux-enigmes', 'Sphinx royal', R],
+      ['hydre-aux-trois-glaces', 'L’Hydre et le Dragon', E],
     ],
     grade: 'Dompteur', epithete: 'des Monstres',
-    banniere: { fond: VIOLET, trait: JADE, motif: 'ecailles' },
-    cadre: { forme: 'pointes', dents: 7, couleur: JADE, fond: PAPIER },
+    banniere: { fond: '#255a4c', trait: '#5da58a', motif: 'ecailles' },
+    cadre: {},
   },
   {
-    id: 'banquet', nom: 'Le Banquet', source: 'coffres', planches: ['banquet'],
+    id: 'banquet', nom: 'Les Astréens', source: 'coffres', planches: ['banquet'],
     emblemes: [
-      ['jambon-royal', 'Jambon royal', C],
-      ['fromage-fortifie', 'Fromage fortifié', C],
-      ['tarte-aux-baies', 'Tarte aux baies', C],
-      ['poisson-evade', 'Poisson évadé', C],
-      ['pain-bouclier', 'Pain bouclier', C],
-      ['marmite-magique', 'Marmite magique', R],
-      ['gateau-chateau', 'Gâteau château', R],
-      ['chef-moustachu', 'Chef moustachu', R],
-      ['grand-festin', 'Le Grand Festin', E],
+      ['jambon-royal', 'Novice en robe pourpre', C],
+      ['fromage-fortifie', 'Apprenti à la fronde', C],
+      ['tarte-aux-baies', 'Alchimiste de guerre', C],
+      ['poisson-evade', 'Hallebardier astral', C],
+      ['pain-bouclier', 'Messager à cheval', C],
+      ['marmite-magique', 'Garde aux runes', R],
+      ['gateau-chateau', 'Guérisseuse au bâton', R],
+      ['chef-moustachu', 'Chevalier des étoiles', R],
+      ['grand-festin', 'Le Grand Mage', E],
     ],
-    grade: 'Gourmand', epithete: 'du Banquet',
-    banniere: { fond: BLANC, trait: ROUGE, motif: 'damier' },
-    cadre: { forme: 'festons', dents: 20, couleur: BLANC, fond: SABLE },
+    grade: 'Astrologue', epithete: 'des Étoiles',
+    banniere: { fond: POURPRE, trait: OR, motif: 'etoiles' },
+    cadre: {},
   },
   {
-    id: 'cour', nom: 'La Cour', source: 'boutique', planches: ['cour'],
+    id: 'cour', nom: 'Le Trésor royal', source: 'boutique', planches: ['cour'],
     emblemes: [
-      ['roi-grenouille', 'Roi grenouille', C],
-      ['couronne-trop-grande', 'Couronne trop grande', C],
-      ['bouffon-jongleur', 'Bouffon jongleur', C],
-      ['trompette-nouee', 'Trompette nouée', C],
-      ['trone-de-sable', 'Trône de sable', C],
-      ['chat-du-trone', 'Le Chat du trône', R],
-      ['reine-des-abeilles', 'Reine des abeilles', R],
-      ['empereur-manchot', 'Empereur manchot', R],
-      ['portrait-officiel', 'Le Portrait officiel', E],
+      ['roi-grenouille', 'Couronne du roi', C],
+      ['couronne-trop-grande', 'Épées croisées', C],
+      ['bouffon-jongleur', 'Écu de la garde', C],
+      ['trompette-nouee', 'Livre des comptes', C],
+      ['trone-de-sable', 'Décret scellé', C],
+      ['chat-du-trone', 'Sceptre au rubis', R],
+      ['reine-des-abeilles', 'Coffret du trésorier', R],
+      ['empereur-manchot', 'Lauriers du vainqueur', R],
+      ['portrait-officiel', 'Le Trésor du roi', E],
     ],
-    grade: 'Bouffon', epithete: 'de la Cour',
-    banniere: { fond: MARINE, trait: JAUNE, motif: 'etoiles' },
-    cadre: { forme: 'lauriers', couleur: JAUNE, fond: MARINE },
+    grade: 'Chambellan', epithete: 'de la Cour',
+    banniere: { fond: '#5e1420', trait: OR, motif: 'losanges' },
+    cadre: {},
   },
   {
     id: 'ligues', nom: 'Les Ligues', source: 'ligues',
     pieces: [
       { id: 'recrue', genre: 'grade', nom: 'Recrue' },
-      { id: 'bronze', genre: 'banniere', nom: 'Bannière de Bronze', fond: BRONZE, trait: '#8a4b1c', motif: 'bandes' },
-      { id: 'fer', genre: 'banniere', nom: 'Bannière de Fer', fond: FER, trait: '#4a5560', motif: 'chevrons' },
+      { id: 'bronze', genre: 'banniere', nom: 'Bannière de Bronze', fond: BRONZE, trait: '#6b431b', motif: 'bandes' },
+      { id: 'fer', genre: 'banniere', nom: 'Bannière de Fer', fond: FER, trait: '#4a525c', motif: 'chevrons' },
       { id: 'capitaine', genre: 'grade', nom: 'Capitaine' },
-      { id: 'or', genre: 'cadre', nom: 'Cadre d’Or', forme: 'rayons', dents: 24, couleur: JAUNE, fond: BLANC },
+      { id: 'or', genre: 'cadre', nom: 'Cadre d’Or', anneau: 'or' },
       { id: 'stratege', genre: 'grade', nom: 'Stratège' },
-      { id: 'orichalque', genre: 'cadre', nom: 'Cadre d’Orichalque', forme: 'engrenage', dents: 14, couleur: CUIVRE, fond: SABLE },
+      { id: 'orichalque', genre: 'cadre', nom: 'Cadre d’Orichalque', anneau: 'orichalque' },
       { id: 'empereur', genre: 'grade', nom: 'Empereur' },
       { id: 'legende', genre: 'grade', nom: 'Légende' },
-      { id: 'legendes', genre: 'cadre', nom: 'Cadre des Légendes', forme: 'etoile', dents: 10, couleur: VIOLET, fond: JAUNE },
+      { id: 'legendes', genre: 'cadre', nom: 'Cadre des Légendes', anneau: 'legendes' },
     ],
   },
   {
@@ -229,84 +232,84 @@ const DEFINITIONS = [
     emblemes: [
       ['citrouille-casquee', 'Citrouille casquée', C],
       ['fantome-du-villageois', 'Fantôme du villageois', C],
-      ['chauve-souris-messagere', 'Chauve-souris messagère', C],
-      ['chat-de-minuit', 'Chat de minuit', C],
-      ['epouvantail-lancier', 'Épouvantail lancier', C],
-      ['coffre-a-bonbons', 'Coffre à bonbons', C],
-      ['araignee-au-hamac', 'Araignée au hamac', R],
-      ['squelette-archer', 'Squelette archer', R],
-      ['chaudron-gourmand', 'Chaudron gourmand', R],
-      ['loup-garou-frileux', 'Loup-garou frileux', R],
-      ['sorciere-au-belier', 'Sorcière au bélier', R],
-      ['vampire-a-la-tomate', 'Vampire à la tomate', R],
+      ['chauve-souris-messagere', 'Messagère de minuit', C],
+      ['chat-de-minuit', 'Chacal de minuit', C],
+      ['epouvantail-lancier', 'Embrocheur de la nuit', C],
+      ['coffre-a-bonbons', 'Coffre maudit', C],
+      ['araignee-au-hamac', 'Lanternes des bois', R],
+      ['squelette-archer', 'Archer spectral', R],
+      ['chaudron-gourmand', 'Chaudron du chamane', R],
+      ['loup-garou-frileux', 'Loup au clair de lune', R],
+      ['sorciere-au-belier', 'Sorcier à cheval', R],
+      ['vampire-a-la-tomate', 'Chamane masqué', R],
       ['citrouille-catapultee', 'Citrouille catapultée', R],
-      ['hibou-veilleur', 'Hibou veilleur', R],
-      ['lanterne-navet', 'Lanterne navet', R],
+      ['hibou-veilleur', 'Tour de la veille', R],
+      ['lanterne-navet', 'Crâne et haches', R],
       ['hydre-fantome', 'L’Hydre fantôme', E],
-      ['pharaon-citrouille', 'Le Pharaon citrouille', E],
+      ['pharaon-citrouille', 'Le Sphinx de la nuit', E],
       ['reine-de-la-nuit', 'La Reine de la Nuit', E],
     ],
-    grade: 'Croque-citrouille', epithete: 'des Citrouilles',
+    grade: 'Veilleur', epithete: 'des Citrouilles',
     banniere: { fond: NUIT, trait: CITROUILLE, motif: 'etoiles' },
-    cadre: { forme: 'fleur', dents: 10, couleur: CITROUILLE, fond: NUIT },
+    cadre: {},
     etendard: { nom: 'Étendard de la Nuit', fond: CITROUILLE, trait: ENCRE, motif: 'damier' },
-    champion: 'Épouvantail en chef',
+    champion: 'Seigneur de minuit',
     teinture: { nom: 'Teinture de feu follet', matiere: 'feuFollet', pastille: '#93d63c' },
   },
   {
     id: 'tournoi', nom: 'Le Grand Tournoi', source: 'saison', planches: ['tournoi', 'tournoi2'],
     emblemes: [
-      ['chevalier-en-pantoufles', 'Chevalier en pantoufles', C],
-      ['lance-en-mousse', 'Lance en mousse', C],
-      ['cheval-de-bois', 'Cheval de bois', C],
-      ['ecuyer-deborde', 'Écuyer débordé', C],
+      ['chevalier-en-pantoufles', 'Jouteur atlante', C],
+      ['lance-en-mousse', 'Flèches du concours', C],
+      ['cheval-de-bois', 'Archer sur destrier blanc', C],
+      ['ecuyer-deborde', 'Écuyer à l’épée', C],
       ['heaume-a-plume', 'Heaume à plume', C],
-      ['bouclier-troue', 'Bouclier troué', C],
-      ['jouteur-desarconne', 'Jouteur désarçonné', R],
-      ['mouchoir-geant', 'Mouchoir géant', R],
-      ['heraut-essouffle', 'Héraut essoufflé', R],
-      ['cochon-de-joute', 'Cochon de joute', R],
-      ['tribune-en-folie', 'Tribune en folie', R],
-      ['trophee-trop-lourd', 'Trophée trop lourd', R],
-      ['arbitre-au-sablier', 'Arbitre au sablier', R],
+      ['bouclier-troue', 'Écu du tournoi', C],
+      ['jouteur-desarconne', 'Jouteur astréen', R],
+      ['mouchoir-geant', 'Jouteur gorvak', R],
+      ['heraut-essouffle', 'Jouteur solarien', R],
+      ['cochon-de-joute', 'Duel à l’épée', R],
+      ['tribune-en-folie', 'Duel des lances', R],
+      ['trophee-trop-lourd', 'Couronne de lauriers', R],
+      ['arbitre-au-sablier', 'Sablier de l’arbitre', R],
       ['duel-de-dromadaires', 'Duel de dromadaires', R],
-      ['triton-jouteur', 'Triton jouteur', R],
+      ['triton-jouteur', 'Triton au trident', R],
       ['champion-masque', 'Le Champion masqué', E],
       ['coupe-d-orichalque', 'La Coupe d’Orichalque', E],
       ['roi-du-tournoi', 'Le Roi du Tournoi', E],
     ],
     grade: 'Jouteur', epithete: 'du Tournoi',
-    banniere: { fond: ROUGE, trait: JAUNE, motif: 'chevrons' },
-    cadre: { forme: 'creneaux', dents: 12, couleur: BLEU, fond: BLANC },
-    etendard: { nom: 'Étendard du Tournoi', fond: MARINE, trait: JAUNE, motif: 'bandes' },
+    banniere: { fond: GUEULES, trait: OR, motif: 'chevrons' },
+    cadre: {},
+    etendard: { nom: 'Étendard du Tournoi', fond: MARINE, trait: OR, motif: 'bandes' },
     champion: 'Roi de la joute',
     teinture: { nom: 'Teinture de pourpre', matiere: 'pourpre', pastille: '#8f2aa3' },
   },
   {
     id: 'froid', nom: 'Le Grand Froid', source: 'saison', planches: ['froid', 'froid2'],
     emblemes: [
-      ['bonhomme-de-garde', 'Bonhomme de garde', C],
-      ['manchot-glisseur', 'Manchot glisseur', C],
-      ['villageois-emmitoufle', 'Villageois emmitouflé', C],
-      ['chocolat-chaud', 'Chocolat chaud', C],
-      ['luge-de-combat', 'Luge de combat', C],
-      ['moufles-geantes', 'Moufles géantes', C],
-      ['sapin-de-caserne', 'Sapin de caserne', R],
-      ['dromadaire-frileux', 'Dromadaire frileux', R],
-      ['triton-patineur', 'Triton patineur', R],
-      ['ours-calin', 'Ours câlin', R],
-      ['sphinx-en-glacon', 'Sphinx en glaçon', R],
-      ['yeti-timide', 'Yéti timide', R],
-      ['renne-eclaireur', 'Renne éclaireur', R],
-      ['igloo-fortifie', 'Igloo fortifié', R],
-      ['treve-du-feu', 'La Trêve du feu', R],
-      ['hydre-enrhumee', 'L’Hydre enrhumée', E],
-      ['roi-des-neiges', 'Le Roi des Neiges', E],
-      ['grand-traineau', 'Le Grand Traîneau', E],
+      ['bonhomme-de-garde', 'Garde dans la neige', C],
+      ['manchot-glisseur', 'Biche des neiges', C],
+      ['villageois-emmitoufle', 'Bûcheron d’hiver', C],
+      ['chocolat-chaud', 'Archer des neiges', C],
+      ['luge-de-combat', 'Catapulte givrée', C],
+      ['moufles-geantes', 'Frondeuse transie', C],
+      ['sapin-de-caserne', 'Caserne sous la neige', R],
+      ['dromadaire-frileux', 'Dromadaire dans la neige', R],
+      ['triton-patineur', 'Triton des glaces', R],
+      ['ours-calin', 'Troll des neiges', R],
+      ['sphinx-en-glacon', 'Sphinx givré', R],
+      ['yeti-timide', 'Golem de glace', R],
+      ['renne-eclaireur', 'Le Cerf blanc', R],
+      ['igloo-fortifie', 'Tour sous la neige', R],
+      ['treve-du-feu', 'La Trêve d’hiver', R],
+      ['hydre-enrhumee', 'L’Hydre des glaces', E],
+      ['roi-des-neiges', 'Le Mage des neiges', E],
+      ['grand-traineau', 'Le Dragon blanc', E],
     ],
-    grade: 'Frileux', epithete: 'du Grand Froid',
-    banniere: { fond: GLACE, trait: BLANC, motif: 'pois' },
-    cadre: { forme: 'pointes', dents: 8, couleur: BLANC, fond: GLACE },
+    grade: 'Gardien du gel', epithete: 'du Grand Froid',
+    banniere: { fond: GLACE, trait: BLANC, motif: 'losanges' },
+    cadre: {},
     etendard: { nom: 'Étendard du Grand Froid', fond: MARINE, trait: BLANC, motif: 'etoiles' },
     champion: 'Maître des neiges',
     teinture: { nom: 'Teinture de neige', matiere: 'neige', pastille: '#f4f6f8' },
@@ -316,7 +319,7 @@ const DEFINITIONS = [
   {
     id: 'pionnier', nom: 'Le Pionnier', source: 'offre',
     pieces: [
-      { id: 'cadre', genre: 'cadre', nom: 'Cadre du Pionnier', forme: 'etoile', dents: 8, couleur: CYAN, fond: MARINE },
+      { id: 'cadre', genre: 'cadre', nom: 'Cadre du Pionnier', anneau: 'pionnier' },
       { id: 'grade', genre: 'grade', nom: 'Pionnier' },
     ],
   },
@@ -331,7 +334,7 @@ const DEFINITIONS = [
   },
 ];
 
-/** Les pièces d'une définition, dans l'ordre : autocollants, grade, bannière, cadre, épithète, puis celles d'une saison. */
+/** Les pièces d'une définition, dans l'ordre : emblèmes, grade, bannière, cadre, épithète, puis celles d'une saison. */
 function piecesDe(d) {
   const pieces = [];
   const ajouter = (id, genre, nom, rarete, reste = {}) => pieces.push({ id: `${d.id}.${id}`, genre, nom, rarete, collection: d.id, ...reste });
@@ -341,7 +344,7 @@ function piecesDe(d) {
   const de = d.epithete ? ` ${d.epithete}` : '';
   if (d.grade) ajouter('grade', 'grade', d.grade, R);
   if (d.banniere) { const { nom, ...reste } = d.banniere; ajouter('banniere', 'banniere', nom || `Bannière${de}`, R, reste); }
-  if (d.cadre) { const { nom, ...reste } = d.cadre; ajouter('cadre', 'cadre', nom || `Cadre${de}`, E, reste); }
+  if (d.cadre) { const { nom, ...reste } = d.cadre; ajouter('cadre', 'cadre', nom || `Cadre${de}`, E, { anneau: d.id, ...reste }); }
   if (d.epithete) ajouter('epithete', 'epithete', d.epithete, E);
   if (d.etendard) { const { nom, ...reste } = d.etendard; ajouter('etendard', 'banniere', nom, E, reste); }
   if (d.champion) ajouter('champion', 'grade', d.champion, E);

@@ -1,17 +1,17 @@
 // ---------------------------------------------------------------------------
-// Le dessin des pièces de collection : l'autocollant (une case de sa planche),
-// le cadre (un médaillon tracé), la bannière (un motif tracé), et le blason
+// L'image des pièces de collection : l'emblème (une case de sa planche), le
+// cadre (un anneau d'orfèvre, une case de assets/interface/cadres.webp), la
+// bannière (un motif de héraldique sous les plis d'une étoffe), et le blason
 // qu'ils composent avec le titre.
 //
 // Rien que du texte HTML et SVG, sans accès à la page : ces fonctions se
-// vérifient hors du navigateur. Les couleurs et les formes viennent de
-// js/collections-config.js ; l'encre est celle de la boîte (css/jeu.css).
+// vérifient hors du navigateur. Les couleurs, les motifs et les anneaux
+// viennent de js/collections-config.js.
 // ---------------------------------------------------------------------------
 
 import { PIECES, BLASON_DE_DEPART, piece as pieceDuJeu, composerTitre } from './collections-config.js';
 import { txt } from './langue.js';
 
-const ENCRE = '#17120e';
 const n = (v) => Math.round(v * 100) / 100;
 
 /** Le peuple dont les teintures montrent le soldat (voir reglerPeupleDesTeintures). */
@@ -25,12 +25,12 @@ export const imageDeTeinture = (matiere) => `assets/teintures/${matiere}-${peupl
 /** La vignette des troupes telles qu'elles sont peintes : le choix « sans teinture ». */
 export const htmlSansTeinture = () => `<span class="piece-vignette piece-teinture"><img src="${imageDeTeinture('origine')}" alt="" decoding="async"></span>`;
 
-// --- L'autocollant ---------------------------------------------------------------
+// --- L'emblème ---------------------------------------------------------------
 
 /**
- * Un autocollant : une case de sa planche 3 × 3, montrée par son fond (la
+ * Un emblème : une case de sa planche 3 × 3, montrée par son fond (la
  * feuille de style fixe la taille de `.piece-embleme`). `manque` : on ne l'a
- * pas — il se montre en silhouette.
+ * pas — il se montre en gravure pâle.
  */
 export function htmlEmbleme(id, { manque = false, classe = '' } = {}) {
   const p = pieceDuJeu(id);
@@ -41,73 +41,19 @@ export function htmlEmbleme(id, { manque = false, classe = '' } = {}) {
 
 // --- Le cadre --------------------------------------------------------------------
 
-/** Les formes de cadre que l'on sait tracer. */
-export const FORMES = ['rond', 'fleur', 'festons', 'rayons', 'pointes', 'creneaux', 'engrenage', 'etoile', 'lauriers'];
+/** Les anneaux de assets/interface/cadres.webp (4 × 4), dans l'ordre des cases : atelier-blender/scripts/objets3d.py les modèle. */
+export const ANNEAUX = ['depart', 'bassecour', 'maree', 'sables', 'chantier', 'gaffes', 'monstres', 'banquet', 'cour', 'citrouilles', 'tournoi', 'froid', 'or', 'orichalque', 'legendes', 'pionnier'];
 
-/** Un point du cercle de rayon `r`, à l'angle `a` (en tours : 0 en haut, dans le sens des aiguilles). */
-const sur = (r, a) => `${n(50 + r * Math.sin(a * 2 * Math.PI))} ${n(50 - r * Math.cos(a * 2 * Math.PI))}`;
-
-/** Le contour d'un cadre dans un carré de 100 : un tracé SVG fermé. */
-function contour(forme, dents) {
-  const d = Math.max(3, dents || 12);
-  const morceaux = [];
-  if (forme === 'fleur' || forme === 'festons') {
-    // Des arcs bombés vers l'extérieur, d'un creux au suivant.
-    const creux = forme === 'fleur' ? 40 : 43, bosse = (2 * Math.PI * creux) / d / 2 * (forme === 'fleur' ? 1.25 : 1.1);
-    morceaux.push(`M${sur(creux, 0)}`);
-    for (let i = 1; i <= d; i++) morceaux.push(`A${n(bosse)} ${n(bosse)} 0 0 1 ${sur(creux, i / d)}`);
-  } else if (forme === 'rayons' || forme === 'pointes' || forme === 'etoile') {
-    // Des pointes : un sommet, un creux, un sommet.
-    const haut = 48, bas = forme === 'rayons' ? 40 : forme === 'pointes' ? 37 : 30;
-    for (let i = 0; i < d; i++) morceaux.push(`${i ? 'L' : 'M'}${sur(haut, i / d)}`, `L${sur(bas, (i + 0.5) / d)}`);
-  } else if (forme === 'creneaux' || forme === 'engrenage') {
-    // Des dents à sommet plat ; celles de l'engrenage sont plus étroites en haut.
-    const haut = 48, bas = 40, large = forme === 'creneaux' ? 0.25 : 0.17, pied = 0.25;
-    for (let i = 0; i < d; i++) {
-      const c = i / d, pas = 1 / d;
-      morceaux.push(`${i ? 'L' : 'M'}${sur(bas, c - pas * pied)}`, `L${sur(haut, c - pas * large)}`, `L${sur(haut, c + pas * large)}`, `L${sur(bas, c + pas * pied)}`);
-    }
-  } else {
-    return null;   // « rond » et « lauriers » : un disque
-  }
-  return `${morceaux.join('')}Z`;
-}
-
-/** Les deux rameaux d'un cadre « lauriers » : des feuilles le long du disque, de bas en haut. */
-function rameaux(couleur) {
-  const feuilles = [];
-  for (const cote of [1, -1]) {
-    for (let i = 0; i < 7; i++) {
-      const a = cote * (0.44 - i * 0.058);
-      const [x, y] = sur(44, a).split(' ').map(Number);
-      const tourne = a * 360 + cote * 38;
-      feuilles.push(`<ellipse cx="${x}" cy="${y}" rx="5.4" ry="10.5" transform="rotate(${n(tourne)} ${x} ${y})" fill="${couleur}" stroke="${ENCRE}" stroke-width="2.4"/>`);
-    }
-  }
-  return feuilles.join('');
-}
-
-/**
- * Le médaillon d'un cadre, en SVG (carré de 100) : sa forme à sa couleur, le
- * disque du milieu à sa couleur de fond, le tout cerné d'encre. L'autocollant
- * se pose par-dessus (voir htmlMedaillon).
- */
-export function svgCadre(id) {
-  const p = pieceDuJeu(id) || PIECES[BLASON_DE_DEPART.cadre];
-  const trace = contour(p.forme, p.dents);
-  const dehors = p.forme === 'lauriers'
-    ? `<circle cx="50" cy="50" r="40" fill="${p.fond}" stroke="${ENCRE}" stroke-width="4"/>${rameaux(p.couleur)}`
-    : trace
-      ? `<path d="${trace}" fill="${p.couleur}" stroke="${ENCRE}" stroke-width="4" stroke-linejoin="round"/>`
-      : `<circle cx="50" cy="50" r="46" fill="${p.couleur}" stroke="${ENCRE}" stroke-width="4"/>`;
-  const dedans = p.forme === 'lauriers' ? '' : `<circle cx="50" cy="50" r="${p.forme === 'etoile' ? 27 : 34}" fill="${p.fond}" stroke="${ENCRE}" stroke-width="3"/>`;
-  return `<svg class="piece-cadre" viewBox="0 0 100 100" aria-hidden="true">${dehors}${dedans}</svg>`;
+/** L'anneau d'un cadre (une case de la planche, que la feuille de style dimensionne). L'emblème se glisse dessous (voir htmlMedaillon). */
+export function htmlCadre(id) {
+  const p = pieceDuJeu(id) || PIECES[BLASON_DE_DEPART.cadre], i = Math.max(0, ANNEAUX.indexOf(p.anneau));
+  return `<span class="piece-cadre" aria-hidden="true" style="background-position:${n((i % 4) * 100 / 3)}% ${n(Math.floor(i / 4) * 100 / 3)}%"></span>`;
 }
 
 // --- La bannière -----------------------------------------------------------------
 
 /** Les motifs de bannière que l'on sait tracer. */
-export const MOTIFS = ['uni', 'bandes', 'pois', 'vagues', 'rayons', 'chevrons', 'damier', 'ecailles', 'etoiles'];
+export const MOTIFS = ['uni', 'bandes', 'losanges', 'vagues', 'rayons', 'chevrons', 'damier', 'ecailles', 'etoiles'];
 
 /** Une étoile à cinq branches, centrée, de rayon `r`. */
 function etoile(cx, cy, r) {
@@ -124,8 +70,8 @@ function formes(motif) {
   const f = [];
   if (motif === 'bandes') {
     for (let x = -80; x < 320; x += 48) f.push(`<polygon points="${x},80 ${x + 24},80 ${x + 104},0 ${x + 80},0"/>`);
-  } else if (motif === 'pois') {
-    for (let l = 0; l < 4; l++) for (let x = l % 2 ? 20 : 0; x <= 300; x += 40) f.push(`<circle cx="${x}" cy="${10 + l * 20}" r="6.5"/>`);
+  } else if (motif === 'losanges') {
+    for (let l = 0; l < 3; l++) for (let x = 0; x <= 300; x += 24) f.push(`<polygon points="${x},${l * 32 - 4} ${x + 9},${l * 32 + 12} ${x},${l * 32 + 28} ${x - 9},${l * 32 + 12}"/>`);
   } else if (motif === 'vagues') {
     for (let l = 0; l < 3; l++) {
       let d = `M-20 ${22 + l * 26}`;
@@ -149,19 +95,19 @@ function formes(motif) {
   return f.join('');
 }
 
-/** Une bannière, en SVG (300 × 80, recadrée par ce qui la contient) : son fond, son motif. */
+/** Une bannière, en SVG (300 × 80, recadrée par ce qui la contient) : son fond, son motif, et les plis de l'étoffe par-dessus. */
 export function svgBanniere(id) {
   const p = pieceDuJeu(id) || PIECES[BLASON_DE_DEPART.banniere];
-  return `<svg class="piece-banniere" viewBox="0 0 300 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="80" fill="${p.fond}"/><g fill="${p.trait}" stroke="${p.trait}" stroke-width="0">${formes(p.motif)}</g></svg>`;
+  return `<svg class="piece-banniere" viewBox="0 0 300 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="80" fill="${p.fond}"/><g fill="${p.trait}" stroke="${p.trait}" stroke-width="0">${formes(p.motif)}</g><image href="assets/interface/etoffe.webp" width="300" height="80" preserveAspectRatio="none"/></svg>`;
 }
 
 // --- Le blason -------------------------------------------------------------------
 
-/** Le médaillon : le cadre, et l'autocollant posé dessus. */
+/** Le médaillon : l'emblème, et l'anneau du cadre par-dessus. */
 export function htmlMedaillon(blason, classe = '') {
   const b = blason || BLASON_DE_DEPART;
-  // (Sans autocollant : un point d'interrogation, qui invite à en poser un.)
-  return `<span class="blason-medaillon ${classe}">${svgCadre(b.cadre)}${b.embleme ? htmlEmbleme(b.embleme) : '<b class="blason-vide" aria-hidden="true">?</b>'}</span>`;
+  // (Sans emblème : un point d'interrogation, qui invite à en poser un.)
+  return `<span class="blason-medaillon ${classe}">${b.embleme ? htmlEmbleme(b.embleme) : '<b class="blason-vide" aria-hidden="true">?</b>'}${htmlCadre(b.cadre)}</span>`;
 }
 
 /** Le titre d'un blason : son grade, puis son épithète (une autre langue les range à sa façon : voir composerTitre). */
@@ -178,12 +124,12 @@ export function htmlBlason(blason, { sous = '', classe = '' } = {}) {
   return `<span class="blason ${classe}">${svgBanniere(b.banniere)}${htmlMedaillon(b)}<span class="blason-texte"><b>${titreDuBlason(b)}</b>${sous ? `<small>${sous}</small>` : ''}</span></span>`;
 }
 
-/** Une pièce seule, pour une liste : l'autocollant, le cadre vide, un morceau de bannière, le soldat d'une teinture, ou le mot d'un titre. */
+/** Une pièce seule, pour une liste : l'emblème, le cadre vide, un morceau de bannière, le soldat d'une teinture, ou le mot d'un titre. */
 export function htmlPiece(id, { manque = false } = {}) {
   const p = pieceDuJeu(id);
   if (!p) return '';
   if (p.genre === 'embleme') return htmlEmbleme(id, { manque });
-  if (p.genre === 'cadre') return `<span class="piece-vignette ${manque ? 'manque' : ''}">${svgCadre(id)}</span>`;
+  if (p.genre === 'cadre') return `<span class="piece-vignette ${manque ? 'manque' : ''}">${htmlCadre(id)}</span>`;
   if (p.genre === 'banniere') return `<span class="piece-vignette piece-fanion ${manque ? 'manque' : ''}">${svgBanniere(id)}</span>`;
   // (Une teinture se montre toujours en couleurs : on voit ce qu'on achète.)
   if (p.genre === 'teinture') return `<span class="piece-vignette piece-teinture" style="--pastille:${p.pastille}"><img src="${imageDeTeinture(p.matiere)}" alt="" decoding="async"></span>`;

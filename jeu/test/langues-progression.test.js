@@ -191,7 +191,7 @@ console.log('\n--- L’anglais ---');
   check('les probabilités d’un coffre : la phrase entière, ses mots accordés, ses tableaux',
     v.or.titre === 'Golden Chest' && v.or.texte.includes('5 draws. Per 100 chests, on average: 1,680 common fragments, 570 rare, 70 epic.')
     && v.or.texte.includes('Standard draws — 4 draws Category Chance Fragments Common 60% 7 Rare 30% 3 Epic 10% 1 Total 100%') && v.or.texte.includes('“Rare or better” draw — 1 draw')
-    && v.or.texte.includes('Sticker — 1 draw Rarity Chance A duplicate gives') && /And in every golden chest: \d+ Shards, always\./.test(v.or.texte) && v.or.texte.includes('No chest is ever sold.')
+    && v.or.texte.includes('Emblem — 1 draw Rarity Chance A duplicate gives') && /And in every golden chest: \d+ Shards, always\./.test(v.or.texte) && v.or.texte.includes('No chest is ever sold.')
     && egal(v.or.etiquettes, ['Back', 'Close']), v.or.texte.slice(0, 200));
   check('les troupes et la fiche d’une troupe : niveaux, statistiques, comment la débloquer',
     v.troupes.titre === 'My troops' && v.troupes.texte.includes('In ranked games, Bronze League lets troops play up to level 2.') && /Lv\. 1 0 \/ 20/.test(v.troupes.texte) && v.troupes.texte.includes('Silver League')

@@ -2037,12 +2037,11 @@ export class Renderer {
     toile(); ctx.clip();
     ctx.fillStyle = e.fond; ctx.fillRect(gauche, haut - 4, L, H + 9);
     ctx.fillStyle = e.trait; ctx.strokeStyle = e.trait; ctx.lineWidth = 2;
-    const point = (dx, dy, r) => { ctx.beginPath(); ctx.arc(gauche + dx, haut + dy, r, 0, Math.PI * 2); ctx.fill(); };
     ctx.save(); ctx.translate(0, onde(0.55));
     if (e.motif === 'bandes') {
       for (let k = -2; k < 4; k++) { ctx.beginPath(); ctx.moveTo(gauche + k * 9, haut + H); ctx.lineTo(gauche + k * 9 + 4.5, haut + H); ctx.lineTo(gauche + k * 9 + 4.5 + H, haut); ctx.lineTo(gauche + k * 9 + H, haut); ctx.closePath(); ctx.fill(); }
-    } else if (e.motif === 'pois') {
-      for (let l = 0; l < 3; l++) for (let dx = l % 2 ? 7 : 3; dx < L; dx += 8) point(dx, 3 + l * 5.5, 1.7);
+    } else if (e.motif === 'losanges') {
+      for (let l = 0; l < 2; l++) for (let dx = 2; dx < L; dx += 7) { const y = haut + 4 + l * 8.5; ctx.beginPath(); ctx.moveTo(gauche + dx, y - 4); ctx.lineTo(gauche + dx + 2.4, y); ctx.lineTo(gauche + dx, y + 4); ctx.lineTo(gauche + dx - 2.4, y); ctx.closePath(); ctx.fill(); }
     } else if (e.motif === 'vagues') {
       for (let l = 0; l < 2; l++) { ctx.beginPath(); ctx.moveTo(gauche - 2, haut + 5 + l * 7); for (let dx = -2; dx < L; dx += 8) ctx.quadraticCurveTo(gauche + dx + 2, haut + 1 + l * 7, gauche + dx + 4, haut + 5 + l * 7), ctx.quadraticCurveTo(gauche + dx + 6, haut + 9 + l * 7, gauche + dx + 8, haut + 5 + l * 7); ctx.stroke(); }
     } else if (e.motif === 'rayons') {

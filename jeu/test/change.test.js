@@ -38,7 +38,7 @@ check('chaque troupe à vendre a son prix en Couronnes et son prix en Éclats, e
 check('le lot « Toutes les troupes » aussi', c.lotTroupes && c.lotTroupes.prixEclats === c.lotTroupes.prix * CHANGE);
 check('les teintures de l’atelier, dites en Éclats, ont leur prix en Couronnes : il en faut moins',
   c.atelier.length > 0 && c.atelier.every((x) => x.prixCouronnes === Math.ceil(x.prix / CHANGE) && x.prixCouronnes < x.prix));
-check('les autocollants du jour aussi', c.selection.every((x) => x.prixCouronnes === Math.max(1, Math.ceil(x.prix / CHANGE))));
+check('les emblèmes du jour aussi', c.selection.every((x) => x.prixCouronnes === Math.max(1, Math.ceil(x.prix / CHANGE))));
 check('les collections vendues entières et le Passe ont leur prix en Éclats',
   c.collections.every((x) => x.prixEclats === x.prix * CHANGE) && c.passe.prixEclats === c.passe.prix * CHANGE
   && etatDeLaSaison(avec(0, 0), JOUR).prixDuPasseEnEclats === R.saisons.passe.prix * CHANGE);
@@ -67,7 +67,7 @@ const troupe = c.troupes[0];
   check(`toutes les troupes d’un coup, en Éclats (${lot.prixEclats})`, !r.erreur && lot.troupes.every((t) => r.profil.debloquees[t] === 'achat') && r.profil.eclats === 0);
 }
 
-// --- Une pièce : un autocollant, une teinture ---------------------------------------------
+// --- Une pièce : un emblème, une teinture ---------------------------------------------
 console.log('--- Une pièce ---');
 {
   const teinture = c.atelier[0];
@@ -81,7 +81,7 @@ console.log('--- Une pièce ---');
   if (jour) {
     const pauvre = acheterPiece(avec(jour.prixCouronnes - 1, 0), jour.piece, JOUR, 'couronnes');
     const apres = catalogueBoutique(avec(jour.prixCouronnes - 1, 0), T0, JOUR);
-    check('… un autocollant du jour refusé faute de Couronnes reste au prix du jour', pauvre.erreur === 'fonds' && apres.selection.some((x) => x.piece === jour.piece && x.prix === jour.prix));
+    check('… un emblème du jour refusé faute de Couronnes reste au prix du jour', pauvre.erreur === 'fonds' && apres.selection.some((x) => x.piece === jour.piece && x.prix === jour.prix));
     const pris = acheterPiece(avec(jour.prixCouronnes, 0), jour.piece, JOUR, 'couronnes');
     check(`… payé ${jour.prixCouronnes} Couronnes (${jour.prix} Éclats au prix du jour) : il est acquis`, !pris.erreur && pris.profil.pieces.includes(jour.piece) && prixDePiece(pris.profil, jour.piece, JOUR) === null);
   }
@@ -140,7 +140,7 @@ console.log('--- Les écrans ---');
   check('à la boutique, chaque troupe a deux boutons : son prix en Couronnes, et dessous le même achat en Éclats',
     (page.match(/data-act="acheter" data-arg="\w+"(?! data-m)/g) || []).length === aVendre && (page.match(/data-act="acheter" data-arg="\w+" data-m="1"/g) || []).length === aVendre
     && (page.match(/class="prog-deux-prix"/g) || []).length >= aVendre);
-  check('… le lot « Toutes les troupes », les teintures et les autocollants du jour aussi',
+  check('… le lot « Toutes les troupes », les teintures et les emblèmes du jour aussi',
     /data-act="acheterTout" data-arg="tout" data-m="1"/.test(page) && (page.match(/data-act="acheterPiece" data-arg="teintures\.\w+" data-m="1"/g) || []).length === c.atelier.length
     && (page.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+" data-m="1"/g) || []).length === (page.match(/data-act="acheterPiece" data-arg="(?!teintures)[\w.-]+"(?! data-m)/g) || []).length);
   check(`… et la règle est dite en une phrase : il faut ${CHANGE} Éclats pour 1 Couronne`, new RegExp(`il faut ${CHANGE} Éclats pour 1 Couronne`).test(texte(page)));

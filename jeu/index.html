@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="description" content="Au doigt et à l’œil — un jeu de stratégie temps réel jouable au doigt, directement dans le navigateur.">
-  <meta name="theme-color" content="#fff4dc">
+  <meta name="theme-color" content="#17100a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,9 +14,9 @@
   <link rel="apple-touch-icon" href="icons/icone-192.png">
   <link rel="stylesheet" href="css/jeu.css">
   <link rel="stylesheet" href="css/progression.css">
-  <!-- Les menus, direction « Boîte de jeu » (accueil, ligues, coffres, troupes, boutique) : après les deux autres. -->
-  <link rel="stylesheet" href="css/boite.css">
-  <!-- Les collections : autocollants, blason, album, route de la saison. -->
+  <!-- La matière de l’interface, direction « Royaume » (bronze, cuir, parchemin) : après les deux autres. -->
+  <link rel="stylesheet" href="css/royaume.css">
+  <!-- Les collections : emblèmes, blason, album, route de la saison. -->
   <link rel="stylesheet" href="css/collections.css">
   <!-- La partie guidée : la bulle de consigne et le doigt qui montre où toucher. -->
   <link rel="stylesheet" href="css/guide.css">
@@ -32,12 +32,12 @@
 <!-- ------------------------------------------------------------------ -->
 <div id="start-screen" class="screen">
   <div class="start-card">
-    <!-- Le couvercle : la capitale du peuple choisi (la feuille de style montre la bonne), le titre en travers. -->
+    <!-- L'affiche : le peuple choisi (la feuille de style montre la bonne), le titre dessous. -->
     <div class="start-head">
-      <img class="couvercle-capitale" data-civ="atlante" src="assets/centre-ville.webp" alt="" decoding="async">
-      <img class="couvercle-capitale" data-civ="solarien" src="assets/solariens/centre-ville.webp" alt="" decoding="async">
-      <img class="couvercle-capitale" data-civ="orque" src="assets/orques/centre-ville.webp" alt="" decoding="async">
-      <img class="couvercle-capitale" data-civ="mage" src="assets/mages/centre-ville.webp" alt="" decoding="async">
+      <img class="couvercle-capitale" data-civ="atlante" src="assets/affiches/atlante.webp" alt="" decoding="async">
+      <img class="couvercle-capitale" data-civ="solarien" src="assets/affiches/solarien.webp" alt="" decoding="async">
+      <img class="couvercle-capitale" data-civ="orque" src="assets/affiches/orque.webp" alt="" decoding="async">
+      <img class="couvercle-capitale" data-civ="mage" src="assets/affiches/mage.webp" alt="" decoding="async">
       <h1>Au doigt et à l’œil</h1>
       <p class="tagline" data-txt>Récoltez, bâtissez, traversez les âges et écrasez l'adversaire — au doigt.</p>
     </div>
@@ -188,7 +188,7 @@
     <button class="worker-chip" data-task="gold"><span data-icone="gold"></span><b id="wk-gold">0</b></button>
     <button class="worker-chip" data-task="build"><span data-icone="chantier"></span><b id="wk-build">0</b></button>
     <button class="worker-chip idle" data-task="idle"><span data-icone="idle"></span><b id="wk-idle">0</b></button>
-    <button id="btn-armee" class="worker-chip armee" aria-label="Sélectionner toute l'armée" data-txt-attr="aria-label"><span data-icone="forging"></span><b id="wk-armee">0</b></button>
+    <button id="btn-armee" class="worker-chip armee" aria-label="Sélectionner toute l'armée" data-txt-attr="aria-label"><span data-icone="aggressive"></span><b id="wk-armee">0</b></button>
   </div>
 
   <footer id="bottombar">

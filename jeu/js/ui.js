@@ -54,6 +54,9 @@ function teinterPortrait(img, type) {
 
 // --- Les images du jeu dans l'interface ---------------------------------------
 
+/** La couleur d'un camp quand elle s'écrit sur le parchemin : son ton sombre, encore foncé d’un tiers. (Sur le cuir de la partie, c'est son ton clair.) */
+export const encreDeCamp = (color) => `#${[1, 3, 5].map((i) => Math.round(parseInt(color.dark.slice(i, i + 2), 16) * 0.66).toString(16).padStart(2, '0')).join('')}`;
+
 /**
  * L'illustration d'un bâtiment dans cette civilisation : le fichier même que
  * la carte dessine. Null pour tout le reste (une troupe, un type inconnu) et
@@ -300,8 +303,8 @@ export class UI {
       // (Un scénario qui a son but à lui ne se joue pas au score, même chronométré.)
       this.nodes.scoreBox.classList.toggle('hidden', !this.world.mode.timeLimit || !!(scenario && scenario.juge));
       // (Le ton sombre de chaque camp : c'est lui qui se lit sur le papier de la barre.)
-      this.nodes.scoreMoi.style.color = this.world.players[this.world.humanIndex].color.dark;
-      this.nodes.scoreAdverse.style.color = this.world.adversaire(this.world.humanIndex).color.dark;
+      this.nodes.scoreMoi.style.color = this.world.players[this.world.humanIndex].color.light;
+      this.nodes.scoreAdverse.style.color = this.world.adversaire(this.world.humanIndex).color.light;
     }
 
     // Ces éléments survivent à la partie : leurs écouteurs partent avec elle
@@ -316,7 +319,7 @@ export class UI {
     // Par équipes, avec un allié tenu par l'ordinateur : le bouton des consignes. (Le HUD survit à la partie : on le remet dans l'état de celle qui commence.)
     const allie = el('btn-allie');
     if (allie) {
-      allie.dataset.libelle = txt('Allié');   // (le mot du bouton est écrit par la feuille de style : voir css/boite.css)
+      allie.dataset.libelle = txt('Allié');   // (le mot du bouton est écrit par la feuille de style : voir css/royaume.css)
       allie.classList.toggle('hidden', !this.game.allieOrdinateur());
       allie.addEventListener('click', () => this.showConsignes(), opts);
     }
@@ -1301,7 +1304,7 @@ export class UI {
         <li>${txt`<b>Glisser</b> : déplacer la vue · <b>pincer</b> : zoomer`}</li>
         <li>${txt`<b>Toucher</b> une unité : la sélectionner · <b>double tap</b> : toutes les unités du même type visibles`}</li>
         <li>${txt`<b>Appui long puis glisser</b> : sélection rectangulaire`}</li>
-        <li>${txt`<b>${ic('forging')} Armée</b>, au bout de la barre des ouvriers : un toucher prend tous vos soldats, où qu'ils soient ; un second amène la vue sur eux. La <b>${ic('fermer')} croix</b> du panneau lâche la sélection`}</li>
+        <li>${txt`<b>${ic('aggressive')} Armée</b>, au bout de la barre des ouvriers : un toucher prend tous vos soldats, où qu'ils soient ; un second amène la vue sur eux. La <b>${ic('fermer')} croix</b> du panneau lâche la sélection`}</li>
         <li>${txt`<b>« Vous êtes attaqué ! »</b> : touchez le message pour aller voir ; l'endroit pulse en rouge sur la mini-carte`}</li>
         <li>${txt`Avec une sélection, <b>toucher</b> le sol, un arbre, une mine ou un ennemi donne l'ordre correspondant. Un appui au sol se suit jusqu'au bout, même en plein combat : c'est le geste pour replier vos troupes. Attaqués en chemin, vos soldats se défendent, puis repartent`}</li>
         <li>${txt`<b>${ic('chantier')} Bâtir</b>, dans la barre du bas : tirez un bâtiment sur le terrain et levez le doigt là où le poser ; les ${this.game.ouvrier(2)} les plus proches y vont. Un appui long sur une vignette dit à quoi elle sert`}</li>
@@ -1347,15 +1350,13 @@ export class UI {
         <li>${txt`<b>Icônes</b> — ${lien(l.url, l.source)},
           sous licence ${lien(l.licenceUrl, l.licence)}.`}
           <small class="credits-auteurs">${l.auteurs.join(' · ')}</small></li>
-        <li>${txt`<b>Illustrations</b> (personnages, bâtiments, arbres, décor, textures de sol et
-          d'eau, coffres, autocollants des collections) — générées par l'auteur du jeu, puis
-          découpées et détourées pour le jeu.`}</li>
+        <li>${txt`<b>Images</b> (bâtiments, arbres, paysages, affiches, cadres, coffres, icônes d'objets, emblèmes) — modelées et rendues pour le jeu par son auteur, avec les mêmes modèles que la partie.`}</li>
         <li>${txt`<b>Personnages, montures, engins, bêtes et navires</b> des quatre peuples — modelés, habillés et animés pour le jeu par son auteur, avec ${lien('https://www.blender.org', 'Blender')} ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu.`}</li>
         <li>${txt`<b>Vue à 360°</b> — dessinée avec ${lien('https://threejs.org', 'three.js')}, sous licence MIT.`}</li>
         <li>${txt`<b>Bruitages</b> — paquets audio de ${lien('https://kenney.nl', 'Kenney')}, domaine public (CC0).`}</li>
         <li>${txt`<b>Musique</b> — « Minstrel Dance » et « Harvest Season » de RandomMind, « Determined Pursuit » d'Emma_MA,
           publiés sur ${lien('https://opengameart.org', 'OpenGameArt')}, domaine public (CC0).`}</li>
-        <li>${txt`<b>Caractères</b> — « Lilita One » de Juan Montoreano et « Nunito » de The Nunito Project Authors,
+        <li>${txt`<b>Caractères</b> — « Cinzel » de The Cinzel Project Authors et « Alegreya Sans » de The Alegreya Sans Project Authors,
           sous licence ${lien('https://openfontlicense.org', 'SIL Open Font License 1.1')}.`}</li>
         <li>${txt`<b>Jeu</b> — inspiré des classiques de la stratégie en temps réel, sans en
           reprendre aucun contenu.`}</li>
@@ -1453,7 +1454,7 @@ export class UI {
     // Par équipes : une colonne par place, à sa couleur, et la somme de chaque bord.
     const tableDesEquipes = () => {
       const js = this.world.players, sommes = result.scoresEquipes;
-      const tete = js.map((p) => `<th style="color:${p.color.dark}">${p.index === player.index ? txt('Vous') : p.name.replace(txt('Adversaire'), txt('Adv.'))}</th>`).join('');
+      const tete = js.map((p) => `<th style="color:${encreDeCamp(p.color)}">${p.index === player.index ? txt('Vous') : p.name.replace(txt('Adversaire'), txt('Adv.'))}</th>`).join('');
       const ligne = (libelle, f) => `<tr><td>${libelle}</td>${js.map((p) => `<td>${f(p)}</td>`).join('')}</tr>`;
       return `
       <table class="scores equipes">
