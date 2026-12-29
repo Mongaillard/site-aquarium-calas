@@ -757,7 +757,7 @@ export const DEFAULT_CIV = 'atlante';
  *             sauvegarde), mais rien ne le propose : tout ce qui offre un peuple passe par `peuplesOfferts`, ci-dessous.
  *             D'ici là il emprunte les images des Atlantes. Ses images livrées, on retire le drapeau.
  * Chacun a aussi son pouvoir (js/pouvoirs.js) : la Marée, le Zénith, le Pillage et la Rage, la Poussière d'étoiles,
- * le Grand Gel. (Les Boréens, le cinquième, n'ont pas encore été mesurés contre les autres.)
+ * le Grand Gel. (Les Boréens, le cinquième, n'ont été mesurés que sur une dizaine de cartes : à reprendre avant de les proposer.)
  * Les peuples et leurs pouvoirs sont réglés les uns contre les autres de deux façons : des armées pareilles qui se
  * rencontrent, avec et sans pouvoir (`npm run duels`), et des parties entières entre ordinateurs (`npm run
  * peuples`), en Escarmouche ET en Express — un réglage bon dans l'une peut être mauvais dans l'autre. Aucun peuple
@@ -985,14 +985,15 @@ export const CIVILISATIONS = {
     traits: [
       'Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 25 % de dégâts en plus.',
       'La glace craque 6 secondes avant de fondre : les troupes qui restent dessus sont perdues, dans les deux camps.',
-      'Guerriers, Lanciers, Cavaliers ours et Berserkers ont plus de points de vie ; Archères et Lance-haches, un peu moins.',
+      'Guerriers, Lanciers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.',
       'Leurs drakkars portent 10 soldats, leurs grands drakkars 20.',
       'Le Géant de givre est énorme et lent : son coup laisse l’ennemi cassant pendant 3 secondes.',
       'Technologie propre : Haches de fer noir, le corps à corps perce 2 points d’armure.',
     ],
     mods: {},
     troupes: {
-      militia: { hp: 50 }, spearman: { hp: 50 }, knight: { hp: 106 }, champion: { hp: 92 },
+      // (Deux points de vie de plus pèsent lourd au corps à corps : à 50, 106 et 92, ils gagnaient neuf duels sur dix sans leur pouvoir.)
+      militia: { hp: 47 }, spearman: { hp: 47 }, knight: { hp: 103 }, champion: { hp: 88 },
       archer: { hp: 27 }, crossbowman: { hp: 36 },
       trireme: { transport: { places: 10, pont: 15 } }, grandNavire: { transport: { places: 20, pont: 25 } },
       hydra: { morsures: 1, hp: 340, speed: 0.7, attack: 22, attackSpeed: 2.6, coupCassant: 3 },
