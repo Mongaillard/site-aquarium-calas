@@ -34,5 +34,7 @@ T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
 T_.update({'sol-garde':comme('milicien','garde_soleil'),'sol-lancier':comme('lancier','lancier_soleil'),'sol-archer':comme('archer','archere_soleil'),'sol-elite':comme('milicien','elite_soleil',echelle=1.08),'sol-pretre':comme('pretresse','pretre_soleil'),
  'sol-fellah':comme('villageois','fellah'),'sol-pavoisier':comme('pavoisier','porte_pavois',echelle=1.03),'sol-frondeur':comme('frondeur','frondeuse',echelle=.95),'sol-sapeur':comme('sapeur','sapeur_soleil',cadre=(400,440,200,290)),'sol-arbaletrier':comme('arbaletrier','arbaletrier_soleil'),
  'sol-mehariste':comme('cavalier','mehariste'),'sol-archer-monte':comme('archer-monte','archer_blanc')})
+# ---- les Nordiques (boreens.py)
+T_.update({'nor-guerrier':comme('milicien','guerrier_nor',echelle=1.03,portrait=(dict(bassin_r=(0,0,-10),dos=(2,0,0),regard=(-2,0,-8),outil_p=(-.37,-.27,1.10),outil_a=(76,-70),prise_r=0.,tranchant=(-1,-.42,0),ecu=((.33,-.24,1.00),(.55,-1,.05),(0,.05,1)),montre=('epee','bouclier')),(1.47,.92,14,7)))})
 from fauves_gestes import FAUVES
 T_.update(FAUVES)

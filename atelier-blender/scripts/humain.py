@@ -76,8 +76,8 @@ def peau(A,nom,garde,mat,decolle=0,sub=1,epais=0,coupes=(),lisse=0,forme=None,gr
     d=decolle(np.array([v.co for v in bm.verts])) if callable(decolle) else np.full(len(bm.verts),decolle)
     for v,e in zip(bm.verts,[v.normal*float(x) for v,x in zip(bm.verts,d)]): v.co+=e
     for q in coupes:   # (point, normale[, zone]) ; zone(centre) : où passe le ciseau
-        c,n=q[:2]; f=[f for f in bm.faces if len(q)<3 or q[2](f.calc_center_median())]; e={e for x in f for e in x.edges}; v={v for x in f for v in x.verts}
-        r=bmesh.ops.bisect_plane(bm,geom=list(v)+list(e)+f,plane_co=V(c),plane_no=V(n),dist=1e-5); n=V(n); c=V(c)
+        c,n=q[:2]; bm.verts.index_update(); bm.edges.index_update(); rg=lambda x:x.index; f=[f for f in bm.faces if len(q)<3 or q[2](f.calc_center_median())]; e=sorted({e for x in f for e in x.edges},key=rg); v=sorted({v for x in f for v in x.verts},key=rg)   # toujours dans le même ordre : la couture retrouve ses pièces d'un calcul à l'autre
+        r=bmesh.ops.bisect_plane(bm,geom=v+e+f,plane_co=V(c),plane_no=V(n),dist=1e-5); n=V(n); c=V(c)
         bmesh.ops.delete(bm,geom=[x for x in bm.faces if (len(q)<3 or q[2](x.calc_center_median())) and (x.calc_center_median()-c).dot(n)<0],context='FACES')
     if forme:
         for v in bm.verts: v.co=V(forme(np.array(v.co)))

@@ -10,9 +10,9 @@ PIECES={'manches':(.04,1.,2,26),'braies':(.04,1.,2,22),'tunique':(.05,1.,2,28),'
 def base(o): return o.name.split('.')[0]
 def bords(bm):
     """les bords d'une pièce, chacun dans l'ordre : [[sommets]]"""
-    E={e for e in bm.edges if e.is_boundary}; R=[]
+    bm.edges.index_update(); E={e for e in bm.edges if e.is_boundary}; R=[]
     while E:
-        e=E.pop(); l=[e.verts[0],e.verts[1]]
+        e=min(E,key=lambda x:x.index); E.discard(e); l=[e.verts[0],e.verts[1]]
         while True:
             n=[x for x in l[-1].link_edges if x in E]
             if not n: break
@@ -178,7 +178,7 @@ def tout(A,X,nom):
         elif b in('mantelet','echarpe','camail','col','manche'): t=pres([C[int(np.argmax(mz))]],.03 if b=='manche' else .02)
         else: t=np.clip(1.5-(z.max()-z)/(.05 if b!='cape' else .03),0,1)
         if b=='etole': t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
-        fil.update(P.astype('f4').tobytes()+(b'7' if RANG[base(o)]>5 else b'5')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
+        fil.update((np.round(P*4000)).astype('i4').tobytes()+(b'7' if RANG[base(o)]>5 else b'5')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:
             t0=time.time(); P_=tend(o,P,M_,5,14) if RANG[b]==6 and b!='mantelet' else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)

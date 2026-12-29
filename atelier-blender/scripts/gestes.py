@@ -3,6 +3,7 @@
 # Repère : face -Y, gauche +X, Z haut ; mètres et degrés. Rotations « repos -> pose » en matrices du monde.
 import numpy as np
 from math import sin,cos,pi,radians,degrees
+from poigne import Main
 Vv=lambda *a:np.array(a,float); nz=lambda v:v/max(np.linalg.norm(v),1e-9)
 def rx(d): c,s=cos(radians(d)),sin(radians(d)); return np.array([[1,0,0],[0,c,-s],[0,s,c]])
 def ry(d): c,s=cos(radians(d)),sin(radians(d)); return np.array([[c,0,s],[0,1,0],[-s,0,c]])
@@ -22,7 +23,7 @@ class Corps:
         s.B={n:(np.array(a,float),np.array(b,float),p) for n,(a,b,p) in A['B'].items()}; B=s.B; s.sol={}
         s.d={n:nz(b-a) for n,(a,b,p) in B.items()}; s.main={}; s.jambe={}
         for c,sg in(('l',1),('r',-1)):
-            w=B['hand_'+c][0]; k=(B['index_01_'+c][0]+B['pinky_01_'+c][0])/2; f=nz(k-w); a=B['index_01_'+c][0]-B['pinky_01_'+c][0]; a=nz(a-f*(a@f)); n=np.cross(f,a)*sg; s.main[c]=dict(f=f,a=a,n=n,L=np.linalg.norm(k-w))
+            w=B['hand_'+c][0]; k=(B['index_01_'+c][0]+B['pinky_01_'+c][0])/2; f=nz(k-w); a=B['index_01_'+c][0]-B['pinky_01_'+c][0]; a=nz(a-f*(a@f)); n=np.cross(f,a)*sg; s.main[c]=dict(f=f,a=a,n=n,L=np.linalg.norm(k-w)); s.main[c]['poigne']=Main(A,s.B,s.main[c],c)
     # ---- squelette direct
     def place(s,D,ph):
         """positions des têtes d'os pour des rotations D et un bassin en ph"""
@@ -56,7 +57,7 @@ class Corps:
     def saisie(s,c,g,h,e,r=.016,biais=22):
         """la main c fermée sur un manche : g le point tenu, h l'axe (vers le pouce), e la direction de l'avant-bras"""
         m=s.main[c]; h=nz(h); u=e-h*(e@h); u=nz(u) if np.linalg.norm(u)>1e-3 else nz(np.cross(h,Vv(0,0,1))); b=radians(biais); f=cos(b)*u+sin(b)*h; a=cos(b)*h-sin(b)*u; n=np.cross(f,a)*(1 if c=='l' else -1); R=np.stack([f,a,n],1)@np.stack([m['f'],m['a'],m['n']],1).T
-        return R,g-f*m['L']*.86-n*(.019+r)
+        o=m['poigne']; return R,g-f*m['L']*o.k-n*(o.paume+r-.0015)
     def bras(s,D,P,c,sg,p):
         B=s.B; ch=D['spine_03']; ep='clavicle_'+c; ua,la,ha='upperarm_'+c,'lowerarm_'+c,'hand_'+c; q=p.get('main_'+c); D[ep]=ch.copy()
         coude=np.array(p.get('coude_'+c,(.55*sg,.45,-.75)),float); coude=ch@coude if not p.get('coude_monde') else coude
@@ -70,7 +71,7 @@ class Corps:
             _,g,h=q; epaule(g); e=nz(g-P[ua])
             for _ in range(6):
                 R,w=s.saisie(c,g,h,e,p.get('rayon',.016),p.get('biais',22)); fin=s.deux_os(D,P,ua,la,w,coude); e=nz(P[ha]-P[la])
-            D[ha]=R; ferme=(58,78,52) ; s.torsion(D,c)
+            D[ha]=R; ferme=('manche',p.get('rayon',.016),p.get('biais',22)); s.torsion(D,c)
         elif q[0]=='va':   # le poignet va à un point ; doigts selon f (direction) et n (paume)
             _,w,f,n=q[:4]; epaule(np.array(w,float)); s.deux_os(D,P,ua,la,np.array(w,float),coude); f=nz(np.array(f,float)); n=np.array(n,float); n=nz(n-f*(n@f)); a=np.cross(n,f)*(1 if c=='l' else -1); m=s.main[c]; D[ha]=np.stack([f,a,n],1)@np.stack([m['f'],m['a'],m['n']],1).T; ferme=q[4] if len(q)>4 else (22,28,18); s.torsion(D,c)
         else:   # pend : (écarté, en avant, coude plié[, tourné]) le long du corps
@@ -82,6 +83,7 @@ class Corps:
         la,ha='lowerarm_'+c,'hand_'+c; u=D[la]@s.d[la]; R=D[ha]@D[la].T; w=rotv(R); D[la]=autour(u,degrees((w@u)*.55))@D[la]
     def doigts(s,D,c,f):
         m=s.main[c]; H=D['hand_'+c]
+        if f[0]=='manche': [D.__setitem__(b,H@R) for b,R in m['poigne'].serre(*f[1:]).items()]; return      # chaque phalange touche le manche (poigne.py)
         for j,q in enumerate(DOIGTS):
             R=H; u0=nz(np.cross(s.d[f'{q}_01_{c}'],m['n']))
             for i in(1,2,3): R=R@autour(u0,f[i-1]*(1+.06*j)); D[f'{q}_0{i}_{c}']=R
@@ -89,7 +91,7 @@ class Corps:
         for i,g in((1,18),(2,34),(3,38)): t=s.d[f'thumb_0{i}_{c}']; R=R@autour(np.cross(t,nz(m['n']*.55-m['a']*.85)),g*k); D[f'thumb_0{i}_{c}']=R
 def en_main(C,D,ph,c,biais=22,r=.016):
     """le manche tel que la main c le tient : (point, axe)"""
-    P=C.place(D,ph); m=C.main[c]; b=radians(biais); H=D['hand_'+c]; return P['hand_'+c]+H@(m['f']*m['L']*.86+m['n']*(.019+r)),H@(m['a']*cos(b)+m['f']*sin(b))
+    P=C.place(D,ph); m=C.main[c]; b=radians(biais); H=D['hand_'+c]; o=m['poigne']; return P['hand_'+c]+H@(m['f']*m['L']*o.k+m['n']*(o.paume+r-.0015)),H@(m['a']*cos(b)+m['f']*sin(b))
 # ---- du mouvement : des poses clés, puis des courbes
 def _plat(p):
     v=[];k=[]
@@ -164,7 +166,7 @@ def verifie(C,p,D,ph):
     P=C.place(D,ph); e=0
     for c in 'lr':
         dx,dy,dz,ya,pi_=p['pied_'+c]; pv=C.B['ball_'+c][0]*[1,1,0] if pi_>=0 else C.B['foot_'+c][0]*[1,1,0]+Vv(0,.045,0); e=max(e,np.linalg.norm(P['foot_'+c]-(pv+Vv(dx,dy,dz)+rz(ya)@rx(pi_)@(C.B['foot_'+c][0]-pv))))
-        if 'outil' in p and ('prise_'+c) in p: g=np.array(p['outil'][0])+nz(np.array(p['outil'][1]))*p['prise_'+c]; m=C.main[c]; q=P['hand_'+c]+D['hand_'+c]@(m['f']*m['L']*.86+m['n']*(.019+p.get('rayon',.016))); e=max(e,np.linalg.norm(q-g))
+        if 'outil' in p and ('prise_'+c) in p: g=np.array(p['outil'][0])+nz(np.array(p['outil'][1]))*p['prise_'+c]; m=C.main[c]; q=P['hand_'+c]+D['hand_'+c]@(m['f']*m['L']*m['poigne'].k+m['n']*(m['poigne'].paume+p.get('rayon',.016)-.0015)); e=max(e,np.linalg.norm(q-g))
     return e*1000
 # ---- sur le squelette de Blender
 def applique(arm,C,D,ph):
