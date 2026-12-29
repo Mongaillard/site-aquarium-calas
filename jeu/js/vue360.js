@@ -831,21 +831,21 @@ export class Vue360 {
     if (l) l.poser(b.x / TILE, 0, b.y / TILE, 1, u / source.width, 0, cellW / source.width, cellH / source.height, -ancreX * e, ancreY * e, cellW * e, cellH * e);
   }
 
-  /** L'étendard du joueur : le même dessin que la vue classique, fait une fois, dressé au pied de son bâtiment principal. */
+  /** L'étendard du joueur : le même dessin que la vue classique, dressé au pied de son bâtiment principal ; le vent en huit images. */
   majEtendards() {
     const { rendu } = this;
     if (this.etendardDe !== rendu.etendard) {
       this.etendardDe = rendu.etendard;
       const c = document.createElement('canvas');
-      c.width = 128; c.height = 192;
-      this.surToile(c.getContext('2d'), 3, () => { rendu.ctx.setTransform(3, 0, 0, 3, 0, 0); rendu.dessinerEtendard(12, 56); });
+      c.width = 128 * 8; c.height = 192;
+      this.surToile(c.getContext('2d'), 3, () => { for (let i = 0; i < 8; i++) { rendu.ctx.setTransform(3, 0, 0, 3, 128 * i, 0); rendu.dessinerEtendard(8, 56, i / 8, false); } });
       this.etendard = c;
     }
-    const l = this.dresses(this.etendard);
+    const l = this.dresses(this.etendard), i = Math.floor((rendu.horloge || 0) * 0.42 * 8) % 8;
     for (const b of this.monde.buildings) {
       if (b.dead || !b.complete || b.type !== 'towncenter' || b.playerIndex !== this.monde.humanIndex) continue;
       const p = rendu.piedDeLEtendard(b);
-      l.poser(p.x / TILE, 0, p.y / TILE, 1, 0, 0, 1, 1, -12 / TILE, 56 / TILE, 128 / 3 / TILE, 64 / TILE);
+      l.poser(p.x / TILE, 0, p.y / TILE, 1, i / 8, 0, 1 / 8, 1, -8 / TILE, 56 / TILE, 128 / 3 / TILE, 64 / TILE);
       this.marquer(0, p.x + 3, p.y, 9, 6, 0, [0.03, 0.05, 0.03], 0.4);
     }
   }

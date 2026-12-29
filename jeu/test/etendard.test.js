@@ -59,19 +59,22 @@ console.log('\n--- Le dessin ---');
     });
     return { toile, traces };
   };
-  const peindre = (etendard) => {
+  const peindre = (etendard, ...suite) => {
     const { toile, traces } = toileQuiNote();
     const rendu = Object.create(Renderer.prototype);
     Object.assign(rendu, { ctx: toile, etendard });
-    rendu.dessinerEtendard(400, 300);
+    rendu.dessinerEtendard(400, 300, ...suite);
     return traces;
   };
   const traces = peindre({ fond: '#8f2aa3', trait: '#ff9a1f', motif: 'etoiles' });
   const peints = (couleur) => traces.filter((t) => (t.nom === 'fill' || t.nom === 'fillRect') && t.fond === couleur).length;
   check('l’étendard se peint aux couleurs de la bannière : le fond de la toile, puis son motif', peints('#8f2aa3') === 1 && peints('#ff9a1f') >= 3, `${peints('#8f2aa3')} fond, ${peints('#ff9a1f')} motif`);
-  check('… cerné d’encre, comme les troupes : la toile a son contour', traces.some((t) => t.nom === 'stroke' && t.trait === '#17120e'));
+  check('… une vraie toile : des plis à l’ombre et au soleil, un galon doré, et plus de gros contour d’encre',
+    ['rgba(24,10,4', 'rgba(255,238,196'].every((c) => traces.some((t) => t.nom === 'fillRect' && String(t.fond).startsWith(c))) && traces.some((t) => t.nom === 'stroke' && t.trait === '#c9983a') && !traces.some((t) => t.trait === '#17120e'));
+  const bords = (phase) => { const { toile, traces: t } = toileQuiNote(), r = Object.create(Renderer.prototype); Object.assign(r, { ctx: toile, etendard: { fond: '#102a43', trait: '#f6c343' } }); r.dessinerEtendard(400, 300, phase); return JSON.stringify(t.filter((q) => q.nom === 'lineTo').map((q) => q.args)); };
+  check('… elle ondule, et le vent boucle sans à-coup', bords(0) !== bords(0.5) && bords(0).slice(0, 60) === bords(1).slice(0, 60));
   check('… au-dessus du sol : toute la toile est plus haut que le pied de la hampe, et à sa droite',
-    traces.filter((t) => t.nom === 'lineTo' || t.nom === 'moveTo').every((t) => t.args[1] <= 300 && t.args[0] >= 380));
+    peindre({ fond: '#8f2aa3', trait: '#ff9a1f', motif: 'etoiles' }, 0.2, false).filter((t) => t.nom === 'lineTo' || t.nom === 'moveTo').every((t) => t.args[1] <= 300 && t.args[0] >= 380));
   check('… la toile est découpée avant d’être peinte, et la découpe est refermée', traces.findIndex((t) => t.nom === 'clip') > traces.findIndex((t) => t.nom === 'save')
     && traces.filter((t) => t.nom === 'save').length === traces.filter((t) => t.nom === 'restore').length);
   for (const motif of motifs) {

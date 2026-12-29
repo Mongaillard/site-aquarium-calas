@@ -12,8 +12,11 @@ def allege(o,me):
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
     if GENRE=='remparts' and k==1: return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
+    taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=n.startswith('m-') and len(me.polygons)>2000
+    if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
+        b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
-        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' else .13)/max(.01,sum(o.matrix_world.to_scale())/3); k=min(k,max(30,2*q.sum()/e**2)/len(q))
+        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' or sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
         t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); return r
     return me
@@ -73,7 +76,7 @@ if __name__=='__main__':
     dit('monté',len(O)); B=rassemble(O); me=B.data; GENRE=='remparts' and R3.coupe(B); dit('un bloc',len(me.polygons),'facettes')
     [rattache(m) for m in {x for x in me.materials if x and x.node_tree}]
     # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
-    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=g_.normal(size=(14,3)); R_[:,2]=np.abs(R_[:,2])*.8; R_=[V(r).normalized() for r in R_]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
+    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=[V((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_))) for e_,k_ in((.20,12),(.46,16),(.80,14),(1.18,8),(1.5,2)) for a_ in (2*math.pi*(j_+.37*e_)/k_ for j_ in range(k_))]; R_=[R_[i_] for i_ in g_.permutation(len(R_))]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
     etoffe={i for i,m in enumerate(me.materials) if GENRE=='remparts' and m and m in(X.drap,X.dore,getattr(X,'peinte',None))}; mort=[]
     def semis(q,c0):
         """une grande face (terrasse, dalle, mur) peut n'être vue que par un bord : un point tous les 20 cm, pas seulement son milieu et ses coins"""
@@ -90,8 +93,8 @@ if __name__=='__main__':
         if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
         n_=q.normal; c0=q.calc_center_median(); P_=[c0]+semis(q,c0); vu=False
         for n_,c_,r in((n__,p_,r_) for n__ in((n_,-n_) if q.material_index in etoffe else(n_,)) for p_ in P_ for r_ in R_):   # (une étoffe d'un rempart se voit d'un côté ou de l'autre)
-            d=r if r.dot(n_)>.05 else -r if -r.dot(n_)>.05 and -r.z>-.35 else None
-            if d is None: continue
+            d=r
+            if r.dot(n_)<.05: continue
             if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; mince.append((q.calc_area(),q.normal.copy(),P_[1:],q.material_index)) if q.calc_area()>.25 and not any((c_-c0.lerp(v_.co,k_)).length<.02 for v_ in q.verts for k_ in(0,.55,.93)) else None; break
         if not vu: mort.append(q)
     if mince:
@@ -99,7 +102,7 @@ if __name__=='__main__':
     if os.environ.get('TROUS'): dit('FINI trous',NOM); os._exit(0)     # (pour chercher les modèles à refaire, sans rien cuire)
     __import__('bmesh').ops.delete(bm,geom=mort,context='FACES')
     # une toile (store, bannière) n'a qu'une face, vue des deux côtés : c'est la mieux éclairée des deux qu'on cuit, pas son envers à l'ombre
-    bm.faces.ensure_lookup_table(); faite=set(); R2=[V((-.42,-.05,.9)).normalized()]*4+R_; aire=0
+    bm.faces.ensure_lookup_table(); faite=set(); R2=[V((-.42,-.05,.9)).normalized()]*14+R_; aire=0
     for q0 in bm.faces:
         if q0 in faite: continue
         pile,morceau,ouvert=[q0],[],False; faite.add(q0)

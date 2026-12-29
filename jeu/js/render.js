@@ -1923,31 +1923,35 @@ export class Renderer {
 
   /**
    * L'étendard du joueur (la bannière de son blason : `this.etendard`, `{ fond, trait, motif }`), planté au sol :
-   * une hampe, son ombre en bas à droite, et la toile à deux pointes aux couleurs de la bannière, cernée d'encre.
-   * Le motif est celui des menus (js/blason.js), simplifié à cette taille : il se lit à vingt pixels.
+   * une hampe de bois, et une toile à deux pointes qui ondule, avec ses plis et son galon doré. `phase` (0 à 1) :
+   * où en est le vent. Le motif est celui des menus (js/blason.js), simplifié : il se lit à vingt pixels.
    */
-  dessinerEtendard(x, pied) {
+  dessinerEtendard(x, pied, phase = ((this.horloge || 0) * 0.42) % 1, ombre = true) {
     const e = this.etendard;
     if (!e) return;
-    const ctx = this.ctx;
-    const L = 25, H = 17, haut = pied - 47, gauche = x + 1.5;
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.beginPath(); ctx.ellipse(x + 4, pied + 1, 10, 3.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#17120e';
-    ctx.fillRect(x - 2.5, haut - 2, 5, 49);
-    ctx.fillStyle = '#8a6a44';
-    ctx.fillRect(x - 1.2, haut - 0.8, 2.4, 46.6);
-    // La toile : un rectangle à deux pointes, accroché à la hampe par son bord gauche.
+    const ctx = this.ctx, L = 25, H = 16, LES = 10, haut = pied - 46, gauche = x + 1, vent = phase * 2 * Math.PI;
+    // Le vent court le long de la toile, de plus en plus ample : `onde` la soulève, `pli` dit si ce lé fait face au soleil.
+    const onde = (t) => Math.sin(vent - t * 5.4) * 1.9 * t + t * t * 1.6, pli = (t) => Math.cos(vent - t * 5.4 + 0.5) * (0.35 + 0.65 * t);
+    if (ombre) {   // couchée vers la droite, comme toutes celles du jeu : la hampe, puis la toile
+      ctx.fillStyle = 'rgba(28,16,8,0.3)'; ctx.beginPath();
+      for (const [i, [dx, dy]] of [[-1, 0], [1, -1.2], [27, 5.6], [44, 5 + onde(1)], [39, 8.6], [47, 10.4 + onde(1)], [32, 9.6], [28, 7.4]].entries()) (i ? ctx.lineTo(x + dx, pied - 1 + dy * 0.8) : ctx.moveTo(x + dx, pied - 1 + dy));
+      ctx.closePath(); ctx.fill();
+    }
+    // La hampe : ronde, éclairée de gauche.
+    for (const [dx, l, bois] of [[-1.5, 3, '#4b3019'], [-1.2, 1.7, '#8d6437'], [-0.9, 0.7, '#c99c62']]) { ctx.fillStyle = bois; ctx.fillRect(x + dx, haut - 1, l, 47); }
     const toile = () => {
-      ctx.beginPath();
-      ctx.moveTo(gauche, haut); ctx.lineTo(gauche + L, haut); ctx.lineTo(gauche + L - 6, haut + H / 2);
-      ctx.lineTo(gauche + L, haut + H); ctx.lineTo(gauche, haut + H); ctx.closePath();
+      ctx.beginPath(); ctx.moveTo(gauche, haut);
+      for (let i = 1; i <= LES; i++) ctx.lineTo(gauche + (L * i) / LES, haut + onde(i / LES));
+      ctx.lineTo(gauche + L - 6, haut + H / 2 + onde(0.76));
+      for (let i = LES; i >= 0; i--) ctx.lineTo(gauche + (L * i) / LES, haut + H + onde(i / LES) * 0.9);
+      ctx.closePath();
     };
     ctx.save();
     toile(); ctx.clip();
-    ctx.fillStyle = e.fond; ctx.fillRect(gauche, haut, L, H);
+    ctx.fillStyle = e.fond; ctx.fillRect(gauche, haut - 4, L, H + 9);
     ctx.fillStyle = e.trait; ctx.strokeStyle = e.trait; ctx.lineWidth = 2;
     const point = (dx, dy, r) => { ctx.beginPath(); ctx.arc(gauche + dx, haut + dy, r, 0, Math.PI * 2); ctx.fill(); };
+    ctx.save(); ctx.translate(0, onde(0.55));
     if (e.motif === 'bandes') {
       for (let k = -2; k < 4; k++) { ctx.beginPath(); ctx.moveTo(gauche + k * 9, haut + H); ctx.lineTo(gauche + k * 9 + 4.5, haut + H); ctx.lineTo(gauche + k * 9 + 4.5 + H, haut); ctx.lineTo(gauche + k * 9 + H, haut); ctx.closePath(); ctx.fill(); }
     } else if (e.motif === 'pois') {
@@ -1968,12 +1972,19 @@ export class Renderer {
       for (const [dx, dy, r] of [[5, 5, 2.6], [14, 11, 3.2], [20, 4, 2.2]]) { ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * Math.PI - Math.PI / 2, rayon = i % 2 ? r * 0.42 : r; ctx.lineTo(gauche + dx + rayon * Math.cos(a), haut + dy + rayon * Math.sin(a)); } ctx.closePath(); ctx.fill(); }
     }
     ctx.restore();
-    toile();
-    ctx.strokeStyle = '#17120e'; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.lineJoin = 'miter';
-    // (Le pommeau de la hampe.)
-    ctx.fillStyle = '#17120e'; ctx.beginPath(); ctx.arc(x, haut - 3, 3.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffc93c'; ctx.beginPath(); ctx.arc(x, haut - 3, 1.7, 0, Math.PI * 2); ctx.fill();
+    // Les plis : la lumière du soir d'un côté, l'ombre de l'autre ; et la toile s'assombrit contre la hampe.
+    for (let i = 0; i < 2 * LES; i++) {
+      const t = (i + 0.5) / (2 * LES), a = pli(t);
+      ctx.fillStyle = a > 0 ? `rgba(255,238,196,${(a * 0.34).toFixed(3)})` : `rgba(24,10,4,${(-a * 0.46).toFixed(3)})`;
+      ctx.fillRect(gauche + (L * i) / (2 * LES), haut - 4, L / (2 * LES) + 0.05, H + 9);
+    }
+    ctx.fillStyle = 'rgba(24,10,4,0.22)'; ctx.fillRect(gauche, haut - 4, 1.6, H + 9);
+    ctx.lineJoin = 'round';
+    toile(); ctx.strokeStyle = '#c9983a'; ctx.lineWidth = 2.6; ctx.stroke();   // le galon : la moitié du trait tombe hors de la découpe
+    ctx.restore();
+    toile(); ctx.strokeStyle = 'rgba(40,22,8,0.62)'; ctx.lineWidth = 0.6; ctx.lineJoin = 'round'; ctx.stroke(); ctx.lineJoin = 'miter';
+    // Le pommeau de la hampe : une boule d'or.
+    for (const [dx, dy, r, or] of [[0, 0, 2.5, '#7a5216'], [-0.2, -0.2, 2, '#d9a441'], [-0.7, -0.8, 0.8, '#fff0c0']]) { ctx.fillStyle = or; ctx.beginPath(); ctx.arc(x + dx, haut - 2.6 + dy, r, 0, Math.PI * 2); ctx.fill(); }
   }
 
   /**
