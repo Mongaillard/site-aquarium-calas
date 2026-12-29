@@ -14,6 +14,7 @@ import { rivalConnu, caractereDuRival, ficheDuRival } from './rivaux.js';
 import { Scenario, refDeScenario, scenarioDe, formatDe, interditesDe } from './scenarios.js';
 import { GameMap, BLOCK, TERRAIN } from './map.js';
 import { dresserLaMer, bancPres, capDuPort } from './mer.js';
+import { carteLue } from './carte-dessinee.js';
 import { BUDGET_DE_CHEMIN, PathFinder } from './pathfinding.js';
 import { Unit, Animal, Building, Projectile, STATE, computeDamage } from './entities.js';
 import { SpatialGrid, RNG, dist, dist2, canAfford, payCost, clamp } from './utils.js';
@@ -60,6 +61,8 @@ function niveauxLus(donnes) {
  */
 /** Combien d'exemplaires de la troupe une partie d'essai pose au départ. */
 export const ESSAI_NOMBRE = 3;
+/** Ce que le bac à sable change au format : tous les âges ouverts, des réserves pleines, de la place, et pas d'heure. */
+const BAC_A_SABLE = { startAge: AGES.length - 1, resources: { food: 20000, wood: 20000, gold: 20000 }, popMax: 100, popStart: 40, villagers: 8, batimentsDeDepart: [], timeLimit: 0, townCenterHp: 1 };
 
 function troupesLues(liste) {
   const connue = (type) => typeof type === 'string' && Object.prototype.hasOwnProperty.call(UNIT_TYPES, type)
@@ -131,6 +134,16 @@ export class World {
     // Sans rival, l'ordinateur joue comme il a toujours joué.
     this.rival = typeof options.rival === 'string' && rivalConnu(options.rival) && !GAME_MODES[this.modeId].equipes && !scenario ? options.rival : null;
     if (this.tutoriel) this.mode = { ...this.mode, timeLimit: 0 };
+    // Une carte dessinée par le joueur (js/atelier.js) : elle dit le terrain, ce qu'il porte, les deux camps, la taille et le
+    // climat. À deux camps seulement, et sans positions à prendre : le jeu les pose sur la ligne du milieu, qu'il a pu noyer.
+    const dessin = !scenario && !this.mode.equipes && !this.mode.positions ? carteLue(options.carte) : null;
+    this.carte = dessin ? options.carte : null;
+    if (dessin) options = { ...options, mapSize: dessin.taille, climat: dessin.climat };
+    // Le bac à sable : la carte pour soi seul — personne en face, tous les âges, des réserves, et rien qui finisse la partie.
+    this.bacASable = !!options.bacASable && !scenario && !this.mode.equipes;
+    if (this.bacASable) this.mode = { ...this.mode, ...BAC_A_SABLE };
+    // (L'atelier : un monde sans partie, dont on ne voit que la carte.)
+    this.atelier = !!options.atelier;
     this.mapSizeId = MAP_SIZES[options.mapSize] ? options.mapSize : this.mode.mapSize;
     this.difficultyId = DIFFICULTIES[options.difficulty] ? options.difficulty : 'normal';
     const mapSize = MAP_SIZES[this.mapSizeId];
@@ -149,7 +162,7 @@ export class World {
     // et scores ne dépendent que des équipes.
     const equipes = Array.isArray(this.mode.equipes) ? this.mode.equipes : [0, 1];
     // (Un scénario sans adversaire qui bâtit : personne ne tient la place d'en face, ses vagues y entrent toutes seules.)
-    const tenues = scenario && scenario.adversaire === 'aucun' ? ['local', 'distant'] : Array.isArray(options.places) ? options.places : [];
+    const tenues = this.bacASable || (scenario && scenario.adversaire === 'aucun') ? ['local', 'distant'] : Array.isArray(options.places) ? options.places : [];
     this.places = equipes.map((equipe, i) => ({
       equipe, controle: ['local', 'ordinateur', 'distant'].includes(tenues[i]) ? tenues[i] : (i === 0 ? 'local' : 'ordinateur'),
     }));
@@ -157,7 +170,8 @@ export class World {
     // Le relief : des terres et leurs lacs, ou une côte (RELIEFS, js/config.js). Les positions à prendre se posent sur la ligne
     // du milieu, que la mer couperait : ce format et les scénarios gardent les terres.
     this.reliefId = !scenario && !this.mode.positions && Object.hasOwn(RELIEFS, options.relief || '') ? options.relief : DEFAULT_RELIEF;
-    this.map = new GameMap(mapSize.tiles, this.seed, equipes.length, this.reliefId);
+    this.map = new GameMap(mapSize.tiles, dessin ? dessin.graine : this.seed, equipes.length, this.reliefId, dessin);
+    if (dessin) this.reliefId = this.map.relief;
     // Le climat ne change que ce qu'on voit (js/climats.js) : la même graine donne la même carte sous tous.
     this.climatId = Object.hasOwn(CLIMATS, options.climat || '') ? options.climat : DEFAULT_CLIMAT;
     this.scenario = null;       // posé plus bas, une fois le joueur de cet appareil connu
@@ -260,7 +274,7 @@ export class World {
     // Reprise d'une partie : le contenu du monde vient de la sauvegarde, pas
     // d'une mise en place neuve.
     if (options.restoring) return;
-    this.setupStartingPositions();
+    if (!this.atelier) this.setupStartingPositions();
     this.updateFog(true);
   }
 
@@ -299,6 +313,7 @@ export class World {
         if (scenario.camp) this.scenario.poserLeCamp();
         return;
       }
+      if (this.bacASable && index !== this.humanIndex) return;   // (au bac à sable, la place d'en face reste vide)
       const tc = this.spawnBuilding(index, 'towncenter', start.tx - 1, start.ty - 1, true);
       const spawn = tc.spawnPoint();
       for (let i = 0; i < villagers; i++) {
@@ -352,6 +367,13 @@ export class World {
    */
   spawnHerds() {
     const map = this.map;
+    // (Une carte dessinée : chaque bête est où le joueur l'a mise.)
+    if (map.dessin) {
+      for (const [liste, type] of [['cochons', 'pig'], ['cerfs', 'deer']]) {
+        for (const i of map.dessin.listes[liste]) if (!map.blocked[i]) this.spawnAnimal(type, (i % map.w + 0.5) * TILE, (Math.floor(i / map.w) + 0.5) * TILE);
+      }
+      return;
+    }
     const rng = new RNG((this.seed ^ 0x5eed) >>> 0 || 1);
     const bases = map.startPositions;
     const loinDesBases = (tx, ty, min) => bases.every((b) => Math.hypot(tx - b.tx, ty - b.ty) >= min);
@@ -2353,6 +2375,7 @@ export class World {
 
   updateFog(initial = false) {
     const fog = this.fog;
+    if (this.bacASable || this.atelier) { if (initial) { fog.visible.fill(1); fog.explored.fill(1); fog.dirty = true; } return; }   // tout se voit
     fog.visible.fill(0);
     const { w, h } = this.map;
     for (const e of this.entities) {
@@ -2394,6 +2417,7 @@ export class World {
   // --- Fin de partie --------------------------------------------------------
 
   checkVictory() {
+    if (this.bacASable) return;   // rien à gagner, rien à perdre
     // En Express, le dernier Centre-Ville tombé suffit : une partie courte se
     // joue sur un objectif clair, pas sur la chasse au dernier villageois.
     const parCentreVille = this.mode.victory === 'towncenter';

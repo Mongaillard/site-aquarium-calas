@@ -229,7 +229,7 @@ export default {
   "Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.": "Las compras se pagan en la tienda de aplicaciones: el juego no ve ni tu nombre ni tu medio de pago.",
   "Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.": "No se envía nada a ningún servidor de juego: una vez cargado, el juego funciona sin conexión.",
   "Effacer mes données": "Borrar mis datos",
-  "Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, réglages. C’est définitif.": "Todo vuelve a empezar de cero: clasificación, cofres, tropas, colecciones, monedas, partida en curso, ajustes. Es definitivo.",
+  "Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, cartes dessinées, réglages. C’est définitif.": "Todo vuelve a empezar de cero: clasificación, cofres, tropas, colecciones, monedas, partida en curso, mapas dibujados, ajustes. Es definitivo.",
   "Toucher encore : tout effacer, pour de bon": "Toca de nuevo: borrarlo todo, para siempre",
   "Effacer toutes mes données": "Borrar todos mis datos",
   "Effacement impossible sur cet appareil : le stockage est fermé.": "No se puede borrar en este dispositivo: el almacenamiento está bloqueado.",

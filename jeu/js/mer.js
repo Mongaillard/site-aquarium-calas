@@ -15,6 +15,7 @@
 import { TERRAIN, BLOCK } from './map.js';
 import { RELIEFS, TILE } from './config.js';
 import { RNG } from './utils.js';
+import { varianteDeCase } from './carte-dessinee.js';
 
 /** Un plan d'eau plus petit n'est qu'une mare : ni poissons, ni port. */
 export const EAU_MINIMALE = 60;
@@ -25,6 +26,7 @@ export const CAPS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]
 const VOISINES = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 const cotePort = 3;
+export const bancDe = (tx, ty, variant) => ({ type: 'food', amount: BANC, max: BANC, tx, ty, variant, banc: true, passable: true });
 
 function carteMarine(carte, poissons) {
   const m = Object.create(carte);
@@ -116,13 +118,17 @@ export function plansDEau(carte) {
  * de chez lui, puis le reste au hasard, toujours en eau dégagée.
  */
 function semerLesPoissons(carte) {
+  // (Une carte dessinée : les poissons sont où le joueur les a mis.)
+  if (carte.dessin) {
+    for (const i of carte.dessin.listes.poissons) carte.mer.resources.set(i, bancDe(i % carte.w, (i / carte.w) | 0, varianteDeCase(i, carte.seed, 3)));
+    return;
+  }
   const rng = new RNG((carte.seed || 1) ^ 0x5ea15ea);
   const { w } = carte, { mer, large } = carte;
   const ecart = (i, x, y) => Math.max(Math.abs((i % w) - x), Math.abs(((i / w) | 0) - y));
   const poser = (i) => {
     for (const j of mer.resources.keys()) if (ecart(j, i % w, (i / w) | 0) < 5) return false;
-    const res = { type: 'food', amount: BANC, max: BANC, tx: i % w, ty: (i / w) | 0, variant: rng.int(0, 255), banc: true, passable: true };
-    mer.resources.set(i, res);
+    mer.resources.set(i, bancDe(i % w, (i / w) | 0, rng.int(0, 255)));
     return true;
   };
   const presDuCamp = carte.relief === 'iles' ? 5 : 2;

@@ -44,6 +44,10 @@ import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, c
 import { climatConnu, imagesDuClimat } from './climats.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
+import { carteLue } from './carte-dessinee.js';
+import { brancherLesCartes } from './cartes.js';
+import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
+import { Atelier } from './atelier.js';
 import { webglDisponible } from './rendu3d.js';
 import { DENSITE } from './modele3d.js';
 
@@ -149,6 +153,12 @@ function pixelOpaque(sprite, u, v) {
   } catch {
     return true;
   }
+}
+
+/** Le doigt est-il plus près du milieu de la case touchée (un arbre, un filon) que de cette troupe, debout de ses pieds à sa tête ? */
+function plusPresDeLaCase(p, troupe) {
+  const case_ = Math.hypot(p.x - (Math.floor(p.x / TILE) + 0.5) * TILE, p.y - (Math.floor(p.y / TILE) + 0.5) * TILE);
+  return case_ < Math.hypot(p.x - troupe.x, p.y - clamp(p.y, troupe.y - 20, troupe.y));
 }
 
 class Game {
@@ -259,6 +269,7 @@ class Game {
     // Le conseil de départ, pour une partie neuve seulement : à la reprise,
     // les villageois travaillent déjà.
     if (!repris && !this.tutoriel && !this.scenario) this.ui.toast(txt`Affectez vos ${this.ouvrier(2)} : touchez-les, puis touchez un arbre, un buisson ou un filon.`);
+    if (!repris && this.world.bacASable) this.ui.toast(txt('Bac à sable : personne en face, tous les âges ouverts, des réserves pleines. Bâtissez !'), 'good');
     // (Un scénario dit d'abord ce qu'il attend du joueur.)
     if (!repris && this.scenario) this.ui.toast(consigneDe(this.scenario.def, this.world.players[this.world.humanIndex].civ), 'warn');
     if (!repris && this.world.rival) {
@@ -676,6 +687,8 @@ class Game {
           // Une partie d'essai (trois soldats offerts au départ) ne compte pas non plus au palmarès.
           else if (this.tutoriel) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie guidée : elle ne compte ni au classement ni au palmarès.')}</p>`);
           else if (this.essai) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie d’essai : elle ne compte ni au classement ni au palmarès.')}</p>`);
+          // Ni une partie sur une carte du joueur : il a pu s'y mettre tout l'or du monde.
+          else if (this.world.carte) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie sur votre carte : elle ne compte ni au classement ni au palmarès.')}</p>`);
           else {
             this.ui.showGameOver(event.result, inscrireAuPalmares({
               mode: this.world.modeId, difficulty: this.world.difficultyId,
@@ -893,9 +906,11 @@ class Game {
       return;
     }
     // L'arbre, le buisson ou le filon touché alors qu'un des ouvriers en main est
-    // tout contre : l'appui le re-choisissait, et l'ordre se perdait.
-    if (entity && isMine && entity.isVillager && !isDouble && ownUnits.includes(entity)
-        && this.world.map.resourceAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE))) {
+    // tout contre : l'appui le re-choisissait, et l'ordre se perdait. De même quand c'est l'éclaireur, ou un autre
+    // ouvrier, qui se tient là : si le doigt est plus près de l'arbre que de lui, c'est l'arbre qu'il montre.
+    if (entity && isMine && entity.kind === 'unit' && !isDouble && ownUnits.some((u) => u.isVillager)
+        && this.world.map.resourceAt(Math.floor(p.x / TILE), Math.floor(p.y / TILE))
+        && ((entity.isVillager && ownUnits.includes(entity)) || plusPresDeLaCase(p, entity))) {
       this.issueOrder(p.x, p.y);
       return;
     }
@@ -1912,9 +1927,10 @@ class Game {
       mode: w.modeId, difficulty: w.difficultyId, mapSize: w.mapSizeId, relief: w.reliefId, climat: w.climatId,
       civs: w.players.map((p) => p.civ), speed: this.speedId,
       seed: Math.floor(Math.random() * 1e9),
+      carte: w.carte, bacASable: w.bacASable,
     }, this.classee);
     // (Rejouer une partie d'essai : la même troupe attend de nouveau.)
-    startGame(this.essai ? pourEssai(suivante, this.essai) : { ...suivante, essai: null });
+    startGame(this.essai ? pourEssai(suivante, this.essai) : { ...suivante, essai: null, ...(w.bacASable ? { troupesInterdites: null } : {}) });
   }
 
   quitToMenu() {
@@ -2071,6 +2087,53 @@ function essayerTroupe(type, sur) {
   }, false), type));
   return 'lancee';
 }
+
+/**
+ * Une partie sur une carte du joueur (js/cartes-ecrans.js) : libre, toujours — on n'y gagne ni points ni coffres, la carte
+ * est la sienne. `solo` : le bac à sable, où toutes les troupes se forment, débloquées ou non. Une partie qui dort serait
+ * effacée : « confirmer » la première fois, comme pour un essai.
+ */
+function lancerSurCarte(carte, { solo, mode, difficulte }, sur) {
+  if (!carteLue(carte)) return 'refus';
+  if (currentGame && currentGame.running && !currentGame.world.gameOver) return 'refus';
+  if (loadSave() && !sur) return 'confirmer';
+  if (currentGame) currentGame.destroy();
+  fermerLAtelier();
+  abandonnerPartieClasseeEnCours();
+  clearSave();
+  const options = avecProgression({
+    mode: solo ? 'classique' : mode, difficulty: difficulte, mapSize: carte.taille, climat: carte.climat, carte, bacASable: solo,
+    civs: [settings.civ, settings.civAdverse], speed: settings.speed, seed: Math.floor(Math.random() * 1e9),
+  }, false);
+  startGame(solo ? { ...options, troupesInterdites: null } : options);
+  return 'lancee';
+}
+
+// --- L'atelier de cartes (js/atelier.js) ---------------------------------------
+
+let atelier = null;
+
+function fermerLAtelier() { if (atelier) { atelier.fermer(); atelier = null; } }
+
+/** Ouvre une carte dans l'atelier, quand les images de son climat sont là. */
+function dessinerUneCarte(carte) {
+  fermerLAtelier();
+  const civs = [settings.civ, settings.civAdverse];
+  quandLesImagesSontLa(civs, carte.climat, () => {
+    document.getElementById('start-screen').classList.add('hidden');
+    try {
+      atelier = new Atelier({
+        carte, civs, audio, finesse: loadFinesse() === 'legere' ? 2 : 3,
+        quandOnSort: () => { atelier = null; showStartScreen(); ecranCartes(); },
+        quandOnJoue: (carte) => ecranJouer(carte.id),
+      });
+      window.__atelier = atelier;   // (pour déboguer, comme __jeu)
+    } catch (erreur) { console.error('Atelier :', erreur); fermerLAtelier(); document.getElementById('atelier')?.remove(); showStartScreen(); }
+  });
+}
+
+/** Le jeu vient de compléter la carte ouverte (« Ajouter de quoi commencer ») : l'atelier la rouvre telle qu'elle est devenue. */
+function carteCompletee(carte) { if (atelier) atelier.rouvrir(carte); }
 
 /**
  * Les réglages d'une partie de scénario (js/scenarios.js) : ceux du scénario, les peuples de l'accueil, et ce
@@ -2428,6 +2491,7 @@ function refreshResumeCard() {
   box.innerHTML = `
     <button id="btn-resume" class="btn primary large">${txt('Reprendre la partie')}</button>
     ${scenario ? `<p class="resume-info">${titreDeScenario(scenario)} · ${formatClock(save.time)}</p>`
+    : save.bacASable ? `<p class="resume-info">${txt('Bac à sable')}${save.carte ? ` · ${echapper(save.carte.nom)}` : ''} · ${formatClock(save.time)}</p>`
     : `<p class="resume-info">${txt`${civs[moi]} contre ${civs[face]}`} · ${iconeSVG(mode.icon, 13, 'inline')} ${mode.name} · ${age.name} · ${chrono}
       · ${DIFFICULTIES[save.difficulty] ? DIFFICULTIES[save.difficulty].name : ''}</p>`}
     ${save.classee ? `<p class="resume-info">${txt('Partie classée : la quitter compte comme une défaite.')}</p>` : ''}
@@ -2459,15 +2523,20 @@ let ouverture = 0;   // la dernière ouverture demandée : une plus ancienne qui
  * jauge le dit, plutôt que de montrer des dessins de secours. D'ordinaire elles sont prêtes et la partie s'ouvre aussitôt.
  */
 function startGame(options) {
-  const moi = ++ouverture, civs = [...new Set((options.restore?.players.map((p) => p?.civ) ?? options.civs ?? [settings.civ, settings.civAdverse]).map(civDe))];
+  quandLesImagesSontLa(options.restore?.players.map((p) => p?.civ) ?? options.civs ?? [settings.civ, settings.civAdverse], options.restore?.climat ?? options.climat, () => ouvrirPartie(options));
+}
+
+/** Appelle `suite` quand les images de ces peuples et de ce climat sont là : aussitôt, d'ordinaire ; sinon derrière une jauge. */
+function quandLesImagesSontLa(peuples, climatVoulu, suite) {
+  const moi = ++ouverture, civs = [...new Set(peuples.map(civDe))];
   document.getElementById('attente-partie')?.remove();
   // (Tout ce qu'on va attendre, on le demande : le style a pu changer, des troupes sortir de la mémoire. Le reste est déjà là.)
-  const climat = imagesDuClimat(options.restore?.climat ?? options.climat);
+  const climat = imagesDuClimat(climatVoulu);
   chargerClimat(climat);
   chargerSprites();
   for (const civ of civs) chargerCivilisation(civ);
   let { faites, total } = imagesDeDepart(civs, climat);
-  if (faites >= total) { ouvrirPartie(options); return; }
+  if (faites >= total) { suite(); return; }
   audio.resume();   // (Tant qu'on est dans le toucher du joueur : le son n'a pas le droit de s'ouvrir plus tard.)
   const voile = document.createElement('div');
   voile.id = 'attente-partie';
@@ -2484,7 +2553,7 @@ function startGame(options) {
     jauge.style.width = `${Math.round(100 * (faites - depart) / Math.max(1, total - depart))}%`;
     if (faites < total && maintenant - avance < ATTENTE_SANS_RIEN && maintenant - debut < ATTENTE_EN_TOUT) { setTimeout(regarder, 100); return; }
     voile.remove();
-    ouvrirPartie(options);
+    suite();
   };
   regarder();
 }
@@ -2549,6 +2618,13 @@ function setupStartScreen() {
       <span class="option-name">${c.name}</span>
       <span class="option-desc">${c.desc}</span>
     </button>`).join('');
+  // … ou la sienne, dessinée au doigt (js/atelier.js). Une sixième tuile, sous les cinq paysages.
+  climatBox.insertAdjacentHTML('beforeend', `
+    <button class="option carte creer" data-ecran="cartes">
+      <img src="assets/atelier/tuile.webp" alt="" decoding="async">
+      <span class="option-name">${txt('Créer votre carte')}</span>
+      <span class="option-desc">${txt('Dessinez-la au doigt, puis jouez dessus')}</span>
+    </button>`);
   climatBox.querySelectorAll('[data-climat]').forEach((btn) => {
     btn.addEventListener('click', () => {
       settings.climat = btn.dataset.climat;
@@ -2714,6 +2790,11 @@ const profilEnPlace = brancherRangementDurable({ hote: window.claude || hoteDeLA
   quandLaProgressionSEcrit(rangement.recopier);
   if (rangement.adopte && !currentGame) refreshLigue();
 }).catch(() => { /* sans rangement durable, le navigateur suffit */ });
+brancherCartes({
+  reglages: () => ({ climat: settings.climat, mode: settings.mode, difficulte: settings.difficulty }),
+  dessiner: dessinerUneCarte, lancer: lancerSurCarte, atelierOuvert: () => !!atelier, changee: carteCompletee,
+});
+brancherLesCartes();
 // Les ventes n'ouvrent qu'ensuite : un achat resté en souffrance se livre au profil revenu, pas à celui qu'il va remplacer.
 installerProgression({ quandLeProfilChange: refreshLigue, quandOnEssaie: essayerTroupe, quandOnJoueUnScenario: lancerScenario, guichet: guichetParDefaut(), apres: profilEnPlace });
 setupStartScreen();

@@ -31,6 +31,8 @@ import {
   boutonAutreMonnaie, deuxPrix,
 } from './collections-ecrans.js';
 import { brancherDefis, ECRANS_DES_DEFIS, agirSurLesDefis, htmlTuileDesDefis } from './defis-ecrans.js';
+import { brancherCartes, ECRANS_DES_CARTES, agirSurLesCartes } from './cartes-ecrans.js';
+import { oublierLesCartes } from './cartes.js';
 
 /** Les troupes que le jeu sait former, dans l'ordre des réglages. */
 const TROUPES = Object.keys(R.troupes).filter((type) => !R.troupes[type].aVenir && UNIT_TYPES[type]);
@@ -638,7 +640,7 @@ function ecranConfidentialite(message = '', { confirmer = false } = {}) {
       ${EN_MAGASIN && R.boutique.argentReel ? `<li>${txt('Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.')}</li>` : ''}
     </ul>
     <h3>${txt('Effacer mes données')}</h3>
-    <p class="subtitle">${txt('Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, réglages. C’est définitif.')}</p>
+    <p class="subtitle">${txt('Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, cartes dessinées, réglages. C’est définitif.')}</p>
     <div class="modal-actions">
       <button class="btn ${confirmer ? 'danger' : ''}" data-act="effacerDonnees" ${confirmer ? 'data-i="1"' : ''}>${confirmer ? txt('Toucher encore : tout effacer, pour de bon') : txt('Effacer toutes mes données')}</button>
     </div>
@@ -686,6 +688,7 @@ const ECRANS = {
   confidentialite: () => ecranConfidentialite(),
   ...ECRANS_DES_COLLECTIONS,
   ...ECRANS_DES_DEFIS,
+  ...ECRANS_DES_CARTES,
 };
 
 /**
@@ -746,6 +749,7 @@ function agir(act, arg, i, m) {
     // Deux touchers, comme tout ce qui ne se rattrape pas ; puis la page repart de zéro.
     if (i !== '1') return ecranConfidentialite('', { confirmer: true });
     if (!effacerLesDonnees()) return ecranConfidentialite(txt('Effacement impossible sur cet appareil : le stockage est fermé.'));
+    oublierLesCartes();   // (et leur copie dans les préférences de l'application)
     surChangement(lireProgression());
     ecranConfidentialite(txt('Tes données sont effacées. Le jeu repart de zéro.'));
     try { if (typeof location !== 'undefined' && location.reload) setTimeout(() => location.reload(), 1200); } catch { /* sans page : rien à recharger */ }
@@ -754,6 +758,7 @@ function agir(act, arg, i, m) {
   const profil = lireProgression();
   if (agirSurLesCollections(act, arg, i, profil, (p, message, confirmer) => ecranBoutique(p, message, { confirmer }), m)) return undefined;
   if (agirSurLesDefis(act, arg, i, profil)) return undefined;
+  if (agirSurLesCartes(act, arg, i)) return undefined;
   if (act === 'ouvrir') {
     const r = ouvrirCoffre(profil, Number(i) || 0, Math.random);
     if (r.erreur) return ecranCoffres(profil);
@@ -839,6 +844,7 @@ brancherDefis({
   montrer, fermer: () => fermerProgression(), nombre, duree: dureeEnClair, jour: () => jourLocal(), peuple: () => civ,
   lancer: (ref, sur) => (surScenario ? surScenario(ref, sur) : 'refus'),
 });
+brancherCartes({ montrer, fermer: () => fermerProgression() });
 
 /** Le peuple dont les écrans montrent les noms et les portraits. */
 export function reglerPeuple(nouveau) { civ = nouveau || DEFAULT_CIV; reglerPeupleDesTeintures(civ); }

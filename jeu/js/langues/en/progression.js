@@ -228,7 +228,7 @@ export default {
   "Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.": "Purchases are paid through the app store: the game never sees your name or payment details.",
   "Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.": "Nothing is sent to a game server: once loaded, the game works offline.",
   "Effacer mes données": "Erase my data",
-  "Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, réglages. C’est définitif.": "Everything starts over from scratch: ranking, chests, troops, collections, currencies, game in progress, settings. This cannot be undone.",
+  "Tout repart de zéro : classement, coffres, troupes, collections, monnaies, partie en cours, cartes dessinées, réglages. C’est définitif.": "Everything starts over from scratch: ranking, chests, troops, collections, currencies, game in progress, maps you drew, settings. This cannot be undone.",
   "Toucher encore : tout effacer, pour de bon": "Tap again: erase everything, for good",
   "Effacer toutes mes données": "Erase all my data",
   "Effacement impossible sur cet appareil : le stockage est fermé.": "Cannot erase on this device: storage is unavailable.",

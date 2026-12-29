@@ -55,6 +55,10 @@ FIVE MAPS, FIVE CLIMATES
 • The meadow and its woods, the desert and its palm groves, the golden tundra, the snow.
 • Your soldiers leave their footprints in the sand and in the snow.
 
+AND YOUR OWN
+• Draw your map with your finger: land, water, forests, gold, animals and where both camps stand.
+• Play on it against the computer, or build in peace in the sandbox: every age unlocked, a full stockpile, no opponent.
+
 A LIVING WORLD
 • Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net, sparrows that take flight as you approach.
 • A port, fishing boats, triremes and great warships that land your troops on the far shore.

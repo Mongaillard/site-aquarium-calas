@@ -239,6 +239,7 @@ export class InputController {
   }
 
   onKeyDown(e) {
+    if (e.target?.matches?.('input, textarea')) return;   // on écrit un nom (js/atelier.js)
     const key = e.key.toLowerCase();
     this.keys.add(key);
     if (key === 'escape') { this.game.onEscape(); return; }

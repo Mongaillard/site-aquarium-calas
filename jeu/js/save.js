@@ -257,6 +257,9 @@ export function serializeWorld(world, extra = {}) {
     ais: world.ais.map(serializeAI),
     // (Champ écrit pour une partie d'essai seulement : les sauvegardes des autres parties ne changent pas.)
     ...(world.essai ? { essai: world.essai } : {}),
+    // (Une carte dessinée par le joueur part avec la partie : il peut la reprendre, ou la jeter, sans rien y changer.)
+    ...(world.carte ? { carte: world.carte } : {}),
+    ...(world.bacASable ? { bacASable: true } : {}),
     // (Partie classée : le rival d'en face, pour qu'il garde son nom et son caractère à la reprise.)
     ...(world.rival ? { rival: world.rival } : {}),
     // (Partie de scénario : lequel, et où il en est — ses vagues lancées, son monstre-chef. Voir js/scenarios.js.)
@@ -295,12 +298,16 @@ export function restoreWorld(data) {
     troupesEnPlus: (data.players || []).map((j) => j && j.enPlus),
     // (Partie d'essai : la troupe essayée, pour ses places de population offertes.)
     essai: data.essai,
+    carte: data.carte,
+    bacASable: data.bacASable,
     rival: data.rival,
     // (Champ absent : une partie ordinaire. Un scénario que le jeu ne connaît plus est ignoré de même.)
     scenario: data.scenario,
   });
   // (Une sauvegarde de scénario que cette version ne sait plus lire : mieux vaut une partie neuve.)
   if (data.scenario && !world.scenario) return null;
+  // (De même d'une carte dessinée : sans elle, la partie n'aurait plus son sol.)
+  if (data.carte && !world.carte) return null;
   world.time = data.time || 0;
   world.humanIndex = data.humanIndex || 0;
   if (Array.isArray(data.groupes)) world.groupes = data.groupes.map((g) => (Array.isArray(g) ? g.filter(Number.isInteger) : []));

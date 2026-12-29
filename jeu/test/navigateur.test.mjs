@@ -229,6 +229,19 @@ const toutContre = await page.evaluate(() => {
 });
 check('toucher un arbre envoie l’ouvrier qui est tout contre, seul ou en groupe', toutContre.every(Boolean), toutContre.join(' · '));
 
+// L'éclaireur de départ se tient souvent contre le premier arbre : toucher l'arbre le choisissait, lui.
+const contreLArbre = await page.evaluate(() => {
+  const g = window.__jeu, v = g.world.units.find((u) => u.playerIndex === 0 && u.isVillager && !u.garrisonedIn), e = g.world.units.find((u) => u.playerIndex === 0 && u.type === 'scout');
+  const tree = g.world.findNearestResource(v.x, v.y, 'wood', 30 * 32, 0), x = tree.tx * 32 + 16, y = tree.ty * 32 + 16, ou = { x: e.x, y: e.y };
+  const toucher = (tx, ty) => { v.state = 'idle'; v.resourceTile = null; g.setSelection([v]); const p = g.camera.worldToScreen(tx, ty); g.tapAt(p.x, p.y, false); return { parti: v.state === 'gather', choisi: g.selection.map((u) => u.type).join() }; };
+  e.x = x + 6; e.y = y + 22;
+  const arbre = toucher(x, y), lui = toucher(e.x, e.y - 8);
+  e.x = ou.x; e.y = ou.y; v.state = 'idle'; g.setSelection([v]);
+  return { arbre, lui };
+});
+check('l’éclaireur contre l’arbre : toucher l’arbre y envoie l’ouvrier', contreLArbre.arbre.parti && contreLArbre.arbre.choisi === 'villager', JSON.stringify(contreLArbre.arbre));
+check('… et toucher l’éclaireur choisit l’éclaireur', !contreLArbre.lui.parti && contreLArbre.lui.choisi === 'scout', JSON.stringify(contreLArbre.lui));
+
 // Menu de construction + pose d'une maison
 await page.evaluate(() => window.__jeu.openBuildMenu());
 await page.waitForTimeout(200);

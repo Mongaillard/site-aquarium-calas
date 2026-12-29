@@ -1264,7 +1264,8 @@ export class UI {
         <button class="btn" data-act="help">${txt('Comment jouer')}</button>
         <button class="btn" data-act="credits">${txt('Crédits')}</button>
         <button class="btn" data-ecran="confidentialite">${txt('Confidentialité')}</button>
-        <button class="btn danger" data-act="resign">${txt('Abandonner')}</button>
+        ${this.world.bacASable ? `<button class="btn" data-act="quitter">${txt('Quitter le bac à sable')}</button>`
+    : `<button class="btn danger" data-act="resign">${txt('Abandonner')}</button>`}
       </div>`);
     modal.querySelectorAll('[data-speed]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -1296,7 +1297,9 @@ export class UI {
     modal.querySelector('[data-act="resume"]').addEventListener('click', () => this.game.togglePause(), this.ecoute());
     modal.querySelector('[data-act="help"]').addEventListener('click', () => this.showHelp(), this.ecoute());
     modal.querySelector('[data-act="credits"]').addEventListener('click', () => this.showCredits(), this.ecoute());
-    modal.querySelector('[data-act="resign"]').addEventListener('click', () => this.game.resign(), this.ecoute());
+    modal.querySelector('[data-act="resign"]')?.addEventListener('click', () => this.game.resign(), this.ecoute());
+    // (Rien ne s'y perd : le bac à sable dort à l'accueil, comme toute partie que l'on quitte.)
+    modal.querySelector('[data-act="quitter"]')?.addEventListener('click', () => this.game.quitToMenu(), this.ecoute());
   }
 
   showHelp() {

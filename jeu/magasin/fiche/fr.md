@@ -53,6 +53,10 @@ CINQ CARTES, CINQ CLIMATS
 • La prairie et ses forêts, le désert et ses palmeraies, la toundra tout en or, la neige.
 • Vos soldats laissent leurs pas dans le sable et dans la neige.
 
+ET LES VÔTRES
+• Dessinez votre carte au doigt : la terre, l’eau, les forêts, l’or, les bêtes, la place des deux camps.
+• Jouez-y contre l’ordinateur, ou bâtissez en paix au bac à sable : tous les âges ouverts, des réserves pleines, personne en face.
+
 UN MONDE VIVANT
 • Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
 • Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre, qui débarquent vos troupes sur la rive d’en face.

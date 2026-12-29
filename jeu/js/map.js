@@ -5,6 +5,7 @@
 import { TILE, RESOURCE_TILE_AMOUNT } from './config.js';
 import { RNG, clamp } from './utils.js';
 import { coteDeChute, estAbattu, etapeDe } from './abattage.js';
+import { gisement, varianteDeCase, PLACE_DU_CAMP } from './carte-dessinee.js';
 
 export const TERRAIN = { GRASS: 0, GRASS_DARK: 1, DIRT: 2, SAND: 3, WATER: 4 };
 
@@ -126,9 +127,10 @@ export class GameMap {
   /**
    * `bases` : combien de camps la carte reçoit (2, ou 4 pour le format par
    * équipes) ; `relief` : 'terres' (des lacs çà et là), 'cote' (une mer)
-   * ou 'iles' (un archipel).
+   * ou 'iles' (un archipel) ; `dessin` : la carte que le joueur a dessinée
+   * (carteLue, js/carte-dessinee.js) — alors rien ne se tire au sort.
    */
-  constructor(size, seed = 1, bases = 2, relief = 'terres') {
+  constructor(size, seed = 1, bases = 2, relief = 'terres', dessin = null) {
     this.w = size;
     this.h = size;
     this.seed = seed;
@@ -162,7 +164,8 @@ export class GameMap {
     // couvrent, puis vide la liste.
     this.terrainModifie = new Set();
     this.dirty = true; // demande un nouveau rendu du calque terrain
-    this.generate();
+    this.dessin = dessin;
+    if (dessin) this.poserLeDessin(dessin); else this.generate();
   }
 
   idx(tx, ty) { return ty * this.w + tx; }
@@ -356,6 +359,49 @@ export class GameMap {
 
     this.ensureConnectivity();
     this.dirty = true;
+  }
+
+  /**
+   * Pose la carte que le joueur a dessinée. Le terrain et les gisements sont les siens ; le jeu n'y ajoute rien, ni
+   * couloir ni ressource de secours : l'atelier a prévenu (js/cartes.js, conseilsDe). Seul le carré des camps est tenu
+   * libre, comme dans l'atelier.
+   */
+  poserLeDessin({ terrain, listes, camps }) {
+    const { w, seed } = this;
+    this.terrain.set(terrain);
+    for (let i = 0; i < terrain.length; i++) {
+      this.variant[i] = varianteDeCase(i, seed, 0);
+      if (terrain[i] === TERRAIN.WATER) this.blocked[i] |= BLOCK.TERRAIN;
+    }
+    this.startPositions = camps.map((c) => ({ ...c }));
+    for (const [liste, type] of [['bois', 'wood'], ['or', 'gold'], ['baies', 'food']]) {
+      for (const i of listes[liste]) { this.resources.set(i, gisement(type, i % w, (i / w) | 0, varianteDeCase(i, seed, 1))); this.blocked[i] |= BLOCK.RESOURCE; }
+    }
+    for (const c of camps) this.clearArea(c.tx, c.ty, PLACE_DU_CAMP);
+    // (Une eau assez grande, à portée de l'adversaire : il y bâtira un port — RELIEFS, `mer`.)
+    this.relief = this.eauPres(camps[1], 24, 160) ? 'cote' : 'terres';
+    this.dirty = true;
+  }
+
+  /** Y a-t-il, à `portee` cases d'ici, un plan d'eau d'au moins `taille` cases ? */
+  eauPres({ tx, ty }, portee, taille) {
+    const { w, h, terrain } = this, vus = new Uint8Array(w * h);
+    for (let d = 0; d < w * h; d++) {
+      if (vus[d] || terrain[d] !== TERRAIN.WATER) continue;
+      const file = [d];
+      let pres = false;
+      vus[d] = 1;
+      for (let t = 0; t < file.length; t++) {
+        const x = file[t] % w, y = (file[t] / w) | 0;
+        if (Math.max(Math.abs(x - tx), Math.abs(y - ty)) <= portee) pres = true;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const n = ny * w + nx;
+          if (nx >= 0 && ny >= 0 && nx < w && ny < h && !vus[n] && terrain[n] === TERRAIN.WATER) { vus[n] = 1; file.push(n); }
+        }
+      }
+      if (pres && file.length >= taille) return true;
+    }
+    return false;
   }
 
   /** Positions de départ : deux coins opposés, ou un camp par coin. */

@@ -999,6 +999,28 @@ export class Renderer {
   }
 
   /**
+   * L'atelier de cartes vient de repeindre des cases (js/pinceau.js, `relever`) : tout ce qui se déduit du terrain se
+   * refait — le sol des bases, le décor, les essences des arbres, la profondeur de l'eau —, et les tronçons touchés
+   * avec. L'eau se colore selon sa distance à la rive : une rive qui bouge se voit huit cases plus loin.
+   */
+  solRepeint({ x0, y0, x1, y1, eau }) {
+    const bord = eau ? Math.ceil(FONDS_MAX) + 2 : 2;
+    this.solCarte = null;
+    this.essences = null;
+    if (eau) this.fondsCarte = null;
+    this.suivreSol();
+    this.perimerTroncons((x0 - bord) * TILE, (y0 - bord) * TILE, (x1 + 1 + bord) * TILE, (y1 + 1 + bord) * TILE);
+    this.minimapDirty = true;
+  }
+
+  /** Reste-t-il à refaire des tronçons de sol que l'on voit ? */
+  solEnRetard() {
+    const v = this.visibleTileRange(), dedans = (cle, k, a, b) => { const c = Number(cle.split(':')[k]) * TRONCON; return c <= b && c + TRONCON > a; };
+    for (const [cle, t] of this.troncons) if (t.perime && dedans(cle, 1, v.x0, v.x1) && dedans(cle, 2, v.y0, v.y1)) return true;
+    return false;
+  }
+
+  /**
    * Périme, aux deux niveaux, les tronçons de sol qui touchent ce rectangle
    * monde. Un tronçon périmé n'est pas oublié : il reste affiché tel quel
    * jusqu'à ce que son tour vienne d'être refait (voir troncon) — un bâtiment
@@ -1103,7 +1125,7 @@ export class Renderer {
     let c = cache.get(cle);
     // Périmé : refait sur une toile neuve si l'image n'a encore rien cuit,
     // sinon affiché tel quel — son tour viendra à l'image suivante.
-    if (c && c.perime && this.cuissons < RECUISSONS_PAR_IMAGE) {
+    if (c && c.perime && this.cuissons < (this.recuissons || RECUISSONS_PAR_IMAGE)) {
       const vieux = c;
       this.cuissons++;
       try { c = this.rendreTroncon(cx, cy, niveau === 0 ? 2 : 1, nappes); } catch { return null; }

@@ -55,6 +55,10 @@ CINCO MAPAS, CINCO CLIMAS
 • La pradera y sus bosques, el desierto y sus palmerales, la tundra dorada, la nieve.
 • Tus soldados dejan sus huellas en la arena y en la nieve.
 
+Y LOS TUYOS
+• Dibuja tu mapa con el dedo: la tierra, el agua, los bosques, el oro, los animales y el lugar de las dos bases.
+• Juega en él contra el ordenador o construye en paz en el modo libre: todas las edades abiertas, reservas llenas y nadie enfrente.
+
 UN MUNDO VIVO
 • Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar, gorriones que alzan el vuelo a tu paso.
 • Un puerto, barcos de pesca, trirremes y grandes navíos de guerra que desembarcan a tus tropas en la otra orilla.
