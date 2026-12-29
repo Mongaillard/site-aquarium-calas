@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { BUILDING_TYPES, UNIT_TYPES } from '../js/config.js';
-import { demeler } from '../js/modele360.js';
+import { demeler, PAS_TOIT, toitsDe } from '../js/modele360.js';
 import { INCLINAISON, Tour } from '../js/tour.js';
 
 const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,6 +40,16 @@ console.log('\n--- Sous le doigt ---');
   check('une troupe se touche sur tout son corps', t.viser(p.x, p.y, { troupes: [devant], murs: [mur] }).quoi === 'devant');
   const az = t.az, loin = 200, cache = { x: 1008 - Math.sin(az) * loin, y: 908 - Math.cos(az) * loin, haut: 5, large: 8, quoi: 'cachée' }, k = t.versEcran(cache.x, cache.y, 2), v = t.viser(k.x, k.y, { troupes: [cache], murs: [{ ...mur, haut: 260 }] });
   check('une troupe cachée derrière un mur ne se touche pas à travers lui', v.quoi === 'mur', String(v.quoi));
+}
+
+console.log('\n--- Les toits vus du ciel ---');
+{
+  // Un auvent de 4 m sur 3, à 2 m du sol, qui descend jusqu'à 1 m devant ; et un muret, debout.
+  const min = [-4, 0, -4], max = [4, 2, 4], P = [[-2, 2, -1], [2, 2, -1], [2, 1, 2], [-2, 1, 2], [3, 0, -3], [3, 2, -3], [3, 2, 3]], places = Uint16Array.from(P.flatMap((p) => [...p.map((v, i) => Math.round((v - min[i]) / (max[i] - min[i]) * 65535)), 0]));
+  const t = toitsDe(places, [0, 1, 2, 0, 2, 3, 4, 5, 6], min, max), a = (x, z) => t.hauts[Math.floor((z - t.z) / PAS_TOIT) * t.w + Math.floor((x - t.x) / PAS_TOIT)];
+  check('sous l’auvent, on lit la hauteur de sa toile, et elle suit sa pente', Math.abs(a(0, -0.8) - 1.93) < 0.08 && Math.abs(a(1, 1.5) - 1.17) < 0.08, `${a(0, -0.8).toFixed(2)} m, ${a(1, 1.5).toFixed(2)} m`);
+  check('… rien autour, ni sur un mur vu par la tranche', a(-3, 0) === 0 && a(3, 0) === 0 && a(0, 3) === 0);
+  check('la vue s’en sert pour toute troupe, et n’en calcule qu’un par image', /const toit = this\.toits\.length \? this\.plafond\(x, z\)/.test(lire('js/vue360.js')) && /this\.toitFait === this\.image/.test(lire('js/vue360.js')));
 }
 
 console.log('\n--- Les modèles livrés ---');

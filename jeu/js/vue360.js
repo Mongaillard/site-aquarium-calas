@@ -1189,7 +1189,11 @@ export class Vue360 {
     for (const { b, e, tour, f } of this.toits) {
       const dx = (x - b.x / TILE) / e, dz = (z - b.y / TILE) / e;
       if (Math.abs(dx) > f.rayon || Math.abs(dz) > f.rayon) continue;
-      const t = (f.toits ||= toitsDe(f.g.attributes.position.array, f.g.index.array, f.r.min, f.r.max)), c = Math.cos(tour), s = Math.sin(tour);
+      if (!f.toits) {   // (une vingtaine de millisecondes : un modèle par image, pas tous ensemble)
+        if (this.toitFait === this.image) continue;
+        this.toitFait = this.image; f.toits = toitsDe(f.g.attributes.position.array, f.g.index.array, f.r.min, f.r.max);
+      }
+      const t = f.toits, c = Math.cos(tour), s = Math.sin(tour);
       const X = (dx * c - dz * s - t.x) / PAS_TOIT, Z = (dx * s + dz * c - t.z) / PAS_TOIT;
       const h = AUTOUR.map(([a, o]) => { const i = Math.floor(X + a), j = Math.floor(Z + o); return i < 0 || j < 0 || i >= t.w || j >= t.h ? 0 : t.hauts[j * t.w + i] * e; }).sort((p, q) => p - q);
       if (h[2] > 0.5) return h[2] - 0.2;   // (deux points sur neuf peuvent tomber dans le vide, le bord du toit ; et une image dressée est un peu avancée vers l'œil)
