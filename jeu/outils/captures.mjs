@@ -29,12 +29,12 @@ const L = 440, H = 956, JEU = { l: 392, h: 792 };
 
 /** Les scènes : le peuple, le climat, le relief, la carte ; ce qu'on y pose ; d'où on la regarde. */
 const SCENES = {
-  1: { graine: 11, cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
-  2: { graine: 11, cite: true, vise: ['cite', 30, -50], zoom: 0.95, tour: [-0.9, 0.46] },
+  1: { graine: 11, cite: true, vise: ['place', 0, 20], zoom: 1 },
+  2: { graine: 11, cite: true, vise: ['place', 0, -10], zoom: 1.1, tour: [-0.9, 0.46] },
   3: { graine: 11, climat: 'tropiques', relief: 'iles', cite: true, flotte: true, avance: 5, vise: ['port', 10, -120], zoom: 1.05, tour: [-0.55, 0.62] },
-  4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 4, -34], zoom: 1.35 },
-  5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['cite', 0, -25], zoom: 0.74 },
-  6: { graine: 11, climat: 'neige', relief: 'terres', civ: 'mage', adverse: 'orque', cite: true, vise: ['cite', 70, 70], zoom: 0.74 },
+  4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 3, 8], zoom: 2.05 },
+  5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['place', 0, 20], zoom: 1 },
+  6: { graine: 11, climat: 'neige', relief: 'terres', civ: 'mage', adverse: 'orque', cite: true, vise: ['place', 0, 20], zoom: 1 },
 };
 
 /** Dans la page : pose la scène, renvoie où regarder. (Aucune variable du dehors : tout passe par `s`.) */
@@ -48,7 +48,8 @@ async function mettreEnScene(s) {
   const recompter = w.recomputePopulation.bind(w);
   w.recomputePopulation = (...a) => { recompter(...a); for (const p of w.players) p.popCap = 60; };
   const h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter'), lieux = { base: h };
-  const libre = (tx, ty, s1, marge = 1) => { for (let y = -marge; y < s1 + marge; y++) for (let x = -marge; x < s1 + marge; x++) if (!m.isWalkable(tx + x, ty + y) || m.resources.has((ty + y) * m.w + tx + x)) return false; return true; };
+  let place = null;   // la place d'armes : des cases qu'aucun bâtiment ne prend
+  const libre = (tx, ty, s1, marge = 1) => { for (let y = -marge; y < s1 + marge; y++) for (let x = -marge; x < s1 + marge; x++) if ((place && tx + x >= place[0] && tx + x < place[0] + 4 && ty + y >= place[1] && ty + y < place[1] + 3) || !m.isWalkable(tx + x, ty + y) || m.resources.has((ty + y) * m.w + tx + x)) return false; return true; };
   const proche = (px, py, s1, loin, marge) => { let c = null; for (let ty = 3; ty < m.h - 5; ty++) for (let tx = 3; tx < m.w - 5; tx++) { const d = Math.hypot(tx + s1 / 2 - px, ty + s1 / 2 - py); if (d < loin && (!c || d < c[2]) && libre(tx, ty, s1, marge)) c = [tx, ty, d]; } return c; };
   const poser = (t, px, py) => { const s1 = C.BUILDING_TYPES[t].size, c = proche(px, py, s1, 13, 1); if (!c) return null; const b = w.spawnBuilding(0, t, c[0], c[1], true); b.hp = b.maxHp; return b; };
   let port = null;
@@ -57,10 +58,14 @@ async function mettreEnScene(s) {
   if (s.cite) {
     if (port && port[2] < 20) { const b = w.placeBuilding(0, 'port', port[0], port[1]); if (b) { b.complete = true; b.progress = 1; b.hp = b.maxHp; lieux.port = b; } }
     const cx = mx + (lieux.port ? (lieux.port.x / T - mx) * 0.3 : 0), cy = my + (lieux.port ? (lieux.port.y / T - my) * 0.3 : 0);
-    ['temple', 'barracks', 'stable', 'archery', 'blacksmith', 'mill', 'house', 'tower', 'house', 'farm', 'house', 'farm', 'house', 'tower'].forEach((t) => poser(t, cx, cy));
+    place = proche(mx + (cx - mx) * 0.6, my + (cy - my) * 0.6, 4, 14, 0);
+    ['temple', 'barracks', 'stable', 'archery', 'blacksmith', 'mill', 'house', 'tower', 'house', 'farm', 'house', 'farm', 'house', 'tower'].forEach((t) => poser(t, ...(place ? [place[0] + 2, place[1] + 1.5] : [cx, cy])));
     lieux.cite = { x: cx * T, y: cy * T };
-    const suite = [['knight', 3], ['champion', 3], ['militia', 4], ['archer', 3], ['spearman', 3], ['villager', 4]]; let i = 0;
-    for (const [t, n] of suite) for (let k = 0; k < n; k++, i++) { const u = w.spawnUnit(0, t, h.x + T * ((i % 6) - 2.5), h.y + T * (3.2 + (i / 6 | 0) * 0.9)); if (u && u.moveTo && i % 3) u.moveTo(u.x + T * (((i * 7) % 9) - 4), u.y + T * (((i * 5) % 7) - 1)); }
+    // L'armée en rangs sur la place, tournée vers nous ; quelques ouvriers partent au bois.
+    const px = place ? (place[0] + 2) * T : h.x, py = place ? place[1] * T : h.y + T * 3;
+    lieux.place = { x: px, y: py + T };
+    [['archer', 7, 0.5], ['spearman', 7, 0.5], ['militia', 6, 0.58], ['champion', 5, 0.7], ['knight', 4, 0.94]].forEach(([t, n, pas], j) => { for (let k = 0; k < n; k++) { const u = w.spawnUnit(0, t, px + T * (k - (n - 1) / 2) * pas, py + T * (j * 0.68 - 1.1)); if (u) u.facing = Math.PI / 2; } });
+    for (let k = 0; k < 5; k++) w.spawnUnit(0, 'villager', h.x + T * (k - 2), h.y + T * 2.6);
     const arbres = [...m.resources.values()].filter((r) => r.type === 'wood').sort((a, b) => Math.hypot(a.tx - mx, a.ty - my) - Math.hypot(b.tx - mx, b.ty - my));
     w.units.filter((u) => u.playerIndex === 0 && u.isVillager).forEach((u, k) => u.gather && arbres[k * 3] && u.gather(arbres[k * 3]));
   }
@@ -71,7 +76,7 @@ async function mettreEnScene(s) {
   if (s.bataille) {
     const c = proche(mx + 9, my, 9, 26, 0) || proche(m.w / 2, m.h / 2, 8, 60, 0), X = (c[0] + 4.5) * T, Y = (c[1] + 4.5) * T;
     lieux.bataille = { x: X, y: Y };
-    const rang = (j, sens, liste) => liste.forEach(([t, dx, dy]) => { const u = w.spawnUnit(j, t, X + sens * dx * T, Y + dy * T); if (u) { u.facing = sens < 0 ? 0 : Math.PI; u.hp = Math.round(u.maxHp * (0.55 + 0.45 * Math.abs(Math.sin(dx * 9 + dy * 5)))); } });
+    const rang = (j, sens, liste) => liste.forEach(([t, dx, dy]) => { const u = w.spawnUnit(j, t, X + sens * dx * T * 0.66, Y + dy * T * 0.66); if (u) { u.facing = sens < 0 ? 0 : Math.PI; u.hp = Math.round(u.maxHp * (0.55 + 0.45 * Math.abs(Math.sin(dx * 9 + dy * 5)))); } });
     rang(0, -1, [['champion', 1.2, -1.7], ['militia', 1.3, -0.7], ['champion', 1.1, 0.3], ['militia', 1.3, 1.3], ['spearman', 1.5, 2.2], ['knight', 1.6, -2.8], ['knight', 2.4, 3.1], ['archer', 3.2, -1.2], ['archer', 3.3, 0], ['archer', 3.2, 1.2], ['hydra', 2.8, -4.4], ['militia', 1.4, 4.2], ['spearman', 1.7, -4.9], ['priest', 4.2, 0.4], ['archer', 3.3, 2.4], ['catapult', 5, -2.2]]);
     rang(1, 1, [['champion', 1.1, -1.4], ['militia', 1.2, -0.4], ['spearman', 1.2, 0.7], ['champion', 1.1, 1.7], ['knight', 1.5, 2.8], ['knight', 1.7, -2.5], ['militia', 1.6, 3.6], ['archer', 3.2, -0.8], ['archer', 3.2, 0.6], ['archer', 3.3, 1.8], ['militia', 1.6, -3.8], ['spearman', 1.5, 4.6], ['champion', 1.3, -4.9], ['archer', 3.2, -2.2], ['archer', 3.4, 3.1], ['hydra', 2.6, -4.2]]);
   }
