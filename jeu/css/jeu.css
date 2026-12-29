@@ -462,7 +462,9 @@ ul.help a { color: var(--gold); }
 #btn-nord { width: 40px; height: 40px; }
 #hud #btn-360.active { background: var(--b-choisi); color: var(--b-encre); }
 #btn-360.attente span { animation: attente360 1s ease-in-out infinite alternate; }
-#btn-360.attente::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--part, 0%); background: var(--b-or); transition: width .2s linear; }
+/* La jauge tient dans le cadre, sur sa rainure sombre : au bord, son début se perdait dans le coin échancré (« il ne voit pas la barre »). */
+#btn-360.attente span { position: relative; top: -4px; }
+#btn-360.attente::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 7px; height: 6px; box-sizing: border-box; border: 1px solid rgba(0, 0, 0, .75); border-radius: 3px; background: linear-gradient(90deg, #ffcb45 var(--part, 0%), rgba(0, 0, 0, .6) 0); }
 @keyframes attente360 { from { opacity: 1; } to { opacity: .45; } }
 
 #alerts {

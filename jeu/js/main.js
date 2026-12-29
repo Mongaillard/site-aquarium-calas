@@ -46,6 +46,7 @@ import { spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerClimat,
 import { climatConnu, imagesDuClimat } from './climats.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
+import { proposerLesModeles, raisonDePanne } from './reserve.js';
 import { carteLue } from './carte-dessinee.js';
 import { brancherLesCartes } from './cartes.js';
 import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
@@ -316,16 +317,16 @@ class Game {
     clearTimeout(this.rangementVue);
     if (!this.vue) {
       this.vueEnRoute = true;
-      this.ui.etatVue360('attente');
+      this.ui.etatVue360('attente', 0.05);   // (la barre se voit dès l'appui, avant le premier octet)
       this.ui.toast(txt('La vue à 360° se prépare…'));
       let vue = null;
       // (Plus longtemps que d'ordinaire : le réseau traîne. On le dit, et la partie continue en vue classique.)
-      const lenteur = setTimeout(() => { if (this.running) this.ui.toast(txt('Les modèles 3D tardent à arriver : la vue à 360° s’ouvrira dès qu’ils seront là')); }, 12000);
+      const lenteur = setTimeout(() => { if (this.running) this.ui.toast(txt('Les modèles 3D tardent à arriver : la vue à 360° s’ouvrira dès qu’ils seront là') + (raisonDePanne() ? ` (${raisonDePanne()})` : '')); }, 12000);
       try {
         const { Vue360 } = await import('./vue360.js');
         if (!this.running) return;
         vue = new Vue360(this.renderer);
-        await vue.preparer((part) => { if (this.running) this.ui.etatVue360('attente', part); }, () => this.running);
+        await vue.preparer((part) => { if (this.running) this.ui.etatVue360('attente', Math.max(0.05, part)); }, () => this.running);
         if (!this.running) { vue.jeter(); return; }
         vue.surPerte = () => { this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
         this.vue = this.renderer.vue360 = vue;
@@ -2926,6 +2927,9 @@ window.addEventListener('modeles3d', (ev) => {
   const e = etatModeles3d();
   if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Des personnages n’ont pas pu se charger : ils restent en image fixe') : txt`Des personnages n’ont pas pu se charger (${e.raison}) : ils restent en image fixe`, 'warn');
 });
+
+// Une page hébergée d'un seul tenant : à la première ouverture, on propose de télécharger les modèles 3D une fois pour toutes.
+if (window.MODELES_EN_PAQUETS) proposerLesModeles().catch((e) => console.warn('Modèles 3D :', e));
 
 // Mode hors ligne : uniquement là où le jeu est déployé en entier (le
 // manifeste accompagne alors le service worker). Ailleurs — page embarquée,

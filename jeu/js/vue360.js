@@ -33,6 +33,7 @@ import { Oiseaux360 } from './oiseaux360.js';
 import { Poissons } from './poissons360.js';
 import { DEMI_PASSERELLE, hauteurDuPont, hauteurSurLaPlanche, plancheDeBois } from './passerelle.js';
 import { Remparts360 } from './remparts360.js';
+import { morceau, partArrivee } from './reserve.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
 } from './render.js';
@@ -238,7 +239,7 @@ export class Vue360 {
     const { map } = this.monde;
     this.commun = communs(map.w, map.h, FOG_MARGE);
     this.matieres = atelier(this.commun);
-    this.utile = () => !this.jetee; this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
+    this.utile = () => !this.jetee; this.registre = {}; this.formes = new Map(); this.images = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
     this.remparts = new Remparts360(this);
     this.troupeaux = new Map(); this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
@@ -281,9 +282,12 @@ export class Vue360 {
     for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(NAVIRES[u.type]); else if (!u.dead && u.isAnimal && this.seVoit(u)) noms.add(BETES[u.aspect]);
     for (const res of this.monde.map.resources.values()) if (this.connu(res.tx, res.ty)) noms.add(this.modeleDeRessource(res));
     const liste = [...noms].filter((n) => n && this.registre[n]);
-    let fait = 0;
-    let raison = null;
-    await Promise.all(liste.map((n) => this.forme(n).catch((e) => { raison = e; }).then(() => avance(++fait / liste.length))));
+    // La jauge : des modèles prêts, et, quand ils viennent en paquets, tout ce qui est déjà arrivé d'eux.
+    const P = this.registre.paquets, fichiers = liste.flatMap((n) => { const r = this.registre[n]; return [`${n}.bin`, `${r.image}.webp`, r.ombre && `${n}-ombre.webp`, r.gestes && `${n}-gestes.bin`]; }).filter(Boolean);
+    let fait = 0, raison = null;
+    const montrer = () => { const prets = fait / Math.max(1, liste.length); avance(P ? 0.8 * partArrivee(P, fichiers) + 0.2 * prets : prets); };
+    const pouls = P ? setInterval(montrer, 250) : 0;
+    try { await Promise.all(liste.map((n) => this.forme(n).catch((e) => { raison = e; }).then(() => { fait++; montrer(); }))); } finally { clearInterval(pouls); }
     if (!this.utile()) return;
     // Arrivés, mais ce téléphone n'en a su lire aucun : mieux vaut la vue classique que des façades qui tournent avec nous.
     if (raison && batis.length && batis.every((n) => this.formes.get(n).absent)) throw new Error('3D-1', { cause: raison });
@@ -295,23 +299,10 @@ export class Vue360 {
     try { this.dessiner(0); } finally { this.camera.tour = null; }
   }
 
-  /**
-   * Les octets d'un fichier de la vue. Un hébergement qui compte les fichiers les reçoit en paquets (outils/artefact.mjs) :
-   * le registre dit alors lequel, et où. Un paquet ne reste en mémoire que le temps d'y prendre ce qu'on vient chercher.
-   */
-  async octets(fichier) {
-    const lire = (f, juste) => lireFichier(DOSSIER + f, 'arrayBuffer', { utile: this.utile, juste });
-    const rang = this.registre.paquets?.[fichier];
-    if (!rang) return lire(fichier);
-    const [paquet, debut, taille] = rang;
-    if (!this.paquets.has(paquet)) {
-      const fin = Object.values(this.registre.paquets).reduce((f, [p, d, t]) => (p === paquet ? Math.max(f, d + t) : f), 0);
-      const contenu = lire(paquet, (c) => c.byteLength >= fin);   // (une page d'excuses de l'hébergeur, ou un paquet coupé court, n'en est pas un)
-      this.paquets.set(paquet, contenu);
-      const oublier = () => { if (this.paquets.get(paquet) === contenu) this.paquets.delete(paquet); };
-      contenu.then(() => setTimeout(oublier, 20000), oublier);
-    }
-    return (await this.paquets.get(paquet)).slice(debut, debut + taille);
+  /** Les octets d'un fichier de la vue. Un hébergement qui compte les fichiers les reçoit en paquets, gardés sur le téléphone (js/reserve.js). */
+  octets(fichier) {
+    const P = this.registre.paquets;
+    return P?.ou[fichier] ? morceau(P, fichier, this.utile) : lireFichier(DOSSIER + fichier, 'arrayBuffer', { utile: this.utile });
   }
 
   /** L'image d'un fichier de la vue, sur la carte graphique. */

@@ -111,7 +111,7 @@ try {
   const bon = (r) => !!r && r.attendus.length > 0 && !r.plats.length && r.arbres > 0;
   let ferme = false;
   await Promise.all([
-    partie(5, 'vue360-refusee', (chemin) => (ferme && /vue360\/.*\.(bin|webp)$/.test(chemin) ? { code: 503 } : null), {
+    partie(5, 'vue360-refusee', (chemin) => (ferme && /vue360\/(?!modeles)/.test(chemin) ? { code: 503 } : null), {
       avant: 2500,
       ensuite: async (page) => {
         ferme = true; await ouvrir360(page); await page.waitForTimeout(8000);

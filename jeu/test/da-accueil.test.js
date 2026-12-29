@@ -229,9 +229,9 @@ console.log('\n--- L’accueil, direction « Royaume » ---');
     && feuilles.every((x) => existe(x) && sw.includes(`'./${x}'`)) && !existe('css/boite.css'), feuilles.join(', '));
   // Chaque sélecteur passe par l'un des écrans habillés : rien ne s'applique « partout » par accident, et la carte du jeu n'est pas touchée.
   const selecteurs = [...sansCommentaires.matchAll(/(?:^|\})\s*([^{}@]+?)\s*\{/g)].flatMap((m) => m[1].split(',').map((x) => x.trim())).filter(Boolean);
-  const ECRANS = ['#start-screen', '#progression', '#hud', '#build-menu', '#worker-menu', '#modal', '#attente-partie', '#atelier', '.attente-carte', '.guide-boutons', '.defi-', '.campagne-', '.pause-buts', '.prog-ecu', 'svg.ic.objet'];
+  const ECRANS = ['#start-screen', '#progression', '#hud', '#build-menu', '#worker-menu', '#modal', '#attente-partie', '#telechargement', '#atelier', '.attente-carte', '.guide-boutons', '.defi-', '.campagne-', '.pause-buts', '.prog-ecu', 'svg.ic.objet'];
   const hors = selecteurs.filter((x) => !ECRANS.some((e) => x.includes(e)));
-  check('chaque règle passe par un écran habillé : accueil, progression, barres de la partie, menus, fenêtres, atelier', selecteurs.length > 250 && hors.length === 0, hors.slice(0, 5).join(' | '));
+  check('chaque règle passe par un écran habillé : accueil, progression, barres de la partie, menus, fenêtres, téléchargement, atelier', selecteurs.length > 250 && hors.length === 0, hors.slice(0, 5).join(' | '));
   const NOMS = ['--b-papier', '--b-encre', '--b-gris', '--b-trait', '--b-or', '--b-rouge', '--b-eclat'];
   check('ses couleurs sont dites deux fois : sur le parchemin, et renversées sur le cuir',
     NOMS.every((n) => hex(parchemin(n)) && hex(cuir(n))) && lum(parchemin('--b-papier')) > 0.4 && lum(cuir('--b-papier')) < 0.02, NOMS.filter((n) => !hex(parchemin(n)) || !hex(cuir(n))).join(', '));

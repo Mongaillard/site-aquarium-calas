@@ -29,11 +29,12 @@ const patienter = (ms) => new Promise((ok) => {
 /**
  * Lance `faire(essai)` jusqu'à ce qu'elle aboutisse. `echec(erreur)` : prévenu au premier raté, le temps de montrer autre
  * chose. `fois` : nombre d'essais au plus (sans fin sinon). Une erreur `introuvable` n'en vaut que trois. `utile()` : faux
- * dès que plus personne n'attend la réponse, et l'on cesse de demander.
+ * dès que plus personne n'attend la réponse, et l'on cesse de demander. `rate(erreur)` : à chaque raté.
  */
-export async function insister(faire, { echec, fois = Infinity, utile = null } = {}) {
+export async function insister(faire, { echec, rate, fois = Infinity, utile = null } = {}) {
   for (let essai = 0; ; essai++) {
     try { return await faire(essai); } catch (erreur) {
+      rate?.(erreur);
       if (essai === 0) echec?.(erreur);
       if (essai + 1 >= (erreur?.introuvable ? Math.min(fois, ESSAIS_INTROUVABLE) : fois)) throw erreur;
       await patienter(DELAIS[Math.min(essai, DELAIS.length - 1)]);
@@ -46,19 +47,19 @@ export async function insister(faire, { echec, fois = Infinity, utile = null } =
 async function demander(src, essai) {
   const reponse = await (essai ? fetch(src, { cache: 'reload' }) : fetch(src));
   if (reponse.ok) return reponse;
-  throw Object.assign(new Error(txt`${src} : ${reponse.status}`), { introuvable: reponse.status === 404 || reponse.status === 410 });
+  throw Object.assign(new Error(txt`${src} : ${reponse.status}`), { code: reponse.status, introuvable: reponse.status === 404 || reponse.status === 410 });
 }
 
 /**
- * Le contenu d'un fichier, en entier (`lire` : json, blob, arrayBuffer). `entetes` reçoit ce que le serveur en dit,
+ * Le contenu d'un fichier, en entier (`lire` : json, blob, arrayBuffer, ou ce qu'une fonction tire de la réponse). `entetes` reçoit ce que le serveur en dit,
  * `echec` l'erreur du premier raté. `juste(contenu)` : est-ce bien lui, et en entier ? Sinon il est redemandé.
  */
-export function lireFichier(src, lire = 'arrayBuffer', { fois, entetes, echec, utile, juste } = {}) {
+export function lireFichier(src, lire = 'arrayBuffer', { fois, entetes, echec, rate, utile, juste } = {}) {
   return insister(async (essai) => {
-    const r = await demander(src, essai); entetes?.(r.headers); const contenu = await r[lire]();
+    const r = await demander(src, essai); entetes?.(r.headers); const contenu = await (typeof lire === 'function' ? lire(r) : r[lire]());
     if (juste && !juste(contenu)) throw new Error(txt`${src} : ${contenu.byteLength ?? 0}`);   // (sa taille dit ce qui est arrivé à sa place)
     recus++; return contenu;
-  }, { fois, echec, utile });
+  }, { fois, echec, rate, utile });
 }
 
 /** Une image redemandée après un raté, sous une adresse que `<img>` peut montrer ; à rendre par URL.revokeObjectURL. */

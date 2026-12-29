@@ -19,6 +19,7 @@
 // (Une troupe qui n'arrive pas dit pourquoi au joueur — voir etatModeles3d, js/sprites.js : ses raisons se traduisent.)
 import { txt } from './langue.js';
 import { lireFichier } from './chargement.js';
+import { deBase64 } from './reserve.js';
 
 /**
  * Par troupe : sa fiche (`src`), le début du nom de ses planches (`planches`) et
@@ -177,6 +178,11 @@ export const DENSITE = 2;   // pixels de planche par pixel du monde
  */
 export const estDuCamp = (alpha) => alpha > 0 && alpha % 2 === 0;
 
+/** L'étoffe du camp, reçue en gris, reprend sa couleur : `etoffe[gris]` = 0xRRVVBB. Le reste ne bouge pas. Pure : sert aux tests. */
+export function rendreEtoffe(p, etoffe) {
+  for (let o = 0; o < p.length; o += 4) if (estDuCamp(p[o + 3])) { const c = etoffe[p[o + 1]]; p[o] = c >> 16; p[o + 1] = (c >> 8) & 255; p[o + 2] = c & 255; }
+}
+
 /**
  * Les planches d'une troupe (clé de MODELES), prêtes à dessiner : sa fiche — `{ cycle,
  * ombre, clips: { marche: { cellW, cellH, ancreY, hauteurMonde, images, duree,
@@ -187,14 +193,11 @@ export const estDuCamp = (alpha) => alpha > 0 && alpha % 2 === 0;
  */
 export async function lirePlanches(cle, echec) {
   const m = MODELES[cle], fiche = await lireFichier(m.src, 'json', { echec });
-  // Un hébergement qui compte les fichiers reçoit les images d'une troupe en un seul (outils/artefact.mjs) : `paquet`, et la place de chacune.
-  let tout = null;
-  const image = async (suite) => {
-    const place = fiche.paquet?.places[suite];
-    if (!place) return lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec });
-    tout ||= lireFichier(fiche.paquet.fichier, 'arrayBuffer', { echec });
-    return new Blob([(await tout).slice(place[0], place[0] + place[1])], { type: 'image/webp' });
-  };
+  // Un hébergement qui compte les fichiers reçoit les images d'une troupe dans sa fiche même (outils/artefact.mjs) : `images`.
+  // L'étoffe du camp y est en gris : `etoffe` dit la couleur de chacun des 256.
+  const { images: jointes, etoffe } = fiche;
+  delete fiche.images; delete fiche.etoffe;   // (relues ici, elles n'ont pas à rester en mémoire avec la fiche)
+  const image = async (suite) => (jointes ? new Blob([deBase64(jointes[suite])], { type: 'image/webp' }) : lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec }));
   await Promise.all(m.gestes.map(async (geste) => {
     const c = fiche.clips[geste];
     if (!c) throw new Error(txt`animation « ${geste} » absente de ${m.src}`);
@@ -205,6 +208,11 @@ export async function lirePlanches(cle, echec) {
     if (!ctx) throw new Error(txt('mémoire graphique saturée (atlas refusé)'));
     ctx.drawImage(bmp, 0, 0);
     bmp.close?.();
+    if (etoffe) {
+      const image = ctx.getImageData(0, 0, c.canvas.width, c.canvas.height);
+      rendreEtoffe(image.data, etoffe);
+      ctx.putImageData(image, 0, 0);
+    }
   }));
   // Les ombres portées : une seule image pour tous les gestes, chaque clip y a
   // sa place (`ombre`). Sans elles la troupe garde l'ovale des autres.
