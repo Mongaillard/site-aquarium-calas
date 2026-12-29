@@ -1019,6 +1019,7 @@ export const CIVILISATIONS = {
       trireme: { name: 'Drakkar', desc: 'Navire de guerre rapide : ses archères tirent sur les navires et sur les rives. Transporte 10 soldats ou ouvriers.' },
       grandNavire: { name: 'Grand drakkar', pluriel: 'Grands drakkars', desc: 'Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage. Transporte 20 soldats ou ouvriers.' },
       towncenter: { name: 'Grande Halle', fem: true, desc: 'Forme les colons, stocke les ressources et permet de passer à l’âge suivant.' },
+      archery: { name: 'Archerie', desc: 'Entraîne Archères, Javeliniers, Lance-haches et tireurs sur élan.' },
       temple: { name: 'Cercle de Givre', desc: 'Forme les Voyantes, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Géant de givre.' },
     },
     portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)

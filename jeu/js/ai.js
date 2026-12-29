@@ -15,6 +15,7 @@ import { dernierVoyage, enMission, menerLeDebarquement, merNeuve, placesDe, plac
 import { txt } from './langue.js';
 import { POUSSIERE } from './pouvoirs.js';
 import { heureDeLaVague, rentrerParPortail, tenirLesPuits, userDuPouvoir } from './ai-pouvoirs.js';
+import { menerLePassage, passerSurLaGlace } from './ai-glace.js';
 
 const JOB_RATIOS = [
   { food: 0.45, wood: 0.40, gold: 0.15 }, // Âge Sombre
@@ -136,6 +137,7 @@ export class AIPlayer {
     // à chaque réflexion — ses soldats au loin (à bord, sur une plage, outre-mer) et la terre où l'on va à pied de chez lui.
     this.mer = merNeuve();
     this.debarquement = null;
+    this.gue = null;             // (les Boréens : la vague qui va passer l'eau sur la glace — voir ai-glace.js)
     this.auLoin = new Set();
     this.terre = null;
   }
@@ -162,6 +164,7 @@ export class AIPlayer {
     this.annoncerAttaque();
     this.survey();
     menerLeDebarquement(this);   // (même la base tombée : ceux qui sont à bord ne restent pas à bord)
+    menerLePassage(this);
     if (!this.townCenter && !this.tryRebuildTownCenter()) {
       this.lastStand();
       return;
@@ -1067,8 +1070,8 @@ export class AIPlayer {
       // elle grossit au camp. Avant, trois soldats après trois soldats, toute
       // l'armée tombait en route sans rien frapper. (Une cible elle-même sous
       // les flèches relève de pickAttackTarget : on n'y va qu'en dernier.)
-      // (Et par la mer, rien de tout cela : voir ai-debarquement.js.)
-      const voie = target ? prendreLaMer(this, vague, target) : 'pied';
+      // (Et par la mer, ou sur la glace, rien de tout cela : voir ai-debarquement.js et ai-glace.js.)
+      const voie = !target ? 'pied' : passerSurLaGlace(this, vague, target) ? 'glace' : prendreLaMer(this, vague, target);
       if (voie === 'attendre') { target = null; attente = true; }
       else if (target && voie === 'pied' && !heureDeLaVague(this, vague, target)) { target = null; attente = true; }   // (les Solariens attendent midi)
       const pertes = target && voie === 'pied' && this.niveauZone(target.x, target.y) < 2 ? this.pertesEnChemin(target) : 0;
@@ -1290,7 +1293,8 @@ export class AIPlayer {
     for (const e of world.entities) {
       if (e.dead || this.world.allies(e.playerIndex, this.index) || e.isAnimal) continue;
       if (e.kind === 'building' || e.garrisonedIn || e.def.naval) continue;   // (un navire n'entre pas dans la base : sa flotte s'en charge)
-      if (this.terre && this.terre[Math.floor(e.y / TILE) * world.map.w + Math.floor(e.x / TILE)] < 0) continue;   // (sur l'autre rive : personne n'ira l'y chercher)
+      // (Sur l'autre rive, personne n'ira l'y chercher — mais s'il arrive sur la glace d'un Grand Gel, on l'attend.)
+      if (this.terre && this.terre[Math.floor(e.y / TILE) * world.map.w + Math.floor(e.x / TILE)] < 0 && !world.glace.en(e.x, e.y)) continue;
       let dedans = false;
       for (const b of this.buildings) {
         if (b.def.rempart) continue;   // (la base se mesure à ses bâtiments, pas à son enceinte)

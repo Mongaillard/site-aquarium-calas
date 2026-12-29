@@ -16,6 +16,9 @@ import { userDuPouvoir } from '../js/ai-pouvoirs.js';
 import { computeDamage } from '../js/entities.js';
 import { executer } from '../js/ordres.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
+import { carteNeuve, ouvrirCarte } from '../js/cartes.js';
+import { Pinceau } from '../js/pinceau.js';
+import { terreDe } from '../js/ai-debarquement.js';
 import { SCENARIOS, peupleAdverseDe, defiDuJour } from '../js/scenarios.js';
 import { imagesDeDepart, ficheCiv } from '../js/sprites.js';
 import { FICHES_CIV } from '../js/fiches-troupes.js';
@@ -417,6 +420,27 @@ console.log('--- L’ordinateur ---');
   let gels = 0, noyade = 0;
   for (let i = 0; i < 20 * 420 && !w.gameOver; i++) { w.update(1 / 20); for (const e of w.drainEvents()) if (e.type === 'pouvoir' && e.geste === 'gel') gels++; if (dansLEau(w).length) noyade++; }
   check('deux ordinateurs jouent la partie : le Grand Gel sert, personne ne marche dans l’eau', gels >= 1 && noyade === 0, `${gels} gels, ${noyade} pas dans l’eau`);
+}
+
+{
+  // Un bras d'eau sépare les deux camps d'une carte dessinée : aucun chemin à pied. Il gèle un passage, et sa vague traverse.
+  const { lue, carte, betes } = ouvrirCarte(carteNeuve({ taille: 'tiny', climat: 'prairie', depart: 'vierge', graine: 5, nom: 'x' })), p = new Pinceau(carte, betes, lue);
+  for (let y = 0; y < carte.h; y++) for (let x = 0; x < carte.w; x++) if (Math.abs(x - y) < 4) p.appuyer('eau', x, y, 0);
+  const deuxRives = p.ecrire({ id: 'a', nom: 'a', taille: 'tiny', climat: 'prairie' });
+  const w = new World({ mode: 'classique', difficulty: 'normal', seed: 3, civs: ['atlante', 'boreen'], carte: deuxRives }), ia = w.ais[0], but = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
+  const chezMoi = terreDe(w.map, [(but.ty + but.size) * w.map.w + but.tx]), passes = () => w.units.filter((u) => u.playerIndex === 1 && !u.isVillager && !u.def.naval && chezMoi[Math.floor(u.y / TILE) * w.map.w + Math.floor(u.x / TILE)] >= 0);
+  let noyes = 0, noyade = 0, copie = null, pasDeCopie = 0;
+  const pas = (m) => { m.update(1 / 20); for (const e of m.drainEvents()) if (m === w && e.type === 'glaceFond') noyes += e.noyes[1]; if (!m.byId.get(but.id)?.dead) m.byId.get(but.id).hp = but.maxHp; };
+  while (w.time < 900 && passes().length < 3) {
+    pas(w);
+    if (dansLEau(w).length) noyade++;
+    if (!copie && ia.gue && ia.gue.phase === 'rive') copie = restoreWorld(JSON.parse(JSON.stringify(serializeWorld(w))));
+    else if (copie && pasDeCopie < 800) { pas(copie); if (++pasDeCopie === 800) check('… un passage en cours se reprend à l’identique', etat(copie) === etat(w)); }
+  }
+  check('aucun chemin à pied : il gèle un passage, et sa vague traverse', passes().length >= 3 && !ia.debarquement, `${passes().length} passés à ${Math.round(w.time)} s`);
+  while (w.time < 1000 && (w.map.glace || pasDeCopie < 800)) { pas(w); if (dansLEau(w).length) noyade++; if (copie && pasDeCopie < 800) { pas(copie); if (++pasDeCopie === 800) check('… un passage en cours se reprend à l’identique', etat(copie) === etat(w)); } }
+  check('… sans perdre personne à la fonte, ni marcher dans l’eau', noyes === 0 && noyade === 0, `${noyes} perdus, ${noyade} pas dans l’eau`);
+  check('… et ceux d’en face ne sont pas rappelés chez eux', passes().length >= 3 || w.units.filter((u) => u.playerIndex === 1 && !u.isVillager).length < 3, `${passes().length}`);
 }
 
 console.log(failures ? `\n${failures} essai(s) en échec` : '\nTous les essais des Boréens passent.');

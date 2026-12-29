@@ -10,7 +10,7 @@
 // Les règles sont celles de tout le monde (js/transport.js) : mêmes navires,
 // mêmes places, même passerelle — et un navire coulé perd tous ceux qu'il porte.
 //
-//   ia.mer          : ce qu'il sait de la mer — { isole, revoir, attente, voie, relance, sansRive, sansPort, traverse } ;
+//   ia.mer          : ce qu'il sait de la mer — { isole, revoir, attente, voie, relance, sansRive, sansPort, traverse, sansGue } ;
 //   ia.debarquement : l'opération en cours, ou null — { phase, cible, x, y, fin,
 //                     navires: [{ id, troupes, pret, essais }], escorte, vu }.
 // Les deux sont dans la sauvegarde : une partie reprise continue sa traversée.
@@ -18,7 +18,7 @@
 
 import { BUILDING_TYPES, RELIEFS, TILE, UNIT_TYPES } from './config.js';
 import { STATE } from './entities.js';
-import { BLOCK } from './map.js';
+import { BLOCK, TERRAIN } from './map.js';
 import { EAU_MINIMALE } from './mer.js';
 import { encombrement } from './transport.js';
 import { dist2 } from './utils.js';
@@ -45,7 +45,7 @@ const VALIDE = 0.35;
 const caseDe = (v) => Math.floor(v / TILE);
 
 /** L'état de la mer d'un ordinateur neuf. */
-export const merNeuve = () => ({ isole: false, revoir: 0, attente: 0, voie: 'pied', relance: 0, sansRive: 0, sansPort: false, traverse: false });
+export const merNeuve = () => ({ isole: false, revoir: 0, attente: 0, voie: 'pied', relance: 0, sansRive: 0, sansPort: false, traverse: false, sansGue: 0 });
 
 /** Une carte où il peut avoir à prendre la mer. (Sur des terres, rien de tout ceci n'est jamais regardé.) */
 export const carteDeMer = (ia) => !!(RELIEFS[ia.world.reliefId].mer || ia.world.map.dessin);
@@ -53,18 +53,20 @@ export const carteDeMer = (ia) => !!(RELIEFS[ia.world.reliefId].mer || ia.world.
 /**
  * À combien de pas de ces cases est toute la terre d'un seul tenant (−1
  * ailleurs). Seuls le terrain et les ressources arrêtent : un bâtiment se
- * contourne ou se rase, un mur se perce.
+ * contourne ou se rase, un mur se perce. (La glace d'un Grand Gel est de
+ * l'eau : elle aura fondu avant qu'il ait changé d'avis.)
  */
 export function terreDe(map, cases) {
-  const { w, h, blocked } = map, mur = BLOCK.TERRAIN | BLOCK.RESOURCE, d = new Int32Array(w * h).fill(-1), file = [];
-  for (const c of cases) if (c >= 0 && c < d.length && d[c] < 0 && !(blocked[c] & mur)) { d[c] = 0; file.push(c); }
+  const { w, h, terrain, blocked } = map, d = new Int32Array(w * h).fill(-1), file = [];
+  const ferme = (n) => (blocked[n] & (BLOCK.TERRAIN | BLOCK.RESOURCE)) !== 0 || terrain[n] === TERRAIN.WATER;
+  for (const c of cases) if (c >= 0 && c < d.length && d[c] < 0 && !ferme(c)) { d[c] = 0; file.push(c); }
   for (let t = 0; t < file.length; t++) {
     const c = file[t], cx = c % w, cy = (c / w) | 0;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
         const nx = cx + dx, ny = cy + dy, n = ny * w + nx;
-        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= w || ny >= h || d[n] >= 0 || (blocked[n] & mur)) continue;
-        if (dx && dy && ((blocked[cy * w + nx] | blocked[ny * w + cx]) & mur)) continue;   // (la règle des chemins : pas entre deux obstacles)
+        if ((!dx && !dy) || nx < 0 || ny < 0 || nx >= w || ny >= h || d[n] >= 0 || ferme(n)) continue;
+        if (dx && dy && (ferme(cy * w + nx) || ferme(ny * w + cx))) continue;   // (la règle des chemins : pas entre deux obstacles)
         d[n] = d[c] + 1;
         file.push(n);
       }
@@ -74,7 +76,7 @@ export function terreDe(map, cases) {
 }
 
 /** Les cases d'une entité : l'emprise d'un bâtiment et son tour, ou la case d'une troupe. */
-function casesDe(map, e) {
+export function casesDe(map, e) {
   const cases = [];
   if (e.kind === 'building') {
     for (let y = e.ty - 1; y <= e.ty + e.size; y++) for (let x = e.tx - 1; x <= e.tx + e.size; x++) if (map.inBounds(x, y)) cases.push(y * map.w + x);
@@ -108,6 +110,7 @@ export function regarderLaMer(ia) {
   }
   if (tc && mer.isole) ia.terre = terreDe(world.map, casesDe(world.map, tc));
   if (ia.debarquement) for (const n of ia.debarquement.navires) for (const id of n.troupes) ia.auLoin.add(id);
+  if (ia.gue) for (const id of ia.gue.troupes) ia.auLoin.add(id);
   for (const u of ia.army) {
     if ((u.garrisonedIn && u.garrisonedIn.kind === 'unit') || u.passage) ia.auLoin.add(u.id);
     else if (ia.terre && mer.traverse && ia.terre[caseDe(u.y) * world.map.w + caseDe(u.x)] < 0 && !presDeLaTerre(ia, u)) ia.auLoin.add(u.id);

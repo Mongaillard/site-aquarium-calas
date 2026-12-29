@@ -2456,8 +2456,9 @@ function afficherIncident() {
  * appel pour montrer la carte d'accueil.
  */
 function habiller(civ) {
+  document.body.dataset.civ = civDe(civ);
   // (Un peuple en préparation n'a pas ses couleurs : il porte celles des Atlantes, comme leurs images.)
-  document.body.dataset.civ = CIVILISATIONS[civDe(civ)].enPreparation ? 'atlante' : civDe(civ);
+  if (CIVILISATIONS[civDe(civ)].enPreparation) document.body.dataset.civ = 'atlante';
   // La barre du navigateur suit, là où il en dessine une.
   const meta = document.querySelector('meta[name="theme-color"]');
   const fond = getComputedStyle(document.body).getPropertyValue('--bg').trim();

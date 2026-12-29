@@ -206,6 +206,7 @@ function serializeAI(ai) {
     // (Sur une carte où il peut prendre la mer : ce qu'il en sait, et le débarquement en cours — voir ai-debarquement.js.)
     ...(carteDeMer(ai) ? { mer: { ...ai.mer, port: ai.rechercheDuPort || 0, sortie: ai.sortie || 0 } } : {}),
     ...(ai.debarquement ? { debarquement: structuredClone(ai.debarquement) } : {}),
+    ...(ai.gue ? { gue: structuredClone(ai.gue) } : {}),   // (… ou son passage sur la glace : ai-glace.js)
   };
 }
 
@@ -562,6 +563,7 @@ export function restoreWorld(data) {
       ai.rechercheDuPort = port; ai.sortie = sortie;
     }
     ai.debarquement = saved.debarquement ? structuredClone(saved.debarquement) : null;
+    ai.gue = saved.gue ? structuredClone(saved.gue) : null;
     ai.poserZones();
   }
 

@@ -422,6 +422,7 @@ export default {
   "Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage. Transporte 20 soldats ou ouvriers.": "A floating fortress: its catapult sinks ships and levels buildings close to the shore. Carries 20 soldiers or workers.",
   "Grande Halle": "Great Hall",
   "Forme les colons, stocke les ressources et permet de passer à l’âge suivant.": "Trains settlers, stores resources and lets you advance to the next age.",
+  "Entraîne Archères, Javeliniers, Lance-haches et tireurs sur élan.": "Trains Archers, Javelineers, Axe Throwers and archers on elks.",
   "Cercle de Givre": "Frost Circle",
   "Forme les Voyantes, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Géant de givre.": "Trains Seeresses, who heal your troops; in the Castle Age, awakens the Frost Giant.",
   "Ils passent partout.": "They get through anywhere.",
