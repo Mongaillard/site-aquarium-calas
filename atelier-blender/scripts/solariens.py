@@ -325,9 +325,8 @@ def caserne():
     # la galerie du fond : colonnes papyrus et longue voile
     O+=[boite('cour',X0,X1,Y0,Y1,0,.045,X.sable,0),boite('gal',-3.3,3.3,2.55,3.85,0,.14,X.pave2,.02),boite('pal',-3.3,3.3,2.50,2.72,1.60,1.76,X.creme,.02)]+[o for i in range(6) for o in colonne_p((-3.1+i*1.24,2.62,.14),1.46,.12)]+voile((-3.35,2.30,1.66),(3.35,2.30,1.66),(3.35,3.75,2.20),(-3.35,3.75,2.20),.10,26,8)
     O+=ratelier(1.3,(-2.4,3.35,.14),0,6)+ratelier(1.3,(1.4,3.35,.14),0,6)+ratelier_epees((-.5,3.35,.14),0)
-    # l'exercice : lanciers, mannequins, cible, la natte des lutteurs
+    # l'exercice : mannequins, cible, la natte des lutteurs (pas de soldats : à l'échelle du bâtiment, ils auraient l'air de jouets devant les vrais)
     for x,y,a in((-1.55,.95,.2),(-.55,1.25,-.1),(.45,.95,.15),(1.45,1.25,-.2)): O+=mannequin((x,y,.05),a)
-    for x,y,a in((-1.40,.10,pi+.15),(.55,.05,pi-.1),(1.55,.35,pi-.15)): O+=modele('lancier-sol',(x,y,.05),a,.62)
     O+=natte(-3.2,-2.1,-1.2,-.3,.05)+cible((-3.35,1.35,.05),.42,.5)+cible((3.2,1.75,.05),.42,-.5)+ratelier(1.2,(3.62,-.35,.05),-G,5)+ratelier_epees((3.62,-1.55,.05),-G)+table_or((2.45,-1.75,.05),.1)+vase((2.65,-1.72,.53),.24)+carquois((2.15,-1.70,.53),5)+vase((-3.45,2.15,.05),.50)+tonneau((3.45,.65,.05),.20,.52)
     # devant la porte
     for s in(-1,1): O+=veilleur((s*1.25,Y0-1.05,0),0,1.45,'anubis','granit')+coupe_feu((s*2.15,Y0-.95,0),1.0)+etendard((s*2.95,Y0-1.05,0),0,1.6,.46)
@@ -348,7 +347,7 @@ def archerie():
     O+=[boite('ligne',-3.9,-.3,-2.02,-1.94,.04,.07,X.creme,.01)]
     O+=degres(1.7,2,H,.26,(1.45,y0-.65,0))+carquois((-2.95,y0+.25,H),9)+carquois((2.35,y0+.25,H),9)+coussins([(-1.2,y0+.15,H),(.9,y0+.12,H)])
     # la cour : râteliers d'arcs, établi du facteur, étendards
-    O+=ratelier_arcs(1.55,(2.15,-1.75,0),-.1,1.15)+table_or((1.45,-.45,0),.05)+[o for k in range(3) for o in arc_((1.12+k*.30,-.45,.49),1.3,.5)]+carquois((.75,-1.95,0),8)+carquois((-1.75,-2.35,0),8)+carquois((-3.35,-2.35,0),8)+[o for x,a in((-2.9,.05),(-1.2,-.1)) for o in modele('archer-sol',(x,-2.35,.04),pi+a,.64)]+tonneau((3.15,-1.15,0),.20,.52)+caisse((3.45,-.65,0),.42,.2)
+    O+=ratelier_arcs(1.55,(2.15,-1.75,0),-.1,1.15)+table_or((1.45,-.45,0),.05)+[o for k in range(3) for o in arc_((1.12+k*.30,-.45,.49),1.3,.5)]+carquois((.75,-1.95,0),8)+carquois((-1.75,-2.35,0),8)+carquois((-3.35,-2.35,0),8)+tonneau((3.15,-1.15,0),.20,.52)+caisse((3.45,-.65,0),.42,.2)
     O+=muret((-4.35,-2.85),(-1.45,-3.35),.40)+muret((.75,-3.45),(3.45,-3.05),.40)+[o for x,y in((-4.45,-2.80),(-1.35,-3.40),(.65,-3.50),(3.55,-3.0)) for o in pilier((x,y,0),.92,.36)]+muret((-4.45,-2.6),(-4.45,.2),.40)
     for x,y in((-1.95,-4.15),(1.25,-4.25)): O+=etendard((x,y,0),0,1.65,.48)
     O+=flanc(store(1.5,.95,1.05,1.48,(.0,0,0))+ratelier_arcs(1.3,(.0,-.32,0),0,1.0),x1+.24,2.45,.0)+vase((3.55,.45,0),.56)+vase((3.85,.72,0),.40,False)+veilleur((4.05,-1.85,0),.3,1.35,'lancier-sol','gres')+coupe_feu((-3.55,-3.95,0),.95)
@@ -451,7 +450,7 @@ def centre_ville():
     O+=[talus('t2',-2.95,2.95,.45,4.05,1.85,3.25,.09,X.mur,.03)]+frise(-2.90,2.90,.50,4.0,2.72,.17)+corniche(-2.86,2.86,.54,3.96,3.22,.26,.15)
     O+=[talus('t3',-1.65,1.65,1.55,3.85,3.55,4.95,.08,X.crepi,.03)]+frise(-1.60,1.60,1.60,3.80,4.46,.17)+corniche(-1.57,1.57,1.63,3.77,4.92,.26,.15)
     a,b,c=1.90,3.60,5.30
-    O+=portail(0,b,.66,.86,1.58)+[o for x in(-1.15,1.15) for o in baie(x,b+.35,.28,.46,1.60)]+[o for x in(-1.35,-.62,.62,1.35) for o in colonne_p((x,.95,b),1.02,.10)]+[boite('lg',-1.55,1.55,.86,1.04,b+1.0,b+1.12,X.creme,.02)]+voile((-1.6,.72,b+1.10),(1.6,.72,b+1.10),(1.6,1.62,b+1.34),(-1.6,1.62,b+1.34),.07,16,6)
+    O+=portail(0,b,.66,.86,1.58)+[o for x in(-1.15,1.15) for o in baie(x,b+.35,.28,.46,1.60)]+[o for x in(-1.35,-.62,.62,1.35) for o in colonne_p((x,.95,b),1.02,.10)]+[boite('lg',-1.55,1.55,.86,1.04,b+1.0,b+1.12,X.creme,.02)]+voile((-1.6,.72,b+1.16),(1.6,.72,b+1.16),(1.6,1.62,b+1.41),(-1.6,1.62,b+1.41),.035,16,6)
     O+=dais(-1.15,1.15,1.95,3.45,c,1.15,.18,.05)+soleil((0,1.42,5.02),.42)+[o for x in(-1.45,1.45) for y in(1.75,3.65) for o in pointe((x,y,c),.26)]+vase((-1.25,2.05,c),.32)+vase((1.28,3.2,c),.32)
     # façade et flanc : fenêtres, colonnes, stores
     O+=[o for x in(-2.35,-1.75,1.75,2.35) for o in baie(x,a+.42,.30,.56,.50)]+flanc([o for y in(-1.15,-.35,.45,1.25) for o in baie(y,a+.42,.30,.56,0)],2.90,2.25)+flanc([o for y in(-1.95,.15,1.95) for o in baie(y,.35,.32,.50,0)],4.10,1.65)

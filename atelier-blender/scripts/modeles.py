@@ -7,7 +7,6 @@ from mathutils import Matrix, Vector as V
 CAVALIER=('torse_cavalier','tete_cavalier','Right','Left')
 # nom : modèle, animation, instant, réglages (os tournés en degrés autour de l'axe de tangage, 'nu' : sans cavalier)
 FIGES={
- 'dromadaire':('sol-mehariste','repos',.3,dict(nu=1)),'dromadaire-boit':('sol-mehariste','repos',.6,dict(nu=1,os={'Neck':42,'Head':6})),
  'equestre':('cavalier','attaque_cavalier',.30,{}),'eclaireur':('eclaireur','course',.35,{}),'hydre':('hydre','repos',.35,{}),
  'triton':('atlante','garde_trident',.3,{}),'hoplite':('lancier','garde_lance',.3,{}),'champion':('champion','garde',.3,{}),'armure':('champion','garde',.3,dict(garde=('Hips','Spine','Chest','UpperChest','Neck','Head','LeftShoulder','RightShoulder','LeftUpperArm','RightUpperArm'))),
  'anubis':('sol-elite','garde',.3,{}),'gardien':('sol-garde','garde',.3,{}),'archer-sol':('sol-archer','tir_arc',.55,{}),'archer':('archer','tir_arc',.55,{}),'lancier-sol':('sol-lancier','garde_lance',.3,{}),

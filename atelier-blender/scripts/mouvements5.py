@@ -30,7 +30,11 @@ def _pavois_tombe():
     def h(C,t):
         if id(C) not in M_: M_[id(C)]=mourir(('epee','bouclier'))
         p,D,ph=M_[id(C)](C,t); p=dict(p); k=lisse_(t,.05,.58); a=nz(Vv(0,.05,1)); n0=nz(Vv(.42,-1,.05)); R0=np.stack([nz(a-n0*(a@n0)),np.cross(n0,nz(a-n0*(a@n0))),n0],1); x1=nz(Vv(.80,-.60,0)); n1=Vv(0,0,1.); R1=np.stack([x1,np.cross(n1,x1),n1],1); R=slp(R0,R1,k**1.4); o=Vv(.40,-.42,.885)*(1-k)+Vv(.92,-.30,.2)*k
-        bas=min((o+R@Vv(x,y,-.10 if y else -.012))[2] for x,y in _CP); o[2]+=(.012-bas)*(1 if k>.05 else 0)+.035*sin(pi*np.clip((t-.58)/.16,0,1))*(t>.58); C.doigts(D,'l',(26,32,20)); p['ecu']=(tuple(o),tuple(R[:,2]),tuple(R[:,0])); p['montre']=('epee','pavois'); return p,D,ph
+        bas=min((o+R@Vv(x,y,-.10 if y else -.012))[2] for x,y in _CP); o[2]+=(.012-bas)*(1 if k>.05 else 0)+.035*sin(pi*np.clip((t-.58)/.16,0,1))*(t>.58); C.doigts(D,'l',(26,32,20)); p['ecu']=(tuple(o),tuple(R[:,2]),tuple(R[:,0])); p['montre']=('epee','pavois')
+        w=1-lisse_(t,.10,.36)   # la main garde la poignée au début de la chute, puis lâche
+        if w>0:
+            L_={n:D[n] for n in D if n.endswith('_l') and n.split('_')[0] in('clavicle','upperarm','lowerarm','hand')}; P=C.place(D,ph); D=dict(D); C.bras(D,P,'l',1,dict(ecu=p['ecu'],epaule=.30,coude_l=(.75,.35,-.75))); [D.__setitem__(n,slp(L_[n],D[n],w)) for n in L_]; w>.5 and C.doigts(D,'l',(58,78,52))
+        return p,D,ph
     return h
 # ---- le frondeur : G le poing, `s` la direction de la fronde (hauteur, tour), la poche au bout
 LF=.60

@@ -20,7 +20,7 @@ def modele(nom,p,a=0,s=1.0,mat=None):
     """une bête ou un personnage du jeu, figé (modeles.py), tourné vers -Y ; mat : marbre, bronze, or, granit, grès"""
     if nom not in MOD:
         f=f'{S}/perso/m-{nom}.blend'
-        if not os.path.exists(f): import subprocess; subprocess.run([sys.executable,f"{S}/scripts/{'chevaux' if nom.startswith(('cheval','cabre')) else 'modeles'}.py",nom],check=True,stdout=subprocess.DEVNULL)
+        if not os.path.exists(f): import subprocess; subprocess.run([sys.executable,f"{S}/scripts/{'chevaux' if nom.startswith(('cheval','cabre','dromadaire')) else 'modeles'}.py",nom],check=True,stdout=subprocess.DEVNULL)
         with bpy.data.libraries.load(f) as (de,vers): vers.collections=de.collections
         MOD[nom]=list(vers.collections[0].objects)
         for o in MOD[nom]:
