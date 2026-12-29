@@ -55,7 +55,7 @@ CINQ CARTES, CINQ CLIMATS
 
 UN MONDE VIVANT
 • Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
-• Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre.
+• Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre, qui débarquent vos troupes sur la rive d’en face.
 • Des bâtiments et des soldats sculptés un par un, avec leurs ombres et leurs armures.
 
 DES MURAILLES AUTOUR DE VOTRE CITÉ

@@ -25,6 +25,7 @@ import { STATE, villagerTask } from './entities.js';
 import { clamp, bruitPeriodique } from './utils.js';
 import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerEclair, Sorts, versVueClassique } from './sorts.js';
+import { dessinerPasserelle, hautDuMat, porteeParLaPlanche, rangDeLaPasserelle, rangSurLaPlanche } from './passerelle.js';
 import { dessinerBancs, dessinerSillages, dessinerNaufrage, dessinerCoque, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
 import { dessinerMur, dessinerPortail, rangerPortail, rangDuRempart, dessinerSolDesRemparts, dessinerApercu, tourEnLigne, dessinerTourEnLigne } from './remparts-dessin.js';
@@ -1877,6 +1878,7 @@ export class Renderer {
           || e.y < view.top - pad || e.y > view.bottom + pad) continue;
       if (e.playerIndex !== this.world.humanIndex && !this.isEntityVisible(e)) continue;
       if (e.type === 'tower') tourEnLigne(this.world, e);
+      if (e.passerelle) list.push({ kind: 'passerelle', navire: e, y: rangDeLaPasserelle(e) });
       if (e.def.portail) { rangerPortail(list, e, this.voisinDuRempart(e)); continue; }   // en biais, il se range en trois fois (js/remparts-dessin.js)
       list.push(e);
     }
@@ -1941,7 +1943,7 @@ export class Renderer {
     }
     this.preparer3d(list);
     this.auDessus = []; this.marquesDesBatis = [];
-    const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.y);
+    const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.passage && e.passage.k > 0 ? rangSurLaPlanche(e) : e.y);
     list.sort((a, b) => rang(a) - rang(b));
     // Les bâtiments dont on connaît les hauteurs, d'abord ; tout le reste vient ensuite, et chacun repasse
     // derrière ce qui est plus près de nous que lui, au pixel près (js/devant.js).
@@ -1959,6 +1961,7 @@ export class Renderer {
       else if (e.kind === 'decor') this.dessinerPiece(e.d, e.sprite);
       else if (e.kind === 'position') this.dessinerMonument(e.pos);
       else if (e.kind === 'etendard') this.dessinerEtendard(e.x, e.y);
+      else if (e.kind === 'passerelle') dessinerPasserelle(this.ctx, e.navire);
       else {
         // Ce qui est au sol d'abord, pour toute une suite de troupes : leurs
         // ombres, puis leurs anneaux de camp. Dans une mêlée, ni ombre ni
@@ -2059,6 +2062,16 @@ export class Renderer {
    * 'drawUnit'. Rend vrai quand le dessin est fait.
    */
   enGrand(u, dessin) {
+    if (u.passage && u.passage.k > 0 && !this.enHauteur) {
+      // Sur une passerelle : la troupe, son ombre et son anneau montent avec la planche (js/passerelle.js).
+      const ecart = porteeParLaPlanche(u), { ctx } = this;
+      if (!ecart) return false;
+      this.enHauteur = true;
+      ctx.save();
+      ctx.translate(ecart.dx, ecart.dy);
+      try { this[dessin](u); } finally { ctx.restore(); this.enHauteur = false; }
+      return true;
+    }
     if (!u.chef || this.dessineEnGrand) return false;
     const ctx = this.ctx, pied = u.y + u.radius * 0.45;
     this.dessineEnGrand = true;
@@ -2179,7 +2192,10 @@ export class Renderer {
       devant.repasser(this.ctx, x, y, x + p.w * k, y + p.h * k, e.d.y);
     } else if (e.kind === 'position') devant.repasser(this.ctx, e.pos.x - TILE * 1.2, e.pos.y - TILE * 4, e.pos.x + TILE * 1.6, e.pos.y + TILE, e.pos.y + 8);
     else if (e.kind === 'etendard') devant.repasser(this.ctx, e.x - TILE * 1.6, e.y - TILE * 4, e.x + TILE * 1.6, e.y + 8, e.y);
-    else {   // un mur, une tour de la ligne, un morceau de portail
+    else if (e.kind === 'passerelle') {
+      const { hx, hy, px, py } = e.navire.passerelle;
+      devant.repasser(this.ctx, Math.min(hx, px) - 12, Math.min(hy, py) - 34, Math.max(hx, px) + 16, Math.max(hy, py) + 26, Math.max(hy, py));
+    } else {   // un mur, une tour de la ligne, un morceau de portail
       const b = e.b || e, x = e.x ?? b.x;
       if (b.def.rempart || b.enLigne) devant.repasser(this.ctx, x - TILE * 1.6, rang - (b.type === 'tower' ? 116 : 84), x + TILE * 1.8, rang + TILE * 0.7, rang);
     }
@@ -2574,6 +2590,7 @@ export class Renderer {
       else this.dessinerCharge(u, this.calerX(u.x), this.calerY(sommet) + 2 + r * 1.1, r);
     }
     if (u.hp < u.maxHp) this.drawHealthBar(u.x, sommet === null ? u.y - r * 2.6 : sommet - 5, r * 1.7, u.hp / u.maxHp);
+    if (u.garrison && u.garrison.length > 0 && this.camera.zoom > 0.4) this.pastilleNombre(u.garrison.length, u.x, u.y - hautDuMat(u) - 9, u.player.color, 0.85);
     this.eclatsDeTravail(u, x, y, r);
   }
 

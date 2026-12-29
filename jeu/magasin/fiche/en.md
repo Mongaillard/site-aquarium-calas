@@ -57,7 +57,7 @@ FIVE MAPS, FIVE CLIMATES
 
 A LIVING WORLD
 • Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net, sparrows that take flight as you approach.
-• A port, fishing boats, triremes and great warships.
+• A port, fishing boats, triremes and great warships that land your troops on the far shore.
 • Buildings and soldiers sculpted one by one, shadows and armor included.
 
 WALLS AROUND YOUR CITY

@@ -30,6 +30,17 @@ export default {
 
   // --- js/main.js : les ordres au doigt ---
   "Point de ralliement défini": "Punto de reunión fijado",
+  "{0} montent à bord. Ensuite, touchez la terre où débarquer": "{0} suben a bordo. Después, toca la tierra donde desembarcar",
+  "{0} montent à bord": "{0} suben a bordo",
+  "Débarquement : {0} à terre": "Desembarco: {0} a tierra",
+  "Aucun soldat au repos tout près : sélectionnez vos troupes, puis touchez le navire": "Ningún soldado en reposo cerca: selecciona tus tropas y toca el navío",
+  "Cap sur la rive la plus proche": "Rumbo a la orilla más cercana",
+  "Vos soldats sont à bord : « Débarquer » les pose à terre": "Tus soldados están a bordo: «Desembarcar» los deja en tierra",
+  "Aucune rive où ce navire puisse les prendre.": "Ninguna orilla donde este navío pueda recogerlos.",
+  "Aucune rive où débarquer ici.": "Aquí no hay orilla donde desembarcar.",
+  "Ce navire ne peut pas accoster là.": "Este navío no puede atracar ahí.",
+  "Ce navire n’approche pas davantage : vos troupes finiront à pied": "Este navío no puede acercarse más: tus tropas seguirán a pie",
+  "Navire coulé, avec {0} des vôtres à bord": "Navío hundido, con {0} de los tuyos a bordo",
   "{0} unité(s) se mettent à l'abri": "{0} unidad(es) se refugian",
   "Touchez un {0} ou une tour": "Toca un {0} o una torre",
   "Double tap sur le bâtiment pour le sélectionner": "Doble toque en el edificio para seleccionarlo",

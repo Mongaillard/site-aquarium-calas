@@ -57,7 +57,7 @@ CINCO MAPAS, CINCO CLIMAS
 
 UN MUNDO VIVO
 • Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar, gorriones que alzan el vuelo a tu paso.
-• Un puerto, barcos de pesca, trirremes y grandes navíos de guerra.
+• Un puerto, barcos de pesca, trirremes y grandes navíos de guerra que desembarcan a tus tropas en la otra orilla.
 • Edificios y soldados esculpidos uno a uno, con sus sombras y sus armaduras.
 
 MURALLAS ALREDEDOR DE TU CIUDAD

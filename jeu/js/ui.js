@@ -628,7 +628,7 @@ export class UI {
     const first = selection[0];
     return selection.map((e) => e.id + (e.stance || '')).join(',')
       + '#' + (first.kind === 'building' ? (first.complete ? 'fini' : 'chantier') : '')
-      + '#' + (first.garrison ? first.garrison.length : '')
+      + '#' + selection.map((e) => (e.garrison ? e.garrison.length : '')).join('')
       + '#' + (first.verrouille ? 'verrou' : '')
       + '#' + player.age + '#' + player.techs.size
       + '#' + [this.game.attackMoveArmed, this.game.garrisonArmed, this.game.rallyArmed].join('')
@@ -698,6 +698,7 @@ export class UI {
         if (first.buildQueue && first.buildQueue.length > 0) {
           rows.push(`${ic('chantier')} ${txt`${first.buildQueue.length} chantier(s) en file`}`);
         }
+        if (def.transport) rows.push(`${ic('garrison')} ${txt`à bord ${this.world.transport.placesPrises(first)}/${def.transport.places}`}`);
         if (def.range > 1.5) rows.push(`${ic('attaquer')} ${txt`portée ${def.range}`}`);
         if ((first.isVillager || def.peche) && first.carry.amount > 0.5) {
           rows.push(`${ic(RESOURCE_ICONS[first.carry.type])} ${Math.floor(first.carry.amount)}/${first.carryCapacity()}`);
@@ -811,6 +812,18 @@ export class UI {
       buttons.push({
         icon: 'attaquer', label: txt('Attaquer ici'), toggled: this.game.attackMoveArmed,
         action: () => this.game.toggleAttackMove(),
+      });
+    }
+    // Des navires en main : faire monter les soldats d'à côté, ou débarquer (js/transport.js).
+    const navires = units.filter((u) => u.def.transport), charges = navires.filter((u) => u.garrison.length > 0);
+    if (charges.length > 0) {
+      buttons.push({ icon: 'sortir', label: txt`Débarquer (${charges.reduce((n, u) => n + u.garrison.length, 0)})`, action: () => this.game.debarquer(charges) });
+    }
+    if (navires.length > 0 && navires.length === units.length) {
+      buttons.push({
+        icon: 'garrison', label: txt('Embarquer'),
+        check: () => (navires.some((u) => this.world.transport.placesLibres(u) > 0) ? { ok: true } : { ok: false, reason: txt('Navire plein') }),
+        action: () => this.game.appelerABord(navires.filter((u) => this.world.transport.placesLibres(u) > 0)),
       });
     }
     if (units.length > 0 && this.world.buildings.some(
@@ -1310,6 +1323,7 @@ export class UI {
         <li>${txt`<b>Affecter quelqu'un à un chantier</b> : touchez un ${this.game.ouvrier()}, puis touchez le chantier — le même geste que pour l'envoyer au bois ou à la nourriture. La ligne <b>${ic('chantier')} Chantiers</b> de la barre <b>${ic('ouvriers')} Ouvriers</b> fait pareil avec ses <b>+ / −</b>, et un chantier sélectionné a son bouton <b>${ic('ouvriers')} +1 ouvrier</b>. (Double tap sur un chantier pour le sélectionner sans y envoyer personne.)`}</li>
         <li>${txt`Les ${this.game.ouvrier(2)} récoltent ${ic('food')} nourriture, ${ic('wood')} bois et ${ic('gold')} or ; il faut des <b>maisons</b> pour agrandir la population`}</li>
         <li>${txt`<b>${ic('port')} La mer</b> : un port se pose sur une rive, au bord d’une grande eau. Il construit les bateaux : envoyez un bateau de pêche sur un banc de poissons, il rapporte sa pêche au port tout seul. Les navires de guerre tirent aussi sur ce qui est près du rivage, et se réparent à côté du port`}</li>
+        <li>${txt`<b>${ic('garrison')} Débarquer</b> : la trirème et le grand navire portent vos troupes. Sélectionnez-les, touchez le navire : il vient les prendre à la rive. Tous montés, touchez la terre où les poser (un double tap reprend le navire en main). Coulé, il emporte tout son monde`}</li>
         <li>${txt`<b>Attitudes</b> (unité sélectionnée) : ${ic('aggressive')} agressif poursuit loin, ${ic('defensive')} défensif revient à son poste, ${ic('standGround')} position tenue ne bouge pas, ${ic('passive')} sans attaque ignore l'ennemi`}</li>
         <li>${txt`<b>Garnison</b> : des soldats sélectionnés s'abritent d'un appui sur votre ${nomDe('towncenter', this.game.civ)} ou une tour ; des ${this.game.ouvrier(2)}, par le bouton <b>${ic('garrison')} Abriter</b> puis l'abri. Les occupants s'y soignent et chacun ajoute une flèche. La <b>${ic('cloche')} cloche</b> y envoie tous les ${this.game.ouvrier(2)} d'un coup ; un second coup renvoie chacun à son poste`}</li>
         <li>${txt`<b>C'est vous qui affectez vos ouvriers</b> : quand un gisement s'épuise, le ${this.game.ouvrier()} rapporte son chargement puis attend vos ordres. La barre <b>${ic('ouvriers')} Ouvriers</b> montre qui fait quoi et permet de réaffecter d'un doigt`}</li>

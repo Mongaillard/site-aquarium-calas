@@ -326,7 +326,8 @@ export const UNIT_TYPES = {
   },
   // --- La flotte : formée au Port, elle ne quitte jamais l'eau (`naval` : la carte marine qu'elle suit, voir
   // js/mer.js — 'mer' : toute l'eau ; 'large' : à une case au moins de la terre ; 'haute' : à deux).
-  // `longueur` : de l'étrave à la poupe, en pixels monde (à TAILLE_NAVIRES), pour le doigt et l'anneau de sélection. ---
+  // `longueur` : de l'étrave à la poupe, en pixels monde (à TAILLE_NAVIRES), pour le doigt et l'anneau de sélection ;
+  // `transport` : les places à bord pour des troupes et des ouvriers, et la hauteur du pont, où va la passerelle (js/transport.js). ---
   bateauPeche: {
     id: 'bateauPeche', name: 'Bateau de pêche', pluriel: 'Bateaux de pêche', icon: 'bateauPeche', class: 'ship',
     cost: { wood: 60 }, trainTime: 20, hp: 60, speed: 1.5,
@@ -342,9 +343,9 @@ export const UNIT_TYPES = {
     attack: 7, attackType: 'pierce', range: 5, attackSpeed: 1.8,
     bonus: { ship: 3 },
     meleeArmor: 1, pierceArmor: 4, los: 8, radius: 30, longueur: 131, pop: 2,
-    naval: 'large', projectile: true,
+    naval: 'large', projectile: true, transport: { places: 8, pont: 15 },
     from: 'port', age: 1,
-    desc: 'Navire de guerre rapide : ses archers tirent sur les navires et sur les rives.',
+    desc: 'Navire de guerre rapide : ses archers tirent sur les navires et sur les rives. Transporte 8 soldats ou ouvriers.',
   },
   grandNavire: {
     id: 'grandNavire', name: 'Grand navire de guerre', pluriel: 'Grands navires de guerre', icon: 'grandNavire', class: 'ship',
@@ -352,9 +353,9 @@ export const UNIT_TYPES = {
     attack: 24, attackType: 'melee', range: 7, attackSpeed: 4.5,
     bonus: { building: 30, ship: 14 }, splash: 0.8,
     meleeArmor: 3, pierceArmor: 8, los: 9, radius: 38, longueur: 157, pop: 3,
-    naval: 'haute', projectile: true,
+    naval: 'haute', projectile: true, transport: { places: 16, pont: 25 },
     from: 'port', age: 2,
-    desc: 'Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage.',
+    desc: 'Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage. Transporte 16 soldats ou ouvriers.',
   },
 };
 

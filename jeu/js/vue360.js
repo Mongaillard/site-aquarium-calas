@@ -31,6 +31,7 @@ import { COTES, etapeDe, frisson, versDe } from './abattage.js';
 import { coteDessine, etatDe, futDe } from './arbres-dessin.js';
 import { Oiseaux360 } from './oiseaux360.js';
 import { Poissons } from './poissons360.js';
+import { DEMI_PASSERELLE, hauteurDuPont, hauteurSurLaPlanche, plancheDeBois } from './passerelle.js';
 import { Remparts360 } from './remparts360.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
@@ -67,6 +68,20 @@ const NAVIRES = { bateauPeche: 'bateau-peche', trireme: 'trireme', grandNavire: 
 const A_PLAT = new Set(['nenuphar', 'couvre', 'galet']);
 
 const carre = new T.PlaneGeometry(1, 1);
+/** Une planche d'une case : le bois de js/passerelle.js dessus et dessous, sa tranche tout autour. */
+function formeDePlanche(bois) {
+  const g = new T.BufferGeometry(), v = [], t = [], n = [];
+  const face = (coins, uv) => { const d = v.length / 3; for (const c of coins) v.push(...c); t.push(...uv); n.push(d, d + 1, d + 2, d, d + 2, d + 3); };
+  face([[0, 1, 0], [1, 1, 0], [1, 1, 1], [0, 1, 1]], [0, 0, 1, 0, 1, 1, 0, 1]);
+  face([[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [0, 0, 1, 0, 1, 1, 0, 1]);
+  for (const z of [0, 1]) face([[0, 0, z], [1, 0, z], [1, 1, z], [0, 1, z]], [0, 0.10, 1, 0.10, 1, 0.02, 0, 0.02]);   // (le longeron)
+  for (const x of [0, 1]) face([[x, 0, 0], [x, 0, 1], [x, 1, 1], [x, 1, 0]], [0.03, 0, 0.03, 1, 0.05, 1, 0.05, 0]);
+  g.setAttribute('position', new T.BufferAttribute(new Float32Array(v), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(t), 2)); g.setIndex(n);
+  const image = new T.Texture(bois);
+  image.flipY = false; image.colorSpace = T.NoColorSpace; image.minFilter = T.LinearMipmapLinearFilter; image.magFilter = T.LinearFilter; image.anisotropy = 4; image.needsUpdate = true;
+  const l = DEMI_PASSERELLE / TILE;
+  return { g, image, r: { min: [0, -0.07, -l], max: [1, 0, l], troue: false }, rayon: 2 };
+}
 const auSol = new T.BufferGeometry();   // un carré d'une case couché, de son angle nord-ouest à son angle sud-est
 auSol.setAttribute('position', new T.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1]), 3));
 auSol.setAttribute('uv', new T.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
@@ -343,6 +358,7 @@ export class Vue360 {
     for (const t of this.troupeaux.values()) t.texture.dispose();
     for (const l of this.lots.values()) if (l.planche) l.planche.dispose();
     for (const f of this.formes.values()) if (f.g) f.g.dispose();
+    if (this.formePasserelle) { this.formePasserelle.g.dispose(); this.formePasserelle.image.dispose(); }
     for (const p of this.images.values()) p.then((t) => t.dispose(), () => {});
     for (const u of this.monde.units) { delete u._vue360; delete u._os; }
     this.gl.dispose(); this.gl.forceContextLoss();
@@ -914,6 +930,27 @@ export class Vue360 {
     o.haut = o.f.r.max[1] * METRE * TAILLE_NAVIRES;
   }
 
+  /** La passerelle d'un navire à quai : une planche en volume, de la rive au plat-bord (js/passerelle.js, js/transport.js). */
+  majPasserelle(navire) {
+    const p = navire.passerelle, bois = plancheDeBois();
+    if (!bois) return;
+    const f = (this.formePasserelle ||= formeDePlanche(bois)), cle = `passerelle-${navire.id}`;
+    let o = this.objets.get(cle);
+    if (!o) {
+      const corps = new T.Mesh(f.g, this.matieres.modele(f, { mobile: true }));
+      corps.frustumCulled = false; corps.matrixAutoUpdate = false; this.scene.add(corps);
+      this.objets.set(cle, o = { nom: 'passerelle', f, corps, ombre: null });
+    }
+    o.image = this.image;
+    const x = p.px / TILE, z = p.py / TILE, y = 0.05, X = (this.axeX ||= new T.Vector3()), Y = (this.axeY ||= new T.Vector3()), Z = (this.axeZ ||= new T.Vector3());
+    X.set(p.hx / TILE - x, hauteurDuPont(navire) / TILE - y, p.hy / TILE - z);
+    const long = X.length(), l = Math.hypot(X.x, X.z) || 1;
+    Z.set(-X.z / l, 0, X.x / l); Y.crossVectors(Z, X).normalize();
+    o.corps.matrix.makeBasis(X, Y, Z).setPosition(x, y, z); o.corps.matrixWorld.copy(o.corps.matrix);
+    o.corps.visible = this.dansLeCadre(x, 0.3, z, long + 0.5);
+    this.marquer(0, (p.px + p.hx) / 2 + 4, (p.py + p.hy) / 2 + 3, long * TILE * 0.52, DEMI_PASSERELLE * 1.3, Math.atan2(p.hy - p.py, p.hx - p.px), [0.0, 0.05, 0.08], 0.42);
+  }
+
   // --- Les troupes et les bêtes ---------------------------------------------------------------
 
   /** L'angle sous lequel l'œil voit quelqu'un tourné vers `cap` : 0 de face, π/2 vers la droite. */
@@ -930,7 +967,7 @@ export class Vue360 {
       if (!this.dansLeCadre(u.x / TILE, 0.7, u.y / TILE, u.def.naval ? 3.5 : 1.6)) { if (u.def.naval) { const o = this.objets.get(u); if (o) { o.image = this.image; o.corps.visible = false; } } continue; }
       this.devant.push(u);
       const anim = rendu.animDe(u);
-      if (u.def.naval) this.majNavire(u, anim);
+      if (u.def.naval) { this.majNavire(u, anim); if (u.passerelle) this.majPasserelle(u); }
       else this.majTroupe(u, anim);
       if (u.selected) {
         const c = u.playerIndex === monde.humanIndex ? [1, 1, 1] : monde.allies(u.playerIndex, monde.humanIndex) ? [0.62, 0.91, 0.87] : [1, 0.5, 0.5];
@@ -979,14 +1016,14 @@ export class Vue360 {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
       const k = rendu.vueDe(u, angle, !!clip.virage);
       cap = u._vue3d.cap;
-      if (!(sprite.def.ombre && this.ombreExacte(sprite.def.ombre, clip, k, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
+      if (!hauteurSurLaPlanche(u) && !(sprite.def.ombre && this.ombreExacte(sprite.def.ombre, clip, k, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, x, z, grand);
     } else {
       this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
       if (sprite) this.corpsSimple(u, sprite, anim, x, z, grand);
       else this.marquer(4, u.x, u.y, a * 0.7, a * 0.7, 0, rvb(u.player.color.main), 0.95);   // son image est en route
     }
-    if (!(u.isAnimal && u.playerIndex < 0)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
+    if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
   }
 
   /** La planche d'un geste aux couleurs de qui la porte (comme Renderer.poserImage3D). */
@@ -1000,7 +1037,7 @@ export class Vue360 {
    * ou c'est la caméra —, la nouvelle se fond très vite sur l'ancienne, comme en vue classique.
    */
   corpsDe(u, source, clip, image, cap, x, z, grand) {
-    const toit = this.toits.length ? this.plafond(x, z) : Infinity;
+    const toit = this.toits.length ? this.plafond(x, z) : Infinity, haut = hauteurSurLaPlanche(u);
     const pas = clip.virage ? 0.5 : 1, a = this.angleVu(cap) / DEMI_TOUR, t = this.temps;
     let v = u._vue360;
     if (!v || t - v.t > 0.25) v = u._vue360 = { k: null, t, avant: null, debut: 0, dernier: null };
@@ -1010,9 +1047,9 @@ export class Vue360 {
     if (v.dernier && v.dernier.k !== v.k) { v.avant = v.dernier; v.debut = t; }
     v.dernier = { clip, image, k: v.k };
     const q = v.avant ? (t - v.debut) / Math.max(0.09, pivotDe(u.def).fondu) : 1;
-    if (!(q >= 0 && q < 1)) { v.avant = null; this.vignette(source, clip, v.k, image, x, z, 1, grand, 0, toit); return; }
-    this.vignette(source, v.avant.clip, v.avant.k, v.avant.clip === clip ? image : v.avant.image, x, z, Math.min(1, 2 - 2 * q), grand, 0, toit);
-    if (q > 0) this.vignette(source, clip, v.k, image, x, z, -Math.min(1, 2 * q), grand, 0, toit);
+    if (!(q >= 0 && q < 1)) { v.avant = null; this.vignette(source, clip, v.k, image, x, z, 1, grand, haut, toit); return; }
+    this.vignette(source, v.avant.clip, v.avant.k, v.avant.clip === clip ? image : v.avant.image, x, z, Math.min(1, 2 - 2 * q), grand, haut, toit);
+    if (q > 0) this.vignette(source, clip, v.k, image, x, z, -Math.min(1, 2 * q), grand, haut, toit);
   }
 
   /** Une image d'un geste, dressée. `force` négative : par-dessus l'autre (voir panneaux, vue360-matieres.js). */
@@ -1229,6 +1266,7 @@ export class Vue360 {
           rendu.eclatsDeTravail(u, u.x, u.y, u.radius);
           const haut = (this.objets.get(u)?.haut || 1.6) * TILE;
           if (u.carry && u.carry.amount > 0.5 && u.def.peche && this.dresser2d(u.x, u.y, haut)) rendu.dessinerCharge(u, u.x, u.y, u.radius * 0.4);
+          if (u.garrison && u.garrison.length > 0 && this.dresser2d(u.x, u.y, haut)) rendu.pastilleNombre(u.garrison.length, u.x, u.y - (u.hp < u.maxHp ? 16 : 8), u.player.color, 0.85);
           if (u.hp < u.maxHp && this.dresser2d(u.x, u.y, haut)) rendu.drawHealthBar(u.x, u.y - 4, u.radius * 1.7, u.hp / u.maxHp);
         } else if (sprite && (u.hp < u.maxHp || u.gatherAnim > 0 || (u.carry && u.carry.amount > 0.5))) {
           // (Le dessin de la vue classique a les pieds un peu au sud du point : `radius` × 0,45.)

@@ -20,6 +20,7 @@ import { SpatialGrid, RNG, dist, dist2, canAfford, payCost, clamp } from './util
 import { AIPlayer } from './ai.js';
 import { Remparts } from './remparts.js';
 import { Debords } from './debords.js';
+import { Transport } from './transport.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -179,6 +180,7 @@ export class World {
     dresserLaMer(this.map);
     this.remparts = new Remparts(this);   // murs et portails (js/remparts.js)
     this.debords = new Debords(this);     // les cases où un bâtiment dépasse de son emprise (js/debords.js)
+    this.transport = new Transport(this);   // les troupes à bord des navires (js/transport.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
@@ -713,6 +715,8 @@ export class World {
       const unit = this.pathQueue.shift();
       // Une unité qui a reçu son chemin entre-temps (ou s'est arrêtée) n'attend plus rien.
       if (!unit || unit.dead || !unit.pathPending || !unit.pathRequest) continue;
+      // Sur une passerelle, au-dessus de l'eau : elle cherchera sa route une fois à terre.
+      if (unit.passage) { unit.pathPending = false; unit.passage.chemin = true; continue; }
       const req = unit.pathRequest;
       processed++;
       // (Un navire cherche sa route sur sa carte marine.)
@@ -1269,7 +1273,8 @@ export class World {
     // attaque ». Les villageois ne se défendent que contre d'autres villageois
     // (comme dans AoE : face à un soldat, mieux vaut fuir ou se réfugier).
     // (Et pas contre un bâtiment que son camp réserve à l'assaut.)
-    if (entity.kind === 'unit' && source && !source.dead && !entity.garrisonedIn
+    // (Ni un navire qui accoste, ni qui est sur sa passerelle : sous les traits, on finit de débarquer.)
+    if (entity.kind === 'unit' && source && !source.dead && !entity.garrisonedIn && !entity.escale && !entity.passage
         && entity.stance !== 'passive' && !entity.def.heal
         && (entity.state === STATE.IDLE || (entity.state === STATE.MOVE && !entity.destination))
         && !this.laisseALAssaut(entity.playerIndex, source)) {
@@ -1327,14 +1332,22 @@ export class World {
         if (k >= 0) g.splice(k, 1);
         entity.garrisonedIn = null;
       }
+      // Un navire coule avec tout son monde.
+      if (entity.garrison && entity.garrison.length > 0) {
+        const perdus = entity.garrison.splice(0);
+        for (const u of perdus) { u.garrisonedIn = null; this.killEntity(u, source); }
+        if (entity.playerIndex === this.humanIndex) this.pushEvent({ type: 'notice', text: txt`Navire coulé, avec ${perdus.length} des vôtres à bord` });
+      }
       if (!entity.isAnimal) {
         owner.stats.lost++;
         if (source && this.players[source.playerIndex]) this.players[source.playerIndex].stats.killed++;
       }
-      this.effects.push({ kind: 'death', x: entity.x, y: entity.y, life: 1.2, max: 1.2, color: owner.color.main });
+      // (Perdu en mer : l'eau se referme, rien ne reste.)
+      const enMer = !entity.def.naval && this.map.planDe(entity.x, entity.y) >= 0;
+      if (!enMer) this.effects.push({ kind: 'death', x: entity.x, y: entity.y, life: 1.2, max: 1.2, color: owner.color.main });
       // Le corps reste un moment à terre : une unité en 3D y joue sa chute
       // (voir Renderer.dessinerCadavres) ; les autres n'en dessinent rien.
-      if (!entity.isAnimal) {
+      if (!entity.isAnimal && !enMer) {
         this.effects.push({
           kind: 'cadavre', x: entity.x, y: entity.y, type: entity.type, facing: entity.facing,
           // La vue sous laquelle le rendu montrait la troupe (état d'affichage seul ; -1 sans rendu).
@@ -1895,10 +1908,18 @@ export class World {
         return { kind: 'heal', target };
       }
     }
+    // Un de ses navires sous le doigt, et des troupes à terre en main : elles montent à bord.
+    if (target && target.playerIndex === playerIndex && target.kind === 'unit' && target.def.transport
+        && units.some((u) => this.transport.peutMonter(target, u))) {
+      const partis = this.transport.embarquer(units, target);
+      if (partis > 0) return { kind: 'embarquer', target, workers: partis };
+    }
     // (Ni soi ni un allié : on n'attaque que l'autre bord — et les bêtes.)
     if (target && !this.allies(target.playerIndex, playerIndex) && !target.dead) {
       for (const u of units) {
         if (u.isVillager && target.kind === 'building' && !target.complete) continue;
+        // Un navire chargé, une cible trop loin dans les terres pour ses armes : ce sont ses troupes qui y vont.
+        if (u.garrison && u.garrison.length > 0 && this.transport.horsDePortee(u, target) && this.transport.debarquer(u, target.x, target.y)) continue;
         // Une soigneuse n'attaque pas : elle suit la troupe jusque-là.
         if (u.def.heal || u.def.peche) { u.moveTo(worldX, worldY); continue; }
         u.attackEntity(target);
@@ -1951,6 +1972,15 @@ export class World {
         for (const u of others) u.moveTo(worldX, worldY, options.aggressive);
         return { kind: 'gather', res, workers: villagers.length, spread };
       }
+    }
+    // Des navires chargés envoyés à terre : ils y posent leurs troupes. (Le reste du groupe s'y rend.)
+    const charges = units.filter((u) => u.garrison && u.garrison.length > 0);
+    if (charges.length && this.map.planDe(worldX, worldY) < 0) {
+      const partis = charges.filter((u) => this.transport.debarquer(u, worldX, worldY));
+      const autres = units.filter((u) => !partis.includes(u));
+      if (autres.length) this.formationMove(autres, worldX, worldY, options.aggressive);
+      if (partis.length) return { kind: 'debarquer', workers: partis.reduce((n, u) => n + u.garrison.length, 0) };
+      return { kind: 'move' };
     }
     this.formationMove(units, worldX, worldY, options.aggressive);
     // Partis l'esprit libre, les soldats se défendront en chemin ; rappelés d'un combat, ils rentrent sans se retourner.
@@ -2150,6 +2180,7 @@ export class World {
     // contenir) : elle n'a ni place dans la formation ni pas du groupe — elle
     // le gardait, et sortait au pas du bélier.
     units = units.filter((u) => !u.garrisonedIn);
+    if (units.length === 0) return;
     if (units.length === 1) { units[0].groupSpeed = 0; units[0].moveTo(x, y, aggressive); return; }
     // Le groupe avance au rythme du plus lent : l'armée arrive ensemble.
     let slowest = Infinity;

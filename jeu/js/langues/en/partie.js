@@ -30,6 +30,17 @@ export default {
 
   // --- js/main.js : les ordres au doigt ---
   "Point de ralliement défini": "Rally point set",
+  "{0} montent à bord. Ensuite, touchez la terre où débarquer": "{0} boarding. Next, tap the land where they should disembark",
+  "{0} montent à bord": "{0} boarding",
+  "Débarquement : {0} à terre": "Landing: {0} going ashore",
+  "Aucun soldat au repos tout près : sélectionnez vos troupes, puis touchez le navire": "No idle soldiers nearby: select your troops, then tap the ship",
+  "Cap sur la rive la plus proche": "Heading for the nearest shore",
+  "Vos soldats sont à bord : « Débarquer » les pose à terre": "Your soldiers are aboard: “Disembark” sets them ashore",
+  "Aucune rive où ce navire puisse les prendre.": "No shore where this ship can pick them up.",
+  "Aucune rive où débarquer ici.": "No shore to land on here.",
+  "Ce navire ne peut pas accoster là.": "This ship can’t moor there.",
+  "Ce navire n’approche pas davantage : vos troupes finiront à pied": "This ship can’t get any closer: your troops will finish on foot",
+  "Navire coulé, avec {0} des vôtres à bord": "Ship sunk, with {0} of yours aboard",
   "{0} unité(s) se mettent à l'abri": "{0} unit(s) taking shelter",
   "Touchez un {0} ou une tour": "Tap a {0} or a tower",
   "Double tap sur le bâtiment pour le sélectionner": "Double tap the building to select it",

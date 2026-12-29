@@ -121,6 +121,11 @@ function serializeUnit(u) {
     // Mur que l'on perce pour atteindre sa cible : de même.
     ...(u.breche ? { breche: serializeBreche(u.breche) } : {}),
     garrisonedIn: refId(u.garrisonedIn),
+    // Un navire : qui est à bord, où il accoste, sa passerelle ; une troupe qui la franchit (js/transport.js).
+    ...(u.garrison && u.garrison.length ? { garrison: u.garrison.map(refId).filter((id) => id !== null) } : {}),
+    ...(u.escale ? { escale: structuredClone(u.escale) } : {}),
+    ...(u.passerelle ? { passerelle: { ...u.passerelle } } : {}),
+    ...(u.passage ? { passage: { ...u.passage, navire: refId(u.passage.navire), points: [...u.passage.points] } } : {}),
     // Poste quitté au son de la cloche : une ferme ou un chantier, par numéro.
     posteAvantAbri: u.posteAvantAbri
       ? { ...u.posteAvantAbri, farm: refId(u.posteAvantAbri.farm), site: refId(u.posteAvantAbri.site) }
@@ -461,6 +466,11 @@ export function restoreWorld(data) {
         entity.pendingJob = job.farm === null && saved.pendingJob.farm ? null : job;
       }
       entity.garrisonedIn = cible(saved.garrisonedIn);
+      if (entity.garrison) entity.garrison = (saved.garrison || []).map(cible).filter(Boolean);
+      entity.escale = saved.escale ? structuredClone(saved.escale) : null;
+      entity.passerelle = saved.passerelle ? { ...saved.passerelle } : null;
+      // (Un navire coulé pendant qu'on y montait : la troupe finit sa planche sans lui.)
+      entity.passage = saved.passage ? { ...saved.passage, navire: cible(saved.passage.navire) || { dead: true }, points: [...saved.passage.points] } : null;
       // (Champ absent des sauvegardes plus anciennes : pas de riposte en cours.)
       const delaisse = saved.reprise ? cible(saved.reprise.batiment) : null;
       const percee = (b) => (b ? { cible: cible(b.cible) || null, auto: !!b.auto, revoir: b.revoir || 0 } : null);

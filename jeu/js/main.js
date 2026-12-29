@@ -726,6 +726,11 @@ class Game {
   }
 
   pruneSelection() {
+    // Toutes les troupes en main sont montées à bord : c'est leur navire qu'on a en main, il n'y a plus qu'à toucher la terre.
+    const nef = this.selection.length > 0 && this.selection[0].garrisonedIn;
+    if (nef && nef.kind === 'unit' && this.selection.every((e) => e.garrisonedIn && e.garrisonedIn.kind === 'unit')) {
+      this.setSelection([...new Set(this.selection.map((e) => e.garrisonedIn))]);
+    }
     if (this.selection.some((e) => e.dead)) {
       this.selection = this.selection.filter((e) => !e.dead);
       this.ui.refreshSelection(true);
@@ -834,7 +839,9 @@ class Game {
       this.garrisonArmed = false;
       this.ui.setBuildHint('');
       const shelter = this.devantSousLeDoigt(p, this.world.entityAt(p.x, p.y, this.world.humanIndex, this.tapTolerance()), this.world.humanIndex);
-      if (shelter && shelter.kind === 'building' && shelter.def.garrison && ownUnits.length) {
+      if (shelter && shelter.kind === 'unit' && shelter.def.transport && ownUnits.length) {
+        this.embarquer(ownUnits, shelter);
+      } else if (shelter && shelter.kind === 'building' && shelter.def.garrison && ownUnits.length) {
         const sent = this.world.garrisonUnits(ownUnits, shelter);
         if (sent > 0) {
           this.ui.toast(txt`${sent} unité(s) se mettent à l'abri`);
@@ -907,6 +914,10 @@ class Game {
           return;
         }
       }
+      // Des troupes en main, un de ses navires sous le doigt, de la place à bord : elles embarquent.
+      // (Le double appui, lui, sélectionne le navire.)
+      if (!isDouble && entity.kind === 'unit' && ownUnits.some((u) => this.world.transport.peutMonter(entity, u))
+          && this.embarquer(ownUnits, entity)) return;
       // Des villageois en main + un chantier (ou une ferme) sous le doigt :
       // on les envoie travailler, exactement comme sur un arbre ou un buisson.
       // Sans cette règle, l'appui sélectionnait le bâtiment et l'ordre se
@@ -1050,6 +1061,8 @@ class Game {
         ? (reparation ? txt`${result.workers} ouvriers envoyés à la réparation` : txt`${result.workers} ouvriers envoyés sur le chantier`)
         : (reparation ? txt('Ouvrier envoyé à la réparation') : txt('Ouvrier envoyé sur le chantier')));
     }
+    if (result && result.kind === 'embarquer') this.direEmbarquement(result.workers);
+    if (result && result.kind === 'debarquer') this.ui.toast(txt`Débarquement : ${result.workers} à terre`);
     if (result && result.kind === 'hunt') {
       const bete = result.target;
       this.ui.toast(bete.playerIndex === this.world.humanIndex
@@ -1058,7 +1071,7 @@ class Game {
     }
     const colors = {
       attack: '#ff6b6b', hunt: '#ff9b6b', gather: '#ffd166', build: '#8ecae6',
-      livrer: '#ffd166', repair: '#8ecae6', garrison: '#c39bf6', move: '#9bf6a0', heal: '#8ff0c0',
+      livrer: '#ffd166', repair: '#8ecae6', garrison: '#c39bf6', embarquer: '#c39bf6', debarquer: '#9bf6a0', move: '#9bf6a0', heal: '#8ff0c0',
     };
     this.pingOrder(worldX, worldY, colors[result ? result.kind : 'move'] || '#9bf6a0');
     this.audio.play('order');
@@ -1145,7 +1158,7 @@ class Game {
       if (geste.abri) {
         // Toute l'armée est à l'abri : on montre l'abri, son bouton « Libérer » est là.
         this.camera.centerOn(geste.abri.x, geste.abri.y);
-        this.ui.toast(txt('Vos soldats sont à l’abri : « Libérer » les fait sortir'));
+        this.ui.toast(geste.abri.kind === 'unit' ? txt('Vos soldats sont à bord : « Débarquer » les pose à terre') : txt('Vos soldats sont à l’abri : « Libérer » les fait sortir'));
       }
     }
     this.audio.play('select');
@@ -1186,6 +1199,44 @@ class Game {
     const released = this.world.releaseGarrison(building);
     if (released.length === 0) this.audio.play('error');
     else this.audio.play('order');
+    this.ui.refreshSelection(true);
+  }
+
+  // --- Les troupes à bord des navires (js/transport.js) ---------------------
+
+  /** Ces troupes montent à bord de ce navire. Rend faux si aucune n'est partie. */
+  embarquer(units, navire) {
+    const partis = this.world.transport.embarquer(units, navire);
+    if (partis === 0) { this.audio.play('error'); return false; }
+    this.direEmbarquement(partis);
+    this.audio.play('order');
+    this.vibrate(10);
+    this.pingOrder(navire.x, navire.y, '#c39bf6');
+    this.ui.refreshSelection(true);
+    return true;
+  }
+
+  direEmbarquement(partis) {
+    // (La première fois, on dit la suite.)
+    const neuf = !this.gestesDits.has('embarquer');
+    this.gestesDits.add('embarquer');
+    this.ui.toast(neuf ? txt`${partis} montent à bord. Ensuite, touchez la terre où débarquer` : txt`${partis} montent à bord`);
+  }
+
+  /** Le bouton « Embarquer » d'un navire : il appelle les soldats au repos tout près. */
+  appelerABord(navires) {
+    let partis = 0;
+    for (const n of navires) partis += this.world.transport.appeler(n);
+    if (partis > 0) { this.audio.play('order'); this.ui.toast(txt`${partis} montent à bord`); }
+    else { this.audio.play('error'); this.ui.toast(txt('Aucun soldat au repos tout près : sélectionnez vos troupes, puis touchez le navire'), 'error'); }
+    this.ui.refreshSelection(true);
+  }
+
+  /** Le bouton « Débarquer » : à la rive la plus proche. */
+  debarquer(navires) {
+    let a = 0;
+    for (const n of navires) if (this.world.transport.debarquer(n)) a += n.garrison.length;
+    if (a > 0) { this.audio.play('order'); this.ui.toast(txt('Cap sur la rive la plus proche')); } else this.audio.play('error');
     this.ui.refreshSelection(true);
   }
 

@@ -152,7 +152,7 @@ export function dessinerSillages(rendu, view) {
  * au plus près de son cap. Affaire d'image seulement, la partie n'en sait rien.
  */
 export function capMontre(u, enRoute = false) {
-  if (enRoute || u.state !== STATE.IDLE) return u.facing;
+  if (enRoute || u.state !== STATE.IDLE || u.passerelle) return u.facing;   // (à quai, il est déjà rangé : js/transport.js)
   const m = u._mouillage;
   if (m && m.x === u.x && m.y === u.y && m.f === u.facing) return m.cap;
   const carte = u.world.map, demi = u.def.longueur / 2;

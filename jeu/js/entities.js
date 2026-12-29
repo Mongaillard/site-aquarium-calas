@@ -32,6 +32,8 @@ export const STATE = {
 // trajet par ordre, toutes causes confondues ; au-delà, l'unité s'arrête là où
 // elle est plutôt que de tourner en rond.
 const BODY = 0.6;
+/** Un navire, au plus : sa carte (js/mer.js) le tient déjà loin des rives. Plus large, sa coque compterait deux fois, et il se coincerait dans un chenal d'une case que son chemin lui fait prendre. */
+const COQUE = 12.6;
 const LOOKAHEAD = 12;
 const MAX_REPATHS = 10;
 
@@ -181,7 +183,10 @@ export class Unit extends Entity {
     this.guardPoint = null;      // poste à tenir
     this.autoTarget = false;     // cible prise d'initiative (poursuite limitée)
     this.groupSpeed = 0;         // vitesse imposée par le groupe (0 = libre)
-    this.garrisonedIn = null;    // bâtiment qui l'abrite
+    this.garrisonedIn = null;    // bâtiment qui l'abrite, ou navire qui la porte
+    // Les troupes à bord d'un navire, et la passerelle qu'elles franchissent (js/transport.js).
+    if (this.def.transport) this.garrison = [];
+    this.escale = null; this.passerelle = null; this.passage = null;
     this.gatherAnim = 0;
     this.pathPending = false;
     this.pendingJob = null; // poste à prendre après la livraison en cours
@@ -248,6 +253,8 @@ export class Unit extends Entity {
    */
   prendOrdre() {
     if (this.garrisonedIn) return false;
+    if (this.escale) this.world.transport.larguer(this);                       // un navire qui allait accoster
+    if (this.passage && this.passage.monte) this.world.transport.rebrousser(this);   // une troupe qui y montait
     this.groupSpeed = 0;
     this.posteAvantAbri = null;
     this.breche = null;
@@ -479,7 +486,7 @@ export class Unit extends Entity {
    */
   chooseGatherSpot(tx, ty) {
     const map = this.carte;
-    const r = this.radius * BODY;
+    const r = this.demiCorps;
     // (Un bateau tend ses filets à côté du banc, pas dessus.)
     const marge = this.def.naval ? TILE * 1.25 : TILE / 2 + r + 1;
     const cx = tx * TILE + TILE / 2, cy = ty * TILE + TILE / 2;
@@ -706,6 +713,8 @@ export class Unit extends Entity {
     if (this.repathCooldown > 0) this.repathCooldown -= dt;
     if (this.approcheSuspendue > 0) this.approcheSuspendue -= dt;
     if (this.gatherAnim > 0) this.gatherAnim -= dt;
+    if (this.passage) { this.world.transport.passer(this, dt); return; }   // sur une passerelle : elle la finit d'abord
+    if (this.garrison && this.world.transport.tenir(this, dt)) return;     // un navire à quai ne bouge pas
 
     // Désempilement : les unités à l'arrêt ou au corps à corps se repoussent
     // doucement, sinon une escouade finit dessinée sur un seul pixel.
@@ -751,7 +760,7 @@ export class Unit extends Entity {
    *  - défensif / agressif : tout ennemi dans le champ de vision
    */
   tryAcquireTarget(dt) {
-    if (this.stance === 'passive') return false;
+    if (this.stance === 'passive' || this.escale) return false;
     this.scanCooldown -= dt;
     if (this.scanCooldown > 0) return false;
     this.scanCooldown = 0.4;
@@ -1234,6 +1243,7 @@ export class Unit extends Entity {
 
   updateGarrisonMove(dt) {
     const shelter = this.target;
+    if (shelter && shelter.kind === 'unit') { this.world.transport.rejoindre(this, dt); return; }
     if (!shelter || shelter.dead || !shelter.canGarrison(this)) {
       this.target = null;
       this.state = STATE.IDLE;
@@ -1410,7 +1420,7 @@ export class Unit extends Entity {
     }
 
     const map = this.carte;
-    const r = this.radius * BODY;
+    const r = this.demiCorps;
     const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
     const last = path.length - 1;
 
@@ -1516,6 +1526,9 @@ export class Unit extends Entity {
     return false;
   }
 
+  /** Le demi-côté de son corps contre ce qui ne bouge pas (murs, arbres, rives), en pixels. */
+  get demiCorps() { const r = this.radius * BODY; return this.def.naval ? Math.min(r, COQUE) : r; }
+
   /**
    * Déplacement avec contournement des obstacles.
    *
@@ -1527,7 +1540,7 @@ export class Unit extends Entity {
    */
   tryMove(dx, dy, capX = dx, capY = dy) {
     const map = this.carte;
-    const r = this.radius * BODY;
+    const r = this.demiCorps;
     // Prise dans une case bloquée (bâtiment posé dessus, partie restaurée…) :
     // aucun pas n'y serait permis. On la remet sur la case libre la plus proche.
     const tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
