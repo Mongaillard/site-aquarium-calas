@@ -378,6 +378,16 @@ def ecurie():
     O+=dallage(lambda x,y:.95 if abs(x+.30+.12*sin(y*3))<.80 and y<-2.2 else (.6 if -2.4<x<2.6 and -2.3<y<.6 else 0),-2.5,2.7,-5.2,.7,.42,X.pave)
     O+=dattiers([(-4.75,2.25,2.9),(-3.0,4.55,3.5),(-.35,4.75,3.7),(2.25,4.65,3.4),(4.75,3.05,2.6)])+buissons([(-4.95,-.65,.44,'blanc'),(-3.0,-3.95,.42,'rose'),(2.35,-4.05,.42,'blanc'),(4.95,1.75,.36,None),(4.65,-1.75,.40,None)])+alfas([(-5.0,.75,.44),(4.45,-2.85,.44),(-2.1,-4.65,.38),(5.15,-.45,.40)])
     return O+rochers([(-5.05,-1.95,.32),(5.1,-1.15,.26),(-4.9,3.35,.34),(3.75,-3.85,.26),(.15,-4.95,.18)],13)+touffes(5.3,70,13,lambda x,y:abs(x+.3)<1 and y<-3)
+_ENG={}
+def engin(nom,p,a=0,s=.62):
+    """un vrai engin de l'armée (engins_soleil.py), à l'arrêt, exposé dans la cour. Ses matières à lui ne remplacent pas celles du bâtiment."""
+    import pieces, engins_soleil as ES; from engins_peuples import ENGINS; from engins import etat
+    avant,r=dict(vars(X)),pieces.rng; eq=list(X.equipe)
+    if not _ENG: ES.mat_sol(); _ENG.update(vars(X))
+    else: vars(X).update(_ENG)
+    graine(7); av=set(bpy.data.objects); O,an=ES.POUR[nom]['f'](); O=list(O)+list(an('repos',0.,etat(nom,'repos',0.))); [bpy.data.objects.remove(o) for o in set(bpy.data.objects)-av-set(O)]
+    e=[m for m in X.equipe if m not in eq]; [delattr(X,k) for k in list(vars(X)) if k not in avant]; vars(X).update(avant); X.equipe=eq+e; pieces.rng=r
+    return ici(O,p,a,s)
 def atelier_siege():
     """la halle aux machines : pylônes, grande voile, un bélier et un onagre prêts à partir"""
     graine(314); O=sol3s(4); x0,x1,y0,y1=-2.75,2.95,.25,3.45; h=2.85
@@ -386,12 +396,12 @@ def atelier_siege():
     O+=[boite('lin',x0+.4,x1-.4,y0-.12,y0+.16,h-.12,h+.16,X.poutre,.03)]+vigas(x0+.6,x1-.6,y0-.12,h+.02,9)+voile((x0+.45,y0-.75,h-.45),(x1-.45,y0-.75,h-.45),(x1-.3,y1-.9,h+.55),(x0+.3,y1-.9,h+.55),.20,26,14)+[tube('per',[(x0+.45,y0-.72,h-.43),(x1-.45,y0-.72,h-.43)],.035,X.poutre,res=2)]+[tube('pec',[(x,y0-.02,h-.02),(x,y0-.74,h-.42)],.028,X.poutre,res=2) for x in(x0+.55,(x0+x1)/2,x1-.55)]
     # sous la halle : charpente et roues ; dehors : l'onagre et le bélier du jeu
     O+=pile_planches((-1.55,2.55,.14),0,1.6)+roue((-.35,2.75,.60),.46,0,.055,.18)+roue((.45,2.72,.56),.42,0,.055,.18)+rondin((1.0,2.75,.25),(2.3,2.75,.25),.13)+rondin((1.0,2.50,.25),(2.3,2.50,.25),.13)+rondin((1.05,2.62,.47),(2.25,2.62,.47),.13)+chevalet((1.55,1.45,.14),.1)+rondin((.85,1.45,.80),(2.25,1.45,.80),.12)
-    O+=modele('onagre-sol',(-1.15,-.85,.02),G*.35,1.22)+modele('belier-sol',(1.55,-1.95,.02),G*.30,1.15)
+    O+=engin('sol-catapulte',(-1.15,-1.05,.02),G*.35,.70)+engin('sol-belier',(.95,-2.25,.02),-G*.10,.68)
     O+=pile_rondins((-3.55,-1.35,0),G-.08,2.2,4,.175)+[o for x,y in((-2.55,-2.55),(-2.20,-2.70),(-2.38,-2.35)) for o in spheres([(x,y,.16)],.17,X.claveau,2)]+spheres([(-2.38,-2.54,.42)],.17,X.claveau,2)+table_or((3.65,-1.05,0),G)+[boite('ou',3.55,3.70,-1.35,-1.0,.49,.53,X.fer,.01)]+ici(hache((0,0,0),0,.12),(3.35,-.55,0))+caisse((-.45,-3.05,0),.42,.2)+tonneau((-.95,-2.95,0),.20,.52)
     from chantier import chevre
     O+=chevre((4.05,1.95,0),2.35,.3)+flanc(store(1.7,.85,1.05,1.42,(0,0,0))+roue((.35,-.22,.42),.40,0,.05,.15)+roue((-.45,-.22,.42),.40,0,.05,.15),x1+.10,1.55)+pile_planches((4.35,-.05,0),G-.1,1.5)
     O+=muret((-4.35,-2.95),(-2.95,-3.25),.40)+pilier((-4.45,-2.90,0),.92,.36)+pilier((-2.85,-3.30,0),.92,.36)+[brins(24,.6,.030,2.2,X.ble,.018,.2,(U(-2.0,2.5),U(-2.6,.2),.03)) for _ in range(6)]
-    for x in(-1.95,2.65): O+=etendard((x,-4.05,0),0,1.65,.48)
+    for x,y in((-1.95,-4.05),(3.55,-3.35)): O+=etendard((x,y,0),0,1.65,.48)
     O+=drapeau((x1-.2,y1-.1,h+.2),2.15,1.10,.48,VENT_S)+dallage(lambda x,y:.92 if abs(x-.15+.12*sin(y*3))<1.7 and y<y0-.2 and y>-3.4 or abs(x-.3)<.95 and y<-3.2 else 0,-2.2,2.6,-5.2,.1,.44,X.pave)
     O+=dattiers([(-4.35,.95,2.8),(-3.95,3.35,3.4),(-1.0,4.75,3.7),(1.65,4.75,3.6),(4.55,3.55,2.8)])+buissons([(-4.95,-.35,.44,'blanc'),(-3.65,-3.85,.40,None),(3.95,-3.05,.44,'rose'),(4.95,1.0,.38,'blanc'),(1.35,-4.35,.32,None)])+alfas([(-4.95,-1.75,.42),(4.75,-1.85,.44),(-1.25,-4.55,.38),(3.25,-3.95,.36),(5.1,2.75,.40)])
     return O+rochers([(-5.05,1.85,.34),(5.15,-.85,.28),(-4.75,-3.15,.24),(4.45,-3.55,.24),(.35,-4.95,.18)],14)+touffes(5.3,70,14,lambda x,y:abs(x-.3)<1.2 and y<-3)

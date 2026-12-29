@@ -12,7 +12,7 @@ FIGES={
  'anubis':('sol-elite','garde',.3,{}),'gardien':('sol-garde','garde',.3,{}),'archer-sol':('sol-archer','tir_arc',.55,{}),'archer':('archer','tir_arc',.55,{}),'lancier-sol':('sol-lancier','garde_lance',.3,{}),
  'colosse':('sol-garde','garde',.3,dict(garde=('',),vise=[(a+b,a+c,d) for a,k in(('Left',1),('Right',-1)) for b,c,d in(('UpperLeg','LowerLeg',(k*.10,-1,.02)),('LowerLeg','Foot',(0,.02,-1)),('Foot','Toes',(0,-1,-.25)),('UpperArm','LowerArm',(k*.12,-.10,-1)),('LowerArm','Hand',(-k*.10,-1,-.12)))])),
  **{n:(m,'repos',.2,dict(vise=[(a+q,b+q,d) for q in('_g','_d') for a,b,d in(('bras_av','avant_bras_av',(0,.25,-1)),('avant_bras_av','canon_av',(0,-1,-.06)),('canon_av','pied_av',(0,-1,-.03)),('cuisse_ar','jambe_ar',(0,-1,-.35)),('jambe_ar','canon_ar',(0,1,-.42)),('canon_ar','pied_ar',(0,-1,-.03)))],os={p+q:88 for p in('pied_av','pied_ar') for q in('_g','_d')})) for n,m in(('sphinx-couche','sol-sphinx'),('chacal-couche','sol-chacal'))},
- 'sphinx':('sol-sphinx','repos',.2,{}),'chacal':('sol-chacal','repos',.2,{}),'onagre-sol':('sol-catapulte','repos',0,{}),'belier-sol':('sol-belier','repos',0,{})}
+ 'sphinx':('sol-sphinx','repos',.2,{}),'chacal':('sol-chacal','repos',.2,{})}
 def pelage(o,groupes):
     """la couleur du poil : la médiane de la texture sur les cuisses et les épaules"""
     im=[i for i in bpy.data.images if i.size[0]>8][0]; w,h=im.size; px=np.array(im.pixels[:]).reshape(h,w,4); G=[g.name for g in o.vertex_groups]; ok={v.index for v in o.data.vertices if v.groups and G[max(v.groups,key=lambda q:q.weight).group] in groupes}
