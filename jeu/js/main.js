@@ -319,20 +319,22 @@ class Game {
       this.ui.etatVue360('attente');
       this.ui.toast(txt('La vue à 360° se prépare…'));
       let vue = null;
+      // (Plus longtemps que d'ordinaire : le réseau traîne. On le dit, et la partie continue en vue classique.)
+      const lenteur = setTimeout(() => { if (this.running) this.ui.toast(txt('Les modèles 3D tardent à arriver : la vue à 360° s’ouvrira dès qu’ils seront là')); }, 12000);
       try {
         const { Vue360 } = await import('./vue360.js');
         if (!this.running) return;
         vue = new Vue360(this.renderer);
-        await vue.preparer((part) => this.ui.etatVue360('attente', part));
+        await vue.preparer((part) => { if (this.running) this.ui.etatVue360('attente', part); }, () => this.running);
         if (!this.running) { vue.jeter(); return; }
         vue.surPerte = () => { this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
         this.vue = this.renderer.vue360 = vue;
       } catch (erreur) {
         console.warn('Vue à 360° :', erreur);
         if (vue) vue.jeter();
-        if (this.running) { this.ui.etatVue360('classique'); this.ui.toast(txt('La vue à 360° n’a pas pu s’ouvrir sur ce téléphone'), 'error'); }
+        if (this.running) { this.ui.etatVue360('classique'); this.ui.toast(txt`La vue à 360° n’a pas pu s’ouvrir sur ce téléphone (${erreur.message})`, 'error'); }
         return;
-      } finally { this.vueEnRoute = false; }
+      } finally { clearTimeout(lenteur); this.vueEnRoute = false; }
     }
     const cam = this.camera, { tour } = this.vue;
     // On arrive par le dessus, là où la vue classique et celle-ci se ressemblent le plus, puis la caméra s'incline.

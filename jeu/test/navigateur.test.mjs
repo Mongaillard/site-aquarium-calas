@@ -1394,6 +1394,8 @@ const relecture = await page.evaluate(async () => {
     const seul = ['drawEntities', 'drawFog', 'eclairer', 'drawParticules', 'drawEffects', 'animerEau'];
     for (const f of seul) rendu[f] = () => {};
     g.paused = true;
+    // (Sur une machine chargée, le jeu essaie une image plus fine ou moins fine de lui-même : pas entre les deux images qu'on compare.)
+    const { fige } = rendu.cadence; rendu.cadence.fige = true;
     try {
       rendu.render(0); rendu.render(0);
       const garde = rendu.solGarde, pret = lire();
@@ -1403,7 +1405,7 @@ const relecture = await page.evaluate(async () => {
       let somme = 0;
       for (let k = 0; k < pret.length; k++) somme += Math.abs(pret[k] - direct[k]);
       r.solPret.ecart = +(somme / pret.length).toFixed(4);
-    } finally { rendu.solPretRefuse = false; for (const f of seul) delete rendu[f]; g.paused = pause; }
+    } finally { rendu.cadence.fige = fige; rendu.solPretRefuse = false; for (const f of seul) delete rendu[f]; g.paused = pause; }
   }
   // Une bête abattue tombe là où elle était, tournée comme elle : la dernière image de sa chute est la carcasse.
   const mod = await import('./js/sprites.js');
@@ -1527,6 +1529,7 @@ const interfaceRelue = await page.evaluate(async () => {
   }
   const i = loin.ty * map.w + loin.tx;
   w.fog.explored[i] = 1; w.fog.visible[i] = 0; w.fog.dirty = true;
+  R.particles.length = 0;   // (d'anciens éclats qui s'éteignent fausseraient le compte)
   const p0 = R.particles.length;
   w.effects.push({ kind: 'death', x: loin.tx * T + 16, y: loin.ty * T + 16, life: 1.2, max: 1.2, color: '#c33' },
     { kind: 'hit', x: loin.tx * T + 16, y: loin.ty * T + 16, life: 0.3, max: 0.3 });

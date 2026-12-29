@@ -99,6 +99,39 @@ try {
       check('rejouer, des troupes sorties de la mémoire : la partie suivante s’ouvre sans attendre pour rien', s < 6 && !reste.length, `${s.toFixed(1)} s ; il manque : ${reste.join(', ') || 'rien'}`);
     },
   });
+  // La vue à 360° : ses modèles refusés un moment, elle montrait pour toute la partie les images plates de la vue classique,
+  // la même façade sous tous les angles. (Vu le 29/12/2026 sur l'iPhone d'un ami du joueur.)
+  const ouvrir360 = (page) => page.evaluate(() => { window.__jeu.basculerVue(true); });
+  const volumes = (page) => page.evaluate(() => {
+    const g = window.__jeu, v = g.vue; if (!v || !g.camera.tour) return null;
+    const noms = [...v.objets.values()].map((o) => o.nom), attendus = g.world.buildings.filter((b) => b.playerIndex === 0 && !b.dead).map((b) => v.modeleDe(b).nom);
+    return { attendus, plats: attendus.filter((n) => !noms.includes(n)), arbres: [...v.bois.values()].filter((f) => f.a).length };
+  });
+  const enVolume = async (page, s) => { let r = null; for (let i = 0; i < s * 4; i++) { r = await volumes(page); if (r && !r.plats.length && r.arbres) break; await page.waitForTimeout(250); } return r; };
+  const bon = (r) => !!r && r.attendus.length > 0 && !r.plats.length && r.arbres > 0;
+  let ferme = false;
+  await Promise.all([
+    partie(5, 'vue360-refusee', (chemin) => (ferme && /vue360\/.*\.(bin|webp)$/.test(chemin) ? { code: 503 } : null), {
+      avant: 2500,
+      ensuite: async (page) => {
+        ferme = true; await ouvrir360(page); await page.waitForTimeout(8000);
+        const pendant = await volumes(page), attente = await page.evaluate(() => document.querySelector('#btn-360').classList.contains('attente')), t = await page.evaluate(() => window.__jeu.world.time);
+        check('modèles refusés : on reste en vue classique, le bouton dit qu’elle se prépare', pendant === null && attente && t > 1, JSON.stringify({ pendant, attente, t }));
+        ferme = false;
+        const apres = await enVolume(page, 40);
+        check('… et la vue à 360° s’ouvre d’elle-même, bâtiments et arbres en volume, dès qu’ils arrivent', bon(apres), JSON.stringify(apres));
+      },
+    }),
+    partie(6, 'vue360-ancien', () => null, {
+      avant: 2500,
+      ensuite: async (page) => {
+        await page.evaluate(() => { delete window.DecompressionStream; window.createImageBitmap = () => Promise.reject(new TypeError('non pris en charge')); });
+        await ouvrir360(page);
+        const r = await enVolume(page, 40);
+        check('un téléphone plus ancien (ni décompression ni images à la volée) a les mêmes modèles', bon(r), JSON.stringify(r));
+      },
+    }),
+  ]);
   let coupe = true;
   await partie(3, 'perdu', (chemin) => (coupe && /centre-ville|maison|sol-/.test(chemin) ? { code: 503 } : null), {
     ensuite: async (page, vues) => {

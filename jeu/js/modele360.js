@@ -13,9 +13,74 @@ const FINS = [8191, 8191, 8191, 4095, 4095];
  * Rend `places` (quatre nombres par sommet, le dernier vide), `points` (la place
  * dans l'image) — tous de 0 à 65535 —, `facettes`, et `legeres` (sa version de loin, ou null : `r.loin` indices).
  */
-export async function decodeModele(tampon, r) {
-  const flux = new Blob([tampon]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return demeler(new Uint8Array(await new Response(flux).arrayBuffer()), r);
+export const decodeModele = (tampon, r) => ouvrir(tampon, (o) => demeler(o, r));
+
+/** Décomprime, puis `lire`. Un téléphone sans décompression (iOS 16.3 et avant), ou qui s'y trompe, passe par la nôtre. */
+async function ouvrir(tampon, lire) {
+  try {
+    const flux = new Blob([tampon]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return lire(new Uint8Array(await new Response(flux).arrayBuffer()));
+  } catch { return lire(degonfler(new Uint8Array(tampon))); }
+}
+
+const LONG = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258], LONG_BITS = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0];
+const LOIN = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577];
+const ORDRE = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+
+/** Les codes d'un arbre de Huffman, d'après leurs longueurs : combien de chaque longueur, et les symboles dans l'ordre. */
+function arbreDe(longueurs) {
+  const combien = new Uint16Array(16), rang = new Uint16Array(16), symboles = new Uint16Array(longueurs.length);
+  for (const l of longueurs) combien[l]++;
+  combien[0] = 0;
+  for (let l = 1; l < 16; l++) rang[l] = rang[l - 1] + combien[l - 1];
+  longueurs.forEach((l, i) => { if (l) symboles[rang[l]++] = i; });
+  return { combien, symboles };
+}
+
+/** La décompression « deflate » dans son enveloppe zlib (RFC 1950 et 1951), écrite ici : rien à télécharger pour l'avoir. */
+export function degonfler(e) {
+  let i = 2, tenus = 0, reste = 0, s = new Uint8Array(e.length * 4), n = 0;
+  if ((e[0] & 15) !== 8 || ((e[0] << 8) | e[1]) % 31) throw new Error('modèle illisible');
+  const bits = (k) => { while (reste < k) { if (i >= e.length) throw new Error('modèle tronqué'); tenus |= e[i++] << reste; reste += 8; } const v = tenus & ((1 << k) - 1); tenus >>>= k; reste -= k; return v; };
+  const place = (k) => { if (n + k > s.length) { const t = new Uint8Array(Math.max(s.length * 2, n + k)); t.set(s); s = t; } };
+  const symbole = ({ combien, symboles }) => {
+    let code = 0, premier = 0, rang = 0;
+    for (let l = 1; l < 16; l++) { code |= bits(1); const c = combien[l]; if (code - c < premier) return symboles[rang + code - premier]; rang += c; premier = (premier + c) << 1; code <<= 1; }
+    throw new Error('modèle illisible');
+  };
+  for (let dernier = 0; !dernier;) {
+    dernier = bits(1);
+    const genre = bits(2);
+    if (genre === 0) {
+      tenus = reste = 0;
+      const l = e[i] | (e[i + 1] << 8); i += 4;
+      if (i + l > e.length) throw new Error('modèle tronqué');
+      place(l); s.set(e.subarray(i, i + l), n); n += l; i += l;
+      continue;
+    }
+    if (genre === 3) throw new Error('modèle illisible');
+    let lettres, ecarts;
+    if (genre === 1) { lettres = arbreDe(Array.from({ length: 288 }, (_, k) => (k < 144 ? 8 : k < 256 ? 9 : k < 280 ? 7 : 8))); ecarts = arbreDe(new Array(30).fill(5)); }
+    else {
+      const a = bits(5) + 257, b = bits(5) + 1, c = bits(4) + 4, courts = new Array(19).fill(0), tous = [];
+      for (let k = 0; k < c; k++) courts[ORDRE[k]] = bits(3);
+      const t = arbreDe(courts);
+      while (tous.length < a + b) {
+        const v = symbole(t);
+        if (v < 16) tous.push(v);
+        else { const quoi = v === 16 ? tous.at(-1) : 0; for (let k = v === 16 ? 3 + bits(2) : v === 17 ? 3 + bits(3) : 11 + bits(7); k; k--) tous.push(quoi); }
+      }
+      lettres = arbreDe(tous.slice(0, a)); ecarts = arbreDe(tous.slice(a));
+    }
+    for (let v; (v = symbole(lettres)) !== 256;) {
+      if (v < 256) { place(1); s[n++] = v; continue; }
+      const l = LONG[v - 257] + bits(LONG_BITS[v - 257]), d = symbole(ecarts), recul = LOIN[d] + bits(d < 4 ? 0 : (d >> 1) - 1);
+      if (recul > n) throw new Error('modèle illisible');
+      place(l);
+      for (let k = 0; k < l; k++, n++) s[n] = s[n - recul];
+    }
+  }
+  return s.subarray(0, n);
 }
 
 export function demeler(o, { n, i: m, loin = 0, os = 0 }) {
@@ -53,10 +118,7 @@ export function demeler(o, { n, i: m, loin = 0, os = 0 }) {
  * Les gestes d'une bête (assets/vue360/<nom>-gestes.bin) : pour chaque image, pour chaque os, douze nombres — trois
  * lignes d'une rotation suivie d'une place, en mètres. `r` : sa ligne du registre.
  */
-export async function decodeGestes(tampon, r) {
-  const flux = new Blob([tampon]).stream().pipeThrough(new DecompressionStream('deflate'));
-  return demelerGestes(new Uint8Array(await new Response(flux).arrayBuffer()), r);
-}
+export const decodeGestes = (tampon, r) => ouvrir(tampon, (o) => demelerGestes(o, r));
 
 export function demelerGestes(o, { os, portee, gestes }) {
   const images = Math.max(...Object.values(gestes).map(([debut, n]) => debut + n)), par = os * 12, N = images * par;

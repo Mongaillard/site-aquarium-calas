@@ -5,7 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { BUILDING_TYPES, UNIT_TYPES } from '../js/config.js';
-import { demeler, PAS_TOIT, toitsDe } from '../js/modele360.js';
+import { degonfler, demeler, PAS_TOIT, toitsDe } from '../js/modele360.js';
 import { INCLINAISON, Tour } from '../js/tour.js';
 
 const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,6 +50,16 @@ console.log('\n--- Les toits vus du ciel ---');
   check('sous l’auvent, on lit la hauteur de sa toile, et elle suit sa pente', Math.abs(a(0, -0.8) - 1.93) < 0.08 && Math.abs(a(1, 1.5) - 1.17) < 0.08, `${a(0, -0.8).toFixed(2)} m, ${a(1, 1.5).toFixed(2)} m`);
   check('… rien autour, ni sur un mur vu par la tranche', a(-3, 0) === 0 && a(3, 0) === 0 && a(0, 3) === 0);
   check('la vue s’en sert pour toute troupe, et n’en calcule qu’un par image', /const toit = this\.toits\.length \? this\.plafond\(x, z\)/.test(lire('js/vue360.js')) && /this\.toitFait === this\.image/.test(lire('js/vue360.js')));
+}
+
+console.log('\n--- La décompression de secours ---');
+{
+  // Un téléphone sans DecompressionStream (iOS 16.3 et avant) lit les mêmes modèles par la nôtre ; ici, contre celle de Node.
+  const dossier = path.join(JEU, 'assets/vue360'), faux = fs.readdirSync(dossier).filter((f) => f.endsWith('.bin')).filter((f) => { const o = fs.readFileSync(path.join(dossier, f)); return Buffer.compare(zlib.inflateSync(o), Buffer.from(degonfler(new Uint8Array(o)))); });
+  check('elle rend chaque modèle à l’octet près', !faux.length, faux.join(', '));
+  const court = zlib.deflateSync(Buffer.from('au doigt et à l’œil '.repeat(400))), brut = Buffer.alloc(70000, 7), refuse = (o) => { try { degonfler(new Uint8Array(o)); return false; } catch { return true; } };
+  check('… les blocs non comprimés aussi', !Buffer.compare(brut, Buffer.from(degonfler(new Uint8Array(zlib.deflateSync(brut, { level: 0 }))))));
+  check('… et un fichier coupé court, ou qui n’en est pas un, est refusé', refuse(court.subarray(0, court.length >> 1)) && refuse(Buffer.from('<!doctype html>')));
 }
 
 console.log('\n--- Les modèles livrés ---');

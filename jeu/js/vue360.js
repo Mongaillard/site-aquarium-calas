@@ -21,7 +21,7 @@ import * as T from './vendor/trois-vue.min.js';
 import { tailleDe } from './traces.js';
 import { corpsDe, poseBete, resteDe } from './betes.js';
 import { BUILDING_TYPES, TAILLE_NAVIRES, TAILLE_TROUPES, TILE, UNIT_TYPES } from './config.js';
-import { lireFichier } from './chargement.js';
+import { insister, lireFichier } from './chargement.js';
 import { ESPECES as ARBRES, nomDeLArbre } from './climats.js';
 import { ECHELLE_DECOR } from './decor.js';
 import { BLOCK, TERRAIN } from './map.js';
@@ -202,6 +202,15 @@ class Troupeau {
   }
 }
 
+/** Les octets d'une image, prêts pour la carte graphique : décodés à part quand le téléphone sait faire, par une `<img>` sinon. */
+async function imageDe(octets) {
+  const image = new Blob([octets], { type: 'image/webp' });
+  try { return await createImageBitmap(image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { /* l'autre chemin */ }
+  const im = new Image(), adresse = URL.createObjectURL(image);
+  try { await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error('image illisible')); im.src = adresse; }); } finally { URL.revokeObjectURL(adresse); }
+  return im;
+}
+
 export class Vue360 {
   /** `rendu` : le Renderer de la partie. Lève une erreur si ce téléphone n'a pas de quoi dessiner en 3D. */
   constructor(rendu) {
@@ -229,7 +238,7 @@ export class Vue360 {
     const { map } = this.monde;
     this.commun = communs(map.w, map.h, FOG_MARGE);
     this.matieres = atelier(this.commun);
-    this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
+    this.utile = () => !this.jetee; this.registre = {}; this.formes = new Map(); this.images = new Map(); this.paquets = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
     this.remparts = new Remparts360(this);
     this.troupeaux = new Map(); this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
@@ -258,17 +267,26 @@ export class Vue360 {
 
   // --- Chargement ------------------------------------------------------------
 
-  /** Tout ce qu'il faut pour une première image : le registre, les modèles de ce qu'on a sous les yeux, le sol. */
-  async preparer(avance = () => {}) {
-    this.registre = await lireFichier(`${DOSSIER}modeles.json`, 'json', { fois: 4 });
+  /**
+   * Tout ce qu'il faut pour une première image : le registre, les modèles de ce qu'on a sous les yeux, le sol. Un fichier
+   * qui n'arrive pas est redemandé aussi longtemps qu'il le faut (tant que `utile()`) : ouverte sans ses modèles, la vue
+   * dressait à leur place les images de la vue classique, la même façade sous tous les angles, et pour toute la partie.
+   */
+  async preparer(avance = () => {}, utile = () => true) {
+    this.utile = () => !this.jetee && utile();
+    this.registre = await lireFichier(`${DOSSIER}modeles.json`, 'json', { utile: this.utile });
     const noms = new Set();
     for (const b of this.monde.buildings) if (this.seVoit(b)) noms.add(this.modeleDe(b)?.nom);
+    const batis = [...noms].filter((n) => this.registre[n]);
     for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(NAVIRES[u.type]); else if (!u.dead && u.isAnimal && this.seVoit(u)) noms.add(BETES[u.aspect]);
     for (const res of this.monde.map.resources.values()) if (this.connu(res.tx, res.ty)) noms.add(this.modeleDeRessource(res));
     const liste = [...noms].filter((n) => n && this.registre[n]);
     let fait = 0;
-    await Promise.all(liste.map((n) => this.forme(n).catch(() => null).then(() => avance(++fait / liste.length))));
-    if (this.jetee) return;
+    let raison = null;
+    await Promise.all(liste.map((n) => this.forme(n).catch((e) => { raison = e; }).then(() => avance(++fait / liste.length))));
+    if (!this.utile()) return;
+    // Arrivés, mais ce téléphone n'en a su lire aucun : mieux vaut la vue classique que des façades qui tournent avec nous.
+    if (raison && batis.length && batis.every((n) => this.formes.get(n).absent)) throw new Error('3D-1', { cause: raison });
     // Le sol sous les yeux, puis une image pour rien : la carte graphique prépare tout avant qu'on ne le montre.
     // (La partie continue pendant ce temps, en vue classique : sa caméra ne nous est prêtée que le temps de cette image.)
     for (let i = 0; i < 60 && !this.jetee && this.majSols(3); i++) await new Promise((ok) => setTimeout(ok, 0));
@@ -282,27 +300,32 @@ export class Vue360 {
    * le registre dit alors lequel, et où. Un paquet ne reste en mémoire que le temps d'y prendre ce qu'on vient chercher.
    */
   async octets(fichier) {
-    const lire = (f) => lireFichier(DOSSIER + f, 'arrayBuffer', { fois: 4 });
+    const lire = (f, juste) => lireFichier(DOSSIER + f, 'arrayBuffer', { utile: this.utile, juste });
     const rang = this.registre.paquets?.[fichier];
     if (!rang) return lire(fichier);
     const [paquet, debut, taille] = rang;
-    if (!this.paquets.has(paquet)) { this.paquets.set(paquet, lire(paquet)); setTimeout(() => this.paquets.delete(paquet), 20000); }
+    if (!this.paquets.has(paquet)) {
+      const fin = Object.values(this.registre.paquets).reduce((f, [p, d, t]) => (p === paquet ? Math.max(f, d + t) : f), 0);
+      const contenu = lire(paquet, (c) => c.byteLength >= fin);   // (une page d'excuses de l'hébergeur, ou un paquet coupé court, n'en est pas un)
+      this.paquets.set(paquet, contenu);
+      const oublier = () => { if (this.paquets.get(paquet) === contenu) this.paquets.delete(paquet); };
+      contenu.then(() => setTimeout(oublier, 20000), oublier);
+    }
     return (await this.paquets.get(paquet)).slice(debut, debut + taille);
   }
 
   /** L'image d'un fichier de la vue, sur la carte graphique. */
   peinture(nom) {
-    if (!this.images.has(nom)) this.images.set(nom, (async () => {
-      const fichier = `${nom}.webp`; let im;
-      if (this.registre.paquets?.[fichier]) im = await createImageBitmap(new Blob([await this.octets(fichier)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-      else {
-        im = new Image();
-        await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error(`${nom} : image absente`)); im.src = DOSSIER + fichier; });
-      }
-      const t = new T.Texture(im);
-      t.flipY = false; t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true;
-      return t;
-    })());
+    if (!this.images.has(nom)) {
+      const image = this.octets(`${nom}.webp`).then(imageDe).then((im) => {
+        const t = new T.Texture(im);
+        t.flipY = false; t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true;
+        t.onUpdate = () => { t.onUpdate = null; im.close?.(); };   // copiée sur la carte graphique : la mémoire du téléphone est rendue
+        return t;
+      });
+      image.catch(() => this.images.delete(nom));   // (à redemander, pas à garder)
+      this.images.set(nom, image);
+    }
     return this.images.get(nom);
   }
 
@@ -312,7 +335,7 @@ export class Vue360 {
     if (!f) {
       f = { pret: false, attente: null, g: null };
       this.formes.set(nom, f);
-      f.attente = (async () => {
+      f.attente = insister(async () => {
         const r = this.registre[nom], [octets, image, ombre, os] = await Promise.all([
           this.octets(`${nom}.bin`), this.peinture(r.image), r.ombre ? this.peinture(`${nom}-ombre`) : null, r.gestes ? this.octets(`${nom}-gestes.bin`) : null]);
         const m = await decodeModele(octets, r), g = new T.BufferGeometry();
@@ -323,8 +346,8 @@ export class Vue360 {
         if (m.legeres) { loin = new T.BufferGeometry(); loin.setAttribute('position', g.attributes.position); loin.setAttribute('uv', g.attributes.uv); loin.setIndex(new T.BufferAttribute(m.legeres, 1)); }
         Object.assign(f, { g, loin, r, image, ombre, gestes, pret: true, rayon: Math.hypot(...r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(r.min[i])))) });
         return f;
-      })();
-      f.attente.catch(() => { f.absent = true; });   // (l'image du jeu le remplace : voir silhouette)
+      }, { fois: 3, utile: this.utile });
+      f.attente.catch((e) => { f.absent = true; if (this.utile()) console.warn('Vue à 360° :', nom, e); });   // (arrivé, mais illisible : l'image du jeu le remplace, voir silhouette)
     }
     return f.attente;
   }

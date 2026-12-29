@@ -140,7 +140,8 @@ try {
   await photo('batir');
   const nb = await page.evaluate(() => window.__jeu.world.buildings.length);
   if (pose) await page.touchscreen.tap(pose.x, pose.y);
-  await page.waitForTimeout(700);
+  // (On attend le chantier, pas une durée : sans carte graphique, l'image qui le pose peut tarder.)
+  await page.waitForFunction((n) => window.__jeu.world.buildings.length > n, nb, { timeout: 15000 }).catch(() => {});
   check('le chantier s’ouvre là où le doigt l’a posé', !!pose && await page.evaluate(([n, p]) => { const b = window.__jeu.world.buildings; return b.length === n + 1 && b[n].tx === p.tx && b[n].ty === p.ty; }, [nb, pose]));
 
   console.log('\n--- Les remparts ---');

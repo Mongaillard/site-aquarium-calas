@@ -28,14 +28,16 @@ const patienter = (ms) => new Promise((ok) => {
 
 /**
  * Lance `faire(essai)` jusqu'à ce qu'elle aboutisse. `echec(erreur)` : prévenu au premier raté, le temps de montrer autre
- * chose. `fois` : nombre d'essais au plus (sans fin sinon). Une erreur `introuvable` n'en vaut que trois.
+ * chose. `fois` : nombre d'essais au plus (sans fin sinon). Une erreur `introuvable` n'en vaut que trois. `utile()` : faux
+ * dès que plus personne n'attend la réponse, et l'on cesse de demander.
  */
-export async function insister(faire, { echec, fois = Infinity } = {}) {
+export async function insister(faire, { echec, fois = Infinity, utile = null } = {}) {
   for (let essai = 0; ; essai++) {
     try { return await faire(essai); } catch (erreur) {
       if (essai === 0) echec?.(erreur);
       if (essai + 1 >= (erreur?.introuvable ? Math.min(fois, ESSAIS_INTROUVABLE) : fois)) throw erreur;
       await patienter(DELAIS[Math.min(essai, DELAIS.length - 1)]);
+      if (utile && !utile()) throw erreur;
     }
   }
 }
@@ -49,10 +51,14 @@ async function demander(src, essai) {
 
 /**
  * Le contenu d'un fichier, en entier (`lire` : json, blob, arrayBuffer). `entetes` reçoit ce que le serveur en dit,
- * `echec` l'erreur du premier raté.
+ * `echec` l'erreur du premier raté. `juste(contenu)` : est-ce bien lui, et en entier ? Sinon il est redemandé.
  */
-export function lireFichier(src, lire = 'arrayBuffer', { fois, entetes, echec } = {}) {
-  return insister(async (essai) => { const r = await demander(src, essai); entetes?.(r.headers); const contenu = await r[lire](); recus++; return contenu; }, { fois, echec });
+export function lireFichier(src, lire = 'arrayBuffer', { fois, entetes, echec, utile, juste } = {}) {
+  return insister(async (essai) => {
+    const r = await demander(src, essai); entetes?.(r.headers); const contenu = await r[lire]();
+    if (juste && !juste(contenu)) throw new Error(txt`${src} : ${contenu.byteLength ?? 0}`);   // (sa taille dit ce qui est arrivé à sa place)
+    recus++; return contenu;
+  }, { fois, echec, utile });
 }
 
 /** Une image redemandée après un raté, sous une adresse que `<img>` peut montrer ; à rendre par URL.revokeObjectURL. */
