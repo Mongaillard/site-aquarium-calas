@@ -25,6 +25,7 @@ export default {
   "Un adversaire est hors de combat": "Un adversario está fuera de combate",
   "Position prise !": "¡Posición tomada!",
   "L’image du jeu s’est abîmée : touchez ici pour la refaire": "La imagen del juego se ha dañado: toca aquí para rehacerla",
+  "Le téléphone avait coupé le jeu : la partie reprend à sa dernière sauvegarde": "El teléfono había cortado el juego: la partida sigue desde su último guardado",
   "Le téléphone avait effacé l’image du jeu : votre partie est intacte": "El teléfono había borrado la imagen del juego: tu partida está intacta",
   "Position perdue ! Touchez pour voir où": "¡Posición perdida! Toca para ver dónde",
   "L’adversaire prend une position": "El adversario toma una posición",

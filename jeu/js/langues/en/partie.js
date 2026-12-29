@@ -25,6 +25,7 @@ export default {
   "Un adversaire est hors de combat": "One opponent is out of the fight",
   "Position prise !": "Point captured!",
   "L’image du jeu s’est abîmée : touchez ici pour la refaire": "The game’s picture got damaged: tap here to redraw it",
+  "Le téléphone avait coupé le jeu : la partie reprend à sa dernière sauvegarde": "Your phone had closed the game: it picks up from its last save",
   "Le téléphone avait effacé l’image du jeu : votre partie est intacte": "Your phone had erased the game’s picture: your game is intact",
   "Position perdue ! Touchez pour voir où": "Point lost! Tap to see where",
   "L’adversaire prend une position": "The opponent captures a point",

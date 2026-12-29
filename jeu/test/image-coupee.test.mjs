@@ -39,6 +39,10 @@ const ouvrir = async () => {
         if (g) { g.save(); g.resetTransform(); g.globalCompositeOperation = 'copy'; g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, c.width, c.height); g.restore(); }
       }
     };
+    // La page entière tuée : elle se recharge sans qu'aucun adieu ne s'exécute.
+    let morte = false;
+    for (const [cible, nom] of [[window, 'pagehide'], [document, 'visibilitychange']]) cible.addEventListener(nom, (e) => { if (morte) e.stopImmediatePropagation(); }, true);
+    window.__tuer = () => { morte = true; Storage.prototype.setItem = () => {}; location.reload(); };
     // Le sol se voit-il ? La part de points clairs sur la mini-carte et au sol de l'écran.
     window.__sol = () => {
       const part = (c) => { const k = document.createElement('canvas'); k.width = k.height = 40; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, c.height * 0.35, c.width, c.height * 0.3, 0, 0, 40, 40); const d = g.getImageData(0, 0, 40, 40).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] > 120) n++; return n / 1600; };
@@ -88,6 +92,19 @@ try {
     await page.waitForFunction((n) => performance.timeOrigin !== n && window.__jeu?.camera.tour, n, { timeout: 90000 }).catch(() => {}); await page.waitForTimeout(3000);
     check('coupée pendant la vue à 360° : on y revient', page.chargements === 2 && await page.evaluate(() => !!window.__jeu?.camera.tour && window.__jeu.paused));
     await page.evaluate(() => window.__jeu.togglePause()); await page.waitForTimeout(1500); await photo(page, '360');
+    check('aucune erreur', !page.erreurs.length, page.erreurs.join(' | '));
+    await page.context().close();
+  }
+  {
+    const page = await ouvrir(); await jouer(page);
+    await page.evaluate(() => window.__jeu.basculerVue(true)); await page.waitForFunction(() => window.__jeu.camera.tour, null, { timeout: 60000 }).catch(() => {});
+    const avant = await page.evaluate(() => { const j = window.__jeu; j.saveNow(); j.marquer(); return { t: j.world.time, n: j.world.units.length }; });
+    await page.evaluate(() => window.__tuer()); await page.waitForFunction(() => window.__jeu?.camera.tour && window.__jeu.paused, null, { timeout: 60000 }).catch(() => {});
+    const apres = await page.evaluate(() => { const j = window.__jeu; return j && { t: j.world.time, n: j.world.units.length, tour: !!j.camera.tour, pause: j.paused, mot: document.querySelector('.mot-de-pause')?.textContent }; });
+    check('la page entière tuée : la partie se rouvre seule, dans la même vue', page.chargements === 2 && !!apres && apres.pause && apres.tour && apres.n === avant.n && Math.abs(apres.t - avant.t) < 0.1 && /coupé le jeu/.test(apres.mot || ''), JSON.stringify([avant, apres]));
+    await photo(page, 'tuee');
+    await page.evaluate(() => { window.__jeu.saveNow(); window.__jeu.marquer(); window.__tuer(); }); await page.waitForTimeout(6000);
+    check('… tuée encore aussitôt après : pas de boucle, l’accueil propose de reprendre', page.chargements === 3 && await page.evaluate(() => !window.__jeu && !!document.querySelector('#btn-resume')));
     check('aucune erreur', !page.erreurs.length, page.erreurs.join(' | '));
     await page.context().close();
   }

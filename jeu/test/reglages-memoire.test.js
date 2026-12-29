@@ -194,7 +194,7 @@ console.log('--- Témoin de coupure ---');
     const main = readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
     const lancer = main.slice(main.indexOf('function startGame('), main.indexOf('function setupStartScreen('));
     check('js/main.js : à l’accueil, la marque relevée ou, à défaut, le dernier incident non lu',
-      /let incidentAccueil = releverTemoin\(\) \|\| incidentNonLu\(\);/.test(main));
+      /const coupureAuDepart = releverTemoin\(\);[^\n]*\nlet incidentAccueil = coupureAuDepart \|\| incidentNonLu\(\);/.test(main));
     check('js/main.js : lancer une partie marque les incidents lus, avant de créer la partie',
       /marquerIncidentsLus\(\)[\s\S]*new Game\(/.test(lancer), lancer.slice(0, 80));
   }

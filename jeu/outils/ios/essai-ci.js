@@ -95,7 +95,8 @@
       const g = window.__jeu;
       if (g && g.motDePause && faites.has('vue360')) for (let i = 0; i < 90 && !g.camera.tour; i++) await attendre(1000);
       await attendre(3000);
-      dire('reprise', { ...image(), ...etatDuJeu(), mot: !!(g && g.motDePause), unites: g && g.world ? g.world.units.length : 0, erreurs: erreurs.slice() });
+      dire('reprise', { ...image(), ...etatDuJeu(), panne: (g && g.motDePause) || null, unites: g && g.world ? g.world.units.length : 0, erreurs: erreurs.slice() });
+      sessionStorage.removeItem('aem.image-coupee');   // (l'essai coupe l'image deux fois de suite : le jeu, lui, attendrait deux minutes)
       calmer(g);
       if (g && g.paused && !faites.has('vue360')) g.togglePause();
       doucement = true;

@@ -102,6 +102,27 @@ export function noterLaReparation(reprise, maintenant = Date.now(), store = rang
   try { store.setItem(CLE, JSON.stringify({ quand: maintenant, reprise })); return true; } catch { return false; }
 }
 
+// Le téléphone peut aussi tuer la page entière (WebKit le fait quand le processus graphique meurt pour de bon) : Safari et
+// l'application la rechargent aussitôt, sans qu'une ligne ait pu s'exécuter. On garde donc, pendant la partie, où en est le
+// regard ; ce rangement-là ne survit qu'à un rechargement du même onglet, jamais à une nouvelle ouverture du jeu.
+const CLE_REPERE = 'aem.repere';
+/** Au-delà (ms), la page n'a pas été rechargée dans la foulée : c'est l'accueil qui propose de reprendre. */
+const FRAICHEUR = 60000;
+
+/** Toutes les quelques secondes, en partie : ce qu'il faudrait rouvrir (null : rien, la partie ne s'enregistre pas). */
+export function garderLeRepere(repere, maintenant = Date.now(), store = rangement()) {
+  try { if (repere) store.setItem(CLE_REPERE, JSON.stringify({ h: maintenant, repere })); else store.removeItem(CLE_REPERE); } catch { /* sans lui, l'accueil propose de reprendre */ }
+}
+
+/** Au chargement qui suit une coupure en pleine partie : ce qu'il faut rouvrir, ou null. Ne se lit qu'une fois. */
+export function repereApresCoupure(maintenant = Date.now(), store = rangement()) {
+  try {
+    const garde = JSON.parse(store.getItem(CLE_REPERE) || 'null');
+    store.removeItem(CLE_REPERE);
+    return garde && garde.repere && maintenant - garde.h < FRAICHEUR ? { ...garde.repere, coupee: true } : null;
+  } catch { return null; }
+}
+
 /** Au chargement : ce qu'il faut rouvrir, ou null. Ne se lit qu'une fois ; l'heure, elle, reste. */
 export function repriseApresReparation(store = rangement()) {
   try {

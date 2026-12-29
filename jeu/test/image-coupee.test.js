@@ -1,5 +1,5 @@
 // L'image coupée (js/image-coupee.js) : reconnaître des toiles vidées par le navigateur, et rien d'autre.
-import { surveillerLImage, reparationPermise, noterLaReparation, repriseApresReparation, REPOS } from '../js/image-coupee.js';
+import { surveillerLImage, reparationPermise, noterLaReparation, repriseApresReparation, garderLeRepere, repereApresCoupure, REPOS } from '../js/image-coupee.js';
 
 let echecs = 0;
 const check = (quoi, ok, detail = '') => { console.log(`[${ok ? '  ok  ' : ' FAIL '}] ${quoi}${detail ? ` — ${detail}` : ''}`); if (!ok) echecs++; };
@@ -60,14 +60,21 @@ const suivre = (m) => { let coupures = 0; const g = surveillerLImage({ surCoupur
   check('arrêtée, elle ne dit plus rien', s3.n() === 0);
 }
 {
-  const boite = new Map(), store = { getItem: (k) => boite.get(k) ?? null, setItem: (k, v) => boite.set(k, v) };
+  const boite = new Map(), store = { getItem: (k) => boite.get(k) ?? null, setItem: (k, v) => boite.set(k, v), removeItem: (k) => boite.delete(k) };
   check('première réparation : permise', reparationPermise(1e12, store) && repriseApresReparation(store) === null);
   noterLaReparation({ x: 5, y: 6, zoom: 1, tour: true }, 1e12, store);
   const lue = repriseApresReparation(store);
   check('la page suivante sait quoi rouvrir, une seule fois', lue?.x === 5 && lue.tour === true && repriseApresReparation(store) === null);
   check('pas deux rechargements de suite', !reparationPermise(1e12 + REPOS - 1, store) && reparationPermise(1e12 + REPOS, store));
+  garderLeRepere({ x: 7, tour: true }, 1e12, store);
+  const vu = repereApresCoupure(1e12 + 9000, store);
+  check('la page tuée net : la suivante sait aussi quoi rouvrir, une seule fois', vu?.x === 7 && vu.tour && vu.coupee === true && repereApresCoupure(1e12 + 9000, store) === null);
+  garderLeRepere({ x: 7 }, 1e12, store);
+  check('… mais pas longtemps après', repereApresCoupure(1e12 + 61000, store) === null);
+  garderLeRepere({ x: 7 }, 1e12, store); garderLeRepere(null, 1e12, store);
+  check('… ni une partie qui ne s’enregistre pas', repereApresCoupure(1e12, store) === null);
   const muet = { getItem() { throw new Error('refusé'); }, setItem() { throw new Error('refusé'); } };
-  check('un appareil qui ne retient rien ne fait rien casser', noterLaReparation({}, 1, muet) === false && repriseApresReparation(muet) === null && repriseApresReparation(null) === null);
+  check('un appareil qui ne retient rien ne fait rien casser', noterLaReparation({}, 1, muet) === false && repriseApresReparation(muet) === null && repriseApresReparation(null) === null && repereApresCoupure(1, muet) === null && garderLeRepere({}, 1, muet) === undefined);
 }
 console.log(echecs ? `\n${echecs} échec(s)` : '\n✅ Image coupée : tous les tests passent');
 process.exit(echecs ? 1 : 0);

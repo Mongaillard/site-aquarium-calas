@@ -47,7 +47,7 @@ import { climatConnu, imagesDuClimat } from './climats.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
 import { proposerLesModeles, raisonDePanne } from './reserve.js';
-import { surveillerLImage, reparationPermise, noterLaReparation, repriseApresReparation } from './image-coupee.js';
+import { surveillerLImage, reparationPermise, noterLaReparation, repriseApresReparation, garderLeRepere, repereApresCoupure } from './image-coupee.js';
 import { carteLue } from './carte-dessinee.js';
 import { brancherLesCartes } from './cartes.js';
 import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
@@ -464,6 +464,7 @@ class Game {
   marquer() {
     if (!this.running || this.world.gameOver) return;
     try { ecrireTemoin(this.etatDuTemoin()); } catch { /* stockage ou mesure indisponible */ }
+    garderLeRepere(this.tutoriel ? null : this.repere());
   }
 
   /** Sortie normale (« fin », « accueil », « masquee », « quittee ») : la marque se ferme. */
@@ -1925,12 +1926,12 @@ class Game {
   }
 
   /** Rouverte après une coupure de l'image : en pause, là où le joueur regardait, et on lui dit pourquoi. */
-  reprendreApresCoupure({ x, y, zoom, tour }) {
+  reprendreApresCoupure({ x, y, zoom, tour, coupee }) {
     if ([x, y, zoom].every(Number.isFinite)) {
       if (!tour) this.camera.zoom = clamp(zoom, this.camera.minZoom, this.camera.maxZoom);
       this.camera.centerOn(x, y);
     }
-    this.motDePause = txt('Le téléphone avait effacé l’image du jeu : votre partie est intacte');   // (dit dans le menu de pause, qui couvre tout)
+    this.motDePause = coupee ? txt('Le téléphone avait coupé le jeu : la partie reprend à sa dernière sauvegarde') : txt('Le téléphone avait effacé l’image du jeu : votre partie est intacte');   // (dit dans le menu de pause, qui couvre tout)
     if (!this.paused) this.togglePause();
     if (tour) this.basculerVue(true);
   }
@@ -2419,7 +2420,8 @@ function refreshType() {
  * prochaine partie lancée — même si la page est relancée entre-temps, d'où
  * l'incident « non lu » ; le menu de pause garde la trace des suivantes.
  */
-let incidentAccueil = releverTemoin() || incidentNonLu();
+const coupureAuDepart = releverTemoin();   // (ce qui est arrivé à la page d'avant celle-ci)
+let incidentAccueil = coupureAuDepart || incidentNonLu();
 
 function afficherIncident() {
   const box = document.getElementById('resume-box');
@@ -2982,9 +2984,14 @@ window.addEventListener('modeles3d', (ev) => {
   if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Des personnages n’ont pas pu se charger : ils restent en image fixe') : txt`Des personnages n’ont pas pu se charger (${e.raison}) : ils restent en image fixe`, 'warn');
 });
 
-// Après une coupure de l'image (reparerLImage), la partie se rouvre d'elle-même.
-const reprise = repriseApresReparation(), partieCoupee = reprise && loadSave();
-if (partieCoupee) startGame({ restore: partieCoupee, speed: settings.speed, reprise });
+// Après une coupure de l'image (reparerLImage), ou de la page entière, la partie se rouvre d'elle-même — une fois : si cela
+// recommence aussitôt, l'accueil propose de la reprendre.
+const reprise = repriseApresReparation() || (coupureAuDepart?.genre === 'coupure' && reparationPermise() ? repereApresCoupure() : null);
+const partieCoupee = reprise && loadSave();
+if (partieCoupee) {
+  if (reprise.coupee) noterLaReparation(null);
+  startGame({ restore: partieCoupee, speed: settings.speed, reprise });
+}
 
 // Une page hébergée d'un seul tenant : à la première ouverture, on propose de télécharger les modèles 3D une fois pour toutes.
 // (Pas par-dessus une partie qui vient de se rouvrir : ce sera à l'ouverture suivante.)
