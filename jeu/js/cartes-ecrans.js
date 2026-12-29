@@ -119,7 +119,7 @@ function htmlConseils(carte) {
   if (!conseils.length) return '';
   const manque = (camp) => conseils.filter((c) => c.camp === camp).map((c) => ({ bois: txt('bois'), or: txt('or'), nourriture: txt('nourriture') }[c.quoi]));
   const phrases = [];
-  if (conseils.some((c) => c.quoi === 'separes') && !partie.solo) phrases.push(txt('Aucun chemin à pied entre les deux camps : il te faudra des navires pour débarquer. L’ordinateur, lui, n’enverra que ses navires.'));
+  if (conseils.some((c) => c.quoi === 'separes') && !partie.solo) phrases.push(txt('Aucun chemin à pied entre les deux camps : il te faudra des navires pour débarquer. L’ordinateur débarquera aussi chez toi.'));
   if (manque(0).length) phrases.push(txt`Près de ton camp, il manque : ${manque(0).join(', ')}.`);
   if (manque(1).length && !partie.solo) phrases.push(txt`Près du camp adverse, il manque : ${manque(1).join(', ')}.`);
   if (!phrases.length) return '';

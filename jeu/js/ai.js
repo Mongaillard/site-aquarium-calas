@@ -11,6 +11,7 @@ import { STATE, villagerTask, computeDamage } from './entities.js';
 import { BLOCK } from './map.js';
 import { portLePlusProche } from './mer.js';
 import { gererRempart, surLaLigne } from './ai-rempart.js';
+import { dernierVoyage, enMission, menerLeDebarquement, merNeuve, placesDe, placesVoulues, portVersLAdversaire, prendreLaMer, prixDeLaTraversee, regarderLaMer } from './ai-debarquement.js';
 import { txt } from './langue.js';
 
 const JOB_RATIOS = [
@@ -129,6 +130,12 @@ export class AIPlayer {
     //   { type: 'attaquer', x, y, jusqua }  ses troupes au camp marchent sur ce point ;
     //   { type: 'defendre', x, y, jusqua }  elles vont tenir ce point jusqu'à `jusqua`.
     this.consigne = null;
+    // La mer entre lui et l'adversaire (voir ai-debarquement.js) : ce qu'il en sait, l'opération en cours, et — relevés
+    // à chaque réflexion — ses soldats au loin (à bord, sur une plage, outre-mer) et la terre où l'on va à pied de chez lui.
+    this.mer = merNeuve();
+    this.debarquement = null;
+    this.auLoin = new Set();
+    this.terre = null;
   }
 
   get player() { return this.world.players[this.index]; }
@@ -152,6 +159,7 @@ export class AIPlayer {
 
     this.annoncerAttaque();
     this.survey();
+    menerLeDebarquement(this);   // (même la base tombée : ceux qui sont à bord ne restent pas à bord)
     if (!this.townCenter && !this.tryRebuildTownCenter()) {
       this.lastStand();
       return;
@@ -170,9 +178,11 @@ export class AIPlayer {
    * navires de guerre. Les pêcheurs vont d'eux-mêmes de banc en banc ; la
    * flotte garde le port, court sus aux navires qui s'en approchent, et prend
    * la mer contre la flotte et le port d'en face quand elle est assez forte.
+   * Coupé de l'adversaire, elle porte d'abord ses vagues (ai-debarquement.js).
    */
   gererLaMer() {
-    if (!RELIEFS[this.world.reliefId].mer) return;
+    const { isole } = this.mer;
+    if (!RELIEFS[this.world.reliefId].mer && !isole) return;
     const world = this.world, player = this.player;
     for (const u of this.pecheurs) {
       if (u.state !== STATE.IDLE) continue;
@@ -187,8 +197,9 @@ export class AIPlayer {
         && Object.entries(UNIT_TYPES[type].cost).every(([k, n]) => player.resources[k] >= n + 40 + (garde[k] || 0));
       const grands = this.flotte.filter((u) => u.type === 'grandNavire').length;
       // Deux pêcheurs, un navire pour les garder, puis le reste des pêcheurs et la flotte.
-      const gardes = Math.min(this.flotteVoulue(), 1);
-      const pecheurs = this.flotte.length < gardes ? 2 : 2 + 2 * player.age;
+      // (Coupé de l'adversaire : de quoi traverser d'abord — et pas de pêche dans un format qui n'a pas le temps d'une économie.)
+      const gardes = isole ? this.flotteVoulue() : Math.min(this.flotteVoulue(), 1);
+      const pecheurs = isole && world.mode.aiBatiments ? 0 : this.flotte.length < gardes ? 2 : 2 + 2 * player.age;
       if (this.pecheurs.length < pecheurs && world.bancLePlusProche(port.tx, port.ty, 30)) {
         if (payable('bateauPeche')) world.trainUnit(port, 'bateauPeche');
       } else if (this.flotte.length < this.flotteVoulue()) {
@@ -205,8 +216,9 @@ export class AIPlayer {
     const nous = port || this.flotte[0];
     const proche = (de, liste) => liste.reduce((a, b) => (!a || dist2(de.x, de.y, b.x, b.y) < dist2(de.x, de.y, a.x, a.y) ? b : a), null);
     const menace = proche(nous, adverses.filter((e) => e.kind === 'unit' && dist2(nous.x, nous.y, e.x, e.y) < (TILE * 14) ** 2));
-    const libres = this.flotte.filter((u) => u.state === STATE.IDLE);
+    const libres = this.flotte.filter((u) => u.state === STATE.IDLE && !u.garrison?.length && !enMission(this, u));
     if (menace) { for (const u of libres) u.attackEntity(menace); return; }
+    if (isole && (this.mer.attente || this.army.length >= this.armyTarget)) return;   // (la prochaine vague les attend)
     if (libres.length >= Math.max(3, 2 + player.age) || (this.sortie && world.time < this.sortie)) {
       if (!this.sortie || world.time >= this.sortie) this.sortie = world.time + 90;
       for (const u of libres) u.attackEntity(proche(u, adverses));
@@ -218,16 +230,25 @@ export class AIPlayer {
     const age = this.player.age;
     if (age === 0) return 0;
     const enFace = this.world.units.filter((u) => !u.dead && u.def.naval && !u.def.peche && !this.world.allies(u.playerIndex, this.index)).length;
-    return Math.min(4 + 2 * age, Math.max(2 * age, enFace + 1));
+    // (Coupé de l'adversaire : un navire de plus tant que sa vague ne tient pas à bord.)
+    const pourLaVague = placesDe(this.flotte) < placesVoulues(this) ? this.flotte.length + 1 : 0;
+    return Math.min(4 + 2 * age, Math.max(2 * age, enFace + 1, pourLaVague));
   }
 
-  /** L'emplacement de son port : la rive la plus proche de sa base qui donne sur la grande eau. Cherché une fois toutes les 40 s au plus. */
+  /**
+   * L'emplacement de son port : la rive la plus proche de sa base qui donne sur
+   * la grande eau — ou, coupé de l'adversaire, sur l'eau qui mène chez lui.
+   * Cherché une fois toutes les 40 s au plus.
+   */
   placeDuPort() {
     const tc = this.townCenter, map = this.world.map;
     if (!tc || this.world.time < (this.rechercheDuPort || 0)) return null;
     this.rechercheDuPort = this.world.time + 40;
-    return portLePlusProche(map, tc.tx, tc.ty, 28, (tx, ty) => !this.badSpots.has(tx + ',' + ty)
-      && map.tailleDuPlan(tx, ty) >= GRANDE_EAU && this.niveauZone(tx * TILE, ty * TILE) === 0 && this.world.canPlace(this.index, 'port', tx, ty, true));
+    const versLui = portVersLAdversaire(this);
+    const place = portLePlusProche(map, tc.tx, tc.ty, versLui ? 40 : 28, (tx, ty) => !this.badSpots.has(tx + ',' + ty)
+      && (versLui ? versLui(tx, ty) : map.tailleDuPlan(tx, ty) >= GRANDE_EAU) && this.niveauZone(tx * TILE, ty * TILE) === 0 && this.world.canPlace(this.index, 'port', tx, ty, true));
+    this.mer.sansPort = !place;
+    return place;
   }
 
   /**
@@ -355,6 +376,7 @@ export class AIPlayer {
       }
     }
     this.releverZones();
+    regarderLaMer(this);
   }
 
   /**
@@ -631,6 +653,11 @@ export class AIPlayer {
     // Format court (Escarmouche) : il ne bâtit que la liste du format, dans
     // l'ordre — ni camps ni fermes ni maisons : son bois va aux soldats.
     const liste = this.world.mode.aiBatiments && this.caractere ? this.caractere.batimentsCourts : this.world.mode.aiBatiments;
+    // (Coupé de l'adversaire, il lui faut un port avant tout : sans lui, aucun soldat ne traversera.)
+    // (Aucune place la dernière fois : il ne met plus rien de côté pour lui, et ne recherche que s'il a déjà le bois.)
+    const port = !this.has('port') && this.world.time >= (this.rechercheDuPort || 0)
+      && !(this.mer.isole && this.mer.sansPort && !canAfford(this.player.resources, BUILDING_TYPES.port.cost));
+    if (liste && port && this.mer.isole) return 'port';
     if (liste) return liste.find((type) => !this.has(type)) || null;
     const player = this.player;
     const popRoom = player.popCap - player.pop;
@@ -646,7 +673,7 @@ export class AIPlayer {
     if (player.age >= 1 && !['barracks', 'archery', prefere].some((type) => type && this.has(type))) return prefere || 'archery';
     if (!this.has('barracks') && this.villagers.length >= 8) return 'barracks';
     if (!this.aDepot('miningcamp', 'gold') && this.villagers.length >= 9) return 'miningcamp';
-    if (RELIEFS[this.world.reliefId].mer && !this.has('port') && this.villagers.length >= 9 && this.world.time >= (this.rechercheDuPort || 0)) return 'port';
+    if (port && (RELIEFS[this.world.reliefId].mer || this.mer.isole) && this.villagers.length >= 9) return 'port';
     // L'âge visé exige des bâtiments (`requis`, dans AGES) : ils passent avant
     // les fermes, sinon son prix dort en réserve sans pouvoir être dépensé.
     const requis = this.ageTarget && this.batimentPourAge();
@@ -879,6 +906,8 @@ export class AIPlayer {
     // le prix de l'âge dormait en réserve jusqu'à la fin de la partie.)
     const exige = !!this.projet && !!this.ageTarget && this.projet === this.batimentPourAge();
     const projet = !menace && this.projet && (player.age >= 2 || exige) ? BUILDING_TYPES[this.projet].cost : null;
+    // (Coupé de l'adversaire : le bois du port, puis le prix d'un navire tant que la vague ne tient pas à bord — sinon les archers boivent tout.)
+    const traversee = !menace && this.army.length >= 3 ? prixDeLaTraversee(this) : null;
     const commande = this.commande();
     const pourCommande = !menace && commande ? UNIT_TYPES[commande.type].cost : null;
     // Les troupes ennemies dans la base (this.intrus), avant de décider quoi
@@ -941,6 +970,7 @@ export class AIPlayer {
       const affordable = Object.keys(def.cost).every((k) => {
         const keep = (k === 'wood' ? reserve : 0) + (saving && saving[k] ? saving[k] : 0)
           + (projet && !(exige && degarnie) && projet[k] ? projet[k] : 0)
+          + (traversee && traversee[k] ? traversee[k] : 0)
           + (pourCommande && !commandee && pourCommande[k] ? pourCommande[k] : 0);
         return player.resources[k] >= def.cost[k] + keep;
       });
@@ -952,6 +982,7 @@ export class AIPlayer {
       this.defendUntil = this.world.time + 8;
       for (const u of this.army) {
         if (u.def.heal) continue;   // une soigneuse ne « frappe » pas : elle soigne d'elle-même
+        if (this.auLoin.has(u.id)) continue;   // (en mer ou de l'autre côté de l'eau : il ne reviendra pas à pied)
         // (Par équipes : ceux qu'une consigne a postés chez un allié y restent. Un éclaireur qui rôde ne
         // les fait pas retraverser la carte ; débordé chez lui, il les a déjà libérés — voir plus haut.)
         if (typeof this.gardes.get(u.id) === 'object') continue;
@@ -1008,6 +1039,7 @@ export class AIPlayer {
       : comptee ? this.troupesAuCamp() : this.army;
     // (Par équipes : ceux qu'une consigne a postés chez un allié ne partent pas en vague.)
     if (!enPositions && this.gardes.size > 0) prets = prets.filter((u) => !this.gardes.has(u.id));
+    if (this.auLoin.size > 0) prets = prets.filter((u) => !this.auLoin.has(u.id));
     let attente = this.attackTimer > 0 || this.world.time < this.treve || this.world.time < this.patience || prets.length < this.armyTarget;
     const objectif = !attente && enPositions ? this.objectifPosition() : null;
     if (objectif) {
@@ -1029,7 +1061,10 @@ export class AIPlayer {
       // elle grossit au camp. Avant, trois soldats après trois soldats, toute
       // l'armée tombait en route sans rien frapper. (Une cible elle-même sous
       // les flèches relève de pickAttackTarget : on n'y va qu'en dernier.)
-      const pertes = target && this.niveauZone(target.x, target.y) < 2 ? this.pertesEnChemin(target) : 0;
+      // (Et par la mer, rien de tout cela : voir ai-debarquement.js.)
+      const voie = target ? prendreLaMer(this, vague, target) : 'pied';
+      if (voie === 'attendre') { target = null; attente = true; }
+      const pertes = target && voie === 'pied' && this.niveauZone(target.x, target.y) < 2 ? this.pertesEnChemin(target) : 0;
       if (pertes > 0) {
         const camp = this.troupesAuCamp();
         if (pertes * 3 > camp.length) { target = null; attente = true; }
@@ -1044,21 +1079,7 @@ export class AIPlayer {
         this.armyTarget = Math.min(24, Math.max(3, Math.round(
           (this.difficulty.armyTrigger + this.waveCount * this.difficulty.armyStep) * this.rush)));
         this.attackTimer = (this.difficulty.attackDelay * 0.25 + 20) * this.rush;
-        this.world.setStance(vague, 'aggressive');   // en campagne, on engage
-        // Quand la victoire se joue sur le Centre-Ville, on le prend pour cible
-        // explicitement : une attaque-déplacement s'égare sur les villageois et
-        // la partie n'aboutit jamais à son objectif.
-        // De même sur un bâtiment qui tire près de la base, ou sur ce qu'il
-        // couvre : aucune troupe ne s'y attaque d'elle-même (voir World.findEnemyNear).
-        if (target.kind === 'building' && (this.world.mode.victory === 'towncenter' || this.niveauZone(target.x, target.y) === 2)) {
-          // (Une soigneuse ne « frappe » pas un bâtiment : elle suit la troupe.)
-          for (const u of vague) {
-            if (u.def.heal) u.moveTo(target.x, target.y + TILE * 3, true);
-            else u.attackEntity(target);
-          }
-        } else {
-          this.world.formationMove(vague, target.x, target.y, true);
-        }
+        if (voie === 'pied') this.marcherSur(vague, target);
       }
     }
     if (attente && this.army.length > 0) {
@@ -1068,7 +1089,7 @@ export class AIPlayer {
       // point de départ, tournerait les talons au premier ennemi croisé.
       const tc = this.townCenter;
       if (!tc) return;
-      const auCamp = this.army.filter((u) => u.state === STATE.IDLE && !this.gardes.has(u.id));
+      const auCamp = this.army.filter((u) => u.state === STATE.IDLE && !this.gardes.has(u.id) && !this.auLoin.has(u.id));
       this.world.setStance(auCamp, 'defensive');     // au camp, on tient son poste
       for (const u of auCamp) {
         // (Ni au loin, ni au repos dans une zone à éviter : on s'y fait tirer dessus sans rien rendre.)
@@ -1078,6 +1099,25 @@ export class AIPlayer {
           u.moveTo(poste.x, poste.y, !expose);
         }
       }
+    }
+  }
+
+  /** Cette troupe marche sur sa cible, d'où qu'elle parte : du camp, ou d'une plage. */
+  marcherSur(vague, target) {
+    this.world.setStance(vague, 'aggressive');   // en campagne, on engage
+    // Quand la victoire se joue sur le Centre-Ville, on le prend pour cible
+    // explicitement : une attaque-déplacement s'égare sur les villageois et
+    // la partie n'aboutit jamais à son objectif.
+    // De même sur un bâtiment qui tire près de la base, ou sur ce qu'il
+    // couvre : aucune troupe ne s'y attaque d'elle-même (voir World.findEnemyNear).
+    if (target.kind === 'building' && (this.world.mode.victory === 'towncenter' || this.niveauZone(target.x, target.y) === 2)) {
+      // (Une soigneuse ne « frappe » pas un bâtiment : elle suit la troupe.)
+      for (const u of vague) {
+        if (u.def.heal) u.moveTo(target.x, target.y + TILE * 3, true);
+        else u.attackEntity(target);
+      }
+    } else {
+      this.world.formationMove(vague, target.x, target.y, true);
     }
   }
 
@@ -1124,7 +1164,7 @@ export class AIPlayer {
     if (!this.townCenter) return;
     for (const u of this.army) {
       const cible = u.target;
-      if (this.gardes.has(u.id)) continue;   // un soldat posté sur une position s'y bat
+      if (this.gardes.has(u.id) || this.auLoin.has(u.id)) continue;   // un soldat posté sur une position s'y bat — ou débarqué
       if (u.state !== STATE.ATTACK || !cible || cible.dead || cible.isAnimal || this.world.allies(cible.playerIndex, this.index)) continue;
       const egare = cible.kind === 'unit'
         ? !u.autoTarget && !this.intrus.includes(cible)
@@ -1154,7 +1194,7 @@ export class AIPlayer {
   troupesAuCamp() {
     const tc = this.townCenter;
     if (!tc) return [];
-    return this.army.filter((u) => dist2(u.x, u.y, tc.x, tc.y) <= (TILE * CAMP) ** 2);
+    return this.army.filter((u) => dist2(u.x, u.y, tc.x, tc.y) <= (TILE * CAMP) ** 2 && !this.auLoin.has(u.id));
   }
 
   /**
@@ -1174,6 +1214,11 @@ export class AIPlayer {
       type: 'notice',
       text: txt`L’ennemi prépare une attaque : formez des soldats ${ficheDe('barracks', civ).fem ? 'à la' : 'au'} ${nomDe('barracks', civ)}`,
     });
+  }
+
+  /** Un de ses navires chargés est entré dans ce que voit le joueur (voir ai-debarquement.js). */
+  annoncerLesVoiles() {
+    this.world.pushEvent({ type: 'notice', text: txt('Voiles ennemies en vue : des troupes vont débarquer sur vos côtes') });
   }
 
   /**
@@ -1241,6 +1286,7 @@ export class AIPlayer {
     for (const e of world.entities) {
       if (e.dead || this.world.allies(e.playerIndex, this.index) || e.isAnimal) continue;
       if (e.kind === 'building' || e.garrisonedIn || e.def.naval) continue;   // (un navire n'entre pas dans la base : sa flotte s'en charge)
+      if (this.terre && this.terre[Math.floor(e.y / TILE) * world.map.w + Math.floor(e.x / TILE)] < 0) continue;   // (sur l'autre rive : personne n'ira l'y chercher)
       let dedans = false;
       for (const b of this.buildings) {
         if (b.def.rempart) continue;   // (la base se mesure à ses bâtiments, pas à son enceinte)
@@ -1363,6 +1409,7 @@ export class AIPlayer {
       if ((this.assauts[z.id] || 0) >= ASSAUTS_MAX || !this.presDeLaBase(z)) continue;
       const b = this.world.byId.get(z.id);
       if (!b || b.dead) continue;
+      if (this.terre && this.terre[(b.ty + b.size) * this.world.map.w + b.tx] < 0 && this.terre[(b.ty - 1) * this.world.map.w + b.tx] < 0) continue;   // (de l'autre côté de l'eau)
       const d = tc ? dist2(z.x, z.y, tc.x, tc.y) : 0;
       if (d < bestD) { bestD = d; best = b; }
     }
@@ -1568,6 +1615,8 @@ export class AIPlayer {
     const enemyIndex = this.adversaireVise();
     const target = this.world.entities.find((e) => !e.dead && !e.isAnimal && e.playerIndex === enemyIndex && !e.def.rempart);
     if (!target) return;
-    for (const u of this.units) if (u.state === STATE.IDLE && !u.def.heal) u.attackEntity(target);
+    if (dernierVoyage(this, this.army.filter((u) => u.state === STATE.IDLE && !u.garrisonedIn && !u.passage), target)) return;
+    // (Ni ceux d'un débarquement, ni leurs navires : ils ont leur cible.)
+    for (const u of this.units) if (u.state === STATE.IDLE && !u.def.heal && !(u.garrison && (u.garrison.length || enMission(this, u))) && !(this.debarquement && this.auLoin.has(u.id))) u.attackEntity(target);
   }
 }

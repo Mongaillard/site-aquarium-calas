@@ -20,6 +20,7 @@ import { migrerProfil, regulariser, profilNeuf } from './progression.js';
 import { txt, accord, LOCALE } from './langue.js';
 import { partsLisibles } from './parts.js';
 import { COTES, coteDeChute, estAbattu } from './abattage.js';
+import { carteDeMer, merNeuve } from './ai-debarquement.js';
 
 export const SAVE_KEY = 'aem.partie';
 export const SAVE_VERSION = 1;
@@ -200,6 +201,9 @@ function serializeAI(ai) {
     ...(ai.consigne ? { consigne: { ...ai.consigne } } : {}),
     // (Son rempart, en Difficile : la ligne, ses portes, et où il en est — voir ai-rempart.js.)
     ...(ai.rempart ? { rempart: structuredClone(ai.rempart) } : {}),
+    // (Sur une carte où il peut prendre la mer : ce qu'il en sait, et le débarquement en cours — voir ai-debarquement.js.)
+    ...(carteDeMer(ai) ? { mer: { ...ai.mer, port: ai.rechercheDuPort || 0, sortie: ai.sortie || 0 } } : {}),
+    ...(ai.debarquement ? { debarquement: structuredClone(ai.debarquement) } : {}),
   };
 }
 
@@ -543,6 +547,12 @@ export function restoreWorld(data) {
     ai.gardes = new Map(Array.isArray(saved.gardes) ? saved.gardes : []);
     ai.consigne = saved.consigne ? { ...saved.consigne } : null;
     if (saved.rempart) ai.rempart = structuredClone(saved.rempart);
+    if (saved.mer) {
+      const { port, sortie, ...mer } = saved.mer;
+      ai.mer = { ...merNeuve(), ...mer };
+      ai.rechercheDuPort = port; ai.sortie = sortie;
+    }
+    ai.debarquement = saved.debarquement ? structuredClone(saved.debarquement) : null;
     ai.poserZones();
   }
 

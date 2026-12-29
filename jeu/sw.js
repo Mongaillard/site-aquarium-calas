@@ -53,6 +53,7 @@ const ASSETS = [
   './js/entities.js',
   './js/ai.js',
   './js/ai-rempart.js',
+  './js/ai-debarquement.js',
   // Importés par game.js (niveaux des troupes) : classement, ligues, coffres.
   './js/progression.js',
   './js/progression-config.js',

@@ -131,18 +131,22 @@ export class Transport {
   /**
    * Il va poser ses troupes : au plus près du point (x, y) à terre, où elles
    * se rendent ensuite ; sans point, à la rive la plus proche.
+   * `plage` (l'ordinateur : js/ai-debarquement.js) : { loin, eviter, prix } —
+   * le chemin à pied de chaque case au but, ce que coûte chaque rive, et
+   * comment il compte. Ses troupes se regroupent alors derrière la plage au
+   * lieu de partir une à une.
    * @returns {boolean} faux si rien ne s'y prête.
    */
-  debarquer(navire, x = null, y = null) {
+  debarquer(navire, x = null, y = null, plage = null) {
     if (navire.dead || !navire.garrison || navire.garrison.length === 0) return false;
     const terre = this.world.remparts.carteDe(navire.playerIndex);
     let but = null, loin = null;
-    if (x !== null) {
+    if (x !== null && !plage) {
       but = terre.findOpenTile(caseDe(x), caseDe(y), 6, 12) || terre.findFreeTile(caseDe(x), caseDe(y), 6);
       if (!but) return false;
       loin = eloignements(terre, but.tx, but.ty);
     }
-    const lieu = this.accostage(navire, loin, but ? (l, m) => l + m * 0.25 : (l, m) => m);
+    const lieu = plage ? this.accostage(navire, plage.loin, plage.prix, plage.eviter) : this.accostage(navire, loin, but ? (l, m) => l + m * 0.25 : (l, m) => m);
     if (!lieu) { this.dire(navire, txt('Aucune rive où débarquer ici.')); return false; }
     if (lieu.marche > LOIN) this.dire(navire, txt('Ce navire n’approche pas davantage : vos troupes finiront à pied'));
     this.gagner(navire, { ...lieu.quai, sens: 'debarque', but: but && { tx: but.tx, ty: but.ty } });
@@ -177,10 +181,11 @@ export class Transport {
   /**
    * Le meilleur couple mouillage–rive de tous ceux que ce navire peut gagner.
    * `loin` : l'éloignement de chaque case à terre (−1 : on n'y va pas ; null :
-   * toute terre dégagée convient) ; `prix(à terre, en mer)` : ce qu'il coûte.
+   * toute terre dégagée convient) ; `prix(à terre, en mer)` : ce qu'il coûte ;
+   * `eviter` : ce que coûte en plus chaque case de rive, s'il y en a à éviter.
    * @returns {{quai:{mx:number,my:number,lx:number,ly:number}, marche:number}|null} `marche` : ce qui reste à faire à pied, en cases.
    */
-  accostage(navire, loin, prix) {
+  accostage(navire, loin, prix, eviter = null) {
     const { map } = this.world, { w } = map, mer = navire.carte, portee = PORTEE[navire.def.naval], r = Math.ceil(portee);
     const depart = mer.isBlocked(caseDe(navire.x), caseDe(navire.y)) ? mer.findFreeTile(caseDe(navire.x), caseDe(navire.y), 4) : { tx: caseDe(navire.x), ty: caseDe(navire.y) };
     if (!depart) return null;
@@ -188,18 +193,23 @@ export class Transport {
     // (Deux navires ne mouillent pas au même endroit.)
     const pris = this.world.units.filter((u) => u !== navire && !u.dead && u.def.naval && (u.escale || u.state === STATE.IDLE))
       .map((u) => (u.escale ? [u.escale.mx, u.escale.my, 3.6] : [u.x, u.y, 2.6]));
+    // (Au large, aucune rive à portée : la plupart des cases d'eau. `rives` les compte par rectangle, d'un coup d'œil.)
+    const W = w + 1, rives = new Int32Array(W * (map.h + 1)), a = (x, y) => (y + 1) * W + x + 1;
+    for (let y = 0, l = 0; y < map.h; y++) for (let x = 0; x < w; x++, l++) rives[a(x, y)] = rives[a(x, y) - 1] + rives[a(x, y) - W] - rives[a(x, y) - W - 1] + (terre.isBlocked(x, y) || (loin && loin[l] < 0) || (murs && murs[l]) ? 0 : 1);
     let choix = null, moindre = Infinity, marche = 0;
     for (let m = 0; m < route.length; m++) {
       if (route[m] < 0) continue;
       const mx = m % w, my = (m / w) | 0;
       if (prix(0, route[m]) >= moindre) continue;
+      const x0 = Math.max(0, mx - r) - 1, y0 = Math.max(0, my - r) - 1, x1 = Math.min(w - 1, mx + r), y1 = Math.min(map.h - 1, my + r);
+      if (rives[a(x1, y1)] - rives[a(x0, y1)] - rives[a(x1, y0)] + rives[a(x0, y0)] === 0) continue;
       let gene = null;
       for (let ly = Math.max(0, my - r); ly <= Math.min(map.h - 1, my + r); ly++) {
         for (let lx = Math.max(0, mx - r); lx <= Math.min(w - 1, mx + r); lx++) {
           const l = ly * w + lx, d = Math.hypot(lx - mx, ly - my);
           if (d > portee || terre.isBlocked(lx, ly) || (loin && loin[l] < 0) || (murs && murs[l])) continue;
           if (gene === null) gene = pris.some(([x, y, q]) => Math.hypot(x - milieu(mx), y - milieu(my)) < q * TILE) ? 40 : 0;
-          const cout = prix(loin ? loin[l] : 0, route[m]) + d * 0.6 + gene;
+          const cout = prix(loin ? loin[l] : 0, route[m]) + d * 0.6 + gene + (eviter ? eviter[l] : 0);
           if (cout >= moindre || !this.eauEntre(lx, ly, mx, my) || (!loin && terre.floodSize(lx, ly, 14) < 14)) continue;
           const cale = this.boutsAuSec(navire, lx, ly, mx, my) * 4;
           if (cout + cale >= moindre) continue;
