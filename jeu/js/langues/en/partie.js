@@ -24,6 +24,8 @@ export default {
   "Votre allié a perdu son bâtiment principal": "Your ally has lost their main building",
   "Un adversaire est hors de combat": "One opponent is out of the fight",
   "Position prise !": "Point captured!",
+  "L’image du jeu s’est abîmée : touchez ici pour la refaire": "The game’s picture got damaged: tap here to redraw it",
+  "Le téléphone avait effacé l’image du jeu : votre partie est intacte": "Your phone had erased the game’s picture: your game is intact",
   "Position perdue ! Touchez pour voir où": "Point lost! Tap to see where",
   "L’adversaire prend une position": "The opponent captures a point",
   "Partie d’essai : elle ne compte ni au classement ni au palmarès.": "Trial game: it counts toward neither your ranking nor your record.",

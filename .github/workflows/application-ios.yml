@@ -186,6 +186,15 @@ jobs:
           done
           sleep 2
           date "+%H:%M:%S capture 3-retour"; capture 3-retour
+          # Le processus qui calcule les images meurt (sur un vrai téléphone : mémoire à court) et Safari rend les toiles du jeu vides,
+          # sans le dire : le jeu doit s'en apercevoir et se rouvrir, sol compris (js/image-coupee.js).
+          # (S'il vient de se réparer de lui-même, la réparation suivante attend deux minutes.)
+          reprises() { grep -a -c "ESSAI-CI reprise " "$J" || true; }
+          AVANT=$(reprises)
+          pgrep -lf 'com\.apple\.WebKit\.GPU' || echo "(aucun processus d'image trouvé)"
+          date "+%H:%M:%S processus d'image coupé"; pkill -9 -f 'com\.apple\.WebKit\.GPU' || true
+          for _ in $(seq 300); do [ "$(reprises)" -gt "$AVANT" ] && break; sleep 1; done
+          date "+%H:%M:%S capture 3b-image-refaite"; capture 3b-image-refaite
           borne 30 xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
           # Un iPhone réglé en français : le jeu doit parler français.
@@ -206,6 +215,12 @@ jobs:
           # car WebKit peut ne livrer visibilitychange qu'à ce moment-là.
           grep -a -q 'ESSAI-CI resume {"etat":"visible","enPause":true,"sauvee":[0-9]*,"ecriteALaPause":true}' "$RUNNER_TEMP/essai/journal-application.txt" \
             || { echo "::error::Passée à l'arrière-plan, la partie ne s'est pas enregistrée ni mise en pause (voir js/main.js, onHide et « pause »)"; exit 1; }
+          # Le sol, le brouillard, la mini-carte : peints d'avance, ils peuvent s'effacer sans une erreur. La dernière image doit être saine…
+          grep -a -E 'ESSAI-CI (image|reprise) ' "$RUNNER_TEMP/essai/journal-application.txt" | tail -1 | grep -q '"saine":true' \
+            || { echo "::error::Le sol ou la mini-carte ne s'affichent pas dans le simulateur (lignes ESSAI-CI image et reprise : « noir », « carte »)"; exit 1; }
+          # … et, le processus d'image coupé pour de bon, la partie doit s'être rouverte.
+          [ "$(reprises)" -gt "$AVANT" ] \
+            || { echo "::error::Le processus d'image coupé, le jeu ne s'est pas rouvert (js/image-coupee.js)"; exit 1; }
           # Les sons, la musique et la voix sont des .mp4, que Capacitor sert en statut 0 : le jeu doit les décoder quand même.
           grep -a 'ESSAI-CI son ' "$RUNNER_TEMP/essai/journal-application.txt" | grep -q '"echantillons":[1-9]' \
             || { echo "::error::Aucun son décodé dans l'application (réponses .mp4 refusées ? voir js/audio.js, reponseLisible)"; exit 1; }

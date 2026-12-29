@@ -1222,7 +1222,8 @@ export class UI {
     modal.querySelector('[data-act="close"]').addEventListener('click', () => this.hideModal(), this.ecoute());
   }
 
-  showPause() {
+  /** Le menu de pause. `mot` : ce que le jeu a à dire de cette pause-là, en tête (js/main.js, reprendreApresCoupure). */
+  showPause(mot = null) {
     const vitesses = GAME_SPEEDS.map((sp) => `
       <button class="option compact ${sp.id === this.game.speedId ? 'active' : ''}" data-speed="${sp.id}">
         <span class="option-name">${sp.name}</span>
@@ -1246,6 +1247,7 @@ export class UI {
       </button>`).join('');
     const modal = this.showModal(`
       <h2>${txt('Partie en pause')}</h2>
+      ${mot ? `<p class="hint mot-de-pause"><b>${mot}</b></p>` : ''}
       ${this.world.scenario ? `<p class="hint pause-buts"><b>${this.world.mode.name}</b> ${butsDe(this.world.scenario.def, this.world.players[this.world.humanIndex].civ).map((but) => `<span>${iconeSVG('etoile', 13, 'inline')} ${but}</span>`).join('')}</p>` : ''}
       <p class="hint">${EN_MAGASIN ? txt('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard.') : txt`La partie est sauvegardée : vous pouvez fermer l'onglet et la reprendre plus tard.`}</p>
       <h3 class="modal-sub">${txt('Vitesse de jeu')}</h3>

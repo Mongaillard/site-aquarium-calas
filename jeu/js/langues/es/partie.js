@@ -24,6 +24,8 @@ export default {
   "Votre allié a perdu son bâtiment principal": "Tu aliado ha perdido su edificio principal",
   "Un adversaire est hors de combat": "Un adversario está fuera de combate",
   "Position prise !": "¡Posición tomada!",
+  "L’image du jeu s’est abîmée : touchez ici pour la refaire": "La imagen del juego se ha dañado: toca aquí para rehacerla",
+  "Le téléphone avait effacé l’image du jeu : votre partie est intacte": "El teléfono había borrado la imagen del juego: tu partida está intacta",
   "Position perdue ! Touchez pour voir où": "¡Posición perdida! Toca para ver dónde",
   "L’adversaire prend une position": "El adversario toma una posición",
   "Partie d’essai : elle ne compte ni au classement ni au palmarès.": "Partida de prueba: no cuenta ni para la clasificación ni para el palmarés.",

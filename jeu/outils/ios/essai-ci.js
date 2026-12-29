@@ -59,7 +59,55 @@
     requestAnimationFrame(image);
   });
 
+  // L'image est-elle bien là ? Safari peut vider toutes les toiles du jeu (js/image-coupee.js) : le sol devient noir, la mini-carte
+  // vide. `carte` : la part peinte de la mini-carte ; `noir` : la part de points noirs au sol, à l'écran.
+  const image = () => {
+    const g = window.__jeu;
+    if (!g || !g.world) return { saine: false };
+    const lire = (toile, haut, part) => {
+      const k = document.createElement('canvas'); k.width = k.height = 48;
+      const c = k.getContext('2d', { willReadFrequently: true });
+      c.drawImage(toile, 0, toile.height * haut, toile.width, toile.height * part, 0, 0, 48, 48);
+      return c.getImageData(0, 0, 48, 48).data;
+    };
+    const compter = (d, oui) => { let n = 0; for (let i = 0; i < d.length; i += 4) if (oui(d[i] + d[i + 1] + d[i + 2], d[i + 3])) n++; return Math.round((n * 100) / (d.length / 4)) / 100; };
+    g.vueDessinee = ''; g.renderer.render(0); g.renderer.drawMinimap();   // (dessiné et relu dans la foulée : une toile WebGL ne se relit pas plus tard)
+    const carte = compter(lire(g.renderer.minimapCanvas, 0, 1), (_, a) => a > 200);
+    const noir = compter(lire(g.camera.tour ? g.vue.toile : g.renderer.canvas, 0.42, 0.25), (s, a) => a < 200 || s < 40);
+    return { tour: !!g.camera.tour, carte, noir, saine: carte > 0.95 && noir < 0.2 };
+  };
+  window.__essaiImage = image;
+  // Les étapes faites, gardées d'une page à la suivante : si le jeu recharge la page pour refaire son image, l'essai reprend là.
+  const CLE = 'essai-ci.etapes', faites = new Set(JSON.parse(sessionStorage.getItem(CLE) || '[]'));
+  const etape = async (nom, faire) => { if (faites.has(nom)) return; await faire(); faites.add(nom); sessionStorage.setItem(CLE, JSON.stringify([...faites])); };
+  const calmer = (g) => {
+    // Les adversaires ne décident plus rien : la compilation automatique est lente
+    // (simulateur sans carte graphique), et une partie perdue pendant qu'elle
+    // attend ne s'enregistrerait plus à l'arrière-plan — l'essai qui suit le vérifie.
+    if (g && g.world && g.world.ais) for (const ia of g.world.ais) ia.update = () => {};
+    // Et le chrono s'arrête, pour la même raison : une escarmouche de cinq minutes finissait avant la fin de l'essai.
+    if (g && g.world) g.world.mode = { ...g.world.mode, timeLimit: 0 };
+  };
+
   addEventListener('load', async () => {
+    if (faites.has('partie')) {   // la page s'est rechargée d'elle-même : la partie doit être revenue, en pause, son image refaite
+      for (let i = 0; i < 90 && !(window.__jeu && window.__jeu.world); i++) await attendre(1000);
+      const g = window.__jeu;
+      if (g && g.motDePause && faites.has('vue360')) for (let i = 0; i < 90 && !g.camera.tour; i++) await attendre(1000);
+      await attendre(3000);
+      dire('reprise', { ...image(), ...etatDuJeu(), mot: !!(g && g.motDePause), unites: g && g.world ? g.world.units.length : 0, erreurs: erreurs.slice() });
+      calmer(g);
+      if (g && g.paused && !faites.has('vue360')) g.togglePause();
+      doucement = true;
+    }
+    await etape('accueil', accueil);
+    await etape('partie', partie);
+    await etape('son', son);
+    await etape('vue360', vue360);
+    doucement = true;
+  });
+
+  async function accueil() {
     await attendre(5000);
     const cap = window.Capacitor;
     let stockage = false;
@@ -73,9 +121,13 @@
       langues: navigator.languages, langue: document.documentElement.lang, erreurs: erreurs.slice(),
     });
     document.documentElement.dataset.essaiCi = 'accueil';
+  }
+
+  async function partie() {
     await attendre(6000);   // la compilation automatique capture l'accueil pendant ce temps
     const jouer = document.getElementById('btn-play');
-    if (jouer) jouer.click();
+    const dejaLa = window.__jeu;   // (rechargée entre-temps : la partie s'est rouverte seule)
+    if (dejaLa) { if (dejaLa.paused) dejaLa.togglePause(); } else if (jouer) jouer.click();
     await attendre(9000);
     const g = window.__jeu;
     dire('partie', {
@@ -84,13 +136,12 @@
     });
     document.documentElement.dataset.essaiCi = 'partie';
     doucement = true;
-    // Les adversaires ne décident plus rien : la compilation automatique est lente
-    // (simulateur sans carte graphique), et une partie perdue pendant qu'elle
-    // attend ne s'enregistrerait plus à l'arrière-plan — l'essai qui suit le vérifie.
-    if (g && g.world && g.world.ais) for (const ia of g.world.ais) ia.update = () => {};
-    // Et le chrono s'arrête, pour la même raison : une escarmouche de cinq minutes finissait avant la fin de l'essai.
-    if (g && g.world) g.world.mode = { ...g.world.mode, timeLimit: 0 };
+    calmer(g);
+    dire('image', image());
+  }
 
+  async function son() {
+    const g = window.__jeu;
     // Le son : ce que WebKit rend pour un .mp4 servi par l'application, et ce que le jeu en a décodé.
     let brut = null;
     try { const r = await fetch('assets/sons/clic-1.mp4'); brut = { statut: r.status, ok: r.ok, type: r.type, octets: (await r.arrayBuffer()).byteLength }; } catch (e) { brut = { erreur: String(e && e.message) }; }
@@ -111,7 +162,10 @@
       } catch (e) { cache.erreur = String((e && e.message) || e); }
     }
     dire('cache', cache);
+  }
 
+  async function vue360() {
+    const g = window.__jeu;
     // La vue à 360° : elle s'ouvre pendant la partie, dans le WebKit de l'iPhone (carte graphique, paquets, images).
     await attendre(6000);   // la compilation automatique capture d'abord la vue classique
     doucement = false;
@@ -124,6 +178,6 @@
       modeles: formes.filter((f) => f.pret).length, absents: formes.filter((f) => f.absent).length,
       ips: await imagesParSeconde(), erreurs: erreurs.slice(),
     });
-    doucement = true;
-  });
+    dire('image', image());
+  }
 })();

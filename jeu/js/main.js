@@ -21,7 +21,7 @@ import { hoteDesRappels, lireReglages as lireRappels, ecrireReglages as ecrireRa
 import { hoteDesAvis, demanderUnAvis } from './avis.js';
 import { matiereDe, banniereDe } from './collections-config.js';
 import { EN_MAGASIN, NOM_DU_JEU, nomComplet } from './edition.js';
-import { guichetParDefaut } from './achats.js';
+import { guichetParDefaut, achatEnCours } from './achats.js';
 import { txt, accord, traduireLaPage } from './langue.js';
 import { installerProgression, reglerPeuple, htmlBandeau, htmlFinDePartie, htmlAujourdhui, jourLocal, versLaLigueSuivante, phraseDuCoffreDeRecrue } from './progression-ecrans.js';
 import { etatTemoin, lireTemoin, ecrireTemoin, fermerTemoin, releverTemoin, incidentNonLu, marquerIncidentsLus, phraseIncident } from './save.js';
@@ -47,6 +47,7 @@ import { climatConnu, imagesDuClimat } from './climats.js';
 import { memoireTroupes, entretenirMemoire, rendreVariantes, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
 import { proposerLesModeles, raisonDePanne } from './reserve.js';
+import { surveillerLImage, reparationPermise, noterLaReparation, repriseApresReparation } from './image-coupee.js';
 import { carteLue } from './carte-dessinee.js';
 import { brancherLesCartes } from './cartes.js';
 import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
@@ -328,7 +329,7 @@ class Game {
         vue = new Vue360(this.renderer);
         await vue.preparer((part) => { if (this.running) this.ui.etatVue360('attente', Math.max(0.05, part)); }, () => this.running);
         if (!this.running) { vue.jeter(); return; }
-        vue.surPerte = () => { this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
+        vue.surPerte = () => { if (this.camera.tour) this.tourPerdu = performance.now(); this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
         this.vue = this.renderer.vue360 = vue;
       } catch (erreur) {
         console.warn('Vue à 360° :', erreur);
@@ -570,6 +571,7 @@ class Game {
     if (this.guide) { this.guide.suivre(); this.ecranDuGuide.dessiner(); }
     this.foyers.vieillir(realDt);
     this.musique.suivre();
+    gardienDeLImage.image(now);
     requestAnimationFrame(this.loop);
   }
 
@@ -1915,10 +1917,28 @@ class Game {
     this.togglePause();
   }
 
+  /** Où en est le regard : ce que la partie rouverte après une coupure de l'image doit retrouver. */
+  repere() {
+    const { x, y, zoom, tour } = this.camera;
+    // (La vue à 360° se ferme d'elle-même quand la mémoire graphique manque : juste avant, on y était.)
+    return { x, y, zoom, tour: !!tour || performance.now() - (this.tourPerdu ?? -Infinity) < 15000 };
+  }
+
+  /** Rouverte après une coupure de l'image : en pause, là où le joueur regardait, et on lui dit pourquoi. */
+  reprendreApresCoupure({ x, y, zoom, tour }) {
+    if ([x, y, zoom].every(Number.isFinite)) {
+      if (!tour) this.camera.zoom = clamp(zoom, this.camera.minZoom, this.camera.maxZoom);
+      this.camera.centerOn(x, y);
+    }
+    this.motDePause = txt('Le téléphone avait effacé l’image du jeu : votre partie est intacte');   // (dit dans le menu de pause, qui couvre tout)
+    if (!this.paused) this.togglePause();
+    if (tour) this.basculerVue(true);
+  }
+
   togglePause() {
     if (this.world.gameOver) return;
     this.paused = !this.paused;
-    if (this.paused) this.ui.showPause(); else this.ui.hideModal();
+    if (this.paused) this.ui.showPause(this.motDePause); else { this.motDePause = null; this.ui.hideModal(); }
   }
 
   /** Par équipes : l'allié du joueur que tient l'ordinateur — celui à qui l'on peut donner une consigne —, ou null. */
@@ -2475,6 +2495,7 @@ function showStartScreen() {
   currentGame = null;
   musique.mettre('menu');
   suivreLeFormatConseille();
+  if (aReparer) { aReparer = false; if (reparationPermise()) { recharger(); return; } }
   habiller(settings.civ);
   document.getElementById('start-screen').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
@@ -2652,7 +2673,40 @@ function ouvrirPartie(options) {
   habiller(currentGame.civ);
   reglerPeuple(currentGame.civ);
   window.__jeu = currentGame;   // pratique pour déboguer depuis la console
+  if (options.reprise) currentGame.reprendreApresCoupure(options.reprise);
 }
+
+// --- L'image coupée (js/image-coupee.js) ----------------------------------------
+//
+// Le téléphone a vidé tout ce que le jeu avait peint d'avance : on enregistre la partie, on recharge la page, et elle se
+// rouvre en pause, au même endroit et dans la même vue.
+
+let aReparer = false;   // l'image est abîmée, mais ce n'est pas le moment de recharger : ce sera au retour à l'accueil
+
+function recharger(reprise = null) {
+  noterLaReparation(reprise);
+  location.reload();
+}
+
+function reparerLImage() {
+  const g = currentGame;
+  // (Un achat est en route, ou l'écran de fin se lit : on attend.)
+  if (achatEnCours()) { setTimeout(reparerLImage, 2000); return; }
+  if (g && g.world.gameOver) { aReparer = true; return; }
+  const permise = reparationPermise();
+  if (!g || !g.running) { if (permise) recharger(); return; }
+  // (La partie guidée ne s'enregistre pas, et l'appareil peut refuser d'écrire : le joueur décide.)
+  if (!permise || !g.saveNow()) {
+    g.ui.toast(txt('L’image du jeu s’est abîmée : touchez ici pour la refaire'), 'error', () => recharger(g.saveNow() ? g.repere() : null));
+    setTimeout(reparerLImage, 30000);   // (le message ne reste pas : on le redit, ou l'on répare dès que c'est permis)
+    return;
+  }
+  const reprise = g.repere();
+  g.fermerMarque('reparation');
+  recharger(reprise);
+}
+
+const gardienDeLImage = surveillerLImage({ surCoupure: reparerLImage });
 
 function setupStartScreen() {
   const modeBox = document.getElementById('mode-options');
@@ -2927,6 +2981,12 @@ window.addEventListener('modeles3d', (ev) => {
   const e = etatModeles3d();
   if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Des personnages n’ont pas pu se charger : ils restent en image fixe') : txt`Des personnages n’ont pas pu se charger (${e.raison}) : ils restent en image fixe`, 'warn');
 });
+
+// Après une coupure de l'image (reparerLImage), la partie se rouvre d'elle-même.
+{
+  const reprise = repriseApresReparation(), sauvee = reprise && loadSave();
+  if (sauvee) startGame({ restore: sauvee, speed: settings.speed, reprise });
+}
 
 // Une page hébergée d'un seul tenant : à la première ouverture, on propose de télécharger les modèles 3D une fois pour toutes.
 if (window.MODELES_EN_PAQUETS) proposerLesModeles().catch((e) => console.warn('Modèles 3D :', e));

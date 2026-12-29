@@ -20,7 +20,7 @@ const caches = [...lire('sw.js').matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
 const dossier = (d, garde) => fs.readdirSync(path.join(RACINE, d), { recursive: true }).map((f) => `${d}/${f}`)
   .filter((f) => fs.statSync(path.join(RACINE, f)).isFile() && garde(f));
 const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js')), ...dossier('assets/musique', (f) => f.endsWith('.mp4')), ...dossier('assets/vue360', () => true)])]
-  .filter((f) => !['index.html', 'manifest.webmanifest', 'sw.js'].includes(f)).sort();
+  .filter((f) => !['index.html', 'manifest.webmanifest', 'sw.js', 'icons/icone-512.png'].includes(f)).sort();   // (la grande icône : le manifeste seul la demande)
 
 // Sans service worker, la page ne marche pas hors ligne : la note de l'accueil qui le promet s'en va aussi.
 let page = lire('index.html').replace(/\s*<link rel="manifest"[^>]*>/, '').replace(/\s*<p class="credits" id="note-autonome"[^]*?<\/p>/, '');
