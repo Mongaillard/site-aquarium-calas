@@ -2983,13 +2983,12 @@ window.addEventListener('modeles3d', (ev) => {
 });
 
 // Après une coupure de l'image (reparerLImage), la partie se rouvre d'elle-même.
-{
-  const reprise = repriseApresReparation(), sauvee = reprise && loadSave();
-  if (sauvee) startGame({ restore: sauvee, speed: settings.speed, reprise });
-}
+const reprise = repriseApresReparation(), partieCoupee = reprise && loadSave();
+if (partieCoupee) startGame({ restore: partieCoupee, speed: settings.speed, reprise });
 
 // Une page hébergée d'un seul tenant : à la première ouverture, on propose de télécharger les modèles 3D une fois pour toutes.
-if (window.MODELES_EN_PAQUETS) proposerLesModeles().catch((e) => console.warn('Modèles 3D :', e));
+// (Pas par-dessus une partie qui vient de se rouvrir : ce sera à l'ouverture suivante.)
+if (window.MODELES_EN_PAQUETS && !partieCoupee) proposerLesModeles().catch((e) => console.warn('Modèles 3D :', e));
 
 // Mode hors ligne : uniquement là où le jeu est déployé en entier (le
 // manifeste accompagne alors le service worker). Ailleurs — page embarquée,

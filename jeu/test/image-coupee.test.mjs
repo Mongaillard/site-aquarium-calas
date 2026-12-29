@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright';
 
-const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +(process.env.PORT || 8171), PHOTOS = process.env.SHOT_DIR || null;
+const JEU = process.env.JEU_DIR || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +(process.env.PORT || 8171), PHOTOS = process.env.SHOT_DIR || null;
 const GENRES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2', mp4: 'audio/mp4' };
 let echecs = 0;
 const check = (quoi, ok, detail = '') => { console.log(`[${ok ? '  ok  ' : ' FAIL '}] ${quoi}${detail ? ` — ${detail}` : ''}`); if (!ok) echecs++; };
@@ -67,6 +67,7 @@ try {
     check('… intacte : même heure de jeu, mêmes unités', !!apres && apres.unites === avant.unites && apres.t >= avant.t && apres.t - avant.t < 3, JSON.stringify([avant.t, apres?.t, avant.unites, apres?.unites]));
     check('… au même endroit', !!apres && Math.hypot(apres.x - avant.x, apres.y - avant.y) < 40, JSON.stringify([avant.x, avant.y, apres?.x, apres?.y].map(Math.round)));
     check('… avec son sol', !!apres && apres.sol > 0.8, `${apres?.sol.toFixed(2)}`);
+    check('… sans rien par-dessus (sur la page hébergée : la demande de téléchargement)', !await page.evaluate(() => !!document.querySelector('#telechargement')));
     check('… et le joueur sait pourquoi', /intacte/.test(apres?.mot || ''), apres?.mot);
     await page.evaluate(() => { window.__jeu.togglePause(); window.__couper(); }); await page.waitForTimeout(2500);
     const mot = await page.evaluate(() => [...document.querySelectorAll('.toast')].map((t) => t.textContent).join(' | '));
