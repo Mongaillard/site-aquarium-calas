@@ -69,7 +69,8 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
       const m = demeler(new Uint8Array(zlib.inflateSync(fs.readFileSync(f))), r), max = m.facettes.reduce((a, b) => Math.max(a, b), 0);
       if (max !== r.n - 1 || m.facettes.length !== r.i || (r.loin && (!m.legeres || m.legeres.some((v) => v >= r.n)))) faux.push(nom);
       if (!fs.existsSync(path.join(JEU, 'assets/vue360', `${r.image}.webp`)) || (r.ombre && !fs.existsSync(path.join(JEU, 'assets/vue360', `${nom}-ombre.webp`)))) faux.push(`${nom} (image)`);
-      poids += r.poids || 0; if (r.pieces) kit = Math.max(kit, r.poids || 0); else lourd = Math.max(lourd, r.poids || 0);
+      const p = ['.bin', '.webp', '-ombre.webp', '-loin.bin'].map((q) => path.join(JEU, 'assets/vue360', nom + q)).filter((g) => fs.existsSync(g)).reduce((t, g) => t + fs.statSync(g).size, 0);   // les vrais fichiers
+      poids += nom.endsWith('-loin') ? 0 : p; if (r.pieces) kit = Math.max(kit, p); else lourd = Math.max(lourd, p);
     } catch (e) { faux.push(`${nom} : ${e.message}`); }
   }
   check(`les ${Object.keys(registre).length} modèles se relisent, image et ombre comprises`, faux.length === 0, faux.slice(0, 5).join(' | '));
@@ -83,7 +84,7 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
     const gonds = Object.values(r.gonds || {});
     check(`${kit} : les huit battants ont leurs gonds et s'ouvrent`, gonds.length === 8 && gonds.every(([x, z, , , a]) => Math.hypot(x, z) > 0.8 && Math.abs(a) > 1.5), JSON.stringify(r.gonds));
   }
-  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 3.3e6 && poids < 68e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
+  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 3.3e6 && poids < 79.4e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
 }
 
 console.log('\n--- Le chargement ---');

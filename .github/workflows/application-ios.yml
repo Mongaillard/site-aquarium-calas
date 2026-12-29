@@ -151,36 +151,43 @@ jobs:
           date '+%H:%M:%S application installée'
           # Attend qu'une étape de l'essai soit écrite au journal (au plus $3 secondes).
           attendre() { for _ in $(seq "$3"); do grep -a -q "ESSAI-CI $2 " "$1" 2>/dev/null && return 0; sleep 1; done; echo "(pas de ligne ESSAI-CI $2 après $3 s)"; }
+          # Une capture ; si le simulateur ne répond pas, dire qui occupe le Mac.
+          capture() { borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/$1.png" || { echo "(capture $1 manquée)"; borne 30 top -l 2 -s 1 -n 8 -o cpu -stats command,cpu,mem | tail -9 || true; }; }
+          # Quoi qu'il arrive ensuite, le journal de l'essai est recopié ici.
+          montrer() {
+            echo "--- Ce que l'essai a vu ---"
+            grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-application.txt" || echo "(aucune ligne ESSAI-CI)"
+            echo "--- En français ---"
+            grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-francais.txt" || echo "(aucune ligne ESSAI-CI)"
+            echo "--- Erreurs JavaScript recopiées par Capacitor ---"
+            grep -a -i -E "\[error\]|error:" "$RUNNER_TEMP/essai/journal-application.txt" | head -40 || true
+          }
+          trap montrer EXIT
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$RUNNER_TEMP/essai/journal-application.txt" 2>&1 &
           # L'accueil : la capture se prend dès que l'essai l'a vu, avant qu'il ne touche « Jouer ».
           attendre "$RUNNER_TEMP/essai/journal-application.txt" accueil 120
-          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/1-accueil.png" || echo "(capture manquée)"
+          date "+%H:%M:%S capture 1-accueil"; capture 1-accueil
           attendre "$RUNNER_TEMP/essai/journal-application.txt" son 90
-          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2-partie.png" || echo "(capture manquée)"
+          date "+%H:%M:%S capture 2-partie"; capture 2-partie
           attendre "$RUNNER_TEMP/essai/journal-application.txt" vue360 150
-          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2b-vue-360.png" || echo "(capture manquée)"
+          date "+%H:%M:%S capture 2b-vue-360"; capture 2b-vue-360
           sleep 2
           # À l'arrière-plan (les Réglages passent devant), puis de retour : la partie
           # doit s'être écrite et mise en pause (lignes visibilite, pause, resume).
-          borne 60 xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
+          # (Une commande restée sans réponse n'arrête pas l'essai : c'est la ligne « resume », exigée plus bas, qui fait foi.)
+          borne 120 xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null || echo "(ouverture des Réglages sans réponse)"
           sleep 6
-          borne 60 xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null
+          borne 120 xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null || echo "(retour au jeu sans réponse)"
           sleep 6
-          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/3-retour.png" || echo "(capture manquée)"
+          date "+%H:%M:%S capture 3-retour"; capture 3-retour
           borne 30 xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
           # Un iPhone réglé en français : le jeu doit parler français.
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "(fr)" -AppleLocale fr_FR > "$RUNNER_TEMP/essai/journal-francais.txt" 2>&1 &
           attendre "$RUNNER_TEMP/essai/journal-francais.txt" accueil 120
-          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/4-accueil-francais.png" || echo "(capture manquée)"
+          date "+%H:%M:%S capture 4-accueil-francais"; capture 4-accueil-francais
           borne 30 xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
-          echo "--- Ce que l'essai a vu ---"
-          grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-application.txt" || echo "(aucune ligne ESSAI-CI)"
-          echo "--- En français ---"
-          grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-francais.txt" || echo "(aucune ligne ESSAI-CI)"
-          echo "--- Erreurs JavaScript recopiées par Capacitor ---"
-          grep -a -i -E "\[error\]|error:" "$RUNNER_TEMP/essai/journal-application.txt" | head -40 || true
           for x in NativePurchases Preferences LocalNotifications InAppReview; do
             grep -a 'ESSAI-CI accueil ' "$RUNNER_TEMP/essai/journal-application.txt" | grep -q "\"$x\"" \
               || { echo "::error::L'extension native $x n'est pas dans l'application (ligne ESSAI-CI accueil, « extensions »)"; exit 1; }
