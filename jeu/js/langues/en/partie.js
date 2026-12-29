@@ -41,6 +41,7 @@ export default {
   "Ce navire ne peut pas accoster là.": "This ship can’t moor there.",
   "Ce navire n’approche pas davantage : vos troupes finiront à pied": "This ship can’t get any closer: your troops will finish on foot",
   "Navire coulé, avec {0} des vôtres à bord": "Ship sunk, with {0} of yours aboard",
+  "Voiles ennemies en vue : des troupes vont débarquer sur vos côtes": "Enemy sails in sight: troops are about to land on your shores",
   "{0} unité(s) se mettent à l'abri": "{0} unit(s) taking shelter",
   "Touchez un {0} ou une tour": "Tap a {0} or a tower",
   "Double tap sur le bâtiment pour le sélectionner": "Double tap the building to select it",
@@ -113,17 +114,9 @@ export default {
   "Touchez l’endroit que votre allié doit attaquer": "Tap where your ally should attack",
   "Votre allié reprend sa conduite": "Your ally is back on its own plan",
   "Sauvegarde impossible sur cet appareil : la partie ne pourra pas être reprise": "Can’t save on this device: this game can’t be resumed later",
-  "Personnages : tes modèles 3D animés": "Characters: your animated 3D models",
-  "Personnages : marche dessinée": "Characters: hand-drawn walk",
-  "Personnages : illustration peinte": "Characters: painted illustration",
-  "{0} : chevalier d’essai rendu à l’avance": "{0}: test knight, pre-rendered",
-  "{0} : chevalier d’essai animé en direct": "{0}: test knight, animated live",
-  "Style : rien ne change, les troupes de cette partie n’ont que leur modèle 3D": "Style: nothing changes, the troops in this game only have their 3D model",
-  "Style : seules les troupes des {0} changent, les tiennes n’ont que leur modèle 3D": "Style: only the troops of the {0} change, yours only have their 3D model",
-  "3D en direct : WebGL indisponible ici — le rendu précalculé le remplace": "Live 3D: WebGL unavailable here — the pre-rendered version takes over",
   "Vitesse : {0} ({1})": "Speed: {0} ({1})",
-  "Personnages 3D indisponibles ici ({0}) : dessins à la place": "3D characters unavailable here ({0}): drawings instead",
-  "Personnages 3D indisponibles ici : dessins à la place": "3D characters unavailable here: drawings instead",
+  "Des personnages n’ont pas pu se charger ({0}) : ils restent en image fixe": "Some characters could not load ({0}): they stay as still images",
+  "Des personnages n’ont pas pu se charger : ils restent en image fixe": "Some characters could not load: they stay as still images",
 
   // --- js/main.js : l'accueil (le palmarès ; le reste est aussi dans le cahier « accueil ») ---
   "{0}, {1} : {2}": "{0}, {1}: {2}",
@@ -201,15 +194,6 @@ export default {
   "meilleur score {0}": "best score {0}",
 
   // --- js/sprites.js : les styles des personnages ---
-  "Tes modèles animés": "Your animated models",
-  "Animé": "Animated",
-  "Marche dessinée": "Hand-drawn walk",
-  "Peint": "Painted",
-  "Illustration réduite": "Scaled-down illustration",
-  "3D précalculée": "Pre-rendered 3D",
-  "Essai : chevalier rendu à l’avance": "Test: pre-rendered knight",
-  "3D en direct": "Live 3D",
-  "Essai : chevalier animé en jeu": "Test: knight animated in-game",
 
   // --- js/sprites.js : les modèles 3D, nommés quand l'un manque ---
   "ouvrier": "worker",
@@ -468,7 +452,7 @@ export default {
   "Taille": "Size",
   "Commencer à dessiner": "Start drawing",
   "Ma carte {0}": "My map {0}",
-  "Aucun chemin à pied entre les deux camps : il te faudra des navires pour débarquer. L’ordinateur, lui, n’enverra que ses navires.": "No way to walk between the two camps: you’ll need ships to land your troops. The computer will only send its ships.",
+  "Aucun chemin à pied entre les deux camps : il te faudra des navires pour débarquer. L’ordinateur débarquera aussi chez toi.": "No way to walk between the two camps: you’ll need ships to land your troops. The computer will land its own on your shores too.",
   "Près de ton camp, il manque : {0}.": "Missing near your camp: {0}.",
   "Près du camp adverse, il manque : {0}.": "Missing near the enemy camp: {0}.",
   "Ajouter de quoi commencer": "Add starting resources",

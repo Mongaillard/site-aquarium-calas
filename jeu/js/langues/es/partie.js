@@ -41,6 +41,7 @@ export default {
   "Ce navire ne peut pas accoster là.": "Este navío no puede atracar ahí.",
   "Ce navire n’approche pas davantage : vos troupes finiront à pied": "Este navío no puede acercarse más: tus tropas seguirán a pie",
   "Navire coulé, avec {0} des vôtres à bord": "Navío hundido, con {0} de los tuyos a bordo",
+  "Voiles ennemies en vue : des troupes vont débarquer sur vos côtes": "Velas enemigas a la vista: van a desembarcar tropas en tus costas",
   "{0} unité(s) se mettent à l'abri": "{0} unidad(es) se refugian",
   "Touchez un {0} ou une tour": "Toca un {0} o una torre",
   "Double tap sur le bâtiment pour le sélectionner": "Doble toque en el edificio para seleccionarlo",
@@ -113,17 +114,9 @@ export default {
   "Touchez l’endroit que votre allié doit attaquer": "Toca el lugar que debe atacar tu aliado",
   "Votre allié reprend sa conduite": "Tu aliado retoma su plan",
   "Sauvegarde impossible sur cet appareil : la partie ne pourra pas être reprise": "No se puede guardar en este dispositivo: la partida no podrá reanudarse",
-  "Personnages : tes modèles 3D animés": "Personajes: tus modelos 3D animados",
-  "Personnages : marche dessinée": "Personajes: marcha dibujada",
-  "Personnages : illustration peinte": "Personajes: ilustración pintada",
-  "{0} : chevalier d’essai rendu à l’avance": "{0}: caballero de prueba precalculado",
-  "{0} : chevalier d’essai animé en direct": "{0}: caballero de prueba animado en directo",
-  "Style : rien ne change, les troupes de cette partie n’ont que leur modèle 3D": "Estilo: no cambia nada, las tropas de esta partida solo tienen su modelo 3D",
-  "Style : seules les troupes des {0} changent, les tiennes n’ont que leur modèle 3D": "Estilo: solo cambian las tropas de los {0}; las tuyas solo tienen su modelo 3D",
-  "3D en direct : WebGL indisponible ici — le rendu précalculé le remplace": "3D en directo: WebGL no está disponible aquí — lo sustituye el renderizado precalculado",
   "Vitesse : {0} ({1})": "Velocidad: {0} ({1})",
-  "Personnages 3D indisponibles ici ({0}) : dessins à la place": "Personajes 3D no disponibles aquí ({0}): se usan dibujos",
-  "Personnages 3D indisponibles ici : dessins à la place": "Personajes 3D no disponibles aquí: se usan dibujos",
+  "Des personnages n’ont pas pu se charger ({0}) : ils restent en image fixe": "Algunos personajes no se han podido cargar ({0}): quedan como imagen fija",
+  "Des personnages n’ont pas pu se charger : ils restent en image fixe": "Algunos personajes no se han podido cargar: quedan como imagen fija",
 
   // --- js/main.js : l'accueil (le palmarès ; le reste est aussi dans le cahier « accueil ») ---
   "{0}, {1} : {2}": "{0}, {1}: {2}",
@@ -201,15 +194,6 @@ export default {
   "meilleur score {0}": "mejor puntuación {0}",
 
   // --- js/sprites.js : les styles des personnages ---
-  "Tes modèles animés": "Tus modelos animados",
-  "Animé": "Animado",
-  "Marche dessinée": "Marcha dibujada",
-  "Peint": "Pintado",
-  "Illustration réduite": "Ilustración reducida",
-  "3D précalculée": "3D precalculada",
-  "Essai : chevalier rendu à l’avance": "Prueba: caballero precalculado",
-  "3D en direct": "3D en directo",
-  "Essai : chevalier animé en jeu": "Prueba: caballero animado en el juego",
 
   // --- js/sprites.js : les modèles 3D, nommés quand l'un manque ---
   "ouvrier": "trabajador",
@@ -468,7 +452,7 @@ export default {
   "Taille": "Tamaño",
   "Commencer à dessiner": "Empezar a dibujar",
   "Ma carte {0}": "Mi mapa {0}",
-  "Aucun chemin à pied entre les deux camps : il te faudra des navires pour débarquer. L’ordinateur, lui, n’enverra que ses navires.": "No hay camino a pie entre las dos bases: necesitarás barcos para desembarcar. El ordenador solo enviará sus barcos.",
+  "Aucun chemin à pied entre les deux camps : il te faudra des navires pour débarquer. L’ordinateur débarquera aussi chez toi.": "No hay camino a pie entre las dos bases: necesitarás barcos para desembarcar. El ordenador también desembarcará en la tuya.",
   "Près de ton camp, il manque : {0}.": "Cerca de tu base falta: {0}.",
   "Près du camp adverse, il manque : {0}.": "Cerca de la base rival falta: {0}.",
   "Ajouter de quoi commencer": "Añadir lo necesario para empezar",

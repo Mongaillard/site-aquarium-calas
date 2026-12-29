@@ -40,15 +40,14 @@ import { TraceRempart } from './trace-rempart.js';
 import { rempartSousLeDoigt } from './remparts-dessin.js';
 import { dist2, clamp } from './utils.js';
 import { iconeSVG } from './icones.js';
-import { setStyleUnites, styleUnites, spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerClimat, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
+import { spriteDe, cadreBatiment, dessinBatiment, chargerSprites, chargerClimat, chargerCivilisation, prevoirTroupe, etatModeles3d } from './sprites.js';
 import { climatConnu, imagesDuClimat } from './climats.js';
-import { memoireTroupes, entretenirMemoire, rendreVariantes, troupesSelonStyle, ficheCiv, imagesDeDepart } from './sprites.js';
+import { memoireTroupes, entretenirMemoire, rendreVariantes, ficheCiv, imagesDeDepart } from './sprites.js';
 import { surveillerLesImages, fichiersRecus } from './chargement.js';
 import { carteLue } from './carte-dessinee.js';
 import { brancherLesCartes } from './cartes.js';
 import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
 import { Atelier } from './atelier.js';
-import { webglDisponible } from './rendu3d.js';
 import { DENSITE } from './modele3d.js';
 
 // La langue d'abord : les textes que la page porte en dur sont traduits avant
@@ -69,9 +68,6 @@ audio.apresReprise = () => musique.accorder();
 const AUTO_WORKERS_KEY = 'aem.autoWorkers';
 const SPEED_KEY = 'aem.vitesse';
 const SETUP_KEY = 'aem.reglages';
-// v2 : le style « 3D » (les modèles de l'auteur) arrive par défaut une fois,
-// même chez qui avait retenu un autre style — dont les essais de 3D.
-const STYLE_KEY = 'aem.styleUnites.v2';
 const FINESSE_KEY = 'aem.finesse.v1';
 // La partie guidée a été jouée, passée ou remise à plus tard : l'accueil ne la propose plus d'office.
 const GUIDE_KEY = 'aem.guide';
@@ -127,10 +123,6 @@ function loadFinesse() {
 }
 
 /** Style des personnages (animé, peint, ou l'un des deux essais de 3D) : conservé d'une partie à l'autre. */
-function loadStyle() {
-  try { return localStorage.getItem(STYLE_KEY) || '3d'; } catch { return '3d'; }
-}
-
 export function speedDef(id) {
   return GAME_SPEEDS.find((s) => s.id === id) || GAME_SPEEDS.find((s) => s.id === DEFAULT_SPEED);
 }
@@ -225,7 +217,6 @@ class Game {
     this.sansImage = 0;         // secondes depuis la dernière image dessinée (voir imageDue)
     this.vueDessinee = '';      // ce que montrait la dernière image d'une partie figée
     this.masquee = false;
-    setStyleUnites(loadStyle());
     this.lastFrame = performance.now();
     // Alertes d'attaque, une par foyer ; la mini-carte lit la même liste pour ses repères.
     this.foyers = new FoyersAttaque();
@@ -490,7 +481,7 @@ class Game {
     if (figee) {
       const cam = this.camera;
       if (cam.tour && cam.tour.enMouvement) this.vueDessinee = '';   // la vue à 360° tourne encore
-      const vue = `${cam.x}|${cam.y}|${cam.zoom}|${cam.tour ? `${cam.tour.az}|${cam.tour.el}` : ''}|${this.canvas.width}|${this.canvas.height}|${styleUnites()}|${this.selection.length}`;
+      const vue = `${cam.x}|${cam.y}|${cam.zoom}|${cam.tour ? `${cam.tour.az}|${cam.tour.el}` : ''}|${this.canvas.width}|${this.canvas.height}|${this.selection.length}`;
       if (vue === this.vueDessinee && this.sansImage < 1 / IMAGES_FIGEES) return false;
       this.vueDessinee = vue;
     } else {
@@ -1859,36 +1850,6 @@ class Game {
     return ok;
   }
 
-  /** Style des personnages : modèle 3D, illustration animée ou peinture réduite. */
-  setStyleUnites(id) {
-    setStyleUnites(id);
-    try { localStorage.setItem(STYLE_KEY, styleUnites()); } catch { /* stockage indisponible */ }
-    // Une civilisation qui a ses propres modèles 3D ne suit pas le style : le
-    // message ne doit pas annoncer un changement que l'écran ne montre pas.
-    const moi = this.civ, adverse = this.world.adversaire(this.world.humanIndex).civ;
-    const miennes = troupesSelonStyle(moi), adverses = troupesSelonStyle(adverse);
-    // (Le chevalier d'essai n'habille que le milicien, sous le nom que lui donne la civilisation.)
-    const essai = miennes.includes('militia') ? nomDe('militia', moi) : null;
-    const messages = {
-      '3d': txt('Personnages : tes modèles 3D animés'),
-      anime: txt('Personnages : marche dessinée'),
-      peint: txt('Personnages : illustration peinte'),
-      '3d-precalc': essai ? txt`${essai} : chevalier d’essai rendu à l’avance` : txt('Personnages : marche dessinée'),
-      '3d-direct': essai ? txt`${essai} : chevalier d’essai animé en direct` : txt('Personnages : marche dessinée'),
-    };
-    if (miennes.length === 0) {
-      this.ui.toast(adverses.length === 0
-        ? txt('Style : rien ne change, les troupes de cette partie n’ont que leur modèle 3D')
-        : txt`Style : seules les troupes des ${CIVILISATIONS[adverse].name} changent, les tiennes n’ont que leur modèle 3D`);
-    } else if (styleUnites() === '3d-direct' && !webglDisponible()) {
-      this.ui.toast(txt('3D en direct : WebGL indisponible ici — le rendu précalculé le remplace'), 'warn');
-    } else {
-      this.ui.toast(messages[styleUnites()]);
-    }
-  }
-
-  styleUnites() { return styleUnites(); }
-
   /** Vitesse de jeu : un multiplicateur sur la boucle, la simulation ne change pas. */
   setSpeed(id) {
     const def = speedDef(id);
@@ -2832,19 +2793,17 @@ document.addEventListener('resume', () => { if (audio.ctx && document.visibility
 // Le sol d'abord : 0,4 Mo, mais demandé après tout le reste il arrivait en
 // dernier, et la partie s'ouvrait sur un damier de couleurs.
 surveillerLesImages();
-setStyleUnites(loadStyle());
 chargerClimat(imagesDuClimat(settings.climat));
 chargerSprites();
-// (Après : villageois et milicien atlantes, qui servent de repli, arrivent d'abord.)
 chargerCivilisation(settings.civ);
 chargerCivilisation(settings.civAdverse);
-// Une troupe manque : un dessin la remplace, et on le dit au joueur.
+// Les planches d'une troupe manquent : elle reste en image fixe, et on le dit au joueur.
 window.addEventListener('modeles3d', (ev) => {
   if (currentGame && currentGame.renderer) currentGame.renderer.troupeArrivee();
   if (ev.detail && ev.detail.retour) return;   // une troupe déchargée revient du cache : rien à annoncer
-  if (!currentGame || !currentGame.running || styleUnites() !== '3d') return;
+  if (!currentGame || !currentGame.running) return;
   const e = etatModeles3d();
-  if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Personnages 3D indisponibles ici : dessins à la place') : txt`Personnages 3D indisponibles ici (${e.raison}) : dessins à la place`, 'warn');
+  if (e.perdus) currentGame.ui.toast(EN_MAGASIN ? txt('Des personnages n’ont pas pu se charger : ils restent en image fixe') : txt`Des personnages n’ont pas pu se charger (${e.raison}) : ils restent en image fixe`, 'warn');
 });
 
 // Mode hors ligne : uniquement là où le jeu est déployé en entier (le

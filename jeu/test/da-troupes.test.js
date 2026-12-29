@@ -245,12 +245,12 @@ console.log('\n--- Ombre portée et anneau de camp ---');
 
   // Le dessin : ce qui est au sol passe avant les corps, pour toute une suite de troupes.
   const source = lire('js/render.js');
-  const boucle = source.slice(source.indexOf('  drawEntities() {'), source.indexOf('  preparer3d(list) {'));
+  const boucle = source.slice(source.indexOf('  drawEntities() {'), source.indexOf('  piedDeLEtendard(b) {'));
   const ombres = boucle.indexOf('this.dessinerOmbre(list['), anneaux = boucle.indexOf('this.dessinerSocle(list['), corps = boucle.indexOf('this.drawUnit(e);');
   check('dans l’ordre du peintre, les ombres d’une suite de troupes, puis leurs anneaux, puis leurs corps',
     ombres > 0 && anneaux > ombres && corps > anneaux
     && /if \(i === 0 \|\| list\[i - 1\]\.kind !== 'unit'\) \{\s*let fin = i;\s*while \(fin < list\.length && list\[fin\]\.kind === 'unit'\) this\.dessinerOmbre\(list\[fin\+\+\]\);/.test(boucle)
-    && /for \(let j = i; j < fin; j\+\+\) if \(spriteDe\(list\[j\]\.type, list\[j\]\.player\.civ\)\) this\.dessinerSocle\(list\[j\]\);\s*\}\s*this\.drawUnit\(e\);/.test(boucle));
+    && /for \(let j = i; j < fin; j\+\+\) this\.dessinerSocle\(list\[j\]\);\s*\}\s*this\.drawUnit\(e\);/.test(boucle));
   check('l’anneau n’est plus dessiné avec le corps : il ne passe sur les jambes d’aucune voisine', source.split('this.dessinerSocle(').length === 2);
   check('rien ne fabrique de dégradé à chaque troupe dessinée', !/createRadialGradient/.test(source.slice(source.indexOf('  dessinerOmbre(u) {'), source.indexOf('  dessinerModele3D(u, sprite, x, y, anim) {'))));
   // L'anneau reste au sol : il ne suit pas le balancement du corps.

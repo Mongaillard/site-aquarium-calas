@@ -13,7 +13,7 @@ import {
 import { TILE, CIVILISATIONS, GAME_MODES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, civDe } from './config.js';
 import { formatNumber, formatTime, costLabel, canAfford } from './utils.js';
 import { iconeSVG, ICONES_LICENCE } from './icones.js';
-import { STYLES, etatModeles3d, portraitAdverse } from './sprites.js';
+import { etatModeles3d, portraitAdverse } from './sprites.js';
 import { ficheCiv, spriteDe, imagePourJoueur } from './sprites.js';
 import { resumeIncident } from './save.js';
 import { EN_MAGASIN } from './edition.js';
@@ -1098,16 +1098,15 @@ export class UI {
 
   // --- Notifications --------------------------------------------------------
 
-  /** Où en sont les personnages 3D, sous les styles du menu de pause. */
+  /** Où en sont les personnages (menu de pause) : rien à dire quand tout est là. */
   texteModeles3d() {
     const e = etatModeles3d();
     const texte = {
-      chargement: txt('Tes personnages arrivent : des dessins servent en attendant.'),
-      pret: txt('Tes personnages 3D sont prêts, à pleine finesse.'),
+      chargement: txt('Des personnages finissent de se charger : ils restent un instant immobiles.'),
       // (Dans l'application, pas de chemin de fichier ni de code d'erreur sous les yeux du joueur : la console les garde.)
       absent: EN_MAGASIN
-        ? txt('Tes personnages 3D n’ont pas pu se préparer sur cet appareil : les dessins les remplacent.')
-        : txt`Tes personnages 3D n’ont pas pu se préparer sur cet appareil (${e.raison}) : les dessins les remplacent.`,
+        ? txt('Des personnages n’ont pas pu se charger sur cet appareil : ils restent en image fixe.')
+        : txt`Des personnages n’ont pas pu se charger sur cet appareil (${e.raison}) : ils restent en image fixe.`,
     }[e.etat];
     return texte ? `<p class="hint">${texte}</p>` : '';
   }
@@ -1223,11 +1222,6 @@ export class UI {
         <span class="option-name">${sp.name}</span>
         <span class="option-desc">${sp.short}</span>
       </button>`).join('');
-    const styles = STYLES.map((st) => `
-      <button class="option compact ${st.id === this.game.styleUnites() ? 'active' : ''}" data-style="${st.id}">
-        <span class="option-name">${st.nom}</span>
-        <span class="option-desc">${st.desc}</span>
-      </button>`).join('');
     const finesses = [
       { id: 'fine', nom: txt('Fine'), desc: txt('Tous les pixels de l’écran') },
       { id: 'legere', nom: txt('Légère'), desc: txt('Si le jeu rame ou chauffe') },
@@ -1250,8 +1244,6 @@ export class UI {
       <p class="hint">${EN_MAGASIN ? txt('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard.') : txt`La partie est sauvegardée : vous pouvez fermer l'onglet et la reprendre plus tard.`}</p>
       <h3 class="modal-sub">${txt('Vitesse de jeu')}</h3>
       <div class="options row">${vitesses}</div>
-      ${EN_MAGASIN ? '' : `<h3 class="modal-sub">${txt('Style des personnages')}</h3>
-      <div class="options row">${styles}</div>`}
       ${this.texteModeles3d()}
       <h3 class="modal-sub">${txt('Finesse de l’image')}</h3>
       <div class="options row">${finesses}</div>
@@ -1271,12 +1263,6 @@ export class UI {
       btn.addEventListener('click', () => {
         this.game.setSpeed(btn.dataset.speed);
         modal.querySelectorAll('[data-speed]').forEach((b) => b.classList.toggle('active', b === btn));
-      }, this.ecoute());
-    });
-    modal.querySelectorAll('[data-style]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this.game.setStyleUnites(btn.dataset.style);
-        modal.querySelectorAll('[data-style]').forEach((b) => b.classList.toggle('active', b === btn));
       }, this.ecoute());
     });
     modal.querySelectorAll('[data-finesse]').forEach((btn) => {
@@ -1365,10 +1351,7 @@ export class UI {
           d'eau, coffres, autocollants des collections) — générées par l'auteur du jeu, puis
           découpées et détourées pour le jeu.`}</li>
         <li>${txt`<b>Personnages, montures, engins, bêtes et navires</b> des quatre peuples — modelés, habillés et animés pour le jeu par son auteur, avec ${lien('https://www.blender.org', 'Blender')} ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu.`}</li>
-        <li>${txt`<b>Chevalier 3D d'essai</b> (styles « 3D précalculée » et « 3D en direct ») — KayKit Adventurers, par
-          ${lien('https://www.kaylousberg.com', 'Kay Lousberg')},
-          domaine public (CC0) ; rendu en direct par
-          ${lien('https://threejs.org', 'three.js')} (licence MIT).`}</li>
+        <li>${txt`<b>Vue à 360°</b> — dessinée avec ${lien('https://threejs.org', 'three.js')}, sous licence MIT.`}</li>
         <li>${txt`<b>Bruitages</b> — paquets audio de ${lien('https://kenney.nl', 'Kenney')}, domaine public (CC0).`}</li>
         <li>${txt`<b>Musique</b> — « Minstrel Dance » et « Harvest Season » de RandomMind, « Determined Pursuit » d'Emma_MA,
           publiés sur ${lien('https://opengameart.org', 'OpenGameArt')}, domaine public (CC0).`}</li>

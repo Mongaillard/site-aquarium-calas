@@ -39,7 +39,7 @@ import {
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
 import { dessinerEclair } from './sorts.js';
 import { carteDe, reliefDe } from './devant.js';
-import { caseDirection, dessinBatiment, imageDeMarche, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
+import { caseDirection, dessinBatiment, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
 import { Tour } from './tour.js';
 import { clamp } from './utils.js';
 import { atelier, communs } from './vue360-matieres.js';
@@ -920,7 +920,7 @@ export class Vue360 {
     this.marquer(3, u.x + Math.cos(cap) * l * 0.34, u.y + Math.sin(cap) * l * 0.34, l * 0.24, u.radius * TAILLE_NAVIRES * 1.15, cap, [0.93, 0.98, 1], eau);
     if (!o) {   // son modèle est en route : ses images de la vue classique
       const sprite = spriteDe(u.aspect || u.type, u.player.civ);
-      if (!sprite || !sprite.def.cuit3d) return;
+      if (!sprite) return;
       const { clip, image } = rendu.poseModele3D(u, sprite, anim);
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, u.x / TILE, u.y / TILE, 1);
       return;
@@ -1008,11 +1008,11 @@ export class Vue360 {
     let cap = u.facing;
     const harde = u.isAnimal ? this.troupeau(u.aspect) : null;
     if (harde) {
-      const { clip, image, angle } = poseBete(u, harde.clips, anim, rendu.horloge, positionImage), k = rendu.vueDe(u, angle, true), planche = sprite && sprite.def.cuit3d ? sprite.def.clips[clip.nom] : null;
+      const { clip, image, angle } = poseBete(u, harde.clips, anim, rendu.horloge, positionImage), k = rendu.vueDe(u, angle, true), planche = sprite ? sprite.def.clips[clip.nom] : null;
       cap = u._vue3d.cap;
       if (!(planche && sprite.def.ombre && this.ombreExacte(sprite.def.ombre, planche, planche.virage ? k : Math.round(k) % 8, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
       harde.poser(u._os || (u._os = {}), clip, image, x, z, cap, grand * TAILLE_TROUPES, this.dt || 0);
-    } else if (sprite && sprite.def.cuit3d) {
+    } else if (sprite) {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
       const k = rendu.vueDe(u, angle, !!clip.virage);
       cap = u._vue3d.cap;
@@ -1020,8 +1020,6 @@ export class Vue360 {
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, x, z, grand);
     } else {
       this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
-      if (sprite) this.corpsSimple(u, sprite, anim, x, z, grand);
-      else this.marquer(4, u.x, u.y, a * 0.7, a * 0.7, 0, rvb(u.player.color.main), 0.95);   // son image est en route
     }
     if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
   }
@@ -1075,16 +1073,6 @@ export class Vue360 {
     return true;
   }
 
-  /** Une troupe sans modèle (les bêtes, une illustration en attendant mieux) : la rangée de sa planche pour cet angle. */
-  corpsSimple(u, sprite, anim, x, z, grand) {
-    const { cellW, cellH, cases, hauteurMonde, ancreY = cellH, images = 1 } = sprite.def, source = imagePourJoueur(sprite, this.monde.bordDe(u.playerIndex)), l = this.dresses(source);
-    if (!l) return;
-    const k = caseDirection(Math.PI / 2 - this.angleVu(u.facing), cases), ligne = sprite.def.lignes ? sprite.def.lignes[k] : k, i = imageDeMarche(sprite.def, anim.distance || 0, anim.avance, ligne);
-    const sx = images > 1 ? i * cellW : k * cellW, sy = images > 1 ? ligne * cellH : 0, miroir = !!(sprite.def.miroirs && sprite.def.miroirs[k]);
-    const e = hauteurMonde / cellH / TILE * grand, W = source.width, H = source.height;
-    l.poser(x, 0, z, 1, (miroir ? sx + cellW : sx) / W, sy / H, (miroir ? -cellW : cellW) / W, cellH / H, -cellW * e / 2, ancreY * e, cellW * e, cellH * e);
-  }
-
   // --- Ce qui reste au sol : morts, carcasses, décombres, positions à prendre --------------------
 
   majRestes() {
@@ -1098,7 +1086,7 @@ export class Vue360 {
       const def = UNIT_TYPES[fx.type], x = fx.x / TILE, z = fx.y / TILE, ecoule = fx.max - fx.life + (rendu.sousPas || 0);
       if (def?.naval) { this.naufrage(fx, def, ecoule); continue; }
       const sprite = spriteDe(fx.type, monde.players[fx.joueur]?.civ);
-      if (!sprite || !sprite.def.cuit3d) continue;
+      if (!sprite || sprite.attente) continue;
       const clip = sprite.def.clips.mort, image = positionImage(clip, ecoule), force = Math.min(1, fx.life / 1.5);
       const vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8), cap = Math.PI / 2 - vue * DEMI_TOUR;
       if (sprite.def.ombre) this.ombreExacte(sprite.def.ombre, clip, vue, image, x, z, force);
@@ -1108,7 +1096,7 @@ export class Vue360 {
       if (!monde.map.resources.has(res.ty * monde.map.w + res.tx) && !res.amount) continue;
       const corps = corpsDe(res, monde.time + (rendu.sousPas || 0)), x = corps.x / TILE, z = corps.y / TILE, k = resteDe(res);
       if (!this.dansLeCadre(x, 0.2, z, 1.6)) continue;
-      const sprite = spriteDe(corps.aspect), planche = sprite && sprite.def.cuit3d ? sprite.def.clips.mort : null, vue = caseDirection(corps.cap, 8), t = Math.min(corps.depuis, 60), harde = this.troupeau(corps.aspect);
+      const sprite = spriteDe(corps.aspect), planche = sprite && !sprite.attente ? sprite.def.clips.mort : null, vue = caseDirection(corps.cap, 8), t = Math.min(corps.depuis, 60), harde = this.troupeau(corps.aspect);
       if (planche && sprite.def.ombre) this.ombreExacte(sprite.def.ombre, planche, vue, positionImage(planche, t), x, z, 1, k);
       if (harde) harde.poser(res.corps ? res.corps.os || (res.corps.os = {}) : {}, harde.clips.mort, positionImage(harde.clips.mort, t), x, z, corps.cap, k * TAILLE_TROUPES, this.dt || 0);
       else if (planche) this.vignette(this.sourceDe(planche, -1), planche, ((Math.round(this.angleVu(corps.cap) / DEMI_TOUR) % 8) + 8) % 8, positionImage(planche, t), x, z, 1, k);
@@ -1270,7 +1258,7 @@ export class Vue360 {
           if (u.hp < u.maxHp && this.dresser2d(u.x, u.y, haut)) rendu.drawHealthBar(u.x, u.y - 4, u.radius * 1.7, u.hp / u.maxHp);
         } else if (sprite && (u.hp < u.maxHp || u.gatherAnim > 0 || (u.carry && u.carry.amount > 0.5))) {
           // (Le dessin de la vue classique a les pieds un peu au sud du point : `radius` × 0,45.)
-          if (this.dresser2d(u.x, u.y, 0, u.x, u.y + u.radius * 0.45)) rendu.dessinerMarques(u, sprite, u.x, u.y);
+          if (this.dresser2d(u.x, u.y, 0, u.x, u.y + u.radius * 0.45)) rendu.dessinerMarques(u, sprite);
         }
       }
       for (const fx of monde.effects) {

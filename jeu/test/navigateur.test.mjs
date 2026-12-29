@@ -122,14 +122,14 @@ for (let i = 0; i < 8 && fps < 30; i++) fps = await mesurerImages();
 const dpr1 = await finesse();
 check('fluidité', fps >= 30, dpr1 === dpr0 ? `${fps} images/s` : `${fps0} images/s à ${dpr0} pixels par point, ${fps} une fois descendu à ${dpr1}`);
 
-// Le style par défaut : le milicien et le villageois livrés en planches toutes
-// faites (atelier Blender, js/modele3d.js), toutes leurs animations comprises.
+// Le milicien et le villageois, livrés en planches toutes faites (atelier
+// Blender, js/modele3d.js), toutes leurs animations comprises.
 const cuisson = await page.evaluate(async () => {
   const mod = await import('./js/sprites.js');
   const debut = performance.now();
   while (performance.now() - debut < 20000) {
     const m = mod.spriteDe('militia'), v = mod.spriteDe('villager');
-    if (m && m.def.cuit3d && v && v.def.cuit3d) {
+    if (m && !m.attente && v && !v.attente) {
       return { ms: Math.round(performance.now() - debut), milicien: Object.keys(m.def.clips).sort().join(','), villageois: Object.keys(v.def.clips).length };
     }
     await new Promise((r) => setTimeout(r, 200));
@@ -139,25 +139,6 @@ const cuisson = await page.evaluate(async () => {
 check('le milicien et le villageois sont prêts tout de suite, sans rien cuire',
   !!cuisson && cuisson.milicien === 'attaque,marche,marche-virage,mort,repos,touche' && cuisson.villageois === 13,
   cuisson ? `${cuisson.ms} ms, milicien : ${cuisson.milicien}, villageois : ${cuisson.villageois} animations` : 'pas prêts après 20 s');
-
-// Les styles de personnage cohabitent et se changent en cours de partie : les
-// modèles 3D de l'auteur (par défaut, vérifiés juste après), animé, peint, et
-// les deux essais de 3D (vérifiés plus bas).
-const styles = await page.evaluate(async () => {
-  const g = window.__jeu;
-  const mod = await import('./js/sprites.js');
-  const avant = mod.spriteDe('militia').def.src;
-  g.setStyleUnites('peint');
-  await new Promise((r) => setTimeout(r, 900));
-  const apres = mod.spriteDe('militia').def.src;
-  g.setStyleUnites('3d');
-  await new Promise((r) => setTimeout(r, 400));
-  return { avant, apres, retour: mod.spriteDe('militia').def.src, choix: mod.STYLES.map((st) => st.id).join(',') };
-});
-check('cinq styles de personnage sont proposés', styles.choix === '3d,anime,peint,3d-precalc,3d-direct', styles.choix);
-check('le style bascule en cours de partie',
-  styles.avant !== styles.apres && styles.retour === styles.avant,
-  `${styles.avant.split('/').pop()} → ${styles.apres.split('/').pop()} → ${styles.retour.split('/').pop()}`);
 
 // La marche ne doit pas trembler : la simulation avance vingt fois par seconde
 // quand l'écran en affiche soixante, et cadencer l'animation sur la distance
@@ -173,14 +154,11 @@ const cadence = await page.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 800));
   const depart = { x: v.x, y: v.y };
   const phases = [];
-  for (let i = 0; i < 70; i++) { await new Promise(requestAnimationFrame); phases.push(v._walk || 0); }
+  for (let i = 0; i < 70; i++) { await new Promise(requestAnimationFrame); phases.push([v._distance || 0, g.renderer.dt || 1 / 60]); }
   const parcouru = Math.hypot(v.x - depart.x, v.y - depart.y);
   const pas = [];
-  for (let i = 1; i < phases.length; i++) {
-    let d = phases[i] - phases[i - 1];
-    if (d < -3) d += Math.PI * 2;
-    pas.push(d);
-  }
+  // (Rapporté à la durée de l'image : une machine occupée en rend de longues et de courtes.)
+  for (let i = 1; i < phases.length; i++) if (phases[i][0] !== phases[i - 1][0]) pas.push((phases[i][0] - phases[i - 1][0]) / phases[i][1]);
   const moy = pas.reduce((s, x) => s + x, 0) / pas.length;
   const ecart = Math.sqrt(pas.reduce((s, x) => s + (x - moy) ** 2, 0) / pas.length);
   return { moy, parcouru, irregularite: moy > 0 ? ecart / moy : 99 };
@@ -576,8 +554,8 @@ await page.click('[data-act="resume"]').catch(() => {});
 await page.waitForTimeout(200);
 await page.evaluate(() => { window.__jeu.paused = false; window.__jeu.ui.hideModal(); });
 
-// Le milicien porte une illustration : huit orientations, et une version
-// adverse teintée. C'est aussi la garantie que l'atlas se charge.
+// Le milicien : huit orientations, et une version adverse teintée. C'est aussi
+// la garantie que l'atlas se charge.
 const chevalier = await page.evaluate(async () => {
   const g = window.__jeu;
   const mod = await import('./js/sprites.js');
@@ -585,25 +563,9 @@ const chevalier = await page.evaluate(async () => {
   return {
     pret: !!s,
     adverse: !!(s && s.variantes && s.variantes.rouge && s.variantes.bleu),
-    images: (mod.spriteDe('militia') || {}).def?.images,
-    // Huit images doivent défiler sur un cycle complet, et revenir à zéro.
-    cycleComplet: (() => {
-      const def = (mod.spriteDe('militia') || {}).def;
-      if (!def) return false;
-      const vues = new Set();
-      for (let d = 0; d < def.cycle; d += def.cycle / 32) vues.add(mod.imageDeMarche(def, d, true));
-      return vues.size === def.images;
-    })(),
-    marcheSuitLaDistance: (() => {
-      const def = (mod.spriteDe('militia') || {}).def;
-      if (!def) return false;
-      // Deux distances différentes donnent deux images différentes.
-      return mod.imageDeMarche(def, 0, true) !== mod.imageDeMarche(def, def.cycle / 2, true);
-    })(),
-    arretPoseZero: (() => {
-      const def = (mod.spriteDe('militia') || {}).def;
-      return !!def && mod.imageDeMarche(def, 999, false) === 0;
-    })(),
+    images: s?.def.clips.marche.images,
+    // La foulée suit la distance parcourue (Renderer.imageDuGeste), jamais l'horloge.
+    cycle: s?.def.clips.marche.cycle,
     lancier: !!mod.spriteDe('spearman'),
     lancierDeuxCamps: (() => {
       const l = mod.spriteDe('spearman');
@@ -625,68 +587,46 @@ const chevalier = await page.evaluate(async () => {
     }),
   };
 });
-check('l’illustration du milicien est chargée', chevalier.pret);
+check('le milicien est là', chevalier.pret);
 check('sa version adverse est préparée', chevalier.adverse);
-check('le milicien a une marche animée',
-  chevalier.images === 16 && chevalier.cycleComplet,
-  chevalier.images + ' images par direction');
-check('l’image de marche suit la distance, pas l’horloge', chevalier.marcheSuitLaDistance);
-check('une unité à l’arrêt reprend sa pose de repos', chevalier.arretPoseZero);
+check('le milicien a une marche animée, réglée sur la distance', chevalier.images === 16 && chevalier.cycle > 10, `${chevalier.images} images par direction, un cycle de ${chevalier.cycle}`);
 check('le lancier a sa planche, dans les couleurs des deux camps', chevalier.lancier && chevalier.lancierDeuxCamps);
-// La recoloration d'équipe doit prendre le bouclier SANS emporter l'acier :
-// l'armure du chevalier est un acier bleuté, qu'un échange de canaux ferait
-// virer au cuivre. On compare les deux variantes pixel à pixel.
+// La recoloration d'équipe prend le tissu et le bouclier, et eux seuls : la peau,
+// l'acier et la robe du cheval restent au pixel près. (L'atelier marque dans la
+// planche ce qui est au camp : js/modele3d.js, `estDuCamp`.) Vérifié sur la
+// marche du milicien, du villageois et de l'éclaireur.
 const recolor = await page.evaluate(async () => {
   const mod = await import('./js/sprites.js');
-  const s = mod.spriteDe('militia');
-  if (!s) return null;
-  const lire = (src) => {
-    const c = document.createElement('canvas');
-    c.width = src.width; c.height = src.height;
-    const x = c.getContext('2d');
-    x.drawImage(src, 0, 0);
-    return x.getImageData(0, 0, c.width, c.height).data;
+  for (let i = 0; i < 100 && ['militia', 'villager', 'scout'].some((t) => !mod.spriteDe(t) || mod.spriteDe(t).attente); i++) await new Promise((ok) => setTimeout(ok, 100));
+  const lire = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
+  const teinte = (r, g, b) => {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 510;
+    if (!d) return [0, 0];
+    return [60 * (mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4), l > 0.5 ? d / (510 - mx - mn) : d / (mx + mn)];
   };
-  const bleu = lire(mod.imagePourJoueur(s, 0));
-  const rouge = lire(mod.imagePourJoueur(s, 1));
-  const hsl = (r, g, b) => {
-    const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255;
-    const l = (mx + mn) / 2;
-    if (mx === mn) return [0, 0, l];
-    const d = mx - mn;
-    const sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn);
-    const R = r / 255, G = g / 255, B = b / 255;
-    let h;
-    if (mx === R) h = ((G - B) / d + (G < B ? 6 : 0)) / 6;
-    else if (mx === G) h = ((B - R) / d + 2) / 6;
-    else h = ((R - G) / d + 4) / 6;
-    return [h * 360, sa, l];
-  };
-  let opaques = 0, changes = 0, acier = 0, acierIntact = 0, bleusRestants = 0;
-  for (let i = 0; i < bleu.length; i += 4) {
-    if (bleu[i + 3] === 0) continue;
-    opaques++;
-    const memes = bleu[i] === rouge[i] && bleu[i + 1] === rouge[i + 1] && bleu[i + 2] === rouge[i + 2];
-    if (!memes) changes++;
-    const [hb, sb] = hsl(bleu[i], bleu[i + 1], bleu[i + 2]);
-    // Acier : bleuté mais peu saturé — c'est lui qu'une règle trop large mange.
-    if (sb <= 0.32) { acier++; if (memes) acierIntact++; }
-    const [hr, sr] = hsl(rouge[i], rouge[i + 1], rouge[i + 2]);
-    // (Bords fondus : sous 40 % d'opacité, une toile relue arrondit la couleur — un gris y devient « bleu » sans l'être.)
-    if (bleu[i + 3] >= 100 && hr >= 200 && hr <= 255 && sr > 0.32) bleusRestants++;
-    void hb;
-  }
-  return { opaques, changes, acier, acierIntact, bleusRestants };
+  return ['militia', 'villager', 'scout'].map((type) => {
+    const s = mod.spriteDe(type), r = { type, attente: !s || !!s.attente, opaques: 0, changes: 0, neutres: 0, neutresIntacts: 0, bleus: 0, bleusRestants: 0 };
+    if (r.attente) return r;
+    const bleu = lire(mod.imagePourJoueur(s, 0)), rouge = lire(mod.imagePourJoueur(s, 1));
+    for (let i = 0; i < bleu.length; i += 4) {
+      if (bleu[i + 3] < 200) continue;
+      r.opaques++;
+      const memes = bleu[i] === rouge[i] && bleu[i + 1] === rouge[i + 1] && bleu[i + 2] === rouge[i + 2];
+      if (!memes) r.changes++;
+      const [t, sat] = teinte(bleu[i], bleu[i + 1], bleu[i + 2]);
+      // Peau, cuir, robe : des tons chauds. Ils ne sont jamais au camp.
+      if (t >= 10 && t <= 50 && sat > 0.2) { r.neutres++; if (memes) r.neutresIntacts++; }
+      if (t >= 205 && t <= 235 && sat > 0.5) { r.bleus++; const [t2, sat2] = teinte(rouge[i], rouge[i + 1], rouge[i + 2]); if (t2 >= 205 && t2 <= 235 && sat2 > 0.5) r.bleusRestants++; }
+    }
+    return r;
+  });
 });
-check('la variante adverse repeint le bouclier',
-  recolor && recolor.changes > recolor.opaques * 0.08,
-  recolor && `${Math.round((recolor.changes / recolor.opaques) * 100)} % des pixels repeints`);
-check('la recoloration épargne l’acier de l’armure',
-  recolor && recolor.acier > 500 && recolor.acierIntact === recolor.acier,
-  recolor && `${recolor.acierIntact}/${recolor.acier} pixels d’acier intacts`);
-check('il ne reste aucun bleu franc côté adverse',
-  recolor && recolor.bleusRestants === 0,
-  recolor && recolor.bleusRestants + ' pixels bleus restants');
+for (const r of recolor) {
+  const nom = { militia: 'le milicien', villager: 'le villageois', scout: 'l’éclaireur' }[r.type];
+  check(`${nom} adverse est repeint`, !r.attente && r.bleus > 500 && r.changes > r.opaques * 0.08, `${Math.round((r.changes / r.opaques) * 100)} % des pixels`);
+  check(`… sa peau, son cuir, sa monture restent les mêmes (${r.type})`, r.neutres > 500 && r.neutresIntacts >= r.neutres * 0.995, `${r.neutresIntacts}/${r.neutres} pixels intacts`);
+  check(`… et il ne lui reste presque aucun bleu franc (${r.type})`, r.bleusRestants <= r.bleus * 0.01, `${r.bleusRestants}/${r.bleus}`);
+}
 
 // Les bâtiments illustrés : chargés, déclinés pour les deux camps, et
 // recolorés sans toucher la pierre blanche ni l'eau.
@@ -1030,7 +970,7 @@ const metiers = await page.evaluate(async () => {
   const g = window.__jeu, T = 32, map = g.world.map, r = g.renderer;
   const mod = await import('./js/sprites.js');
   const s = mod.spriteDe('villager');
-  if (!s || !s.def.cuit3d) return null;
+  if (!s || s.attente) return null;
   const tc = g.world.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
   const v = g.world.spawnUnit(0, 'villager', tc.x, tc.y + 5 * T);
   const vrai = r.poserImage3D;
@@ -1058,138 +998,32 @@ check('le villageois prend l’outil du métier, tourné vers sa cible des quatr
 check('chargé de bois il porte son fagot, sinon il marche ; à l’arrêt il se repose',
   !!metiers && metiers.porter === 'porter 2' && metiers.porterOr === 'marche 2' && metiers.marche === 'marche 2' && metiers.repos === 'repos 2');
 
-// Le villageois illustré (style « Animé ») : quatre orientations de marche et sept
-// poses, dessinées d'un seul côté et retournées quand la cible est de l'autre.
-await page.evaluate(async () => {
-  window.__jeu.setStyleUnites('anime');
-  const mod = await import('./js/sprites.js');
-  for (let i = 0; i < 50 && !mod.spriteDe('villager'); i++) await new Promise((r) => setTimeout(r, 100));
-});
-const villageois = await page.evaluate(async () => {
-  const g = window.__jeu; const T = 32; const map = g.world.map;
-  const mod = await import('./js/sprites.js');
-  const s = mod.spriteDe('villager');
-  if (!s) return null;
-  const def = s.def;
-  // couleur d'équipe : l'écharpe bascule, la peau reste
-  const lire = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
-  const hsl = (r, g, b) => { const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const R = r / 255, G = g / 255, B = b / 255; let h; if (mx === R) h = ((G - B) / d + (G < B ? 6 : 0)) / 6; else if (mx === G) h = ((B - R) / d + 2) / 6; else h = ((R - G) / d + 4) / 6; return [h * 360, sa, l]; };
-  const bleu = lire(mod.imagePourJoueur(s, 0)), rouge = lire(mod.imagePourJoueur(s, 1));
-  let opaques = 0, changes = 0, peau = 0, peauIntacte = 0, bleusRestants = 0;
-  for (let i = 0; i < bleu.length; i += 4) {
-    if (bleu[i + 3] < 128) continue;
-    opaques++;
-    const memes = bleu[i] === rouge[i] && bleu[i + 1] === rouge[i + 1] && bleu[i + 2] === rouge[i + 2];
-    if (!memes) changes++;
-    const [hb, sb, lb] = hsl(bleu[i], bleu[i + 1], bleu[i + 2]);
-    if (hb >= 15 && hb <= 40 && sb > 0.3 && lb > 0.45) { peau++; if (memes) peauIntacte++; }
-    const [hr, sr] = hsl(rouge[i], rouge[i + 1], rouge[i + 2]);
-    if (hr >= 200 && hr <= 255 && sr > 0.32) bleusRestants++;
-  }
-  // les poses, sur un vrai villageois
-  const r = g.renderer;
+// Ses autres gestes : le maillet sur une carcasse et sur un chantier ; le rondin
+// ne se montre que pour du bois, vu de profil.
+const gestes = await page.evaluate(async () => {
+  const g = window.__jeu, T = 32, map = g.world.map, r = g.renderer;
+  const s = (await import('./js/sprites.js')).spriteDe('villager'), P = s.def.poses;
   const tc = g.world.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
   const v = g.world.spawnUnit(0, 'villager', tc.x, tc.y + 5 * T);
-  const trouve = (type) => { let best = null, bd = 1e9; for (const res of map.resources.values()) { if (res.type !== type || res.amount <= 0) continue; const d = Math.hypot(res.tx * T - v.x, res.ty * T - v.y); if (d < bd) { bd = d; best = res; } } return best; };
-  const poses = {};
   const immobile = { avance: false, distance: 0 }, marche = { avance: true, distance: 20 };
-  const baies = trouve('food'), arbre = trouve('wood'), or = trouve('gold');
-  const nom = (c) => c ? Object.keys(def.poses).find((k) => def.poses[k] === c.pose) + (c.miroir ? '·miroir' : '') : 'marche';
-  if (baies) { v.gatherAt(baies.tx, baies.ty); v.x = baies.tx * T + T / 2 - 40; v.y = baies.ty * T + T / 2; poses.baiesEst = nom(r.poseDe(v, def, immobile)); v.x = baies.tx * T + T / 2 + 40; poses.baiesOuest = nom(r.poseDe(v, def, immobile)); }
-  if (arbre) { v.gatherAt(arbre.tx, arbre.ty); v.x = arbre.tx * T + T / 2 - 40; v.y = arbre.ty * T + T / 2; poses.arbreEst = nom(r.poseDe(v, def, immobile)); v.x = arbre.tx * T + T / 2 + 40; poses.arbreOuest = nom(r.poseDe(v, def, immobile)); }
-  if (or) { v.gatherAt(or.tx, or.ty); v.x = or.tx * T + T / 2 + 40; v.y = or.ty * T + T / 2; poses.orOuest = nom(r.poseDe(v, def, immobile)); v.x = or.tx * T + T / 2 - 40; poses.orEst = nom(r.poseDe(v, def, immobile)); }
-  // Une carcasse posée à côté : le maillet, tourné vers elle des deux côtés.
+  const nom = (c) => (c ? Object.keys(P).find((k) => P[k] === c.pose) : 'marche');
+  const out = {};
   const libre = map.findOpenTile(Math.floor(v.x / T) + 3, Math.floor(v.y / T), 6);
   const carcasse = libre && map.addResource(libre.tx, libre.ty, 'food', null, { amount: 140, gibier: 'deer' });
-  if (carcasse) {
-    v.gatherAt(carcasse.tx, carcasse.ty);
-    v.x = carcasse.tx * T + T / 2 - 40; v.y = carcasse.ty * T + T / 2; poses.carcasseEst = nom(r.poseDe(v, def, immobile));
-    v.x = carcasse.tx * T + T / 2 + 40; poses.carcasseOuest = nom(r.poseDe(v, def, immobile));
-    map.clearResource(carcasse.ty * map.w + carcasse.tx);
-  }
-  v.stop(); poses.repos = nom(r.poseDe(v, def, immobile));
-  poses.marche = nom(r.poseDe(v, def, marche));
-  v.carry = { type: 'wood', amount: 8 }; v.facing = 0; poses.porteEst = nom(r.poseDe(v, def, marche)); v.facing = Math.PI; poses.porteOuest = nom(r.poseDe(v, def, marche));
-  v.facing = Math.PI / 2; poses.porteSud = nom(r.poseDe(v, def, marche));
-  v.carry = { type: 'gold', amount: 8 }; v.facing = 0; poses.porteOrEst = nom(r.poseDe(v, def, marche));
-  poses.suitePorter = def.poses.porter.suite || null;
+  if (carcasse) { v.gatherAt(carcasse.tx, carcasse.ty); out.carcasse = nom(r.poseDe(v, s.def, immobile)); map.clearResource(carcasse.ty * map.w + carcasse.tx); }
+  v.stop();
+  v.carry = { type: 'wood', amount: 8 };
+  for (const [dir, a] of [['est', 0], ['sud', Math.PI / 2], ['ouest', Math.PI]]) { v.facing = a; out[dir] = nom(r.poseDe(v, s.def, marche)); }
   v.carry = { type: null, amount: 0 };
   g.world.players[0].resources.wood = 1000;
   let site = null;
-  for (let rr = 3; rr <= 12 && !site; rr++) for (let dy = -rr; dy <= rr && !site; dy++) for (let dx = -rr; dx <= rr && !site; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue; if (g.world.canPlace(0, 'house', tc.tx + dx, tc.ty + dy)) site = g.world.placeBuilding(0, 'house', tc.tx + dx, tc.ty + dy, []); }
-  if (site) {
-    v.buildAt(site); v.x = site.x + 60; v.y = site.y; poses.chantierOuest = nom(r.poseDe(v, def, immobile));
-    v.x = site.x - 60; poses.chantierEst = nom(r.poseDe(v, def, immobile));
-    g.world.cancelConstruction(site);
-  }
+  for (let rr = 3; rr <= 12 && !site; rr++) for (let dy = -rr; dy <= rr && !site; dy++) for (let dx = -rr; dx <= rr && !site; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === rr && g.world.canPlace(0, 'house', tc.tx + dx, tc.ty + dy)) site = g.world.placeBuilding(0, 'house', tc.tx + dx, tc.ty + dy, []);
+  if (site) { v.buildAt(site); out.chantier = nom(r.poseDe(v, s.def, immobile)); g.world.cancelConstruction(site); }
   v.dead = true;
-  return { cases: def.cases, images: def.images, lignes: def.lignes, opaques, changes, peau, peauIntacte, bleusRestants, poses };
+  return out;
 });
-check('le villageois porte son illustration : quatre orientations, 24 pas interpolés', !!villageois && villageois.cases === 4 && villageois.images === 24 && villageois.lignes.length === 4, villageois ? `${villageois.cases} orientations × ${villageois.images}` : 'absent');
-check('le villageois adverse est repeint (l’écharpe)', !!villageois && villageois.changes > villageois.opaques * 0.02, villageois && `${Math.round((villageois.changes / villageois.opaques) * 100)} % des pixels`);
-check('la peau du villageois reste la même', !!villageois && villageois.peau > 500 && villageois.peauIntacte === villageois.peau, villageois && `${villageois.peauIntacte}/${villageois.peau} pixels de peau intacts`);
-check('aucun bleu franc ne subsiste côté adverse (villageois)', !!villageois && villageois.bleusRestants === 0, villageois && villageois.bleusRestants + ' pixels');
-const P = villageois ? villageois.poses : {};
-check('devant des baies, le villageois cueille, tourné vers elles', P.baiesEst === 'cueillir·miroir' && P.baiesOuest === 'cueillir', `à l’est : ${P.baiesEst} · à l’ouest : ${P.baiesOuest}`);
-check('devant un arbre il abat à la hache, devant l’or il pioche, tournés vers eux des deux côtés',
-  P.arbreEst === 'bois' && P.arbreOuest === 'bois·miroir' && P.orOuest === 'or' && P.orEst === 'or·miroir',
-  `arbre : ${P.arbreEst} / ${P.arbreOuest} · or : ${P.orOuest} / ${P.orEst}`);
-check('sur une carcasse, il travaille au maillet, tourné vers elle des deux côtés', P.carcasseEst === 'viande' && P.carcasseOuest === 'viande·miroir',
-  `carcasse à l’est : ${P.carcasseEst} · à l’ouest : ${P.carcasseOuest}`);
-check('chargé, il porte ; à l’arrêt, il se repose ; sinon il marche', P.porteEst === 'porter' && P.porteOuest === 'porter·miroir' && P.repos === 'repos' && P.marche === 'marche', JSON.stringify(P));
-// Le rondin ne vaut que pour du bois, de profil ; et trois intercalaires ratés
-// (à demi transparents : le rondin clignotait) ne sont jamais joués.
-check('le rondin seulement pour du bois vu de profil : or porté, ou marche vers le sud, en marche ordinaire',
-  P.porteSud === 'marche' && P.porteOrEst === 'marche', `bois vers le sud : ${P.porteSud} · or vers l’est : ${P.porteOrEst}`);
-check('le port saute ses images ratées', Array.isArray(P.suitePorter) && !P.suitePorter.some((i) => i >= 2 && i <= 4), JSON.stringify(P.suitePorter));
-// La planche dessine le maillet frappant vers l'ouest : c'est l'est qui se retourne.
-check('sur un chantier, il construit, tourné vers lui des deux côtés', P.chantierOuest === 'construire' && P.chantierEst === 'construire·miroir',
-  `chantier à l’ouest : ${P.chantierOuest} · à l’est : ${P.chantierEst}`);
-
-// Quatre orientations : la marche du villageois prend la cardinale la plus
-// proche, et chaque secteur tombe sur la bonne ligne de l'atlas.
-const quatre = await page.evaluate(async () => {
-  const mod = await import('./js/sprites.js');
-  const def = mod.spriteDe('villager').def;
-  const ligne = (facing) => mod.cadreSource(def, mod.caseDirection(facing, 4), 0).sy / def.cellH;
-  return { sud: ligne(Math.PI / 2), est: ligne(0), nord: ligne(-Math.PI / 2), ouest: ligne(Math.PI), sudEst: ligne(Math.PI / 4 - 0.05), sudEstBis: ligne(Math.PI / 4 + 0.05) };
-});
-check('le villageois marche sur quatre orientations, la cardinale la plus proche en diagonale',
-  quatre.sud === 0 && quatre.nord === 1 && quatre.ouest === 2 && quatre.est === 3 && quatre.sudEst === 3 && quatre.sudEstBis === 0, JSON.stringify(quatre));
-
-// La planche de face n'alterne pas les pieds : une séquence par rangée remonte
-// une vraie marche avec six des huit images, et l'arrêt tombe sur la neutre.
-const cadenceVillageois = await page.evaluate(async () => {
-  const mod = await import('./js/sprites.js');
-  const def = mod.spriteDe('villager').def;
-  const jouees = (ligne) => {
-    const suite = [];
-    const cycle = (def.cycles && def.cycles[ligne]) || def.cycle;
-    for (let d = 0; d < cycle * 2; d += 0.5) {
-      const i = mod.imageDeMarche(def, d, true, ligne);
-      if (suite[suite.length - 1] !== i) suite.push(i);
-    }
-    return suite;
-  };
-  return {
-    sud: jouees(0), nord: jouees(1), ouest: jouees(2),
-    attendueSud: def.sequences[0], attendueNord: def.sequences[1], attendueOuest: def.sequences[2],
-    arretSud: mod.imageDeMarche(def, 999, false, 0), arretOuest: mod.imageDeMarche(def, 999, false, 2),
-    neutreSud: def.sequences[0][0],
-  };
-});
-{
-  const memes = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const deuxTours = (jouee, seq) => memes(jouee, [...seq, ...seq]);
-  check('de face et de dos, le villageois joue ses dix-huit images dans l’ordre, deux tours par double cycle',
-    deuxTours(cadenceVillageois.sud, cadenceVillageois.attendueSud) && deuxTours(cadenceVillageois.nord, cadenceVillageois.attendueNord),
-    `sud ${cadenceVillageois.sud.join('')} · nord ${cadenceVillageois.nord.join('')}`);
-  check('de profil, il joue ses vingt-quatre images interpolées dans l’ordre, deux tours par double cycle',
-    deuxTours(cadenceVillageois.ouest, cadenceVillageois.attendueOuest), cadenceVillageois.ouest.join(','));
-  check('à l’arrêt, la foulée neutre de la séquence, ou la première image sans séquence',
-    cadenceVillageois.arretSud === cadenceVillageois.neutreSud && cadenceVillageois.arretOuest === 0,
-    `sud ${cadenceVillageois.arretSud} · ouest ${cadenceVillageois.arretOuest}`);
-}
+check('sur une carcasse et sur un chantier, il travaille au maillet', gestes.carcasse === 'viande' && gestes.chantier === 'construire', JSON.stringify(gestes));
+check('le rondin seulement vu de profil : vers le sud, la marche ordinaire', gestes.est === 'porter' && gestes.ouest === 'porter' && gestes.sud === 'marche', JSON.stringify(gestes));
 
 // Le décor de la carte : l'atlas des pièces est chargé, le décor planté sur la
 // carte, et il se voit — la même vue avec et sans décor diffère sur des
@@ -1259,39 +1093,6 @@ check('les hardes mêlent cerfs et biches', troupeau.biches > 0 && troupeau.bich
 check('des hardes vivent sur la carte', troupeau.betes >= 12 && troupeau.cochons >= 6, `${troupeau.betes} animaux dont ${troupeau.cochons} cochons`);
 check('touché avec un villageois en main, un cerf déclenche la chasse', troupeau.etat === 'attack' && troupeau.cible, `${troupeau.etat}, cible ${troupeau.cible}, ${JSON.stringify(troupeau.diag)}`);
 check('le panneau nomme le cerf sauvage', /Cerf/.test(troupeau.panneau) && /sauvage/.test(troupeau.panneau), troupeau.panneau.trim());
-
-// L'éclaireur illustré (style « Animé » encore) : huit orientations × quatre foulées, planche lue du
-// nord au nord-ouest et remise sur les secteurs du jeu ; la cape bascule, la
-// robe du cheval reste.
-const eclaireur = await page.evaluate(async () => {
-  const mod = await import('./js/sprites.js');
-  const s = mod.spriteDe('scout');
-  if (!s) return null;
-  const def = s.def;
-  const lire = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
-  const hsl = (r, g, b) => { const mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const R = r / 255, G = g / 255, B = b / 255; let h; if (mx === R) h = ((G - B) / d + (G < B ? 6 : 0)) / 6; else if (mx === G) h = ((B - R) / d + 2) / 6; else h = ((R - G) / d + 4) / 6; return [h * 360, sa, l]; };
-  const bleu = lire(mod.imagePourJoueur(s, 0)), rouge = lire(mod.imagePourJoueur(s, 1));
-  let opaques = 0, changes = 0, robe = 0, robeIntacte = 0, bleusRestants = 0;
-  for (let i = 0; i < bleu.length; i += 4) {
-    if (bleu[i + 3] < 128) continue;
-    opaques++;
-    const memes = bleu[i] === rouge[i] && bleu[i + 1] === rouge[i + 1] && bleu[i + 2] === rouge[i + 2];
-    if (!memes) changes++;
-    const [hb, sb, lb] = hsl(bleu[i], bleu[i + 1], bleu[i + 2]);
-    if (hb >= 15 && hb <= 40 && sb > 0.3 && lb > 0.2 && lb < 0.6) { robe++; if (memes) robeIntacte++; }
-    const [hr, sr] = hsl(rouge[i], rouge[i + 1], rouge[i + 2]);
-    if (hr >= 200 && hr <= 255 && sr > 0.32) bleusRestants++;
-  }
-  const ligne = (facing) => mod.cadreSource(def, mod.caseDirection(facing, def.cases), 0).sy / def.cellH;
-  return { cases: def.cases, images: def.images, opaques, changes, robe, robeIntacte, bleusRestants,
-    lignes: { sud: ligne(Math.PI / 2), est: ligne(0), nord: ligne(-Math.PI / 2), ouest: ligne(Math.PI), sudEst: ligne(Math.PI / 4), nordOuest: ligne(-3 * Math.PI / 4) } };
-});
-check('l’éclaireur porte son illustration : huit orientations, quatre foulées', !!eclaireur && eclaireur.cases === 8 && eclaireur.images === 4, eclaireur ? `${eclaireur.cases} × ${eclaireur.images}` : 'absent');
-check('la planche de l’éclaireur, lue du nord, retombe sur les secteurs du jeu', !!eclaireur && eclaireur.lignes.sud === 4 && eclaireur.lignes.est === 2 && eclaireur.lignes.nord === 0 && eclaireur.lignes.ouest === 6 && eclaireur.lignes.sudEst === 3 && eclaireur.lignes.nordOuest === 7, eclaireur && JSON.stringify(eclaireur.lignes));
-check('l’éclaireur adverse est repeint (cape et tapis de selle)', !!eclaireur && eclaireur.changes > eclaireur.opaques * 0.05, eclaireur && `${Math.round((eclaireur.changes / eclaireur.opaques) * 100)} % des pixels`);
-check('la robe du cheval reste la même', !!eclaireur && eclaireur.robe > 2000 && eclaireur.robeIntacte === eclaireur.robe, eclaireur && `${eclaireur.robeIntacte}/${eclaireur.robe} pixels de robe intacts`);
-check('aucun bleu franc ne subsiste côté adverse (éclaireur)', !!eclaireur && eclaireur.bleusRestants === 0, eclaireur && eclaireur.bleusRestants + ' pixels');
-await page.evaluate(() => window.__jeu.setStyleUnites('3d'));
 
 check('les orientations tombent sur les bonnes cases',
   chevalier.sud === 0 && chevalier.est === 2 && chevalier.nord === 4 && chevalier.ouest === 6,
@@ -1861,91 +1662,37 @@ check('celle de l’attaque aussi, l’ordre donné', finsDePartie.attaque.avant
 check('« + Or » : le villageois qui livre d’abord compte déjà à l’or', finsDePartie.plusOr.apres === finsDePartie.plusOr.avant + 1,
   `or ${finsDePartie.plusOr.avant} → ${finsDePartie.plusOr.apres}`);
 
-// ---------------------------------------------------------------------------
-// Deux essais de 3D pour le milicien : l'atlas précalculé par Blender, et le
-// même modèle rendu en direct par three.js.
-// ---------------------------------------------------------------------------
-const essai3d = await page.evaluate(async () => {
-  const g = window.__jeu, w = g.world, T = 32, R = g.renderer;
-  const mod = await import('./js/sprites.js');
-  const attendre = (ms) => new Promise((res) => setTimeout(res, ms));
-  const r = {};
-  g.setStyleUnites('3d-precalc');
-  for (let i = 0; i < 50 && !(mod.spriteDe('militia') && mod.spriteDe('militia').def.poses8); i++) await attendre(100);
-  const s = mod.spriteDe('militia');
-  r.atlas = s ? s.def.src : null;
-  if (!s) return r;
-  // Couleur d'équipe : cape et bouclier rouges d'origine, bleus chez le joueur 0.
-  const lire = (src) => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const x = c.getContext('2d'); x.drawImage(src, 0, 0); return x.getImageData(0, 0, c.width, c.height).data; };
-  const hsl = (rr, gg, bb) => { const mx = Math.max(rr, gg, bb) / 255, mn = Math.min(rr, gg, bb) / 255, l = (mx + mn) / 2; if (mx === mn) return [0, 0, l]; const d = mx - mn, sa = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); const Rr = rr / 255, G = gg / 255, B = bb / 255; let h; if (mx === Rr) h = ((G - B) / d + (G < B ? 6 : 0)) / 6; else if (mx === G) h = ((B - Rr) / d + 2) / 6; else h = ((Rr - G) / d + 4) / 6; return [h * 360, sa, l]; };
-  const bleu = lire(mod.imagePourJoueur(s, 0)), rouge = lire(mod.imagePourJoueur(s, 1));
-  let rougesChezBleu = 0, bleusChezBleu = 0, rougesChezRouge = 0;
-  for (let i = 0; i < bleu.length; i += 4) {
-    if (bleu[i + 3] < 128) continue;
-    const [hb, sb] = hsl(bleu[i], bleu[i + 1], bleu[i + 2]);
-    const [hr, sr] = hsl(rouge[i], rouge[i + 1], rouge[i + 2]);
-    if ((hb >= 345 || hb <= 10) && sb > 0.5) rougesChezBleu++;
-    if (hb >= 200 && hb <= 240 && sb > 0.35) bleusChezBleu++;
-    if ((hr >= 345 || hr <= 10) && sr > 0.5) rougesChezRouge++;
+// Tant que ses planches ne sont pas là, une troupe montre son image d'attente :
+// sa vraie image de repos, en petit fichier — jamais un personnage d'un autre
+// style, ni un vide. Chaque troupe de chaque peuple a la sienne, et elle se voit.
+const attente = await page.evaluate(async () => {
+  const S = await import('./js/sprites.js'), { ATTENTE } = await import('./js/attente-planche.js');
+  const { UNIT_TYPES, CIVILISATIONS } = await import('./js/config.js');
+  const peuples = Object.keys(CIVILISATIONS);
+  peuples.forEach((c) => S.chargerCivilisation(c));
+  const dort = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  const manque = () => peuples.flatMap((c) => Object.keys(UNIT_TYPES).filter((t) => !S.spriteDe(t, c)).map((t) => `${c}/${t}`));
+  for (let i = 0; i < 100 && manque().length; i++) await dort(100);
+  // On les dessine : assez de pixels opaques, et deux camps différents.
+  const vides = [], pareils = [];
+  let fixes = 0;
+  for (const c of peuples) for (const t of Object.keys(UNIT_TYPES)) {
+    const s = S.spriteDe(t, c);
+    if (!s || !s.attente) continue;
+    fixes++;
+    const clip = s.def.clips.repos, l = clip.cellW, h = clip.cellH;
+    const lire = (j) => { const cv = document.createElement('canvas'); cv.width = l; cv.height = h; const x = cv.getContext('2d', { willReadFrequently: true }); const col = clip.colonnes[0]; x.drawImage(j ? clip.variantes.rouge : clip.variantes.bleu, col.x, 0, col.l, h, 0, 0, col.l, h); return x.getImageData(0, 0, l, h).data; };
+    const a = lire(0), b = lire(1);
+    let pleins = 0, ecart = 0;
+    for (let i = 0; i < a.length; i += 4) { if (a[i + 3] > 128) pleins++; if (a[i] !== b[i] || a[i + 2] !== b[i + 2]) ecart++; }
+    if (pleins < 60) vides.push(`${c}/${t}`);
+    if (!ecart && !['deer', 'pig'].includes(t)) pareils.push(`${c}/${t}`);
   }
-  r.couleurs = { rougesChezBleu, bleusChezBleu, rougesChezRouge };
-  // Poses : le repos à l'arrêt, le coup d'épée pendant la frappe, la marche sinon.
-  const tc = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
-  const m = w.spawnUnit(0, 'militia', tc.x, tc.y + 5 * T);
-  const nom = (c) => (c ? Object.keys(s.def.poses8).find((k) => s.def.poses8[k] === c.pose) : 'marche');
-  r.poses = {
-    repos: nom(R.pose8De(m, s.def, { coup: -1, avance: false })),
-    coup: nom(R.pose8De(m, s.def, { coup: 0.4, avance: false })),
-    marche: nom(R.pose8De(m, s.def, { coup: -1, avance: true })),
-  };
-  // 3D en direct : le modèle, rendu dans une case, tourné selon l'unité.
-  g.setStyleUnites('3d-direct');
-  g.camera.zoom = 1.2;
-  g.camera.centerOn(m.x, m.y);
-  for (let i = 0; i < 100 && !(R.rendu3d && (R.rendu3d.pret || R.rendu3d.erreur)); i++) await attendre(100);
-  r.direct = { pret: !!(R.rendu3d && R.rendu3d.pret), erreur: R.rendu3d ? R.rendu3d.erreur : 'absent' };
-  if (r.direct.pret) {
-    const silhouette = async (facing) => {
-      m.facing = facing;
-      await attendre(200);
-      // Une machine occupée peut mettre plus de 200 ms par image : on attend que deux images soient passées.
-      for (let i = 0; i < 2; i++) await new Promise((ok) => requestAnimationFrame(ok));
-      const c = R.rendu3d.cellule(m);
-      if (!c) return null;
-      const cv = document.createElement('canvas'); cv.width = cv.height = c.taille;
-      const x = cv.getContext('2d');
-      x.drawImage(R.rendu3d.canvas, c.sx, c.sy, c.taille, c.taille, 0, 0, c.taille, c.taille);
-      const px = x.getImageData(0, 0, c.taille, c.taille).data;
-      const a = [];
-      for (let i = 3; i < px.length; i += 4) a.push(px[i] > 128 ? 1 : 0);
-      return a;
-    };
-    const est = await silhouette(0), ouest = await silhouette(Math.PI);
-    r.direct.case = !!est && !!ouest;
-    if (est && ouest) {
-      r.direct.opaques = est.reduce((t, v) => t + v, 0);
-      r.direct.differents = est.reduce((t, v, i) => t + (v !== ouest[i] ? 1 : 0), 0);
-    }
-    r.direct.equipes = !!(R.rendu3d.materiaux && R.rendu3d.materiaux[0] !== R.rendu3d.materiaux[1]);
-  }
-  w.killEntity(m, null, true);
-  g.setStyleUnites('anime');
-  await attendre(100);
-  r.retour = !R.rendu3d;
-  return r;
+  return { manque: manque(), vides, pareils, fixes, images: Object.keys(ATTENTE).length };
 });
-check('3D précalculée : le milicien prend l’atlas rendu par Blender', essai3d.atlas === 'assets/chevalier-3d.webp', String(essai3d.atlas));
-check('sa cape rouge passe au bleu chez le joueur, reste rouge chez l’adversaire',
-  essai3d.couleurs && essai3d.couleurs.rougesChezBleu < 20 && essai3d.couleurs.bleusChezBleu > 2000 && essai3d.couleurs.rougesChezRouge > 2000,
-  JSON.stringify(essai3d.couleurs));
-check('ses poses dans les huit directions : repos à l’arrêt, coup d’épée en frappant, course en marchant',
-  essai3d.poses && essai3d.poses.repos === 'repos' && essai3d.poses.coup === 'attaque' && essai3d.poses.marche === 'marche', JSON.stringify(essai3d.poses));
-check('3D en direct : three.js et le modèle se chargent (WebGL)', essai3d.direct && essai3d.direct.pret, JSON.stringify(essai3d.direct));
-check('l’unité est rendue dans sa case, et tourne selon sa direction (est ≠ ouest)',
-  essai3d.direct && essai3d.direct.case && essai3d.direct.opaques > 400 && essai3d.direct.differents > essai3d.direct.opaques * 0.1,
-  essai3d.direct ? `${essai3d.direct.opaques} pixels opaques, ${essai3d.direct.differents} différents entre est et ouest` : '-');
-check('deux matériaux, un par camp ; revenir au style animé libère le rendu 3D', essai3d.direct && essai3d.direct.equipes && essai3d.retour,
-  JSON.stringify({ equipes: essai3d.direct && essai3d.direct.equipes, libere: essai3d.retour }));
+check('chaque troupe de chaque peuple a une image, avant même que ses planches n’arrivent', !attente.manque.length && !attente.vides.length && attente.fixes > 20,
+  `${attente.images} images d’attente, ${attente.fixes} lues ici${attente.manque.length ? ` ; il manque ${attente.manque.join(', ')}` : ''}${attente.vides.length ? ` ; vides : ${attente.vides.join(', ')}` : ''}`);
+check('… aux couleurs de son camp', !attente.pareils.length, attente.pareils.join(', '));
 
 // Menu pause
 await page.evaluate(() => window.__jeu.togglePause());

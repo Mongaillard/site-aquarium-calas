@@ -575,7 +575,7 @@ console.log('--- À l’écran ---');
   check('la partie reçoit quatre peuples : celui du joueur pour son équipe, celui d’en face pour l’autre', /const parPlace = \(paire\)/.test(main));
   check('un bouton donne ses consignes à l’allié ; « Attaque ici » attend un toucher sur la carte', /id="btn-allie"/.test(page) && /showConsignes\(\)/.test(ui) && /this\.consigneArmee/.test(main) && /'attaquer', p\.x, p\.y/.test(main));
   check('le score du haut de l’écran et l’écran de fin comptent par équipe', /scoreEquipe\(player\.equipe\)/.test(ui) && /tableDesEquipes/.test(ui) && /Par équipe/.test(ui));
-  check('ce qui est à un allié est dit « allié », et son tissu reste bleu', /\(allié\)/.test(ui) && /imagePourJoueur\(sprite, this\.world\.bordDe\(u\.playerIndex\)\)/.test(rendu));
+  check('ce qui est à un allié est dit « allié », et son tissu reste bleu', /\(allié\)/.test(ui) && /this\.world\.bordDe\(joueur\) === 0 \? clip\.variantes\.bleu : clip\.variantes\.rouge/.test(rendu));
   check('un camp qui tombe s’annonce : le sien, celui de l’allié, celui d’un adversaire', /case 'campTombe':/.test(main) && /Votre allié a perdu son bâtiment principal/.test(main));
 }
 

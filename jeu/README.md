@@ -1313,11 +1313,10 @@ jeu/
 │   ├── ordres.js         les ordres des joueurs sous une forme qui se transmet (jeu à plusieurs : la couture du réseau)
 │   ├── fiches-troupes.js les fiches écrites des troupes (rôle, bat, craint, conseil)
 │   ├── modele3d.js       unités 3D (milicien, villageois, archer, Arbalétrier, Archer monté, lancier, Atlante, Champion, Éclaireur, Cavalier, Bélier, Catapulte, Prêtresse, Pavoisier, Frondeur, Sapeur, Hydre) et celles des trois autres peuples : planches toutes faites, sorties de l'atelier Blender
-│   ├── rendu3d.js        essai « 3D en direct » : un modèle 3D rendu case par case
+│   ├── attente-planche.js où trouver l'image d'attente de chaque troupe (générée : atelier-blender/scripts/attente.py)
 │   ├── main.js           écrans et boucle de jeu
 │   └── vendor/           three.js réduit au nécessaire (chargé à la demande)
 ├── assets/               illustrations et textures (voir assets/SOURCES.md)
-├── outils/3d/            chaîne des essais de 3D : rendu Blender sans écran, atlas, modèle allégé
 ├── outils/ios/           l'application iOS : réglages du projet Xcode, icône et écran de lancement, essai de fumée
 ├── magasin/              l'application des magasins (Capacitor 8) : projet Xcode versionné (ios/), contenu web refait (voir magasin/LISEZMOI.md)
 ├── icons/                icônes de l'application
@@ -1419,22 +1418,19 @@ une seule couleur**, et deux concepts voisins ne doivent pas se ressembler.
 D'où, par exemple, le trio caserne / archerie / écurie rendu par trois formes
 sans recouvrement possible — un X d'épées, un disque de cible, un fer à cheval.
 
-### Les unités portent une illustration, et deux styles cohabitent
+### Les personnages sont des modèles, rendus d'avance
 
-Le milicien marche pour de vrai : `assets/milicien-marche.webp` (67 Ko) tient
-**huit orientations × huit images**, soit 64 cases de 51×76 px, découpées d'une
-planche de cycle de marche. L'image affichée est choisie sur la **distance
-parcourue** et non sur l'horloge — les jambes suivent donc le sol, une unité
-lente marche lentement, et une unité arrêtée reprend sa pose de repos plutôt que
-de pédaler sur place.
+Chaque troupe de chaque peuple est modélisée, animée et rendue dans Blender
+(`atelier-blender/`), sous l'angle et la lumière des bâtiments : cinq directions,
+les trois autres en miroir, et pour chaque pose sa vraie ombre au sol
+(`*-ombre.webp`). L'image affichée d'une marche est choisie sur la **distance
+parcourue** et non sur l'horloge : les jambes suivent le sol, une unité lente
+marche lentement, une unité arrêtée reprend sa pose de repos.
 
-L'atlas est passé par une **palette de 48 couleurs** avant d'être encodé sans
-pertes : l'encodeur WebP emprunte alors son chemin palettisé et l'atlas tombe de
-326 à 67 Ko, sans différence visible même agrandi quatre fois.
-
-Le **lancier** est du **pixel art natif** (`assets/lancier.png`, 4 Ko) : huit
-orientations de 48 px, dessinées pour cette taille. Il est rendu sans lissage,
-sinon l'interpolation le réduirait en bouillie.
+Il n'y a **qu'un style**. Tant que les planches d'une troupe ne sont pas arrivées,
+le jeu montre son **image d'attente** (`troupes/attente-*.webp`) : elle-même, au
+repos, prise dans sa vraie planche. Les anciens dessins (chevalier peint, lancier
+en pixel art, essais KayKit) sont rangés dans `atelier-blender/anciens-dessins/`.
 
 Le personnage est dessiné plus grand que l'emprise de l'unité — comme dans AoE,
 sinon un chevalier de dix-huit pixels ne se lirait pas — et posé sur un **socle
@@ -1453,39 +1449,16 @@ point n'est pas joignable du tout, n'importe quel côté fait l'affaire avant de
 condamner la case. Le point choisi est sauvegardé avec l'unité : une partie
 reprise le garde.
 
-**Le villageois travaille pour de vrai** (`villageois.webp`, 291 Ko) : quatre
-orientations de marche dessinées (en diagonale, la cardinale la plus proche) et
-sept poses — repos, cueillir, construire, porter, bûcheron, mineur, boucher. La
-pose suit l'état de la simulation et l'outil suit le gisement : devant des baies
-ou une ferme il cueille, devant un arbre il abat à la hache, devant l'or il
-pioche, sur une carcasse il travaille au maillet, devant un chantier ou un
-ennemi il frappe au marteau, chargé de bois il porte son rondin à l'épaule (de
-profil : vers l'est ou l'ouest ; l'or, les vivres et la marche vers le nord ou
-le sud gardent la marche ordinaire, la pastille dit la charge), à l'arrêt il
-souffle. Les poses sont dessinées d'un seul côté et retournées en miroir quand
-la cible est de l'autre ; elles se cadencent sur l'horloge, décalées par unité
-pour que dix bûcherons ne frappent pas en chœur, et le port suit la distance
-comme la marche. Une rangée de marche nord-est, tirée d'une planche Gemini, a
-été essayée puis retirée : ses dessins mêlaient vue de face et vue de dos (voir
-`assets/SOURCES.md`).
+**Le villageois travaille pour de vrai** : onze gestes — repos, marche, cueillir,
+construire, porter, couper, piocher, dépecer… La pose suit l'état de la simulation
+et l'outil suit le gisement : devant des baies ou une ferme il cueille, devant un
+arbre il abat à la hache, devant l'or il pioche, sur une carcasse il travaille au
+maillet, devant un chantier ou un ennemi il frappe au marteau, chargé de bois il
+porte son fagot (vu de profil ; sinon la marche ordinaire, la pastille dit la
+charge), à l'arrêt il souffle. Les poses se cadencent sur l'horloge, décalées par
+unité pour que dix bûcherons ne frappent pas en chœur.
 
-**L'éclaireur galope** (`eclaireur.webp`, 145 Ko) : huit orientations × quatre
-foulées d'un cavalier à la lance, la planche lue du nord dans le sens horaire
-et remise sur les secteurs du jeu. Il fait 54 px de face, un homme à pied 44 ;
-la foulée suit la distance, comme toutes les marches.
-
-**Cinq styles sont jouables** pour le milicien (le villageois : les deux
-premiers), au choix dans le menu de pause :
-
-| Style | Sprite du milicien | Ce qu'on y gagne |
-| --- | --- | --- |
-| **3D** (par défaut) | `troupes/*.webp` (villageois, milicien, lancier, archer, arbalétrier, éclaireur, Cavalier, archer monté, Champion, Atlante, Prêtresse, Pavoisier, Frondeur, Sapeur) : modélisés, animés et rendus dans Blender (`atelier-blender/`), sous l'angle et la lumière des bâtiments ; cinq directions, les trois autres en miroir ; chaque pose a sa vraie ombre au sol (`*-ombre.webp`). Les Solariens (`troupes/sol-*`), les Gorvaks (`orc-*`) et les Astréens (`mage-*`) de même | Mains fermées sur l'outil, pieds au sol, gestes de travail tournés vers leur cible, chute — et rien à préparer sur le téléphone |
-| **Animé** | `milicien-marche.webp`, 8 images par direction | Le mouvement se lit : on voit qui avance, qui est bloqué |
-| **Peint** | `chevalier.webp`, une pose par direction | Le détail de l'armure, au prix d'une silhouette figée |
-| **3D précalculée** (essai) | `chevalier-3d.webp` : un modèle 3D rendu à l'avance par Blender, 8 directions × course, repos, coup d'épée | Des directions et des pas parfaitement cohérents, sans rien coûter au téléphone |
-| **3D en direct** (essai) | `chevalier-3d.json` (glTF), rendu à chaque image par three.js | L'unité tourne selon sa vraie direction, pas en huit crans ; l'animation se calcule à chaque image |
-
-**Fluidité, netteté et couleurs du style 3D.** Ce qui fait qu'un modèle rendu en
+**Fluidité, netteté et couleurs des personnages.** Ce qui fait qu'un modèle rendu en
 images ne paraît ni saccadé, ni flou, ni terne :
 
 - *Positions lissées* — la simulation avance vingt fois par seconde, l'écran

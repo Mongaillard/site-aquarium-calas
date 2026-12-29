@@ -1,20 +1,13 @@
 // ---------------------------------------------------------------------------
-// Sprites de personnage.
+// Les images de la carte.
 //
-// Certaines unités ont une vraie illustration plutôt qu'un dessin au code. Tout
-// type sans sprite garde son rendu procédural, et le jeu reste jouable si une
-// image ne charge pas.
-//
-// Les huit cases d'un atlas tournent en partant du SUD (le personnage fait face
-// au joueur) puis par l'EST. Sur une illustration, le sens se lit à la cape —
-// elle est toujours dans le dos.
+// Tout sort de l'atelier Blender du dépôt (../atelier-blender) : bâtiments, nature, décor (ATLAS), troupes, bêtes et
+// navires (TROUPES, dont les planches sont lues par modele3d.js). Le temps que les planches d'une troupe arrivent, ou
+// reviennent du cache, une image d'elle au repos, dans chaque direction, tient sa place (« Planches d'attente », plus bas).
 // ---------------------------------------------------------------------------
 
 /**
- * `natif` dit de quelle couleur d'équipe est l'illustration d'origine ; l'autre
- * camp est recoloré au chargement. `ancreY` est la ligne des pieds dans la
- * case, et `pixel` coupe le lissage : agrandir du pixel art en l'interpolant le
- * transforme en bouillie.
+ * `natif` dit de quelle couleur d'équipe est l'image d'origine ; l'autre camp est recoloré au chargement.
  */
 // Fenêtre ouverte à 190° : les tuiles atlantes sont bleu pétrole (195 à 205°),
 // à cheval sur l'ancienne borne de 200° — chez l'adversaire, un toit sortait
@@ -29,8 +22,9 @@ const batiment = (src, cellW, cellH, largeurMonde) => ({
 // de l'image qui tombe au centre de l'emprise ; monte_bat.py donne ces nombres.
 const bati = (src, cellW, cellH, largeurMonde, ancreX, ancreY) => ({ ...batiment(src, cellW, cellH, largeurMonde), ancreX, ancreY });
 
-import { TAILLE_TROUPES, TILE, UNIT_TYPES, nomDe, tailleDe } from './config.js';
+import { TILE, UNIT_TYPES, nomDe, tailleDe } from './config.js';
 import { MODELES, lirePlanches, estDuCamp } from './modele3d.js';
+import { ATTENTE } from './attente-planche.js';
 import { reglesDeTeinture, acierDeTeinture, teindrePixels } from './teintures.js';
 import { PIECES_DECOR } from './decor-pieces.js';
 import { txt, LANGUE } from './langue.js';
@@ -78,53 +72,7 @@ export function dessinBatiment(b) {
   return sprite ? { sprite, u: 0, chantier: false } : null;
 }
 
-/** Les images 0..n-1 dans l'ordre : une rangée déjà remontée et interpolée. */
-function suite(n) { return Array.from({ length: n }, (_, i) => i); }
-
 const ATLAS = {
-  militia: {
-    src: 'assets/milicien-marche.webp',
-    cellW: 51, cellH: 76, cases: 8, images: 8, cycle: 40 * TAILLE_TROUPES,
-    ancreY: 75, hauteurMonde: 44 * TAILLE_TROUPES, natif: 'bleu',
-    // L'armure est un acier bleuté : un échange de canaux la ferait virer au
-    // cuivre. Seuls les bleus francs — bouclier et tabard — basculent.
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Même unité, l'autre style : l'illustration peinte, sans marche animée.
-  // Elle sert à comparer les deux partis pris sans relancer de partie.
-  militiaPeint: {
-    src: 'assets/chevalier.webp',
-    cellW: 76, cellH: 104, cases: 8, images: 1,
-    ancreY: 104, hauteurMonde: 40 * TAILLE_TROUPES, natif: 'bleu',
-    // Ici le bleu couvre une grande cape peinte, sans acier bleuté à épargner :
-    // l'échange de canaux suffit et coûte moins cher qu'une conversion HSL.
-    recolorage: 'echange',
-  },
-  // Essai de 3D, même unité : le chevalier KayKit (CC0) passé par Blender sous
-  // l'angle du jeu (caméra orthographique à 35°, regard vers le nord), en huit
-  // directions — une course de 16 images, le repos et le coup d'épée. Rangées
-  // 0-7 la course, 8-15 le repos, 16-23 l'attaque ; la course se cale sur la
-  // distance (20 px par foulée : ses jambes courtes suivent le sol sans
-  // patiner). Le style « 3D en direct » rend le même modèle dans le navigateur
-  // (voir rendu3d.js), avec la même caméra : les deux se superposent.
-  militia3d: {
-    src: 'assets/chevalier-3d.webp',
-    cellW: 128, cellH: 128, cases: 8, images: 16, cycle: 20 * TAILLE_TROUPES,
-    ancreY: 91.6, hauteurMonde: 70 * TAILLE_TROUPES, natif: 'rouge',
-    // Cape et bouclier rouges ; la peau, orangée, reste hors de la fenêtre.
-    recolorage: { teinte: [338, 14], vers: 216, satMin: 0.35 },
-    poses8: {
-      repos: { lignes: [8, 9, 10, 11, 12, 13, 14, 15], images: 8, cadence: 7.5 },
-      attaque: { lignes: [16, 17, 18, 19, 20, 21, 22, 23], images: 12 },
-    },
-    modele3d: {
-      // glTF texte (JSON, données embarquées) : tout hébergeur le sert, ce qui
-      // n'est pas le cas du .glb binaire.
-      src: 'assets/chevalier-3d.json',
-      camera: { elevation: 35, ortho: 3.8, cibleY: 1.0 },
-      clips: { marche: 'Running_B', repos: 'Idle', attaque: '1H_Melee_Attack_Chop' },
-    },
-  },
   // Bâtiments : une seule image, dessinée sur `largeurMonde` pixels et posée par
   // son ancre au centre de l'emprise. Ils débordent de leur emprise : un palais
   // qui se lit de loin, une cour qui empiète sur les cases voisines — les unités
@@ -214,58 +162,6 @@ const ATLAS = {
     cellW: 106, cellH: 62, cases: 4, images: 1,
     ancreX: 53, ancreY: 38, hauteurMonde: 37.5,
   },
-  // Le villageois : quatre orientations de marche (sud, nord, ouest, est —
-  // `lignes` donne la ligne de l'atlas pour chaque secteur, une diagonale
-  // prenant la cardinale la plus proche) et sept poses, dessinées d'un seul
-  // côté (`sens` : 1 vers l'est, -1 vers l'ouest) — un miroir les retourne
-  // quand la cible est de l'autre (voir Renderer.poseDe). Debout, 40 px : un
-  // peu moins que le chevalier.
-  villager: {
-    src: 'assets/villageois.webp',
-    cellW: 99, cellH: 87, cases: 4, images: 24, cycle: 36 * TAILLE_TROUPES,
-    // Quatre marches dessinées, quatre secteurs. Une rangée nord-est demandée
-    // à Gemini a été essayée puis retirée : ses huit dessins mêlaient vue de
-    // face et vue de dos.
-    lignes: [0, 3, 1, 2],
-    // Les huit foulées de la planche n'alternent pas les pieds (de face :
-    // droit, droit, puis quatre fois le gauche). Mesurées image par image,
-    // on retient six poses de face et de dos dans l'ordre d'une vraie marche,
-    // les huit de profil dans l'ordre le plus lisse, puis RIFE intercale deux
-    // pas entre chaque paire (voir SOURCES.md, « Des pas intermédiaires ») :
-    // la rangée joue ses images dans l'ordre, la première étant la foulée
-    // neutre où le villageois s'arrête.
-    sequences: { 0: suite(18), 1: suite(18), 2: suite(24), 3: suite(24) },
-    // Les poses de travail sont dessinées d'un seul côté (`sens` : 1 vers
-    // l'est, -1 vers l'ouest) et retournées quand la cible est de l'autre.
-    poses: {
-      repos: { ligne: 4, images: 4, cadence: 2.5 },
-      cueillir: { ligne: 5, images: 4, cadence: 5, sens: -1 },
-      // Le maillet frappe vers l'ouest sur la planche (image 3 : tête en bas à gauche).
-      construire: { ligne: 6, images: 4, cadence: 7, sens: -1 },
-      // Images 2 à 4 : des intercalaires ratés, à demi transparents — le rondin
-      // clignotait. On ne joue que les neuf autres.
-      porter: { ligne: 7, images: 12, sens: 1, suite: [0, 1, 5, 6, 7, 8, 9, 10, 11] },
-      bois: { ligne: 8, images: 8, cadence: 11, sens: 1 },
-      or: { ligne: 9, images: 12, cadence: 14, sens: -1 },
-      viande: { ligne: 10, images: 9, cadence: 9, sens: 1 },
-    },
-    ancreY: 86, hauteurMonde: 40.5 * TAILLE_TROUPES, natif: 'bleu',
-    // L'écharpe est bleu franc ; peau, cuir et chemise sont orangés ou crème.
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // L'éclaireur : cavalier à la lance, huit orientations × quatre foulées. La
-  // planche va du nord au nord-ouest dans le sens horaire ; `lignes` remet
-  // chaque secteur (sud, sud-est, est…) sur sa ligne. Plus grand qu'un homme
-  // à pied : 54 px de face.
-  scout: {
-    src: 'assets/eclaireur.webp',
-    cellW: 106, cellH: 111, cases: 8, images: 4, cycle: 56 * TAILLE_TROUPES,
-    lignes: [4, 3, 2, 1, 0, 7, 6, 5],
-    ancreY: 110, hauteurMonde: 54 * TAILLE_TROUPES, natif: 'bleu',
-    // Cape et tapis de selle sont bleu franc ; la robe du cheval, la peau et
-    // la tunique sont brunes ou crème.
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
   // Le décor de la carte : rochers, galets, touffes, roseaux, buissons,
   // fougères, agaves, nénuphars et fleurs, pièces de tailles diverses rangées
   // dans un même atlas (voir decor-pieces.js et decor.js) ; pas de couleur
@@ -276,197 +172,29 @@ const ATLAS = {
   },
   // Le même sous la neige : rochers, galets, touffes et roseaux, aux mêmes places.
   decorNeige: { src: 'assets/climats/decor-neige.webp', pieces: PIECES_DECOR, surDemande: true },
-  spearman: {
-    src: 'assets/lancier.png',
-    cellW: 48, cellH: 48, cases: 8, images: 1,
-    ancreY: 46, hauteurMonde: 44 * TAILLE_TROUPES, natif: 'rouge', pixel: true,
-    // Le rouge du tabard voisine avec la peau et le cuir, dont la teinte est
-    // orangée : la fenêtre s'arrête aux rouges francs.
-    recolorage: { teinte: [338, 14], vers: 216, satMin: 0.35, lumMax: 0.75 },
-  },
 };
 
-const PAS = Math.PI / 4;
 const charges = new Map();
 let horloge = 0;   // secondes ; tenue par entretenirMemoire, elle date le dernier dessin de l'autre camp
 
 /**
- * Plusieurs styles cohabitent pour la même unité : `3d`, par défaut (les
- * planches de l'atelier Blender : voir modele3d.js), `anime` (marche dessinée, huit images par
- * direction), `peint` (illustration réduite, pose unique), et les deux essais
- * de 3D du milicien sur un chevalier libre de droits, `3d-precalc` et
- * `3d-direct`. Le choix se fait en cours de partie, et l'atlas correspondant
- * n'est chargé qu'au moment où on le demande.
+ * Les troupes, les bêtes et la flotte, par type ; `modele` : sa clé dans MODELES (js/modele3d.js). Sur les planches,
+ * l'atelier a marqué le tissu du camp : lui seul bascule chez l'adversaire. La fenêtre de teinte (`recolorage`) sert aux
+ * portraits, qui n'ont pas cette marque : l'homme-poisson garde sa peau turquoise, l'Archer et l'Arbalétrier changent
+ * aussi leur cape turquoise, et l'Éclaireur, au bleu plus terne, est soutenu — sinon il virait au rose mauve.
  */
-const ALTERNATIVES = {
-  militia: {
-    '3d': 'militiaAtelier', anime: 'militia', peint: 'militiaPeint', '3d-precalc': 'militia3d', '3d-direct': 'militia3d',
-  },
-  // Le villageois n'a ni illustration peinte ni essai de 3D : sa planche sert
-  // à tous les styles sauf « 3D ».
-  villager: { '3d': 'villagerAtelier', anime: 'villager', peint: 'villager', '3d-precalc': 'villager', '3d-direct': 'villager' },
-  // L'archer n'avait qu'un dessin au code : son modèle 3D en style « 3D »,
-  // le dessin au code dans les autres styles (aucun atlas « archer »).
-  archer: { '3d': 'archerAtelier', anime: 'archer', peint: 'archer', '3d-precalc': 'archer', '3d-direct': 'archer' },
-  // L'homme-poisson n'existe qu'en 3D : son modèle sert à tous les styles.
-  triton: { '3d': 'tritonAtelier', anime: 'tritonAtelier', peint: 'tritonAtelier', '3d-precalc': 'tritonAtelier', '3d-direct': 'tritonAtelier' },
-  // Le lancier : son modèle en style « 3D », le pixel art d'origine dans les autres.
-  spearman: { '3d': 'spearmanAtelier', anime: 'spearman', peint: 'spearman', '3d-precalc': 'spearman', '3d-direct': 'spearman' },
-  // Le Cavalier lourd n'avait qu'un dessin au code : son modèle dans tous les styles.
-  knight: { '3d': 'knightAtelier', anime: 'knightAtelier', peint: 'knightAtelier', '3d-precalc': 'knightAtelier', '3d-direct': 'knightAtelier' },
-  // L'Éclaireur : son modèle en style « 3D », sa planche dessinée dans les autres.
-  scout: { '3d': 'scoutAtelier', anime: 'scout', peint: 'scout', '3d-precalc': 'scout', '3d-direct': 'scout' },
-  // Le Bélier : dessiné au code en attendant ses planches.
-  ram: { '3d': 'ramAtelier', anime: 'ramAtelier', peint: 'ramAtelier', '3d-precalc': 'ramAtelier', '3d-direct': 'ramAtelier' },
-  // La Catapulte n'existe qu'en 3D.
-  catapult: { '3d': 'catapultAtelier', anime: 'catapultAtelier', peint: 'catapultAtelier', '3d-precalc': 'catapultAtelier', '3d-direct': 'catapultAtelier' },
-  crossbowman: { '3d': 'crossbowmanAtelier', anime: 'crossbowmanAtelier', peint: 'crossbowmanAtelier', '3d-precalc': 'crossbowmanAtelier', '3d-direct': 'crossbowmanAtelier' },
-  horseArcher: { '3d': 'horseArcherAtelier', anime: 'horseArcherAtelier', peint: 'horseArcherAtelier', '3d-precalc': 'horseArcherAtelier', '3d-direct': 'horseArcherAtelier' },
-  // Le Champion aussi.
-  champion: { '3d': 'championAtelier', anime: 'championAtelier', peint: 'championAtelier', '3d-precalc': 'championAtelier', '3d-direct': 'championAtelier' },
-  // La Prêtresse n'existe qu'en 3D.
-  priest: { '3d': 'priestAtelier', anime: 'priestAtelier', peint: 'priestAtelier', '3d-precalc': 'priestAtelier', '3d-direct': 'priestAtelier' },
-  // L'Hydre aussi : pas de planche dessinée, son modèle dans tous les styles.
-  hydra: { '3d': 'hydraAtelier', anime: 'hydraAtelier', peint: 'hydraAtelier', '3d-precalc': 'hydraAtelier', '3d-direct': 'hydraAtelier' },
-  // Pavoisier, Frondeur et Sapeur (ligues 6 à 8) n'existent qu'en 3D.
-  pavoisier: { '3d': 'pavoisierAtelier', anime: 'pavoisierAtelier', peint: 'pavoisierAtelier', '3d-precalc': 'pavoisierAtelier', '3d-direct': 'pavoisierAtelier' },
-  frondeur: { '3d': 'frondeurAtelier', anime: 'frondeurAtelier', peint: 'frondeurAtelier', '3d-precalc': 'frondeurAtelier', '3d-direct': 'frondeurAtelier' },
-  sapeur: { '3d': 'sapeurAtelier', anime: 'sapeurAtelier', peint: 'sapeurAtelier', '3d-precalc': 'sapeurAtelier', '3d-direct': 'sapeurAtelier' },
-  // Le gibier et les cochons (js/betes.js) : leurs planches de l'atelier dans tous les styles.
-  deer: { '3d': 'deerAtelier', anime: 'deerAtelier', peint: 'deerAtelier', '3d-precalc': 'deerAtelier', '3d-direct': 'deerAtelier' },
-  doe: { '3d': 'doeAtelier', anime: 'doeAtelier', peint: 'doeAtelier', '3d-precalc': 'doeAtelier', '3d-direct': 'doeAtelier' },
-  pig: { '3d': 'pigAtelier', anime: 'pigAtelier', peint: 'pigAtelier', '3d-precalc': 'pigAtelier', '3d-direct': 'pigAtelier' },
-  // La flotte : ses modèles dans tous les styles.
-  bateauPeche: { '3d': 'bateauPecheAtelier', anime: 'bateauPecheAtelier', peint: 'bateauPecheAtelier', '3d-precalc': 'bateauPecheAtelier', '3d-direct': 'bateauPecheAtelier' },
-  trireme: { '3d': 'triremeAtelier', anime: 'triremeAtelier', peint: 'triremeAtelier', '3d-precalc': 'triremeAtelier', '3d-direct': 'triremeAtelier' },
-  grandNavire: { '3d': 'grandNavireAtelier', anime: 'grandNavireAtelier', peint: 'grandNavireAtelier', '3d-precalc': 'grandNavireAtelier', '3d-direct': 'grandNavireAtelier' },
-};
-export const STYLES = [
-  { id: '3d', nom: '3D', desc: 'Tes modèles animés' },
-  { id: 'anime', nom: 'Animé', desc: 'Marche dessinée' },
-  { id: 'peint', nom: 'Peint', desc: 'Illustration réduite' },
-  { id: '3d-precalc', nom: '3D précalculée', desc: 'Essai : chevalier rendu à l’avance' },
-  { id: '3d-direct', nom: '3D en direct', desc: 'Essai : chevalier animé en jeu' },
-];
-let style = '3d';
-
-/**
- * Les troupes de l'atelier (js/modele3d.js). `repli` : l'atlas dessiné, affiché
- * en attendant leurs planches, ou pour de bon si elles manquent. Le
- * tabard et le bouclier sont bleu franc, l'acier gris-bleu à peine saturé :
- * seule la fenêtre des bleus francs bascule, comme pour l'illustration.
- */
+const troupe = (modele, teinte = [200, 255], satMin = 0.32) => ({ modele, unite: modele, natif: 'bleu', recolorage: { teinte, vers: 0, satMin } });
 const EN_3D = {
+  militia: troupe('militia'), villager: troupe('villager'), spearman: troupe('spearman'), archer: troupe('archer', [178, 255]),
+  crossbowman: troupe('crossbowman', [178, 255]), pavoisier: troupe('pavoisier'), frondeur: troupe('frondeur'), sapeur: troupe('sapeur'),
+  scout: { ...troupe('scout'), recolorage: { teinte: [200, 255], vers: 0, satMin: 0.2, saturer: 1.6 } },
+  knight: troupe('knight'), horseArcher: troupe('horseArcher'), champion: troupe('champion'), priest: troupe('priest'),
+  triton: troupe('triton', [205, 255], 0.45), hydra: troupe('hydra'), ram: troupe('ram'), catapult: troupe('catapult'),
+  bateauPeche: troupe('bateauPeche'), trireme: troupe('trireme'), grandNavire: troupe('grandNavire'),
   // Les bêtes n'ont pas de couleur d'équipe : un cochon capturé se reconnaît à son anneau.
-  deerAtelier: { modele: 'deer', unite: 'deer', repli: null, natif: 'bleu', aLaDemande: true },
-  doeAtelier: { modele: 'doe', unite: 'deer', repli: null, natif: 'bleu', aLaDemande: true },
-  pigAtelier: { modele: 'pig', unite: 'pig', repli: null, natif: 'bleu', aLaDemande: true },
-  // Écharpe et braies bleu roi basculent ; la tunique blanche, la peau, le
-  // cuir et l'or restent, comme le fer des outils (presque gris).
-  villagerAtelier: {
-    modele: 'villager', unite: 'villager', repli: 'villager', natif: 'bleu',
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Chargé à la demande, la première fois qu'un Atlante paraît : pas de planche
-  // dessinée pour patienter (il est dessiné au code en attendant),
-  // mais aucune attente au démarrage pour qui n'en forme pas. Bleu franc de la
-  // crête et du pagne seulement : la peau turquoise (teinte < 205°) ne bascule pas.
-  tritonAtelier: {
-    modele: 'triton', unite: 'triton', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [205, 255], vers: 0, satMin: 0.45 },
-  },
-  // Chargé à la demande, comme l'Atlante : dessiné au code en attendant.
-  // Capuche et tunique bleu roi, pan turquoise (teinte 180 à 200°) :
-  // tout le bleu bascule ; le pantalon blanc, la peau, le cuir, l'or et le
-  // bois de l'arc (teinte < 45°) restent.
-  archerAtelier: {
-    modele: 'archer', unite: 'archer', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [178, 255], vers: 0, satMin: 0.32 },
-  },
-  // L'Hydre : crêtes, collerettes et saphirs bleu franc basculent ; ses écailles vertes et l'or des colliers restent.
-  hydraAtelier: {
-    modele: 'hydra', unite: 'hydra', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Caparaçon, tabard et plumet bleu franc basculent ; l'acier et la robe du cheval restent.
-  knightAtelier: {
-    modele: 'knight', unite: 'knight', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Cape, bandeau et tapis de selle bleu franc basculent. Chaque camp commence avec un
-  // éclaireur : sa planche dessinée le montre en attendant.
-  // (Son bleu est plus terne que celui des autres troupes : basculé tel quel, il
-  // donnait un rose mauve. La fenêtre prend aussi ses bleus pâles, et le rouge est soutenu.)
-  scoutAtelier: {
-    modele: 'scout', unite: 'scout', repli: 'scout', natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.2, saturer: 1.6 },
-  },
-  // Tuiles du toit et bannières bleu franc basculent ; bois et bronze restent.
-  ramAtelier: {
-    modele: 'ram', unite: 'ram', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Seule la butée rembourrée est bleu franc : c'est elle qui bascule.
-  catapultAtelier: {
-    modele: 'catapult', unite: 'catapult', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Gambison, cape turquoise (teinte 185 à 200°) et plumet : tout le bleu bascule ; l'or et le blanc restent.
-  crossbowmanAtelier: {
-    modele: 'crossbowman', unite: 'crossbowman', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [178, 255], vers: 0, satMin: 0.32 },
-  },
-  // Tunique, tapis de selle et crin du casque bleu franc basculent ; le cheval blanc et l'or restent.
-  horseArcherAtelier: {
-    modele: 'horseArcher', unite: 'horseArcher', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Tabard, cape, cimier et bouclier bleu franc basculent ; l'acier reste.
-  // Voiles, pavillons et bordés bleu franc basculent (la planche dit elle-même quels pixels : `fondu`).
-  bateauPecheAtelier: {
-    modele: 'bateauPeche', unite: 'bateauPeche', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  triremeAtelier: {
-    modele: 'trireme', unite: 'trireme', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  grandNavireAtelier: {
-    modele: 'grandNavire', unite: 'grandNavire', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  championAtelier: {
-    modele: 'champion', unite: 'champion', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Robe blanche, étole et ceinture bleu franc : seules celles-ci basculent.
-  priestAtelier: {
-    modele: 'priest', unite: 'priest', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Chargé à la demande ; le pixel art du lancier sert en attendant.
-  // Tunique et cimier bleu franc basculent ; bronze, cuir et peau restent.
-  spearmanAtelier: {
-    modele: 'spearman', unite: 'spearman', repli: 'spearman', natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  militiaAtelier: {
-    modele: 'militia', unite: 'militia', repli: 'militia', natif: 'bleu',
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  // Cimier, tunique et pavois bleu franc basculent ; le bronze et la peau restent.
-  pavoisierAtelier: {
-    modele: 'pavoisier', unite: 'pavoisier', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  frondeurAtelier: {
-    modele: 'frondeur', unite: 'frondeur', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
-  sapeurAtelier: {
-    modele: 'sapeur', unite: 'sapeur', repli: null, natif: 'bleu', aLaDemande: true,
-    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32 },
-  },
+  deer: { modele: 'deer', unite: 'deer', natif: 'bleu' },
+  doe: { modele: 'doe', unite: 'deer', natif: 'bleu' },
+  pig: { modele: 'pig', unite: 'pig', natif: 'bleu' },
 };
 
 /**
@@ -606,41 +334,13 @@ for (const [civ, c] of Object.entries(IMAGES_CIV)) {
   }
   for (const [type, modele] of Object.entries(c.unites)) {
     cles[type] = `${type}@${civ}`;
-    EN_3D[cles[type]] = { ...EN_3D[ALTERNATIVES[type]['3d']], modele, civ, repli: null, aLaDemande: true };
+    EN_3D[cles[type]] = { ...EN_3D[type], modele, civ };
   }
 }
 /** La fiche propre à cette civilisation pour ce type, ou null (image atlante). Pure : sert aux tests sans navigateur. */
 export function ficheCiv(type, civ) {
   const cle = CLES_CIV[civ]?.[type];
   return cle ? (ATLAS[cle] || EN_3D[cle]) : null;
-}
-
-/**
- * Les types de troupe dont l'image suit le style, dans cette civilisation :
- * ceux qui ont plusieurs images selon le style — sauf là où la civilisation a
- * son propre modèle, le même dans tous les styles. (Un fichier manque : la troupe retombe sur l'image
- * atlante, et le style agit de nouveau.) Sert au message du menu de pause.
- */
-export function troupesSelonStyle(civ) {
-  return Object.keys(ALTERNATIVES).filter((type) => {
-    const propre = CLES_CIV[civ]?.[type];
-    if (propre && !charges.get(propre)?.absent) return false;
-    return new Set(Object.values(ALTERNATIVES[type])).size > 1;
-  });
-}
-
-export function styleUnites() { return style; }
-
-/**
- * Style « 3D en direct » : le rendu dessine le modèle 3D lui-même. En
- * attendant three.js et le modèle — ou sans WebGL —, l'atlas précalculé du
- * même modèle sert de repli : c'est lui que `spriteDe` rend dans ce style.
- */
-export function rendu3dDirect() { return style === '3d-direct'; }
-
-export function setStyleUnites(nouveau) {
-  style = STYLES.some((s) => s.id === nouveau) ? nouveau : '3d';
-  for (const alt of Object.values(ALTERNATIVES)) if (!EN_3D[alt[style]]?.aLaDemande) chargerAtlas(alt[style]);
 }
 
 function versHSL(r, g, b) {
@@ -763,8 +463,7 @@ export function portraitAdverse(type, image) {
   // Une toile par IMAGE : le portrait d'une autre civilisation a la sienne.
   const cle = image.getAttribute('src') || type;
   if (portraitsAdverses.has(cle)) return portraitsAdverses.get(cle);
-  const alt = ALTERNATIVES[type];
-  const d = alt && EN_3D[alt['3d']];
+  const d = EN_3D[type];
   let toile = null;
   if (d && d.recolorage && d.recolorage !== 'echange' && image.naturalWidth) {
     try {
@@ -912,10 +611,8 @@ function aLEchelle(fiche, k) {
 /**
  * Charge les planches d'une troupe, une seule fois. Chaque geste a la sienne
  * (ses colonnes par direction, son ancre : voir modele3d.js), recolorée pour
- * l'autre camp comme une illustration. La fiche de la marche
- * reste au premier niveau pour ce qui ne demande que « animé ou non » et la
- * hauteur ; SEUL Renderer.poserImage3D sait lire ces atlas — cadreSource et
- * imageDeMarche valent pour les planches dessinées, pas pour eux.
+ * l'autre camp. La fiche de la marche reste au premier niveau pour ce qui ne
+ * demande que la hauteur ; Renderer.poserImage3D lit ces planches.
  */
 function chargerModele(cle) {
   const d = EN_3D[cle];
@@ -923,10 +620,9 @@ function chargerModele(cle) {
   const entree = { def: null, pret: false, vu: horloge };
   const retour = decharges.has(cle);   // déchargée plus tôt : elle revient du cache
   charges.set(cle, entree);
-  chargerAtlas(d.repli);
   const unite = UNIT_TYPES[d.unite];
   const raisonDe = (erreur) => String((erreur && erreur.message) || erreur).slice(0, 140);
-  // (Un fichier n'est pas arrivé : le dessin de secours, le temps qu'on le redemande.)
+  // (Un fichier n'est pas arrivé : son image d'attente reste, le temps qu'on le redemande.)
   const enPanne = (erreur) => { entree.absent = true; entree.raison = raisonDe(erreur); };
   lirePlanches(d.modele, enPanne)
     .then((fiche) => {
@@ -939,7 +635,7 @@ function chargerModele(cle) {
       const poses = {};
       for (const nom of ['repos', 'cueillir', 'construire', 'porter', 'bois', 'or', 'viande']) if (clips[nom]) poses[nom] = clips[nom];
       entree.def = {
-        cuit3d: true, src: MODELES[d.modele].src, cellW: marche.cellW, cellH: marche.cellH, cases: 8, images: marche.images, cycle,
+        src: MODELES[d.modele].src, cellW: marche.cellW, cellH: marche.cellH, cases: 8, images: marche.images, cycle,
         ancreY: marche.ancreY, hauteurMonde: marche.hauteurMonde, natif: d.natif, clips,
         poses: Object.keys(poses).length > 1 ? poses : null,
         ombre,   // les ombres portées d'une troupe de l'atelier (voir Renderer.dessinerOmbre)
@@ -952,7 +648,7 @@ function chargerModele(cle) {
     .catch((erreur) => {
       enPanne(erreur);
       entree.perdue = true;
-      console.warn('Modèle 3D indisponible, l’illustration dessinée le remplace :', erreur);
+      console.warn('Planches indisponibles, l’image d’attente les remplace :', erreur);
       annoncerModeles3d();
     });
 }
@@ -980,20 +676,16 @@ const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troup
 const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${troupe} ${civ}`);
 
 /**
- * Où en sont les unités du style « 3D » : `attente` (pas encore demandées),
- * `chargement` (les planches dessinées servent en attendant), `pret`, ou
- * `absent` avec sa raison (fichier introuvable…).
+ * Où en sont les troupes demandées : `chargement` (leurs images d'attente servent), `pret`, ou `absent` avec sa raison
+ * (fichier introuvable…).
  */
 export function etatModeles3d() {
-  // (Les modèles des Atlantes dans leur ordre habituel, puis ceux, chargés à la demande, des autres civilisations.)
-  const cles = [...Object.values(ALTERNATIVES).map((a) => a['3d']).filter((c) => EN_3D[c]), ...Object.keys(EN_3D).filter((c) => EN_3D[c].civ)]
-    .filter((c) => !EN_3D[c].aLaDemande || charges.has(c));
+  const cles = Object.keys(EN_3D).filter((c) => charges.has(c));
   // « ouvrier », « fellah solarien » : le modèle d'une autre civilisation porte le nom qu'elle lui donne.
   const nom = (c) => (EN_3D[c].civ
     ? duPeuple(nomDe(EN_3D[c].unite, EN_3D[c].civ).toLowerCase(), EN_3D[c].civ)
     : NOMS_DE_MODELES[EN_3D[c].modele] || EN_3D[c].unite);
   const entrees = cles.map((c) => charges.get(c));
-  if (entrees.some((e) => !e)) return { etat: 'attente' };
   const echecs = cles.filter((c) => charges.get(c).absent);
   if (echecs.length) {
     // Qui a échoué, et pourquoi : « ouvrier : … », pour qu'on puisse le dire.
@@ -1043,18 +735,17 @@ export function memoireTroupes() {
 
 /**
  * Les troupes à décharger pour repasser sous le budget (en octets), les plus
- * anciennement inutiles d'abord. `troupes` : `[{ cle, octets, vu, relisible }]`,
+ * anciennement inutiles d'abord. `troupes` : `[{ cle, octets, vu }]`,
  * `vu` étant la dernière seconde où une de leurs unités était en jeu. On ne
- * touche ni à une troupe en jeu (ou qui l'était il y a moins de `repos`
- * secondes), ni à une troupe qui ne reviendrait pas du cache (`relisible`
- * faux). Sous le budget, rien ne sort. Pure : sert aux tests sans navigateur.
+ * touche pas à une troupe en jeu, ou qui l'était il y a moins de `repos`
+ * secondes. Sous le budget, rien ne sort. Pure : sert aux tests sans navigateur.
  */
 export function troupesADecharger(troupes, maintenant, budget, repos = REPOS_TROUPE) {
   let total = 0;
   for (const t of troupes) total += t.octets;
   const sorties = [];
   const candidates = troupes
-    .filter((t) => t.relisible && maintenant - t.vu >= repos)
+    .filter((t) => maintenant - t.vu >= repos)
     .sort((a, b) => a.vu - b.vu || b.octets - a.octets || (a.cle < b.cle ? -1 : 1));
   for (const t of candidates) {
     if (total <= budget) break;
@@ -1064,18 +755,8 @@ export function troupesADecharger(troupes, maintenant, budget, repos = REPOS_TRO
   return sorties;
 }
 
-/**
- * Les troupes dont se sert une unité de ce type dans cette
- * civilisation : la sienne, et celle des Atlantes tant que la sienne n'est pas
- * prête (elle la remplace : voir spriteDe).
- */
-function clesDeTroupe(type, civ) {
-  const propre = CLES_CIV[civ]?.[type], atlante = ALTERNATIVES[type]?.[style];
-  const cles = [];
-  if (EN_3D[propre]) cles.push(propre);
-  if (EN_3D[atlante] && !(cles.length && charges.get(propre)?.pret)) cles.push(atlante);
-  return cles;
-}
+/** La troupe qui habille ce type dans cette civilisation : la sienne, sinon celle des Atlantes. */
+const cleDeTroupe = (type, civ) => CLES_CIV[civ]?.[type] || type;
 
 /**
  * Rend les copies de l'autre camp qui n'ont pas été dessinées depuis `avant`
@@ -1115,24 +796,19 @@ function decharger(cle) {
  *    du cache sans attendre qu'on la dessine (le temps d'une formation suffit).
  * 2. Les copies de l'autre camp restées sans dessin sont rendues.
  * 3. Au-delà du budget, les troupes sans unité depuis deux minutes sortent.
- *    Ouvrier et milicien atlantes, chargés au lancement, restent : ils servent
- *    de repli aux autres.
  */
 export function entretenirMemoire(maintenant, enJeu = [], budgetMo = BUDGET_TROUPES_MO) {
   horloge = maintenant;
   for (const [type, civ] of enJeu) {
-    const cles = clesDeTroupe(type, civ);
-    for (const cle of cles) { const e = charges.get(cle); if (e) e.vu = maintenant; }
-    if (cles.length && !charges.has(cles[0]) && decharges.has(cles[0])) chargerAtlas(cles[0]);
+    const cle = cleDeTroupe(type, civ), e = charges.get(cle);
+    if (e) e.vu = maintenant;
+    else if (decharges.has(cle)) chargerAtlas(cle);
   }
   rendreVariantes(maintenant - REPOS_VARIANTE);
   const troupes = [];
   for (const [cle, e] of charges) {
     if (!EN_3D[cle] || !e.pret) continue;
-    troupes.push({
-      cle, octets: poidsTroupe(e), vu: e.vu,
-      relisible: !!EN_3D[cle].aLaDemande,
-    });
+    troupes.push({ cle, octets: poidsTroupe(e), vu: e.vu });
   }
   for (const cle of troupesADecharger(troupes, maintenant, budgetMo * 1048576)) decharger(cle);
 }
@@ -1157,30 +833,79 @@ function chargerAtlas(cle) {
       entree.absent = false;
       entree.pret = true;
     },
-    // (`absent` : un dessin de secours la remplace, le temps qu'elle arrive. `perdue` : elle n'existe pas, on ne l'attend plus.)
+    // (`absent` : elle n'est pas arrivée, on la redemande. `perdue` : elle n'existe pas, on ne l'attend plus.)
     ratee: (erreur, perdue) => { entree.absent = true; entree.perdue = !!perdue; },
   });
 }
 
-/**
- * Démarre le chargement des atlas nécessaires. Les variantes de style, elles,
- * n'arrivent que si on les demande : inutile de télécharger les deux.
- */
+/** Démarre le chargement des images communes à toutes les parties. */
 export function chargerSprites() {
   if (typeof document === 'undefined') return;
+  chargerAttente('commun');
   for (const cle of clesCommunes()) chargerAtlas(cle);
 }
 
-/** Les atlas communs à toutes les parties, dans ce style. */
-function clesCommunes() {
-  const variantes = new Set(Object.values(ALTERNATIVES).flatMap((a) => Object.values(a))), cles = [];
-  for (const cle of Object.keys(ATLAS)) {
-    if (ATLAS[cle].surDemande) continue;   // la mer : seulement si l'on en voit une (spriteAtlante)
-    if (ATLAS[cle].civ) continue;   // images d'une civilisation : chargerCivilisation
-    if (!variantes.has(cle) || ALTERNATIVES[cle]) cles.push(cle);
-  }
-  for (const alt of Object.values(ALTERNATIVES)) if (!EN_3D[alt[style]]?.aLaDemande) cles.push(alt[style]);
-  return cles.filter((cle) => ATLAS[cle] || EN_3D[cle]);   // (l'archer dessiné au code n'a pas d'image)
+/** Les images communes : ni la mer et les autres climats (chargés s'ils servent), ni celles d'une civilisation. */
+const clesCommunes = () => Object.keys(ATLAS).filter((cle) => !ATLAS[cle].surDemande && !ATLAS[cle].civ);
+
+// ---------------------------------------------------------------------------
+// Planches d'attente.
+//
+// Une troupe compte une dizaine de planches : elles arrivent après l'ouverture de la partie, à la commande de la troupe,
+// ou reviennent du cache quand la mémoire a manqué. En attendant, on la voit déjà telle qu'elle est — la première image
+// de son repos, dans chaque direction, prise dans sa vraie planche : une seule image par peuple
+// (atelier-blender/scripts/attente.py). Elle ne marche pas encore, elle glisse un instant ; mais c'est elle.
+// ---------------------------------------------------------------------------
+
+const PLANCHES_ATTENTE = {
+  commun: 'assets/troupes/attente-commun.webp',   // les bêtes et la flotte
+  atlante: 'assets/troupes/attente-atlante.webp',
+  solarien: 'assets/troupes/attente-solarien.webp',
+  orque: 'assets/troupes/attente-orque.webp',
+  mage: 'assets/troupes/attente-mage.webp',
+};
+const attentes = new Map();   // planche → { image, pret, perdue, troupes : clé de troupe → sprite }
+
+function chargerAttente(planche) {
+  if (!PLANCHES_ATTENTE[planche] || attentes.has(planche) || typeof document === 'undefined') return;
+  const entree = { image: null, pret: false, troupes: new Map() };
+  attentes.set(planche, entree);
+  chargerImage(PLANCHES_ATTENTE[planche], {
+    prioritaire: true,
+    prete: (image) => { entree.image = image; entree.pret = true; if (typeof window !== 'undefined') annoncerModeles3d(true); },
+    ratee: (erreur, perdue) => { entree.perdue = !!perdue; },
+  });
+}
+
+/** Une troupe telle que la donnent ses planches, à ceci près que tous ses gestes sont la même image. */
+function attenteDe(cle) {
+  const d = EN_3D[cle];
+  if (!d) return null;
+  const nom = MODELES[d.modele].src.slice('assets/troupes/'.length, -'.json'.length), place = ATTENTE[nom];
+  if (!place) return null;
+  const [planche, x, y, l, cellW, cellH, ancreY, hauteur, colonnes] = place;
+  chargerAttente(planche);
+  const entree = attentes.get(planche);
+  if (!entree?.pret) return null;
+  let sprite = entree.troupes.get(cle);
+  if (sprite) return sprite;
+  const canvas = document.createElement('canvas');
+  canvas.width = l; canvas.height = cellH;
+  canvas.getContext('2d').drawImage(entree.image, x, y, l, cellH, 0, 0, l, cellH);
+  const variantes = variantesEquipe(d, canvas), hauteurMonde = hauteur * tailleDe(UNIT_TYPES[d.unite]);
+  const clip = {
+    images: 1, duree: 1, boucle: true, cycle: 40, directions: 5, cellW, cellH, ancreY, hauteurMonde, canvas, variantes,
+    colonnes: colonnes.map(([cx, cl, ancre]) => ({ x: cx, l: cl, ancre })),
+  };
+  sprite = {
+    pret: true, attente: true, variantes,
+    def: {
+      src: PLANCHES_ATTENTE[planche], cellW, cellH, cases: 8, images: 1, cycle: 40, ancreY, hauteurMonde, natif: d.natif,
+      clips: { marche: clip, repos: clip, attaque: clip, touche: clip, mort: clip }, poses: null, ombre: null,
+    },
+  };
+  entree.troupes.set(cle, sprite);
+  return sprite;
 }
 
 // ---------------------------------------------------------------------------
@@ -1339,22 +1064,19 @@ export function textureSol(cle, zoom = 1) {
  * présentes dès la première image (l'ouvrier, l'éclaireur). Les autres se
  * chargent quand on les commande (prevoirTroupe) ou à leur première apparition :
  * dix troupes chargées d'avance pèseraient une centaine de mégaoctets pour des
- * troupes que la partie ne verra peut-être jamais. Sans effet pour les
- * Atlantes ou une valeur inconnue.
+ * troupes que la partie ne verra peut-être jamais. Leurs images d'attente, elles,
+ * tiennent toutes dans une : elle vient d'abord.
  */
 const DES_LE_DEPART = ['villager', 'scout'];
 export function chargerCivilisation(civ) {
   if (typeof document === 'undefined') return;
+  chargerAttente(civ);
   for (const cle of clesDuPeuple(civ)) chargerAtlas(cle);
 }
 
 function clesDuPeuple(civ) {
-  const cles = CLES_CIV[civ];
-  if (!cles) return [];
-  return [
-    ...Object.keys(cles).map((type) => cles[type]).filter((cle) => ATLAS[cle] && !ATLAS[cle].surDemande),
-    ...DES_LE_DEPART.map((type) => cles[type]).filter((cle) => EN_3D[cle]),
-  ];
+  const batis = Object.values(CLES_CIV[civ] || {}).filter((cle) => ATLAS[cle] && !ATLAS[cle].surDemande);
+  return [...batis, ...DES_LE_DEPART.map((type) => cleDeTroupe(type, civ))];
 }
 
 /**
@@ -1363,7 +1085,7 @@ function clesDuPeuple(civ) {
  */
 export function imagesDeDepart(civs, climat = { nappes: ['grass', 'grassDark', 'dirt'], planches: [] }) {
   const cles = new Set([...clesCommunes(), ...climat.planches, ...civs.flatMap(clesDuPeuple)]);
-  const suivies = [...fichiersDesNappes(climat.nappes).map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
+  const suivies = [...['commun', ...new Set(civs)].filter((p) => PLANCHES_ATTENTE[p]).map((p) => attentes.get(p)), ...fichiersDesNappes(climat.nappes).map((cle) => nappes.get(cle)), ...[...cles].map((cle) => charges.get(cle))];
   return { faites: suivies.filter((e) => e && (e.pret || e.perdue)).length, total: suivies.length };
 }
 
@@ -1373,79 +1095,34 @@ export function imagesDeDepart(civs, climat = { nappes: ['grass', 'grassDark', '
  */
 export function prevoirTroupe(type, civ) {
   if (typeof document === 'undefined') return;
-  const propre = CLES_CIV[civ]?.[type];
-  if (propre) { chargerAtlas(propre); return; }
-  const alt = ALTERNATIVES[type];
-  if (alt && EN_3D[alt[style]]) chargerAtlas(alt[style]);
+  const cle = cleDeTroupe(type, civ);
+  if (EN_3D[cle]) chargerAtlas(cle);
 }
 
 /**
- * Sprite prêt à dessiner pour ce type dans cette civilisation — à défaut celui
- * des Atlantes —, ou null. Sans civilisation (décor, gibier, nature) : l'image
- * commune.
+ * Ce qu'il faut dessiner pour ce type dans cette civilisation — à défaut, l'image commune ou celle des Atlantes —, ou
+ * null si rien n'est arrivé. Une troupe dont les planches sont en chemin (ou manquent) : son image d'attente.
  */
 export function spriteDe(type, civ) {
   const propre = CLES_CIV[civ]?.[type];
   if (propre) {
-    let e = charges.get(propre);
-    if (e && e.pret) return e;
-    if (!e) { chargerAtlas(propre); e = charges.get(propre); }
-    // En route : l'image atlante si elle est déjà là, sans la faire cuire pour rien.
-    if (e && !e.absent) return spriteAtlante(type, false);
+    const e = demanderAtlas(propre);
+    if (e?.pret) return e;
+    if (EN_3D[propre]) return attenteDe(propre);
+    if (e && !e.absent) return charges.get(type)?.pret ? charges.get(type) : null;   // en route : l'image commune si elle est déjà là
   }
-  return spriteAtlante(type, true);   // pas d'image propre, fichier manquant
+  const e = EN_3D[type] || ATLAS[type]?.surDemande ? demanderAtlas(type) : charges.get(type);
+  return e?.pret ? e : attenteDe(type);
 }
 
-function spriteAtlante(type, demander) {
-  const alt = ALTERNATIVES[type];
-  const cle = alt ? alt[style] : type;
-  const e = charges.get(cle);
-  if (e && e.pret) return e;
-  if (demander && !e && (EN_3D[cle]?.aLaDemande || ATLAS[cle]?.surDemande)) chargerAtlas(cle);   // premier Atlante à l'écran
-  // Des planches encore en chemin (ou manquantes) : son illustration.
-  const repli = EN_3D[cle] && charges.get(EN_3D[cle].repli);
-  return repli && repli.pret ? repli : null;
+function demanderAtlas(cle) {
+  if (!charges.has(cle)) chargerAtlas(cle);
+  return charges.get(cle);
 }
 
 /** Le joueur 0 est bleu, le joueur 1 rouge (voir PLAYER_COLORS). */
 export function imagePourJoueur(sprite, playerIndex) {
   return playerIndex === 0 ? sprite.variantes.bleu : sprite.variantes.rouge;
-}
-
-/**
- * Position de la case dans l'atlas.
- * - Une seule image par orientation : les huit directions se suivent en ligne.
- * - Une marche animée : les colonnes sont les images, les lignes les directions.
- */
-export function cadreSource(def, direction, image) {
-  const multi = (def.images || 1) > 1;
-  const ligne = def.lignes ? def.lignes[direction] : direction;
-  return multi
-    ? { sx: image * def.cellW, sy: ligne * def.cellH }
-    : { sx: direction * def.cellW, sy: 0 };
-}
-
-/** Position d'une image d'une pose (repos, cueillir, construire, porter, bois, or, viande). */
-export function poseSource(def, pose, image) {
-  return { sx: image * def.cellW, sy: pose.ligne * def.cellH };
-}
-
-/**
- * Image de la marche, choisie sur la DISTANCE parcourue et non sur l'horloge :
- * les jambes suivent le sol, une unité lente marche lentement, et une unité
- * arrêtée reprend sa pose de repos.
- */
-export function imageDeMarche(def, distance, enMouvement, ligne = 0) {
-  // Une planche mal cadencée (deux fois le même pied, images en double) se
-  // remonte sans la redessiner : `sequences[ligne]` donne l'ordre des images
-  // à jouer, la première étant la foulée neutre où l'unité s'arrête.
-  const seq = def.sequences && def.sequences[ligne];
-  const n = seq ? seq.length : (def.images || 1);
-  if (n <= 1 || !enMouvement) return seq ? seq[0] : 0;
-  // Une rangée qui dessine plus d'un cycle de marche annonce sa propre distance.
-  const cycle = (def.cycles && def.cycles[ligne]) || def.cycle || 40;
-  const i = Math.floor((distance / cycle) * n) % n;
-  return seq ? seq[i] : i;
 }
 
 /**
@@ -1460,20 +1137,15 @@ export function caseDirection(facing, cases = 8) {
 
 // --- La langue -----------------------------------------------------------------
 //
-// Les noms et les descriptions des styles, les noms courants des modèles : le
-// français est la source. Dans une autre langue, ils sont remplacés ici, une
+// Les noms courants des modèles : le français est la source. Dans une autre langue, ils sont remplacés ici, une
 // fois, par leur traduction (js/langue.js) ; en français, rien ne bouge.
 
 /**
  * Passe sur chaque texte des tables de ce module : `visite(objet, champ)`.
  * Sert à traduire (ci-dessous) et à recenser ce qui est à traduire
- * (outils/langues.mjs). « 3D » n'est pas un texte.
+ * (outils/langues.mjs).
  */
 export function textesATraduire(visite) {
-  for (const s of STYLES) {
-    if (/[A-Za-zÀ-ÿ]{2,}/.test(s.nom)) visite(s, 'nom');
-    visite(s, 'desc');
-  }
   for (const type of Object.keys(NOMS_DE_MODELES)) visite(NOMS_DE_MODELES, type);
 }
 

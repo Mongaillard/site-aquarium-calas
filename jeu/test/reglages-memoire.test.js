@@ -232,7 +232,7 @@ const sprites = await import('../js/sprites.js');
 {
   const { troupesADecharger, BUDGET_TROUPES_MO } = sprites;
   const MO = 1048576;
-  const t = (cle, mo, vu, relisible = true) => ({ cle, octets: mo * MO, vu, relisible });
+  const t = (cle, mo, vu) => ({ cle, octets: mo * MO, vu });
   const maintenant = 1000;
   check('le budget proposé : 120 Mo', BUDGET_TROUPES_MO === 120);
   check('sous le budget, rien ne sort, même inutile depuis longtemps',
@@ -243,8 +243,6 @@ const sprites = await import('../js/sprites.js');
     troupesADecharger([t('a', 80, maintenant), t('b', 80, maintenant - 119)], maintenant, 120 * MO).length === 0);
   check('sans unité depuis deux minutes : elle sort',
     troupesADecharger([t('a', 80, maintenant), t('b', 80, maintenant - 120)], maintenant, 120 * MO).join() === 'b');
-  check('une troupe qui ne reviendrait pas du cache reste (ouvrier et milicien atlantes)',
-    troupesADecharger([t('a', 80, maintenant), t('b', 80, 0, false)], maintenant, 120 * MO).length === 0);
   const sorties = troupesADecharger(
     [t('recente', 40, maintenant - 130), t('enJeu', 60, maintenant), t('ancienne', 40, maintenant - 900), t('moyenne', 40, maintenant - 400)],
     maintenant, 120 * MO);
@@ -276,7 +274,7 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   const reponse = (corps) => ({ ok: true, status: 200, headers: new Headers({ etag: '"v1"' }), ...corps });
   globalThis.location = { href: 'http://jeu.test/index.html' };
   globalThis.document = { createElement: () => fausseToile() };
-  globalThis.Image = class { set src(v) { /* jamais chargée : les troupes de l'essai n'ont pas de dessin de repli */ } };
+  globalThis.Image = class { set src(v) { /* jamais chargées : les images d'attente (js/sprites.js) n'arrivent pas dans cet essai */ } };
   globalThis.CustomEvent = globalThis.CustomEvent || class { constructor(type, init = {}) { this.type = type; this.detail = init.detail; } };
   globalThis.window = { dispatchEvent: (ev) => { evenements.push(ev); return true; } };
   globalThis.createImageBitmap = async () => ({ width: 4000, height: 2000, close() {} });
@@ -299,7 +297,7 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   await attendre(() => spriteDe('priest', 'solarien'));
   check('sa fiche et ses planches ne sont lues qu’une fois, et rien d’autre', requetes[0] === 'GET assets/troupes/sol-pretre.json' && requetes.length === 8 && new Set(requetes).size === 8 && requetes.every((q) => q.includes('/sol-pretre')), requetes.join(', '));
   const pretresse = spriteDe('priest', 'solarien');
-  check('une troupe chargée est prête, et comptée', !!pretresse && pretresse.def.cuit3d && memoireTroupes().troupes === 1 && Math.abs(memoireTroupes().mo - MO_TROUPE) < 0.01,
+  check('une troupe chargée est prête, et comptée', !!pretresse && !pretresse.attente && memoireTroupes().troupes === 1 && Math.abs(memoireTroupes().mo - MO_TROUPE) < 0.01,
     `${mo()} Mo`);
   const origine = pretresse.def.clips.marche.canvas;
   check('le camp d’origine dessine l’atlas lui-même', imagePourJoueur(pretresse, 0) === origine);
@@ -338,14 +336,6 @@ console.log('\n--- Ménage de bout en bout (fausses toiles) ---');
   check('plus de Sphinx depuis deux minutes : il est déchargé, toiles vidées, copie comprise',
     memoireTroupes().troupes === 1 && toilesHydre.every((c) => c.width === 0 && c.height === 0) && copieHydre.width === 0, `${mo()} Mo`);
   check('la troupe en jeu, elle, garde toutes ses toiles', Object.values(pretresse.def.clips).every((c) => c.canvas.width === 4000) && spriteDe('priest', 'solarien') === pretresse);
-  // Ouvrier et milicien atlantes servent de repli : jamais déchargés, même sans unité.
-  spriteDe('villager', 'atlante'); sprites.setStyleUnites('3d');
-  await attendre(() => { const s = spriteDe('villager', 'atlante'); return s && s.def.cuit3d; });
-  entretenirMemoire(230, [['priest', 'solarien']]);
-  entretenirMemoire(900, [['priest', 'solarien']]);
-  check('l’ouvrier et le milicien atlantes, chargés au lancement, ne sont jamais déchargés',
-    !!spriteDe('villager', 'atlante').def.cuit3d && !!spriteDe('militia', 'atlante').def.cuit3d, `${memoireTroupes().troupes} troupes`);
-
   // Le retour : un Sphinx en formation suffit à la faire relire, sans rien annoncer au joueur.
   const troupesAvant = memoireTroupes().troupes;
   entretenirMemoire(901, [['priest', 'solarien'], ['hydra', 'solarien'], ['wheelbarrow', 'atlante']]);   // (une technologie en file : ignorée)

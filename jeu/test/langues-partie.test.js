@@ -1,7 +1,7 @@
 // La partie en anglais (js/langues/en/partie.js) : le déroulement de la partie
 // (js/main.js), ce que la simulation dit au joueur (js/game.js, js/ai.js), le
-// palmarès et les incidents (js/save.js), les styles des personnages et leurs
-// modèles 3D (js/sprites.js, js/modele3d.js).
+// palmarès et les incidents (js/save.js), les personnages qui
+// n'arrivent pas (js/sprites.js, js/modele3d.js).
 //
 // Les mêmes scènes sont jouées deux fois : ici, en français — rien n'a bougé
 // d'une lettre —, et dans un Node à part marqué `__LANGUE = 'en'` (la langue se
@@ -22,7 +22,7 @@ const possede = (objet, cle) => Object.prototype.hasOwnProperty.call(objet, cle)
 const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Les fichiers de la partie (ceux qui portent du texte, et ceux qui n'en montrent pas au joueur), et leurs tables. */
-const FICHIERS = ['js/main.js', 'js/game.js', 'js/remparts.js', 'js/transport.js', 'js/parts.js', 'js/save.js', 'js/ai.js', 'js/sprites.js', 'js/modele3d.js', 'js/ordres.js', 'js/render.js', 'js/rendu3d.js', 'js/guide.js', 'js/guide-ecran.js', 'js/rappels.js', 'js/rivaux.js', 'js/scenarios.js', 'js/defis-ecrans.js', 'js/cartes-ecrans.js', 'js/atelier.js'];
+const FICHIERS = ['js/main.js', 'js/game.js', 'js/remparts.js', 'js/transport.js', 'js/parts.js', 'js/save.js', 'js/ai.js', 'js/sprites.js', 'js/modele3d.js', 'js/ordres.js', 'js/render.js', 'js/guide.js', 'js/guide-ecran.js', 'js/rappels.js', 'js/rivaux.js', 'js/scenarios.js', 'js/defis-ecrans.js', 'js/cartes-ecrans.js', 'js/atelier.js'];
 const TABLES = ['js/sprites.js:textesATraduire', 'js/rivaux.js:textesATraduire', 'js/scenarios.js:textesATraduire'];
 
 /**
@@ -91,10 +91,7 @@ async function scenes() {
     S.phraseIncident({ genre: 'coupee', min: 3, mo: 20, unites: 1 }, true),
   ];
 
-  // 3. Les styles des personnages (js/sprites.js) : leurs identifiants ne se traduisent pas.
-  m.styles = SP.STYLES.map((s) => [s.id, s.nom, s.desc]);
-
-  // 4. Le jeu. js/main.js ne se charge pas sous Node (écrans, toile, son) : sa
+  // 3. Le jeu. js/main.js ne se charge pas sous Node (écrans, toile, son) : sa
   // classe est lue dans sa source et jouée sur un faux écran, un vrai monde
   // derrière. Tout ce qu'elle prend au module et que la scène ne nomme pas vaut
   // « rien » (le `with` ci-dessous) : seul ce qui est joué a besoin d'exister.
@@ -107,11 +104,9 @@ async function scenes() {
       for (let ouvertes = 1; ouvertes > 0 && j < source.length; j++) { if (source[j] === '{') ouvertes++; else if (source[j] === '}') ouvertes--; }
       return source.slice(i, j);
     };
-    const style = { id: '3d' };
     const portee = {
       ...C, txt: L.txt, accord: L.accord, clamp: U.clamp, dist2: U.dist2, villagerTask: E.villagerTask,
-      setStyleUnites: (id) => { style.id = id; }, styleUnites: () => style.id, troupesSelonStyle: SP.troupesSelonStyle, webglDisponible: () => false,
-      localStorage: { setItem() {} }, performance: { now: () => 0 }, STYLE_KEY: 'style',
+      localStorage: { setItem() {} }, performance: { now: () => 0 },
     };
     const tout = new Proxy(portee, {
       has: (o, k) => typeof k === 'string' && (k in o || !(k in globalThis)),
@@ -148,7 +143,6 @@ async function scenes() {
       w.trainUnit(caserne, 'militia');
       g.demolish(caserne);
       g.toggleGarrison();
-      for (const id of ['3d', '3d-precalc', '3d-direct']) g.setStyleUnites(id);
       m.jeu[civs[0]] = {
         dits, ouvrier: [g.ouvrier(), g.ouvrier(2)],
         // (Le conseil d'une partie d'essai, tel que le constructeur du jeu le compose.)
@@ -157,7 +151,7 @@ async function scenes() {
     }
   }
 
-  // 5. La simulation ne dépend pas de la langue : la même partie, à l'unité près.
+  // 4. La simulation ne dépend pas de la langue : la même partie, à l'unité près.
   {
     const w = new World({ seed: 4242, mode: 'express', difficulty: 'hard', civs: ['atlante', 'solarien'] });
     for (let i = 0; i < TICKS_PER_SECOND * 120 && !w.gameOver; i++) { w.update(DT); w.drainEvents(); }
@@ -166,7 +160,7 @@ async function scenes() {
     m.empreinte = createHash('sha1').update(JSON.stringify(etat)).digest('hex');
   }
 
-  // 6. Les modèles 3D qui ne peuvent pas se préparer (ni toile ni fichier) : le
+  // 5. Les modèles 3D qui ne peuvent pas se préparer (ni toile ni fichier) : le
   // jeu dit lesquels et pourquoi. (En dernier : leur échec reste retenu pour la
   // suite du processus.)
   {
@@ -231,12 +225,12 @@ const cahier = (await import('../js/langues/en/partie.js')).default;
   check('l’anglais du cahier : ni espace avant « : », « ? », « ! », ni guillemets français, ni apostrophe droite',
     anglais.every((t) => !/\s[:?!]|[«»]|'/.test(t)), anglais.filter((t) => /\s[:?!]|[«»]|'/.test(t)).slice(0, 3).join(' | '));
 
-  // Les tables de js/sprites.js : les styles et les noms courants des modèles.
+  // La table de js/sprites.js : les noms courants des modèles.
   const SP = await import('../js/sprites.js');
   const vus = [];
   SP.textesATraduire((objet, champ) => vus.push(objet[champ]));
-  check('js/sprites.js donne ses tables à traduire (styles, modèles) : 32 textes, « 3D » n’en est pas un, tous traduits',
-    vus.length === 32 && !vus.includes('3D') && vus.includes('Animé') && vus.includes('archer monté') && vus.every((t) => typeof t === 'string' && (possede(cahier, t) || possede(dictionnaire, t))),
+  check('js/sprites.js donne sa table à traduire (les noms des modèles) : 23 textes, tous traduits',
+    vus.length === 23 && vus.includes('archer monté') && vus.every((t) => typeof t === 'string' && (possede(cahier, t) || possede(dictionnaire, t))),
     `${vus.length} textes`);
 }
 
@@ -254,8 +248,8 @@ console.log('\n--- Le code ---');
   check('« villageois », « fellahs » : le nom de l’ouvrier vient de `nomDe`, qui l’accorde au nombre dans la langue du joueur',
     /ouvrier\(n = 1\) \{ return nomDe\('villager', this\.civ, n\)\.toLowerCase\(\); \}/.test(main));
   // Ce qui ne se montre pas au joueur reste tel quel : les refus d'un ordre transmis, les pannes de dessin.
-  check('js/ordres.js, js/render.js, js/rendu3d.js : rien n’y est montré au joueur, rien n’y passe par `txt`',
-    ['js/ordres.js', 'js/render.js', 'js/rendu3d.js'].every((f) => clesDuCode(lire(f)).length === 0));
+  check('js/ordres.js, js/render.js : rien n’y est montré au joueur, rien n’y passe par `txt`',
+    ['js/ordres.js', 'js/render.js'].every((f) => clesDuCode(lire(f)).length === 0));
 }
 
 // --- Le français ----------------------------------------------------------------------------
@@ -283,18 +277,12 @@ const fr = await scenes();
       'La dernière partie s’est interrompue après moins d’une minute — 20 Mo d’images, 1 unité',
       'Le jeu s’est relancé en pleine partie : elle t’attend.', 'La dernière partie s’est interrompue : elle t’attend.',
     ]), JSON.stringify([fr.palmares, fr.incidents]));
-  check('les styles des personnages',
-    egal(fr.styles, [
-      ['3d', '3D', 'Tes modèles animés'], ['anime', 'Animé', 'Marche dessinée'], ['peint', 'Peint', 'Illustration réduite'],
-      ['3d-precalc', '3D précalculée', 'Essai : chevalier rendu à l’avance'], ['3d-direct', '3D en direct', 'Essai : chevalier animé en jeu'],
-    ]), JSON.stringify(fr.styles));
-  check('le jeu, chez les Atlantes : ce qui arrive, les ordres, la destruction, le style',
+  check('le jeu, chez les Atlantes : ce qui arrive, les ordres, la destruction',
     egal(fr.jeu.atlante.dits, [
       'Caserne terminée', 'Centre-Ville terminé', '4 villageois attendent vos ordres', 'Bienvenue dans l\'Âge Féodal !', 'L\'adversaire atteint l\'Âge des Châteaux',
       'Position perdue ! Touchez pour voir où',
       '4 villageois répartis sur 4 arbres', '4 villageois à l\'abri', '4 villageois retournent au travail',
       'Touchez « Confirmer » pour raser : Caserne.', 'Caserne détruite — file remboursée', 'Touchez le Centre-Ville ou la tour où s’abriter',
-      'Personnages : tes modèles 3D animés', 'Milicien : chevalier d’essai rendu à l’avance', '3D en direct : WebGL indisponible ici — le rendu précalculé le remplace',
     ]), JSON.stringify(fr.jeu.atlante.dits));
   check('… chez les Solariens : les noms et les accords de leur peuple',
     egal(fr.jeu.solarien.dits, [
@@ -302,8 +290,6 @@ const fr = await scenes();
       'Position perdue ! Touchez pour voir où',
       '4 fellahs répartis sur 4 arbres', '4 fellahs à l\'abri', '4 fellahs retournent au travail',
       'Touchez « Confirmer » pour raser : Cour des Gardes.', 'Cour des Gardes détruite — file remboursée', 'Touchez le Palais du Soleil ou la tour où s’abriter',
-      'Style : seules les troupes des Atlantes changent, les tiennes n’ont que leur modèle 3D', 'Style : seules les troupes des Atlantes changent, les tiennes n’ont que leur modèle 3D',
-      'Style : seules les troupes des Atlantes changent, les tiennes n’ont que leur modèle 3D',
     ]), JSON.stringify(fr.jeu.solarien.dits));
   check('l’ouvrier, au singulier et au pluriel ; le conseil d’une partie d’essai',
     egal(fr.jeu.atlante.ouvrier, ['villageois', 'villageois']) && egal(fr.jeu.solarien.ouvrier, ['fellah', 'fellahs'])
@@ -340,18 +326,12 @@ console.log('\n--- En anglais ---');
       'Your last game was interrupted after less than a minute — 20 MB of images, 1 unit',
       'The game restarted mid-game: your game is waiting for you.', 'Your last game was interrupted: it’s waiting for you.',
     ]), JSON.stringify([en.palmares, en.incidents]));
-  check('les styles des personnages : leurs noms et leurs descriptions, pas leurs identifiants',
-    egal(en.styles, [
-      ['3d', '3D', 'Your animated models'], ['anime', 'Animated', 'Hand-drawn walk'], ['peint', 'Painted', 'Scaled-down illustration'],
-      ['3d-precalc', 'Pre-rendered 3D', 'Test: pre-rendered knight'], ['3d-direct', 'Live 3D', 'Test: knight animated in-game'],
-    ]), JSON.stringify(en.styles));
-  check('le jeu, chez les Atlantes : ce qui arrive, les ordres, la destruction, le style',
+  check('le jeu, chez les Atlantes : ce qui arrive, les ordres, la destruction',
     egal(en.jeu.atlante.dits, [
       'Barracks complete', 'Town Center complete', '4 villagers are waiting for your orders', 'Welcome to the Feudal Age!', 'The opponent has reached the Castle Age',
       'Point lost! Tap to see where',
       '4 villagers spread over 4 trees', '4 villagers sheltered', '4 villagers go back to work',
       'Tap “Confirm” to raze: Barracks.', 'Barracks destroyed — queue refunded', 'Tap the Town Center or the tower to shelter in',
-      'Characters: your animated 3D models', 'Militiaman: test knight, pre-rendered', 'Live 3D: WebGL unavailable here — the pre-rendered version takes over',
     ]), JSON.stringify(en.jeu.atlante.dits));
   check('… chez les Solariens',
     egal(en.jeu.solarien.dits, [
@@ -359,8 +339,6 @@ console.log('\n--- En anglais ---');
       'Point lost! Tap to see where',
       '4 fellahs spread over 4 trees', '4 fellahs sheltered', '4 fellahs go back to work',
       'Tap “Confirm” to raze: Guards’ Courtyard.', 'Guards’ Courtyard destroyed — queue refunded', 'Tap the Palace of the Sun or the tower to shelter in',
-      'Style: only the troops of the Atlanteans change, yours only have their 3D model', 'Style: only the troops of the Atlanteans change, yours only have their 3D model',
-      'Style: only the troops of the Atlanteans change, yours only have their 3D model',
     ]), JSON.stringify(en.jeu.solarien.dits));
   // (Le pluriel des noms est l'affaire de `nomDe`, js/config.js : seuls des noms au pluriel régulier sont lus ici.)
   check('l’ouvrier, au singulier et au pluriel ; le conseil d’une partie d’essai',

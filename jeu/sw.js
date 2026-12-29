@@ -169,10 +169,13 @@ const ASSETS = [
   './js/input.js',
   './js/ui.js',
   './js/audio.js',
-  // Essais de 3D : le module et l'atlas précalculé. Le modèle de l'essai en
-  // direct (glTF en JSON), facultatif, entre au cache au premier usage.
-  './js/rendu3d.js',
-  './assets/chevalier-3d.webp',
+  // Une image au repos de chaque troupe, en attendant ses planches (js/sprites.js).
+  './js/attente-planche.js',
+  './assets/troupes/attente-commun.webp',
+  './assets/troupes/attente-atlante.webp',
+  './assets/troupes/attente-solarien.webp',
+  './assets/troupes/attente-orque.webp',
+  './assets/troupes/attente-mage.webp',
   // L'ouvrier et le milicien, refaits dans l'atelier Blender : leurs planches toutes faites.
   './assets/troupes/cerf.json',
   './assets/troupes/cerf-ombre.webp',
@@ -608,9 +611,6 @@ const ASSETS = [
   './assets/mages/mur.webp',
   './assets/mages/portail.webp',
   './assets/mages/remparts.webp',
-  './assets/milicien-marche.webp',
-  './assets/villageois.webp',
-  './assets/eclaireur.webp',
   './assets/decor.webp',
   './assets/centre-ville.webp',
   './assets/caserne.webp',
@@ -654,8 +654,6 @@ const ASSETS = [
   './assets/hauteurs-mages.webp',
   './assets/baies.webp',
   './assets/or.webp',
-  './assets/chevalier.webp',
-  './assets/lancier.png',
   './assets/portrait-milicien.webp',
   './assets/position.webp',
 ];

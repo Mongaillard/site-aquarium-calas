@@ -65,7 +65,7 @@ function interfaceDe(w, partie = {}) {
     attackMoveArmed: false, garrisonArmed: false, rallyArmed: false,
     ouvrier: (n = 1) => nomDe('villager', civ, n).toLowerCase(),
     demolitionEnAttente: () => false, hasSpareWorker: () => false,
-    speedId: 'normal', styleUnites: () => '3d', finesse: 'fine', musique: { voulue: true },
+    speedId: 'normal', finesse: 'fine', musique: { voulue: true },
     renderer: { dpr: 2, dprForce: false, cadence: null },
     mesures: () => ({ ips: 58.6, mo: 123.4, troupes: 3, dpr: 2, incidents: [] }),
     workerStats: () => ({}), constructionSites: () => [], allieOrdinateur: () => ({}),
@@ -264,8 +264,8 @@ console.log('\n--- En français, rien ne bouge ---');
     + 'Attaque ici Touchez ensuite l\'endroit sur la carte : ses soldats y marchent. Défends-moi Ses soldats viennent tenir votre Centre-Ville 3 minutes. À toi de voir Il rappelle ses soldats et fait comme il l\'entend. Fermer', f.fenetreDesConsignes);
   check('les crédits : les mêmes liens, les mêmes phrases',
     f.creditsBruts.includes('<li><b>Icônes</b> — <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a>,\n          sous licence <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>.\n          <small class="credits-auteurs">Lorc · ')
-    && f.creditsBruts.includes('rendu en direct par\n          <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (licence MIT).</li>')
-    && (f.creditsBruts.match(/<a href="[^"]+" target="_blank" rel="noopener">/g) || []).length === 8
+    && f.creditsBruts.includes('dessinée avec <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a>, sous licence MIT.</li>')
+    && (f.creditsBruts.match(/<a href="[^"]+" target="_blank" rel="noopener">/g) || []).length === 7
     && f.credits.includes('Musique — « Minstrel Dance » et « Harvest Season » de RandomMind, « Determined Pursuit » d\'Emma_MA, publiés sur OpenGameArt , domaine public (CC0).')
     && f.credits.endsWith('Jeu — inspiré des classiques de la stratégie en temps réel, sans en reprendre aucun contenu. Fermer'));
   check('ce qui a tranché : le bâtiment principal tombé (l’article et l’accord sont dans la phrase), l’abandon, l’égalité, la conquête, les positions, les équipes',
@@ -328,11 +328,11 @@ console.log('\n--- En anglais, les mêmes écrans ---');
   check('la fenêtre des consignes', a.fenetreDesConsignes.startsWith('Your ally Your ally plays on its own.') && a.fenetreDesConsignes.includes('Defend me Its soldiers come and hold your Town Center for 3 minutes.')
     && a.fenetreDesConsignes.includes('Your call'), a.fenetreDesConsignes);
   check('les crédits : les mêmes liens qu’en français, les licences nommées',
-    (a.creditsBruts.match(/<a href="[^"]+" target="_blank" rel="noopener">/g) || []).length === 8
-    && ['https://game-icons.net', 'https://creativecommons.org/licenses/by/3.0/', 'https://threejs.org', 'https://www.kaylousberg.com', 'https://kenney.nl', 'https://opengameart.org', 'https://openfontlicense.org'].every((adresse) => a.creditsBruts.includes(`<a href="${adresse}"`))
+    (a.creditsBruts.match(/<a href="[^"]+" target="_blank" rel="noopener">/g) || []).length === 7
+    && ['https://game-icons.net', 'https://creativecommons.org/licenses/by/3.0/', 'https://threejs.org', 'https://kenney.nl', 'https://opengameart.org', 'https://openfontlicense.org'].every((adresse) => a.creditsBruts.includes(`<a href="${adresse}"`))
     && a.credits.startsWith('Credits Icons — game-icons.net , under the CC BY 3.0 license. Lorc · ')
     && a.credits.includes('Music — “Minstrel Dance” and “Harvest Season” by RandomMind, “Determined Pursuit” by Emma_MA, published on OpenGameArt , public domain (CC0).')
-    && a.credits.includes('rendered live by three.js (MIT license).') && a.credits.includes('under the SIL Open Font License 1.1 .'), a.credits.slice(0, 120));
+    && a.credits.includes('360° view — drawn with three.js , under the MIT license.') && a.credits.includes('under the SIL Open Font License 1.1 .'), a.credits.slice(0, 120));
   check('ce qui a tranché, en anglais : la phrase laisse de côté l’article et l’accord français',
     egal(a.raisons, ['The enemy Palace of the Sun fell in 8:25', 'Your Town Center fell — game length: 8:25', 'You resigned after 5:00', 'Game length: 10:00'])
     && egal(a.raisonsEnClassique, ['The opponent has neither a Palace of the Sun nor a military building left — game length: 17:05', 'You have neither a Town Center nor a military building left — game length: 17:05'])

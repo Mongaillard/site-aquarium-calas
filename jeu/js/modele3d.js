@@ -182,7 +182,7 @@ export const estDuCamp = (alpha) => alpha > 0 && alpha % 2 === 0;
  * ombre, clips: { marche: { cellW, cellH, ancreY, hauteurMonde, images, duree,
  * boucle, cycle, lacher, colonnes }, … } }` —, une toile (`canvas`) ajoutée à
  * chaque geste. Lève une erreur si un fichier manque : l'appelant garde alors
- * l'illustration dessinée. `echec(erreur)` : prévenu au premier raté d'un
+ * l'image d'attente. `echec(erreur)` : prévenu au premier raté d'un
  * fichier, qu'on continue de redemander.
  */
 export async function lirePlanches(cle, echec) {

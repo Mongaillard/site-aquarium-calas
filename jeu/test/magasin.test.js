@@ -156,14 +156,14 @@ console.log('\n--- L’édition « magasin » ---');
     /Aucune donnée ne quitte ton appareil/.test(texte(m.conf)) && !/page web|ton compte/.test(texte(m.conf)));
   check('… après un incident, l’accueil parle au joueur, pas au développeur', m.incident === 'Le jeu s’est relancé en pleine partie : elle t’attend.' && /Mo d’images/.test(phraseIncident({ genre: 'rechargee', min: 3, mo: 120, unites: 40 })));
   const pause = lire('js/ui.js');
-  check('… le menu de pause n’y montre ni le « Style des personnages » ni les mesures de mise au point',
-    /\$\{EN_MAGASIN \? '' : `<h3 class="modal-sub">\$\{txt\('Style des personnages'\)\}<\/h3>/.test(pause) && /\$\{EN_MAGASIN \? '' : `<p class="hint" data-role="mesures">/.test(pause));
+  check('… le menu de pause n’y montre pas les mesures de mise au point ; le choix d’un style de personnages a disparu partout',
+    !/Style des personnages/.test(pause) && /\$\{EN_MAGASIN \? '' : `<p class="hint" data-role="mesures">/.test(pause));
   check('… ni « onglet » (l’application n’en a pas), ni chemin de fichier ou code d’erreur quand les modèles 3D manquent',
     /EN_MAGASIN \? txt\('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard\.'\)/.test(pause)
     && /EN_MAGASIN\s+\? `<li>\$\{txt`<b>La partie se sauvegarde toute seule<\/b> toutes les 30 s et dès que vous quittez le jeu/.test(pause)
     && !/allégés/.test(pause)   // (la préparation sur l'appareil a disparu, et sa phrase avec elle)
-    && /absent: EN_MAGASIN\s+\? txt\('Tes personnages 3D n’ont pas pu se préparer sur cet appareil : les dessins les remplacent\.'\)/.test(pause)
-    && /EN_MAGASIN \? txt\('Personnages 3D indisponibles ici : dessins à la place'\)/.test(lire('js/main.js')));
+    && /absent: EN_MAGASIN\s+\? txt\('Des personnages n’ont pas pu se charger sur cet appareil : ils restent en image fixe\.'\)/.test(pause)
+    && /Des personnages n’ont pas pu se charger/.test(lire('js/main.js')));
 }
 
 // --- Le dossier de l'application -----------------------------------------------------------------------

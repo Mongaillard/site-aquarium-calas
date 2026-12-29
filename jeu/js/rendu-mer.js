@@ -235,16 +235,3 @@ export function dessinerNaufrage(rendu, fx, def, peindre) {
   }
   ctx.globalAlpha = 1;
 }
-
-/** Un navire sans son image (en route, ou téléphone sans mémoire) : une coque, un pont, une voile à la couleur du camp. */
-export function dessinerCoque(ctx, u, x, y) {
-  const l = u.def.longueur / 2, b = u.radius * TAILLE_NAVIRES * 0.72, c = Math.cos(u.facing), s = Math.sin(u.facing), P = (a, d, h = 0) => [x + c * a - s * d, y + (s * a + c * d) * COUCHE - h];
-  const coque = (ka, kb, h) => { ctx.beginPath(); ctx.moveTo(...P(l * ka, 0, h)); ctx.quadraticCurveTo(...P(l * 0.35 * ka, b * 1.5 * kb, h), ...P(-l * 0.9 * ka, b * 0.7 * kb, h)); ctx.lineTo(...P(-l * 0.9 * ka, -b * 0.7 * kb, h)); ctx.quadraticCurveTo(...P(l * 0.35 * ka, -b * 1.5 * kb, h), ...P(l * ka, 0, h)); ctx.closePath(); };
-  const bord = u.radius * TAILLE_NAVIRES * 0.55;
-  ctx.fillStyle = '#3b2616'; for (let h = 0; h <= bord; h += 2) { coque(0.94 + 0.06 * h / bord, 0.86 + 0.14 * h / bord, h); ctx.fill(); }
-  ctx.fillStyle = '#a07a4a'; coque(0.93, 0.84, bord); ctx.fill();
-  const mat = u.def.longueur * 0.42, v = u.radius * TAILLE_NAVIRES * 1.15;
-  ctx.strokeStyle = '#4a3220'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(...P(0, 0, bord)); ctx.lineTo(...P(0, 0, bord + mat)); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(...P(2, -v, bord + mat * 0.94)); ctx.lineTo(...P(2, v, bord + mat * 0.94)); ctx.lineTo(...P(9, v, bord + mat * 0.3)); ctx.lineTo(...P(9, -v, bord + mat * 0.3)); ctx.closePath();
-  ctx.fillStyle = '#efe6d2'; ctx.fill(); ctx.strokeStyle = u.player.color.main; ctx.lineWidth = 4; ctx.stroke();
-}

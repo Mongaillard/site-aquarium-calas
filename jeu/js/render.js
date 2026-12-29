@@ -11,10 +11,9 @@ import { TILE, TICKS_PER_SECOND, BUILDING_TYPES, UNIT_TYPES, tailleDe } from './
 import { chargerImage } from './chargement.js';
 import { iconePath, ICON_BOX } from './icones.js';
 import {
-  chargerClimat, chargerSprites, textureSol, spriteDe, cadreBatiment, dessinBatiment, PORTS, imagePourJoueur, caseDirection, cadreSource, imageDeMarche, poseSource,
-  rendu3dDirect, etatModeles3d, recolorer,
+  chargerClimat, chargerSprites, textureSol, spriteDe, cadreBatiment, dessinBatiment, PORTS, imagePourJoueur, caseDirection,
+  etatModeles3d, recolorer,
 } from './sprites.js';
-import { Rendu3D } from './rendu3d.js';
 import { Devant, carteDe } from './devant.js';
 import { BLOCK, TERRAIN } from './map.js';
 import { dessinerArbre, dessinerSouche, rangDeLArbre, suivreLesArbres } from './arbres-dessin.js';
@@ -26,7 +25,7 @@ import { clamp, bruitPeriodique } from './utils.js';
 import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerEclair, Sorts, versVueClassique } from './sorts.js';
 import { dessinerPasserelle, hautDuMat, porteeParLaPlanche, rangDeLaPasserelle, rangSurLaPlanche } from './passerelle.js';
-import { dessinerBancs, dessinerSillages, dessinerNaufrage, dessinerCoque, poseNavire, tracerCarene } from './rendu-mer.js';
+import { dessinerBancs, dessinerSillages, dessinerNaufrage, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
 import { dessinerMur, dessinerPortail, rangerPortail, rangDuRempart, dessinerSolDesRemparts, dessinerApercu, tourEnLigne, dessinerTourEnLigne } from './remparts-dessin.js';
 
@@ -1678,8 +1677,8 @@ export class Renderer {
    */
   dessinerCarcasse(res) {
     const { ctx } = this, corps = corpsDe(res, this.world.time + (this.sousPas || 0)), k = resteDe(res), sprite = spriteDe(corps.aspect);
-    if (!sprite || !sprite.def.cuit3d) {
-      ctx.fillStyle = '#7a4a3a';
+    if (!sprite || sprite.attente) {   // (son image d'attente est debout)
+      ctx.fillStyle = '#4a3a2a';
       ctx.beginPath();
       ctx.ellipse(corps.x, corps.y, 12 * k, 6.5 * k, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -1963,7 +1962,6 @@ export class Renderer {
         list.push({ kind: 'etendard', x: p.x, y: p.y });
       }
     }
-    this.preparer3d(list);
     this.auDessus = []; this.marquesDesBatis = [];
     const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.passage && e.passage.k > 0 ? rangSurLaPlanche(e) : e.y);
     list.sort((a, b) => rang(a) - rang(b));
@@ -1993,8 +1991,7 @@ export class Renderer {
         if (i === 0 || list[i - 1].kind !== 'unit') {
           let fin = i;
           while (fin < list.length && list[fin].kind === 'unit') this.dessinerOmbre(list[fin++]);
-          // (Une troupe dessinée au code n'a pas d'anneau : son corps est de la couleur du camp.)
-          for (let j = i; j < fin; j++) if (spriteDe(list[j].type, list[j].player.civ)) this.dessinerSocle(list[j]);
+          for (let j = i; j < fin; j++) this.dessinerSocle(list[j]);
         }
         this.drawUnit(e);
       }
@@ -2103,39 +2100,6 @@ export class Renderer {
     ctx.translate(-u.x, -pied);
     try { this[dessin](u); } finally { ctx.restore(); this.dessineEnGrand = false; }
     return true;
-  }
-
-  /**
-   * Style « 3D en direct » : les unités au modèle 3D sont toutes rendues d'un
-   * coup, avant l'ordre du peintre — chacune dans sa case d'un canevas WebGL
-   * hors écran —, puis chacune y reprend sa case au moment d'être dessinée.
-   * Leur état d'animation est calculé ici une fois pour l'image (il avance
-   * la foulée) et gardé pour drawUnit.
-   */
-  preparer3d(list) {
-    if (!rendu3dDirect()) {
-      if (this.rendu3d) { this.rendu3d.liberer(); this.rendu3d = null; }
-      return;
-    }
-    const unites = [];
-    let def = null;
-    for (const e of list) {
-      if (e.kind !== 'unit') continue;
-      const sprite = spriteDe(e.aspect || e.type, e.player.civ);
-      if (!sprite || !sprite.def.modele3d) continue;
-      def = sprite.def;
-      unites.push(e);
-    }
-    if (!def) return;
-    if (!this.rendu3d) this.rendu3d = new Rendu3D(def);
-    if (!this.rendu3d.pret) return;   // en attendant : l'atlas précalculé du même modèle
-    const anims = unites.map((u) => {
-      const anim = this.unitAnim(u);
-      u._anim3d = { image: this.frame, anim };
-      return anim;
-    });
-    const taille = Math.max(32, Math.min(256, Math.round((def.hauteurMonde * this.camera.zoom * this.dpr) / 8) * 8));
-    this.rendu3d.preparer(unites, anims, taille, this.horloge);
   }
 
   isEntityVisible(e) {
@@ -2446,7 +2410,7 @@ export class Renderer {
   /**
    * L'état d'animation d'une unité pour l'image en cours. unitAnim fait avancer
    * la foulée : il ne doit être appelé qu'une fois par image, que ce soit pour
-   * l'ombre, pour le corps ou pour le rendu 3D en direct (preparer3d).
+   * l'ombre ou pour le corps.
    */
   animDe(u) {
     if (!u._anim3d || u._anim3d.image !== this.frame) u._anim3d = { image: this.frame, anim: this.unitAnim(u) };
@@ -2456,14 +2420,7 @@ export class Renderer {
   drawUnit(u) {
     if (this.enGrand(u, 'drawUnit')) return;   // un monstre-chef : la même image, plus grande
     const ctx = this.ctx;
-    const color = u.player.color;
     const r = u.radius;
-    // Le corps monte à chaque appui et se balance ; l'ombre, elle, reste au sol (voir dessinerOmbre).
-    // (Son état pour cette image est déjà connu si son ombre l'a demandé : voir animDe.)
-    const anim = this.animDe(u);
-    const x = u.x + anim.marche * r * 0.09;
-    const y = u.y - Math.abs(anim.marche) * r * 0.18;
-
     if (u.selected) {
       // Autour de l'anneau de camp, à la taille de l'empreinte (voir dessinerSocle).
       const rx = u.def.naval ? 0 : this.empreinte(u) + 2.5;
@@ -2474,237 +2431,20 @@ export class Renderer {
       ctx.stroke();
     }
 
-    // Le bélier dessiné au code ne sert plus qu'en attendant ses planches.
-    if (u.type === 'ram' && !spriteDe('ram', u.player.civ)) {
-      ctx.fillStyle = '#6b4a2a';
-      ctx.save();
-      ctx.translate(x, y - 2);
-      ctx.rotate(u.facing);
-      ctx.fillRect(-r, -r * 0.55, r * 2, r * 1.1);
-      ctx.fillStyle = '#8c6239';
-      ctx.fillRect(-r * 0.9, -r * 0.3, r * 1.9, r * 0.6);
-      ctx.fillStyle = color.main;
-      ctx.fillRect(-r * 0.2, -r * 0.75, r * 0.4, r * 1.5);
-      ctx.restore();
-      if (u.hp < u.maxHp) this.drawHealthBar(x, y - r - 6, r * 1.8, u.hp / u.maxHp);
-      return;
-    }
-
-    // Illustration de personnage, si cette unité en a une. Elle remplace le
-    // corps dessiné au code, mais pas le reste : ombre, cercle de sélection,
-    // barre de vie et particules valent pour tout le monde.
+    // (Rien n'est encore arrivé, pas même son image d'attente — js/sprites.js : son ombre et son anneau la montrent.)
     const sprite = spriteDe(u.aspect || u.type, u.player.civ);
-    if (sprite) {
-      // Une marche dessinée a son propre balancement : y ajouter le nôtre
-      // donnerait deux rythmes superposés.
-      const anime = (sprite.def.images || 1) > 1;
-      this.dessinerSprite(u, sprite, anime ? u.x : x, anime ? u.y : y, anim);
-      this.dessinerMarques(u, sprite, x, y);
-      return;
-    }
-    if (u.def.naval) {
-      dessinerCoque(ctx, u, u.x, u.y + r * 0.45);
-      if (u.hp < u.maxHp) this.drawHealthBar(u.x, u.y - u.def.longueur * 0.6, r * 1.7, u.hp / u.maxHp);
-      return;
-    }
-
-    if (u.isAnimal) {   // ses planches arrivent : une robe brune en attendant, pas un jeton de soldat
-      ctx.fillStyle = u.type === 'pig' ? '#7d5548' : '#8a5a35';
-      ctx.beginPath();
-      ctx.ellipse(u.x, u.y - r * 0.4, r * 1.1, r * 0.6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      this.dessinerMarques(u, null, x, y);
-      return;
-    }
-
-    const isCavalry = u.def.class === 'cavalry';
-    if (isCavalry) {
-      ctx.fillStyle = '#6a5240';
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(u.facing);
-      ctx.beginPath();
-      ctx.ellipse(0, 1, r * 1.05, r * 0.55, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // Corps — cerclé de noir pour ressortir sur l'herbe comme sur le sable.
-    const bodyR = r * (isCavalry ? 0.68 : 0.86);
-    const bodyY = y - (isCavalry ? r * 0.55 : 0);
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.beginPath();
-    ctx.arc(x, bodyY, bodyR + 1.6, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = color.main;
-    ctx.beginPath();
-    ctx.arc(x, bodyY, bodyR, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = color.light;
-    ctx.beginPath();
-    ctx.arc(x - bodyR * 0.3, bodyY - bodyR * 0.35, bodyR * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tête
-    const headY = y - r * (isCavalry ? 1.2 : 0.78);
-    ctx.fillStyle = 'rgba(0,0,0,0.5)';
-    ctx.beginPath();
-    ctx.arc(x, headY, r * 0.42 + 1.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#f2d3ad';
-    ctx.beginPath();
-    ctx.arc(x, headY, r * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Arme : elle indique la direction au repos, et s'abat pendant le coup.
-    // Le geste part en arrière puis balaie vers l'avant — à vingt pixels, c'est
-    // ce mouvement-là qu'on lit, pas le détail de la lame.
-    const frappe = anim.coup >= 0;
-    const elan = frappe ? -0.95 + 1.75 * (1 - (1 - anim.coup) ** 2) : 0;
-    const armeAngle = u.facing + elan;
-    const fx = Math.cos(u.facing), fy = Math.sin(u.facing);
-    const ax = Math.cos(armeAngle), ay = Math.sin(armeAngle);
-    const portee = r * (frappe ? 1.45 : 1.25);
-    ctx.strokeStyle = u.isVillager ? '#c9a441' : '#e8e8e8';
-    ctx.lineWidth = frappe ? 2.6 : 2;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(x + ax * r * 0.5, y + ay * r * 0.5 - r * 0.2);
-    ctx.lineTo(x + ax * portee, y + ay * portee - r * 0.2);
-    ctx.stroke();
-    ctx.lineCap = 'butt';
-
-    // Traînée du coup, sur la première moitié du geste seulement.
-    if (frappe && anim.coup < 0.55) {
-      ctx.strokeStyle = `rgba(255,255,255,${0.5 * (1 - anim.coup / 0.55)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(x, y - r * 0.2, portee, armeAngle - 0.9, armeAngle + 0.15);
-      ctx.stroke();
-    }
-
-    if (u.def.projectile && !u.def.splash) {   // tout tireur à flèches, à pied ou monté
-      ctx.strokeStyle = '#d9c9a3';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(x + fx * r * 0.9, y + fy * r * 0.9 - r * 0.2, r * 0.5, u.facing - 1.1, u.facing + 1.1);
-      ctx.stroke();
-    }
-
-    if (u.isVillager && u.carry.amount > 0.5) this.dessinerCharge(u, x, y, r);
-    this.eclatsDeTravail(u, x, y, r);
-    if (u.hp < u.maxHp) this.drawHealthBar(x, y - r * 1.9, r * 1.7, u.hp / u.maxHp);
+    if (sprite) this.dessinerModele3D(u, sprite, u.x, u.y, this.animDe(u));
+    this.dessinerMarques(u, sprite);
   }
 
-  /** Ce qu'une troupe illustrée porte au-dessus d'elle : la pastille de sa charge, sa barre de vie, les éclats de son travail. */
-  dessinerMarques(u, sprite, x, y) {
-    const r = u.radius;
-    // Une troupe de l'atelier est deux fois plus haute que les anciennes : la
-    // pastille de charge et la barre de vie lui barraient le torse. Elles
-    // passent au-dessus de sa tête, sans le balancement de la marche codée.
-    let sommet = null;
-    if (sprite && sprite.def.cuit3d) {
-      const c = sprite.def.clips.repos;
-      sommet = u.y + r * 0.45 - c.hauteurMonde * (c.ancreY / c.cellH);
-    }
-    if ((u.isVillager || u.def.peche) && u.carry.amount > 0.5) {
-      if (sommet === null) this.dessinerCharge(u, x, y, r);
-      else this.dessinerCharge(u, this.calerX(u.x), this.calerY(sommet) + 2 + r * 1.1, r);
-    }
-    if (u.hp < u.maxHp) this.drawHealthBar(u.x, sommet === null ? u.y - r * 2.6 : sommet - 5, r * 1.7, u.hp / u.maxHp);
+  /** Ce qu'une troupe porte au-dessus de sa tête : la pastille de sa charge, sa barre de vie, les éclats de son travail. */
+  dessinerMarques(u, sprite) {
+    const r = u.radius, c = sprite?.def.clips.repos;
+    const sommet = c ? u.y + r * 0.45 - c.hauteurMonde * (c.ancreY / c.cellH) : u.y - r * 2.6 + 5;
+    if ((u.isVillager || u.def.peche) && u.carry.amount > 0.5) this.dessinerCharge(u, this.calerX(u.x), this.calerY(sommet) + 2 + r * 1.1, r);
+    if (u.hp < u.maxHp) this.drawHealthBar(u.x, sommet - 5, r * 1.7, u.hp / u.maxHp);
     if (u.garrison && u.garrison.length > 0 && this.camera.zoom > 0.4) this.pastilleNombre(u.garrison.length, u.x, u.y - hautDuMat(u) - 9, u.player.color, 0.85);
-    this.eclatsDeTravail(u, x, y, r);
-  }
-
-  /**
-   * Personnage illustré : une case de l'atlas selon l'orientation, posée sur
-   * ses pieds. Le sprite est dessiné plus grand que l'emprise de l'unité,
-   * comme dans AoE — sinon un chevalier de dix-huit pixels ne se lirait pas.
-   */
-  dessinerSprite(u, sprite, x, y, anim) {
-    if (sprite.def.cuit3d) { this.dessinerModele3D(u, sprite, x, y, anim); return; }
-    const ctx = this.ctx;
-    const { cellW, cellH, cases, hauteurMonde, ancreY, pixel } = sprite.def;
-    let source = imagePourJoueur(sprite, this.world.bordDe(u.playerIndex));
-    let sx, sy, miroir = false;
-    let largeurSource = cellW, hauteurSource = cellH;
-    const case3d = sprite.def.modele3d && this.rendu3d ? this.rendu3d.cellule(u) : null;
-    const choix = case3d ? null
-      : sprite.def.poses && u.isVillager ? this.poseDe(u, sprite.def, anim)
-        : sprite.def.poses8 ? this.pose8De(u, sprite.def, anim) : null;
-    if (case3d) {
-      // Rendue en 3D pour cette image : même cadrage qu'une case de l'atlas.
-      source = this.rendu3d.canvas;
-      sx = case3d.sx; sy = case3d.sy;
-      largeurSource = hauteurSource = case3d.taille;
-    } else if (choix && choix.pose.lignes) {
-      // Pose dessinée dans les huit directions (un modèle 3D rendu à l'avance) :
-      // la rangée suit la direction, pas de miroir ; le coup suit la frappe.
-      const { pose } = choix;
-      const k = choix.parCoup
-        ? Math.min(pose.images - 1, Math.floor(anim.coup * pose.images))
-        : Math.floor(this.horloge * pose.cadence + (u.id % 7) * 0.53) % pose.images;
-      sx = k * cellW;
-      sy = pose.lignes[caseDirection(u.facing, cases)] * cellH;
-    } else if (choix) {
-      const { pose } = choix;
-      // Une pose de travail se cadence sur l'horloge, décalée par unité pour
-      // que dix bûcherons ne frappent pas en chœur ; le port suit la distance.
-      // `suite` : les images jouées, quand certaines de la rangée sont à écarter.
-      const n = pose.suite ? pose.suite.length : pose.images;
-      const k = choix.parDistance
-        ? Math.floor(((anim.distance || 0) / (sprite.def.cycle || 40)) * n) % n
-        : Math.floor(this.horloge * pose.cadence + (u.id % 7) * 0.53) % n;
-      const image = pose.suite ? pose.suite[k] : k;
-      ({ sx, sy } = poseSource(sprite.def, pose, image));
-      miroir = choix.miroir;
-    } else {
-      const k = caseDirection(u.facing, cases);
-      const ligne = sprite.def.lignes ? sprite.def.lignes[k] : k;
-      const image = imageDeMarche(sprite.def, anim.distance || 0, anim.avance, ligne);
-      ({ sx, sy } = cadreSource(sprite.def, k, image));
-      miroir = !!(sprite.def.miroirs && sprite.def.miroirs[k]);   // l'ouest est l'est retourné
-    }
-
-    const h = hauteurMonde;
-    const w = (cellW / cellH) * h;
-    // Le coup se lit par une fente en avant : l'épée est peinte dans l'image,
-    // on ne peut pas la faire tourner, mais le corps, lui, peut avancer. Un
-    // modèle 3D a son propre coup d'épée : ni fente ni traînée en plus.
-    const coupDessine = !!(sprite.def.poses8 && sprite.def.poses8.attaque);
-    const fente = anim.coup >= 0 && !coupDessine ? Math.sin(anim.coup * Math.PI) * h * 0.14 : 0;
-    const px = x + Math.cos(u.facing) * fente;
-    const py = y + Math.sin(u.facing) * fente;
-    // L'ancre est la ligne des pieds dans la case, pas son bas : certaines
-    // illustrations laissent du vide dessous.
-    const pieds = (ancreY || cellH) / cellH;
-    if (pixel) ctx.imageSmoothingEnabled = false;   // du pixel art ne s'interpole pas
-    if (miroir) { ctx.save(); ctx.translate(px * 2, 0); ctx.scale(-1, 1); }   // x devient 2·px − x : même place, retourné
-    ctx.drawImage(source, sx, sy, largeurSource, hauteurSource,
-      px - w / 2, py + u.radius * 0.45 - h * pieds, w, h);
-    if (miroir) ctx.restore();
-    if (pixel) ctx.imageSmoothingEnabled = true;
-
-    if (anim.coup >= 0 && anim.coup < 0.55 && !coupDessine) {
-      const p = anim.coup / 0.55;
-      ctx.strokeStyle = `rgba(255,255,255,${0.45 * (1 - p)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(px, py - u.radius * 0.4, u.radius * 1.6, u.facing - 0.9, u.facing + 0.3);
-      ctx.stroke();
-    }
-  }
-
-  /**
-   * Pose d'un soldat dont l'atlas porte ses poses dans les huit directions (un
-   * modèle 3D rendu à l'avance) : le coup d'épée pendant la frappe, le repos à
-   * l'arrêt, la marche sinon (null).
-   */
-  pose8De(u, def, anim) {
-    const P = def.poses8;
-    if (anim.coup >= 0 && P.attaque) return { pose: P.attaque, parCoup: true };
-    if (anim.avance || !P.repos) return null;
-    return { pose: P.repos };
+    this.eclatsDeTravail(u, u.x, u.y, r);
   }
 
   /**
@@ -3002,7 +2742,7 @@ export class Renderer {
     for (const fx of this.world.effects) {
       if (fx.kind !== 'cadavre' || !this.world.isVisible(fx.x, fx.y)) continue;
       const sprite = spriteDe(fx.type, this.world.players[fx.joueur]?.civ);
-      if (!sprite || !sprite.def.cuit3d) continue;
+      if (!sprite || sprite.attente) continue;   // (son image d'attente est debout : pas pour un corps)
       if (UNIT_TYPES[fx.type]?.naval) {
         const { repos } = sprite.def.clips, vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8);
         dessinerNaufrage(this, fx, UNIT_TYPES[fx.type], (x, sol) => this.poserImage3D(repos, fx.joueur, vue, 0, x, sol));
@@ -3021,40 +2761,28 @@ export class Renderer {
   }
 
   /**
-   * La pose d'un villageois illustré, ou null pour la marche ordinaire. Au
-   * travail il cueille (nourriture) ou frappe (bois, or, chantier, combat),
-   * tourné vers sa cible ; en chemin avec sa charge il la porte ; à l'arrêt il
-   * se repose. Les poses sont dessinées d'un seul côté (`sens`) : `miroir`
-   * les retourne quand la cible est de l'autre.
+   * Le geste d'un ouvrier au travail — cueillir (nourriture), frapper (bois, or, chantier, combat) —, ou null pour la
+   * marche ordinaire ; en chemin avec du bois il porte son fagot ; à l'arrêt il se repose.
    */
   poseDe(u, def, anim) {
     const P = def.poses;
-    const charge = u.carry.amount > 0.5;
-    const cote = (dx) => (dx >= 0 ? 1 : -1);
-    // Le port montre un rondin, de profil : seulement pour du bois, et en
-    // allant vers l'est ou l'ouest (le même secteur que la marche à quatre
-    // orientations). De l'or ou des vivres, ou une marche vers le nord ou le
-    // sud : la marche ordinaire, et la pastille de la charge.
-    const porter = () => (u.carry.type === 'wood' && Math.abs(Math.cos(u.facing)) >= Math.SQRT1_2
-      ? { pose: P.porter, parDistance: true, miroir: cote(Math.cos(u.facing)) !== P.porter.sens }
-      : null);
-    if (anim.avance) return charge ? porter() : null;
-    let cible = u.target;
-    if (u.resourceTile) cible = { x: u.resourceTile.tx * TILE + TILE / 2, y: u.resourceTile.ty * TILE + TILE / 2 };
-    const dx = cible ? cible.x - u.x : Math.cos(u.facing);
+    // Le port montre un rondin, de profil : seulement pour du bois, et en allant vers l'est ou l'ouest. De l'or ou des
+    // vivres, ou une marche vers le nord ou le sud : la marche ordinaire, et la pastille de la charge.
+    const porte = u.carry.amount > 0.5 && u.carry.type === 'wood' && Math.abs(Math.cos(u.facing)) >= Math.SQRT1_2;
+    if (anim.avance) return porte ? { pose: P.porter, parDistance: true } : null;
+    const cible = u.resourceTile || u.target;
     if (u.state === STATE.GATHER && cible) {
       // L'outil suit le gisement : hache au bois, pioche à l'or, maillet sur
       // une carcasse, et la cueillette pour les baies et les fermes.
       const tache = villagerTask(u);
       const res = u.resourceTile ? this.world.map.resourceAt(u.resourceTile.tx, u.resourceTile.ty) : null;
-      const pose = tache === 'wood' ? (P.bois || P.construire)
-        : tache === 'gold' ? (P.or || P.construire)
-        : tache === 'food' ? (res && res.gibier && P.viande ? P.viande : P.cueillir)
-        : P.construire;
-      return { pose, miroir: cote(dx) !== pose.sens };
+      return {
+        pose: tache === 'wood' ? P.bois : tache === 'gold' ? P.or
+          : tache === 'food' ? (res && res.gibier ? P.viande : P.cueillir) : P.construire,
+      };
     }
-    if ((u.state === STATE.BUILD || u.state === STATE.ATTACK) && cible) return { pose: P.construire, miroir: cote(dx) !== P.construire.sens };
-    return (charge && porter()) || { pose: P.repos, miroir: false };
+    if ((u.state === STATE.BUILD || u.state === STATE.ATTACK) && cible) return { pose: P.construire };
+    return porte ? { pose: P.porter, parDistance: true } : { pose: P.repos };
   }
 
   /** Pastille de la ressource portée par un villageois. */
@@ -3154,8 +2882,7 @@ export class Renderer {
     // simulation avance vingt fois par seconde quand l'écran en affiche
     // soixante, si bien que deux images sur trois voient un déplacement nul,
     // suivi d'un bond. Cadencer la marche là-dessus faisait trembler les
-    // personnages. La moyenne glissante rend le pas régulier, et l'amplitude
-    // s'éteint d'elle-même quand l'unité ralentit.
+    // personnages. La moyenne glissante rend le pas régulier.
     const instantanee = pas / dt;
     // (Lissage en temps, non en images : le même à trente images par seconde.)
     u._vitesse = (u._vitesse || 0) + (instantanee - (u._vitesse || 0)) * (1 - Math.exp(-dt / 0.11));
@@ -3167,9 +2894,6 @@ export class Renderer {
     // de la partie — Tranquille ×0,75, Blitz ×2.)
     const allure = this.vitesseJeu || 1;
     u._avance = u._vitesse > (u._avance ? 4 : 13) * allure;
-    const force = clamp(u._vitesse / (u.def.speed * TILE * 0.5), 0, 1);
-    const foulee = Math.max(2.5, u.radius * 0.5);
-    u._walk = ((u._walk || 0) + (u._vitesse * dt) / foulee) % (Math.PI * 2);
     // Distance cumulée : c'est elle qui choisit l'image d'une marche animée.
     const avant = u._distance || 0;
     u._distance = avant + u._vitesse * dt;
@@ -3181,7 +2905,6 @@ export class Renderer {
     const ecoule = cadence - u.attackCooldown + (u.attackCooldown > 0 ? this.sousPas || 0 : 0);
     const enCoup = u.attackCooldown > 0 && ecoule >= 0 && ecoule < cadence * 0.34;
     return {
-      marche: Math.sin(u._walk) * force,
       coup: enCoup ? ecoule / (cadence * 0.34) : -1,
       // Secondes depuis le dernier coup porté (-1 : aucun en cours) — le
       // modèle 3D joue son attaque entière, plus longue que la fente.
@@ -3194,7 +2917,7 @@ export class Renderer {
   /** La distance d'une foulée complète, en pixels monde : celle de son modèle. */
   cycleDe(u) {
     const sprite = spriteDe(u.aspect || u.type, u.player.civ);
-    return (sprite && sprite.def.cuit3d && sprite.def.clips.marche && sprite.def.clips.marche.cycle) || (sprite && sprite.def.cycle) || 34;
+    return sprite?.def.clips.marche?.cycle || 34;
   }
 
   /** Quelques éclats qui retombent : copeaux, poussière, étincelles. */

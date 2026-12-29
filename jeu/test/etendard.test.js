@@ -106,7 +106,7 @@ console.log('\n--- En partie ---');
     Object.assign(rendu, {
       world: new Proxy(monde, { get: (m, nom) => (nom === 'humanIndex' ? humain : nom === 'entities' ? [] : m[nom]) }),
       etendard, paysage: paysageDe('prairie'), decorActif: false, fogMasque: { connu: [] },
-      visibleTileRange: () => tout, isEntityVisible: () => true, preparer3d: rien,
+      visibleTileRange: () => tout, isEntityVisible: () => true,
       dessinerEtendard: (x, y) => vus.push({ x, y }),
     });
     rendu.drawEntities();

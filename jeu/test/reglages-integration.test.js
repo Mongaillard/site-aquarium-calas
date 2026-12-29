@@ -15,11 +15,11 @@ import {
 } from '../js/config.js';
 import { STATE } from '../js/entities.js';
 import { UI, toucherArmee } from '../js/ui.js';
-import {
-  BUDGET_TROUPES_MO, STYLES, prevoirTroupe, setStyleUnites, styleUnites, troupesADecharger, troupesSelonStyle,
-} from '../js/sprites.js';
+import { BUDGET_TROUPES_MO, troupesADecharger } from '../js/sprites.js';
 import { txt } from '../js/langue.js';
-import { readFileSync } from 'node:fs';
+import { ATTENTE } from '../js/attente-planche.js';
+import { MODELES } from '../js/modele3d.js';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 
 const DT = 1 / TICKS_PER_SECOND;
 let failures = 0;
@@ -422,7 +422,7 @@ function menage(w) {
     TEMOIN_INTERVAL: 5,
     entretenirMemoire(maintenant, enJeu) {
       for (const [type, civ] of enJeu) vu.set(`${type}|${civ}`, maintenant);
-      const troupes = [...vu].map(([cle, t]) => ({ cle, octets: BUDGET_TROUPES_MO * 1048576, vu: t, relisible: true }));
+      const troupes = [...vu].map(([cle, t]) => ({ cle, octets: BUDGET_TROUPES_MO * 1048576, vu: t }));
       for (const cle of troupesADecharger(troupes, maintenant, BUDGET_TROUPES_MO * 1048576)) { vu.delete(cle); rendues.push(cle); }
     },
   });
@@ -466,75 +466,29 @@ essai('corps à terre', () => {
 });
 
 // ---------------------------------------------------------------------------
-// 7. Civilisations × style des personnages : le message dit ce que l'écran montre
+// 7. Un seul style de personnages : une troupe se montre toujours sous ses vrais traits
 // ---------------------------------------------------------------------------
-console.log('\n--- Le style des personnages ---');
-/** Le joueur touche chaque style du menu de pause : ce que le jeu lui répond. */
-function reponsesAuxStyles(civs, webgl = true) {
-  const garde = new Map();
-  const Jeu = methodesDe('../js/main.js', ['setStyleUnites'], {
-    setStyleUnites, styleUnites, troupesSelonStyle, nomDe, CIVILISATIONS, STYLE_KEY: 'style',
-    webglDisponible: () => webgl, localStorage: { setItem: (k, v) => garde.set(k, v) },
+console.log('\n--- Les images d’attente ---');
+essai('images d’attente', () => {
+  const lire = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  const noms = Object.values(MODELES).map((m) => m.src.slice('assets/troupes/'.length, -'.json'.length));
+  check('chaque troupe, chaque bête et chaque navire a son image d’attente, et rien de trop',
+    pareil([...noms].sort(), Object.keys(ATTENTE).sort()), noms.filter((n) => !ATTENTE[n]).join(', '));
+  const fausses = noms.filter((n) => {
+    const { repos } = JSON.parse(lire(`assets/troupes/${n}.json`)).clips, [, , , l, cellW, cellH, ancreY, hauteur, colonnes] = ATTENTE[n];
+    return !(cellW === repos.cellW && cellH === repos.cellH && ancreY === repos.ancreY && hauteur === repos.hauteurMonde && repos.directions === 5
+      && l === Math.max(...repos.colonnes.map((c) => c.x + c.l)) && pareil(colonnes, repos.colonnes.map((c) => [c.x, c.l, c.ancre])));
   });
-  const jeu = new Jeu();
-  jeu.world = monde({ seed: 91, mode: 'classique', civs });
-  jeu.civ = civs[0];
-  jeu.ui = fausseInterface();
-  const reponses = {};
-  for (const s of STYLES) {
-    jeu.setStyleUnites(s.id);
-    reponses[s.id] = garde.get('style') === s.id ? jeu.ui.dernier().texte : `style non retenu (${garde.get('style')})`;
-  }
-  setStyleUnites('3d');
-  return reponses;
-}
-const dit = (reponses) => Object.entries(reponses).map(([id, texte]) => `${id} : « ${texte} »`).join(' ; ');
-const AUTRES_STYLES = STYLES.map((s) => s.id).filter((id) => id !== '3d');
-essai('style des personnages', () => {
-  check('les troupes qui suivent le style : cinq chez les Atlantes, aucune chez les Solariens (chacune a son modèle)',
-    pareil(troupesSelonStyle('atlante'), ['militia', 'villager', 'archer', 'spearman', 'scout']) && troupesSelonStyle('solarien').length === 0,
-    `${troupesSelonStyle('atlante').join(', ')} | ${troupesSelonStyle('solarien').join(', ') || 'aucune'}`);
-
-  const atl = reponsesAuxStyles(['atlante', 'solarien']);
-  check('joueur atlante : les messages d’avant, le chevalier d’essai sous le nom du Milicien',
-    atl['3d'] === 'Personnages : tes modèles 3D animés' && atl.anime === 'Personnages : marche dessinée' && atl.peint === 'Personnages : illustration peinte'
-    && atl['3d-precalc'] === 'Milicien : chevalier d’essai rendu à l’avance' && atl['3d-direct'] === 'Milicien : chevalier d’essai animé en direct', dit(atl));
-  check('… sans WebGL, la 3D en direct prévient toujours', reponsesAuxStyles(['atlante', 'atlante'], false)['3d-direct'].includes('WebGL indisponible'));
-
-  const sol = reponsesAuxStyles(['solarien', 'solarien']);
-  check('Solariens contre Solariens : rien ne suit le style, et le jeu le dit au lieu d’annoncer un changement',
-    AUTRES_STYLES.every((id) => sol[id].includes('rien ne change') && !sol[id].startsWith('Personnages')), dit(sol));
-  const mixte = reponsesAuxStyles(['solarien', 'atlante']);
-  check('Solarien contre Atlantes : seules les troupes adverses changent, et le jeu le dit',
-    AUTRES_STYLES.every((id) => mixte[id].includes('seules les troupes des Atlantes changent')), dit(mixte));
-  const etrangers = [...Object.values(sol), ...Object.values(mixte)].filter((texte) => texte.includes(nomDe('militia', 'atlante')));
-  check('un joueur solarien ne lit jamais « Milicien » : sa troupe s’appelle le Garde', etrangers.length === 0, etrangers.join(' | '));
+  check('elle a la taille, l’ancre et les directions de sa vraie planche : rien ne saute quand celle-ci arrive (sinon : python3 atelier-blender/scripts/attente.py)',
+    fausses.length === 0, fausses.join(', '));
+  const sprites = lire('js/sprites.js'), sw = lire('sw.js'), planches = [...new Set(Object.values(ATTENTE).map(([p]) => p))];
+  check('les cinq planches d’attente existent et sont gardées hors ligne dès l’installation',
+    planches.length === 5 && planches.every((p) => existsSync(new URL(`../assets/troupes/attente-${p}.webp`, import.meta.url))
+      && sprites.includes(`'assets/troupes/attente-${p}.webp'`) && sw.slice(0, sw.indexOf('const PLUS_TARD')).includes(`'./assets/troupes/attente-${p}.webp'`)), planches.join(', '));
+  const code = readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => lire(`js/${f}`)).join('\n') + sw + lire('index.html');
+  const anciens = ["'./assets/milicien-marche.webp", 'chevalier-3d', "'assets/chevalier.webp", "'assets/villageois.webp", "'assets/eclaireur.webp", 'lancier.png', 'rendu3d', 'styleUnites()'];
+  check('plus aucun personnage de l’ancien style, ni menu pour le choisir', anciens.every((a) => !code.includes(a)), anciens.filter((a) => code.includes(a)).join(', '));
 });
-
-// Sans WebGL, les modèles des Solariens ne se préparent pas : leurs troupes
-// retombent sur les dessins atlantes, et le style agit de nouveau sur elles.
-// (En dernier : l'échec des modèles reste retenu pour la suite du processus.)
-async function styleSansModeles() {
-  const garde = { document: globalThis.document, fetch: globalThis.fetch, warn: console.warn };
-  globalThis.document = { createElement: () => ({ getContext: () => null }) };
-  globalThis.fetch = async () => { throw new Error('hors ligne'); };
-  console.warn = () => {};
-  try {
-    for (const type of troupesSelonStyle('atlante')) prevoirTroupe(type, 'solarien');
-    for (let i = 0; i < 50 && troupesSelonStyle('solarien').length < 5; i++) await new Promise((suite) => setTimeout(suite, 10));
-  } finally {
-    if (garde.document === undefined) delete globalThis.document; else globalThis.document = garde.document;
-    globalThis.fetch = garde.fetch;
-    console.warn = garde.warn;
-  }
-  const suivent = troupesSelonStyle('solarien');
-  check('modèles solariens impossibles à préparer : leurs troupes suivent de nouveau le style', suivent.includes('militia') && suivent.length === 5,
-    suivent.join(', ') || 'aucune');
-  const sol = reponsesAuxStyles(['solarien', 'solarien']);
-  check('… et le message redevient celui du style, au nom du Garde', sol.anime === 'Personnages : marche dessinée'
-    && sol['3d-precalc'] === 'Garde : chevalier d’essai rendu à l’avance' && sol['3d-direct'] === 'Garde : chevalier d’essai animé en direct', dit(sol));
-}
-try { await styleSansModeles(); } catch (e) { check('style sans modèles (exception)', false, e.message); }
 
 console.log(`\n${failures === 0 ? '✅ Tous les tests passent' : '❌ ' + failures + ' test(s) en échec'}`);
 process.exit(failures === 0 ? 0 : 1);
