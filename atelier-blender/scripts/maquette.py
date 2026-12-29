@@ -75,14 +75,28 @@ if __name__=='__main__':
     # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
     from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=g_.normal(size=(14,3)); R_[:,2]=np.abs(R_[:,2])*.8; R_=[V(r).normalized() for r in R_]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
     etoffe={i for i,m in enumerate(me.materials) if GENRE=='remparts' and m and m in(X.drap,X.dore,getattr(X,'peinte',None))}; mort=[]
+    def semis(q,c0):
+        """une grande face (terrasse, dalle, mur) peut n'être vue que par un bord : un point tous les 20 cm, pas seulement son milieu et ses coins"""
+        a=q.calc_area(); v=[x.co for x in q.verts]
+        if a<=.02: return [c0.lerp(x,.85) for x in v]
+        P=[c0.lerp(x,k_) for x in v for k_ in(.55,.93)]
+        if a<=.25: return P
+        for i in range(len(v)):
+            b_,c_=v[i],v[(i+1)%len(v)]; n=min(24,max(2,int(max((b_-c0).length,(c_-c0).length)/.20)))
+            P+=[c0+(b_-c0)*(k_/n)+(c_-b_)*(j/k_)*(k_/n) for k_ in range(1,n+1) for j in range(k_)] if n>1 else []
+        return [c0.lerp(x,.985) for x in P]
+    mince=[]
     for q in bm.faces:
         if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
-        n_=q.normal; c0=q.calc_center_median(); P_=[c0]+([c0.lerp(v_.co,k_) for v_ in q.verts for k_ in(.55,.93)] if q.calc_area()>.02 else [c0.lerp(v_.co,.85) for v_ in q.verts]); vu=False
+        n_=q.normal; c0=q.calc_center_median(); P_=[c0]+semis(q,c0); vu=False
         for n_,c_,r in((n__,p_,r_) for n__ in((n_,-n_) if q.material_index in etoffe else(n_,)) for p_ in P_ for r_ in R_):   # (une étoffe d'un rempart se voit d'un côté ou de l'autre)
             d=r if r.dot(n_)>.05 else -r if -r.dot(n_)>.05 and -r.z>-.35 else None
             if d is None: continue
-            if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; break
+            if bvh.ray_cast(c_+n_*.004,d)[0] is None: vu=True; mince.append((q.calc_area(),q.normal.copy(),P_[1:],q.material_index)) if q.calc_area()>.25 and not any((c_-c0.lerp(v_.co,k_)).length<.02 for v_ in q.verts for k_ in(0,.55,.93)) else None; break
         if not vu: mort.append(q)
+    if mince:
+        haut=[r_ for r_ in R_ if r_.z>.45]; bilan=sorted(((a*sum(any(r_.dot(n_)>.05 and bvh.ray_cast(p_+n_*.004,r_)[0] is None for r_ in haut) for p_ in P_)/len(P_),round(a,2),[round(x,1) for x in P_[0]],me.materials[i].name) for a,n_,P_,i in mince),key=lambda x:-x[0]); dit('grandes faces vues par un bord seulement :',len(mince),'dont on voit',round(sum(b[0] for b in bilan),2),'m²',[(round(b[0],2),)+b[1:] for b in bilan[:5]])
+    if os.environ.get('TROUS'): dit('FINI trous',NOM); os._exit(0)     # (pour chercher les modèles à refaire, sans rien cuire)
     __import__('bmesh').ops.delete(bm,geom=mort,context='FACES')
     # une toile (store, bannière) n'a qu'une face, vue des deux côtés : c'est la mieux éclairée des deux qu'on cuit, pas son envers à l'ombre
     bm.faces.ensure_lookup_table(); faite=set(); R2=[V((-.42,-.05,.9)).normalized()]*4+R_; aire=0

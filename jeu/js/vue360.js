@@ -25,7 +25,7 @@ import { lireFichier } from './chargement.js';
 import { ESPECES as ARBRES, nomDeLArbre } from './climats.js';
 import { ECHELLE_DECOR } from './decor.js';
 import { BLOCK, TERRAIN } from './map.js';
-import { decodeGestes, decodeModele } from './modele360.js';
+import { decodeGestes, decodeModele, toitsDe, PAS_TOIT } from './modele360.js';
 import { ESPECES, Oiseaux, OMBRE_X, OMBRE_Y, PICORE, PLANE } from './oiseaux.js';
 import { COTES, etapeDe, frisson, versDe } from './abattage.js';
 import { coteDessine, etatDe, futDe } from './arbres-dessin.js';
@@ -47,6 +47,8 @@ const DOSSIER = 'assets/vue360/';
 const METRE = 25.65 / TILE;            // un mètre de l'atelier, en cases (les images du jeu ont la même échelle)
 const BATI = 13 / TILE;                // un bâtiment est réduit de moitié, comme ses images
 const COUCHE = 0.643;                  // le sol tel que les images du jeu l'écrasent (vu à 40°)
+const DRESSE = 0.766;                  // et la hauteur, dans ces mêmes images
+const AUTOUR = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1, 1], [-1, 1], [1, -1], [-1, -1]];   // où tâter le toit autour d'une troupe (cases de toitsDe)
 const OUBLI = 10;                      // secondes sans servir : une image de troupe quitte la carte graphique
 const DEMI_TOUR = Math.PI / 4;
 
@@ -800,6 +802,7 @@ export class Vue360 {
   tourDuPort(cap) { return -((cap || 0) - PORTS.indexOf('portNordOuest')) * DEMI_TOUR; }
 
   majBatiments() {
+    this.toits = [];
     for (const b of this.monde.buildings) {
       if (!this.seVoit(b) || this.remparts.prend(b)) continue;
       const m = this.modeleDe(b);
@@ -807,6 +810,7 @@ export class Vue360 {
       const o = this.objet(b, m.nom), x = b.x / TILE, z = b.y / TILE;
       if (!o) { this.silhouette(b, m.d); continue; }
       this.placer(o, x, 0.045, z, m.e, m.tour);
+      if (o.corps.visible) this.toits.push({ b, e: m.e, tour: m.tour, f: o.f });
       const u = o.corps.material.uniforms;
       u.adverse.value = this.monde.bordDe(b.playerIndex) === 0 ? 0 : 1;
       o.haut = o.f.r.max[1] * m.e;
@@ -996,6 +1000,7 @@ export class Vue360 {
    * ou c'est la caméra —, la nouvelle se fond très vite sur l'ancienne, comme en vue classique.
    */
   corpsDe(u, source, clip, image, cap, x, z, grand) {
+    const toit = this.toits.length ? this.plafond(x, z) : Infinity;
     const pas = clip.virage ? 0.5 : 1, a = this.angleVu(cap) / DEMI_TOUR, t = this.temps;
     let v = u._vue360;
     if (!v || t - v.t > 0.25) v = u._vue360 = { k: null, t, avant: null, debut: 0, dernier: null };
@@ -1005,13 +1010,13 @@ export class Vue360 {
     if (v.dernier && v.dernier.k !== v.k) { v.avant = v.dernier; v.debut = t; }
     v.dernier = { clip, image, k: v.k };
     const q = v.avant ? (t - v.debut) / Math.max(0.09, pivotDe(u.def).fondu) : 1;
-    if (!(q >= 0 && q < 1)) { v.avant = null; this.vignette(source, clip, v.k, image, x, z, 1, grand); return; }
-    this.vignette(source, v.avant.clip, v.avant.k, v.avant.clip === clip ? image : v.avant.image, x, z, Math.min(1, 2 - 2 * q), grand);
-    if (q > 0) this.vignette(source, clip, v.k, image, x, z, -Math.min(1, 2 * q), grand);
+    if (!(q >= 0 && q < 1)) { v.avant = null; this.vignette(source, clip, v.k, image, x, z, 1, grand, 0, toit); return; }
+    this.vignette(source, v.avant.clip, v.avant.k, v.avant.clip === clip ? image : v.avant.image, x, z, Math.min(1, 2 - 2 * q), grand, 0, toit);
+    if (q > 0) this.vignette(source, clip, v.k, image, x, z, -Math.min(1, 2 * q), grand, 0, toit);
   }
 
   /** Une image d'un geste, dressée. `force` négative : par-dessus l'autre (voir panneaux, vue360-matieres.js). */
-  vignette(source, clip, k, image, x, z, force, grand = 1, dy = 0) {
+  vignette(source, clip, k, image, x, z, force, grand = 1, dy = 0, toit = Infinity) {
     const demi = !Number.isInteger(k);
     if (demi) { image *= clip.virage.images / clip.images; clip = clip.virage; k = Math.floor(k); }
     const miroir = k >= (clip.directions || 8);
@@ -1019,7 +1024,8 @@ export class Vue360 {
     const s = source(clip), l = this.dresses(s);
     if (!l) return;
     const col = clip.colonnes[k], e = clip.hauteurMonde / clip.cellH / TILE * grand, W = s.width, H = s.height, i = rangImage(clip, image), h = clip.cellH;
-    l.poser(x, dy, z, force, (miroir ? col.x + col.l : col.x) / W, i * h / H, (miroir ? -col.l : col.l) / W, h / H, -(miroir ? col.l - col.ancre : col.ancre) * e, clip.ancreY * e, col.l * e, h * e);
+    const c = Math.min(h, Math.max(0, clip.ancreY - toit * DRESSE / e));   // les lignes du haut de l'image que le toit cache
+    l.poser(x, dy, z, force, (miroir ? col.x + col.l : col.x) / W, (i * h + c) / H, (miroir ? -col.l : col.l) / W, (h - c) / H, -(miroir ? col.l - col.ancre : col.ancre) * e, (clip.ancreY - c) * e, col.l * e, (h - c) * e);
   }
 
   /** L'ombre à la forme exacte du geste : celle de l'atelier, dépliée au sol. Rend faux si sa planche n'est pas encore relue. */
@@ -1173,6 +1179,22 @@ export class Vue360 {
       if (remparts.nombre && s > 0.5) { const m = remparts.en(tx, ty); if (m && !m.dead && m.complete && H < (this.remparts.haut(m) || 0) * 0.86) return false; }
     }
     return true;
+  }
+
+  /**
+   * Le toit au-dessus de ces pieds (cases de jeu), ou Infinity. Les murs et les auvents débordent de l'emprise : une troupe qui les
+   * longe passe dessous, et sa tête ne doit pas en sortir. Un vrai toit couvre tout autour d'elle ; un banc ou un buisson, non.
+   */
+  plafond(x, z) {
+    for (const { b, e, tour, f } of this.toits) {
+      const dx = (x - b.x / TILE) / e, dz = (z - b.y / TILE) / e;
+      if (Math.abs(dx) > f.rayon || Math.abs(dz) > f.rayon) continue;
+      const t = (f.toits ||= toitsDe(f.g.attributes.position.array, f.g.index.array, f.r.min, f.r.max)), c = Math.cos(tour), s = Math.sin(tour);
+      const X = (dx * c - dz * s - t.x) / PAS_TOIT, Z = (dx * s + dz * c - t.z) / PAS_TOIT;
+      const h = AUTOUR.map(([a, o]) => { const i = Math.floor(X + a), j = Math.floor(Z + o); return i < 0 || j < 0 || i >= t.w || j >= t.h ? 0 : t.hauts[j * t.w + i] * e; }).sort((p, q) => p - q);
+      if (h[2] > 0.5) return h[2] - 0.2;   // (deux points sur neuf peuvent tomber dans le vide, le bord du toit ; et une image dressée est un peu avancée vers l'œil)
+    }
+    return Infinity;
   }
 
   /** Les bâtiments du cadre et ce qui s'y dresse (js/devant.js), pour enVue. */

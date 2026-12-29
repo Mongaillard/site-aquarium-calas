@@ -70,3 +70,32 @@ export function demelerGestes(o, { os, portee, gestes }) {
   }
   return vers;
 }
+
+/** Le côté d'une case de la carte des toits, en mètres du modèle. */
+export const PAS_TOIT = 0.4;
+
+/**
+ * Vu du ciel, à quelle hauteur est le dessus de ce modèle ? `{ x, z, w, h, hauts }`, une case tous les PAS_TOIT mètres, 0 où il n'y a rien.
+ * Sert à savoir si une troupe passe sous un toit ou un auvent (plafond, js/vue360.js).
+ */
+export function toitsDe(places, facettes, min, max) {
+  const x = min[0], z = min[2], w = Math.max(1, Math.ceil((max[0] - x) / PAS_TOIT)), h = Math.max(1, Math.ceil((max[2] - z) / PAS_TOIT)), hauts = new Float32Array(w * h);
+  const kx = (max[0] - x) / 65535 / PAS_TOIT, kz = (max[2] - z) / 65535 / PAS_TOIT, ky = (max[1] - min[1]) / 65535;
+  for (let i = 0; i < facettes.length; i += 3) {
+    const a = facettes[i] * 4, b = facettes[i + 1] * 4, c = facettes[i + 2] * 4;
+    const ax = places[a] * kx, az = places[a + 2] * kz, bx = places[b] * kx - ax, bz = places[b + 2] * kz - az, cx = places[c] * kx - ax, cz = places[c + 2] * kz - az, aire = bx * cz - bz * cx;
+    if (Math.abs(aire) < 1e-9) continue;   // un mur : vu du ciel, un trait
+    const y0 = min[1] + places[a + 1] * ky, yb = (places[b + 1] - places[a + 1]) * ky, yc = (places[c + 1] - places[a + 1]) * ky;
+    const x0 = Math.max(0, Math.ceil(ax + Math.min(0, bx, cx) - 0.5)), x1 = Math.min(w - 1, Math.floor(ax + Math.max(0, bx, cx) - 0.5));
+    const z0 = Math.max(0, Math.ceil(az + Math.min(0, bz, cz) - 0.5)), z1 = Math.min(h - 1, Math.floor(az + Math.max(0, bz, cz) - 0.5));
+    for (let j = z0; j <= z1; j++) {
+      for (let k = x0; k <= x1; k++) {
+        const px = k + 0.5 - ax, pz = j + 0.5 - az, u = (px * cz - pz * cx) / aire, v = (bx * pz - bz * px) / aire;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const y = y0 + u * yb + v * yc, n = j * w + k;
+        if (y > hauts[n]) hauts[n] = y;
+      }
+    }
+  }
+  return { x, z, w, h, hauts };
+}
