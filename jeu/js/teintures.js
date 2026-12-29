@@ -49,8 +49,8 @@ const FENETRES = {
   solHydra: [{ teinte: [20, 64], satMin: 0.34, lumMin: 0.2, lumMax: 0.9, fondu: 0 }],
   // Béliers et catapultes : leurs ferrures sont trop menues, la teinture n'y laissait que des taches.
   ram: [], catapult: [], solRam: [], solCatapult: [],
-  // Le Chacal dressé et le Mercenaire atlante : un pelage fauve, des écailles turquoise — pas d'or à changer.
-  solScout: [], triton: [],
+  // Le Mercenaire atlante : des écailles turquoise, pas d'or à changer.
+  triton: [],
   // Les Gorvaks ne portent pas d'or : leurs os et leurs peaux n'ont pas à changer, seul leur fer change (EN_ACIER).
   // Gorvaks : le cuir et le bois peints ; leur peau verte (teinte 45 à 140) n'est jamais touchée, ni leur fourrure terne.
   ...Object.fromEntries(['orcVillager', 'orcMilitia', 'orcSpearman', 'orcArcher', 'orcCrossbowman', 'orcHorseArcher', 'orcScout', 'orcKnight',
@@ -72,6 +72,9 @@ const EN_ACIER = ['militia', 'champion', 'knight', 'magMilitia', 'magSpearman', 
 // Le fer des Gorvaks est bien plus gris que leurs peaux et leurs fourrures, qui commencent juste au-dessus.
 const FER = { satMax: 0.07, fondu: 0.05, lumMin: 0.22, lumMax: 0.86 };
 const EN_FER = ['orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier'];
+// Ces Solariens vont en tunique de lin et n'ont presque pas d'or : c'est leur lin blanc qui prend la couleur (pas l'archère montée : son cheval est blanc aussi).
+const LIN = { satMax: 0.24, fondu: 0.08, lumMin: 0.42, lumMax: 1, doux: 0.72 };   // `doux` : une étoffe prend une couleur moins vive qu'un métal ; sous 0,42 de clarté, ce sont les reflets des cheveux
+const EN_LIN = ['solVillager', 'solArcher', 'solFrondeur', 'solSapeur', 'solPriest'];
 // La peau du Troll est presque aussi grise que ses bracelets : chez lui, seul le métal bien éclairé change.
 const FER_CLAIR = { satMax: 0.05, fondu: 0.03, lumMin: 0.52, lumMax: 0.9 };
 
@@ -104,11 +107,11 @@ const SUR_L_ACIER = Object.freeze({
   neige: { vers: 60, sat: 0.02, lum: 1.32 },
 });
 
-/** Ce qu'une teinture fait de l'acier de ce modèle : `{ vers, sat, lum, satMax, fondu, lumMin, lumMax }`, ou null. */
+/** Ce qu'une teinture fait de l'acier (ou du lin blanc) de ce modèle : `{ vers, sat, lum, satMax, fondu, lumMin, lumMax }`, ou null. */
 export function acierDeTeinture(id, modele) {
   const t = Object.prototype.hasOwnProperty.call(SUR_L_ACIER, id) ? SUR_L_ACIER[id] : null;
-  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : modele === 'orcHydra' ? FER_CLAIR : null;
-  return t && metal ? { ...metal, ...t } : null;
+  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : EN_LIN.includes(modele) ? LIN : modele === 'orcHydra' ? FER_CLAIR : null;
+  return t && metal ? { ...metal, ...t, sat: t.sat * (metal.doux || 1) } : null;
 }
 
 /** Les règles d'une teinture pour un modèle (clé de MODELES) : ses fenêtres, ou celles de l'or, et ce que la teinture y change. [] : rien à teindre. */

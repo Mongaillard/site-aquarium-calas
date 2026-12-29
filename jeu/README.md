@@ -1011,12 +1011,13 @@ autre matière : argent, jade, obsidienne, améthyste à l'atelier, et une par
 saison — feu follet (octobre), pourpre (novembre), neige (décembre) —, qui ne
 vient que du dernier palier de la voie du Passe. L'or des armures change —
 et l'acier, pour les troupes en armure de plates (Milicien, Champion,
-Cavalier) ; la peau, le pelage d'une monture, le bois, le lin blanc et le
-trait d'encre restent ce qu'ils sont, et **le tissu à la couleur du camp ne
+Cavalier), et le lin blanc pour les Solariens en tunique, qui n'ont presque
+pas d'or (Fellah, Archer, Frondeur, Sapeur, Prêtre) ; la peau, le pelage d'une
+monture, le bois et le trait d'encre restent ce qu'ils sont, et **le tissu à la couleur du camp ne
 change jamais** (ses pixels sont marqués par l'atelier : on reconnaît toujours
 un camp à son bleu ou à son rouge). Le Sphinx, d'or de la tête aux pattes,
-change tout entier ; béliers, catapultes, Chacal dressé et Mercenaire atlante
-ne se teignent pas (la teinture n'y laissait que des taches). Une teinture se
+change tout entier ; béliers, catapultes et Mercenaire atlante ne se
+teignent pas (la teinture n'y laissait que des taches). Une teinture se
 porte depuis le blason et ne vaut que pour ses propres troupes : alliés et
 adversaires gardent leur allure. Techniquement, c'est une copie de plus de
 l'atlas d'une troupe, fabriquée au premier dessin et rendue quand on ne
