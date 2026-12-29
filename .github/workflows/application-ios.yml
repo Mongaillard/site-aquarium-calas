@@ -122,9 +122,13 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build > "$RUNNER_TEMP/xcodebuild-simulateur.log" 2>&1 \
             || { grep -E "error:|BUILD FAILED" "$RUNNER_TEMP/xcodebuild-simulateur.log" | head -50 || true; tail -80 "$RUNNER_TEMP/xcodebuild-simulateur.log"; exit 1; }
 
+      # (Neuf minutes d'ordinaire. Le simulateur reste parfois figé au démarrage : chaque attente est bornée, et il redémarre une fois.)
       - name: Lancer le jeu dans le simulateur
+        timeout-minutes: 35
         run: |
           mkdir -p "$RUNNER_TEMP/essai"
+          # borne <secondes> <commande…> : macOS n'a pas « timeout »
+          borne() { perl -e 'alarm shift; exec @ARGV or die' "$@"; }
           APP="$RUNNER_TEMP/dd-sim/Build/Products/Debug-iphonesimulator/App.app"
           BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
           UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -134,34 +138,42 @@ jobs:
           tels = [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]] \
               or [x for k in reversed(ios) for x in d[k] if x["name"].startswith("iPhone")]
           print(tels[0]["udid"]); print(tels[0]["name"], file=sys.stderr)')
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" "$APP"
+          date '+%H:%M:%S démarrage du simulateur'
+          borne 120 xcrun simctl boot "$UDID" || true
+          borne 480 xcrun simctl bootstatus "$UDID" -b || {
+            echo "(figé au démarrage : on l'éteint et on recommence)"
+            borne 60 xcrun simctl shutdown "$UDID" || true
+            borne 60 xcrun simctl erase "$UDID" || true
+            borne 120 xcrun simctl boot "$UDID" || true
+            borne 480 xcrun simctl bootstatus "$UDID" -b; }
+          date '+%H:%M:%S simulateur prêt'
+          borne 180 xcrun simctl install "$UDID" "$APP"
+          date '+%H:%M:%S application installée'
           # Attend qu'une étape de l'essai soit écrite au journal (au plus $3 secondes).
           attendre() { for _ in $(seq "$3"); do grep -a -q "ESSAI-CI $2 " "$1" 2>/dev/null && return 0; sleep 1; done; echo "(pas de ligne ESSAI-CI $2 après $3 s)"; }
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > "$RUNNER_TEMP/essai/journal-application.txt" 2>&1 &
           # L'accueil : la capture se prend dès que l'essai l'a vu, avant qu'il ne touche « Jouer ».
           attendre "$RUNNER_TEMP/essai/journal-application.txt" accueil 120
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/1-accueil.png"
+          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/1-accueil.png" || echo "(capture manquée)"
           attendre "$RUNNER_TEMP/essai/journal-application.txt" son 90
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2-partie.png"
+          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2-partie.png" || echo "(capture manquée)"
           attendre "$RUNNER_TEMP/essai/journal-application.txt" vue360 150
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2b-vue-360.png"
+          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/2b-vue-360.png" || echo "(capture manquée)"
           sleep 2
           # À l'arrière-plan (les Réglages passent devant), puis de retour : la partie
           # doit s'être écrite et mise en pause (lignes visibilite, pause, resume).
-          xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
+          borne 60 xcrun simctl launch "$UDID" com.apple.Preferences > /dev/null
           sleep 6
-          xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null
+          borne 60 xcrun simctl launch "$UDID" "$BUNDLE" > /dev/null
           sleep 6
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/3-retour.png"
-          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/3-retour.png" || echo "(capture manquée)"
+          borne 30 xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
           # Un iPhone réglé en français : le jeu doit parler français.
           xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "(fr)" -AppleLocale fr_FR > "$RUNNER_TEMP/essai/journal-francais.txt" 2>&1 &
           attendre "$RUNNER_TEMP/essai/journal-francais.txt" accueil 120
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/4-accueil-francais.png"
-          xcrun simctl terminate "$UDID" "$BUNDLE" || true
+          borne 60 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/essai/4-accueil-francais.png" || echo "(capture manquée)"
+          borne 30 xcrun simctl terminate "$UDID" "$BUNDLE" || true
           sleep 1
           echo "--- Ce que l'essai a vu ---"
           grep -a "ESSAI-CI" "$RUNNER_TEMP/essai/journal-application.txt" || echo "(aucune ligne ESSAI-CI)"
