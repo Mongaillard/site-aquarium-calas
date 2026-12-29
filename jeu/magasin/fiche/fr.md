@@ -48,6 +48,12 @@ QUATRE PEUPLES
 • Les Astréens, mages des étoiles : tours blanches, toits violets, éclairs et Dragon.
 Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 
+À CHACUN SON POUVOIR
+• La Marée des Atlantes : l’eau monte où vous touchez, l’ennemi s’y enlise, vos soldats s’y soignent.
+• Le Zénith des Solariens : quand le soleil est au plus haut, toute l’armée charge.
+• La Rage des Gorvaks : chaque combat l’attise, et le pillage les nourrit.
+• La Poussière des Astréens : pluie d’étoiles, dôme contre les flèches, portail d’un bout à l’autre de la carte.
+
 CINQ CARTES, CINQ CLIMATS
 • Les îles tropicales : un grand archipel, des palmiers, des lagons pleins de poissons.
 • La prairie et ses forêts, le désert et ses palmeraies, la toundra tout en or, la neige.

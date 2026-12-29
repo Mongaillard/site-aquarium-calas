@@ -54,7 +54,7 @@ export const POUVOIRS = {
     debit: 0.22, parPuits: 3,   // poussière par seconde et par ouvrier, et ouvriers utiles à un puits
     pluie: { cout: 60, rayon: 2.8, delai: 1.5, vagues: 3, ecart: 0.8, part: 13, plafond: 11, batiments: 20 },   // part de la vie d'une troupe, en pour cent, et au plus tant de points
     dome: { cout: 45, rayon: 3.2, duree: 9 },
-    portail: { cout: 90, ouverture: 5, duree: 12, places: 10, ecart: 12, appel: 8 },
+    portail: { cout: 90, ouverture: 5, duree: 12, places: 10, ecart: 10, appel: 8 },
   },
 };
 

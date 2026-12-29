@@ -585,6 +585,7 @@ ul.help a { color: var(--gold); }
 
   animation: pulse 1.6s ease-in-out infinite;
 }
+@keyframes pouvoir-pret { 0%, 100% { box-shadow: 0 0 0 1px var(--b-contour), 0 0 0 2.5px var(--b-trait), 0 0 0 3.5px var(--b-contour), 0 0 7px 2px color-mix(in srgb, var(--pv-vif) 45%, transparent); } 50% { box-shadow: 0 0 0 1px var(--b-contour), 0 0 0 2.5px #f3d58c, 0 0 0 3.5px var(--b-contour), 0 0 17px 7px color-mix(in srgb, var(--pv-vif) 80%, transparent); } }
 @keyframes pulse { 50% { opacity: .72; } }
 
 /* La pastille « Armée », au bout de la barre : grisée sans soldat. Avec elle

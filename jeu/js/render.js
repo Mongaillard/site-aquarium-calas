@@ -816,16 +816,15 @@ export class Renderer {
     if (!this.ghost?.trace) this.drawGhost();
     ctx.restore();
 
-    this.eclairer(view);   // sous le brouillard : une case oubliée n'a pas de soleil
     this.pouvoirs.lumiere(ctx, ctx.canvas.width, ctx.canvas.height);
+    this.eclairer(view);   // sous le brouillard : une case oubliée n'a pas de soleil
     this.drawFog();
+    // Par-dessus le brouillard : le cercle d'un pouvoir et la lueur d'un portail ; le tracé d'un rempart — on voit où il s'arrête.
+    ctx.save();
+    ctx.setTransform(this.versToile.echelle, 0, 0, this.versToile.echelle, this.versToile.x, this.versToile.y);
     this.pouvoirs.auLoin(ctx, versVueClassique);
-    if (this.ghost?.trace) {   // le tracé d'un rempart passe par-dessus le brouillard : on voit où il s'arrête
-      ctx.save();
-      ctx.setTransform(this.versToile.echelle, 0, 0, this.versToile.echelle, this.versToile.x, this.versToile.y);
-      this.drawGhost();
-      ctx.restore();
-    }
+    if (this.ghost?.trace) this.drawGhost();
+    ctx.restore();
     this.drawSelectionBox();
   }
 
@@ -3185,7 +3184,7 @@ export class Renderer {
       ctx.fillRect(e.x / TILE * scale - s / 2, e.y / TILE * scale - s / 2, s, s);
     }
 
-    this.pouvoirs.surLaCarte(ctx, scale);
+    this.pouvoirs?.surLaCarte(ctx, scale);
 
     // Prise de positions : un losange par position, à la couleur de qui la tient —
     // toujours visible, brouillard ou non : ce sont les objectifs de la partie.

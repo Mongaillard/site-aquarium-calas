@@ -513,7 +513,7 @@ function forme(options, age = 2) {
   // Deux ordinateurs jouent huit minutes sans option : pas une des trois
   // troupes, d'aucun côté. (L'Âge des Châteaux, lui, est couvert plus haut.)
   // (Une carte où lanciers et archers se forment tous deux : la preuve que le relevé voit bien ce qui se forme.)
-  const libre = new World({ seed: 809, mode: 'express', mapSize: 'small', difficulty: 'hard' });
+  const libre = new World({ seed: 810, mode: 'express', mapSize: 'small', difficulty: 'hard' });
   libre.players[0].autoWorkers = true;
   libre.ais.push(new AIPlayer(libre, 0, DIFFICULTIES.hard));
   const formees = new Set();

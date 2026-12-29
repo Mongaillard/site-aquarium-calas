@@ -50,6 +50,12 @@ CUATRO PUEBLOS
 • Los astreanos, magos de las estrellas: torres blancas, tejados violetas, relámpagos y el Dragón.
 Cada uno tiene sus edificios, sus tropas y su forma de jugar.
 
+CADA UNO CON SU PODER
+• La Marea de los atlantes: el agua sube donde tocas, el enemigo se atasca y tus soldados se curan.
+• El Cénit de los solarianos: cuando el sol está en lo más alto, todo el ejército carga.
+• La Furia de los gorvaks: cada combate la aviva, y el saqueo los alimenta.
+• El Polvo de los astreanos: lluvia de estrellas, cúpula contra las flechas, portal de una punta a otra del mapa.
+
 CINCO MAPAS, CINCO CLIMAS
 • Las islas tropicales: un gran archipiélago, palmeras, lagunas llenas de peces.
 • La pradera y sus bosques, el desierto y sus palmerales, la tundra dorada, la nieve.

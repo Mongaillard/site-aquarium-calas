@@ -103,14 +103,22 @@ export function tenirLesPuits(ia) {
   if (libres[0]) libres[0].gatherAt(puits.tx, puits.ty);   // (un par réflexion : ils ne quittent pas tous leur poste d'un coup)
 }
 
-/** Les Solariens : cette vague arriverait-elle à la bonne heure ? Sinon elle attend — deux minutes au plus. */
+/**
+ * Les Solariens : cette vague arriverait-elle à la bonne heure ? Si midi est tout proche, elle l'attend ; sinon elle
+ * part. (Attendre midi à chaque fois les faisait gagner trois Escarmouches sur quatre, et perdre en Express : c'était
+ * l'heure de l'attaque qui jouait, pas le soleil.)
+ */
+const PATIENCE = +(globalThis.process?.env?.PATIENCE ?? 25);
 export function heureDeLaVague(ia, vague, cible) {
   const c = ia.world.pouvoirs.camp(ia.index);
   if (!c || c.genre !== 'zenith' || !vague.length || !cible) return true;
+  // (Une troupe déjà en campagne continue : l'attente la rappellerait au camp en plein combat.)
+  const chez = ia.townCenter;
+  if (!chez || vague.filter((u) => dist(u.x, u.y, chez.x, chez.y) < TILE * 13).length * 2 < vague.length) return true;
   const lent = Math.min(...vague.map((u) => u.def.speed)) * TILE;
   const arrivee = ia.world.time + dist(vague[0].x, vague[0].y, cible.x, cible.y) / lent;
   const s = soleilA(arrivee);
-  return s.midi ? s.reste > 10 : s.avant < 8;
+  return s.midi ? s.reste > 10 : s.avant < 8 || s.avant > PATIENCE;
 }
 
 /** La base attaquée, l'armée au loin : les Astréens la rappellent par un portail. */

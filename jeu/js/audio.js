@@ -38,7 +38,7 @@ export const BANQUE = {
 };
 
 /** Les sons de la magie, et l'arbre qu'on abat, n'ont pas d'échantillon : toujours de synthèse, et pas plus d'un par intervalle (ms). */
-export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350 };
+export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400 };
 
 /** Le chemin d'un échantillon. */
 export const cheminDuSon = (nom) => `assets/sons/${nom}.mp4`;

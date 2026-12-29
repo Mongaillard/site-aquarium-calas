@@ -527,7 +527,7 @@ console.log('--- Prêt pour d’autres joueurs : les places et les ordres ---');
   check('les règles n’en dépendent pas : mêmes équipes, mêmes bases, même vue partagée', JSON.stringify(tous.players.map((p) => p.equipe)) === '[0,0,1,1]'
     && JSON.stringify(tous.map.startPositions) === JSON.stringify(ami.map.startPositions) && tous.allies(0, 1) && !tous.allies(1, 2));
 
-  check('le vocabulaire des ordres : onze types', Object.keys(ORDRES).join() === 'aller,former,batir,rempart,verrou,age,recherche,attitude,repartition,ralliement,consigne');
+  check('le vocabulaire des ordres : douze types', Object.keys(ORDRES).join() === 'aller,former,batir,rempart,verrou,age,recherche,attitude,repartition,ralliement,consigne,pouvoir');
   // Un journal d'ordres pour les quatre places : chacun forme des ouvriers, envoie son éclaireur au centre, puis des soldats.
   const journalDe = (w) => {
     const j = new Journal();

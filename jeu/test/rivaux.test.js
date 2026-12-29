@@ -82,7 +82,8 @@ function simuler(rival, secondes = 150) {
   return { formees, premiere, vagues: w.ais[0].waveCount, batiments: new Set(w.buildings.filter((b) => b.playerIndex === 1).map((b) => b.type)) };
 }
 {
-  const pillard = simuler('barbe-salee'), batisseur = simuler('gontran'), cavalier = simuler('nefer');
+  // (Le Bâtisseur est ici à la tête des Solariens : sa patience passée, sa vague attend encore l'heure de midi.)
+  const pillard = simuler('barbe-salee'), batisseur = simuler('gontran', 240), cavalier = simuler('nefer');
   check('le Pillard : ni archerie ni archers, tout va aux fantassins, et il attaque dès la première minute', !pillard.batiments.has('archery') && !pillard.formees.archer && pillard.formees.militia > 0 && pillard.premiere < 60, JSON.stringify(pillard.formees));
   check('le Bâtisseur : lanciers et archers, et aucune vague avant sa patience', batisseur.formees.spearman > 0 && batisseur.formees.archer > 0 && batisseur.premiere >= CARACTERES.batisseur.patienceCourte, `première vague à ${Math.round(batisseur.premiere)} s`);
   check('le Cavalier : une écurie à la place de l’archerie, et des éclaireurs', cavalier.batiments.has('stable') && !cavalier.batiments.has('archery') && cavalier.formees.scout >= 3, JSON.stringify(cavalier.formees));

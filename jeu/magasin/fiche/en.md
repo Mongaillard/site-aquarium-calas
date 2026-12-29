@@ -50,6 +50,12 @@ FOUR PEOPLES
 • The Astreans, mages of the stars: white towers, purple roofs, lightning and the Dragon.
 Each has its own buildings, troops and way of playing.
 
+EACH WITH ITS OWN POWER
+• The Tide of the Atlanteans: water rises where you tap, enemies bog down in it, your soldiers heal.
+• The Zenith of the Solarians: when the sun is at its highest, the whole army charges.
+• The Rage of the Gorvaks: every fight fuels it, and plunder feeds them.
+• The Stardust of the Astreans: star shower, dome against arrows, portal from one end of the map to the other.
+
 FIVE MAPS, FIVE CLIMATES
 • The Tropical Islands: a vast archipelago, palm trees, lagoons full of fish.
 • The meadow and its woods, the desert and its palm groves, the golden tundra, the snow.
