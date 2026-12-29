@@ -78,7 +78,7 @@ def _poids(o,f):
             if w>.01: G.setdefault(b,o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([i],float(w),'REPLACE')
     return o
 # ---- la coiffe rayée du pharaon
-def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,penche=-6,zf=.052,flanc=.205,pans=True,av=0.):
+def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,penche=-6,zf=.052,flanc=.205,pans=True,av=0.,sur=()):
     """le némès : la calotte serrée sur le crâne, les ailes qui s'évasent derrière les oreilles, les deux pans rayés sur la poitrine, la natte dans le dos"""
     mat=mat or X.nemes; bord=bord or X.or_; arm=A['arm']; t=Tour(A,penche); m=72; an=np.linspace(0,2*pi,m+1)[:-1]; G=[]; ra=[]; n=16; H=t.zt-.001-zf
     for i in range(n):
@@ -100,13 +100,13 @@ def nemes_(A,X,mat=None,uraeus=True,bord=None,long_=.215,d=.010,natte=True,pench
         G.append(l); ra.append(q)
     o=raies(grille('nemes-voile',G,mat,False),ra); O.append(o); bords=[[G[j][i] for j in range(nv)] for i in(0,nu-1)]
     # les deux pans, posés sur la poitrine
-    t.pose(O); B=[[tuple(t.T@V(p)) for p in l] for l in bords]; P=A['P']; bv=BVH_(A); L_=[]
+    t.pose(O); B=[[tuple(t.T@V(p)) for p in l] for l in bords]; P=A['P']; bv=BVH_(A); L_=[]; bs=appui(sur)
     for s,b in((1,B[0]),(-1,B[1])) if pans else ():
         hx,hy,hz=b[-7]; z1=float(t.c.z)-.115; G=[]; ra=[]; k_=20
         for j in range(k_):
             v=j/(k_-1); z=z1-long_*v; xc=s*(.112-.020*v); w_=.034+.008*v; l=[]
             for i in range(9):
-                e=i/4-1; x=xc+e*w_; h=bv.ray_cast(V((x,-.9,z)),V((0,1,0))); y=(h[0][1] if h[0] is not None else -.05)-.030-av-.004*(1-e*e); f=float(st(v,0,.30)); l.append((x*(1) if v>.0 else x,y*f+(min(hy,-.02)-.012+.010*e*s)*(1-f)+.0,z))
+                e=i/4-1; x=xc+e*w_; h=bv.ray_cast(V((x,-.9,z)),V((0,1,0))); y=(h[0][1] if h[0] is not None else -.05)-.030-av-.004*(1-e*e); y=min(y,devant_(bs,x,z,0.)-.011) if bs else y; f=float(st(v,0,.30)); l.append((x*(1) if v>.0 else x,y*f+(min(hy,-.02)-.012+.010*e*s)*(1-f)+.0,z))
             G.append(l); ra.append([v*long_*RAIES+.10*abs(i/4-1) for i in range(9)])
         for _ in range(3):   # pas de marche d'un rang à l'autre
             Y=np.array([[p[1] for p in l] for l in G]); Y[1:-1]=np.minimum(Y[1:-1],(Y[:-2]+Y[2:])/2); G=[[(p[0],y,p[2]) for p,y in zip(l,ys)] for l,ys in zip(G,Y)]
@@ -350,7 +350,7 @@ def lames_jupe(A,X,mat=None,bord=None):
     return O
 def elite_soleil(X):
     armes(matieres_soleil(X)); X.laque=metal_('laque',(.026,.023,.026),.30,.35,patine=(.008,.008,.010),martele=.12,vieux=.4); A=corps_sol(X,.98,.44,'sol-soldat'); zc=A['mes']['zc']; O=[peau(A,'peau',lambda C,D:D['head']<.45,X.chair)]; J=shendyt(A,X,bas=.560,croise=False); L_=lames_jupe(A,X); B=appui(J+L_); cu=plastron_(A,X,X.veine,X.or_,1.488,1.03,.030); O+=J+L_+cu+[pan_brode(A,X,B,.480,X.b_pagne,.074,ec=.018)]+ceinture_b(A,X,d=.062,mat=X.veine,larg=.082,disque=.056)
-    O+=epaulieres(A,X,X.veine,X.or_)+canon(A,X,k0=.46)+[o for o in jambieres(A,X,X.or_)]+sandales(A,X,False,X.cuirn)+nemes_(A,X,uraeus=False,natte=False)+[chacal_(X,A)]+collier_(A,X,.095)+oiseau_(A,X,appui(cu),1.215); A['outils']={'epee':khepesh(X,.0031),'bouclier':ecu_soleil(X,champ=X.veine)}; A['O']=O; return A
+    co=collier_(A,X,.105,d=.048); O+=epaulieres(A,X,X.veine,X.or_)+canon(A,X,k0=.46)+[o for o in jambieres(A,X,X.or_)]+sandales(A,X,False,X.cuirn)+nemes_(A,X,uraeus=False,natte=False,sur=cu+co)+[chacal_(X,A)]+co+oiseau_(A,X,appui(cu),1.215); A['outils']={'epee':khepesh(X,.0031),'bouclier':ecu_soleil(X,champ=X.veine)}; A['O']=O; return A
 # ---- le prêtre : grande robe plissée, manches drapées, étole bleue brodée de lotus, soleil d'or sur la poitrine, bâton-soleil
 def etoles(A,X,B,bas=.330,mat=None,w=.050,x0=.100,dos=.95):
     """l'étole : deux longues bandes brodées qui passent sur les épaules"""

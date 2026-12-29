@@ -27,6 +27,6 @@ if __name__=='__main__':
     if 'fauve' in T_:
         q=arm.pose.bones['tete']; m=arm.matrix_world@((q.head*.35+q.tail*.65)); co.location+=m-V((0,y0,z))-V((0,0,cd.ortho_scale*(.10 if nom=='sol-chacal' else .17))); print('cadre',m[:])
     elif nom.startswith('sol-') and 'VUE' not in os.environ:      # le cadre suit la tête : les Solariens n'ont pas tous la taille de leurs modèles atlantes
-        t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.235,'sol-mehariste':.20,'sol-archer-monte':.20}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
+        t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.262,'sol-mehariste':.20,'sol-archer-monte':.20}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
     l=bpy.data.lights.new('face','SUN'); l.energy=1.6; l.angle=.6; o=bpy.data.objects.new('face',l); sc.collection.objects.link(o); o.rotation_euler=V((.35,1,-.25)).to_track_quat('-Z','Y').to_euler()
     k=int(os.environ.get('TAILLE','720')); sc.render.resolution_x,sc.render.resolution_y=k,k*6//5; sc.cycles.use_denoising=True; f=f"{sys.argv[2] if len(sys.argv)>2 else '.'}/portrait-{nom}.png"; sc.render.filepath=f; bpy.ops.render.render(write_still=True); print('FINI',f)
