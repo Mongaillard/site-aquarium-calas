@@ -276,7 +276,8 @@ export class RenduPouvoirs {
       if (z.genre === 'maree') this.gouttes(ctx, P, z, t);
       else if (z.genre === 'pluie') this.etoiles(ctx, P, z);
       else if (z.genre === 'dome') this.dome(ctx, P, z, t);
-      else this.portail(ctx, P, z, t, (x, y) => w.isVisible(x, y));
+      else if (z.genre === 'portail') this.portail(ctx, P, z, t, (x, y) => w.isVisible(x, y));
+      // (Le Grand Gel, 'gel', n'est pas encore dessiné : voir `etatDuGel`, js/pouvoirs.js, et `map.glace`, js/glace.js.)
     }
     for (const fx of w.effects) {
       if (fx.kind === 'butin') this.butin(ctx, P, fx);

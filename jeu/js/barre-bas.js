@@ -413,6 +413,8 @@ export const FICHES_DES_GESTES = {
   pluie: { icone: 'pluie', get nom() { return txt('Pluie d’étoiles'); }, get dit() { return txt('Des étoiles tombent là où vous touchez'); }, get consigne() { return txt('Touchez l’endroit où les étoiles doivent tomber'); } },
   dome: { icone: 'dome', get nom() { return txt('Dôme'); }, get dit() { return txt('Vos troupes sous le dôme ne craignent plus les flèches'); }, get consigne() { return txt('Touchez vos soldats à protéger'); } },
   portail: { icone: 'portailAstral', get nom() { return txt('Portail d’étoiles'); }, get dit() { return txt('Dix soldats passent d’un endroit à un autre ; il met 5 secondes à s’ouvrir, et tout le monde le voit'); }, get consigne() { return txt('Touchez d’abord les soldats qui doivent partir'); } },
+  // (Son icône est celle de la Marée, en attendant la sienne.)
+  gel: { icone: 'maree', get nom() { return txt('Grand Gel'); }, get dit() { return txt('Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts'); }, get consigne() { return txt('Touchez l’endroit à geler'); } },
 };
 
 /** Les boutons du pouvoir, à gauche de l'écran, et le cadran du soleil, en haut, dès qu'un Solarien joue. */
@@ -508,6 +510,7 @@ export class BarrePouvoir {
     const { world } = this.game, c = world.pouvoirs.camp(this.moi), part = Math.floor(c.jauge * 100);
     this.game.audio.play('error');
     if (geste === 'maree') this.ui.toast(txt`La marée monte : ${part} %. Des bateaux de pêche au travail la remplissent plus vite`);
+    else if (geste === 'gel') this.ui.toast(txt`Le froid revient : ${part} %. Le Grand Gel se prépare tout seul`);
     else if (geste === 'rage') this.ui.toast(world.time < c.jusque ? txt('Le clan charge déjà !') : txt`Rage : ${part} %. Elle monte quand le clan se bat, et retombe en temps de paix`);
     else this.ui.toast(txt`Il faut ${world.pouvoirs.cout(geste)} de poussière d’étoiles : envoyez des ouvriers aux puits qui brillent`);
   }

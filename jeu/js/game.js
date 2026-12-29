@@ -24,6 +24,7 @@ import { Debords } from './debords.js';
 import { Transport } from './transport.js';
 import { Formation } from './formation.js';
 import { Pouvoirs, POUSSIERE } from './pouvoirs.js';
+import { Glace } from './glace.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -102,11 +103,11 @@ function makePlayer(index, name, isAI, civ = DEFAULT_CIV) {
     ageProgress: null,
     techs: new Set(),
     defeated: false,
-    // (Les huit derniers sont affaire de peuple : ses traits de départ, puis sa technologie — voir CIVILISATIONS.)
+    // (Les neuf derniers sont affaire de peuple : ses traits de départ, puis sa technologie — voir CIVILISATIONS.)
     mods: {
       attackMelee: 0, attackPierce: 0, meleeArmor: 0, pierceArmor: 0,
       villagerSpeed: 1, villagerCarry: 0, range: 0, gatherRate: 1,
-      porteeDesTours: 0, vieDesBatiments: 100, construction: 100, formation: 100, vieInfanterie: 0, vitesseArmee: 100, rage: 0, chaine: 0,
+      porteeDesTours: 0, vieDesBatiments: 100, construction: 100, formation: 100, vieInfanterie: 0, vitesseArmee: 100, rage: 0, chaine: 0, perceArmure: 0,
       ...(CIVILISATIONS[civDe(civ)].mods || {}),
     },
     // `destroyed` : le prix cumulé des troupes et bâtiments adverses abattus (voir detailScore).
@@ -198,6 +199,7 @@ export class World {
     this.debords = new Debords(this);     // les cases où un bâtiment dépasse de son emprise (js/debords.js)
     this.transport = new Transport(this);   // les troupes à bord des navires (js/transport.js)
     this.formation = new Formation(this);   // l'ordre de bataille des groupes (js/formation.js)
+    this.glace = new Glace(this);           // l'eau prise par un Grand Gel (js/glace.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
@@ -450,7 +452,9 @@ export class World {
   deposerCarcasse(animal) {
     const map = this.map;
     let tx = Math.floor(animal.x / TILE), ty = Math.floor(animal.y / TILE);
-    if (!map.inBounds(tx, ty) || map.resources.has(map.idx(tx, ty)) || (map.blocked[map.idx(tx, ty)] & (BLOCK.BUILDING | BLOCK.TERRAIN))) {
+    // (Ni sur la glace : la viande coulerait avec elle.)
+    const glace = (x, y) => !!map.glace && map.glace[map.idx(x, y)] > 0;
+    if (!map.inBounds(tx, ty) || map.resources.has(map.idx(tx, ty)) || (map.blocked[map.idx(tx, ty)] & (BLOCK.BUILDING | BLOCK.TERRAIN)) || glace(tx, ty)) {
       // Pas findFreeTile : une carcasse déjà là ne bloque pas le passage, il
       // rendrait sa case, qu'addResource refuserait — la nourriture perdue.
       let libre = null;
@@ -459,7 +463,7 @@ export class World {
           for (let dx = -r; dx <= r && !libre; dx++) {
             const x = tx + dx, y = ty + dy;
             if (Math.max(Math.abs(dx), Math.abs(dy)) === r && !map.isBlocked(x, y)
-                && !map.resources.has(map.idx(x, y))) libre = { tx: x, ty: y };
+                && !map.resources.has(map.idx(x, y)) && !glace(x, y)) libre = { tx: x, ty: y };
           }
         }
       }
@@ -516,6 +520,7 @@ export class World {
       if (u.dead || u.garrisonedIn) continue;
       const utx = Math.floor(u.x / TILE), uty = Math.floor(u.y / TILE);
       const dessous = utx >= tx && utx < tx + size && uty >= ty && uty < ty + size;
+      if (this.glace.pris(u)) continue;   // (un navire pris dans la glace : rien ne l'en sort avant qu'elle fonde)
       if (u.def.naval) {   // un port posé sur un navire le pousse au large
         const libre = u.carte.isBlocked(utx, uty) ? u.carte.findOpenTile(utx, uty, 8) : null;
         if (libre) { u.x = libre.tx * TILE + TILE / 2; u.y = libre.ty * TILE + TILE / 2; u.path = null; u.pathIndex = 0; }
@@ -1011,10 +1016,12 @@ export class World {
 
   /**
    * L'un est un navire, l'autre une troupe ou un bâtiment à terre : aucun des
-   * deux n'ira au contact de l'autre. (Un port est des deux mondes.)
+   * deux n'ira au contact de l'autre. (Un port est des deux mondes. Un navire
+   * pris dans la glace aussi, pour une troupe : elle y va à pied.)
    */
   elementsOpposes(a, b) {
     if (a.kind !== 'unit' || (b.kind === 'building' && b.def.rive)) return false;
+    if (!a.def.naval && b.def.naval && this.glace.pris(b)) return false;
     return !!a.def.naval !== !!b.def.naval;
   }
 
@@ -1182,6 +1189,8 @@ export class World {
       this.pushEvent({ type: 'shoot', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat, magie: attacker.player?.civ === 'mage' && !attacker.def.naval });
     } else {
       target.takeDamage(damage, attacker);
+      // (Le Géant de givre : qui survit à son coup reste cassant un moment. Ni un bâtiment, ni un navire, ni une bête : Pouvoirs.cassante.)
+      if (attacker.def.coupCassant && target.kind === 'unit' && !target.dead) target.cassantJusque = this.time + attacker.def.coupCassant;
       this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ });
       this.pushEvent({ type: 'melee', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat });
       if (attacker.def.morsures > 1) this.morsuresVoisines(attacker, target);
@@ -1286,7 +1295,7 @@ export class World {
       // Tir ami : la troupe encaisse sans passer par onDamaged — ni riposte
       // contre sa propre catapulte, ni alerte d'attaque, ni victoire comptée.
       amis++;
-      e.hp -= degats;
+      e.hp -= degats * this.pouvoirs.fragilite(e);
       e.lastHitAt = this.time;
       if (e.hp <= 0) { e.hp = 0; this.killEntity(e, null); }
     }
@@ -1673,6 +1682,8 @@ export class World {
       case 'rage': mods.rage += 3; break;
       // Les Astréens : le tir de leurs troupes rebondit, pour cinquante pour cent des dégâts (rebondir).
       case 'chaine': mods.chaine = 50; break;
+      // Les Boréens : au corps à corps, leurs troupes ignorent un peu de l'armure d'en face (computeDamage, js/entities.js).
+      case 'haches': mods.perceArmure += 2; break;
     }
   }
 
@@ -1784,6 +1795,7 @@ export class World {
         if (!this.map.inBounds(x, y)) return false;
         if (cede(x, y)) continue;
         const i = this.map.idx(x, y);
+        if (this.map.glace && this.map.glace[i]) return false;   // (on ne bâtit pas sur la glace, pas même un port)
         // (Un port tient sur l'eau comme sur la terre ferme.)
         const libre = def.rive && this.map.terrain[i] === TERRAIN.WATER ? this.map.blocked[i] & ~BLOCK.TERRAIN : this.map.blocked[i];
         if (libre !== 0) return false;
@@ -1811,7 +1823,7 @@ export class World {
       for (let x = tx - 1; x <= tx + size; x++) {
         const inside = x >= tx && x < tx + size && y >= ty && y < ty + size;
         if (inside) continue;
-        if (this.map.inBounds(x, y) && !this.map.isBlocked(x, y)) return true;
+        if (this.map.inBounds(x, y) && !this.map.isBlocked(x, y) && !(this.map.glace && this.map.glace[this.map.idx(x, y)])) return true;   // (la glace ne compte pas : elle fondra)
       }
     }
     return false;

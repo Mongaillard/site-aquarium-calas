@@ -434,7 +434,7 @@ export const BUILDING_TYPES = {
     id: 'blacksmith', name: 'Forge', icon: 'blacksmith', fem: true,
     cost: { wood: 150 }, buildTime: 40, hp: 800, size: 3,
     meleeArmor: 2, pierceArmor: 7, los: 6, age: 1,
-    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine'],
+    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches'],
     desc: 'Améliore l’armement et l’armure de toutes vos troupes.',
   },
   temple: {
@@ -521,6 +521,12 @@ export const TECHS = {
     id: 'chaine', name: 'Chaîne d’éclairs', icon: 'chaine', civ: 'mage',
     cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
     desc: 'Le tir de vos troupes rebondit sur un deuxième ennemi, pour la moitié des dégâts.',
+  },
+  // (Son icône est celle des Lames forgées, en attendant la sienne.)
+  haches: {
+    id: 'haches', name: 'Haches de fer noir', icon: 'forging', civ: 'boreen',
+    cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
+    desc: 'Vos troupes au corps à corps percent 2 points d’armure des troupes ennemies.',
   },
 };
 
@@ -737,15 +743,21 @@ export const DEFAULT_CIV = 'atlante';
  *             `porteeDesTours` (cases de portée en plus pour ses tours),
  *             `vieDesBatiments` (leurs points de vie, en pour cent),
  *             `construction` (vitesse de leurs chantiers, en pour cent),
- *             `formation` (vitesse à former leurs soldats, en pour cent) ;
+ *             `formation` (vitesse à former leurs soldats, en pour cent),
+ *             `perceArmure` (points d'armure que ses troupes au corps à corps ignorent) ;
  *   vitesse : ses troupes qui marchent plus vite, en pour cent de leur vitesse ;
  *   troupes : ce qui change dans la définition d'une troupe (voir troupeDe) —
  *             `regen` (points de vie rendus par seconde hors du combat),
- *             `balayage` (le coup touche tous les ennemis devant elle) ;
+ *             `balayage` (le coup touche tous les ennemis devant elle),
+ *             `coupCassant` (secondes où sa cible reste cassante — js/pouvoirs.js) ;
  *   tech    : sa technologie propre (TECHS) ;
  *   armee, prefere : ce que son ordinateur forme, âge par âge, et le bâtiment
- *             militaire qu'il bâtirait d'abord (js/ai.js) — absents, il joue comme toujours.
- * Chacun a aussi son pouvoir (js/pouvoirs.js) : la Marée, le Zénith, le Pillage et la Rage, la Poussière d'étoiles.
+ *             militaire qu'il bâtirait d'abord (js/ai.js) — absents, il joue comme toujours ;
+ *   enPreparation : ses règles sont écrites, pas ses images. Une partie peut le jouer par son identifiant (un essai, une
+ *             sauvegarde), mais rien ne le propose : tout ce qui offre un peuple passe par `peuplesOfferts`, ci-dessous.
+ *             D'ici là il emprunte les images des Atlantes. Ses images livrées, on retire le drapeau.
+ * Chacun a aussi son pouvoir (js/pouvoirs.js) : la Marée, le Zénith, le Pillage et la Rage, la Poussière d'étoiles,
+ * le Grand Gel. (Les Boréens, le cinquième, n'ont été mesurés que sur une dizaine de cartes : à reprendre avant de les proposer.)
  * Les peuples et leurs pouvoirs sont réglés les uns contre les autres de deux façons : des armées pareilles qui se
  * rencontrent, avec et sans pouvoir (`npm run duels`), et des parties entières entre ordinateurs (`npm run
  * peuples`), en Escarmouche ET en Express — un réglage bon dans l'une peut être mauvais dans l'autre. Aucun peuple
@@ -966,7 +978,59 @@ export const CIVILISATIONS = {
       hydra: 'assets/portrait-mage-dragon.webp',
     },
   },
+  // Les Nordiques. (Nom et images : atelier-blender/boreens-consignes.md. Les noms des navires et des bâtiments sont à confirmer.)
+  boreen: {
+    id: 'boreen', name: 'Boréens', desc: 'Peuple du grand Nord', enPreparation: true,
+    devise: 'Ils passent partout.',
+    traits: [
+      'Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 25 % de dégâts en plus.',
+      'La glace craque 6 secondes avant de fondre : les troupes qui restent dessus sont perdues, dans les deux camps.',
+      'Guerriers, Lanciers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.',
+      'Leurs drakkars portent 10 soldats, leurs grands drakkars 20.',
+      'Le Géant de givre est énorme et lent : son coup laisse l’ennemi cassant pendant 3 secondes.',
+      'Technologie propre : Haches de fer noir, le corps à corps perce 2 points d’armure.',
+    ],
+    mods: {},
+    troupes: {
+      // (Deux points de vie de plus pèsent lourd au corps à corps : à 50, 106 et 92, ils gagnaient neuf duels sur dix sans leur pouvoir.)
+      militia: { hp: 47 }, spearman: { hp: 47 }, knight: { hp: 103 }, champion: { hp: 88 },
+      archer: { hp: 27 }, crossbowman: { hp: 36 },
+      trireme: { transport: { places: 10, pont: 15 } }, grandNavire: { transport: { places: 20, pont: 25 } },
+      hydra: { morsures: 1, hp: 340, speed: 0.7, attack: 22, attackSpeed: 2.6, coupCassant: 3 },
+    },
+    tech: 'haches',
+    noms: {
+      villager: { name: 'Colon' },
+      militia: { name: 'Guerrier' },
+      spearman: { name: 'Lancier du fjord', pluriel: 'Lanciers du fjord' },
+      archer: { name: 'Archère des neiges', pluriel: 'Archères des neiges' },
+      crossbowman: { name: 'Lance-haches', pluriel: 'Lance-haches', desc: 'Jette de lourdes haches, de plus loin que l’Archère : elles percent l’armure de l’infanterie. Lent à reprendre son élan.' },
+      horseArcher: { name: 'Archer sur élan', pluriel: 'Archers sur élan', desc: 'Tireur sur un élan : rapide, il tire puis s’esquive — idéal pour harceler. Craint les lances.' },
+      scout: { name: 'Éclaireur sur renne', pluriel: 'Éclaireurs sur renne' },
+      knight: { name: 'Cavalier ours', pluriel: 'Cavaliers ours', desc: 'Un ours polaire et son cavalier. Fonce sur les tireurs et les ouvriers.' },
+      champion: { name: 'Berserker', desc: 'Vêtu de fourrures et de fer noir, une hache dans chaque main : il tient la ligne là où le Guerrier plie.' },
+      priest: { name: 'Voyante' },
+      ram: { name: 'Bélier à tête de loup', pluriel: 'Béliers à tête de loup' },
+      catapult: { name: 'Catapulte de givre', pluriel: 'Catapultes de givre' },
+      pavoisier: { name: 'Mur-de-bois', pluriel: 'Murs-de-bois' },
+      frondeur: { name: 'Javelinier', desc: 'Tireur bon marché : ses javelots abattent les archers et les archers montés. Portée courte, et rien pour se défendre au corps à corps.' },
+      sapeur: { name: 'Brise-murs', pluriel: 'Brise-murs' },
+      triton: { name: 'Mercenaire atlante', pluriel: 'Mercenaires atlantes' },
+      hydra: { name: 'Géant de givre', pluriel: 'Géants de givre', desc: 'Un géant éveillé au Cercle de Givre : il encaisse comme deux escouades, et son coup laisse l’ennemi cassant un moment. Très lent. Occupe 3 places de population.' },
+      trireme: { name: 'Drakkar', desc: 'Navire de guerre rapide : ses archères tirent sur les navires et sur les rives. Transporte 10 soldats ou ouvriers.' },
+      grandNavire: { name: 'Grand drakkar', pluriel: 'Grands drakkars', desc: 'Une forteresse flottante : sa catapulte coule les navires et rase les bâtiments proches du rivage. Transporte 20 soldats ou ouvriers.' },
+      towncenter: { name: 'Grande Halle', fem: true, desc: 'Forme les colons, stocke les ressources et permet de passer à l’âge suivant.' },
+      archery: { name: 'Archerie', desc: 'Entraîne Archères, Javeliniers, Lance-haches et tireurs sur élan.' },
+      temple: { name: 'Cercle de Givre', desc: 'Forme les Voyantes, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Géant de givre.' },
+    },
+    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+  },
 };
+
+/** Les peuples que le jeu propose — l'accueil, un tirage d'adversaire, une mesure : tous, sauf ceux qui sont en préparation. */
+export function peuplesOfferts() {
+  return Object.values(CIVILISATIONS).filter((c) => !c.enPreparation);
+}
 
 /** L'identifiant d'une civilisation connue, sinon celle par défaut (réglage ou sauvegarde abîmés). */
 export function civDe(id) {

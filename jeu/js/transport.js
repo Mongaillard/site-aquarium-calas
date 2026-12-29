@@ -187,6 +187,7 @@ export class Transport {
    */
   accostage(navire, loin, prix, eviter = null) {
     const { map } = this.world, { w } = map, mer = navire.carte, portee = PORTEE[navire.def.naval], r = Math.ceil(portee);
+    const glace = (l) => !!map.glace && map.glace[l] > 0;   // (on n'accoste pas à la glace : elle fondra)
     const depart = mer.isBlocked(caseDe(navire.x), caseDe(navire.y)) ? mer.findFreeTile(caseDe(navire.x), caseDe(navire.y), 4) : { tx: caseDe(navire.x), ty: caseDe(navire.y) };
     if (!depart) return null;
     const route = eloignements(mer, depart.tx, depart.ty), terre = this.world.remparts.carteDe(navire.playerIndex), murs = this.world.debords.cases;
@@ -195,7 +196,7 @@ export class Transport {
       .map((u) => (u.escale ? [u.escale.mx, u.escale.my, 3.6] : [u.x, u.y, 2.6]));
     // (Au large, aucune rive à portée : la plupart des cases d'eau. `rives` les compte par rectangle, d'un coup d'œil.)
     const W = w + 1, rives = new Int32Array(W * (map.h + 1)), a = (x, y) => (y + 1) * W + x + 1;
-    for (let y = 0, l = 0; y < map.h; y++) for (let x = 0; x < w; x++, l++) rives[a(x, y)] = rives[a(x, y) - 1] + rives[a(x, y) - W] - rives[a(x, y) - W - 1] + (terre.isBlocked(x, y) || (loin && loin[l] < 0) || (murs && murs[l]) ? 0 : 1);
+    for (let y = 0, l = 0; y < map.h; y++) for (let x = 0; x < w; x++, l++) rives[a(x, y)] = rives[a(x, y) - 1] + rives[a(x, y) - W] - rives[a(x, y) - W - 1] + (terre.isBlocked(x, y) || (loin && loin[l] < 0) || (murs && murs[l]) || glace(l) ? 0 : 1);
     let choix = null, moindre = Infinity, marche = 0;
     for (let m = 0; m < route.length; m++) {
       if (route[m] < 0) continue;
@@ -207,7 +208,7 @@ export class Transport {
       for (let ly = Math.max(0, my - r); ly <= Math.min(map.h - 1, my + r); ly++) {
         for (let lx = Math.max(0, mx - r); lx <= Math.min(w - 1, mx + r); lx++) {
           const l = ly * w + lx, d = Math.hypot(lx - mx, ly - my);
-          if (d > portee || terre.isBlocked(lx, ly) || (loin && loin[l] < 0) || (murs && murs[l])) continue;
+          if (d > portee || terre.isBlocked(lx, ly) || (loin && loin[l] < 0) || (murs && murs[l]) || glace(l)) continue;
           if (gene === null) gene = pris.some(([x, y, q]) => Math.hypot(x - milieu(mx), y - milieu(my)) < q * TILE) ? 40 : 0;
           const cout = prix(loin ? loin[l] : 0, route[m]) + d * 0.6 + gene + (eviter ? eviter[l] : 0);
           if (cout >= moindre || !this.eauEntre(lx, ly, mx, my) || (!loin && terre.floodSize(lx, ly, 14) < 14)) continue;
@@ -253,7 +254,7 @@ export class Transport {
   tenir(navire, dt) {
     const { world } = this, e = navire.escale;
     for (const u of navire.garrison) { u.x = navire.x; u.y = navire.y; }
-    if (e && !e.aQuai && this.approcher(navire, e, dt)) return true;
+    if (e && !e.aQuai && !world.glace.pris(navire) && this.approcher(navire, e, dt)) return true;   // (pris dans la glace, il n'approche plus)
     if (e && e.aQuai) { this.servir(navire, e); navire.passerelle.fin = world.time + 0.6; }
     if (navire.passerelle && world.time >= navire.passerelle.fin) navire.passerelle = null;
     return !!navire.passerelle;
@@ -317,7 +318,7 @@ export class Transport {
       if (!(murs && murs[file[t]]) && Math.max(Math.abs(x - lx), Math.abs(y - ly)) > 1) cases.push(file[t]);
       for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
         const n = (y + dy) * w + x + dx;
-        if (carte.inBounds(x + dx, y + dy) && !vus.has(n) && !carte.isBlocked(x + dx, y + dy)) { vus.add(n); file.push(n); }
+        if (carte.inBounds(x + dx, y + dy) && !vus.has(n) && !carte.isBlocked(x + dx, y + dy) && !(carte.glace && carte.glace[n])) { vus.add(n); file.push(n); }
       }
     }
     return cases;

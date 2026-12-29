@@ -14,7 +14,10 @@ export const TERRAIN = { GRASS: 0, GRASS_DARK: 1, DIRT: 2, SAND: 3, WATER: 4 };
 // PORTAIL : la case d'un portail, un bit par équipe (« << équipe », de 0 à 3).
 // Elle est fermée à tous, sauf à cette équipe, dont la carte ne regarde pas ce
 // bit-là (voir `masque`, et Remparts.carteDe dans js/remparts.js).
-export const BLOCK = { TERRAIN: 1, RESOURCE: 2, BUILDING: 4, PORTAIL: 8 };
+// GLACE : sur les cartes marines seulement, l'eau prise par le Grand Gel — un
+// navire n'y passe pas (js/glace.js). À terre, la glace ne bloque rien : elle
+// retire au contraire le TERRAIN de ses cases, le temps qu'elle tient.
+export const BLOCK = { TERRAIN: 1, RESOURCE: 2, BUILDING: 4, PORTAIL: 8, GLACE: 128 };
 
 /** Bruit de valeur lissé, sommé sur plusieurs octaves. */
 function valueNoise(rng, w, h, scale, octaves = 3) {
@@ -148,6 +151,10 @@ export class GameMap {
     // Compte les changements de `blocked` par un bâtiment ou un gisement :
     // ce qu'on a relevé de la carte (Remparts.zonesDe) sait ainsi s'il est périmé.
     this.releve = { version: 0 };
+    // L'eau prise en glace par un Grand Gel (js/glace.js), une valeur par case : 0 rien, 1 glace, 2 glace qui craque
+    // — ou null tant qu'il n'y en a pas. `terrain` ne change pas : dessous, c'est toujours de l'eau.
+    /** @type {Uint8Array|null} */
+    this.glace = null;
     /** @type {Map<number, {type:string, amount:number, max:number, variant:number, tx:number, ty:number}>} */
     this.resources = new Map();
     this.startPositions = [];

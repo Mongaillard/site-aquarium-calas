@@ -59,6 +59,11 @@ export function userDuPouvoir(world, i) {
     const sousLesTours = miens.find((u) => ennemisPres(world, i, u.x, u.y, POUVOIRS.maree.rayon * TILE).tours > 0);
     return sousLesTours && miens.length >= 5 && p.lancer(i, 'maree', sousLesTours.x, sousLesTours.y) ? 'maree' : null;
   }
+  if (c.genre === 'gel') {
+    // Là où l'ennemi est le plus nombreux, qu'on l'attaque ou qu'il soit chez soi : il y encaisse davantage. (Pour passer l'eau : js/ai-glace.js.)
+    const amas = amasDEnnemis(world, i, miens, POUVOIRS.gel.rayon * TILE);
+    return amas && amas.compte >= 4 && p.lancer(i, 'gel', amas.x, amas.y) ? 'gel' : null;
+  }
   // Les Astréens : un dôme quand les traits pleuvent sur leur troupe, sinon une pluie sur le gros de l'ennemi.
   const E = POUVOIRS.etoiles;
   if (c.poussiere >= E.dome.cout && !world.pouvoirs.zones.some((z) => z.genre === 'dome' && z.camp === i)) {

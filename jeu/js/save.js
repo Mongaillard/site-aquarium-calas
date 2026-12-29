@@ -141,6 +141,7 @@ function serializeUnit(u) {
     // L'heure du dernier coup reçu : l'IA lève une alerte où plus personne ne
     // se bat (voir alerteFondee) — oubliée, elle la levait en plein combat.
     lastHitAt: u.lastHitAt,
+    ...(u.cassantJusque > u.world.time ? { cassantJusque: u.cassantJusque } : {}),   // (le coup d'un Géant de givre)
     // Un animal : sa pâture et ses minuteries (voir Animal).
     animal: u.isAnimal ? { home: point(u.home), wanderTimer: u.wanderTimer, fleeTimer: u.fleeTimer, captureCooldown: u.captureCooldown } : null,
   };
@@ -205,6 +206,7 @@ function serializeAI(ai) {
     // (Sur une carte où il peut prendre la mer : ce qu'il en sait, et le débarquement en cours — voir ai-debarquement.js.)
     ...(carteDeMer(ai) ? { mer: { ...ai.mer, port: ai.rechercheDuPort || 0, sortie: ai.sortie || 0 } } : {}),
     ...(ai.debarquement ? { debarquement: structuredClone(ai.debarquement) } : {}),
+    ...(ai.gue ? { gue: structuredClone(ai.gue) } : {}),   // (… ou son passage sur la glace : ai-glace.js)
   };
 }
 
@@ -452,6 +454,7 @@ export function restoreWorld(data) {
     u.fleeUntil = saved.fleeUntil;
     u.spawnTime = saved.spawnTime;
     u.lastHitAt = saved.lastHitAt ?? -999;
+    u.cassantJusque = saved.cassantJusque || 0;
     u.pathPending = !!saved.pathPending;
     u.pathRequest = saved.pathRequest ? { ...saved.pathRequest, rect: saved.pathRequest.rect ? { ...saved.pathRequest.rect } : null } : null;
     u.pathSeq = saved.pathSeq || 0;
@@ -560,6 +563,7 @@ export function restoreWorld(data) {
       ai.rechercheDuPort = port; ai.sortie = sortie;
     }
     ai.debarquement = saved.debarquement ? structuredClone(saved.debarquement) : null;
+    ai.gue = saved.gue ? structuredClone(saved.gue) : null;
     ai.poserZones();
   }
 
@@ -567,6 +571,8 @@ export function restoreWorld(data) {
   if (world.scenario) world.scenario.reprendre(data.scenario);
 
   // 6. Terrain découvert, population, état dérivé.
+  // (La glace d'un Grand Gel se déduit des gels repris, une fois les bâtiments en place : rien n'en est enregistré.)
+  world.glace.relever();
   world.fog.explored = decodeBytes(data.fog, world.map.w * world.map.h);
   world.fog.dirty = true;
   world.recomputePopulation();

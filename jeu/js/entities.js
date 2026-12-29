@@ -97,7 +97,9 @@ export function computeDamage(attackerDef, player, target) {
   if (attackerDef.bonusType && attackerDef.bonusType[target.type]) atk += attackerDef.bonusType[target.type];
   // (Le midi des Solariens, le cri des Gorvaks : l'armée cogne plus fort, pas les bâtiments — js/pouvoirs.js.)
   if (attackerDef.class && player.force && player.force !== 100) atk = (atk * player.force) / 100;
-  const armor = type === 'melee' ? target.meleeArmor() : target.pierceArmor();
+  let armor = type === 'melee' ? target.meleeArmor() : target.pierceArmor();
+  // (Les haches des Boréens : au corps à corps, leurs troupes ignorent un peu de l'armure des troupes — pas des bâtiments.)
+  if (mods.perceArmure && type === 'melee' && attackerDef.class && target.kind === 'unit' && armor > 0) armor = Math.max(0, armor - mods.perceArmure);
   return Math.max(1, atk - armor);
 }
 
@@ -138,6 +140,7 @@ class Entity {
 
   takeDamage(amount, source) {
     if (this.dead) return;
+    amount *= this.world.pouvoirs.fragilite(this);   // (prise dans le givre, elle casse plus vite)
     this.hp -= amount;
     this.lastHitAt = this.world.time;
     this.world.onDamaged(this, source, amount);
@@ -200,6 +203,7 @@ export class Unit extends Entity {
     this.blockedTime = 0;   // temps passé sans pouvoir atteindre sa cible
     this.fleeUntil = 0;     // mise à l'abri en cours (piloté par l'IA)
     this.rallyAfterFight = null;  // destination d'un déplacement interrompu par un combat
+    this.cassantJusque = 0;       // frappée par un Géant de givre : cassante jusqu'à cette heure (Pouvoirs.cassante)
     this.breche = null;           // mur que l'on perce pour atteindre sa cible : { cible, auto, revoir } (voir percer)
     this.reprise = null;          // bâtiment délaissé le temps d'une riposte : { batiment, auto, x, y }
     this.posteAvantAbri = null;   // poste quitté au son de la cloche, repris en sortant
@@ -519,6 +523,7 @@ export class Unit extends Entity {
         if (passe === 0 && pris.has(cote)) continue;
         const x = cx + ox * marge, y = cy + oy * marge;
         if (x < r || y < r || x > map.pixelWidth - r || y > map.pixelHeight - r || !map.canStand(x, y, r)) continue;
+        if (this.world.glace.en(x, y)) continue;   // (on ne s'installe pas sur la glace)
         const stx = Math.floor(x / TILE), sty = Math.floor(y / TILE);
         // un côté qui débouche sur un espace fermé (poche de forêt) passe après
         const enclave = map.floodSize(stx, sty, 40) < 40 ? 4 * TILE : 0;
@@ -728,7 +733,9 @@ export class Unit extends Entity {
     if (this.approcheSuspendue > 0) this.approcheSuspendue -= dt;
     if (this.gatherAnim > 0) this.gatherAnim -= dt;
     if (this.passage) { this.world.transport.passer(this, dt); return; }   // sur une passerelle : elle la finit d'abord
-    if (this.garrison && this.world.transport.tenir(this, dt)) return;     // un navire à quai ne bouge pas
+    const aQuai = this.garrison && this.world.transport.tenir(this, dt);   // un navire à quai ne bouge pas…
+    if (this.world.glace.pris(this)) { this.world.glace.tenirTete(this, dt); return; }   // … ni un navire pris dans la glace
+    if (aQuai) return;
 
     // Désempilement : les unités à l'arrêt ou au corps à corps se repoussent
     // doucement, sinon une escouade finit dessinée sur un seul pixel.
@@ -774,7 +781,7 @@ export class Unit extends Entity {
    *  - défensif / agressif : tout ennemi dans le champ de vision
    */
   tryAcquireTarget(dt) {
-    if (this.stance === 'passive' || this.escale) return false;
+    if (this.stance === 'passive' || this.escale || this.world.glace.craqueSous(this)) return false;
     this.scanCooldown -= dt;
     if (this.scanCooldown > 0) return false;
     this.scanCooldown = 0.4;
@@ -1447,6 +1454,7 @@ export class Unit extends Entity {
       }
       return true;
     }
+    if (this.world.glace.retient(this)) return false;   // au bord d'une glace qui craque, sans le temps de passer : elle attend
 
     const map = this.carte;
     const r = this.demiCorps;
@@ -1781,7 +1789,10 @@ export class Building extends Entity {
     for (let y = this.ty; y < this.ty + this.size; y++) {
       for (let x = this.tx; x < this.tx + this.size; x++) map.unblock(x, y, this.fermeture);
     }
-    if (this.def.rive) releverLaMer(map, this.tx - 2, this.ty - 2, this.tx + this.size + 1, this.ty + this.size + 1);
+    if (this.def.rive) {
+      releverLaMer(map, this.tx - 2, this.ty - 2, this.tx + this.size + 1, this.ty + this.size + 1);
+      if (map.glace) this.world.glace.relever();   // (un gel en cours prend l'eau qu'il couvrait)
+    }
   }
 
   rangePx() {

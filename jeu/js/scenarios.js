@@ -21,7 +21,7 @@
 // (test/scenarios.test.js).
 // ---------------------------------------------------------------------------
 
-import { TILE, UNIT_TYPES, BUILDING_TYPES, GAME_MODES, CIVILISATIONS, nomDe, civDe, troupeDe } from './config.js';
+import { TILE, UNIT_TYPES, BUILDING_TYPES, GAME_MODES, CIVILISATIONS, peuplesOfferts, nomDe, civDe, troupeDe } from './config.js';
 import { STATE } from './entities.js';
 import { txt, nombreLocal } from './langue.js';
 
@@ -344,7 +344,7 @@ export function formatDe(def) {
 export function peupleAdverseDe(def, civ, parDefaut) {
   if (def && def.civAdverse === 'autre') {
     const mien = civDe(civ);
-    return Object.keys(CIVILISATIONS).find((c) => c !== mien) || mien;
+    return (peuplesOfferts().find((c) => c.id !== mien) || { id: mien }).id;
   }
   return civDe((def && def.civAdverse) || parDefaut);
 }

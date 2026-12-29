@@ -12,7 +12,7 @@ import { World } from '../js/game.js';
 import { AIPlayer } from '../js/ai.js';
 import { serializeWorld, restoreWorld, SAVE_VERSION } from '../js/save.js';
 import {
-  AGES, BUILDING_TYPES, UNIT_TYPES, CIVILISATIONS, DIFFICULTIES, GAME_MODES, GAME_SPEEDS, MAP_SIZES,
+  AGES, BUILDING_TYPES, UNIT_TYPES, CIVILISATIONS, peuplesOfferts, DIFFICULTIES, GAME_MODES, GAME_SPEEDS, MAP_SIZES,
   TICKS_PER_SECOND, civDe, nomDe, portraitDe, PLAYER_COLORS, COULEURS_EQUIPES,
 } from '../js/config.js';
 import { UI, encreDeCamp, imageBatiment, illustrationDeFin, resumeReglages, toucherNouvellePartie, DELAI_EFFACER } from '../js/ui.js';
@@ -37,7 +37,8 @@ const lire = (chemin) => readFileSync(new URL(chemin, import.meta.url), 'utf8');
 const existe = (chemin) => existsSync(new URL(`../${chemin}`, import.meta.url));
 const html = lire('../index.html'), css = lire('../css/jeu.css');
 const main = lire('../js/main.js'), ui = lire('../js/ui.js');
-const civs = Object.keys(CIVILISATIONS);
+// (L'accueil, ses tuiles et ses affiches : les peuples que l'on propose. Un peuple en préparation n'y est pas — voir boreens.test.js.)
+const civs = peuplesOfferts().map((c) => c.id), tous = Object.keys(CIVILISATIONS);
 
 /** Le contenu de la première règle de la feuille de style qui porte exactement ce sélecteur. */
 const regle = (selecteur) => (css.match(new RegExp('(?:^|\\n)' + selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}')) || ['', ''])[1];
@@ -189,7 +190,7 @@ console.log('\n--- Le résumé des réglages ---');
     lu({ civAdverse: 'martien', mode: 'tournoi', difficulty: '', mapSize: 'geante', speed: 'lumiere' }) === 'Atlantes en face'
     && lu({}) === 'Atlantes en face');
   let incomplets = 0, malCoupes = 0, total = 0;
-  for (const civAdverse of civs) for (const mode of Object.keys(GAME_MODES)) for (const difficulty of Object.keys(DIFFICULTIES)) {
+  for (const civAdverse of tous) for (const mode of Object.keys(GAME_MODES)) for (const difficulty of Object.keys(DIFFICULTIES)) {
     for (const mapSize of Object.keys(MAP_SIZES)) for (const v of GAME_SPEEDS) {
       total++;
       const brut = resumeReglages({ civAdverse, mode, difficulty, mapSize, speed: v.id });
@@ -435,7 +436,7 @@ essai('panneau de sélection', () => {
     BUILDING_TYPES.stable.trains.every((t) => !portraitDe(t, 'atlante') || fauxA.nodes.commands.innerHTML.includes(`src="${portraitDe(t, 'atlante')}"`))
     && !fauxA.nodes.commands.innerHTML.includes('portrait-sol-'));
   check('chaque portrait cité par le jeu est livré',
-    Object.keys(UNIT_TYPES).every((t) => civs.every((c) => !portraitDe(t, c) || existe(portraitDe(t, c)))));
+    Object.keys(UNIT_TYPES).every((t) => tous.every((c) => !portraitDe(t, c) || existe(portraitDe(t, c)))));
 });
 
 essai('écran de fin', () => {

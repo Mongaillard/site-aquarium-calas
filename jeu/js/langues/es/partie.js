@@ -551,4 +551,10 @@ export default {
   "Pluie d’étoiles : écartez vos soldats du cercle !": "Lluvia de estrellas: ¡saca a tus soldados del círculo!",
   "Un dôme protège l’ennemi : vos flèches n’y entrent pas": "Una cúpula protege al enemigo: tus flechas no entran",
   "Aucun puits d’étoiles à portée : explorez": "Ningún pozo de estrellas al alcance: explora",
+
+  // Le Grand Gel des Boréens (js/pouvoirs.js).
+  "Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler": "La Gran Helada está lista: toca su botón y luego el lugar que quieres helar",
+  "La glace craque ! Ramenez vos troupes à terre": "¡El hielo se agrieta! Devuelve tus tropas a tierra",
+  "La glace a cédé sous {0} des vôtres": "El hielo cedió bajo {0} de los tuyos",
+  "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Gran Helada enemiga: saca a tus soldados de la escarcha, en ella reciben más daño",
 };

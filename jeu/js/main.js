@@ -5,7 +5,7 @@
 import {
   TILE, TICKS_PER_SECOND, AGES, DIFFICULTIES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, tailleDeCarte, BUILDING_TYPES,
   GAME_MODES, DEFAULT_MODE, GAME_SPEEDS, DEFAULT_SPEED,
-  CIVILISATIONS, civDe, ficheDe, nomDe, TAILLE_TROUPES, UNIT_TYPES,
+  CIVILISATIONS, peuplesOfferts, civDe, ficheDe, nomDe, TAILLE_TROUPES, UNIT_TYPES,
 } from './config.js';
 import { World, ESSAI_NOMBRE } from './game.js';
 import {
@@ -595,7 +595,8 @@ class Game {
         // (Un bâtiment s'effondre ; une troupe ou une bête tombe.)
         case 'destroyed': if (this.world.isVisible(event.x, event.y)) this.audio.play(event.entity && event.entity.kind === 'building' ? 'destroyed' : 'death'); break;
         case 'notice': this.ui.toast(event.text, 'warn'); break;
-        case 'pouvoir': case 'pouvoirPret': case 'midi': case 'midiPasse': case 'etoiles': case 'portail': this.direLePouvoir(event); break;
+        case 'pouvoir': case 'pouvoirPret': case 'midi': case 'midiPasse': case 'etoiles': case 'portail':
+        case 'gelPris': case 'glaceCraque': case 'glaceFond': this.direLePouvoir(event); break;
         case 'idleWorker':
           // On prévient sans harceler : le compteur des inactifs reste la source de vérité.
           if (this.idleNoticeCooldown <= 0) {
@@ -1375,7 +1376,7 @@ class Game {
   viserLePouvoir(x, y) {
     const { geste, depart } = this.pouvoirArme, p = this.camera.tour ? this.pointVise(x, y) : this.camera.screenToWorld(x, y);
     const raison = depart ? this.world.pouvoirs.obstacle(this.world.humanIndex, geste, depart.x, depart.y, p.x, p.y) : this.world.pouvoirs.obstacle(this.world.humanIndex, geste, p.x, p.y);
-    const rayon = TILE * (geste === 'maree' ? POUVOIRS.maree.rayon : POUVOIRS.etoiles[geste].rayon || 1.3);
+    const rayon = TILE * ((POUVOIRS[geste] || POUVOIRS.etoiles[geste]).rayon || 1.3);
     this.renderer.pouvoirs.visee = { geste, x: p.x, y: p.y, bon: !raison, depart, rayon };
     return p;
   }
@@ -1449,7 +1450,8 @@ class Game {
       this.gestesDits.add(e.geste);
       this.ui.toast(e.geste === 'maree' ? txt('La marée est haute : touchez son bouton, puis l’endroit où l’eau doit monter')
         : e.geste === 'rage' ? txt('Le clan est en rage : touchez le cor pour sonner la charge !')
-          : txt('Assez de poussière pour un sort : touchez un bouton, puis le terrain'), 'good');
+          : e.geste === 'gel' ? txt('Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler')
+            : txt('Assez de poussière pour un sort : touchez un bouton, puis le terrain'), 'good');
     } else if (e.type === 'midi') {
       this.audio.play('midi');
       if (mien) this.ui.toast(txt('Midi ! Votre armée court et frappe plus fort'), 'good');
@@ -1461,6 +1463,16 @@ class Game {
       if (vu) this.audio.play('etoiles');
     } else if (e.type === 'portail') {
       if (vu || mien) this.audio.play('portail');
+    } else if (e.type === 'gelPris') {
+      if (vu || mien) this.audio.play('sort');
+    } else if (e.type === 'glaceCraque') {
+      // (On le dit à qui a des troupes dessus ; les autres l'entendent.)
+      const dessus = w.units.some((u) => u.playerIndex === w.humanIndex && !u.def.naval && w.glace.craqueSous(u));
+      if (vu || dessus) this.audio.play('craque');
+      if (dessus) this.ui.toast(txt('La glace craque ! Ramenez vos troupes à terre'), 'error', voir);
+    } else if (e.type === 'glaceFond') {
+      const perdus = e.noyes[w.humanIndex];
+      if (perdus > 0) this.ui.toast(txt`La glace a cédé sous ${perdus} des vôtres`, 'error', voir);
     } else if (e.geste === 'rage') {
       this.audio.play('cor');
       if (!ami) this.ui.toast(txt('Les Gorvaks sonnent la charge ! 20 secondes à tenir : rentrez derrière vos murs'), 'error');
@@ -1469,7 +1481,8 @@ class Game {
       if (!ami) { this.foyers.signaler(e.x2, e.y2); this.ui.toast(txt('Un portail ennemi s’ouvre ! Touchez pour voir où'), 'error', () => { this.lastAttackPoint = { x: e.x2, y: e.y2 }; this.voirAttaque(); }); }
     } else if (vu || ami) {
       this.audio.play(e.geste === 'maree' ? 'maree' : 'sort');
-      if (!ami) this.ui.toast(e.geste === 'maree' ? txt('Marée ennemie : sortez vos soldats de l’eau') : e.geste === 'pluie' ? txt('Pluie d’étoiles : écartez vos soldats du cercle !') : txt('Un dôme protège l’ennemi : vos flèches n’y entrent pas'), 'warn', voir);
+      if (!ami) this.ui.toast(e.geste === 'maree' ? txt('Marée ennemie : sortez vos soldats de l’eau') : e.geste === 'pluie' ? txt('Pluie d’étoiles : écartez vos soldats du cercle !')
+        : e.geste === 'gel' ? txt('Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts') : txt('Un dôme protège l’ennemi : vos flèches n’y entrent pas'), 'warn', voir);
     }
   }
 
@@ -2444,6 +2457,8 @@ function afficherIncident() {
  */
 function habiller(civ) {
   document.body.dataset.civ = civDe(civ);
+  // (Un peuple en préparation n'a pas ses couleurs : il porte celles des Atlantes, comme leurs images.)
+  if (CIVILISATIONS[civDe(civ)].enPreparation) document.body.dataset.civ = 'atlante';
   // La barre du navigateur suit, là où il en dessine une.
   const meta = document.querySelector('meta[name="theme-color"]');
   const fond = getComputedStyle(document.body).getPropertyValue('--bg').trim();
@@ -2805,7 +2820,7 @@ function setupStartScreen() {
   // La sienne se choisit sur l'image de sa capitale, et l'accueil en prend aussitôt les couleurs.
   const choixCiv = (idBoite, cle, illustre) => {
     const box = document.getElementById(idBoite);
-    box.innerHTML = Object.values(CIVILISATIONS).map((c) => `
+    box.innerHTML = peuplesOfferts().map((c) => `
     <button class="option compact ${illustre ? 'peuple ' : ''}${c.id === settings[cle] ? 'active' : ''}" data-civ="${c.id}">
       ${illustre ? `<img src="${visageDe(c.id)}" alt="" decoding="async">` : ''}
       <span class="option-name">${c.name}</span>
