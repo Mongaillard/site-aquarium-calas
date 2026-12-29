@@ -161,7 +161,7 @@ console.log('\n--- L’édition « magasin » ---');
   check('… ni « onglet » (l’application n’en a pas), ni chemin de fichier ou code d’erreur quand les modèles 3D manquent',
     /EN_MAGASIN \? txt\('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard\.'\)/.test(pause)
     && /EN_MAGASIN\s+\? `<li>\$\{txt`<b>La partie se sauvegarde toute seule<\/b> toutes les 30 s et dès que vous quittez le jeu/.test(pause)
-    && /EN_MAGASIN\s+\? txt`Tes personnages 3D sont prêts, mais allégés[^`]*Ferme d’autres applications puis relance le jeu\.`/.test(pause)
+    && !/allégés/.test(pause)   // (la préparation sur l'appareil a disparu, et sa phrase avec elle)
     && /absent: EN_MAGASIN\s+\? txt\('Tes personnages 3D n’ont pas pu se préparer sur cet appareil : les dessins les remplacent\.'\)/.test(pause)
     && /EN_MAGASIN \? txt\('Personnages 3D indisponibles ici : dessins à la place'\)/.test(lire('js/main.js')));
 }
