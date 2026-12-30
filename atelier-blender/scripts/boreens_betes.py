@@ -102,11 +102,11 @@ def poil_ours(H,cou_):
     return f
 def truffe_m():
     m,t,p=nt('truffe-m'); p.inputs['Base Color'].default_value=(.013,.011,.011,1); p.inputs['Roughness'].default_value=.40; p.inputs['Specular IOR Level'].default_value=.55; relief(t,p,(bruitr(t,150,3,rug=.6),.55,.0020)); return m
-def yeux_ours(H,iris,noir,pau,t=.482,e=.036,x=.112,r=.0205):
+def yeux_ours(H,iris,noir,pau,t=.482,e=.036,x=.112,r=.0205,regard=(.66,-.74,.10)):
     """l'œil en amande, tourné vers l'avant : le globe, la pupille, les paupières posées sur le globe, leur bord sombre"""
     O=[]
     for k in(1,-1):
-        f=unit(np.array([k*.66,-.74,.10])); a=unit(np.array([k*.74,.66,-.10])); b=np.cross(a,f)*(1 if np.cross(a,f)[2]>0 else -1); p,_=sol_(H,T_(H,k*x,t,e)+f*.4,-f); c=p-f*r*.50; q=lambda az,el,R=1.:tuple(c+R*r*(f*cos(el)*cos(az)+a*cos(el)*sin(az)+b*sin(el)))
+        f=unit(np.array([k*regard[0],regard[1],regard[2]])); a=unit(np.array([-k*regard[1],regard[0],-regard[2]])); b=np.cross(a,f)*(1 if np.cross(a,f)[2]>0 else -1); p,_=sol_(H,T_(H,k*x,t,e)+f*.4,-f); c=p-f*r*.50; q=lambda az,el,R=1.:tuple(c+R*r*(f*cos(el)*cos(az)+a*cos(el)*sin(az)+b*sin(el)))
         O+=[lie(boule_('oeil',tuple(c),r,iris,(1,1,1),4),H['arm'],'tete')]; pu=[tuple(c+r*1.004*(f*cos(g)+(a*cos(h)+b*sin(h))*sin(g))) for g in np.linspace(.001,rad(25),4) for h in np.linspace(0,2*pi,21)[:-1]]; O.append(lie(objet('pupille',pu,[(i*20+j,i*20+(j+1)%20,(i+1)*20+(j+1)%20,(i+1)*20+j) for i in range(3) for j in range(20)],noir),H['arm'],'tete'))
         for sg,h in((1,.50),(-1,.42)):
             U=np.linspace(-1,1,17); bd=lambda u:sg*h*(1-abs(u)**2.2)+.10*(-u); g=[[q(u*1.08,bd(u)+(sg*1.35-bd(u))*v,1.07+.10*sin(pi*min(v*2.5,1))*(1-v)) for u in U] for v in np.linspace(0,1,7)]; O.append(lie(maille(grille('paupiere',g if sg>0 else g[::-1],pau)),H['arm'],'tete')); O.append(lie(maille(tube('cil',[q(u*1.08,bd(u),1.08) for u in U],lambda u:r*(.075+.055*sin(pi*u)),pau,res=2)),H['arm'],'tete'))

@@ -38,6 +38,8 @@ T_.update({'sol-garde':comme('milicien','garde_soleil'),'sol-lancier':comme('lan
 T_.update({'nor-guerrier':comme('milicien','guerrier_nor',echelle=1.03,portrait=(dict(bassin_r=(0,0,-10),dos=(2,0,0),regard=(-2,0,-8),outil_p=(-.37,-.27,1.10),outil_a=(76,-70),prise_r=0.,tranchant=(-1,-.42,0),ecu=((.33,-.24,1.00),(.55,-1,.05),(0,.05,1)),montre=('epee','bouclier')),(1.47,.92,14,7)))})
 T_.update({'nor-lancier':comme('lancier','lancier_nor',echelle=1.02),'nor-archere':comme('archer','archere_nor'),'nor-voyante':comme('pretresse','voyante_nor')})
 T_.update({'nor-ours':comme('cavalier','cavalier_ours',echelle=1.0)})
+T_.update({'nor-geant':comme('milicien','geant_givre',echelle=1.95,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(780,860,390,580))})
+T_.update({'nor-elan':comme('archer-monte','archer_elan',echelle=1.0,cadre=(720,640,360,430)),'nor-renne':comme('eclaireur','eclaireuse_renne',echelle=.93,cadre=(800,640,400,430))})
 T_.update({'nor-berserker':comme('sapeur','berserker_nor',echelle=1.08,cadre=(520,580,250,370))})
 from boreens_gestes import GESTES_HACHE,GESTES_JAV
 _RH=(dict(bassin_r=(0,0,-12),dos=(2,0,2),regard=(-2,0,-6),outil_p=(-.36,-.29,1.20),outil_a=(74,-60),prise_r=0.,tranchant=(-1,-.42,0),montre=('epee',)),(1.45,.90,16,7))
