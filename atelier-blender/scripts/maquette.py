@@ -9,6 +9,9 @@ import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time(
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
 MAILLES={'dragon':.070,'neige':.19,'neigef':.19,'pilier':.19,'tresse':.18,'manche':.18,'montant':.18,'lien':.17,'ecu':.17,'moellons':.24,'noeud':.12,'rayon':.17,'umbo':.12,'galon':.16}   # (les Boréens) la maille d'une pièce ronde ou molle, en mètres, quand ce n'est pas celle de tout le monde : une tête de proue fine, une neige large
 if NOM=='boreens/remparts': MAILLES|={'pilier':.30,'neige':.25,'bannb':.24,'baguette':.24,'poteau':.24,'chevron':.24}; ALLEGE|={'moellons':.40,'poteau':.5,'pilier':.4}   # deux mille mètres de pièces rondes sur une seule image : un rempart se tient plus loin de l'œil
+def maille_os(n,o):
+    """(les Sans-Repos) un crâne garde ses orbites quelle que soit sa taille ; un os long, ses deux têtes"""
+    return max(.022,.17*max(o.dimensions)) if n.startswith('os_crane') else .085 if n.startswith('os_') else {'flamme':.11,'vasque':.10,'cote':.09}.get(n,.13)
 def image_plaquee(me): return any(m and m.node_tree and any(n.type=='TEX_IMAGE' and n.image for n in m.node_tree.nodes) for m in me.materials)
 def frontieres(me):
     """les points qu'on peut déplacer sans salir une couleur : tous, sauf ceux où deux matières se touchent (bande d'un drapeau, galon d'une bannière) et ceux où se coud une image plaquée. None : aucun à protéger"""
@@ -28,7 +31,7 @@ def allege(o,me):
     if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
-        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=((.036 if n=='dragon' else .050) if GENRE=='navire' else MAILLES.get(n,.050 if sculpture else .13)*(.72 if GENRE=='remparts' and n!='dragon' else 1) if NOM.startswith('boreens/') else .050 if sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
+        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=((.036 if n=='dragon' else .050) if GENRE=='navire' else MAILLES.get(n,.050 if sculpture else .13)*(.72 if GENRE=='remparts' and n!='dragon' else 1) if NOM.startswith('boreens/') else maille_os(n,o) if NOM.startswith('morts/') and not sculpture else .050 if sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
         banc=bpy.data.scenes.get('etabli') or bpy.data.scenes.new('etabli'); t=bpy.data.objects.new('t',me); banc.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
         if g is not None: t.vertex_groups.new(name='libre').add(g,1.,'REPLACE'); d.vertex_group='libre'
@@ -70,7 +73,7 @@ def rassemble(O):
     """tout en un maillage ; chaque point garde ses coordonnées d'origine, dont les matières se servent"""
     dg=bpy.context.evaluated_depsgraph_get(); P=[];N0=[]
     for o in O:
-        if o.type not in('MESH','CURVE'): continue
+        if o.type not in('MESH','CURVE') or o.name.startswith('halo'): continue   # (la lueur d'un feu : une bulle transparente, qui ferait croire caché tout ce qu'elle entoure)
         me=bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
         if not len(me.polygons): continue
         o.name.split('.')[0] in('tuiles','fait') and len(me.vertices)%12==0 and endroit(me)
