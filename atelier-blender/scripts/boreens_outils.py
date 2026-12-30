@@ -29,7 +29,7 @@ NEIGE=(.80,.855,.94)
 def _poudre(t,k,force,seuil=.54,ech=11.):
     """un voile de givre sur ce qui regarde le ciel"""
     n=bruit(t,ech,6); q=_calc(t,'MULTIPLY',plage(t,_haut(t),.45,.85,0,1),plage(t,n.outputs[0],seuil,seuil+.10,0,force)); return mixc(t,q,k,NEIGE)
-def m_vieux(nom,c,val=.30,use=.55,givre=0.,gris=.22,larg=9.,clair=None,creux_=.72,fente=.75):
+def m_vieux(nom,c,val=.30,use=.55,givre=0.,gris=.22,larg=9.,clair=None,creux_=.72,fente=.75,voile=0.):
     """vieux bois goudronné : veines étirées dans le fil, fentes sèches, arêtes usées plus claires, gris au ciel, givre"""
     m,t,p=nt(nom); f=lambda k:tuple(min(1,x*k) for x in c); n1=_bruit(t,_fil(t,(1.15,larg,larg)),1,6,.62,.35); n2=_bruit(t,_fil(t,(.8,larg*2.9,larg*2.9)),1,3,.5,.2)
     k=ramp(t,n1,[(.27,f(.42)),(.48,c),(.66,f(1.55)),(.80,f(2.0))]); k=mixc(t,plage(t,n2,.30,.43,fente,0),k,f(.20)); g_=sum(c)/3; k=mixc(t,_calc(t,'MULTIPLY',plage(t,_haut(t),.1,.9,.25,1),plage(t,bruit(t,1.7,4).outputs[0],.38,.66,0,gris*2)),k,(g_*1.55,g_*1.50,g_*1.45))
@@ -37,6 +37,7 @@ def m_vieux(nom,c,val=.30,use=.55,givre=0.,gris=.22,larg=9.,clair=None,creux_=.7
     if use: k=mixc(t,_calc(t,'MULTIPLY',_arete(t,.028),plage(t,n1,.30,.60,use*.35,use)),k,clair or (min(1,c[0]*2.6+.06),min(1,c[1]*2.6+.045),min(1,c[2]*2.6+.03)))
     if creux_: k=creuse(t,k,.24,creux_,f(.16))
     if givre: k=_poudre(t,k,givre)
+    if voile: k=_poudre(t,k,voile,.50,1.9)   # la neige soufflée, à peine une pellicule, par plaques
     L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.78; p.inputs['Specular IOR Level'].default_value=.28; bosse(t,p,_calc(t,'ADD',_calc(t,'MULTIPLY',n1,.5),plage(t,n2,.28,.45,0,.6)),.75,.035); return m
 def m_bout(nom,c):
     """le bout scié d'un tronc : cernes, moelle, fentes en étoile"""
@@ -65,14 +66,14 @@ def veille(m,k=.012):
     if p and not p.inputs['Emission Color'].links and p.inputs['Emission Strength'].default_value==0: p.inputs['Emission Color'].default_value=(1.,.86,.74,1); p.inputs['Emission Strength'].default_value=k
 def matieres_bor():
     X.boreal=True; X.brun=m_vieux('brun',(.140,.080,.045)); X.sombre_=m_vieux('sombreb',(.098,.060,.039),.34,.45); X.poutre=X.brun; X.planche=m_vieux('plancheb',(.100,.060,.037),.38,.40); X.boisc2=m_vieux('boisc2b',(.200,.118,.064),.30,.5); X.sculpte=m_vieux('sculpte',(.200,.115,.060),.10,.65,0,.10,6,(.62,.43,.24)); X.taille=m_vieux('taille',(.40,.252,.130),.10,.35,0,.06,7,(.74,.54,.31),.85,.35); X.creux=m_uni('creuxb',(.056,.036,.025),.9)
-    X.bardeau=m_vieux('bardeau',(.056,.055,.061),.45,.62,.10,.0,10,(.36,.33,.31),.85,.6); X.bardeau2=m_vieux('bardeau2',(.060,.050,.044),.45,.62,.10,.0,10,(.38,.32,.27),.85,.6); X.pieu=m_vieux('pieub',(.150,.092,.055),.34); X.bout=m_bout('boutb',(.42,.265,.135)); X.tronc=m_vieux('troncb',(.135,.083,.050),.34); X.aubier=X.bout; X.ecorce=X.tronc
+    X.bardeau=m_vieux('bardeau',(.056,.055,.061),.45,.62,.10,.0,10,(.36,.33,.31),.85,.6,.42); X.bardeau2=m_vieux('bardeau2',(.060,.050,.044),.45,.62,.10,.0,10,(.38,.32,.27),.85,.6,.42); X.pieu=m_vieux('pieub',(.150,.092,.055),.34); X.bout=m_bout('boutb',(.42,.265,.135)); X.tronc=m_vieux('troncb',(.135,.083,.050),.34); X.aubier=X.bout; X.ecorce=X.tronc
     X.moellon=m_roc_gris('moellonb',(.240,.225,.216)); X.dalle=m_roc_gris('dalleb',(.325,.298,.274),.30,0,.12); X.roche=m_roc_gris('rocheb',(.245,.232,.224),.18,.10); X.nue=X.roche; X.mur=X.mur2=X.moellon; X.pave=X.pave2=X.dalle; X.joint=m_uni('jointb',(.040,.037,.037),.95)
     X.neige=m_neige_(); X.glace=m_cristal('glaceb',(.42,.62,.80),.10); X.gel=m_uni('gelb',(.150,.112,.078),.95,0,.42,2.6); X.drap=m_etoffe('drapb',(.013,.052,.255)); X.creme_=m_vieux('cremeb',(.50,.435,.335),.16,.4,0,0,8,(.70,.62,.50)); X.bleui=m_etoffe('bleuib',(.016,.062,.255)); X.brode=m_uni('brode',(.70,.52,.29),.75,0,.18,6); X.lin=m_etoffe('linb',(.52,.44,.33))
     X.fer=m_uni('ferb',(.105,.105,.115),.42,1,.40,7); X.ferclair=m_uni('ferclair',(.34,.345,.37),.30,1,.30,7); X.ferbrut=X.fer; X.ambre=m_ambre(); X.corde=m_uni('cordeb',(.31,.222,.122),.9,0,.30,12); X.noir=m_uni('noirb',(.044,.033,.027),.95); X.oeil=m_uni('oeilb',(.95,.60,.12),.25,.3,.1); X.osse=m_uni('osseb',(.72,.64,.50),.5,0,.15)
-    X.houille=m_uni('houille',(.030,.029,.033),.45,0,.4,9); X.motte=m_uni('motteb',(.105,.108,.026),.95,0,.62,13); X.gazon=clair(F('gazon',(.074,.080,.022),(.155,.158,.046),(.290,.262,.098)),.40); X.paille_=clair(F('pailleb',(.22,.140,.040),(.42,.29,.09),(.64,.48,.19)),.35); X.brin=X.paille_; X.sable=X.gel; X.laine=m_uni('laineb',(.36,.25,.155),.95,0,.35,7)
+    X.houille=m_uni('houille',(.030,.029,.033),.45,0,.4,9); X.motte=m_uni('motteb',(.112,.094,.036),.95,0,.62,13); X.gazon=clair(F('gazon',(.072,.067,.025),(.150,.142,.050),(.290,.245,.112)),.40); X.paille_=clair(F('pailleb',(.22,.140,.040),(.42,.29,.09),(.64,.48,.19)),.35); X.brin=X.paille_; X.sable=X.gel; X.laine=m_uni('laineb',(.36,.25,.155),.95,0,.35,7)
     # au montage, un pixel presque noir passe pour de l'ombre portée et devient translucide (monte_bat.prepare) : les creux gardent donc une lueur infime
     for m in {v for v in vars(X).values() if isinstance(v,bpy.types.Material) and v.node_tree}: veille(m)
-    X.equipe=(X.drap,X.bleui); return X
+    X.fond=X.bleui; X.equipe=(X.drap,X.bleui); return X   # fond : la couleur du camp, peinte au creux des entrelacs
 # ======== le maillage : tout le bois passe par là
 def _bloc(nom,vs,fs,fil,mats,mi=None,lisse=False):
     me=bpy.data.meshes.new(nom); vs=np.asarray(vs,np.float32).reshape(-1,3); me.from_pydata(vs.tolist(),[],fs); [me.materials.append(m) for m in mats]
@@ -234,9 +235,9 @@ def neige_fil(P,l,ep=.07,part=.6,g=0,pas=.05,base=0.):
         elif av: b=len(vs); fs.append(tuple(b-1-j for j in range(K)))
         av=ok
     return [objet('neigef',vs,fs,X.neige,True)] if fs else []
-SANS=('neige','neigef','bannb','galon','noeud','ambre','sous','bardeaux','motte','vasque','buche_','roc_','umbo','dragon','oeil','atre','sole','suie','table','masse')   # la neige du ciel ne s'y pose pas (ou l'a déjà)
-PEU=('auvent','caisse','etabli')   # il n'y en reste qu'un peu
-IGNORE=('feu','glacon','gazon','brins','houppe','corde','lien','lueur','treillis')                                                         # et ne les voit même pas
+SANS=('neige','neigef','bannb','galon','galonb','drapeb','pointe','auvent','noeud','ambre','sous','bardeaux','motte','vasque','buche_','roc_','umbo','dragon','oeil','atre','sole','suie','table','masse')   # la neige du ciel ne s'y pose pas (ou l'a déjà)
+PEU=('caisse','etabli')   # il n'y en reste qu'un peu
+IGNORE=('feu','dra','frange','glacon','gazon','brins','houppe','corde','lien','lueur','treillis')                                                         # et ne les voit même pas
 def neige_ciel(O,x0,x1,y0,y1,part=.5,ep=.11,g=0,pas=.055,sol=None,chemin=None,ech=.75,zmax=99.):
     """la neige tombée du ciel : on regarde d'en haut ce qui la reçoit (sol, rochers, piliers, poutres) et on la pose dessus, épaisse au plat, amincie aux bords.
     sol(x,y) : ce qui tient au sol, 0 (rien) à 1 ; chemin(x,y) : ce que les pas ont dégagé, 0 à 1"""
@@ -312,7 +313,7 @@ def noeud(p,l,h,n=(0,-1,0),genre='long',mat=None,e=None,cadre=False):
 def planche_sculptee(a,b,l,ep,n,brins_=3,pas=.60,marge=.14,mat=None,champ=True):
     """une rive ou un poteau sculpté : la pièce de bois, une gorge sombre bordée de deux baguettes, la tresse en relief dedans ; n : la face sculptée"""
     a,b,n=V(a),V(b),V(n).normalized(); u=(b-a).normalized(); w=u.cross(n).normalized(); O=madriers('rive',[(a,b,l,ep,n)],mat or X.sculpte,.026,.006,.7); f=n*(ep/2); c,d=a+u*marge+f,b-u*marge+f; t=l*.64
-    O+=madriers('gorge',[(c,d,t,.012,n)],X.creux,.003,0,9)+madriers('baguette',[(c+w*s*(t/2+.016),d+w*s*(t/2+.016),.036,.052,n) for s in(-1,1)]+[(q-w*(t/2+.03),q+w*(t/2+.03),.036,.052,n) for q in(c,d)],X.taille if champ else X.sculpte,.010,.003,.8)
+    O+=madriers('gorge',[(c,d,t,.012,n)],X.fond,.003,0,9)+madriers('baguette',[(c+w*s*(t/2+.016),d+w*s*(t/2+.016),.036,.052,n) for s in(-1,1)]+[(q-w*(t/2+.03),q+w*(t/2+.03),.036,.052,n) for q in(c,d)],X.taille if champ else X.sculpte,.010,.003,.8)
     return O+tresse(c+u*.03+n*.006,d-u*.03+n*.006,n,t*.90,brins_,pas)
 def poteau_sculpte(p,h,l=.36,faces=((0,-1,0),(1,0,0)),z0=.42,z1=.30,socle=True,brins_=3,pas=.60):
     """un poteau carré : base moulurée, chapiteau, et la tresse sur les faces qu'on voit"""
@@ -321,7 +322,7 @@ def poteau_sculpte(p,h,l=.36,faces=((0,-1,0),(1,0,0)),z0=.42,z1=.30,socle=True,b
     for z,q,e in((h-.08,.16,.16),(h-.22,.07,.11)): m.append((p+Z*(z-e/2),p+Z*(z+e/2),l+q,l+q))
     O+=madriers('moulure',m,X.sculpte,.025,.005)
     for f in faces:
-        f=V(f); c,d=p+Z*z0+f*(l/2),p+Z*(h-z1-.02)+f*(l/2); w=Z.cross(f).normalized(); t=l*.70; O+=madriers('gorge',[(c,d,t,.012,f)],X.creux,.003,0,9)+madriers('baguette',[(c+w*s*(t/2+.012),d+w*s*(t/2+.012),.030,.045,f) for s in(-1,1)]+[(q-w*(t/2),q+w*(t/2),.030,.045,f) for q in(c,d)],X.taille,.008,.003,.8)+tresse(c+Z*.03+f*.006,d-Z*.03+f*.006,f,t*.88,brins_,pas)
+        f=V(f); c,d=p+Z*z0+f*(l/2),p+Z*(h-z1-.02)+f*(l/2); w=Z.cross(f).normalized(); t=l*.70; O+=madriers('gorge',[(c,d,t,.012,f)],X.fond,.003,0,9)+madriers('baguette',[(c+w*s*(t/2+.012),d+w*s*(t/2+.012),.030,.045,f) for s in(-1,1)]+[(q-w*(t/2),q+w*(t/2),.030,.045,f) for q in(c,d)],X.taille,.008,.003,.8)+tresse(c+Z*.03+f*.006,d-Z*.03+f*.006,f,t*.88,brins_,pas)
     return O
 # ======== la tête de dragon
 _DR={}
@@ -406,6 +407,25 @@ def banniere_b(l,h,noeud_=True,dents=1,barre=True,haut_=0.):
     if noeud_: O+=noeud((0,-.125,-h*.43),l*.56,min(h*.50,l*1.30),(0,-1,0),'long',X.brode,l*.052)
     if barre: O+=troncs_('barre',[((-l*.64,-.07,.03),(l*.64,-.07,.03),.042,.036)],X.boisc2)+[tube('corde',[(k*l*.42,-.07,.03),(k*l*.42,-.06,.10+haut_)],.018,X.corde,res=2) for k in(-1,1)]
     return O
+def bande_b(l,h,couche=False,brins_=2,barre=True):
+    """une longue bande de laine tissée d'un entrelacs : debout (l de large, h de haut, frange au bas) ou couchée, en frise (l de long, h de haut) ; accrochée en z=0, contre y=0"""
+    f0=U(0,6); n=max(1,round(l/.85)); e=min(l,h)
+    if couche:
+        y=lambda x,z:-.055-.016*sin(x*5+f0)*min(1,-z*3); P=lambda u,v:((u-.5)*l,y((u-.5)*l,-v*h),-v*h-.035*abs(sin(pi*n*u))*(1-.4*v)); O=[etoffe('bannb',P,max(16,int(l*9)),6)]
+        O.append(_ruban('galon',[([V(P(u,v))+V((0,-.016,0)) for u in np.linspace(.004,.996,max(20,int(l*10)))],False) for v in(.08,.92)],h*.060,.010,X.brode,(0,-1,0)))
+        O+=tresse((-l/2+.08,-.085,-h*.52),(l/2-.08,-.085,-h*.52),(0,-1,0),h*.54,brins_,h*1.55,h*.080,X.brode,False)
+        return O+troncs_('barre',[((-l/2-.10,-.045,.02),(l/2+.10,-.045,.02),.034,.030)],X.boisc2)+[tube('lien',[(l*(i/n-.5)+.035*cos(tau*j/10)*0,-.045+.045*cos(tau*j/10),.02+.045*sin(tau*j/10)) for j in range(11)],.013,X.corde,res=2) for i in range(n+1)]
+    y=lambda x,z:-.075-.022*sin(x*7/l+z*2.1+f0)*min(1,-z*1.4); P=lambda u,v:((u-.5)*l,y((u-.5)*l,-v*h),-v*h); O=[etoffe('bannb',P,12,max(16,int(h*9)))]
+    O.append(_ruban('galon',[([V(P(u,v))+V((0,-.016,0)) for v in np.linspace(.01,.985,max(20,int(h*10)))],False) for u in(.07,.93)],l*.055,.010,X.brode,(0,-1,0)))
+    O+=tresse((0,-.122,-.12),(0,-.122,-h+.14),(0,-1,0),l*.54,brins_,l*1.5,l*.078,X.brode,False)+madriers('galonb',[((-l/2+.02,-.095,-h+.05),(l/2-.02,-.095,-h+.05),.05,.03)],X.brode,.006,0)
+    O+=[tube('frange',[(l*(i/13-.5)*.98,y(l*(i/13-.5),-h),-h+.01),(l*(i/13-.5)*.98+U(-.01,.01),y(l*(i/13-.5),-h)-.012,-h-U(.09,.13))],.013,X.brode,res=1) for i in range(14)]
+    return O+(troncs_('barre',[((-l*.66,-.07,.03),(l*.66,-.07,.03),.042,.036)],X.boisc2)+[tube('corde',[(k*l*.40,-.07,.03),(k*l*.40,-.05,.12)],.018,X.corde,res=2) for k in(-1,1)] if barre else [])
+def mat_b(p,h,l=1.30,H=.58,a=0.,pied=True):
+    """le fanion des peuples, sur une hampe de bois goudronné : ferrures, tours de corde, pointe de fer ; a : l'angle du corps de bâtiment qui le porte (le vent souffle toujours vers la droite de l'écran)"""
+    d=drapeau((0,0,0),h,l,H,VENT-a); [bpy.data.objects.remove(o) for o in d[:-1]]; O=d[-1:]+troncs_('hampe',[((0,0,-.05),(0,0,h),.062,.044)],X.brun)+liens((0,0,h-.12),.058,3,e=.016)+liens((0,0,h-.10-H*.98),.060,3,e=.016)
+    O+=[rond('pointe',(0,0,h-.02),[(.050,0),(.062,.03),(.050,.06),(.030,.09),(.052,.17),(.001,.36)],X.ferclair,10)]
+    if pied: O+=blocs('cale',[((.15*cos(t),.15*sin(t),.07),(.10,.085,.11),t) for t in(.4,1.7,2.9,4.1,5.4)],X.moellon,.4,.16)
+    return ici(O,p)
 def fenetre_b(l=.42,h=.72,prof=.05):
     """une fenêtre éclairée : treillis de losanges devant la lueur, cadre de madriers, appui (milieu du bas en 0, contre y=0)"""
     O=[objet('ambre',[(-l/2,-.012,0),(l/2,-.012,0),(l/2,-.012,h),(-l/2,-.012,h)],[(0,1,2,3)],X.ambre,False)]; n=max(2,round(l/.17)); pas=l/n; B=[]
@@ -484,8 +504,8 @@ def flanc_g(O,x,y=0,z=0): return ici(O,(x,y,z),-G)    # … sur celui de gauche 
 def dos(O,x,y,z=0): return ici(O,(x,y,z),pi)
 def pan_b(A,B,C,D,couv='bardeau',neige=.3,g=0,mat=None):
     """un pan de toit A-B (égout) / D-C (haut), sa couverture et sa neige"""
-    if couv=='tourbe': return tourbe(A,B,C,D,g=g)+neige_pan(A,B,C,D,neige,.13,g+3,base=.235,bas=.12,haut_=.35)
-    return bardeaux(A,B,C,D,mat=mat)+neige_pan(A,B,C,D,neige,.165,g+3,etire=.8)
+    if couv=='tourbe': return tourbe(A,B,C,D,g=g)+neige_pan(A,B,C,D,neige,.075,g+3,base=.225,bas=.12,haut_=.35,ech=1.3)
+    return bardeaux(A,B,C,D,mat=mat)+neige_pan(A,B,C,D,neige,.082,g+3,etire=.8,ech=1.45)
 def toit_b(x0,x1,y0,y1,z,h,deb=.50,av=.50,couv='bardeau',neige=(.30,.30),g=0,rive=.42,avant=True,arriere=False,croix=0.,faite=.17,sens=3):
     """un toit à deux pans, faîte le long de Y (z : le haut des murs, h : la montée) : pans, chevrons, faîtière enneigée, rives sculptées
     avant / arriere : la rive porte sa tresse (sinon une planche nue) ; croix : les rives se croisent au faîte et dépassent"""
