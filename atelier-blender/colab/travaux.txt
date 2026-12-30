@@ -1,31 +1,5 @@
 # travaux.txt : ce que Colab calcule, dans cet ordre (un travail par ligne ; voir calcule.py)
 
-# Les Boréens : leurs bâtiments pour la vue à 360°
-maquette:boreens/centre-ville:2048:24
-maquette:boreens/maison:1536:24
-maquette:boreens/tour-guet:1536:24
-maquette:boreens/caserne:2048:24
-maquette:boreens/archerie:2048:24
-maquette:boreens/ecurie:2048:24
-maquette:boreens/forge:2048:24
-maquette:boreens/temple:2048:24
-maquette:boreens/atelier-siege:2048:24
-maquette:boreens/moulin:1536:24
-maquette:boreens/camp-bucherons:1536:24
-maquette:boreens/camp-mineurs:1536:24
-maquette:boreens/ferme:1536:24
-maquette:boreens/champ-0:1536:24
-maquette:boreens/champ-1:1536:24
-maquette:boreens/champ-2:1536:24
-maquette:boreens/chantier-petit-0:1536:24
-maquette:boreens/chantier-petit-1:1536:24
-maquette:boreens/chantier-petit-2:1536:24
-maquette:boreens/chantier-grand-0:1536:24
-maquette:boreens/chantier-grand-1:1536:24
-maquette:boreens/chantier-grand-2:1536:24
-maquette:boreens/port-nord-ouest:2048:16
-maquette:boreens/remparts:2048:14
-
 # Les Sans-Repos : les seize troupes
 troupe:mor-soldat
 troupe:mor-lancier
@@ -45,10 +19,7 @@ troupe:mor-belier
 troupe:mor-catapulte
 
 # … leurs bâtiments et leurs remparts
-batiment:morts/ecurie
-batiment:morts/forge
 batiment:morts/temple
-batiment:morts/atelier-siege
 batiment:morts/moulin
 batiment:morts/camp-bucherons
 batiment:morts/camp-mineurs
