@@ -71,12 +71,15 @@ console.log('--- Chaque troupe lance le sien ---');
   check('une arme de bois ne s’allume pas', bois.every((r) => r.vu.charge === 0));
   check('l’éclair crépite sur sa cible', lus[0].vu.arcs >= 3);
   check('une flèche est un simple trait : ni lueur, ni éclats, et elle arrive sur sa cible', [6, 7, 10, 11, 12].every((i) => lus[i].vu.grains === 0 && lus[i].vu.flash === 0 && lus[i].t.traits > 0 && lus[i].vu.ecart < 6), `${lus[10].vu.ecart.toFixed(1)} px d’écart`);
+  const morts = [['frondeur', 'follet'], ['hydra', 'feuVert'], ['catapult', 'crane'], ['archer', 'trait'], ['crossbowman', 'trait']].map(([t, n]) => ({ t, n, r: duel('mort', t, { ecart: t === 'catapult' ? 5 : 3, duree: t === 'catapult' ? 8 : 5 }) }));
+  check('les Sans-Repos : feu follet, feu vert du dragon d’os, crâne de la catapulte, simples traits', morts.every(({ n, r }) => r.vu.natures.size === 1 && r.vu.natures.has(n) && r.t.faux === 0 && r.t.pile === 0), morts.map(({ t, n, r }) => (r.vu.natures.has(n) ? '' : `${t} → ${[...r.vu.natures]}`)).filter(Boolean).join(', '));
+  check('… la sorcière et le dragon s’allument avant le coup, la catapulte et les tireurs non', morts.every(({ r }, i) => (i < 2 ? r.vu.charge >= 1 && r.vu.flash >= 2 : r.vu.charge === 0)) && morts[2].r.vu.ondes >= 1);
   check('jamais plus de grains que le plafond', lus.every((r) => r.vu.grains <= 280), `${Math.max(...lus.map((r) => r.vu.grains))}`);
 }
 
 console.log('--- Le soin ---');
 {
-  for (const civ of ['mage', 'orque', 'atlante']) { const r = duel(civ, 'priest', { cible: 'allié', ecart: 2, duree: 5 }); check(`${civ} : un ruban de lumière va de la soigneuse au blessé, un cercle s’ouvre à ses pieds`, r.vu.rubans > 0 && r.vu.ondes > 0 && r.b.hp > 2500 && r.t.faux === 0); }
+  for (const civ of ['mage', 'orque', 'boreen', 'mort', 'atlante']) { const r = duel(civ, 'priest', { cible: 'allié', ecart: 2, duree: 5 }); check(`${civ} : un ruban de lumière va de la soigneuse au blessé, un cercle s’ouvre à ses pieds`, r.vu.rubans > 0 && r.vu.ondes > 0 && r.b.hp > 2500 && r.t.faux === 0); }
 }
 
 console.log('--- Rien de tout cela n’entre dans la partie ---');

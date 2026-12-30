@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Les tirs et les sorts, pour l'œil seulement : la lumière qui se charge au bout
-// du bâton, ce qui vole (trait de flèche, pierre, hache, javelot, bloc de glace, éclair, rayon, étoile, comète,
-// feu, globe), ce qui éclate à l'arrivée, le soin. Rien ici n'entre dans la
+// du bâton, ce qui vole (trait de flèche, pierre, hache, javelot, bloc de glace, crâne en feu, éclair, rayon, étoile,
+// comète, feu, feu follet, globe), ce qui éclate à l'arrivée, le soin. Rien ici n'entre dans la
 // simulation : une partie rejouée à la même graine reste la même.
 //
 // Tout se place en coordonnées du monde (x, y au sol, h au-dessus, en pixels
@@ -25,6 +25,8 @@ const DEBOUT = 0.766, COUCHE = 0.643;   // la vue classique plonge de 40° : un 
 const GESTE_BATON = [[31, 24, 170], [29, 26, 170], [27, 30, 171], [24, 33, 174], [25, 34, 178], [28, 32, 194], [32, 30, 215], [34, 29, 229], [34, 29, 231], [34, 30, 232], [34, 31, 232], [34, 31, 219], [32, 31, 198], [31, 30, 187], [31, 27, 179], [31, 25, 173]];
 const GESTE_FRONDE = [[28, 14, 29], [29, 23, 44], [21, 49, 93], [-16, 28, 134], [-19, -19, 144], [14, -49, 149], [58, -39, 152], [78, 3, 157], [56, 46, 161], [7, 53, 162], [-26, 17, 158], [-14, -31, 154], [33, -39, 151], [70, 13, 150], [29, 56, 139], [9, 76, 121], [3, 63, 94], [5, 50, 79], [7, 38, 78], [14, 34, 78], [21, 30, 44], [25, 21, 34]];
 const GESTE_CHEVAL = [[-13, 40, 177], [-13, 45, 180], [-12, 50, 184], [5, 36, 273], [-3, 56, 262], [-19, 120, 205], [-20, 124, 202], [-19, 124, 210], [-16, 105, 212], [-13, 86, 213], [-12, 84, 213], [-10, 63, 212], [-10, 63, 212], [-10, 62, 209], [-12, 53, 196], [-13, 45, 184]];
+const GESTE_NECROMANCIEN = [[32, 23, 222], [30, 26, 222], [27, 31, 223], [25, 36, 225], [26, 36, 230], [30, 34, 246], [34, 31, 267], [36, 28, 282], [37, 28, 284], [37, 29, 285], [37, 30, 285], [36, 31, 272], [34, 32, 251], [33, 31, 240], [32, 28, 231], [32, 25, 225]];
+const GESTE_SORCIERE = [[31, 21, 184], [29, 23, 184], [26, 27, 185], [24, 31, 187], [25, 32, 191], [28, 30, 207], [32, 28, 227], [34, 26, 241], [34, 26, 243], [35, 27, 244], [35, 28, 244], [34, 28, 231], [32, 29, 211], [31, 27, 201], [31, 25, 193], [31, 22, 187]];
 const fixe = (d, a, h) => [[d, a, h]];
 const LANCEURS = {
   'mage:archer': { sort: 'eclair', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
@@ -36,21 +38,28 @@ const LANCEURS = {
   'mage:priest': { sort: 'soinOr', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
   'orque:priest': { sort: 'soinVert', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON.map(([d, a, h]) => [d, a + 3, h + 17]) },
   'boreen:priest': { sort: 'soinGivre', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
+  'mort:priest': { sort: 'soinSpectral', duree: 1.5, lacher: 0.75, bouts: GESTE_NECROMANCIEN },
+  'mort:frondeur': { sort: 'follet', duree: 1.5, lacher: 0.75, bouts: GESTE_SORCIERE },
+  'mort:hydra': { sort: 'feuVert', duree: 1.5, lacher: 0.62, bouts: fixe(0, 195, 180) },
 };
-const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre' };
+const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre', mort: 'soinSpectral' };
 
 /** Le cœur et le halo de chaque magie. */
 const COULEURS = {
   eclair: ['#eaf7ff', '#3f9dff'], rayon: ['#fffbe6', '#ffc648'], etoile: ['#fbefff', '#a761ff'], comete: ['#effcff', '#39bdf5'],
   feu: ['#ffe9ff', '#8a4dff'], globe: ['#f2fdff', '#41c4ff'], soinOr: ['#fffdf0', '#ffd257'], soinVert: ['#f0ffe6', '#58e04c'], soinEau: ['#f0feff', '#4fd3ea'], soinGivre: ['#f4fbff', '#7fb4ff'],
+  soinSpectral: ['#eefff6', '#52e0a4'], follet: ['#f2ffee', '#4be38c'], feuVert: ['#f4ffe0', '#3fdc78'],
 };
+/** Les autres teintes d'un feu de dragon : sa flamme, son souffle, son cœur de braise, ses étincelles, sa fumée. */
+const FEUX = { feu: ['#ff7ad9', '#ff6fd2', '#c06bff', '#ffe39a', '#3a3048'], feuVert: ['#b6f56a', '#9df07a', '#23b58c', '#eaffb0', '#24302a'] };
 /** Ce que les Boréens jettent à la main : la hache tourne en vol, le javelot file droit. */
 const LANCES = { crossbowman: 'hache', frondeur: 'javelot' };
 /** De quoi est fait ce tir ? Le peuple et la troupe le disent ; un navire tire du bois, chez tous. */
 export function natureDuTir(p) {
   const s = p.source || {}, civ = p.world?.players?.[s.playerIndex]?.civ || s.player?.civ, naval = !!s.def?.naval;
   if (civ === 'mage' && !naval) return LANCEURS[`mage:${s.type}`]?.sort || (p.sol ? 'globe' : s.type === 'tower' ? 'rayon' : 'etoile');
-  if (p.sol) return civ === 'boreen' && !naval ? 'glace' : 'roc';
+  if (civ === 'mort' && !naval && LANCEURS[`mort:${s.type}`]) return LANCEURS[`mort:${s.type}`].sort;
+  if (p.sol) return naval ? 'roc' : { boreen: 'glace', mort: 'crane' }[civ] || 'roc';
   if (civ === 'boreen' && !naval && LANCES[s.type]) return LANCES[s.type];
   return s.type === 'frondeur' ? 'pierre' : 'trait';   // une flèche, un carreau : un trait clair
 }
@@ -201,7 +210,7 @@ export class Sorts {
       const cadence = u.def.attackSpeed || 2, ecoule = cadence - u.attackCooldown + (this.rendu.sousPas || 0), reste = cadence - ecoule;
       const avant = Math.min(0.6, L.lacher), f = reste <= avant ? 1 - reste / avant : ecoule < 0.16 ? 1 - ecoule / 0.16 : 0;
       if (f <= 0 || !(this.rendu.cibleDe?.(u) || u.target)) continue;
-      const b = this.bout(u, reste <= avant ? L.lacher - reste : L.lacher + ecoule), x = u.x + b.dx, y = u.y + b.dy, gros = L.sort === 'globe' || L.sort === 'feu' ? 1.7 : 1;
+      const b = this.bout(u, reste <= avant ? L.lacher - reste : L.lacher + ecoule), x = u.x + b.dx, y = u.y + b.dy, gros = L.sort === 'globe' || L.sort in FEUX ? 1.7 : 1;
       this.charges.push({ sort: L.sort, x, y, h: b.h, sol: u, f, gros });
       // De petites lueurs filent vers le cristal.
       if (d > 0 && reste <= avant && Math.random() < d * 34) { const a = Math.random() * TOUR, r = (9 + Math.random() * 9) * gros, z = (Math.random() - 0.4) * 16, t = 0.26; this.grain('lueur', x + Math.cos(a) * r, y + Math.sin(a) * r, b.h + z, { vx: (-Math.cos(a) * r) / t, vy: (-Math.sin(a) * r) / t, vh: -z / t, vie: t, r: 2.4 * gros, couleur: COULEURS[L.sort][1] }); }
@@ -214,11 +223,11 @@ export class Sorts {
     const s = p.source || {}, nature = natureDuTir(p), neuf = p.travel < 40, total = p.sol ? Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y)) : p.totalDist;
     const mur = s.kind === 'building', b = mur ? { dx: 0, dy: 0, h: s.type === 'tower' ? 74 : 46 } : s.def?.naval ? { dx: 0, dy: 0, h: 30 * TAILLE_NAVIRES } : s.def?.splash && !enLumiere(nature) ? { dx: 0, dy: 0, h: 34 * TAILLE_TROUPES } : this.bout(s);
     const but = p.target, h1 = p.sol ? 0 : but?.kind === 'building' ? 16 + Math.random() * 14 : but?.def?.naval ? 14 * TAILLE_NAVIRES : (but?.isAnimal ? 9 : 19) * TAILLE_TROUPES;
-    const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' || nature === 'hache' || nature === 'javelot' ? clamp(total * 0.12, 3, 20) : 0;
+    const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' || nature === 'follet' || nature === 'hache' || nature === 'javelot' ? clamp(total * 0.12, 3, 20) : 0;
     const v = { nature, total, dx: neuf ? b.dx : 0, dy: neuf ? b.dy : 0, h0: b.h, h1, arc, seme: p.travel, graine: Math.random() * 100 };
     this.vols.set(p, v);
     if (neuf && enLumiere(nature) && this.monde.isVisible(p.x, p.y)) {
-      const [clair, vif] = COULEURS[nature], x = p.x + v.dx, y = p.y + 6 + v.dy, gros = nature === 'globe' ? 2 : nature === 'feu' ? 1.6 : 1;
+      const [clair, vif] = COULEURS[nature], x = p.x + v.dx, y = p.y + 6 + v.dy, gros = nature === 'globe' ? 2 : nature in FEUX ? 1.6 : 1;
       this.flash(x, y, v.h0, 17 * gros, vif, 0.2, 11 * gros); this.flash(x, y, v.h0, 8 * gros, clair, 0.14);
     }
     return v;
@@ -231,14 +240,16 @@ export class Sorts {
   }
 
   semerDerriere(p, v) {
-    const pas = { eclair: 20, rayon: 17, etoile: 9, comete: 7, feu: 4, globe: 5, roc: 13, glace: 9 }[v.nature];
+    const pas = { eclair: 20, rayon: 17, etoile: 9, comete: 7, feu: 4, feuVert: 4, follet: 6, globe: 5, roc: 13, glace: 9, crane: 6 }[v.nature];
     if (!pas || p.travel - v.seme < pas || !this.monde.isVisible(p.x, p.y)) return;
     v.seme = p.travel;
     const { x, y, h } = this.place(p, v), n = v.nature, j = () => (Math.random() - 0.5), c = COULEURS[n];
     if (n === 'roc') this.grain('fumee', x, y, h, { r: 3, enfle: 5, vie: 0.5, couleur: '#b8a88c', force: 0.35, vh: 4 });
     else if (n === 'glace') this.grain('fumee', x + j() * 5, y + j() * 5, h, { r: 3.4, enfle: 6, vie: 0.5, couleur: '#dcefff', force: 0.42, vh: -6 });
+    else if (n === 'crane') { this.grain('lueur', x + j() * 5, y + j() * 5, h + 3 + j() * 5, { r: 4.4, vie: 0.4, couleur: Math.random() < 0.3 ? FEUX.feuVert[0] : COULEURS.feuVert[1], vh: 12, enfle: 3, force: 0.75 }); if (Math.random() < 0.4) this.grain('fumee', x, y, h, { r: 3, enfle: 6, vie: 0.55, couleur: '#4d5a50', force: 0.32, vh: 6 }); }
+    else if (n === 'follet') this.grain('lueur', x + j() * 4, y + j() * 4, h + j() * 4, { r: 3, vie: 0.5, couleur: c[1], vx: j() * 8, vy: j() * 8, vh: 12, enfle: -1.6, force: 0.7 });
     else if (n === 'etoile') this.grain('etoile', x + j() * 5, y + j() * 5, h + j() * 5, { r: 2.6, vie: 0.42, couleur: c[Math.random() < 0.4 ? 0 : 1], vh: -8, vire: 5 });
-    else if (n === 'feu') { this.grain('lueur', x + j() * 9, y + j() * 9, h + j() * 9, { r: 7.5, vie: 0.4, couleur: Math.random() < 0.35 ? '#ff7ad9' : c[1], vh: 14, enfle: 6, force: 0.75 }); if (Math.random() < 0.4) this.grain('etoile', x + j() * 12, y + j() * 12, h + j() * 10, { r: 2.3, vie: 0.5, couleur: '#ffe39a', vh: 10, vire: 6 }); }
+    else if (n in FEUX) { this.grain('lueur', x + j() * 9, y + j() * 9, h + j() * 9, { r: 7.5, vie: 0.4, couleur: Math.random() < 0.35 ? FEUX[n][0] : c[1], vh: 14, enfle: 6, force: 0.75 }); if (Math.random() < 0.4) this.grain('etoile', x + j() * 12, y + j() * 12, h + j() * 10, { r: 2.3, vie: 0.5, couleur: FEUX[n][3], vh: 10, vire: 6 }); }
     else this.grain('lueur', x + j() * 4, y + j() * 4, h + j() * 4, { r: n === 'globe' ? 6 : 3.4, vie: n === 'globe' ? 0.6 : 0.36, couleur: c[1], vx: j() * 14, vy: j() * 14, vh: j() * 14, force: 0.8 });
   }
 
@@ -267,11 +278,15 @@ export class Sorts {
       this.flash(x, y, h, 21, vif, 0.24, 13); this.onde(x, y, 17, vif, 0.32, 2.2);
       this.gerbe('filante', 6, x, y, h, { v: 130, haut: 75, vie: 0.27, r: 1.2, frein: 2.2, poids: 90, couleurs: [vif, clair] });
       this.gerbe('lueur', 8, x, y, h, { v: 48, haut: 34, vie: 0.42, r: 2.4, poids: 80, couleurs: [clair, vif] });
-    } else {   // le feu du dragon
-      this.flash(x, y, h, 34, vif, 0.34); this.flash(x, y, h, 15, clair, 0.2); this.onde(x, y, 26, '#ff7ad9', 0.42, 3);
-      this.gerbe('lueur', 11, x, y, 6, { v: 34, haut: 46, vie: 0.6, r: 7, enfle: 4, couleurs: [vif, '#ff7ad9', '#c06bff'] });
-      this.gerbe('etoile', 7, x, y, h, { v: 50, haut: 52, vie: 0.7, r: 2.6, poids: 60, couleurs: ['#ffe39a', clair] });
-      this.grain('fumee', x, y, 10, { r: 8, enfle: 14, vie: 0.8, couleur: '#3a3048', force: 0.4, vh: 18 });
+    } else if (n === 'follet') {   // la petite flamme se défait et monte
+      this.flash(x, y, h, 15, vif, 0.24); this.flash(x, y, h, 7, clair, 0.16);
+      this.gerbe('lueur', 7, x, y, h, { v: 26, haut: 42, vie: 0.55, r: 2.6, frein: 1.6, couleurs: [vif, clair, '#2fb487'] });
+    } else {   // le feu d'un dragon
+      const [flamme, , coeur, etincelle, suie] = FEUX[n];
+      this.flash(x, y, h, 34, vif, 0.34); this.flash(x, y, h, 15, clair, 0.2); this.onde(x, y, 26, flamme, 0.42, 3);
+      this.gerbe('lueur', 11, x, y, 6, { v: 34, haut: 46, vie: 0.6, r: 7, enfle: 4, couleurs: [vif, flamme, coeur] });
+      this.gerbe('etoile', 7, x, y, h, { v: 50, haut: 52, vie: 0.7, r: 2.6, poids: 60, couleurs: [etincelle, clair] });
+      this.grain('fumee', x, y, 10, { r: 8, enfle: 14, vie: 0.8, couleur: suie, force: 0.4, vh: 18 });
     }
   }
 
@@ -298,6 +313,12 @@ export class Sorts {
         this.onde(x, y, r * 1.1, '#e6f4ff', 0.45, 4, false); this.flash(x, y, 8, r * 0.9, '#a9dcff', 0.18);
         this.gerbe('fumee', 8, x, y, 3, { v: 40, haut: 24, vie: 0.9, r: 6, enfle: 14, frein: 2.2, force: 0.5, couleurs: ['#e9f5ff', '#cfe3f2', '#ffffff'] });
         this.gerbe('eclat', 15, x, y, 5, { v: 92, haut: 105, vie: 0.8, r: 2.3, poids: 215, couleurs: ['#bfe3f7', '#8cc3e4', '#f4fcff'] });
+      } else if (civ === 'mort' && !fx.naval) {   // le crâne éclate : des os, et le feu vert qui se répand au sol
+        const [clair, vif] = COULEURS.feuVert;
+        this.flash(x, y, 8, r * 1.5, vif, 0.36); this.flash(x, y, 8, r * 0.7, clair, 0.18); this.onde(x, y, r * 1.1, vif, 0.45, 3.4);
+        this.gerbe('lueur', 11, x, y, 4, { v: 46, haut: 44, vie: 0.65, r: 6, enfle: 3, frein: 1.8, couleurs: [vif, FEUX.feuVert[0], FEUX.feuVert[2]] });
+        this.gerbe('fumee', 6, x, y, 4, { v: 34, haut: 26, vie: 0.9, r: 6, enfle: 13, frein: 2.2, force: 0.42, couleurs: ['#59645a', '#3f4a43', '#8b8f7e'] });
+        this.gerbe('eclat', 11, x, y, 5, { v: 78, haut: 96, vie: 0.8, r: 1.9, poids: 210, couleurs: ['#e6dcc2', '#b9ac8d', '#f6f0de'] });
       } else {
         this.onde(x, y, r * 1.1, '#d8c39c', 0.45, 4, false);
         this.gerbe('fumee', 9, x, y, 3, { v: 44, haut: 22, vie: 0.8, r: 6, enfle: 13, frein: 2.4, force: 0.5, couleurs: ['#b9a684', '#a08d6c', '#cdbd9d'] });
@@ -316,6 +337,9 @@ export class Sorts {
     } else if (par === 'sapeur' && civ === 'mage') {   // la fiole de l'alchimiste
       this.flash(x, y, 12, 26, '#b45cff', 0.3); this.flash(x, y, 12, 11, '#d9fff2', 0.18, 11);
       this.gerbe('fumee', 8, x, y, 7, { v: 28, haut: 30, vie: 1, r: 5, enfle: 13, frein: 1.7, force: 0.5, couleurs: ['#8d4ed6', '#2fb6a8', '#c65fb8'] }); this.gerbe('etoile', 6, x, y, 10, { v: 44, haut: 50, vie: 0.6, r: 2.5, poids: 80, couleurs: ['#d9fff2', '#e3b4ff', '#ffe39a'] });
+    } else if (par === 'sapeur' && civ === 'mort') {   // la faux du spectre : un souffle froid
+      this.flash(x, y, 12, 15, '#52e0a4', 0.24); this.gerbe('fumee', 4, x, y, 9, { v: 20, haut: 26, vie: 0.7, r: 3.6, enfle: 9, frein: 1.8, force: 0.4, couleurs: ['#bfeedb', '#7fc9ae'] });
+      this.gerbe('lueur', 4, x, y, 10, { v: 34, haut: 40, vie: 0.4, r: 2, frein: 1.4, couleurs: ['#52e0a4', '#eefff6'] });
     } else if (lourd) {
       this.onde(x, y + 6, par === 'ram' ? 18 : 26, '#d8c8a4', 0.4, 3.4, false);
       this.gerbe('fumee', 5, x, y + 6, 2, { v: 38, haut: 14, vie: 0.6, r: 4.5, enfle: 11, frein: 2.4, force: 0.45, couleurs: ['#b9a684', '#cdbd9d'] }); this.gerbe('eclat', 6, x, y, 5, { v: 52, haut: 66, vie: 0.55, r: 1.5, poids: 200, couleurs: par === 'ram' ? ['#8a6238', '#b98d58'] : ['#857c6d', '#5f584d'] });
@@ -337,13 +361,13 @@ export class Sorts {
       if (enLumiere(v.nature) || v.nature === 'trait' || !w.isVisible(p.x, p.y)) continue;
       const a = this.place(p, v), s = P(a.x, a.y, 0);
       if (!s) continue;
-      const r = (v.nature === 'roc' || v.nature === 'glace' ? 5 : 2.6) * s.k;
+      const r = (v.nature === 'roc' || v.nature === 'glace' || v.nature === 'crane' ? 5 : 2.6) * s.k;
       ctx.globalAlpha = 0.26; ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r * 0.55, 0, 0, TOUR); ctx.fill();
     }
     ctx.globalCompositeOperation = 'lighter';
     for (const [p, v] of this.vols) {
       if (!enLumiere(v.nature) || !w.isVisible(p.x, p.y)) continue;
-      const a = this.place(p, v), s = P(a.x, a.y, 0), r = v.nature === 'globe' ? 44 : v.nature === 'feu' ? 34 : 22;
+      const a = this.place(p, v), s = P(a.x, a.y, 0), r = v.nature === 'globe' ? 44 : v.nature in FEUX ? 34 : v.nature === 'follet' ? 17 : 22;
       if (s) lueur(ctx, s.x, s.y, r * s.k, COULEURS[v.nature][1], 0.34, 0.62);
     }
     for (const c of this.charges) { const s = P(c.sol.x, c.sol.y + 4, 0); if (s) lueur(ctx, s.x, s.y, (16 + 12 * c.f) * c.gros * s.k, COULEURS[c.sort][1], 0.36 * c.f, 0.62); }
@@ -433,6 +457,16 @@ export class Sorts {
       ctx.restore();
       return;
     }
+    if (n === 'crane') {   // un crâne qui culbute dans son feu
+      const r = 5.4 * b.k;
+      ctx.globalCompositeOperation = 'lighter'; braise(ctx, b.x, b.y - r * 0.4, 15 * b.k, COULEURS.feuVert[1], 0.8); ctx.globalCompositeOperation = 'source-over';
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(p.travel * 0.045 + v.graine); ctx.globalAlpha = 1;
+      const os = (c, e) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, -r * 0.18, r * (0.86 + e), 0, TOUR); ctx.fill(); ctx.fillRect(-r * (0.46 + e), r * 0.3, r * (0.92 + e * 2), r * (0.72 + e)); };
+      os('#3a3226', 0.16); os('#d9cdae', 0); ctx.fillStyle = '#f8f1dc'; ctx.beginPath(); ctx.arc(-r * 0.2, -r * 0.44, r * 0.42, 0, TOUR); ctx.fill();
+      ctx.fillStyle = '#1d2a20'; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(d * r * 0.34, r * 0.02, r * 0.24, 0, TOUR); ctx.fill(); }
+      ctx.restore();
+      return;
+    }
     const glace = n === 'glace', roc = n === 'roc' || glace, r = (glace ? 6 : roc ? 5 : 2.5) * b.k, tour = p.travel * 0.06 + v.graine;
     ctx.globalAlpha = 1;
     const caillou = (r_, dx, dy) => { ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = tour + (i / 7) * TOUR, q = r_ * (0.82 + 0.3 * alea(v.graine + i)); ctx.lineTo(b.x + dx + Math.cos(a) * q, b.y + dy + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
@@ -461,9 +495,14 @@ export class Sorts {
       braise(ctx, b.x, b.y, 12 * k, vif, 0.95); ctx.globalAlpha = 1; ctx.fillStyle = clair; etoile(ctx, b.x, b.y, 6.4 * k, h * 9 + v.graine, 0.36);
     } else if (n === 'comete') {
       pinceau(40, 4, vif, 0.42); pinceau(28, 2, clair, 0.6); braise(ctx, b.x, b.y, 14 * k, vif, 1); lueur(ctx, b.x, b.y, 6 * k, clair, 1);
-    } else if (n === 'feu') {
-      for (let i = 0; i < 4; i++) { const a = trainee(i * 9), j = Math.sin(h * 31 + i * 2 + v.graine) * 2.2 * k; if (a) braise(ctx, a.x + j, a.y - j * 0.6, (17 - i * 2.6) * k, i % 2 ? '#ff6fd2' : vif, 0.85 - i * 0.15); }
-      lueur(ctx, b.x, b.y, 9 * k, clair, 1); ctx.globalAlpha = 0.9; ctx.fillStyle = '#ffe39a'; etoile(ctx, b.x, b.y, 5 * k, h * 7, 0.3);
+    } else if (n === 'follet') {   // une petite flamme qui danse, sa pointe derrière elle
+      const a = trainee(15), bat = 1 + 0.14 * Math.sin(h * 27 + v.graine);
+      pinceau(24, 2.6, vif, 0.4); braise(ctx, b.x, b.y, 11 * k * bat, vif, 0.95);
+      if (a) lueur(ctx, lerp(b.x, a.x, 0.5) + Math.sin(h * 19 + v.graine) * 2 * k, lerp(b.y, a.y, 0.5) - 1.5 * k, 5 * k, vif, 0.7);
+      lueur(ctx, b.x, b.y, 5.4 * k * bat, clair, 1);
+    } else if (n in FEUX) {
+      for (let i = 0; i < 4; i++) { const a = trainee(i * 9), j = Math.sin(h * 31 + i * 2 + v.graine) * 2.2 * k; if (a) braise(ctx, a.x + j, a.y - j * 0.6, (17 - i * 2.6) * k, i % 2 ? FEUX[n][1] : vif, 0.85 - i * 0.15); }
+      lueur(ctx, b.x, b.y, 9 * k, clair, 1); ctx.globalAlpha = 0.9; ctx.fillStyle = FEUX[n][3]; etoile(ctx, b.x, b.y, 5 * k, h * 7, 0.3);
     } else {   // le globe du canon astral
       const bat = 1 + 0.08 * Math.sin(h * 22);
       pinceau(46, 7, vif, 0.3); braise(ctx, b.x, b.y, 30 * k * bat, vif, 0.95); lueur(ctx, b.x, b.y, 14 * k, clair, 1);
