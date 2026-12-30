@@ -7,7 +7,7 @@
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
 // Une version ne tient que 512 fichiers : les feuilles de style n'en font qu'une, les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
 // dans le même (relus par js/reserve.js), les images d'une troupe vont dans sa fiche (`lirePlanches`, js/modele3d.js), et les scripts sont réunis par esbuild.
-// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en AVIF, deux fois plus léger (iOS 16 et plus), et les planches des troupes en qualité 68.
+// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en AVIF, deux fois plus léger (iOS 16 et plus), les planches des troupes en qualité 68, et leurs ombres à demi-finesse.
 // Tout ce qui est réuni l'est en JSON : ouverte à tous, la page ne transmet pas aux visiteurs un `.bin`, que son propriétaire, lui, reçoit
 // (constaté le 29/12/2026 : ni 360°, ni troupes animées chez les autres). Une image ou un son y est écrit en `data:`, chacun sous son vrai type, lisible par qui contrôle la page.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFile, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -90,15 +90,27 @@ const alleger = async (planches) => {   // { geste: webp } → les mêmes en qua
   }
   return { images, etoffe: etoffe || undefined };
 };
+// L'ombre au sol, floue par nature : à demi-finesse et en onze nuances, quatre fois plus légère. `lirePlanches` la remet à sa taille (`ombreFois`).
+const OMBRE_FOIS = 2, OMBRE_PAS = 16;
+const allegerOmbre = async (webp) => {
+  const p = await ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'rgba', '-f', 'rawvideo'], webp), l = largeur(webp), h = p.length / 4 / l, L = Math.ceil(l / OMBRE_FOIS), H = Math.ceil(h / OMBRE_FOIS), q = Buffer.alloc(4 * L * H);
+  if (p.length % (4 * l)) throw new Error(`ombre : largeur ${l} ?`);
+  for (let y = 0; y < H; y++) for (let x = 0; x < L; x++) {
+    let a = 0;
+    for (let v = y * OMBRE_FOIS; v < Math.min(h, (y + 1) * OMBRE_FOIS); v++) for (let u = x * OMBRE_FOIS; u < Math.min(l, (x + 1) * OMBRE_FOIS); u++) a += p[(v * l + u) * 4 + 3];
+    q[(y * L + x) * 4 + 3] = Math.min(255, Math.round(a / OMBRE_FOIS ** 2 / OMBRE_PAS) * OMBRE_PAS);
+  }
+  return garde('ombre2', q, () => ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${L}x${H}`, '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', '-f', 'image2pipe'], q));
+};
 const fiches = fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('.json')), aFaire = [...fiches], troupes = [];   // (écrites tout à la fin : on sait alors combien de fichiers il reste)
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let fiche; (fiche = aFaire.shift());) {
     const nom = fiche.slice(0, -5), siennes = fichiers.filter((x) => x.startsWith(`${nom}-`) && x.endsWith('.webp') && !fiches.some((y) => y.length > fiche.length && y.startsWith(`${nom}-`) && x.startsWith(`${y.slice(0, -5)}-`)));
     const { ombre, ...planches } = Object.fromEntries(siennes.map((f) => [f.slice(nom.length + 1, -5), fs.readFileSync(path.join(base, f))]));
     const { images, etoffe } = await alleger(planches);
-    if (ombre) images.ombre = ombre;
+    if (ombre) images.ombre = await allegerOmbre(ombre);
     for (const f of siennes) { retires.add(f); fs.rmSync(path.join(base, f)); }
-    troupes.push({ nom, fiche, contenu: { ...JSON.parse(lire(fiche)), etoffe }, images });
+    troupes.push({ nom, fiche, contenu: { ...JSON.parse(lire(fiche)), etoffe, ombreFois: ombre && OMBRE_FOIS }, images });
   }
 }));
 // (L'ordre du registre est celui du téléchargement : la nature et le bourg des Atlantes d'abord, les autres peuples ensuite.)

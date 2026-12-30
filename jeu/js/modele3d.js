@@ -196,8 +196,9 @@ export async function lirePlanches(cle, echec) {
   const m = MODELES[cle], fiche = await lireFichier(m.src, 'json', { echec });
   // Un hébergement qui compte les fichiers reçoit les images d'une troupe dans sa fiche même (outils/artefact.mjs) : `images` ; les plus lourdes restent à part.
   // L'étoffe du camp y est en gris : `etoffe` dit la couleur de chacun des 256.
-  const { images: jointes, etoffe } = fiche;
-  delete fiche.images; delete fiche.etoffe;   // (relues ici, elles n'ont pas à rester en mémoire avec la fiche)
+  // Les ombres y sont `ombreFois` plus petites que leurs places : on les agrandit.
+  const { images: jointes, etoffe, ombreFois = 1 } = fiche;
+  delete fiche.images; delete fiche.etoffe; delete fiche.ombreFois;   // (relues ici, elles n'ont pas à rester en mémoire avec la fiche)
   const image = async (suite) => (jointes?.[suite] ? new Blob([deBase64(jointes[suite])], { type: 'image/webp' }) : lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec }));
   await Promise.all(m.gestes.map(async (geste) => {
     const c = fiche.clips[geste];
@@ -221,8 +222,8 @@ export async function lirePlanches(cle, echec) {
     try {
       const bmp = await createImageBitmap(await image('ombre'));
       const c = document.createElement('canvas');
-      c.width = bmp.width; c.height = bmp.height;
-      c.getContext('2d').drawImage(bmp, 0, 0);
+      c.width = bmp.width * ombreFois; c.height = bmp.height * ombreFois;
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
       bmp.close?.();
       fiche.ombre.canvas = c;
     } catch { fiche.ombre = null; }

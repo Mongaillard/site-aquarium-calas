@@ -27,11 +27,16 @@ check('elle tient dans une version (512 fichiers, 256 Mio)', tous.length <= 512 
   const { rendreEtoffe } = await import('../js/modele3d.js'), fiches = tous.filter((f) => /^assets\/troupes\/.*\.json$/.test(f)), ratees = [];
   let teintes = 0;
   for (const f of fiches) {
-    const { images, etoffe, clips } = JSON.parse(fs.readFileSync(path.join(COPIE, f), 'utf8')), aPart = (g) => f.replace(/\.json$/, `-${g}.webp`);   // (les plus lourdes, dans leur propre fichier)
+    const { images, etoffe, clips, ombreFois = 1 } = JSON.parse(fs.readFileSync(path.join(COPIE, f), 'utf8')), aPart = (g) => f.replace(/\.json$/, `-${g}.webp`);   // (les plus lourdes, dans leur propre fichier)
     for (const g of new Set([...Object.keys(clips), ...Object.keys(images)])) {
       if (!images[g] && !tous.includes(aPart(g))) { ratees.push(`${f} ${g} : absente`); continue; }
       const o = images[g] ? Buffer.from(images[g].split(',')[1], 'base64') : fs.readFileSync(path.join(COPIE, aPart(g)));
       if (o.toString('latin1', 0, 4) !== 'RIFF' || o.readUInt32LE(4) + 8 !== o.length) ratees.push(`${f} ${g}`);
+    }
+    if (images.ombre || tous.includes(aPart('ombre'))) {   // l'ombre, rendue à sa taille, couvre toutes ses places
+      const o = images.ombre ? Buffer.from(images.ombre.split(',')[1], 'base64') : fs.readFileSync(path.join(COPIE, aPart('ombre'))), n = o.readUInt32LE(21), taille = [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)].map((v) => v * ombreFois);
+      const places = Object.values(clips).filter((c) => c.ombre).map((c) => [Math.max(...c.ombre.colonnes.map((k) => k.x + k.l)), c.ombre.y + c.ombre.h * c.images]), [l, h] = [0, 1].map((i) => Math.max(...places.map((q) => q[i])));
+      if (o.toString('latin1', 12, 16) !== 'VP8L' || taille[0] < l || taille[1] < h || taille[0] > l + ombreFois || taille[1] > h + ombreFois) ratees.push(`${f} : ombre ${taille.join(' × ')} pour ${l} × ${h}`);
     }
     if (etoffe) { teintes++; if (etoffe.length !== 256 || etoffe.some((c) => !(c >= 0 && c <= 0xffffff))) ratees.push(`${f} : étoffe`); }
   }
