@@ -41,11 +41,12 @@ Un jeu de stratégie en temps réel comme on les aimait, taillé pour le télép
 
 Partez d’un village et de quelques ouvriers. Récoltez le bois, l’or et la nourriture, bâtissez votre cité, passez les âges, levez une armée, et allez raser la cité d’en face avant qu’on ne vienne raser la vôtre.
 
-QUATRE PEUPLES
+CINQ PEUPLES
 • Les Atlantes, peuple de la mer : marbre blanc, toits bleus, hommes-poissons et Hydre.
 • Les Solariens, peuple du désert : grès ocre, méharistes et Sphinx.
 • Les Gorvaks, orques des marais : os et peaux de bêtes, loups, sangliers de guerre et Troll.
 • Les Astréens, mages des étoiles : tours blanches, toits violets, éclairs et Dragon.
+• Les Boréens, guerriers du grand Nord : longues halles, drakkars, ours de guerre et Géant de givre.
 Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 
 À CHACUN SON POUVOIR
@@ -53,6 +54,7 @@ Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 • Le Zénith des Solariens : quand le soleil est au plus haut, toute l’armée charge.
 • La Rage des Gorvaks : chaque combat l’attise, et le pillage les nourrit.
 • La Poussière des Astréens : pluie d’étoiles, dôme contre les flèches, portail d’un bout à l’autre de la carte.
+• Le Grand Gel des Boréens : l’eau devient glace, et votre armée la traverse à pied.
 
 CINQ CARTES, CINQ CLIMATS
 • Les îles tropicales : un grand archipel, des palmiers, des lagons pleins de poissons.
@@ -60,13 +62,13 @@ CINQ CARTES, CINQ CLIMATS
 • Vos soldats laissent leurs pas dans le sable et dans la neige.
 
 ET LES VÔTRES
-• Dessinez votre carte au doigt : la terre, l’eau, les forêts, l’or, les bêtes, la place des deux camps.
-• Jouez-y contre l’ordinateur, ou bâtissez en paix au bac à sable : tous les âges ouverts, des réserves pleines, personne en face.
+• Dessinez votre carte au doigt : la terre, l’eau, les forêts, l’or, les bêtes, les camps.
+• Jouez-y contre l’ordinateur, ou bâtissez en paix au bac à sable : tous les âges ouverts, des réserves pleines.
 
 UN MONDE VIVANT
-• Des forêts, des lacs et des côtes, des hardes de cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
+• Des cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
 • Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre, qui débarquent vos troupes sur la rive d’en face.
-• Des bâtiments et des soldats sculptés un par un, avec leurs ombres et leurs armures.
+• Des bâtiments et des soldats sculptés un par un.
 
 DES MURAILLES AUTOUR DE VOTRE CITÉ
 • Tracez votre mur du bout du doigt, d’une rive à l’autre ou tout autour du village.
@@ -98,7 +100,7 @@ SANS PIÈGE
 • Gratuit, sans publicité. Se joue sans connexion, partout.
 • Des achats facultatifs : des Couronnes, pour débloquer plus tôt une troupe ou choisir ses couleurs. Aucun coffre et aucun niveau ne se vend : tout ce qui sert au combat se gagne aussi en jouant.
 • Aucun compte à créer, aucune donnée collectée.
-• La partie se garde toute seule : un appel, un arrêt de métro, et vous la reprenez où vous l’aviez laissée.
+• La partie se garde toute seule : un appel, et vous la reprenez où vous l’aviez laissée.
 • Une partie guidée, avec la voix, pour apprendre en quelques minutes.
 
 En français, en anglais et en espagnol.
@@ -110,5 +112,5 @@ En français, en anglais et en espagnol.
 2. Tournez autour, à 360°
 3. Prenez la mer
 4. Menez votre armée
-5. Quatre peuples, quatre façons de jouer
+5. Cinq peuples, cinq façons de jouer
 6. Cinq cartes, cinq climats

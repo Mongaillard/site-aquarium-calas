@@ -237,6 +237,7 @@ export default {
   "{0} solarien": "{0} solariano",
   "{0} gorvak": "{0} gorvak",
   "{0} astréen": "{0} astréano",
+  "{0} boréen": "{0} boreano",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 

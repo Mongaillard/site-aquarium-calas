@@ -1356,7 +1356,7 @@ export class UI {
           sous licence ${lien(l.licenceUrl, l.licence)}.`}
           <small class="credits-auteurs">${l.auteurs.join(' · ')}</small></li>
         <li>${txt`<b>Images</b> (bâtiments, arbres, paysages, affiches, cadres, coffres, icônes d'objets, emblèmes) — modelées et rendues pour le jeu par son auteur, avec les mêmes modèles que la partie.`}</li>
-        <li>${txt`<b>Personnages, montures, engins, bêtes et navires</b> des quatre peuples — modelés, habillés et animés pour le jeu par son auteur, avec ${lien('https://www.blender.org', 'Blender')} ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu.`}</li>
+        <li>${txt`<b>Personnages, montures, engins, bêtes et navires</b> de tous les peuples — modelés, habillés et animés pour le jeu par son auteur, avec ${lien('https://www.blender.org', 'Blender')} ; icônes du trident, de l'Hydre et du Temple dessinées pour le jeu.`}</li>
         <li>${txt`<b>Vue à 360°</b> — dessinée avec ${lien('https://threejs.org', 'three.js')}, sous licence MIT.`}</li>
         <li>${txt`<b>Bruitages</b> — paquets audio de ${lien('https://kenney.nl', 'Kenney')}, domaine public (CC0).`}</li>
         <li>${txt`<b>Musique</b> — « Minstrel Dance » et « Harvest Season » de RandomMind, « Determined Pursuit » d'Emma_MA,

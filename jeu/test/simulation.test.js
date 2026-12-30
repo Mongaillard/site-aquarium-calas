@@ -1501,7 +1501,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
     // Une roue qui avance d'un rayon, une patte courte et lourde : un cycle bien plus bref que la foulée d'un homme.
     // Une troupe des Gorvaks ou des Astréens se juge comme celle dont elle tient le rôle ; le Golem, tout en pierre, bouge lentement.
-    const role = cle.replace(/^(?:sol|orc|mag)([A-Z])/, (_, c) => c.toLowerCase());
+    const role = cle.replace(/^(?:sol|orc|mag|nor|mor)([A-Z])/, (_, c) => c.toLowerCase());
     const engin = ['ram', 'catapult'].includes(role), lourd = engin || role === 'hydra' || cle === 'magChampion', court = cle === 'pig';
     if (!(fiche.cycle > (lourd ? 5 : court ? 15 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(role) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
@@ -1511,7 +1511,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       // WebP sans perte (VP8L) : la couleur d'équipe se lit à l'opacité et au bleu, une compression les brouillerait.
       // Les navires, bien plus grands, ont une couleur compressée ; leur opacité, elle, reste exacte (ALPH sans réduction).
       const bits = o.readUInt32LE(21), sansPerte = o.toString('latin1', 12, 16) === 'VP8L' && !!((bits >>> 28) & 1);
-      const opaciteExacte = !!UNIT_TYPES[cle]?.naval && o.toString('latin1', 12, 16) === 'VP8X' && o.toString('latin1', 30, 34) === 'ALPH' && (o[38] & 0x33) === 1;
+      const opaciteExacte = !!UNIT_TYPES[role]?.naval && o.toString('latin1', 12, 16) === 'VP8X' && o.toString('latin1', 30, 34) === 'ALPH' && (o[38] & 0x33) === 1;
       if (!sansPerte && !opaciteExacte) { dit('image avec perte, ou sans transparence'); continue; }
       const l = 1 + (sansPerte ? bits & 0x3fff : o.readUIntLE(24, 3)), h = 1 + (sansPerte ? (bits >>> 14) & 0x3fff : o.readUIntLE(27, 3)), fin = c.colonnes[c.colonnes.length - 1];
       if (h !== c.cellH * c.images || l !== fin.x + fin.l) dit(`${l} × ${h}`);
@@ -1520,7 +1520,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
       if (c.colonnes.length !== vues || c.directions !== vues || c.colonnes.some((k, i) => k.ancre < 1 || k.ancre >= k.l || (i && k.x !== c.colonnes[i - 1].x + c.colonnes[i - 1].l))) dit('colonnes');
       if (c.hauteurMonde * 2 !== c.cellH || !(c.ancreY > 20 && c.ancreY <= c.cellH)) dit('finesse ou ancre');
       // Un navire est lourd et lent : moins d'images par seconde lui suffisent, et ses rames battent en boucle jusqu'au combat.
-      const naval = !!UNIT_TYPES[cle]?.naval, fixe = engin && geste === 'repos';
+      const naval = !!UNIT_TYPES[role]?.naval, fixe = engin && geste === 'repos';
       if (!fixe && (c.images < (naval || lourd ? 4 : 5) || (c.boucle ? c.images : c.images - 1) / c.duree < (naval ? 1.4 : lourd ? 3.5 : 4.6))) dit(`${c.images} images en ${c.duree} s`);
       if (!naval && !(lourd && geste === 'attaque') && c.boucle === ['touche', 'mort'].includes(geste)) dit('boucle');
       if (geste === 'attaque' && c.lacher !== undefined && !(c.lacher > 0 && c.lacher < c.duree)) dit(`coup porté à ${c.lacher} s`);
@@ -1539,7 +1539,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     }
   }
   check('troupes livrées toutes faites (à pied, à cheval, sur l’eau, engins, Hydre et gibier) : fiches et planches concordent, gardées hors ligne',
-    faites.length === 71 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
+    faites.length === 90 && fautes.length === 0, fautes.join(' ; ') || faites.map(([k]) => k).join(', '));
 }
 
 // ---------------------------------------------------------------------------

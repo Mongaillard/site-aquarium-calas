@@ -50,6 +50,7 @@ ligne_apres('sw.js',"'./assets/troupes/attente-boreen.webp'","  './assets/troupe
 ligne_apres('sw.js',"'./assets/portrait-nor-grand-drakkar.webp'",''.join(f"  './assets/portrait-mor-{n}.webp',\n" for n in T.values()))
 ligne_apres('sw.js',"'./assets/affiches/boreen-visage.webp'","  './assets/affiches/mort.webp',\n  './assets/affiches/mort-visage.webp',\n")
 s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/boreens/[\w-]+\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('/boreens/','/morts/') for m in q)+s[k:]
+s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/teintures/\w+-boreen\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('-boreen.','-mort.') for m in q)+s[k:]   # les vignettes de teinture
 ligne_apres('sw.js',"'./assets/hauteurs-boreens.webp'","  './assets/hauteurs-morts.webp',\n")
 # leurs troupes, à la suite de celles des autres peuples : prises plus tard, le jeu ouvert (la page à partager suit la même liste)
 def troupes_plus_tard(avant,apres):
@@ -107,7 +108,7 @@ change('test/sansrepos.test.js','nomDe, textesDesTables } from','nomDe, portrait
 change('test/da-desert.test.js','accord && lus === 65','accord && lus === 78')
 change('test/simulation.test.js','faites.length === 90','faites.length === 109')
 change('test/reglages-integration.test.js','les six planches d’attente','les sept planches d’attente'); change('test/reglages-integration.test.js','planches.length === 6 &&','planches.length === 7 &&')
-change('test/tour.test.js',"'mages-remparts', 'boreens-remparts']","'mages-remparts', 'boreens-remparts', 'morts-remparts']"); change('test/tour.test.js','poids < 101e6','poids < 124e6')
+change('test/tour.test.js',"'mages-remparts', 'boreens-remparts']","'mages-remparts', 'boreens-remparts', 'morts-remparts']"); change('test/tour.test.js','poids < 103e6','poids < 126e6')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

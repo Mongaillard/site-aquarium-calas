@@ -146,7 +146,7 @@ export const MODELES = {
 };
 
 // Les Solariens (atelier-blender/scripts : soleil.py, fauves.py, engins_soleil.py), les Gorvaks (orques*.py,
-// montures_orques.py) et les Astréens (mages*.py, cavaliers_mages.py, dragon.py) : les gestes de chacun sont ceux de
+// montures_orques.py) les Astréens (mages*.py, cavaliers_mages.py, dragon.py) et les Boréens (boreens*.py, engins_nor.py) : les gestes de chacun sont ceux de
 // l'Atlante du même rôle — sauf le Chacal, le Sphinx, le Troll et le Golem, qui ont les leurs (peuples_gestes.py).
 const PLANCHES_DES_PEUPLES = {
   solVillager: 'sol-fellah', solMilitia: 'sol-garde', solSpearman: 'sol-lancier', solArcher: 'sol-archer',
@@ -161,6 +161,11 @@ const PLANCHES_DES_PEUPLES = {
   magCrossbowman: 'mage-arcaniste', magHorseArcher: 'mage-monte', magScout: 'mage-messager', magKnight: 'mage-chevalier',
   magChampion: 'mage-golem', magPriest: 'mage-guerisseuse', magRam: 'mage-belier', magCatapult: 'mage-canon',
   magPavoisier: 'mage-egide', magFrondeur: 'mage-apprenti', magSapeur: 'mage-alchimiste', magHydra: 'mage-dragon',
+  norVillager: 'nor-colon', norMilitia: 'nor-guerrier', norSpearman: 'nor-lancier', norArcher: 'nor-archere',
+  norCrossbowman: 'nor-haches', norHorseArcher: 'nor-elan', norScout: 'nor-renne', norKnight: 'nor-ours',
+  norChampion: 'nor-berserker', norPriest: 'nor-voyante', norRam: 'nor-belier', norCatapult: 'nor-catapulte',
+  norPavoisier: 'nor-mur', norFrondeur: 'nor-javelots', norSapeur: 'nor-masse', norHydra: 'nor-geant',
+  norBateauPeche: 'nor-barque', norTrireme: 'nor-drakkar', norGrandNavire: 'nor-grand-drakkar',
 };
 for (const [cle, nom] of Object.entries(PLANCHES_DES_PEUPLES)) {
   const role = cle[3].toLowerCase() + cle.slice(4);   // (« norTrireme » : la trirème de ce peuple)

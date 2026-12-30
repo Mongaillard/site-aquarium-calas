@@ -23,7 +23,7 @@ const cartes = new Map();         // peuple:bâtiment -> { w, h, pieds, gros }
 const morceaux = new Map();       // carte -> …, du plus ancien au plus récent
 let poids = 0;
 
-const peupleDe = (src) => src.match(/^assets\/(solariens|orques|mages)\//)?.[1] || 'atlantes';
+const peupleDe = (src) => src.match(/^assets\/(solariens|orques|mages|boreens)\//)?.[1] || 'atlantes';
 
 function planche(peuple) {
   let p = planches.get(peuple);

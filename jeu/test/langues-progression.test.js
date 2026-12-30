@@ -132,7 +132,8 @@ console.log('\n--- L’anglais ---');
     toucher({ act: 'acheter', arg: 'hydra' }); vu.manque = texte(noeud.innerHTML);
     toucher({ act: 'acheter', arg: 'catapult' }); vu.confirmer = /data-act="acheter" data-arg="catapult" data-i="1">Tap again: /.test(noeud.innerHTML);
     toucher({ act: 'acheter', arg: 'catapult', i: '1' }); vu.achete = texte(noeud.innerHTML);
-    toucher({ act: 'ouvrir', i: '0' }); vu.ouverture = { titre: (/<h2>(.*?)<\\/h2>/.exec(noeud.innerHTML) || [])[1], texte: texte(noeud.innerHTML) };
+    let tirage = 7; const hasard = Math.random; Math.random = () => (tirage = (tirage * 16807) % 2147483647) / 2147483647;   // un tirage toujours le même : un coffre peut, rarement, ne donner aucun fragment
+    toucher({ act: 'ouvrir', i: '0' }); Math.random = hasard; vu.ouverture = { titre: (/<h2>(.*?)<\\/h2>/.exec(noeud.innerHTML) || [])[1], texte: texte(noeud.innerHTML) };
     toucher({ act: 'essayer', arg: 'hydra' }); vu.essai = texte(noeud.innerHTML);
     toucher({ act: 'effacerDonnees' }); vu.effacer = texte(noeud.innerHTML);
     // Acheter en argent réel, au guichet simulé : la boutique ne se redessine que si son titre, traduit, est reconnu.
@@ -208,7 +209,6 @@ console.log('\n--- L’anglais ---');
   check('acheter en Couronnes : ce qu’il manque, « Tap again », puis la troupe débloquée',
     /You are 50 short for this purchase\./.test(v.manque) && v.confirmer === true && v.achete.includes('Catapult: unlocked. Ready to train in your next game.'), v.manque.slice(0, 120));
   check('ouvrir un coffre, essayer une troupe, effacer ses données : les boutons parlent anglais',
-    // (Le coffre se tire au hasard : le nombre de fragments dépend de la rareté des troupes tirées.)
     v.ouverture.titre === 'Wooden Chest' && /\+\d+ fragments/.test(v.ouverture.texte) && /Next chest \(1\) My troops My album Close$/.test(v.ouverture.texte)
     && v.essai.includes('Tap again: the game in progress will be erased') && v.effacer.includes('Tap again: erase everything, for good'), v.ouverture.texte.slice(-80));
   check('acheter au guichet simulé : la boutique reconnaît son titre traduit et dit ce qu’il en est',

@@ -44,6 +44,11 @@ const OR = [
  */
 const CUIR = [{ teinte: [14, 40], satMin: 0.3, lumMin: 0.12, lumMax: 0.8, fondu: 0 }];
 const ETOFFE = [...OR, { teinte: [250, 304], satMin: 0.08, lumMin: 0.08, lumMax: 0.86, fondu: 0 }];
+// La fourrure grise, la maille et les casques des Boréens : tout ce qui est gris, comme l'acier des autres, d'une couleur un peu moins vive.
+const FOURRURE = { satMax: 0.12, fondu: 0.05, lumMin: 0.26, lumMax: 0.92, doux: 0.85 };
+const EN_FOURRURE = ['norVillager', 'norMilitia', 'norSpearman', 'norArcher', 'norCrossbowman', 'norChampion', 'norPriest', 'norPavoisier', 'norFrondeur', 'norSapeur'];
+// Le fer du cavalier et le masque de l'ours : le gris tout à fait neutre, sans quoi l'ombre de la fourrure blanche prendrait la couleur.
+const FER_DE_L_OURS = { satMax: 0.035, fondu: 0.02, lumMin: 0.22, lumMax: 0.86 };
 const FENETRES = {
   // Le Sphinx, lui, change de robe : tout son pelage, son or et ses galons. Son visage d'homme (moins de 22°) reste de chair.
   solHydra: [{ teinte: [24, 64], satMin: 0.14, lumMin: 0.1, lumMax: 0.94, fondu: 0 }],
@@ -56,6 +61,11 @@ const FENETRES = {
   ...Object.fromEntries(['orcVillager', 'orcMilitia', 'orcSpearman', 'orcArcher', 'orcCrossbowman', 'orcHorseArcher', 'orcScout', 'orcKnight',
     'orcChampion', 'orcPriest', 'orcPavoisier', 'orcFrondeur', 'orcSapeur', 'orcHydra'].map((m) => [m, CUIR])),
   orcRam: [], orcCatapult: [], magRam: [], magCatapult: [],
+  // Boréens : ni leur peau, ni leur barbe, ni leur cuir. L'élan a ses bois ; l'ours, le fer de son harnais (FER_DE_L_OURS) ; à pied, la fourrure
+  // grise et le fer (EN_FOURRURE). Le renne garde sa robe : rien n'y distingue la fourrure du cavalier du poitrail de la bête.
+  norHorseArcher: [{ teinte: [24, 38], satMin: 0.3, lumMin: 0.6, lumMax: 0.97, fondu: 0 }],
+  norScout: [], norRam: [], norCatapult: [], norHydra: [], norKnight: [],
+  ...Object.fromEntries(EN_FOURRURE.map((m) => [m, []])),
   // Astréens : l'étoffe violette, avec l'or de leurs galons.
   ...Object.fromEntries(['magVillager', 'magMilitia', 'magSpearman', 'magArcher', 'magCrossbowman', 'magHorseArcher', 'magScout', 'magKnight',
     'magChampion', 'magPriest', 'magPavoisier', 'magFrondeur', 'magSapeur', 'magHydra'].map((m) => [m, ETOFFE])),
@@ -110,7 +120,7 @@ const SUR_L_ACIER = Object.freeze({
 /** Ce qu'une teinture fait de l'acier (ou du lin blanc) de ce modèle : `{ vers, sat, lum, satMax, fondu, lumMin, lumMax }`, ou null. */
 export function acierDeTeinture(id, modele) {
   const t = Object.prototype.hasOwnProperty.call(SUR_L_ACIER, id) ? SUR_L_ACIER[id] : null;
-  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : EN_LIN.includes(modele) ? LIN : modele === 'orcHydra' ? FER_CLAIR : null;
+  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : EN_LIN.includes(modele) ? LIN : EN_FOURRURE.includes(modele) ? FOURRURE : modele === 'norKnight' ? FER_DE_L_OURS : modele === 'orcHydra' ? FER_CLAIR : null;
   return t && metal ? { ...metal, ...t, sat: t.sat * (metal.doux || 1) } : null;
 }
 

@@ -90,23 +90,19 @@ check('une devise, des traits qui se lisent, son pouvoir en premier', B.devise.l
 }
 check('chaque troupe a son nom', ['villager', 'militia', 'spearman', 'archer', 'crossbowman', 'horseArcher', 'scout', 'knight', 'priest', 'pavoisier', 'frondeur', 'sapeur', 'ram', 'catapult', 'hydra', 'champion'].every((t) => nomDe(t, 'boreen') !== UNIT_TYPES[t].name) && nomDe('hydra', 'boreen') === 'Géant de givre' && nomDe('militia', 'boreen') === 'Guerrier');
 
-console.log('--- Un peuple caché, tant que ses images manquent ---');
+console.log('--- Un peuple comme les autres ---');
 {
-  check('il porte le drapeau, comme les Sans-Repos', B.enPreparation === true && Object.values(CIVILISATIONS).filter((c) => c.enPreparation).map((c) => c.id).join() === 'boreen,mort');
-  check('les peuples offerts sont les quatre autres, dans l’ordre', peuplesOfferts().map((c) => c.id).join() === 'atlante,solarien,orque,mage');
-  check('… mais son id est connu : un essai et une sauvegarde peuvent le jouer', civDe('boreen') === 'boreen' && partie().players[0].civ === 'boreen');
-  check('aucun scénario, aucun défi ne le tire comme adversaire', ['atlante', 'solarien', 'orque', 'mage', 'boreen'].every((c) => [...Object.values(SCENARIOS), ...Array.from({ length: 60 }, (_, j) => defiDuJour(`2027-0${1 + (j % 9)}-${String(1 + (j % 28)).padStart(2, '0')}`))].every((s) => peupleAdverseDe(s, c, 'atlante') !== 'boreen')));
+  check('il se choisit à l’accueil, après les quatre premiers', !B.enPreparation && peuplesOfferts().map((c) => c.id).join() === 'atlante,solarien,orque,mage,boreen');
+  check('son id est connu d’une partie et d’une sauvegarde', civDe('boreen') === 'boreen' && partie().players[0].civ === 'boreen');
   // Aucun fichier du jeu ne parcourt les peuples pour les proposer sans passer par `peuplesOfferts` : ceux qui restent sont les
-  // tables de config.js, qui se traduisent, et l'habillage, qui lit un seul peuple.
+  // tables de config.js, qui se traduisent.
   const parcourent = fs.readdirSync(path.join(RACINE, 'js')).filter((f) => f.endsWith('.js') && /Object\.(keys|values|entries)\(CIVILISATIONS\)/.test(lire(`js/${f}`)));
   check('aucun écran, aucune liste ne parcourt tous les peuples', parcourent.join() === 'config.js', parcourent.join());
-  check('les outils de mesure non plus', ['outils/peuples.mjs', 'outils/duels.mjs'].every((f) => !/Object\.(keys|values|entries)\(CIVILISATIONS\)/.test(lire(f))));
-  check('objectifs, collections, boutique, rivaux et accueil ne le citent pas', ['js/progression-config.js', 'js/progression.js', 'js/rivaux.js', 'js/scenarios.js', 'js/campagne.js', 'index.html', 'js/fiches-troupes.js', 'js/main.js'].filter((f) => fs.existsSync(path.join(RACINE, f))).every((f) => !/bor[ée]en/i.test(lire(f))));
-  check('il ne demande aucune image de plus : celles des Atlantes le servent', JSON.stringify(imagesDeDepart(['boreen', 'atlante'])) === JSON.stringify(imagesDeDepart(['atlante', 'atlante']))
-    && Object.keys({ ...UNIT_TYPES, ...BUILDING_TYPES }).every((t) => !ficheCiv(t, 'boreen')) && !FICHES_CIV.boreen);
-  check('… portraits compris', Object.keys({ ...UNIT_TYPES, ...BUILDING_TYPES }).every((t) => portraitDe(t, 'boreen') === portraitDe(t, 'atlante')));
-  const w = partie(), tc = w.buildings.find((b) => b.playerIndex === 0), autre = partie(['atlante', 'orque']).buildings.find((b) => b.playerIndex === 0);
-  check('… et les murs que ses bâtiments empruntent se contournent de même', JSON.stringify(w.debords.de(tc)) === JSON.stringify(w.debords.de(Object.assign(Object.create(autre), {}))));
+  const types = ['villager', 'militia', 'spearman', 'archer', 'crossbowman', 'horseArcher', 'scout', 'knight', 'priest', 'pavoisier', 'frondeur', 'sapeur', 'ram', 'catapult', 'hydra', 'champion'];
+  check('ses seize troupes ont leurs planches et leur portrait, qu’aucun autre peuple ne montre', types.every((t) => /^nor/.test(ficheCiv(t, 'boreen').modele) && /portrait-nor-/.test(portraitDe(t, 'boreen')))
+    && new Set(types.map((t) => portraitDe(t, 'boreen'))).size === 16);
+  check('… et chaque image est là, gardée pour jouer hors ligne', types.every((t) => fs.existsSync(path.join(RACINE, portraitDe(t, 'boreen'))) && lire('sw.js').includes(portraitDe(t, 'boreen'))));
+  check('le Géant a sa fiche', /cassant/.test(FICHES_CIV.boreen.hydra.role));
 }
 
 // --- Le Grand Gel -------------------------------------------------------------------------------------

@@ -12,20 +12,21 @@
 # `--planche` écrit en plus une image de comparaison, l'origine à gauche : c'est
 # elle qu'on regarde avant de garder un réglage.
 #
-# À refaire dès qu'une matière change de réglage. Il faut Node et Pillow
-# (`pip install pillow`) ; rien n'est téléchargé.
+# À refaire dès qu'une matière change de réglage. Il faut Node, Pillow et NumPy
+# (`pip install pillow numpy`) ; rien n'est téléchargé.
 # ---------------------------------------------------------------------------
 
 import os
 import subprocess
 import sys
 
+import numpy as np
 from PIL import Image
 
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 DOSSIER = os.path.join(RACINE, 'assets', 'teintures')
 # (Le soldat de chaque vignette : son modèle dit quelles fenêtres de couleur la teinture lui applique.)
-PEUPLES = [('atlante', 'militia'), ('solarien', 'solMilitia'), ('orque', 'orcMilitia'), ('mage', 'magMilitia')]
+PEUPLES = [('atlante', 'militia'), ('solarien', 'solMilitia'), ('orque', 'orcMilitia'), ('mage', 'magMilitia'), ('boreen', 'norMilitia')]
 COTE = 112
 
 TEINDRE = """
@@ -39,13 +40,22 @@ process.stdout.write(Buffer.from(pixels.buffer));
 """
 
 
-def teindre(image, matiere, modele):
-    """La vignette `image`, teinte dans cette matière pour ce modèle de troupe."""
+def teindre(image, matiere, modele, fois=4):
+    """La vignette `image`, teinte dans cette matière pour ce modèle de troupe.
+
+    Teinte quatre fois plus grande puis réduite : chaque pixel étant pris ou laissé en entier,
+    les bords des pièces sombres se piquaient de points clairs. Un alpha pair dit le tissu du camp : il est gardé."""
+    grand = (image.width * fois, image.height * fois)
+    pixels = np.array(image.resize(grand, Image.BICUBIC))
+    marque = np.asarray(image.resize(grand, Image.NEAREST))[..., 3]
+    pair = pixels[..., 3].astype(int) // 2 * 2
+    camp = (marque % 2 == 0) & (marque > 0)
+    pixels[..., 3] = np.where(pair == 0, 0, np.where(camp, pair, pair + 1))
     r = subprocess.run(['node', '--input-type=module', '-e', TEINDRE, RACINE, matiere, modele],
-                       input=image.tobytes(), capture_output=True)
+                       input=pixels.tobytes(), capture_output=True)
     if r.returncode:
         sys.exit(r.stderr.decode('utf-8').strip())
-    return Image.frombytes('RGBA', image.size, r.stdout)
+    return Image.frombytes('RGBA', grand, r.stdout).resize(image.size, Image.LANCZOS)
 
 
 def main(arguments):

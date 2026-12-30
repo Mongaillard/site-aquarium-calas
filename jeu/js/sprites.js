@@ -323,6 +323,44 @@ const IMAGES_CIV = {
       sapeur: 'magSapeur', crossbowman: 'magCrossbowman', horseArcher: 'magHorseArcher', hydra: 'magHydra',
     },
   },
+  boreen: {
+    batiments: {
+      towncenter: bati('assets/boreens/centre-ville.webp', 637, 565, 212.3, 278, 379),
+      barracks: bati('assets/boreens/caserne.webp', 622, 489, 207.3, 239, 320),
+      archery: bati('assets/boreens/archerie.webp', 562, 425, 187.3, 248, 260),
+      stable: bati('assets/boreens/ecurie.webp', 595, 509, 198.3, 251, 349),
+      siege: bati('assets/boreens/atelier-siege.webp', 570, 439, 190.0, 256, 280),
+      blacksmith: bati('assets/boreens/forge.webp', 630, 458, 210.0, 248, 298),
+      temple: bati('assets/boreens/temple.webp', 625, 503, 208.3, 242, 342),
+      house: bati('assets/boreens/maison.webp', 440, 349, 146.7, 175, 234),
+      mill: bati('assets/boreens/moulin.webp', 374, 335, 124.7, 174, 231),
+      lumbercamp: bati('assets/boreens/camp-bucherons.webp', 438, 320, 146.0, 177, 207),
+      miningcamp: bati('assets/boreens/camp-mineurs.webp', 394, 337, 131.3, 177, 223),
+      farm: bati('assets/boreens/ferme.webp', 366, 344, 122.0, 163, 225),
+      tower: bati('assets/boreens/tour-guet.webp', 446, 464, 148.7, 177, 354),
+      mur: bati('assets/boreens/mur.webp', 450, 212, 150.0, 225, 174),
+      portail: bati('assets/boreens/portail.webp', 318, 265, 106.0, 159, 232),
+      remparts: { ...bati('assets/boreens/remparts.webp', 1024, 2704, 341.3, 0, 0), surDemande: true, planche: 'boreen' },
+      port: bati('assets/boreens/port.webp', 464, 363, 154.7, 204, 232),
+      portSudEst: { ...bati('assets/boreens/port-sud-est.webp', 561, 393, 187.0, 260, 279), surDemande: true },
+      portEst: { ...bati('assets/boreens/port-est.webp', 539, 362, 179.7, 256, 236), surDemande: true },
+      portNordEst: { ...bati('assets/boreens/port-nord-est.webp', 558, 379, 186.0, 256, 208), surDemande: true },
+      portNord: { ...bati('assets/boreens/port-nord.webp', 467, 364, 155.7, 207, 224), surDemande: true },
+      portNordOuest: { ...bati('assets/boreens/port-nord-ouest.webp', 465, 379, 155.0, 195, 208), surDemande: true },
+      portOuest: { ...bati('assets/boreens/port-ouest.webp', 441, 315, 147.0, 179, 191), surDemande: true },
+      portSudOuest: { ...bati('assets/boreens/port-sud-ouest.webp', 492, 346, 164.0, 195, 232), surDemande: true },
+      champ: { ...bati('assets/boreens/champ.webp', 374, 256, 124.7, 169, 147), cases: 3 },
+      chantierGrand: { ...bati('assets/boreens/chantier-grand.webp', 527, 372, 175.7, 240, 224), cases: 3 },
+      chantierPetit: { ...bati('assets/boreens/chantier-petit.webp', 337, 268, 112.3, 160, 166), cases: 3 },
+    },
+    unites: {
+      villager: 'norVillager', militia: 'norMilitia', spearman: 'norSpearman', archer: 'norArcher',
+      crossbowman: 'norCrossbowman', horseArcher: 'norHorseArcher', scout: 'norScout', knight: 'norKnight',
+      champion: 'norChampion', priest: 'norPriest', ram: 'norRam', catapult: 'norCatapult',
+      pavoisier: 'norPavoisier', frondeur: 'norFrondeur', sapeur: 'norSapeur', hydra: 'norHydra',
+      bateauPeche: 'norBateauPeche', trireme: 'norTrireme', grandNavire: 'norGrandNavire',
+    },
+  },
 };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
@@ -672,7 +710,7 @@ const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'ho
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
  * place, et c'est la phrase entière qui se traduit.
  */
-const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen` };
+const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen` };
 const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${troupe} ${civ}`);
 
 /**
@@ -863,6 +901,7 @@ const PLANCHES_ATTENTE = {
   solarien: 'assets/troupes/attente-solarien.webp',
   orque: 'assets/troupes/attente-orque.webp',
   mage: 'assets/troupes/attente-mage.webp',
+  boreen: 'assets/troupes/attente-boreen.webp',
 };
 const attentes = new Map();   // planche → { image, pret, perdue, troupes : clé de troupe → sprite }
 

@@ -43,11 +43,12 @@ Estrategia en tiempo real como las de antes, hecha para el móvil: tocas, mandas
 
 Empieza con una aldea y unos pocos trabajadores. Recolecta madera, oro y comida, construye tu ciudad, avanza de edad, levanta un ejército y derriba la ciudad de enfrente antes de que vengan a por la tuya.
 
-CUATRO PUEBLOS
+CINCO PUEBLOS
 • Los atlantes, pueblo del mar: mármol blanco, tejados azules, hombres pez y la Hidra.
 • Los solarianos, pueblo del desierto: arenisca ocre, camelleros y la Esfinge.
 • Los gorvaks, orcos de los pantanos: hueso y pieles, lobos, jabalíes de guerra y el Trol.
 • Los astreanos, magos de las estrellas: torres blancas, tejados violetas, relámpagos y el Dragón.
+• Los boreanos, guerreros del gran Norte: casas largas, drakares, osos de guerra y el Gigante de escarcha.
 Cada uno tiene sus edificios, sus tropas y su forma de jugar.
 
 CADA UNO CON SU PODER
@@ -55,6 +56,7 @@ CADA UNO CON SU PODER
 • El Cénit de los solarianos: cuando el sol está en lo más alto, todo el ejército carga.
 • La Furia de los gorvaks: cada combate la aviva, y el saqueo los alimenta.
 • El Polvo de los astreanos: lluvia de estrellas, cúpula contra las flechas, portal de una punta a otra del mapa.
+• La Gran Helada de los boreanos: el agua se vuelve hielo y tu ejército la cruza a pie.
 
 CINCO MAPAS, CINCO CLIMAS
 • Las islas tropicales: un gran archipiélago, palmeras, lagunas llenas de peces.
@@ -112,5 +114,5 @@ En español, inglés y francés.
 2. Rodéala en 360°
 3. Hazte a la mar
 4. Dirige tu ejército
-5. Cuatro pueblos, cuatro formas de jugar
+5. Cinco pueblos, cinco formas de jugar
 6. Cinco mapas, cinco climas

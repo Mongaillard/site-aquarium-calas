@@ -34,7 +34,7 @@ const SCENES = {
   3: { graine: 11, climat: 'tropiques', relief: 'iles', cite: true, flotte: true, avance: 5, vise: ['port', 10, 158], zoom: 1.12, tour: [-0.55, 0.62] },
   4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 3, 8], zoom: 2.05 },
   5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['place', 0, 20], zoom: 1 },
-  6: { graine: 11, climat: 'neige', relief: 'terres', civ: 'mage', adverse: 'orque', cite: true, vise: ['place', 0, 20], zoom: 1 },
+  6: { graine: 11, climat: 'neige', relief: 'terres', civ: 'boreen', adverse: 'orque', cite: true, vise: ['place', 0, 20], zoom: 1 },
 };
 
 /** Dans la page : pose la scène, renvoie où regarder. (Aucune variable du dehors : tout passe par `s`.) */

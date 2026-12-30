@@ -983,9 +983,9 @@ export const CIVILISATIONS = {
       hydra: 'assets/portrait-mage-dragon.webp',
     },
   },
-  // Les Nordiques. (Nom et images : atelier-blender/boreens-consignes.md. Les noms des navires et des bâtiments sont à confirmer.)
+  // Les Nordiques. (Leur nom et leurs images : atelier-blender/boreens-consignes.md.)
   boreen: {
-    id: 'boreen', name: 'Boréens', desc: 'Peuple du grand Nord', enPreparation: true,
+    id: 'boreen', name: 'Boréens', desc: 'Peuple du grand Nord',
     devise: 'Ils passent partout.',
     traits: [
       'Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 27 % de dégâts en plus.',
@@ -1029,7 +1029,27 @@ export const CIVILISATIONS = {
       archery: { name: 'Archerie', desc: 'Entraîne Archères, Javeliniers, Lance-haches et tireurs sur élan.' },
       temple: { name: 'Cercle de Givre', desc: 'Forme les Voyantes, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Géant de givre.' },
     },
-    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+    portraits: {
+      villager: 'assets/portrait-nor-colon.webp',
+      militia: 'assets/portrait-nor-guerrier.webp',
+      spearman: 'assets/portrait-nor-lancier.webp',
+      archer: 'assets/portrait-nor-archere.webp',
+      crossbowman: 'assets/portrait-nor-haches.webp',
+      horseArcher: 'assets/portrait-nor-elan.webp',
+      scout: 'assets/portrait-nor-renne.webp',
+      knight: 'assets/portrait-nor-ours.webp',
+      champion: 'assets/portrait-nor-berserker.webp',
+      priest: 'assets/portrait-nor-voyante.webp',
+      ram: 'assets/portrait-nor-belier.webp',
+      catapult: 'assets/portrait-nor-catapulte.webp',
+      pavoisier: 'assets/portrait-nor-mur.webp',
+      frondeur: 'assets/portrait-nor-javelots.webp',
+      sapeur: 'assets/portrait-nor-masse.webp',
+      hydra: 'assets/portrait-nor-geant.webp',
+      bateauPeche: 'assets/portrait-nor-barque.webp',
+      trireme: 'assets/portrait-nor-drakkar.webp',
+      grandNavire: 'assets/portrait-nor-grand-drakkar.webp',
+    },
   },
   // Les morts-vivants. (Leur idée et leurs images : atelier-blender/morts-vivants-consignes.md ; leurs os : js/ossements.js.)
   mort: {

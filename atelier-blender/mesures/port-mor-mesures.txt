@@ -1,0 +1,8 @@
+morts/port: bati('assets/morts/port.webp', 449, 361, 149.7, 232, 227)   // 64 Ko ; monte à 75.7 px, descend à 44.7 px, déborde de 77.4 / 72.2 px
+morts/port-sud-est: bati('assets/morts/port-sud-est.webp', 521, 381, 173.7, 266, 258)   // 64 Ko ; monte à 86.0 px, descend à 41.0 px, déborde de 88.8 / 84.9 px
+morts/port-est: bati('assets/morts/port-est.webp', 478, 351, 159.3, 243, 222)   // 65 Ko ; monte à 74.0 px, descend à 43.0 px, déborde de 81.1 / 78.2 px
+morts/port-nord-est: bati('assets/morts/port-nord-est.webp', 543, 393, 181.0, 287, 206)   // 68 Ko ; monte à 68.7 px, descend à 62.3 px, déborde de 95.8 / 85.2 px
+morts/port-nord: bati('assets/morts/port-nord.webp', 441, 365, 147.0, 221, 222)   // 59 Ko ; monte à 74.0 px, descend à 47.7 px, déborde de 73.8 / 73.2 px
+morts/port-nord-ouest: bati('assets/morts/port-nord-ouest.webp', 496, 393, 165.3, 205, 205)   // 63 Ko ; monte à 68.3 px, descend à 62.7 px, déborde de 68.4 / 96.9 px
+morts/port-ouest: bati('assets/morts/port-ouest.webp', 497, 317, 165.7, 184, 193)   // 59 Ko ; monte à 64.3 px, descend à 41.3 px, déborde de 61.4 / 104.2 px
+morts/port-sud-ouest: bati('assets/morts/port-sud-ouest.webp', 527, 364, 175.7, 206, 242)   // 63 Ko ; monte à 80.7 px, descend à 40.7 px, déborde de 68.8 / 106.9 px

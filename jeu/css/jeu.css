@@ -79,6 +79,10 @@ body[data-civ="mage"], .portrait[data-civ="mage"] {
   --fond-portrait: radial-gradient(circle at 50% 30%, #a08fc6, #3d2f66);
   --fond-vignette: radial-gradient(circle at 50% 40%, #8c9a5e, #4d5a33);
 }
+body[data-civ="boreen"], .portrait[data-civ="boreen"] {
+  --fond-portrait: radial-gradient(circle at 50% 30%, #a9c0cc, #3b5264);
+  --fond-vignette: radial-gradient(circle at 50% 40%, #a3b1a8, #566660);
+}
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 

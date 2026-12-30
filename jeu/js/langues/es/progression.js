@@ -303,6 +303,7 @@ export default {
   "Jouer 4 jours différents": "Jugar 4 días distintos",
   "Gagner avec les Gorvaks": "Ganar con los Gorvaks",
   "Gagner avec les Astréens": "Ganar con los Astreanos",
+  "Gagner avec les Boréens": "Ganar con los Boreanos",
   "Gagner avec 2 peuples différents": "Ganar con 2 pueblos distintos",
   "Pendant tes {0} premiers jours, tes points de saison comptent double.": "Durante tus primeros {0} días, tus puntos de temporada cuentan el doble.",
 };

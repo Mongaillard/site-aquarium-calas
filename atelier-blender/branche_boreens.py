@@ -50,6 +50,7 @@ add("  './assets/portrait-sol-sphinx.webp',\n",''.join(f"  './assets/portrait-no
 add("  './assets/affiches/solarien-visage.webp',\n","  './assets/affiches/boreen.webp',\n  './assets/affiches/boreen-visage.webp',\n")
 for l,x in dict(en='Win as the Boreans',es='Ganar con los Boreanos').items(): f=f'js/langues/{l}/progression.js'; s=lire(f); i=s.index('"Gagner avec les Astréens"'); k=s.index('\n',i)+1; E[f]=s[:k]+f'  "Gagner avec les Boréens": "{x}",\n'+s[k:]
 s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/mages/[\w-]+\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('/mages/','/boreens/') for m in q)+s[k:]
+s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/teintures/\w+-orque\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('-orque.','-boreen.') for m in q)+s[k:]   # les vignettes de teinture
 q=re.search(r"  '\./assets/hauteurs-mages\.webp',\n",E['sw.js'])
 if q: change('sw.js',q[0],q[0]+q[0].replace('mages','boreens'))
 # leurs troupes, à la suite de celles des autres peuples : prises plus tard, le jeu ouvert (la page à partager suit la même liste)
@@ -117,7 +118,7 @@ E['test/boreens.test.js']=s[:i]+"""console.log('--- Un peuple comme les autres -
 change('test/da-desert.test.js','accord && lus === 52','accord && lus === 65')
 change('test/simulation.test.js','(?:sol|orc|mag)([A-Z])','(?:sol|orc|mag|nor|mor)([A-Z])'); change('test/simulation.test.js','!!UNIT_TYPES[cle]?.naval','!!UNIT_TYPES[role]?.naval',9); change('test/simulation.test.js','faites.length === 71','faites.length === 90')
 change('test/reglages-integration.test.js','les cinq planches d’attente','les six planches d’attente'); change('test/reglages-integration.test.js','planches.length === 5 &&','planches.length === 6 &&')
-change('test/tour.test.js',"'orques-remparts', 'mages-remparts']","'orques-remparts', 'mages-remparts', 'boreens-remparts']"); change('test/tour.test.js','kit < 3.3e6 && poids < 79.4e6','kit < 4.3e6 && poids < 101e6')
+change('test/tour.test.js',"'orques-remparts', 'mages-remparts']","'orques-remparts', 'mages-remparts', 'boreens-remparts']"); change('test/tour.test.js','kit < 3.3e6 && poids < 79.4e6','kit < 4.3e6 && poids < 103e6')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

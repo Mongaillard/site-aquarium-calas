@@ -117,4 +117,8 @@ export default {
   "L’infanterie et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "La infantería y las máquinas, que quema antes de que lleguen al cuerpo a cuerpo.",
   "Les {knight:p} qui lui foncent dessus, et les tireurs qui portent plus loin que lui.": "{knight:p} que cargan contra él y los tiradores con más alcance que él.",
   "Garde-le derrière tes {champion:p} : il frappe par-dessus leurs têtes. Il occupe 3 places.": "Mantenlo detrás de tus {champion:p}: ataca por encima de sus cabezas. Ocupa 3 plazas.",
+  "Un géant de glace qui encaisse comme deux escouades : son coup laisse l’ennemi cassant pendant 3 secondes.": "Un gigante de hielo que aguanta como dos escuadrones: su golpe deja al enemigo quebradizo durante 3 segundos.",
+  "Les {champion:p}, les {knight:p} et les bâtiments (+9), quand le reste de l’armée achève ce qu’il a rendu cassant.": "A los {champion:p}, a los {knight:p} y a los edificios (+9), mientras el resto del ejército remata lo que ha vuelto quebradizo.",
+  "Les tireurs en nombre et tout ce qui court : il est le plus lent de tous, et ne se soigne pas seul.": "A los tiradores en grupo y a todo lo que corre: es el más lento de todos y no se cura solo.",
+  "Fais-le marcher en tête, tes {champion:p} sur ses talons : ce qu’il frappe se brise sous leurs coups. Il occupe 3 places.": "Ponlo en cabeza, con tus {champion:p} pisándole los talones: lo que golpea se rompe bajo sus golpes. Ocupa 3 plazas.",
 };
