@@ -207,7 +207,7 @@ class Troupeau {
 
 /** Les octets d'une image, prêts pour la carte graphique : décodés à part quand le téléphone sait faire, par une `<img>` sinon. */
 async function imageDe(octets) {
-  const image = new Blob([octets], { type: String.fromCharCode(...new Uint8Array(octets, 4, 8)) === 'ftypavif' ? 'image/avif' : 'image/webp' });   // (la page hébergée les a en AVIF)
+  const image = new Blob([octets], { type: 'image/webp' });
   try { return await createImageBitmap(image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { /* l'autre chemin */ }
   const im = new Image(), adresse = URL.createObjectURL(image);
   try { await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error('image illisible')); im.src = adresse; }); } finally { URL.revokeObjectURL(adresse); }

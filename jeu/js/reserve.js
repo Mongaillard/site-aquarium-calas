@@ -52,8 +52,22 @@ let panne = null;
 /** Pourquoi le dernier essai a manqué (« 403 », « réseau »), ou null si tout arrive. */
 export const raisonDePanne = () => panne;
 
-/** Du texte en base 64 (`data:` compris) aux octets. */
+const Z85 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#', RANG = new Uint8Array(128);
+for (let i = 0; i < 85; i++) RANG[Z85.charCodeAt(i)] = i;
+/** Cinq lettres → quatre octets : « ~ », le nombre d'octets de bourre, puis les lettres (outils/artefact.mjs, `enZ85`). */
+function deZ85(texte) {
+  const n = (texte.length - 2) / 5, o = new Uint8Array(n * 4);
+  for (let i = 0, j = 2, k = 0; i < n; i++, k += 4) {
+    let v = 0;
+    for (const fin = j + 5; j < fin; j++) v = v * 85 + RANG[texte.charCodeAt(j)];
+    o[k] = v / 16777216; o[k + 1] = v >>> 16; o[k + 2] = v >>> 8; o[k + 3] = v;
+  }
+  return o.buffer.slice(0, o.length - +texte[1]);
+}
+
+/** Du texte en base 64 (`data:` compris), ou en Z85 s'il s'ouvre sur « ~ », aux octets. */
 export function deBase64(texte) {
+  if (texte[0] === '~') return deZ85(texte);
   const nu = texte.startsWith('data:') ? texte.slice(texte.indexOf(',') + 1) : texte;
   if (Uint8Array.fromBase64) return Uint8Array.fromBase64(nu).buffer;
   const brut = atob(nu), o = new Uint8Array(brut.length);

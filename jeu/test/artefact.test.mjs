@@ -21,6 +21,8 @@ const check = (quoi, ok, detail = '') => { console.log(`[${ok ? '  ok  ' : ' FAI
 
 const tous = fs.readdirSync(COPIE, { recursive: true }).filter((f) => fs.statSync(path.join(COPIE, f)).isFile() && f !== 'envois.json');
 check('rien dans la page qu’un visiteur ne puisse recevoir', tous.every((f) => GENRES[f.split('.').pop()]), tous.filter((f) => !GENRES[f.split('.').pop()]).slice(0, 5).join(' '));
+const illisibles = tous.filter((f) => f.endsWith('.json')).flatMap((f) => [...fs.readFileSync(path.join(COPIE, f), 'utf8').matchAll(/data:([^;"]+);/g)].filter((m) => !['image/webp', 'audio/wav', 'audio/mpeg'].includes(m[1])).map((m) => `${f} ${m[1]}`));
+check('… ni rien que le contrôle d’une page ouverte à tous ne sache lire (pas d’AVIF : elle ne s’ouvrirait plus chez personne d’autre)', !illisibles.length, [...new Set(illisibles)].slice(0, 5).join(' ; '));
 const pese = tous.reduce((s, f) => s + fs.statSync(path.join(COPIE, f)).size, 0) / 2 ** 20;
 check('elle tient dans une version (512 fichiers, 256 Mio)', tous.length <= 512 && pese <= 256, `${tous.length} fichiers, ${pese.toFixed(1)} Mio`);
 { // Les planches des troupes : des images entières (en-tête compris), et l'étoffe du camp qui se rend de son gris.

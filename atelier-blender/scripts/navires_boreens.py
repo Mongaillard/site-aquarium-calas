@@ -48,12 +48,14 @@ def rameurs(c,S,zport,pl,g,x,lg,ouv=.34,s_=.60,visibles=None,xh=.36,copies=1):
             q=c.p(t,c.u_a(t,zport),s); O+=aviron((q.x+s*.02,q.y,zport),s,lg,ph,ouv=ouv)
             if visibles is None or i in visibles: O+=homme(f'rameur{i_}',(q.x-s*xh,q.y-.324*s_/.6,pl),pi,s_)
     return O
-def gouvernail_n(c,t=.075,s=-1,lg=1.0,r=.026):
-    """la rame de gouverne, à tribord : large pale de chêne, estrope de cuir, barre vers l'intérieur"""
-    p=c.p(t,1,s,.055); e=V((p.x+s*.05,p.y+.20*lg,-.34*lg)); a=p+(p-e).normalized()*.34*lg; d=(e-a).normalized(); L_=(e-a).length; w=V((s,0,0)); k=d.cross(w).normalized(); P=[(0,r,r),(.45,r*1.1,r*1.1),(.58,.060*lg,.020),(.80,.105*lg,.016),(.95,.095*lg,.010),(1.0,.060*lg,.006)]; vs=[];K=8
+def gouvernail_n(c,t=.075,s=-1,lg=1.0,r=.026,poing=None,bras=.30):
+    """la rame de gouverne, à tribord : large pale de chêne, estrope de cuir, barre vers l'intérieur. poing : la hauteur où la main du barreur la tient ; elle rend ce point-là
+    (la barre suit la main fermée : equipage_nor.barrer la tient le long de -.9, -.42, .05)"""
+    p=c.p(t,1,s,.055); e=V((p.x+s*.05,p.y+.20*lg,-.34*lg)); h=(p-e).normalized(); a=p+h*(.34*lg if poing is None else (poing+.05*bras-p.z)/h.z+.05); b_=V((-s*.40*lg,-.04,.03)) if poing is None else V((-s*.905,.422,-.050))*(bras+.05); d=(e-a).normalized(); L_=(e-a).length; w=V((s,0,0)); k=d.cross(w).normalized(); P=[(0,r,r),(.45,r*1.1,r*1.1),(.58,.060*lg,.020),(.80,.105*lg,.016),(.95,.095*lg,.010),(1.0,.060*lg,.006)]; vs=[];K=8
     for u,l,ep in P: vs+=[a+d*(L_*u)+k*(l*cos(tau*j/K))+w*(ep*sin(tau*j/K)) for j in range(K)]
     n=len(P); fs=[(K*i+j,K*i+(j+1)%K,K*i+K+(j+1)%K,K*i+K+j) for i in range(n-1) for j in range(K)]+[tuple(range(K-1,-1,-1)),tuple(K*(n-1)+j for j in range(K))]
-    return [_bloc('gouv',vs,fs,[((v-a)@d*2,(v-a)@k*2,(v-a)@w*2) for v in vs],[X.pontb],lisse=True)]+liens(p-V((s*.01,0,.02)),.040,4,tuple(d),.011)+troncs_('barre',[(a+d*.05,a+d*.05+V((-s*.40*lg,-.04,.03)),.018,.015)],X.bord),a+d*.05+V((-s*.34*lg,-.034,.026))
+    return [_bloc('gouv',vs,fs,[((v-a)@d*2,(v-a)@k*2,(v-a)@w*2) for v in vs],[X.pontb],lisse=True)]+liens(p-V((s*.01,0,.02)),.040,4,tuple(d),.011)+troncs_('barre',[(a+d*.05,a+d*.05+b_,.018,.014)],X.bord),a+d*.05+(b_*.85 if poing is None else b_*(bras/(bras+.05)))
+def barreur(g,z,s): return homme('nor-barreur',(g.x+.36*s,g.y+.24*s,z),0,s)   # le poing droit sur la barre
 def rivets(c,U_,k=34,r=.011,t0=.07,t1=.93): return spheres([c.p(t0+(t1-t0)*i/(k-1),u,s,.020) for u in U_ for i in range(k) for s in(-1,1)],r,X.ferclair)
 def fanion_n(p,l=.8,h=.34,phase=0.):
     """la bannière en quart de cercle des gens du Nord : laine du camp, bord brodé, franges au vent (vers l'arrière)"""
@@ -67,24 +69,27 @@ def barque():
     for sg,(t_,h,r) in((1,((.80,.88,.94,.975),.34,.105)),(-1,((.20,.12,.06,.025),.20,.075))):
         b=c.p(.998 if sg>0 else .002,1); f=[V((0,c.y(t),c.zk(t)-.010)) for t in t_]; m=22; cy,cz=b.y-sg*.10+sg*r*.95,b.z+h; S=[V((0,cy-sg*r*(1-.76*i/m)*cos(1.2*tau*i/m-.1),cz+r*(1-.76*i/m)*sin(1.2*tau*i/m-.1))) for i in range(m+1)]
         P=courbe(f+[V((0,b.y-sg*.045,b.z*.98)),V((0,b.y-sg*.095,b.z+h*.5))],6)+S; O+=membrure(P,lambda s:.062*(1.08-.40*s),lambda s:.13*(.55+.45*min(1,s*3))*(1-.60*max(0,(s-.45)/.55)),X.bord); n=len(P); sg>0 and O.extend(tresse_c(P[int(n*.40):int(n*.62)],lambda t:.030,lambda t:.105,pas=.20))
-    O+=fond_n(c,.035)+pont(c,.06,.13,.88,.095,.10)+pont(c,.36,.80,.935,.075,.045)+pont(c,.35,.07,.19,.075,.045)
+    O+=fond_n(c,.035)+pont(c,.06,.13,.88,.095,.10)+pont(c,.36,.80,.935,.075,.045)+pont(c,.35,.07,.240,.075,.045)
     for t in(.33,.50,.69): w=c.large(t,.32)-.02; O+=madriers('banc',[((-w,c.y(t),.315),(w,c.y(t),.315),.16,.040)],X.pontb,.010)
     # à bord : la pêche en paniers, le filet, les lignes de fond, l'ancre, le fanal
-    O+=NV.panier((-.27,c.y(.41),.075),.155,.16,13)+NV.panier((.27,c.y(.60),.075),.145,.15,11)+NV.panier((.15,c.y(.865),.38),.100,.11,8)+NV.tas_filet((.14,c.y(.25),.10),.42)+NV.rouleau((-.12,c.y(.86),.385),.095,4)+tonneau_b((-.30,c.y(.265),.07),.105,.25)+NV.ancre_((.02,c.y(.915),.40),.5,.50)
+    O+=NV.panier((-.27,c.y(.41),.075),.155,.16,13)+NV.panier((.27,c.y(.60),.075),.145,.15,11)+NV.panier((.15,c.y(.865),.38),.100,.11,8)+NV.tas_filet((.14,c.y(.30),.10),.42)+NV.rouleau((-.12,c.y(.86),.385),.095,4)+tonneau_b((-.30,c.y(.265),.07),.105,.25)+NV.ancre_((.02,c.y(.915),.40),.5,.50)
     O+=[tube('avi',[c.p(.33,1,s,-.10)+V((0,.35,.050)),c.p(.75,1,s,-.10)+V((0,-.02,.030))],.016,X.pontb,res=2) for s in(-1,1)]+NV.spheres([c.p(t,.80,s,.06) for t,s in((.30,1),(.36,1),(.62,-1),(.68,-1))],.050,X.liege)
-    O+=pavois_n(c,(.16,.84),lambda t:c.zs(t)-.07,.115); g_,h_=gouvernail_n(c,.10,-1,.82,.022); O+=g_
+    O+=pavois_n(c,(.238,.84),lambda t:c.zs(t)-.07,.115); g_,h_=gouvernail_n(c,.17,-1,.82,.022,.355+.98*.82,.22)   # (le barreur se tient là où la coque est assez large pour ses deux bottes)
+    O+=g_
     ym=c.y(.56); zm=2.25; O+=mat_n((0,ym,.05),zm,.044)
-    # la perche aux morues, de l'étambot au mât
-    z_=1.02; O+=troncs_('perche',[((.0,c.y(.03),z_),(.0,ym+.04,z_+.10),.018,.016)],X.pontb)+troncs_('fourche',[((s*.10,c.y(.045),.40),(0,c.y(.03),z_+.04),.017,.014) for s in(-1,1)],X.pontb)
-    for i in range(6): y=c.y(.03)+(ym-c.y(.03))*(.30+.095*i); O+=ici(poisson_b((0,0,0),U(.24,.30),U(-.4,.4)),(0,y,z_+.05))
-    O+=NV.fanal((0,c.y(.03)+.06,z_-.10),.9); b,e=c.p(.995,1),c.p(.006,1)
+    # la perche aux morues, du mât à une fourche plantée devant le barreur : plus loin, elle lui passerait dans le flanc
+    z_=1.02; A_,B_=V((-.13,c.y(.262),z_)),V((-.03,ym+.03,z_+.09)); O+=troncs_('perche',[(A_+(A_-B_).normalized()*.09,B_,.018,.016)],X.pontb)+troncs_('fourche',[((A_.x+s*.10,A_.y+.015*s,.07),(A_.x-s*.018,A_.y+.015*s,z_+.06),.017,.014) for s in(-1,1)]+[((0,c.y(.045),.38),(0,c.y(.030),z_-.24),.020,.016)],X.pontb)+liens(A_,.026,3,tuple((A_-B_).normalized()),.008)
+    for i in range(6): q=A_.lerp(B_,.08+.148*i); O+=ici(poisson_b((0,0,0),U(.24,.30),U(-.4,.4)),(q.x,q.y,q.z+.01))
+    O+=NV.fanal((0,c.y(.030),z_-.10),.9); b,e=c.p(.995,1),c.p(.006,1)
     def anime(g,x):
         fe=g=='recolte'; W,H_,z1=1.72,1.02,2.08; Q=vergue_n(W,z1,ym-.06,.028)
         if fe: Q+=NV.roulee(W,z1,ym-.06)
-        else: q,f=voile_n(W,H_,z1,ym-.06,.34,x,6,.44,.02,24,16); Q+=q+[bout(f(s,1),c.p(.27,1,s),.0085,.04) for s in(-1,1)]
-        top=V((0,ym,zm+.03)); Q+=[bout(top,(0,b.y-.05,b.z+.16),.009),bout(top,(0,e.y+.05,e.z+.14),.009)]+[bout(top-Z*.10,c.p(t,1,s),.0075) for t in(.42,.50) for s in(-1,1)]+NV.pennon((0,ym-.03,zm+.12),.42,.10,x)
+        else: q,f=voile_n(W,H_,z1,ym-.06,.34,x,6,.44,.02,24,16); Q+=q+[bout(f(s,1),c.p(.292,1,s),.0085,.04) for s in(-1,1)]
+        top=V((0,ym,zm+.03)); Q+=[bout(top,(0,b.y-.05,b.z+.16),.009),*[bout(top,c.p(.80 if fe and s>0 else .315,1,s),.009) for s in(-1,1)]]   # (deux pataras écartés : un étai jusqu'à l'étambot passerait dans la poitrine du barreur)
+        Q+=[bout(top-Z*.10,c.p(t+(.26 if fe and s>0 else 0),1,s),.0075) for t in(.42,.50) for s in(-1,1)]   # (du bord où l'on hale, les haubans passent devant : la place est au pêcheur)
+        Q+=NV.pennon((0,ym-.03,zm+.12),.42,.10,x)
         if fe: Q+=homme(f'nor-haleur{int(round(x*8))%8}',(.13,c.y(.44),.07),pi/2,.84)+NV.filet_pendu(c,.32,.66,1,x)+homme('nor-pecheur-repos',(-.02,c.y(.14),.355),.5,.80)
-        else: Q+=homme('nor-barreur',(h_.x+.36*.82,h_.y+.24*.82,.355),0,.82)+homme('nor-pecheur-repos',(.02,c.y(.80),.365),-.5,.80)
+        else: Q+=barreur(h_,.355,.82)+homme('nor-pecheur-repos',(.02,c.y(.80),.365),-.5,.80)
         return Q
     return c,O,anime
 # ============ LE DRAKKAR
@@ -96,10 +101,10 @@ def drakkar():
     for i,t in enumerate(S):
         for s in(-1,1): q=c.p(t,1,s); O+=coffre((q.x-s*.36,q.y-.324,pl),.30,.21,i+s)+madriers('tolet',[(V((q.x,q.y+.035,q.z-.02)),V((q.x+s*.004,q.y+.030,q.z+.075)),.030,.030)],X.bord,.006)
     O+=pavois_n(c,[.262+.036*i for i in range(14)]+[.80,.845],lambda t:c.zs(t)-.050,.145)
-    g_,h_=gouvernail_n(c,.085,-1,1.0); O+=g_; ym=c.y(.50); zm=3.02; O+=mat_n((0,ym,pl),zm-pl,.058)+madriers('etambrai',[((0,ym-.34,pl+.05),(0,ym+.34,pl+.05),.20,.12)],X.bord,.02)
+    g_,h_=gouvernail_n(c,.11,-1,1.0,.026,.375+.98*.62); O+=g_; ym=c.y(.50); zm=3.02; O+=mat_n((0,ym,pl),zm-pl,.058)+madriers('etambrai',[((0,ym-.34,pl+.05),(0,ym+.34,pl+.05),.20,.12)],X.bord,.02)
     # à bord : barils, cordages, peaux roulées, ancre
     O+=tonneau_b((.12,c.y(.235),pl),.105,.26)+tonneau_b((-.13,c.y(.215),pl),.095,.22)+NV.rouleau((.02,c.y(.745),pl),.10,4)+NV.ancre_((.02,c.y(.925),.42),.5,.52)
-    O+=homme('nor-barreur',(h_.x+.36*.62,h_.y+.24*.62,.375),0,.62)+homme('nor-garde',(-.02,c.y(.882),.375),.0,.62)
+    O+=barreur(h_,.375,.62)+homme('nor-garde',(-.02,c.y(.882),.375),.0,.62)
     O+=girouette((0,ym,zm+.05),.62)
     def anime(g,x):
         W,H_,z1=2.62,1.46,2.80; q,f=voile_n(W,H_,z1,ym-.075,.50 if g=='marche' else .38,x); Q=vergue_n(W,z1,ym-.075,.038)+q+greement(c,zm,ym,W,z1,f,tuple(ha+Z*.02),tuple(hp),(.36,.42,.575,.635))
@@ -159,10 +164,10 @@ def grand_drakkar():
     ym=c.y(.42); zm=4.20; O+=mat_n((0,ym,pl),zm-pl,.085)+madriers('etambrai',[((0,ym-.42,pl+.06),(0,ym+.42,pl+.06),.28,.14)],X.bord,.02)+girouette((0,ym,zm+.05),.90)
     ty=c.y(.585); O+=ici(tour_n(.92,.74,pl,1.50),(0,ty,0)); hz=pl+1.50+.02
     O+=ici(tente_n(None,.95,.42,.70),(0,c.y(.155),z+.01))
-    g_,h_=gouvernail_n(c,.095,-1,1.55,.034); O+=g_
+    H_=.52; g_,h_=gouvernail_n(c,.095,-1,1.55,.034,z+.98*H_); O+=g_
     O+=tonneau_b((.30,c.y(.265),pl),.13,.32)+tonneau_b((-.02,c.y(.262),pl),.12,.30)+NV.rouleau((.45,c.y(.90),z),.11,4)+NV.ancre_((-.30,c.y(.905),z+.01),-.5,.72)+NV.rouleau((-.10,c.y(.655),z),.10,4)
     O+=blocs('boulet',[((-.52+.115*(i%3)-.05*(i//3%2),c.y(.670)+.105*(i//3)-.02,z+.055+(.075 if i>5 else 0)),(.055,.055,.050),i) for i in range(8)],X.moellon,.45,.10)
-    H_=.52; O+=homme('nor-garde',(.44,c.y(.092),z),.2,H_)+homme('nor-barreur',(h_.x+.36*H_,h_.y+.24*H_,z),0,H_)+homme('nor-lancier-repos',(.36,c.y(.862),z),-.2,H_)+homme('nor-lancier-repos',(-.36,c.y(.862),z),.2,H_)+homme('nor-pecheur-repos',(.46,c.y(.715),z),pi/2+.4,H_)+homme('nor-porteur',(-.50,c.y(.60),pl),-.6,H_)
+    H_=.52; O+=homme('nor-garde',(.44,c.y(.092),z),.2,H_)+barreur(h_,z,H_)+homme('nor-lancier-repos',(.36,c.y(.862),z),-.2,H_)+homme('nor-lancier-repos',(-.36,c.y(.862),z),.2,H_)+homme('nor-pecheur-repos',(.46,c.y(.715),z),pi/2+.4,H_)+homme('nor-porteur',(-.50,c.y(.60),pl),-.6,H_)
     O+=troncs_('hampe',[((.0,c.y(.040),z-.2),(.0,c.y(.040)+.05,z+1.72),.026,.020)],X.pontb)
     def anime(g,x):
         W,Hv,z1=3.40,1.92,3.92; q,f=voile_n(W,Hv,z1,ym-.10,.60 if g=='marche' else .45,x,10,.92,.02,40,26); Q=vergue_n(W,z1,ym-.10,.055)+q+greement(c,zm,ym,W,z1,f,tuple(ha+Z*.02),tuple(hp),(.30,.345,.49,.535),.011)
