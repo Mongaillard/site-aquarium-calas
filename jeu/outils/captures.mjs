@@ -33,7 +33,7 @@ const SCENES = {
   2: { graine: 11, cite: true, vise: ['place', 0, -10], zoom: 1.1, tour: [-0.9, 0.46] },
   3: { graine: 11, climat: 'tropiques', relief: 'iles', cite: true, flotte: true, avance: 5, vise: ['port', 10, 158], zoom: 1.12, tour: [-0.55, 0.62] },
   4: { graine: 11, civ: 'mage', adverse: 'orque', bataille: true, avance: 3, vise: ['bataille', 3, 8], zoom: 2.05 },
-  5: { graine: 11, civ: 'mage', adverse: 'solarien', cite: true, vise: ['place', 0, 20], zoom: 1 },
+  5: { graine: 11, civ: 'mort', adverse: 'mage', cite: true, armee: [['archer', 5, 0.7], ['militia', 6, 0.6], ['champion', 4, 0.8], ['priest', 3, 1], ['hydra', 1, 1]], vise: ['place', 8, 6], zoom: 1.45 },
   6: { graine: 11, climat: 'neige', relief: 'terres', civ: 'boreen', adverse: 'orque', cite: true, vise: ['place', 0, 20], zoom: 1 },
 };
 
@@ -64,7 +64,7 @@ async function mettreEnScene(s) {
     // L'armée en rangs sur la place, tournée vers nous ; quelques ouvriers partent au bois.
     const px = place ? (place[0] + 2) * T : h.x, py = place ? place[1] * T : h.y + T * 3;
     lieux.place = { x: px, y: py + T };
-    [['archer', 7, 0.5], ['spearman', 7, 0.5], ['militia', 6, 0.58], ['champion', 5, 0.7], ['knight', 4, 0.94]].forEach(([t, n, pas], j) => { for (let k = 0; k < n; k++) { const u = w.spawnUnit(0, t, px + T * (k - (n - 1) / 2) * pas, py + T * (j * 0.68 - 1.1)); if (u) u.facing = Math.PI / 2; } });
+    (s.armee || [['archer', 7, 0.5], ['spearman', 7, 0.5], ['militia', 6, 0.58], ['champion', 5, 0.7], ['knight', 4, 0.94]]).forEach(([t, n, pas], j) => { for (let k = 0; k < n; k++) { const u = w.spawnUnit(0, t, px + T * (k - (n - 1) / 2) * pas, py + T * (j * 0.68 - 1.1)); if (u) u.facing = Math.PI / 2; } });
     for (let k = 0; k < 5; k++) w.spawnUnit(0, 'villager', h.x + T * (k - 2), h.y + T * 2.6);
     const arbres = [...m.resources.values()].filter((r) => r.type === 'wood').sort((a, b) => Math.hypot(a.tx - mx, a.ty - my) - Math.hypot(b.tx - mx, b.ty - my));
     w.units.filter((u) => u.playerIndex === 0 && u.isVillager).forEach((u, k) => u.gather && arbres[k * 3] && u.gather(arbres[k * 3]));
