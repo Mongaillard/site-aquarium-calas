@@ -67,7 +67,7 @@ export const AGE = Object.freeze({
   violenceCartoonOrFantasy: 'FREQUENT', gunsOrOtherWeapons: 'INFREQUENT',
   violenceRealistic: 'NONE', violenceRealisticProlongedGraphicOrSadistic: 'NONE',
   alcoholTobaccoOrDrugUseOrReferences: 'NONE', contests: 'NONE', gamblingSimulated: 'NONE', medicalOrTreatmentInformation: 'NONE',
-  profanityOrCrudeHumor: 'NONE', sexualContentGraphicAndNudity: 'NONE', sexualContentOrNudity: 'NONE', horrorOrFearThemes: 'NONE', matureOrSuggestiveThemes: 'NONE',
+  profanityOrCrudeHumor: 'NONE', sexualContentGraphicAndNudity: 'NONE', sexualContentOrNudity: 'NONE', horrorOrFearThemes: 'INFREQUENT', matureOrSuggestiveThemes: 'NONE',
   // (Coffres à butin : Apple parle de ceux qu'on ACHÈTE. Ici un coffre se gagne en jouant ; aucune Couronne n'en ouvre.)
   gambling: false, lootBox: false, advertising: false, messagingAndChat: false, userGeneratedContent: false, unrestrictedWebAccess: false,
   parentalControls: false, ageAssurance: false, healthOrWellnessTopics: false, socialMedia: false, sharedLocation: false, datingAndRelationships: false,

@@ -1053,7 +1053,7 @@ export const CIVILISATIONS = {
   },
   // Les morts-vivants. (Leur idée et leurs images : atelier-blender/morts-vivants-consignes.md ; leurs os : js/ossements.js.)
   mort: {
-    id: 'mort', name: 'Sans-Repos', desc: 'Armée de morts-vivants', enPreparation: true,
+    id: 'mort', name: 'Sans-Repos', desc: 'Armée de morts-vivants',
     devise: 'Ils se relèvent.',
     traits: [
       'Pouvoir, la Levée : là où vous touchez, un squelette sort de terre pour trois de vos soldats alentour (douze au plus), pour 30 secondes ; les ossements qui s’y trouvent se relèvent.',
@@ -1101,7 +1101,27 @@ export const CIVILISATIONS = {
       temple: { name: 'Autel noir', desc: 'Forme les Nécromanciens, qui relèvent vos squelettes ; à l’Âge des Châteaux, réveille le Dragon d’os.' },
       tower: { name: 'Tour d’os' },
     },
-    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+    portraits: {
+      villager: 'assets/portrait-mor-fossoyeur.webp',
+      militia: 'assets/portrait-mor-soldat.webp',
+      spearman: 'assets/portrait-mor-lancier.webp',
+      archer: 'assets/portrait-mor-archer.webp',
+      crossbowman: 'assets/portrait-mor-arbaletrier.webp',
+      horseArcher: 'assets/portrait-mor-archer-monte.webp',
+      scout: 'assets/portrait-mor-eclaireur.webp',
+      knight: 'assets/portrait-mor-cavalier.webp',
+      champion: 'assets/portrait-mor-revenant.webp',
+      priest: 'assets/portrait-mor-necromancien.webp',
+      ram: 'assets/portrait-mor-belier.webp',
+      catapult: 'assets/portrait-mor-catapulte.webp',
+      pavoisier: 'assets/portrait-mor-cercueil.webp',
+      frondeur: 'assets/portrait-mor-sorciere.webp',
+      sapeur: 'assets/portrait-mor-spectre.webp',
+      hydra: 'assets/portrait-mor-dragon.webp',
+      bateauPeche: 'assets/portrait-mor-barque.webp',
+      trireme: 'assets/portrait-mor-galere.webp',
+      grandNavire: 'assets/portrait-mor-vaisseau.webp',
+    },
   },
 };
 

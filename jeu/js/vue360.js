@@ -56,7 +56,7 @@ const OUBLI = 10;                      // secondes sans servir : une image de tr
 const DEMI_TOUR = Math.PI / 4;
 
 /** Les autres peuples ont leurs propres modèles : le même nom, précédé de celui du peuple. */
-const PREFIXES = { solarien: 'solariens-', orque: 'orques-', mage: 'mages-', boreen: 'boreens-' };
+const PREFIXES = { solarien: 'solariens-', orque: 'orques-', mage: 'mages-', boreen: 'boreens-', mort: 'morts-' };
 /** Le modèle de chaque bâtiment (celui des Atlantes ; les autres, voir PREFIXES). */
 const MODELES = {
   towncenter: 'centre-ville', barracks: 'caserne', archery: 'archerie', stable: 'ecurie', siege: 'atelier-siege', blacksmith: 'forge', temple: 'temple',

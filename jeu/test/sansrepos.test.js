@@ -5,8 +5,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CIVILISATIONS, UNIT_TYPES, TILE, peuplesOfferts, civDe, troupeDe, techDe, nomDe, textesDesTables } from '../js/config.js';
+import { CIVILISATIONS, UNIT_TYPES, TILE, peuplesOfferts, civDe, troupeDe, techDe, nomDe, portraitDe, textesDesTables } from '../js/config.js';
 import { World } from '../js/game.js';
+import { ficheCiv } from '../js/sprites.js';
 import { computeDamage } from '../js/entities.js';
 import { POUVOIRS, POUVOIR_DE, GESTES } from '../js/pouvoirs.js';
 import { OSSEMENTS } from '../js/ossements.js';
@@ -53,7 +54,9 @@ console.log('--- Le peuple ---');
   check('chaque troupe a son nom', ['villager', 'militia', 'spearman', 'archer', 'crossbowman', 'horseArcher', 'scout', 'knight', 'priest', 'pavoisier', 'frondeur', 'sapeur', 'ram', 'catapult', 'hydra', 'champion'].every((t) => nomDe(t, 'mort') !== UNIT_TYPES[t].name));
   check('son pouvoir, son geste, sa technologie', POUVOIR_DE.mort === 'levee' && GESTES.levee.join() === 'levee' && techDe('mort') === 'rites');
   check('une partie et une sauvegarde le connaissent', civDe('mort') === 'mort' && partie().players[0].civ === 'mort');
-  check('en préparation, l’accueil ne le propose pas ; prêt, il a ses images', M.enPreparation ? !peuplesOfferts().includes(M) : Object.keys(M.portraits).length === 16);
+  const types = ['villager', 'militia', 'spearman', 'archer', 'crossbowman', 'horseArcher', 'scout', 'knight', 'priest', 'pavoisier', 'frondeur', 'sapeur', 'ram', 'catapult', 'hydra', 'champion', 'bateauPeche', 'trireme', 'grandNavire'];
+  check('il se choisit à l’accueil ; ses troupes et ses navires ont leurs planches et leur portrait, là et gardés hors ligne', !M.enPreparation && peuplesOfferts().includes(M)
+    && types.every((t) => /^mor/.test(ficheCiv(t, 'mort').modele) && /portrait-mor-/.test(portraitDe(t, 'mort')) && fs.existsSync(path.join(RACINE, portraitDe(t, 'mort'))) && lire('sw.js').includes(portraitDe(t, 'mort'))));
   check('gardé pour jouer hors ligne', lire('sw.js').includes("'./js/ossements.js'"));
 }
 
@@ -194,11 +197,13 @@ console.log('--- Le Dragon ---');
 
 console.log('--- L’ordinateur ---');
 {
-  const w = new World({ mode: 'escarmouche', difficulty: 'normal', seed: 77, civs: ['orque', 'mort'], places: ['ordinateur', 'ordinateur'] });
-  let plus = 0, trop = false, releves = 0, repris = null, levees = 0;
+  // (En Express : une Escarmouche ne laisse le temps ni d'un autel, ni d'un nécromancien.)
+  const w = new World({ mode: 'express', difficulty: 'normal', seed: 31, civs: ['orque', 'mort'], places: ['ordinateur', 'ordinateur'] });
+  let necromanciens = 0, plus = 0, trop = false, releves = 0, repris = null, levees = 0;
   for (let k = 0; k < 900 && !w.gameOver; k++) {
     avancer(w, 1);
     for (const e of fini(w)) { if (e.type === 'pouvoir' && e.geste === 'levee') levees++; if (e.type === 'releve') releves++; }
+    necromanciens = Math.max(necromanciens, w.units.filter((u) => u.playerIndex === 1 && u.type === 'priest' && !u.dead).length);
     plus = Math.max(plus, w.units.filter((u) => u.playerIndex === 1 && u.def.paire && !u.jusque).length);
     if (w.players[1].pop > w.players[1].popCap + 0.01) trop = true;
     if (!repris && releves > 2 && w.ossements.tas.length) {
@@ -208,7 +213,8 @@ console.log('--- L’ordinateur ---');
     }
   }
   check('il forme des squelettes en nombre, sans dépasser sa population', plus >= 6 && !trop, `${plus}`);
-  check('ses nécromanciens relèvent les tombés, et il se sert de la Levée', releves > 2 && levees > 0 && !!repris, `${releves} relevés, ${levees} levées, ${Math.round(w.time)} s`);
+  check('il bâtit son autel et forme des nécromanciens dès le deuxième âge', necromanciens >= 2 && necromanciens <= 4, `${necromanciens}`);
+  check('ses tombés se relèvent, et il se sert de la Levée', releves > 2 && levees > 0 && !!repris, `${releves} relevés, ${levees} levées, ${Math.round(w.time)} s`);
 }
 
 console.log(failures ? `\n${failures} essai(s) en échec` : '\nTous les essais des Sans-Repos passent.');

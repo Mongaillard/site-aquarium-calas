@@ -121,4 +121,8 @@ export default {
   "Les {champion:p}, les {knight:p} et les bâtiments (+9), quand le reste de l’armée achève ce qu’il a rendu cassant.": "{champion:p}, {knight:p} and buildings (+9), while the rest of the army finishes off whatever it has made brittle.",
   "Les tireurs en nombre et tout ce qui court : il est le plus lent de tous, et ne se soigne pas seul.": "Massed ranged troops and anything fast: it is the slowest of all, and does not heal on its own.",
   "Fais-le marcher en tête, tes {champion:p} sur ses talons : ce qu’il frappe se brise sous leurs coups. Il occupe 3 places.": "Send it in front, with your {champion:p} on its heels: whatever it strikes shatters under their blows. It takes 3 population slots.",
+  "Un dragon mort qui se bat encore : il encaisse comme une escouade et crache son feu à 3 cases.": "A dead dragon that still fights: it soaks up damage like a squad and breathes fire 3 tiles away.",
+  "L’infanterie serrée et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "Tightly packed infantry and siege engines, which it burns before they reach it.",
+  "Les {knight:p} qui lui foncent dessus, et les tireurs en nombre.": "{knight:p} charging straight at it, and massed ranged troops.",
+  "Envoie-le au plus fort de la mêlée : même abattu, il laisse sortir quatre {militia:p}. Il occupe 3 places.": "Send it into the thick of the fight: even when it falls, four {militia:p} climb out. It takes 3 population slots.",
 };

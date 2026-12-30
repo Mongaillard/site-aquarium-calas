@@ -41,12 +41,13 @@ Un jeu de stratégie en temps réel comme on les aimait, taillé pour le télép
 
 Partez d’un village et de quelques ouvriers. Récoltez le bois, l’or et la nourriture, bâtissez votre cité, passez les âges, levez une armée, et allez raser la cité d’en face avant qu’on ne vienne raser la vôtre.
 
-CINQ PEUPLES
+SIX PEUPLES
 • Les Atlantes, peuple de la mer : marbre blanc, toits bleus, hommes-poissons et Hydre.
 • Les Solariens, peuple du désert : grès ocre, méharistes et Sphinx.
 • Les Gorvaks, orques des marais : os et peaux de bêtes, loups, sangliers de guerre et Troll.
 • Les Astréens, mages des étoiles : tours blanches, toits violets, éclairs et Dragon.
 • Les Boréens, guerriers du grand Nord : longues halles, drakkars, ours de guerre et Géant de givre.
+• Les Sans-Repos, armée des morts : squelettes par dizaines, spectres et Dragon d’os.
 Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 
 À CHACUN SON POUVOIR
@@ -55,6 +56,7 @@ Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 • La Rage des Gorvaks : chaque combat l’attise, et le pillage les nourrit.
 • La Poussière des Astréens : pluie d’étoiles, dôme contre les flèches, portail d’un bout à l’autre de la carte.
 • Le Grand Gel des Boréens : l’eau devient glace, et votre armée la traverse à pied.
+• La Levée des Sans-Repos : les morts sortent de terre où vous touchez.
 
 CINQ CARTES, CINQ CLIMATS
 • Les îles tropicales : un grand archipel, des palmiers, des lagons pleins de poissons.
@@ -68,12 +70,11 @@ ET LES VÔTRES
 UN MONDE VIVANT
 • Des cerfs à chasser, des cochons à capturer, des bancs de poissons à pêcher, des moineaux qui s’envolent à votre approche.
 • Un port, des bateaux de pêche, des trirèmes et de grands navires de guerre, qui débarquent vos troupes sur la rive d’en face.
-• Des bâtiments et des soldats sculptés un par un.
 
 DES MURAILLES AUTOUR DE VOTRE CITÉ
 • Tracez votre mur du bout du doigt, d’une rive à l’autre ou tout autour du village.
 • Posez-y un portail : il s’ouvre pour les vôtres et reste clos à l’ennemi.
-• Dressez des tours de guet dans la ligne, et tenez bon quand les béliers approchent.
+• Dressez des tours de guet dans la ligne.
 
 PENSÉ POUR LE DOIGT
 • Tirez un bâtiment depuis le bas de l’écran et posez-le directement sur le terrain : les ouvriers les plus proches s’y mettent.
@@ -100,7 +101,7 @@ SANS PIÈGE
 • Gratuit, sans publicité. Se joue sans connexion, partout.
 • Des achats facultatifs : des Couronnes, pour débloquer plus tôt une troupe ou choisir ses couleurs. Aucun coffre et aucun niveau ne se vend : tout ce qui sert au combat se gagne aussi en jouant.
 • Aucun compte à créer, aucune donnée collectée.
-• La partie se garde toute seule : un appel, et vous la reprenez où vous l’aviez laissée.
+• La partie se garde toute seule.
 • Une partie guidée, avec la voix, pour apprendre en quelques minutes.
 
 En français, en anglais et en espagnol.
@@ -112,5 +113,5 @@ En français, en anglais et en espagnol.
 2. Tournez autour, à 360°
 3. Prenez la mer
 4. Menez votre armée
-5. Cinq peuples, cinq façons de jouer
+5. Six peuples, six façons de jouer
 6. Cinq cartes, cinq climats

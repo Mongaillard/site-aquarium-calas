@@ -121,4 +121,8 @@ export default {
   "Les {champion:p}, les {knight:p} et les bâtiments (+9), quand le reste de l’armée achève ce qu’il a rendu cassant.": "A los {champion:p}, a los {knight:p} y a los edificios (+9), mientras el resto del ejército remata lo que ha vuelto quebradizo.",
   "Les tireurs en nombre et tout ce qui court : il est le plus lent de tous, et ne se soigne pas seul.": "A los tiradores en grupo y a todo lo que corre: es el más lento de todos y no se cura solo.",
   "Fais-le marcher en tête, tes {champion:p} sur ses talons : ce qu’il frappe se brise sous leurs coups. Il occupe 3 places.": "Ponlo en cabeza, con tus {champion:p} pisándole los talones: lo que golpea se rompe bajo sus golpes. Ocupa 3 plazas.",
+  "Un dragon mort qui se bat encore : il encaisse comme une escouade et crache son feu à 3 cases.": "Un dragón muerto que aún lucha: aguanta como un escuadrón y escupe fuego a 3 casillas.",
+  "L’infanterie serrée et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "A la infantería apretada y a las máquinas de asedio, que quema antes de que lleguen al contacto.",
+  "Les {knight:p} qui lui foncent dessus, et les tireurs en nombre.": "A los {knight:p} que se le echan encima y a los tiradores en grupo.",
+  "Envoie-le au plus fort de la mêlée : même abattu, il laisse sortir quatre {militia:p}. Il occupe 3 places.": "Mándalo a lo más duro de la pelea: aun abatido, deja salir cuatro {militia:p}. Ocupa 3 plazas de población.",
 };

@@ -127,7 +127,8 @@ body[data-civ="atlante"] #start-screen .couvercle-capitale[data-civ="atlante"],
 body[data-civ="solarien"] #start-screen .couvercle-capitale[data-civ="solarien"],
 body[data-civ="orque"] #start-screen .couvercle-capitale[data-civ="orque"],
 body[data-civ="mage"] #start-screen .couvercle-capitale[data-civ="mage"],
-body[data-civ="boreen"] #start-screen .couvercle-capitale[data-civ="boreen"] { display: block; }
+body[data-civ="boreen"] #start-screen .couvercle-capitale[data-civ="boreen"],
+body[data-civ="mort"] #start-screen .couvercle-capitale[data-civ="mort"] { display: block; }
 /* Elle se fond dans le cuir par le bas, et s'assombrit derrière la ligue et les bourses. */
 #start-screen .start-head::after {
   content: "";
@@ -247,6 +248,7 @@ body[data-civ="boreen"] #start-screen .couvercle-capitale[data-civ="boreen"] { d
 #start-screen .option.peuple[data-civ="orque"] { --b-tuile: #59692f; }
 #start-screen .option.peuple[data-civ="mage"] { --b-tuile: #60479e; }
 #start-screen .option.peuple[data-civ="boreen"] { --b-tuile: #4a7f93; }
+#start-screen .option.peuple[data-civ="mort"] { --b-tuile: #56694a; }
 /* (Sur 375 points, une tuile fait 165 points : l'image et le nom se resserrent pour que « Solariens » tienne.) */
 #start-screen .option.peuple img { grid-row: 1 / span 2; width: clamp(48px, 14.4vw, 60px); height: 68px; margin: -4px 0 -4px 0; object-fit: cover; object-position: 50% 0; filter: brightness(.86) saturate(.9); }
 #start-screen .option.peuple .option-name {

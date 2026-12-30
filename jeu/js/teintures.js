@@ -66,6 +66,8 @@ const FENETRES = {
   norHorseArcher: [{ teinte: [24, 38], satMin: 0.3, lumMin: 0.6, lumMax: 0.97, fondu: 0 }],
   norScout: [], norRam: [], norCatapult: [], norHydra: [], norKnight: [],
   ...Object.fromEntries(EN_FOURRURE.map((m) => [m, []])),
+  // Sans-Repos : pas d'or ; leurs os changent (OS).
+  ...Object.fromEntries(['morVillager', 'morMilitia', 'morSpearman', 'morArcher', 'morCrossbowman', 'morHorseArcher', 'morScout', 'morKnight', 'morChampion', 'morPriest', 'morRam', 'morCatapult', 'morPavoisier', 'morFrondeur', 'morSapeur', 'morHydra'].map((m) => [m, []])),
   // Astréens : l'étoffe violette, avec l'or de leurs galons.
   ...Object.fromEntries(['magVillager', 'magMilitia', 'magSpearman', 'magArcher', 'magCrossbowman', 'magHorseArcher', 'magScout', 'magKnight',
     'magChampion', 'magPriest', 'magPavoisier', 'magFrondeur', 'magSapeur', 'magHydra'].map((m) => [m, ETOFFE])),
@@ -82,6 +84,9 @@ const EN_ACIER = ['militia', 'champion', 'knight', 'magMilitia', 'magSpearman', 
 // Le fer des Gorvaks est bien plus gris que leurs peaux et leurs fourrures, qui commencent juste au-dessus.
 const FER = { satMax: 0.07, fondu: 0.05, lumMin: 0.22, lumMax: 0.86 };
 const EN_FER = ['orcMilitia', 'orcSpearman', 'orcCrossbowman', 'orcKnight', 'orcChampion', 'orcPavoisier'];
+// Les Sans-Repos : leurs os, et le bois et le cuir qu'ils portent, tout ce qui tire sur le brun (`chaud`). Ni leurs feux verts, ni le fer, ni les linceuls.
+const OS = { chaud: true, satMax: 0.62, fondu: 0.1, lumMin: 0.2, lumMax: 0.98, doux: 0.95 };
+const OS_D_ARGENT = { vers: 220, sat: 0.1, lum: 1.04 };   // (l'argent laisse l'acier tel quel ; des os, il en fait du métal)
 // Ces Solariens vont en tunique de lin et n'ont presque pas d'or : c'est leur lin blanc qui prend la couleur (pas l'archère montée : son cheval est blanc aussi).
 const LIN = { satMax: 0.24, fondu: 0.08, lumMin: 0.42, lumMax: 1, doux: 0.72 };   // `doux` : une étoffe prend une couleur moins vive qu'un métal ; sous 0,42 de clarté, ce sont les reflets des cheveux
 const EN_LIN = ['solVillager', 'solArcher', 'solFrondeur', 'solSapeur', 'solPriest'];
@@ -119,8 +124,9 @@ const SUR_L_ACIER = Object.freeze({
 
 /** Ce qu'une teinture fait de l'acier (ou du lin blanc) de ce modèle : `{ vers, sat, lum, satMax, fondu, lumMin, lumMax }`, ou null. */
 export function acierDeTeinture(id, modele) {
-  const t = Object.prototype.hasOwnProperty.call(SUR_L_ACIER, id) ? SUR_L_ACIER[id] : null;
-  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : EN_LIN.includes(modele) ? LIN : EN_FOURRURE.includes(modele) ? FOURRURE : modele === 'norKnight' ? FER_DE_L_OURS : modele === 'orcHydra' ? FER_CLAIR : null;
+  const os = /^mor[A-Z]/.test(modele || '');
+  const t = Object.prototype.hasOwnProperty.call(SUR_L_ACIER, id) ? SUR_L_ACIER[id] : os && id === 'argent' ? OS_D_ARGENT : null;
+  const metal = EN_ACIER.includes(modele) ? ACIER : EN_FER.includes(modele) ? FER : os ? OS : EN_LIN.includes(modele) ? LIN : EN_FOURRURE.includes(modele) ? FOURRURE : modele === 'norKnight' ? FER_DE_L_OURS : modele === 'orcHydra' ? FER_CLAIR : null;
   return t && metal ? { ...metal, ...t, sat: t.sat * (metal.doux || 1) } : null;
 }
 
@@ -161,7 +167,7 @@ export function teindrePixels(p, regles, acier = null) {
       p[i] = r; p[i + 1] = g; p[i + 2] = b;
       continue;
     }
-    if (acier) {
+    if (acier && !(acier.chaud && !(r >= g && g >= b))) {
       // Un gris : sa clarté seule compte. Il prend la teinte et la saturation de la matière.
       const max = r > g ? (r > b ? r : b) : (g > b ? g : b), min = r < g ? (r < b ? r : b) : (g < b ? g : b);
       const somme = max + min, l = somme / 510;

@@ -361,6 +361,44 @@ const IMAGES_CIV = {
       bateauPeche: 'norBateauPeche', trireme: 'norTrireme', grandNavire: 'norGrandNavire',
     },
   },
+  mort: {
+    batiments: {
+      towncenter: bati('assets/morts/centre-ville.webp', 553, 465, 184.3, 246, 307),
+      barracks: bati('assets/morts/caserne.webp', 523, 425, 174.3, 246, 258),
+      archery: bati('assets/morts/archerie.webp', 563, 443, 187.7, 267, 283),
+      stable: bati('assets/morts/ecurie.webp', 535, 417, 178.3, 263, 256),
+      siege: bati('assets/morts/atelier-siege.webp', 517, 407, 172.3, 244, 243),
+      blacksmith: bati('assets/morts/forge.webp', 458, 345, 152.7, 222, 213),
+      temple: bati('assets/morts/temple.webp', 542, 463, 180.7, 248, 293),
+      house: bati('assets/morts/maison.webp', 366, 297, 122.0, 164, 192),
+      mill: bati('assets/morts/moulin.webp', 385, 335, 128.3, 178, 217),
+      lumbercamp: bati('assets/morts/camp-bucherons.webp', 375, 302, 125.0, 178, 199),
+      miningcamp: bati('assets/morts/camp-mineurs.webp', 398, 295, 132.7, 178, 181),
+      farm: bati('assets/morts/ferme.webp', 373, 304, 124.3, 175, 182),
+      tower: bati('assets/morts/tour-guet.webp', 359, 373, 119.7, 156, 278),
+      mur: bati('assets/morts/mur.webp', 440, 244, 146.7, 220, 210),
+      portail: bati('assets/morts/portail.webp', 308, 230, 102.7, 154, 197),
+      remparts: { ...bati('assets/morts/remparts.webp', 1024, 2548, 341.3, 0, 0), surDemande: true, planche: 'mort' },
+      port: bati('assets/morts/port.webp', 449, 361, 149.7, 232, 227),
+      portSudEst: { ...bati('assets/morts/port-sud-est.webp', 521, 381, 173.7, 266, 258), surDemande: true },
+      portEst: { ...bati('assets/morts/port-est.webp', 478, 351, 159.3, 243, 222), surDemande: true },
+      portNordEst: { ...bati('assets/morts/port-nord-est.webp', 543, 393, 181.0, 287, 206), surDemande: true },
+      portNord: { ...bati('assets/morts/port-nord.webp', 441, 365, 147.0, 221, 222), surDemande: true },
+      portNordOuest: { ...bati('assets/morts/port-nord-ouest.webp', 496, 393, 165.3, 205, 205), surDemande: true },
+      portOuest: { ...bati('assets/morts/port-ouest.webp', 497, 317, 165.7, 184, 193), surDemande: true },
+      portSudOuest: { ...bati('assets/morts/port-sud-ouest.webp', 527, 364, 175.7, 206, 242), surDemande: true },
+      champ: { ...bati('assets/morts/champ.webp', 380, 263, 126.7, 182, 139), cases: 3 },
+      chantierGrand: { ...bati('assets/morts/chantier-grand.webp', 510, 372, 170.0, 252, 214), cases: 3 },
+      chantierPetit: { ...bati('assets/morts/chantier-petit.webp', 349, 263, 116.3, 168, 151), cases: 3 },
+    },
+    unites: {
+      villager: 'morVillager', militia: 'morMilitia', spearman: 'morSpearman', archer: 'morArcher',
+      crossbowman: 'morCrossbowman', horseArcher: 'morHorseArcher', scout: 'morScout', knight: 'morKnight',
+      champion: 'morChampion', priest: 'morPriest', ram: 'morRam', catapult: 'morCatapult',
+      pavoisier: 'morPavoisier', frondeur: 'morFrondeur', sapeur: 'morSapeur', hydra: 'morHydra',
+      bateauPeche: 'morBateauPeche', trireme: 'morTrireme', grandNavire: 'morGrandNavire',
+    },
+  },
 };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
@@ -710,7 +748,7 @@ const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'ho
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
  * place, et c'est la phrase entière qui se traduit.
  */
-const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen` };
+const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen`, mort: (troupe) => txt`${troupe} des Sans-Repos` };
 const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${troupe} ${civ}`);
 
 /**
@@ -902,6 +940,7 @@ const PLANCHES_ATTENTE = {
   orque: 'assets/troupes/attente-orque.webp',
   mage: 'assets/troupes/attente-mage.webp',
   boreen: 'assets/troupes/attente-boreen.webp',
+  mort: 'assets/troupes/attente-mort.webp',
 };
 const attentes = new Map();   // planche → { image, pret, perdue, troupes : clé de troupe → sprite }
 

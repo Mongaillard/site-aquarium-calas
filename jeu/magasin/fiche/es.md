@@ -43,12 +43,13 @@ Estrategia en tiempo real como las de antes, hecha para el móvil: tocas, mandas
 
 Empieza con una aldea y unos pocos trabajadores. Recolecta madera, oro y comida, construye tu ciudad, avanza de edad, levanta un ejército y derriba la ciudad de enfrente antes de que vengan a por la tuya.
 
-CINCO PUEBLOS
+SEIS PUEBLOS
 • Los atlantes, pueblo del mar: mármol blanco, tejados azules, hombres pez y la Hidra.
 • Los solarianos, pueblo del desierto: arenisca ocre, camelleros y la Esfinge.
 • Los gorvaks, orcos de los pantanos: hueso y pieles, lobos, jabalíes de guerra y el Trol.
 • Los astreanos, magos de las estrellas: torres blancas, tejados violetas, relámpagos y el Dragón.
 • Los boreanos, guerreros del gran Norte: casas largas, drakares, osos de guerra y el Gigante de escarcha.
+• Los Sin Reposo, ejército de los muertos: esqueletos a docenas, espectros y el Dragón de hueso.
 Cada uno tiene sus edificios, sus tropas y su forma de jugar.
 
 CADA UNO CON SU PODER
@@ -57,6 +58,7 @@ CADA UNO CON SU PODER
 • La Furia de los gorvaks: cada combate la aviva, y el saqueo los alimenta.
 • El Polvo de los astreanos: lluvia de estrellas, cúpula contra las flechas, portal de una punta a otra del mapa.
 • La Gran Helada de los boreanos: el agua se vuelve hielo y tu ejército la cruza a pie.
+• El Alzamiento de los Sin Reposo: los muertos salen de la tierra donde tocas.
 
 CINCO MAPAS, CINCO CLIMAS
 • Las islas tropicales: un gran archipiélago, palmeras, lagunas llenas de peces.
@@ -68,14 +70,14 @@ Y LOS TUYOS
 • Juega en él contra el ordenador o construye en paz en el modo libre: todas las edades abiertas, reservas llenas y nadie enfrente.
 
 UN MUNDO VIVO
-• Bosques, lagos y costas, manadas de ciervos que cazar, cerdos que capturar, bancos de peces que pescar, gorriones que alzan el vuelo a tu paso.
+• Ciervos que cazar, cerdos que capturar, bancos de peces que pescar, gorriones que alzan el vuelo a tu paso.
 • Un puerto, barcos de pesca, trirremes y grandes navíos de guerra que desembarcan a tus tropas en la otra orilla.
-• Edificios y soldados esculpidos uno a uno, con sus sombras y sus armaduras.
+• Edificios y soldados esculpidos uno a uno.
 
 MURALLAS ALREDEDOR DE TU CIUDAD
 • Traza tu muralla con la punta del dedo, de orilla a orilla o alrededor de toda la aldea.
 • Coloca un portón: se abre para los tuyos y permanece cerrado al enemigo.
-• Levanta torres de vigilancia en la línea y resiste cuando lleguen los arietes.
+• Levanta torres de vigilancia en la línea.
 
 PENSADO PARA EL DEDO
 • Arrastra un edificio desde la parte baja de la pantalla y suéltalo directamente en el terreno: los trabajadores más cercanos se ponen a ello.
@@ -114,5 +116,5 @@ En español, inglés y francés.
 2. Rodéala en 360°
 3. Hazte a la mar
 4. Dirige tu ejército
-5. Cinco pueblos, cinco formas de jugar
+5. Seis pueblos, seis formas de jugar
 6. Cinco mapas, cinco climas

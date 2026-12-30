@@ -33,7 +33,8 @@ n'en envoie rien nulle part.
 | Violence de dessin animé ou fantastique | **Fréquente** — des petits soldats se battent, tombent et s'effacent ; ni sang ni blessure |
 | Violence réaliste, graphique ou sadique | Aucune |
 | Armes à feu ou autres armes | **Peu fréquentes** — épées, lances et arcs du Moyen Âge, aucune arme à feu |
-| Grossièretés, horreur, alcool, tabac, drogue, contenu sexuel, nudité, thèmes médicaux | Aucun |
+| Horreur ou épouvante | **Peu fréquente** — un des six peuples est une armée de squelettes et de spectres, sans sang ni blessure |
+| Grossièretés, alcool, tabac, drogue, contenu sexuel, nudité, thèmes médicaux | Aucun |
 | Jeux d'argent, jeux d'argent simulés, concours | Non |
 | Coffres à butin (« loot boxes ») | **Non** — Apple parle des coffres *qu'on achète* ; ici ils se gagnent seulement en jouant : aucune Couronne n'ouvre ni n'achète un coffre, et le Passe de saison n'en contient aucun (`test/boutique.test.js` et `test/collections.test.js` le vérifient) |
 | Navigation web libre, messagerie, contenu des joueurs, publicité | Non |

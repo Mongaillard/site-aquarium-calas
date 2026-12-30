@@ -23,6 +23,9 @@ const JOB_RATIOS = [
   { food: 0.38, wood: 0.32, gold: 0.30 }, // Âge des Châteaux
 ];
 
+// Les Sans-Repos au deuxième âge : l'autel et les nécromanciens se paient en bois et en or.
+const METIERS_DES_MORTS = { food: 0.28, wood: 0.40, gold: 0.32 };
+
 const ARMY_COMPOSITION = [
   ['militia'],
   ['archer', 'spearman', 'archer'],
@@ -491,7 +494,7 @@ export class AIPlayer {
     if (this.zones.length > 0) this.quitterZones();
 
     // Répartition : on vise des proportions par ressource selon l'âge.
-    const ratios = this.repartition || JOB_RATIOS[Math.min(player.age, JOB_RATIOS.length - 1)];
+    const ratios = this.repartition || (this.releveur && player.age === 1 ? METIERS_DES_MORTS : null) || JOB_RATIOS[Math.min(player.age, JOB_RATIOS.length - 1)];
     const jobs = { food: 0, wood: 0, gold: 0 };
     const idle = [];
     const now = this.world.time;
@@ -684,6 +687,11 @@ export class AIPlayer {
     // graines). Ce choix tenait jusque-là à l'instant où sortait le huitième ouvrier.
     const prefere = this.caractere ? this.caractere.prefere : CIVILISATIONS[player.civ].prefere;
     if (player.age >= 1 && !['barracks', 'archery', prefere].some((type) => type && this.has(type))) return prefere || 'archery';
+    // (Les Sans-Repos vivent de leurs nécromanciens, qui coûtent surtout de l'or : la mine, puis leur temple, avant la caserne.)
+    if (player.age >= 1 && this.releveur && this.has('archery') && !this.has('temple')) {
+      if (force(this.army) < 2) return null;   // (deux soldats d'abord : leur bois ne part pas dans un chantier)
+      return this.aDepot('miningcamp', 'gold') || player.resources.gold >= 180 ? 'temple' : 'miningcamp';
+    }
     if (!this.has('barracks') && this.villagers.length >= 8) return 'barracks';
     if (!this.aDepot('miningcamp', 'gold') && this.villagers.length >= 9) return 'miningcamp';
     if (port && (RELIEFS[this.world.reliefId].mer || this.mer.isole) && this.villagers.length >= 9) return 'port';
@@ -741,11 +749,15 @@ export class AIPlayer {
     return !!ressource && !(tc && this.world.findNearestResource(tc.x, tc.y, ressource, 32 * TILE, this.index));
   }
 
+  /** Son peuple relève-t-il ses morts ? (Les Sans-Repos : leur temple passe avant l'écurie, et leurs nécromanciens sortent dès l'Âge Féodal.) */
+  get releveur() { return !this.world.mode.aiBatiments && !!this.world.defTroupe('priest', this.index).releve; }
+
   /** Le prochain bâtiment à poser pour mériter l'âge suivant (ses chantiers ouverts comptent déjà), ou null. */
   batimentPourAge() {
     const c = this.world.conditionAge(this.player);
     const aPoser = c.types.filter((type) => !this.has(type));
-    return c.manque > c.types.length - aPoser.length && aPoser.length > 0 ? aPoser[0] : null;
+    if (this.releveur && this.has('archery') && aPoser.includes('temple')) aPoser.unshift('temple');   // (il compte pour l'âge, autant que l'écurie)
+    return c.manque > c.types.length - new Set(aPoser).size && aPoser.length > 0 ? aPoser[0] : null;
   }
 
   pickBuilders(site, count) {
@@ -917,7 +929,9 @@ export class AIPlayer {
     // fermes, sinon le passage d'âge prend deux minutes de retard. Sauf pour le
     // bâtiment qu'exige l'âge visé : lanciers et archers buvaient son bois, et
     // le prix de l'âge dormait en réserve jusqu'à la fin de la partie.)
-    const exige = !!this.projet && !!this.ageTarget && this.projet === this.batimentPourAge();
+    // (L'autel des Sans-Repos : deux soldats de garde suffisent, sa réserve passe avant les suivants — sinon, une armée sans cesse à refaire le repoussait à la fin de la partie.)
+    const autel = this.projet === 'temple' && this.releveur;
+    const exige = !!this.projet && ((!!this.ageTarget && this.projet === this.batimentPourAge()) || autel);
     const projet = !menace && this.projet && (player.age >= 2 || exige) ? BUILDING_TYPES[this.projet].cost : null;
     // (Coupé de l'adversaire : le bois du port, puis le prix d'un navire tant que la vague ne tient pas à bord — sinon les archers boivent tout.)
     const traversee = !menace && force(this.army) >= 3 ? prixDeLaTraversee(this) : null;
@@ -940,12 +954,12 @@ export class AIPlayer {
       // troupes des ligues 6 à 8, voir World, `troupesEnPlus`) : elles entrent
       // dans la même rotation, sous les mêmes réserves. Sans rien en plus, la
       // liste est celle d'avant.
-      let options = b.def.trains.filter((t) => (roster.includes(t) || player.enPlus.has(t)) && UNIT_TYPES[t].age <= player.age && !player.interdites.has(t));
+      let options = b.def.trains.filter((t) => (roster.includes(t) || player.enPlus.has(t) || (t === 'priest' && this.releveur)) && UNIT_TYPES[t].age <= player.age && !player.interdites.has(t));
       // Une Prêtresse soigne une armée qui existe : pas avant quatre soldats,
       // jamais plus de deux (celles en formation comprises).
       if (options.includes('priest')) {
         const soigneuses = this.army.filter((u) => u.def.heal).length + b.queue.filter((q) => q.id === 'priest').length;
-        if (soigneuses >= (this.world.defTroupe('priest', this.index).releve ? NECROMANCIENS_MAX : PRETRESSES_MAX) || force(this.army) < 4) options = options.filter((t) => t !== 'priest');
+        if (soigneuses >= (this.releveur ? NECROMANCIENS_MAX : PRETRESSES_MAX) || force(this.army) < (this.releveur ? 3 : 4)) options = options.filter((t) => t !== 'priest');
       }
       if (options.length === 0) continue;
       let pick = options[this.compositionIndex % options.length];
@@ -982,7 +996,7 @@ export class AIPlayer {
         ? this.ageTarget.cost : null;
       const affordable = Object.keys(def.cost).every((k) => {
         const keep = (k === 'wood' ? reserve : 0) + (saving && saving[k] ? saving[k] : 0)
-          + (projet && !(exige && degarnie) && projet[k] ? projet[k] : 0)
+          + (projet && !(exige && degarnie && !(autel && force(this.army) >= 2)) && projet[k] ? projet[k] : 0)
           + (traversee && traversee[k] ? traversee[k] : 0)
           + (pourCommande && !commandee && pourCommande[k] ? pourCommande[k] : 0);
         return player.resources[k] >= def.cost[k] + keep;
@@ -1268,6 +1282,11 @@ export class AIPlayer {
     const place = player.popCap - player.pop;
     const enFile = (b, types) => b.queue.filter((q) => types.includes(q.id)).length;
     const temple = this.completed.find((b) => b.type === 'temple');
+    // (Deux nécromanciens d'abord, dès l'Âge Féodal : ce sont eux qui font durer l'armée des Sans-Repos.)
+    if (temple && this.releveur && !player.interdites.has('priest') && place >= 1 && force(this.army) >= 3) {
+      const relevent = this.army.filter((u) => u.type === 'priest').length + enFile(temple, ['priest']);
+      if (relevent < 2) return { type: 'priest', batiment: temple };
+    }
     if (temple && !player.interdites.has('hydra') && age >= UNIT_TYPES.hydra.age && place >= (UNIT_TYPES.hydra.pop || 1)) {
       const hydres = this.army.filter((u) => u.type === 'hydra').length + enFile(temple, ['hydra']);
       if (hydres < HYDRES_VOULUES) return { type: 'hydra', batiment: temple };

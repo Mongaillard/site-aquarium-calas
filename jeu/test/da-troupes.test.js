@@ -49,15 +49,15 @@ const dit = (c) => `(${c.join(', ')})`;
 console.log('=== Direction artistique : les troupes posées dans le monde ===\n');
 
 // ---------------------------------------------------------------------------
-// Toutes les troupes des cinq peuples sortent du même atelier.
+// Toutes les troupes des six peuples sortent du même atelier.
 // ---------------------------------------------------------------------------
 console.log('--- Chaque troupe a ses planches ---');
 {
   const sans = Object.entries(MODELES).filter(([, m]) => !m.planches || !existsSync(new URL(`../${m.src}`, import.meta.url))).map(([k]) => k);
   check('aucune troupe n’est plus préparée par le téléphone : une fiche et des planches pour chacune', sans.length === 0, sans.join(', ') || `${Object.keys(MODELES).length} modèles`);
   const roles = ['villager', 'militia', 'spearman', 'archer', 'scout', 'knight', 'champion', 'priest', 'ram', 'catapult', 'pavoisier', 'frondeur', 'sapeur', 'crossbowman', 'horseArcher', 'hydra'];
-  check('Solariens, Gorvaks, Astréens et Boréens : seize troupes à eux, aucune en commun', ['solarien', 'orque', 'mage', 'boreen'].every((civ) => roles.every((r) => ficheCiv(r, civ)))
-    && new Set(['solarien', 'orque', 'mage', 'boreen'].flatMap((civ) => roles.map((r) => ficheCiv(r, civ).modele))).size === 64);
+  check('Solariens, Gorvaks, Astréens, Boréens et Sans-Repos : seize troupes à eux, aucune en commun', ['solarien', 'orque', 'mage', 'boreen', 'mort'].every((civ) => roles.every((r) => ficheCiv(r, civ)))
+    && new Set(['solarien', 'orque', 'mage', 'boreen', 'mort'].flatMap((civ) => roles.map((r) => ficheCiv(r, civ).modele))).size === 80);
 }
 
 // ---------------------------------------------------------------------------

@@ -92,7 +92,7 @@ check('chaque troupe a son nom', ['villager', 'militia', 'spearman', 'archer', '
 
 console.log('--- Un peuple comme les autres ---');
 {
-  check('il se choisit à l’accueil, après les quatre premiers', !B.enPreparation && peuplesOfferts().map((c) => c.id).join() === 'atlante,solarien,orque,mage,boreen');
+  check('il se choisit à l’accueil, après les quatre premiers', !B.enPreparation && peuplesOfferts().map((c) => c.id).join() === 'atlante,solarien,orque,mage,boreen,mort');
   check('son id est connu d’une partie et d’une sauvegarde', civDe('boreen') === 'boreen' && partie().players[0].civ === 'boreen');
   // Aucun fichier du jeu ne parcourt les peuples pour les proposer sans passer par `peuplesOfferts` : ceux qui restent sont les
   // tables de config.js, qui se traduisent.

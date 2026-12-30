@@ -25,7 +25,7 @@ const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js
 
 // Sans service worker, la page ne marche pas hors ligne : la note de l'accueil qui le promet s'en va aussi.
 let page = lire('index.html').replace(/\s*<link rel="manifest"[^>]*>/, '').replace(/\s*<p class="credits" id="note-autonome"[^]*?<\/p>/, '');
-const phrase = 'Un jeu de stratégie en temps réel jouable au doigt, dans l’esprit des grands classiques du genre : on récolte, on bâtit la cité de l’un des cinq peuples, on lève une armée et une flotte, et l’on affronte l’ordinateur. Deux vues, à passer d’un appui : la plongeante, et une à 360° en vraie 3D qui tourne et s’incline sous deux doigts. Décors et troupes réalistes en images calculées. Jeu de construction de base et de bataille, RTS mobile, en français.';
+const phrase = 'Un jeu de stratégie en temps réel jouable au doigt, dans l’esprit des grands classiques du genre : on récolte, on bâtit la cité de l’un des six peuples, on lève une armée et une flotte, et l’on affronte l’ordinateur. Deux vues, à passer d’un appui : la plongeante, et une à 360° en vraie 3D qui tourne et s’incline sous deux doigts. Décors et troupes réalistes en images calculées. Jeu de construction de base et de bataille, RTS mobile, en français.';
 page = page.replace(/(<title>[^<]*<\/title>)/, `$1\n  <meta name="claude:search" content="${phrase}">`);
 if (page.includes('rel="manifest"') || page.includes('note-autonome') || !page.includes('claude:search')) { console.error('index.html : en-tête inattendu'); process.exit(1); }
 
@@ -83,7 +83,7 @@ const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, 
 const allegees = new Map(), images = fichiers.filter((x) => x.startsWith(VUE) && x.endsWith('.webp') && !x.endsWith('-ombre.webp'));
 await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = images.shift());) allegees.set(f, await enLeger(fs.readFileSync(path.join(base, f)))); }));
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
-  const nom = f.slice(VUE.length), peuple = nom.match(/^(solariens|orques|mages|boreens)-/)?.[0] ?? '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
+  const nom = f.slice(VUE.length), peuple = nom.match(/^(solariens|orques|mages|boreens|morts)-/)?.[0] ?? '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
   if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
   const image = nom.endsWith('.webp'), paquet = `paquet-${peuple}${lot}.${image ? 'webp' : 'json'}`, octets = allegees.get(f) ?? fs.readFileSync(path.join(base, f));
   (paquets[paquet] ||= []).push([nom, octets]); marques[nom] = empreinte(octets);
@@ -141,7 +141,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 // (L'ordre du registre est celui du téléchargement : la nature et le bourg des Atlantes d'abord, les autres peuples ensuite.)
-for (const [n, p] of Object.entries(paquets).sort(([a], [b]) => /solariens|orques|mages|boreens/.test(a) - /solariens|orques|mages|boreens/.test(b))) {
+for (const [n, p] of Object.entries(paquets).sort(([a], [b]) => /solariens|orques|mages|boreens|morts/.test(a) - /solariens|orques|mages|boreens|morts/.test(b))) {
   const tout = n.endsWith('.webp') ? enAlbum(p.map(([, o]) => o), n) : Buffer.from(JSON.stringify(Object.fromEntries(p.map(([nom, o]) => [nom, enZ85(o)]))));
   for (const [nom] of p) ou[nom] = n;   // (dans l'ordre des vues)
   poids[n] = [tout.length, p.reduce((t, [, o]) => t + o.length, 0)];
@@ -167,7 +167,7 @@ for (const [paquet, tri, genre] of [['assets/paquet-sons.json', /^assets\/sons\/
 }
 const murs = {};
 for (const f of fichiers) {
-  const [, peuple, image] = f.match(/^assets\/(solariens|orques|mages|boreens)\/([\w-]+)\.webp$/) ?? [];
+  const [, peuple, image] = f.match(/^assets\/(solariens|orques|mages|boreens|morts)\/([\w-]+)\.webp$/) ?? [];
   if (!peuple) continue;
   const album = `assets/paquet-${peuple}${/^(port-|remparts)/.test(image) ? '-rives' : ''}.webp`;
   (murs[album] ||= []).push(f);

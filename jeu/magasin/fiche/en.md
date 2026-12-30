@@ -43,12 +43,13 @@ Real-time strategy the way you loved it, made for your phone: you touch, you com
 
 Start with a village and a handful of workers. Gather wood, gold and food, build your city, advance through the ages, raise an army, and tear down the city across the map before it comes for yours.
 
-FIVE PEOPLES
+SIX PEOPLES
 • The Atlanteans, people of the sea: white marble, blue roofs, fish-men and the Hydra.
 • The Solarians, people of the desert: ochre sandstone, camel riders and the Sphinx.
 • The Gorvaks, orcs of the marshes: bone and hide, wolves, war boars and the Troll.
 • The Astreans, mages of the stars: white towers, purple roofs, lightning and the Dragon.
 • The Boreans, warriors of the far North: longhouses, longships, war bears and the Frost Giant.
+• The Restless, army of the dead: skeletons by the dozen, specters and the Bone Dragon.
 Each has its own buildings, troops and way of playing.
 
 EACH WITH ITS OWN POWER
@@ -57,6 +58,7 @@ EACH WITH ITS OWN POWER
 • The Rage of the Gorvaks: every fight fuels it, and plunder feeds them.
 • The Stardust of the Astreans: star shower, dome against arrows, portal from one end of the map to the other.
 • The Great Freeze of the Boreans: water turns to ice, and your army walks across.
+• The Rising of the Restless: the dead climb out of the ground where you tap.
 
 FIVE MAPS, FIVE CLIMATES
 • The Tropical Islands: a vast archipelago, palm trees, lagoons full of fish.
@@ -114,5 +116,5 @@ In English, French and Spanish.
 2. Circle it in 360°
 3. Take to the sea
 4. Lead your army
-5. Five peoples, five ways to play
+5. Six peoples, six ways to play
 6. Five maps, five climates
