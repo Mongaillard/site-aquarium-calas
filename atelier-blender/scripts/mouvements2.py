@@ -4,7 +4,7 @@ def dir_(el,az): e,a=radians(el),radians(az); return Vv(cos(e)*sin(a),-cos(e)*co
 def lisse_(x,a,b): t=np.clip((x-a)/(b-a),0,1); return float(t*t*(3-2*t))
 # ---- le lancier : la main droite en un point, la hampe dans une direction ; 0 de la lance est son talon
 def lance(C,p):
-    p=dict(p); d=dir_(*p.pop('hampe')); m=np.array(p.pop('main'),float); p['outil']=(tuple(m-d*p['prise_r']),tuple(d)); p['montre']=('lance',); p.setdefault('tranchant',(1,0,0)); p.setdefault('rayon',.0165); return (p,*C.pose(p))
+    p=dict(p); d=dir_(*p.pop('hampe')); m=np.array(p.pop('main'),float); p['outil']=(tuple(m-d*p['prise_r']),tuple(d)); p['montre']=('lance',); p.setdefault('tranchant',(1,0,0)); p.setdefault('rayon',C.hampe(p['prise_r'])); return (p,*C.pose(p))
 def garde_lance(C,t):
     """le talon planté dans l'herbe, la main à hauteur d'épaule, l'autre poing sur la hanche"""
     s=sin(2*pi*t); c=cos(2*pi*t); return lance(C,dict(bassin=(.012*sin(2*pi*t+.6),0,-.020-.004*s),bassin_r=(0,.8*s,-6),dos=(1+1.6*s,-.8*s,-3),regard=(3+1.2*c,0,6*sin(2*pi*t+1)),pied_l=(.03,-.08,0,12,0),pied_r=(-.03,.07,0,-24,0),main=(-.36,-.23,1.23+.004*s),hampe=(87.5,20),prise_r=1.23,main_l=('va',Vv(.265,-.035,1.045+.004*s),(-.62,-.72,-.30),(-.62,.62,-.2),(58,74,50)),coude_l=(1.,.35,-.25),epaule=.12))

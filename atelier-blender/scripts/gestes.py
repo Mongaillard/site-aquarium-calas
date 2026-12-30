@@ -19,6 +19,7 @@ def euler(p): return rz(p[2])@rx(p[0])@ry(p[1])      # (penché en avant, pench�
 def repere(d,h): d=nz(d); h=nz(h-d*(h@d)); return np.stack([d,h,np.cross(d,h)],1)
 DOIGTS=('index','middle','ring','pinky')
 class Corps:
+    hampe=staticmethod(lambda z:.0165)
     rayon=.016      # l'épaisseur du manche tenu, quand le geste n'en dit rien ; troupe.py la mesure sur l'arme
     def __init__(s,A):
         s.B={n:(np.array(a,float),np.array(b,float),p) for n,(a,b,p) in A['B'].items()}; B=s.B; s.sol={}
