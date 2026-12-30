@@ -39,5 +39,8 @@ T_.update({'nor-guerrier':comme('milicien','guerrier_nor',echelle=1.03,portrait=
 T_.update({'nor-lancier':comme('lancier','lancier_nor',echelle=1.02),'nor-archere':comme('archer','archere_nor'),'nor-voyante':comme('pretresse','voyante_nor')})
 T_.update({'nor-ours':comme('cavalier','cavalier_ours',echelle=1.0)})
 T_.update({'nor-berserker':comme('sapeur','berserker_nor',echelle=1.08,cadre=(520,580,250,370))})
+from boreens_gestes import GESTES_HACHE,GESTES_JAV
+_RH=(dict(bassin_r=(0,0,-12),dos=(2,0,2),regard=(-2,0,-6),outil_p=(-.36,-.29,1.20),outil_a=(74,-60),prise_r=0.,tranchant=(-1,-.42,0),montre=('epee',)),(1.45,.90,16,7))
+T_.update({'nor-colon':comme('villageois','colon_nor'),'nor-haches':comme('milicien','lance_haches',echelle=1.02,gestes=GESTES_HACHE),'nor-javelots':comme('milicien','javelinier',echelle=.98,gestes=GESTES_JAV),'nor-mur':comme('pavoisier','mur_de_bois',echelle=1.06),'nor-masse':comme('sapeur','brise_murs',echelle=1.05,cadre=(520,580,250,370))})
 from fauves_gestes import FAUVES
 T_.update(FAUVES)
