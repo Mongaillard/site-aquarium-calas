@@ -7,12 +7,12 @@ const check = (quoi, ok, detail = '') => { console.log(`[${ok ? '  ok  ' : ' FAI
 /** Un navigateur de papier : des toiles, un processus graphique qu'on coupe et qu'on relance, une horloge qu'on avance. */
 function monde({ webgl = true } = {}) {
   const toiles = [], attentes = [], ecoutes = {};
-  let vivant = true, temps = 0, relues = 0;
+  let vivant = true, sans3d = false, temps = 0, relues = 0;
   const doc = {
     visibilityState: 'visible',
     createElement() {
       const c = { plein: false, entendre: null, addEventListener: (_, f) => { c.entendre = f; }, getContext(genre) {
-        if (genre === 'webgl') { c.gl = true; return webgl && vivant ? {} : null; }
+        if (genre === 'webgl') { c.gl = true; return webgl && vivant && !sans3d ? {} : null; }
         return { fillRect() { if (vivant) c.plein = true; }, getImageData() { relues++; if (!vivant) throw new Error('coupé'); return { data: [0, 0, 0, c.plein ? 255 : 0] }; } };
       } };
       toiles.push(c); return c;
@@ -23,7 +23,7 @@ function monde({ webgl = true } = {}) {
     doc, attendre: (f, ms) => attentes.push([temps + ms, f]), relues: () => relues,
     avancer(ms) { const fin = temps + ms; for (;;) { attentes.sort((a, b) => a[0] - b[0]); if (!attentes.length || attentes[0][0] > fin) break; const [t, f] = attentes.shift(); temps = t; f(); } temps = fin; },
     alarmer() { for (const c of toiles.filter((c) => c.gl && c.entendre)) { const f = c.entendre; c.entendre = null; f(); } },
-    couper() { vivant = false; for (const c of toiles) c.plein = false; }, relancer() { vivant = true; },
+    couper() { vivant = false; for (const c of toiles) c.plein = false; }, relancer() { vivant = true; }, bloquer(oui) { sans3d = oui; },
     evenement(nom) { for (const f of ecoutes[nom] || []) f(); },
   };
   return m;
@@ -40,6 +40,26 @@ const suivre = (m) => { let coupures = 0; const g = surveillerLImage({ surCoupur
   check('… et dès qu’il repeint, la coupure est dite', s.n() === 1);
   m.couper(); m.relancer(); m.alarmer(); m.evenement('visibilitychange'); m.avancer(9000);
   check('… une seule fois', s.n() === 1);
+}
+{
+  // Bloqué au lieu de tué : iOS met plus de trente secondes à le remplacer (essai de l'iPhone simulé, 30/12/2026 : l'alarme part, rien
+  // ne se peint, aucune toile WebGL ne s'ouvre non plus) — et rien ne prévient quand il est enfin remplacé.
+  const m = monde(), s = suivre(m);
+  m.couper(); m.alarmer(); m.avancer(45000);
+  check('processus graphique bloqué trois quarts de minute : on attend toujours', s.n() === 0);
+  m.relancer(); m.avancer(6000);
+  check('… et la coupure est dite dès qu’il est remplacé', s.n() === 1);
+}
+{
+  const m = monde(), s = suivre(m);
+  m.couper(); m.evenement('visibilitychange'); m.avancer(24 * 3600e3);
+  check('un appareil qui ne repeint plus jamais : on finit par ne plus regarder', m.relues() < 400 && s.n() === 0, `${m.relues()} lecture(s) en un jour`);
+}
+{
+  const m = monde(), s = suivre(m);
+  m.alarmer(); m.bloquer(true); m.avancer(20000); m.bloquer(false); m.avancer(60000);
+  m.couper(); m.relancer(); m.alarmer(); m.avancer(5000);
+  check('l’alarme qu’on n’a pas pu reposer tout de suite l’est plus tard', s.n() === 1);
 }
 {
   const m = monde(), s = suivre(m);

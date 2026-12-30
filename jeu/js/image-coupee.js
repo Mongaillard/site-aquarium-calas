@@ -18,6 +18,11 @@ const COTE = 16;
 const TROU = 2000;
 /** Combien de fois on redemande une alarme perdue pour une autre raison. */
 const ALARMES = 3;
+// Un processus d'image bloqué (et non mort) n'est remplacé par iOS qu'au bout d'une minute ou plus, et rien n'annonce son
+// remplaçant : tant que la toile témoin est vide, on regarde chaque seconde, puis de moins en moins souvent, dix minutes durant.
+const REGARDS = 130, prochainRegard = (n) => (n < 10 ? 1000 : 5000);
+/** De même pour une alarme qu'on ne peut pas reposer tout de suite. */
+const POSES = 8, prochainePose = (n) => 3000 * 2 ** n;
 
 /** Une petite toile pleine. Sans « willReadFrequently » : elle doit vivre là où vivent celles du jeu. */
 function toilePeinte(doc) {
@@ -38,10 +43,10 @@ const estVide = (toile) => toile.getContext('2d').getImageData(COTE / 2, COTE / 
  * page ou un long trou entre deux images. Rend `{ verifier, image, arreter }` ; `image(maintenant)` se dit à chaque image.
  */
 export function surveillerLImage({ surCoupure, doc = document, attendre = setTimeout }) {
-  let temoin = null, alarme = null, alarmes = 0, finie = false, enRoute = false, derniere = 0;
+  let temoin = null, alarme = null, alarmes = 0, refus = 0, finie = false, enRoute = false, derniere = 0;
   try { temoin = toilePeinte(doc); } catch { /* pas de toile : rien à surveiller */ }
 
-  const verifier = (essais = 6) => {
+  const verifier = (n = 0) => {
     if (finie || !temoin) return;
     let vide = false, neuve = null;
     try { vide = estVide(temoin); neuve = vide ? toilePeinte(doc) : null; } catch { vide = true; }
@@ -50,15 +55,21 @@ export function surveillerLImage({ surCoupure, doc = document, attendre = setTim
     try { peint = !!neuve && !estVide(neuve); } catch { /* le processus se relance encore */ }
     if (peint) { finie = true; surCoupure(); return; }
     // (Rien ne se peint encore : on laisse le navigateur se relever.)
-    if (essais > 1) attendre(() => verifier(essais - 1), 1000); else enRoute = false;
+    enRoute = n < REGARDS;
+    if (enRoute) attendre(() => verifier(n + 1), prochainRegard(n));
   };
   const bientot = () => { if (!enRoute && !finie) { enRoute = true; attendre(() => { enRoute = false; verifier(); }, 150); } };
 
   const poserLAlarme = () => {
-    if (finie || alarmes++ >= ALARMES) return;
+    if (finie || alarmes >= ALARMES) return;
     try {
       const c = doc.createElement('canvas'); c.width = c.height = 1;
-      if (!c.getContext('webgl', { antialias: false, depth: false, stencil: false, powerPreference: 'low-power' })) return;
+      if (!c.getContext('webgl', { antialias: false, depth: false, stencil: false, powerPreference: 'low-power' })) {
+        // (Jamais eue : cet appareil n'a pas de WebGL. Perdue : le navigateur n'est pas encore relevé, on la redemande.)
+        if (alarmes && refus < POSES) attendre(poserLAlarme, prochainePose(refus++));
+        return;
+      }
+      alarmes++; refus = 0;
       // (Gardée en vie : une toile oubliée ne préviendrait plus.)
       alarme = c;
       c.addEventListener('webglcontextlost', () => { if (alarme !== c) return; alarme = null; bientot(); attendre(poserLAlarme, 3000); });

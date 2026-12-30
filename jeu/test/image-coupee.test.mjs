@@ -103,14 +103,16 @@ try {
     const apres = await page.evaluate(() => { const j = window.__jeu; return j && { t: j.world.time, n: j.world.units.length, tour: !!j.camera.tour, pause: j.paused, mot: document.querySelector('.mot-de-pause')?.textContent }; });
     check('la page entière tuée : la partie se rouvre seule, dans la même vue', page.chargements === 2 && !!apres && apres.pause && apres.tour && apres.n === avant.n && Math.abs(apres.t - avant.t) < 0.1 && /coupé le jeu/.test(apres.mot || ''), JSON.stringify([avant, apres]));
     await photo(page, 'tuee');
-    await page.evaluate(() => { window.__jeu.saveNow(); window.__jeu.marquer(); window.__tuer(); }); await page.waitForTimeout(6000);
+    const m = await page.evaluate(() => { const m = performance.timeOrigin; window.__jeu.saveNow(); window.__jeu.marquer(); window.__tuer(); return m; });
+    await page.waitForFunction((m) => performance.timeOrigin !== m && document.querySelector('#btn-resume'), m, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(6000);
     check('… tuée encore aussitôt après : pas de boucle, l’accueil propose de reprendre', page.chargements === 3 && await page.evaluate(() => !window.__jeu && !!document.querySelector('#btn-resume')));
     check('aucune erreur', !page.erreurs.length, page.erreurs.join(' | '));
     await page.context().close();
   }
   {
     const page = await ouvrir(); await page.waitForTimeout(1000);
-    await page.evaluate(() => window.__couper()); await page.waitForTimeout(3000);
+    const n = await page.evaluate(() => { const n = performance.timeOrigin; window.__couper(); return n; });
+    await page.waitForFunction((n) => performance.timeOrigin !== n && document.querySelector('#civ-options [data-civ]'), n, { timeout: 60000 }).catch(() => {}); await page.waitForTimeout(3000);
     check('à l’accueil : la page se refait, sans lancer de partie', page.chargements === 2 && await page.evaluate(() => !window.__jeu));
     await page.context().close();
   }

@@ -988,9 +988,9 @@ export const CIVILISATIONS = {
     id: 'boreen', name: 'Boréens', desc: 'Peuple du grand Nord', enPreparation: true,
     devise: 'Ils passent partout.',
     traits: [
-      'Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 25 % de dégâts en plus.',
+      'Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 27 % de dégâts en plus.',
       'La glace craque 6 secondes avant de fondre : les troupes qui restent dessus sont perdues, dans les deux camps.',
-      'Guerriers, Lanciers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.',
+      'Guerriers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.',
       'Leurs drakkars portent 10 soldats, leurs grands drakkars 20.',
       'Le Géant de givre est énorme et lent : son coup laisse l’ennemi cassant pendant 3 secondes.',
       'Technologie propre : Haches de fer noir, le corps à corps perce 2 points d’armure.',
@@ -998,8 +998,9 @@ export const CIVILISATIONS = {
     mods: {},
     troupes: {
       // (Deux points de vie de plus pèsent lourd au corps à corps : à 50, 106 et 92, ils gagnaient neuf duels sur dix sans leur pouvoir.)
-      militia: { hp: 47 }, spearman: { hp: 47 }, knight: { hp: 103 }, champion: { hp: 88 },
-      archer: { hp: 27 }, crossbowman: { hp: 36 },
+      // (Un Lancier à 46 encaisse un coup de plus qu'à 45, et suffisait à faire basculer le deuxième âge.)
+      militia: { hp: 47 }, knight: { hp: 101 }, champion: { hp: 86 },
+      archer: { hp: 26 }, crossbowman: { hp: 36 },
       trireme: { transport: { places: 10, pont: 15 } }, grandNavire: { transport: { places: 20, pont: 25 } },
       hydra: { morsures: 1, hp: 340, speed: 0.7, attack: 22, attackSpeed: 2.6, coupCassant: 3 },
     },

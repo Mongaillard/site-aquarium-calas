@@ -64,9 +64,9 @@ export const POUVOIRS = {
   gel: {
     recharge: 180,
     montee: 2, duree: 30,   // le givre gagne (sans effet encore), puis tient
-    rayon: 5.5,
+    rayon: 6.5,
     appui: 7,               // comme la Marée
-    cassant: 125,           // ce qu'encaisse un ennemi pris dans le givre — ou frappé par le Géant (`coupCassant`, js/config.js)
+    cassant: 127,           // ce qu'encaisse un ennemi pris dans le givre — ou frappé par le Géant (`coupCassant`, js/config.js)
     craque: 6,              // la glace craque pendant les dernières secondes de sa durée
   },
   levee: {

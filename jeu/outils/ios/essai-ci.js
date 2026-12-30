@@ -106,7 +106,25 @@
     await etape('son', son);
     await etape('vue360', vue360);
     doucement = true;
+    veiller();
   });
+
+  // Pendant que la compilation automatique bloque puis tue le processus d'image : ce que la page en voit, écrit à chaque changement
+  // (une toile peinte d'avance, une toile neuve : « pleine », « vide » ou l'erreur ; les secondes où la page n'a rien pu faire).
+  function veiller() {
+    const peindre = () => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'); g.fillStyle = '#3c78b4'; g.fillRect(0, 0, 16, 16); return c; };
+    const voir = (c) => { try { return c.getContext('2d').getImageData(8, 8, 1, 1).data[3] ? 'pleine' : 'vide'; } catch (e) { return String((e && e.name) || e); } };
+    const ancienne = peindre();
+    let images = 0, avant = '', dernier = performance.now();
+    const compter = () => { images++; requestAnimationFrame(compter); };
+    requestAnimationFrame(compter);
+    setInterval(() => {
+      const trou = Math.round((performance.now() - dernier) / 1000);
+      const etat = `${voir(ancienne)}/${voir(peindre())}${images ? '' : '/sans image'}`;
+      if (etat !== avant || trou > 5) dire('temoin', { etat, trou, images });
+      avant = etat; images = 0; dernier = performance.now();
+    }, 3000);
+  }
 
   async function accueil() {
     await attendre(5000);

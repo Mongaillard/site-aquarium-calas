@@ -234,7 +234,7 @@ console.log('--- Sur terre : cassant ---');
   geler(w, O.x, O.y); avancer(w, G.montee - 0.3);
   check('pendant la montée, rien encore', perte(lui) === 8 && !P.cassante(lui));
   avancer(w, 0.5);
-  check('pris dans le givre, l’ennemi est cassant : il encaisse un quart de plus', P.cassante(lui) && proche(perte(lui), (8 * G.cassant) / 100) && G.cassant === 125);
+  check('pris dans le givre, l’ennemi est cassant : il encaisse un bon quart de plus', P.cassante(lui) && proche(perte(lui), (8 * G.cassant) / 100) && G.cassant === 127);
   check('… pas les siens, ni l’ennemi resté dehors', !P.cassante(mien) && perte(mien) === 8 && !P.cassante(dehors) && perte(dehors) === 8);
   check('… et il ne marche pas moins vite : ralentir, c’est l’affaire de la Marée', proche(lui.speedPx(), allure));
   const tour = w.spawnBuilding(1, 'tower', O.c + 2, O.l + 2, true), cerf = w.spawnAnimal('deer', O.x, O.y);
@@ -361,8 +361,8 @@ function cote(civs = ['boreen', 'orque']) {
 console.log('--- Les autres traits ---');
 {
   const plus = (t) => troupeDe(t, 'boreen').hp - UNIT_TYPES[t].hp;
-  check('au corps à corps, un peu plus solides', ['militia', 'spearman', 'champion', 'knight'].every((t) => plus(t) > 0 && plus(t) <= UNIT_TYPES[t].hp * 0.12));
-  check('à l’arc, un peu plus fragiles', ['archer', 'crossbowman'].every((t) => plus(t) < 0 && -plus(t) <= UNIT_TYPES[t].hp * 0.12));
+  check('au corps à corps, un peu plus solides (le Lancier, comme ailleurs)', ['militia', 'champion', 'knight'].every((t) => plus(t) > 0 && plus(t) <= UNIT_TYPES[t].hp * 0.12) && plus('spearman') === 0);
+  check('à l’arc, un peu plus fragiles', ['archer', 'crossbowman'].every((t) => plus(t) < 0 && -plus(t) <= UNIT_TYPES[t].hp * 0.14));
   check('leurs navires portent plus de monde', troupeDe('trireme', 'boreen').transport.places === 10 && troupeDe('grandNavire', 'boreen').transport.places === 20
     && ficheDe('trireme', 'boreen').desc.includes('Transporte 10 ') && ficheDe('grandNavire', 'boreen').desc.includes('Transporte 20 '));
   const w = partie(), O = brasDeMer(w, 5), nef = poser(w, 0, 'trireme', O.x, O.y);
