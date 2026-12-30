@@ -416,6 +416,20 @@ export class Vue360 {
   }
 
   /**
+   * Les mêmes, dessinées après toutes les autres : la nouvelle vue d'une troupe qui se fond sur l'ancienne. Chaque planche
+   * est un lot, et les lots se dessinent dans l'ordre où ils sont nés : sans celui-ci, la nouvelle vue, encore transparente,
+   * passait une fois sur deux la première, prenait la place dans la profondeur, et l'ancienne ne se dessinait plus — la
+   * troupe s'effaçait d'un coup, à chaque pivot. (La planche est celle du lot du dessous : elle s'en va avec lui, `menage`.)
+   */
+  dessus(source, seuil = 0.3) {
+    const dessous = this.dresses(source, seuil);
+    if (!dessous) return null;
+    const cle = dessous.cleDuDessus || (dessous.cleDuDessus = { dessous });
+    dessous.vu = this.temps || 0;
+    return this.lot(cle, () => this.matieres.panneaux(dessous.objet.material.uniforms.planche.value, seuil.toFixed(2)), undefined, 3.5);
+  }
+
+  /**
    * Le lot des ombres portées d'une troupe (assets/troupes/…-ombre.webp). Seule leur force compte : on n'en garde
    * qu'une valeur par point, quatre fois moins de mémoire. Une planche au plus par image : la relire prend du temps.
    */
@@ -529,6 +543,8 @@ export class Vue360 {
   menage() {
     for (const [cle, l] of this.lots) {
       if (cle === 'marques' || l.fixe || this.temps - l.vu < OUBLI) continue;
+      if (cle.dessous) { cle.dessous.cleDuDessus = null; l.jeter(); this.lots.delete(cle); continue; }   // (sa planche appartient au lot du dessous)
+      if (l.cleDuDessus) { const d = this.lots.get(l.cleDuDessus); if (d) { d.jeter(); this.lots.delete(l.cleDuDessus); } }
       const p = l.objet.material.uniforms.planche;
       if (p && p.value) p.value.dispose();
       l.jeter(); this.lots.delete(cle);
@@ -1088,7 +1104,7 @@ export class Vue360 {
     if (demi) { image *= clip.virage.images / clip.images; clip = clip.virage; k = Math.floor(k); }
     const miroir = k >= (clip.directions || 8);
     if (miroir) k = (demi ? 7 : 8) - k;
-    const s = source(clip), l = this.dresses(s);
+    const s = source(clip), l = force < 0 ? this.dessus(s) : this.dresses(s);
     if (!l) return;
     const col = clip.colonnes[k], e = clip.hauteurMonde / clip.cellH / TILE * grand, W = s.width, H = s.height, i = rangImage(clip, image), h = clip.cellH;
     const c = Math.min(h, Math.max(0, clip.ancreY - toit * DRESSE / e));   // les lignes du haut de l'image que le toit cache
