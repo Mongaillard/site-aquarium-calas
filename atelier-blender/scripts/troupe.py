@@ -16,6 +16,15 @@ def pose_au_sol(o):
         for n,v in(('From Min',-.4),('From Max',.022),('To Min',.002),('To Max',.022)): m.inputs[n].default_value=v
         l(p.outputs[0],x.inputs[0]); l(x.outputs[2],m.inputs['Value']); l(x.outputs[2],k.inputs[0]); l(m.outputs[0],k.inputs[1]); l(x.outputs[0],c.inputs[0]); l(x.outputs[1],c.inputs[1]); l(k.outputs[0],c.inputs[2]); l(e.outputs[0],q.inputs['Geometry']); l(c.outputs[0],q.inputs['Position']); l(q.outputs[0],s.inputs[0])
     o.modifiers.new('au sol','NODES').node_group=t
+def manche_(o):
+    """l'épaisseur de la poignée d'une épée ou d'un hachoir, mesurée là où la main se ferme : les doigts s'arrêtent dessus, sans y entrer"""
+    if o is None or not getattr(o,'data',None) or not len(o.data.polygons): return .016
+    from mathutils.bvhtree import BVHTree; t=BVHTree.FromPolygons([v.co for v in o.data.vertices],[p.vertices for p in o.data.polygons]); r=[]
+    for z in(-.035,-.018,0.,.018,.035):
+        for q in range(12):
+            a=math.pi*q/6; d=V((math.cos(a),math.sin(a),0)); h=t.ray_cast(d*.10+V((0,0,z)),-d,.10)
+            if h[0]: r.append(math.hypot(h[0].x,h[0].y))
+    return float(np.clip(np.median(r),.013,.030)) if len(r)>20 else .016
 def monte(nom):
     if MV.TROUPES[nom].get('fauve'): import fauves; return fauves.monte(nom,MV.TROUPES[nom])
     import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=nom[:4] in('orc-','mage','sol-','nor-','mor-') and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
@@ -26,6 +35,7 @@ def monte(nom):
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
         if 'repos' not in o.data.attributes: o.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel())
     if nom in('triton','pretresse'): [pose_au_sol(o) for o in A['O'] if o.name.split('.')[0] in('pan','chale','robe','volant')]
+    C.rayon=manche_(A.get('outils',{}).get('epee'))
     return X,A,C,O if nom=='villageois' else A.get('outils',{}),T_
 def mat4(o,x,y,z): return M([[x[i],y[i],z[i],o[i]] for i in range(3)]+[[0,0,0,1]])
 def tient(O,C,p,D,ph):

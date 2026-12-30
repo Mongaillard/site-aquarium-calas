@@ -7,6 +7,7 @@ T_ab=lambda C,D:(tors_(D)>.45)&(C[:,2]>.96)
 import visages
 from mathutils.bvhtree import BVHTree
 from coiffes import Tour,foulard_,calotte_,lunettes_
+from boreens_motifs import courbe as souple
 def jambes_o(A,X,mat=None,guetre=True,haut=.42,poil=None,n=2200):
     """braies de peau, bottes, guêtres de fourrure lacées"""
     O=[peau(A,'braies',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<1.02)&(C[:,2]>.24),mat or X.peaubete,lambda Q:.012+.016*st(Q[:,2],.36,.46)*(1-st(Q[:,2],.62,.92))+plis(Q,14,.012,(1,1,.55),3.),1,0,[((0,0,.32),(0,0,1))],groupes=('helper-tights',))]+bottes_(A,X,haut-.06,X.cuirn)
@@ -69,7 +70,7 @@ def cornes_o(A,X,l=.30,r=.030,ecart=.94,z=.052,ouvre=1.,monte=.35,courbe=1.1,y=0
     """deux grandes cornes de chaque côté du casque : elles sortent, montent, puis rentrent"""
     q=mesures_tete(A); O=[]
     for s in(1,-1):
-        b=P3(s*(q['x']+.012)*ecart,q['cy']+y,q['yeux']+z); P=pts or[(0,0,0),(.34,.02,.03),(.66,-.02,.20),(.80,-.10,.48),(.74,-.20,.78)]; P=[tuple(b+P3(s*x*l*ouvre,yy*l,zz*l*(1+monte))) for x,yy,zz in P]; O.append(lie(maille(tube('corne',P,lambda u:r*(1.05-.98*u**1.15)*(1+.05*sin(u*60)*(u<.75)),mat or X.ivoire,res=4)),A['arm'],'head')); O.append(lie(maille(tube('bague',[tuple(b+P3(s*.030,r*1.12*cos(a),r*1.12*sin(a)+.004)) for a in np.linspace(0,2*pi,15)[:-1]],.0075,X.ferbrut,ferme=True,res=2)),A['arm'],'head'))
+        b=P3(s*(q['x']+.012)*ecart,q['cy']+y,q['yeux']+z); P=pts or[(0,0,0),(.34,.02,.03),(.66,-.02,.20),(.80,-.10,.48),(.74,-.20,.78)]; P=[tuple(b+P3(s*x*l*ouvre,yy*l,zz*l*(1+monte))) for x,yy,zz in P]; P=[tuple(x) for x in souple(P,14)]; O.append(lie(maille(tube('corne',P,lambda u:r*(1.05-.98*u**1.15)*(1+.05*sin(u*60)*(u<.75)),mat or X.ivoire,res=5)),A['arm'],'head')); O.append(lie(maille(tube('bague',[tuple(b+P3(s*.030,r*1.12*cos(a),r*1.12*sin(a)+.004)) for a in np.linspace(0,2*pi,15)[:-1]],.0075,X.ferbrut,ferme=True,res=2)),A['arm'],'head'))
     return O
 def coiffe_crane(A,X,e=1.,cornes=None,recul=.014,haut=.0):
     """le crâne d'une bête porté en casque : la boîte sur la tête, les orbites au-dessus des yeux de l'orque, les crocs sur le front"""

@@ -19,6 +19,7 @@ def euler(p): return rz(p[2])@rx(p[0])@ry(p[1])      # (penché en avant, pench�
 def repere(d,h): d=nz(d); h=nz(h-d*(h@d)); return np.stack([d,h,np.cross(d,h)],1)
 DOIGTS=('index','middle','ring','pinky')
 class Corps:
+    rayon=.016      # l'épaisseur du manche tenu, quand le geste n'en dit rien ; troupe.py la mesure sur l'arme
     def __init__(s,A):
         s.B={n:(np.array(a,float),np.array(b,float),p) for n,(a,b,p) in A['B'].items()}; B=s.B; s.sol={}
         s.d={n:nz(b-a) for n,(a,b,p) in B.items()}; s.main={}; s.jambe={}
@@ -70,8 +71,8 @@ class Corps:
         if q[0]=='tient':
             _,g,h=q; epaule(g); e=nz(g-P[ua])
             for _ in range(6):
-                R,w=s.saisie(c,g,h,e,p.get('rayon',.016),p.get('biais',22)); fin=s.deux_os(D,P,ua,la,w,coude); e=nz(P[ha]-P[la])
-            D[ha]=R; ferme=('manche',p.get('rayon',.016),p.get('biais',22)); s.torsion(D,c)
+                R,w=s.saisie(c,g,h,e,p.get('rayon',s.rayon),p.get('biais',22)); fin=s.deux_os(D,P,ua,la,w,coude); e=nz(P[ha]-P[la])
+            D[ha]=R; ferme=('manche',p.get('rayon',s.rayon),p.get('biais',22)); s.torsion(D,c)
         elif q[0]=='va':   # le poignet va à un point ; doigts selon f (direction) et n (paume)
             _,w,f,n=q[:4]; epaule(np.array(w,float)); s.deux_os(D,P,ua,la,np.array(w,float),coude); f=nz(np.array(f,float)); n=np.array(n,float); n=nz(n-f*(n@f)); a=np.cross(n,f)*(1 if c=='l' else -1); m=s.main[c]; D[ha]=np.stack([f,a,n],1)@np.stack([m['f'],m['a'],m['n']],1).T; ferme=q[4] if len(q)>4 else (22,28,18); s.torsion(D,c)
         else:   # pend : (écarté, en avant, coude plié[, tourné]) le long du corps
@@ -166,7 +167,7 @@ def verifie(C,p,D,ph):
     P=C.place(D,ph); e=0
     for c in 'lr':
         dx,dy,dz,ya,pi_=p['pied_'+c]; pv=C.B['ball_'+c][0]*[1,1,0] if pi_>=0 else C.B['foot_'+c][0]*[1,1,0]+Vv(0,.045,0); e=max(e,np.linalg.norm(P['foot_'+c]-(pv+Vv(dx,dy,dz)+rz(ya)@rx(pi_)@(C.B['foot_'+c][0]-pv))))
-        if 'outil' in p and ('prise_'+c) in p: g=np.array(p['outil'][0])+nz(np.array(p['outil'][1]))*p['prise_'+c]; m=C.main[c]; q=P['hand_'+c]+D['hand_'+c]@(m['f']*m['L']*m['poigne'].k+m['n']*(m['poigne'].paume+p.get('rayon',.016)-.0015)); e=max(e,np.linalg.norm(q-g))
+        if 'outil' in p and ('prise_'+c) in p: g=np.array(p['outil'][0])+nz(np.array(p['outil'][1]))*p['prise_'+c]; m=C.main[c]; q=P['hand_'+c]+D['hand_'+c]@(m['f']*m['L']*m['poigne'].k+m['n']*(m['poigne'].paume+p.get('rayon',C.rayon)-.0015)); e=max(e,np.linalg.norm(q-g))
     return e*1000
 # ---- sur le squelette de Blender
 def applique(arm,C,D,ph):
