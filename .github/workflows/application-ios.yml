@@ -190,11 +190,30 @@ jobs:
           # rend les toiles du jeu vides sans le dire, ou tue la page et la recharge : le jeu doit se rouvrir chaque fois, sol compris
           # (js/image-coupee.js). La ligne « reprise » dit laquelle des deux pannes a eu lieu (« panne »).
           reprises() { grep -a -c "ESSAI-CI reprise " "$J" || true; }
+          # Un processus bloqué : au bout de 30 s, WebKit le déclare sans réponse et ordonne sa fin ; un iPhone l'achève. Le simulateur, lui, laisse
+          # en vie un processus arrêté par un signal, et la page attend sa réponse sans fin (essais du 30 décembre : figée 269 s, libérée 4 s après sa
+          # mort). Donc, 75 s après : si CE processus est encore là ET que WebKit a bien ordonné sa fin, l'ordre est exécuté. Sinon on ne touche à rien.
+          achever() {   # <les processus arrêtés>
+            local vivants="" ordre pid page
+            for pid in $1; do ps -o pid=,stat=,etime= -p "$pid" && vivants="$vivants $pid"; done
+            page=$(pgrep -f 'com\.apple\.WebKit\.WebContent' | head -1 || true)
+            if [ -n "$page" ]; then borne 40 sudo -n sample "$page" 1 -file "$RUNNER_TEMP/essai/page-figee.txt" > /dev/null 2>&1 || true; grep -m1 -A45 'Call graph' "$RUNNER_TEMP/essai/page-figee.txt" 2>/dev/null | cut -c1-190 || true; fi
+            [ -n "$vivants" ] || { echo "(le processus arrêté n'existe plus : rien à achever)"; return 0; }
+            ordre=$(borne 60 xcrun simctl spawn "$UDID" log show --last 4m --style compact --predicate 'subsystem == "com.apple.WebKit" AND eventMessage CONTAINS "became unresponsive, terminating it"' 2>/dev/null || true)
+            for pid in $vivants; do
+              if grep -q "PID $pid became unresponsive, terminating it" <<< "$ordre"; then date "+%H:%M:%S WebKit a ordonné la fin du processus $pid, toujours là : ordre exécuté"; kill -KILL "$pid" || true
+              else echo "(processus $pid arrêté, mais WebKit n'a pas ordonné sa fin)"; fi
+            done
+          }
           couper() {   # <signal> <nom de la capture>
-            AVANT=$(reprises)
-            pgrep -f 'com\.apple\.WebKit\.GPU' > /dev/null || echo "(aucun processus d'image trouvé)"
-            date "+%H:%M:%S processus d'image : signal $1"; pkill "-$1" -f 'com\.apple\.WebKit\.GPU' || true
-            for _ in $(seq 240); do [ "$(reprises)" -gt "$AVANT" ] && break; sleep 1; done
+            AVANT=$(reprises); ARRETES=$(pgrep -f 'com\.apple\.WebKit\.GPU' | tr '\n' ' ' || true)
+            [ -n "$ARRETES" ] || echo "(aucun processus d'image trouvé)"
+            date "+%H:%M:%S processus d'image : signal $1 ($ARRETES)"; pkill "-$1" -f 'com\.apple\.WebKit\.GPU' || true
+            for s in $(seq 240); do
+              [ "$(reprises)" -gt "$AVANT" ] && break
+              if [ "$1" = STOP ] && [ "$s" = 75 ]; then achever "$ARRETES"; fi
+              sleep 1
+            done
             [ "$(reprises)" -gt "$AVANT" ] || NON_REPRISES="$NON_REPRISES $1"
             date "+%H:%M:%S capture $2"; capture "$2"
           }

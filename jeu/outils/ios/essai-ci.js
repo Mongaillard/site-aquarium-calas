@@ -120,8 +120,8 @@
     requestAnimationFrame(compter);
     setInterval(() => {
       const trou = Math.round((performance.now() - dernier) / 1000);
-      const etat = `${voir(ancienne)}/${voir(peindre())}${images ? '' : '/sans image'}`;
-      if (etat !== avant || trou > 5) dire('temoin', { etat, trou, images });
+      const debut = performance.now(), etat = `${voir(ancienne)}/${voir(peindre())}${images ? '' : '/sans image'}`;
+      if (etat !== avant || trou > 5) dire('temoin', { etat, trou, images, lecture: Math.round((performance.now() - debut) / 100) / 10, h: new Date().toISOString().slice(11, 19) });
       avant = etat; images = 0; dernier = performance.now();
     }, 3000);
   }
