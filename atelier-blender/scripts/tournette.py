@@ -22,9 +22,9 @@ def peau_vivante():
 def cheveu_(mat,rude=.34):
     """la même couleur, mais la lumière y glisse et le traverse comme dans un vrai poil"""
     m=mat.copy(); t=m.node_tree; p=t.nodes['Principled BSDF']; b=p.inputs['Base Color']; h=t.nodes.new('ShaderNodeBsdfHairPrincipled'); h.model='CHIANG'; h.parametrization='COLOR'; h.inputs['Roughness'].default_value=rude; h.inputs['Radial Roughness'].default_value=.45; h.inputs['Coat'].default_value=.15
-    if b.links: g=t.nodes.new('ShaderNodeHueSaturation'); g.inputs['Saturation'].default_value=1.12; g.inputs['Value'].default_value=float(os.environ.get('POIL_CLAIR','.42')); L(t,b.links[0].from_socket,g.inputs['Color']); L(t,g.outputs[0],h.inputs['Color'])      # (un poil laisse passer la lumière : à couleur égale, il paraît bien plus clair)
+    if b.links: g=t.nodes.new('ShaderNodeHueSaturation'); g.inputs['Hue'].default_value=.488; g.inputs['Saturation'].default_value=1.05; g.inputs['Value'].default_value=float(os.environ.get('POIL_CLAIR','.30')); L(t,b.links[0].from_socket,g.inputs['Color']); L(t,g.outputs[0],h.inputs['Color'])      # (un poil laisse passer la lumière : à couleur égale, il paraît bien plus clair)
     else: h.inputs['Color'].default_value=b.default_value
-    L(t,h.outputs[0],[n for n in t.nodes if n.type=='OUTPUT_MATERIAL'][0].inputs[0]); return m
+    x=t.nodes.new('ShaderNodeMixShader'); x.inputs[0].default_value=.42; L(t,p.outputs[0],x.inputs[1]); L(t,h.outputs[0],x.inputs[2]); L(t,x.outputs[0],[n for n in t.nodes if n.type=='OUTPUT_MATERIAL'][0].inputs[0]); return m      # (pour part seulement : tout en transparence, une barbe rousse devient blonde)
 def poils_fins(k=5,ray=.00044,ecart=.0021,graine=8):
     """la fourrure du jeu a de gros poils : autour de chacun, k poils fins ; et tous les cheveux prennent la matière du poil"""
     sc=bpy.context.scene; dg=bpy.context.evaluated_depsgraph_get(); R=np.random.default_rng(graine); K,M_=3,6; mats={}
@@ -38,6 +38,9 @@ def poils_fins(k=5,ray=.00044,ecart=.0021,graine=8):
     for o in sc.objects:
         if o.type=='CURVES':
             for i,x in enumerate(o.data.materials): o.data.materials[i]=mats.setdefault(x.name,None) or mats.update({x.name:cheveu_(x)}) or mats[x.name]
+    for m in bpy.data.materials:      # sous le poil, le cuir de la peau reste dans l'ombre
+        if m.name.startswith('fondpoil') and m.use_nodes:
+            t=m.node_tree; b=t.nodes['Principled BSDF'].inputs['Base Color']; L(t,mixc(t,1.,b.links[0].from_socket,(.22,.20,.19),'MULTIPLY'),b) if b.links else None; t.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.1
     sc.cycles_curves.shape='RIBBONS'; sc.cycles_curves.subdivisions=3
 SOLS={'nor':((.62,.68,.76),.80),'sol':((.56,.40,.21),.85),'orc':((.085,.100,.030),.62),'mage':((.30,.36,.56),.30),'mor':((.16,.165,.15),.70),'atl':((.40,.42,.36),.30)}      # ce qui s'est déposé sur la pierre : neige, sable, mousse, givre d'étoiles, cendre, poussière claire
 def socle(nom):
