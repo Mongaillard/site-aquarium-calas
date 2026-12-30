@@ -32,6 +32,7 @@ const { CIVILISATIONS, peuplesOfferts, UNIT_TYPES } = await import(path.join(RAC
 
 /** Les armées types : la même des deux côtés. */
 export const ARMEES = {
+  'escarmouche': { militia: 3, spearman: 1, archer: 1 },   // (la première rencontre d'une partie : un renfort gratuit de quatre y décide de tout, sans se voir plus haut)
   'deuxième âge': { militia: 6, spearman: 5, archer: 6 },
   'troisième âge': { champion: 6, knight: 4, crossbowman: 6, priest: 1 },
   'grande armée': { militia: 6, spearman: 6, champion: 6, archer: 8, crossbowman: 6, knight: 4, priest: 2 },
