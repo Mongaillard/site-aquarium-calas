@@ -38,15 +38,37 @@ const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
   bourg: /^(centre-ville|caserne)/, vivres: /^(maison|moulin|ferme|champ)/, camps: /^camp-/, chantiers: /^chantier-/, armee: /^(archerie|ecurie|forge)/, siege: /^(atelier-siege|temple|tour-guet)/, port: /^port-/, remparts: /^remparts/,
 };
 const TYPES = { webp: 'image/webp', wav: 'audio/wav', mp3: 'audio/mpeg' };
-/** Quatre octets en cinq lettres (l'alphabet Z85, sans guillemet ni barre) : un volume y pèse un seizième de moins qu'en base 64. `deBase64`, js/reserve.js, le relit à son « ~ ». */
+/** Quatre octets en cinq lettres (l'alphabet Z85, sans guillemet ni barre) : un volume y pèse un seizième de moins qu'en base 64. `deZ85`, js/reserve.js, le relit. */
 const Z85 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#';
 const enZ85 = (octets) => {
   const bourre = (4 - octets.length % 4) % 4, o = Buffer.concat([octets, Buffer.alloc(bourre)]), t = Buffer.alloc(o.length / 4 * 5);
   for (let i = 0, j = 0; i < o.length; i += 4, j += 5) for (let v = o.readUInt32BE(i), k = 4; k >= 0; k--, v = Math.floor(v / 85)) t[j + k] = Z85.charCodeAt(v % 85);
-  return `~${bourre}${t.toString('latin1')}`;
+  return `${bourre}${t.toString('latin1')}`;
 };
-/** Un fichier écrit dans un JSON : `data:` et son type pour une image ou un son, sa seule suite de lettres pour les nombres d'un volume. */
-const enTexte = (octets, genre) => (TYPES[genre] ? `data:${TYPES[genre]};base64,${octets.toString('base64')}` : enZ85(octets));
+/** Un son écrit dans un JSON. */
+const enTexte = (octets, genre) => `data:${TYPES[genre]};base64,${octets.toString('base64')}`;
+/** Plusieurs images WebP en une seule, une par vue, chacune avec ses octets d'origine (js/album.js les ressort telles quelles). */
+const enAlbum = (images, quoi) => {
+  const bloc = (nom, ...corps) => { const c = Buffer.concat(corps), t = Buffer.alloc(8); t.write(nom, 'latin1'); t.writeUInt32LE(c.length, 4); return Buffer.concat([t, c, Buffer.alloc(c.length & 1)]); };
+  const trois = (...n) => Buffer.concat(n.map((v) => { const b = Buffer.alloc(3); b.writeUIntLE(v, 0, 3); return b; })), vues = [];
+  let L = 1, H = 1;
+  for (const w of images) {
+    const garde = []; let taille = null;
+    for (let d = 12; d + 8 <= w.length;) {
+      const nom = w.toString('latin1', d, d + 4), n = w.readUInt32LE(d + 4), c = w.subarray(d + 8, d + 8 + n);
+      if (nom === 'VP8 ') taille = [c.readUInt16LE(6) & 0x3fff, c.readUInt16LE(8) & 0x3fff];
+      else if (nom === 'VP8L') { const v = c.readUInt32LE(1); taille = [1 + (v & 0x3fff), 1 + ((v >>> 14) & 0x3fff)]; }
+      else if (nom === 'ICCP' || nom === 'ANMF') throw new Error(`${quoi} : image inattendue (${nom})`);
+      if (['VP8 ', 'VP8L', 'ALPH'].includes(nom)) garde.push(bloc(nom, c));
+      d += 8 + n + (n & 1);
+    }
+    if (!taille) throw new Error(`${quoi} : image illisible`);
+    L = Math.max(L, taille[0]); H = Math.max(H, taille[1]);
+    vues.push(bloc('ANMF', trois(0, 0, taille[0] - 1, taille[1] - 1, 1000), Buffer.from([3]), ...garde));   // (3 : chaque vue remplace la précédente)
+  }
+  return bloc('RIFF', Buffer.from('WEBP'), bloc('VP8X', Buffer.from([0x12, 0, 0, 0]), trois(L - 1, H - 1)), bloc('ANIM', Buffer.alloc(6)), ...vues);
+};
+const empreinte = (octets) => createHash('sha256').update(octets).digest('hex').slice(0, 10);
 const POCHE = process.env.POCHE || path.join(os.tmpdir(), 'au-doigt-artefact'); fs.mkdirSync(POCHE, { recursive: true });   // ce qui est long à comprimer, gardé d'une fois sur l'autre
 const garde = async (cle, octets, faire) => {
   const f = path.join(POCHE, `${cle}-${createHash('sha256').update(octets).digest('hex').slice(0, 24)}`);
@@ -56,17 +78,18 @@ const garde = async (cle, octets, faire) => {
 const ffmpeg = (options, entree) => new Promise((ok, non) => { const p = execFile('ffmpeg', ['-v', 'error', '-threads', '1', ...options, 'pipe:1'], { maxBuffer: 1 << 28, encoding: 'buffer' }, (e, sorti) => (e ? non(e) : ok(sorti))); p.stdin.on('error', () => {}); p.stdin.end(entree); });
 /** L'image d'un modèle à 360° en qualité 72, un quart plus légère. (Pas en AVIF : la page partagée ne s'ouvrirait plus hors du compte, son contrôle ne lit pas ce format.) */
 const enLeger = (octets) => garde('vue72', octets, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '72', '-compression_level', '6', '-f', 'image2pipe'], octets));
-const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {};
+// Leurs images en albums, leurs volumes en JSON : un de chaque par lot.
+const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {}, marques = {};
 const allegees = new Map(), images = fichiers.filter((x) => x.startsWith(VUE) && x.endsWith('.webp') && !x.endsWith('-ombre.webp'));
 await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = images.shift());) allegees.set(f, await enLeger(fs.readFileSync(path.join(base, f)))); }));
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
   const nom = f.slice(VUE.length), peuple = nom.match(/^(solariens|orques|mages|boreens)-/)?.[0] ?? '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
   if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
-  const paquet = `paquet-${peuple}${lot}.json`, p = (paquets[paquet] ||= { contenu: {}, utiles: 0 }), octets = allegees.get(f) ?? fs.readFileSync(path.join(base, f));
-  ou[nom] = paquet; p.contenu[nom] = enTexte(octets, nom.split('.').pop()); p.utiles += octets.length;
+  const image = nom.endsWith('.webp'), paquet = `paquet-${peuple}${lot}.${image ? 'webp' : 'json'}`, octets = allegees.get(f) ?? fs.readFileSync(path.join(base, f));
+  (paquets[paquet] ||= []).push([nom, octets]); marques[nom] = empreinte(octets);
   fs.rmSync(path.join(base, f));
 }
-// Chaque troupe : ses images dans sa fiche. Une version ne pèse que 256 Mio, et l'écriture en lettres ajoute un tiers : ici, et ici seulement, les planches passent
+// Chaque troupe : ses planches dans un album, et sa fiche avec celles des autres. Une version ne pèse que 256 Mio : ici, et ici seulement, les planches passent
 // en qualité 68 (l'application, elle, les garde sans perte). La transparence, qui marque l'étoffe du camp, reste exacte. Cette étoffe est écrite en gris, et la
 // fiche dit la couleur de chaque gris (`etoffe`, rendue par `lirePlanches`) : son bleu ne déborde pas sur la chemise ou la peau voisine, où il se verrait dans l'autre camp.
 const TROUPES = 'assets/troupes/', retires = new Set(), POIDS_MAX = 256 * 2 ** 20;
@@ -103,7 +126,7 @@ const allegerOmbre = async (webp) => {
   }
   return garde('ombre2', q, () => ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${L}x${H}`, '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-lossless', '1', '-quality', '100', '-compression_level', '6', '-f', 'image2pipe'], q));
 };
-const fiches = fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('.json')), aFaire = [...fiches], troupes = [];   // (écrites tout à la fin : on sait alors combien de fichiers il reste)
+const fiches = fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('.json')), aFaire = [...fiches], reunis = {}, FICHES = 'assets/troupes/fiches.json', lesFiches = {};   // `reunis[fichier]` : [celui qui le contient, sa vue]
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let fiche; (fiche = aFaire.shift());) {
     const nom = fiche.slice(0, -5), siennes = fichiers.filter((x) => x.startsWith(`${nom}-`) && x.endsWith('.webp') && !fiches.some((y) => y.length > fiche.length && y.startsWith(`${nom}-`) && x.startsWith(`${y.slice(0, -5)}-`)));
@@ -111,20 +134,25 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     const { images, etoffe } = await alleger(planches);
     if (ombre) images.ombre = await allegerOmbre(ombre);
     for (const f of siennes) { retires.add(f); fs.rmSync(path.join(base, f)); }
-    troupes.push({ nom, fiche, contenu: { ...JSON.parse(lire(fiche)), etoffe, ombreFois: ombre && OMBRE_FOIS }, images });
+    const album = `${nom}.webp`, gestes = Object.keys(images);
+    if (gestes.length) fs.writeFileSync(path.join(base, album), enAlbum(gestes.map((g) => images[g]), album));
+    gestes.forEach((g, i) => { reunis[`${nom}-${g}.webp`] = [album, i]; });
+    lesFiches[fiche] = { ...JSON.parse(lire(fiche)), etoffe, ombreFois: ombre && OMBRE_FOIS }; reunis[fiche] = [FICHES]; retires.add(fiche); fs.rmSync(path.join(base, fiche));
   }
 }));
 // (L'ordre du registre est celui du téléchargement : la nature et le bourg des Atlantes d'abord, les autres peuples ensuite.)
 for (const [n, p] of Object.entries(paquets).sort(([a], [b]) => /solariens|orques|mages|boreens/.test(a) - /solariens|orques|mages|boreens/.test(b))) {
-  const texte = JSON.stringify(p.contenu);
-  poids[n] = [texte.length, p.utiles, createHash('sha256').update(texte).digest('hex').slice(0, 10)];
-  fs.writeFileSync(path.join(base, VUE, n), texte);
+  const tout = n.endsWith('.webp') ? enAlbum(p.map(([, o]) => o), n) : Buffer.from(JSON.stringify(Object.fromEntries(p.map(([nom, o]) => [nom, enZ85(o)]))));
+  for (const [nom] of p) ou[nom] = n;   // (dans l'ordre des vues)
+  poids[n] = [tout.length, p.reduce((t, [, o]) => t + o.length, 0)];
+  fs.writeFileSync(path.join(base, VUE, n), tout);
 }
-fs.writeFileSync(path.join(base, VUE, 'modeles.json'), JSON.stringify({ ...registre, paquets: { ou, poids } }));
+fs.writeFileSync(path.join(base, VUE, 'modeles.json'), JSON.stringify({ ...registre, paquets: { ou, poids, marques } }));
+fs.writeFileSync(path.join(base, FICHES), JSON.stringify(Object.fromEntries(Object.entries(lesFiches).sort())));
 fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !f.startsWith(VUE) && !retires.has(f)), `${VUE}modeles.json`, ...Object.keys(paquets).map((n) => VUE + n)].sort());
 // Les petits fichiers que le jeu lit par `fetch` — les sons, les voix — tiennent dans deux paquets : js/paquets.js, lancé avant
-// le jeu, répond à leur place. Les bâtiments d'un peuple aussi, en deux paquets : ce qui sert toujours ; ses ports et ses remparts. (Du jeu, seul `chargerImage`, js/chargement.js, le sait.) En WAV et en MP3, les formats de son qu'une page ouverte à tous admet.
-const reunis = {}, SONS = { wav: ['-c:a', 'pcm_s16le', '-f', 'wav'], mp3: ['-c:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3'] };
+// le jeu, répond à leur place. Les bâtiments d'un peuple et les planches des troupes aussi, en albums. (Du jeu, seul `chargerImage`, js/chargement.js, le sait.) En WAV et en MP3, les formats de son qu'une page ouverte à tous admet.
+const SONS = { wav: ['-c:a', 'pcm_s16le', '-f', 'wav'], mp3: ['-c:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3'] };
 for (const [paquet, tri, genre] of [['assets/paquet-sons.json', /^assets\/sons\/.*\.mp4$/, 'wav'], ['assets/paquet-voix.json', /^assets\/voix\/.*\.mp4$/, 'mp3']]) {
   const contenu = {};
   const siens = fichiers.filter((x) => tri.test(x)), file = [...siens];
@@ -141,20 +169,35 @@ const murs = {};
 for (const f of fichiers) {
   const [, peuple, image] = f.match(/^assets\/(solariens|orques|mages|boreens)\/([\w-]+)\.webp$/) ?? [];
   if (!peuple) continue;
-  const paquet = `assets/paquet-${peuple}${/^(port-|remparts)/.test(image) ? '-rives' : ''}.json`;
-  (murs[paquet] ||= {})[f] = enTexte(fs.readFileSync(path.join(base, f)), 'webp'); reunis[f] = [paquet]; fs.rmSync(path.join(base, f));
+  const album = `assets/paquet-${peuple}${/^(port-|remparts)/.test(image) ? '-rives' : ''}.webp`;
+  (murs[album] ||= []).push(f);
 }
-for (const [paquet, contenu] of Object.entries(murs)) fs.writeFileSync(path.join(base, paquet), JSON.stringify(contenu));
+for (const [album, siens] of Object.entries(murs)) {
+  fs.writeFileSync(path.join(base, album), enAlbum(siens.map((f) => fs.readFileSync(path.join(base, f))), album));
+  siens.forEach((f, i) => { reunis[f] = [album, i]; fs.rmSync(path.join(base, f)); });
+}
 fs.writeFileSync(path.join(base, 'js/paquets.js'), `(() => {
-  const OU = ${JSON.stringify(Object.fromEntries(Object.entries(reunis).map(([f, [p]]) => [f, p])))}, ouverts = {}, vrai = window.fetch.bind(window), racine = new URL('./', document.baseURI).pathname;
-  const ouvrir = (p) => (ouverts[p] ||= vrai(p).then((r) => { if (!r.ok) throw new Error(p + ' : ' + r.status); return r.json(); }).catch((e) => { delete ouverts[p]; throw e; }));
+  const OU = ${JSON.stringify(Object.fromEntries(Object.entries(reunis).map(([f, [p, i]]) => [f, i === undefined ? p : [p, i]])))}, ouverts = {}, vrai = window.fetch.bind(window), racine = new URL('./', document.baseURI).pathname;
+  ${lire('js/album.js').slice(lire('js/album.js').indexOf('const BLOC')).replace(/^export /gm, '')}
+  const ouvrir = (p, options) => {
+    if (options?.cache === 'reload') delete ouverts[p];
+    return (ouverts[p] ||= vrai(p, options).then(async (r) => {
+      if (!r.ok) throw Object.assign(new Error(p + ' : ' + r.status), { status: r.status });
+      if (!p.endsWith('.webp')) return r.json();
+      setTimeout(() => delete ouverts[p], 20000);   // (ses vues sont lues d'un trait : inutile de le garder en mémoire)
+      return vuesDe(new Uint8Array(await r.arrayBuffer()));
+    }).catch((e) => { delete ouverts[p]; throw e; }));
+  };
   window.MODELES_EN_PAQUETS = true;   // (js/main.js : à la première ouverture, proposer de les télécharger)
   window.EN_PAQUET = (src) => Object.hasOwn(OU, src);   // (js/chargement.js : une image à lire par fetch)
   window.fetch = async (quoi, options) => {
     const chemin = typeof quoi === 'string' ? new URL(quoi, document.baseURI).pathname.replace(racine, '') : '';
     if (!Object.hasOwn(OU, chemin)) return vrai(quoi, options);
-    const [, type, texte] = (await ouvrir(OU[chemin]))[chemin].match(/^data:([^;]+);base64,(.*)$/), octets = Uint8Array.from(atob(texte), (c) => c.charCodeAt(0));
-    return new Response(options?.method === 'HEAD' ? null : octets, { status: 200, headers: { 'content-type': type, 'content-length': String(octets.length) } });
+    const [p, vue] = [].concat(OU[chemin]), dit = (await ouvrir(p, options))[vue ?? chemin];
+    let type = 'image/webp', octets = dit;
+    if (typeof dit === 'string') { const [, t, texte] = dit.match(/^data:([^;]+);base64,(.*)$/); type = t; octets = Uint8Array.from(atob(texte), (c) => c.charCodeAt(0)); }
+    else if (vue === undefined) { type = 'application/json'; octets = new TextEncoder().encode(JSON.stringify(dit)); }
+    return new Response(options?.method === 'HEAD' ? null : octets, { status: 200, headers: { 'content-type': type, 'content-length': String(octets.byteLength) } });
   };
 })();
 `);
@@ -183,10 +226,6 @@ page = page.replace('<script type="module" src="js/main.js"></script>', '<script
 if (!page.includes('js/paquets.js')) { console.error('index.html : où lancer le jeu ?'); process.exit(1); }
 fs.writeFileSync(path.join(base, 'index.html'), page);
 fichiers.splice(0, fichiers.length, ...new Set([...fichiers.filter((f) => !reunis[f]), ...scripts, ...Object.values(reunis).map(([p]) => p).filter((p) => !p.startsWith('js/'))].sort()));
-// Les planches des troupes : dans leur fiche, sauf les plus lourdes, laissées à part tant qu'il reste des places — un fichier d'image pèse un quart de moins que ses lettres.
-const lourdes = troupes.flatMap((t) => Object.entries(t.images).map(([geste, octets]) => ({ t, geste, octets }))).sort((a, b) => b.octets.length - a.octets.length).slice(0, Math.max(0, LIMITE - 1 - fichiers.length));
-for (const { t, geste, octets } of lourdes) { const f = `${t.nom}-${geste}.webp`; fs.writeFileSync(path.join(base, f), octets); delete t.images[geste]; fichiers.push(f); }
-for (const { fiche, contenu, images } of troupes) fs.writeFileSync(path.join(base, fiche), JSON.stringify({ ...contenu, images: Object.fromEntries(Object.entries(images).map(([g, o]) => [g, enTexte(o, 'webp')])) }));
 fichiers.sort();
 if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 

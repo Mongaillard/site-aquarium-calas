@@ -104,9 +104,9 @@ def barque():
     q,h_=proue(c,.46,.062,.13,.14); O+=q; q,hp=poupe(c,.24,.085,.058,.12); O+=q; b,e=c.p(.995,1),c.p(.005,1)
     # la crosse de l'étrave tient la lanterne verte
     O+=[tube('crosse',[h_-Z*.05,h_+V((0,-.02,.16)),h_+V((0,-.14,.28)),h_+V((0,-.28,.24)),h_+V((0,-.31,.16))],lambda u:.026-.012*u,X.rouille,res=2)]+lanterne_v(tuple(h_+V((0,-.31,.17))),1.05,9)+crane_b((0,b.y-.16,b.z+.20),.24,0,.10,petit=True)
-    O+=fond_n(c,.035)+pont(c,.06,.13,.88,.095,.10)+pont(c,.36,.80,.935,.075,.045)+pont(c,.35,.07,.240,.075,.045)
+    O+=fond_n(c,.035)+pont(c,.06,.13,.88,.095,.10)+pont(c,.36,.735,.935,.075,.045)+pont(c,.35,.07,.240,.075,.045)
     for t in(.33,.50,.69): w=c.large(t,.32)-.02; O+=madriers('banc',[((-w,c.y(t),.315),(w,c.y(t),.315),.16,.040)],X.pontb,.010)
-    O+=NV.panier((-.27,c.y(.41),.075),.155,.16,0)+[o for i in range(6) for o in arete((-.33+.055*i,c.y(.41)+.03*(i%3-1),.24+.012*i),U(.24,.30),U(0,3),False)]+NV.panier((.27,c.y(.60),.075),.145,.15,0)+[o for i in range(5) for o in arete((.20+.05*i,c.y(.60)+.03*(i%3-1),.225+.012*i),U(.22,.28),U(0,3),False)]+NV.tas_filet((.14,c.y(.30),.10),.42)+NV.rouleau((-.12,c.y(.86),.385),.095,4)+ici(cercueil_b((0,0,0),0,.86,-G,X.mortbois),(-.12,c.y(.66),.20),.06)
+    O+=NV.panier((-.27,c.y(.41),.075),.155,.16,0)+[o for i in range(6) for o in arete((-.33+.055*i,c.y(.41)+.03*(i%3-1),.24+.012*i),U(.24,.30),U(0,3),False)]+NV.panier((.27,c.y(.60),.075),.145,.15,0)+[o for i in range(5) for o in arete((.20+.05*i,c.y(.60)+.03*(i%3-1),.225+.012*i),U(.22,.28),U(0,3),False)]+NV.tas_filet((.14,c.y(.30),.10),.42)+NV.rouleau((-.10,c.y(.875),.385),.090,4)+ici(cercueil_b((0,0,0),0,.86,-G,X.mortbois),(-.12,c.y(.66),.20),.06)
     O+=[tube('avi',[c.p(.33,1,s,-.10)+V((0,.35,.050)),c.p(.75,1,s,-.10)+V((0,-.02,.030))],.016,X.pontb,res=2) for s in(-1,1)]; g_,m_=gouvernail_n(c,.17,-1,.82,.022,.355+.98*.82,.22); O+=g_   # (le barreur se tient là où la coque est assez large pour ses deux bottes)
     ym=c.y(.56); zm=2.20; O+=mat_m((0,ym,.05),zm,.044); z_=1.02
     # la perche aux morues sèches, du mât à une fourche plantée devant le barreur : plus loin, elle lui passerait dans le flanc
@@ -119,7 +119,7 @@ def barque():
         top=V((0,ym,zm+.03)); Q+=[NV.bout(top,tuple(h_),.009),*[NV.bout(top,c.p(.80 if fe and s>0 else .315,1,s),.009) for s in(-1,1)]]   # (deux pataras écartés : un étai jusqu'à l'étambot passerait dans la poitrine du barreur)
         Q+=[NV.bout(top-Z*.10,c.p(t+(.26 if fe and s>0 else 0),1,s),.0075) for t in(.42,.50) for s in(-1,1)]+NV.pennon((0,ym-.03,zm+.02),.46,.11,x,X.drap)
         if fe: Q+=NV.homme(f'mor-haleur{int(round(x*8))%8}',(.13,c.y(.44),.07),pi/2,.84)+NV.filet_pendu(c,.32,.66,1,x)+NV.homme('mor-pecheur-repos',(-.02,c.y(.14),.355),.5,.80)
-        else: Q+=barreur_m(m_,.355,.82)+NV.homme('mor-pecheur-repos',(.02,c.y(.82),.365),-.5,.80)
+        else: Q+=barreur_m(m_,.355,.82)+NV.homme('mor-pecheur-repos',(.21,c.y(.81),.365),-1.2,.80)   # (à côté de l'étai, non dessus)
         return Q
     return c,O,anime
 # ============ LA GALÈRE D'OS

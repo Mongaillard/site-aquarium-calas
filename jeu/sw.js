@@ -33,6 +33,7 @@ const ASSETS = [
   './js/utils.js',
   './js/map.js',
   './js/abattage.js',
+  './js/album.js',
   './js/devant.js',
   './js/hauteurs-planche.js',
   './js/debords.js',

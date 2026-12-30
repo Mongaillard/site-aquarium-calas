@@ -26,23 +26,29 @@ check('… ni rien que le contrôle d’une page ouverte à tous ne sache lire (
 const pese = tous.reduce((s, f) => s + fs.statSync(path.join(COPIE, f)).size, 0) / 2 ** 20;
 check('elle tient dans une version (512 fichiers, 256 Mio)', tous.length <= 512 && pese <= 256, `${tous.length} fichiers, ${pese.toFixed(1)} Mio`);
 { // Les planches des troupes : des images entières (en-tête compris), et l'étoffe du camp qui se rend de son gris.
-  const { rendreEtoffe } = await import('../js/modele3d.js'), fiches = tous.filter((f) => /^assets\/troupes\/.*\.json$/.test(f)), ratees = [];
+  const { rendreEtoffe } = await import('../js/modele3d.js'), { vuesDe } = await import('../js/album.js'), ratees = [], albums = {};
+  const lu = (f) => fs.readFileSync(path.join(COPIE, f)), fiches = JSON.parse(lu('assets/troupes/fiches.json')), OU = JSON.parse(/const OU = (\{.*?\}), ouverts/.exec(lu('js/paquets.js').toString())[1]);
+  const vue = (f) => { const [album, i] = Array.isArray(OU[f]) ? OU[f] : []; return album && Buffer.from((albums[album] ||= vuesDe(new Uint8Array(lu(album))))[i]); };
   let teintes = 0;
-  for (const f of fiches) {
-    const { images, etoffe, clips, ombreFois = 1 } = JSON.parse(fs.readFileSync(path.join(COPIE, f), 'utf8')), aPart = (g) => f.replace(/\.json$/, `-${g}.webp`);   // (les plus lourdes, dans leur propre fichier)
-    for (const g of new Set([...Object.keys(clips), ...Object.keys(images)])) {
-      if (!images[g] && !tous.includes(aPart(g))) { ratees.push(`${f} ${g} : absente`); continue; }
-      const o = images[g] ? Buffer.from(images[g].split(',')[1], 'base64') : fs.readFileSync(path.join(COPIE, aPart(g)));
-      if (o.toString('latin1', 0, 4) !== 'RIFF' || o.readUInt32LE(4) + 8 !== o.length) ratees.push(`${f} ${g}`);
+  for (const [f, { etoffe, clips, ombre, ombreFois = 1 }] of Object.entries(fiches)) {
+    const aPart = (g) => f.replace(/\.json$/, `-${g}.webp`);
+    for (const g of Object.keys(clips)) {
+      const o = vue(aPart(g));
+      if (!o) { ratees.push(`${f} ${g} : absente`); continue; }
+      if (o.toString('latin1', 0, 4) !== 'RIFF' || o.readUInt32LE(4) + 8 !== o.length || o.toString('latin1', 8, 12) !== 'WEBP') ratees.push(`${f} ${g}`);
     }
-    if (images.ombre || tous.includes(aPart('ombre'))) {   // l'ombre, rendue à sa taille, couvre toutes ses places
-      const o = images.ombre ? Buffer.from(images.ombre.split(',')[1], 'base64') : fs.readFileSync(path.join(COPIE, aPart('ombre'))), n = o.readUInt32LE(21), taille = [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)].map((v) => v * ombreFois);
+    if (ombre) {   // l'ombre, rendue à sa taille, couvre toutes ses places
+      const o = vue(aPart('ombre')), n = o.readUInt32LE(21), taille = [1 + (n & 0x3fff), 1 + ((n >>> 14) & 0x3fff)].map((v) => v * ombreFois);
       const places = Object.values(clips).filter((c) => c.ombre).map((c) => [Math.max(...c.ombre.colonnes.map((k) => k.x + k.l)), c.ombre.y + c.ombre.h * c.images]), [l, h] = [0, 1].map((i) => Math.max(...places.map((q) => q[i])));
       if (o.toString('latin1', 12, 16) !== 'VP8L' || taille[0] < l || taille[1] < h || taille[0] > l + ombreFois || taille[1] > h + ombreFois) ratees.push(`${f} : ombre ${taille.join(' × ')} pour ${l} × ${h}`);
     }
     if (etoffe) { teintes++; if (etoffe.length !== 256 || etoffe.some((c) => !(c >= 0 && c <= 0xffffff))) ratees.push(`${f} : étoffe`); }
   }
-  check('les planches de chaque troupe sont entières', fiches.length > 60 && teintes > 50 && !ratees.length, `${fiches.length} fiches, ${teintes} avec étoffe ${ratees.slice(0, 4).join(' ; ')}`);
+  check('les planches de chaque troupe sont entières', Object.keys(fiches).length > 60 && teintes > 50 && !ratees.length, `${Object.keys(fiches).length} fiches, ${teintes} avec étoffe ${ratees.slice(0, 4).join(' ; ')}`);
+  const { ou } = JSON.parse(lu('assets/vue360/modeles.json')).paquets, siens = {};
+  for (const [f, q] of Object.entries(ou)) (siens[q] ||= []).push(f);
+  const bancals = Object.entries(siens).filter(([q, l]) => (q.endsWith('.webp') ? vuesDe(new Uint8Array(lu(`assets/vue360/${q}`))).length !== l.length : l.some((f) => !JSON.parse(lu(`assets/vue360/${q}`))[f])));
+  check('les paquets de la vue à 360° ont tous leurs fichiers', Object.keys(siens).length > 40 && !bancals.length, `${Object.keys(siens).length} paquets ${bancals.map(([q]) => q).join(' ')}`);
   const p = [90, 90, 90, 254, 90, 90, 90, 255, 7, 7, 7, 0], table = Array(256).fill(0); table[90] = 0x1e78e6; rendreEtoffe(p, table);
   check('l’étoffe du camp reprend sa couleur, et rien d’autre', p.join() === '30,120,230,254,90,90,90,255,7,7,7,0', p.join());
 }
@@ -138,13 +144,13 @@ const reseauQuiFlanche = async () => {
 
 // « Plus tard », puis la vue à 360° sur un réseau lent : sous le bouton, la barre se voit aussitôt et avance.
 const plusTard = async () => {
-  const v = await visiteur(2, (c) => (/vue360\/paquet/.test(c) ? { debit: 900000 } : null)), page = await v.ouvrir();
+  const v = await visiteur(2, (c) => (/vue360\/paquet/.test(c) ? { debit: 450000 } : null)), page = await v.ouvrir();
   await attendreEcran(page); await page.click('#telechargement [data-non]');
   check('« Plus tard » : on joue tout de suite', !(await ecran(page)));
   await jouer(page); await passer360(page); await page.waitForTimeout(400);
   const part = () => page.evaluate(() => { const b = document.querySelector('#btn-360'); return b.classList.contains('attente') ? parseFloat(b.style.getPropertyValue('--part')) : -1; });
-  const debut = await part(); await photo(page, '4-barre'); await page.waitForTimeout(2000); const suite = await part(); await photo(page, '5-barre-avance');
   const place = await page.evaluate(() => { const c = getComputedStyle(document.querySelector('#btn-360'), '::after'); return ['left', 'right', 'bottom', 'height'].map((x) => parseFloat(c[x])); });
+  const debut = await part(); await photo(page, '4-barre'); await page.waitForTimeout(2000); const suite = await part(); await photo(page, '5-barre-avance');
   check('… à l’intérieur du cadre, pas dans son coin échancré', place[0] >= 6 && place[1] >= 6 && place[2] >= 5 && place[3] >= 5, place.join(' '));
   check('la barre sous « 360° » se voit dès l’appui, puis avance', debut >= 5 && suite > debut, `${debut} % puis ${suite} %`);
   const r = await enVolume(page, 60);

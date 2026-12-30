@@ -1,12 +1,13 @@
 // La réserve des modèles 3D : téléchargés une fois pour toutes, gardés sur le téléphone.
 //
 // Une page hébergée d'un seul tenant (outils/artefact.mjs) reçoit les modèles de la vue à 360° réunis en paquets : des
-// fichiers JSON, images et volumes écrits en base 64, comme dans un glTF d'un seul fichier. (Le 29/12/2026, chez les amis
+// albums d'images (js/album.js), et des JSON pour les volumes, écrits en lettres. (Le 29/12/2026, chez les amis
 // à qui le joueur avait envoyé le lien, les paquets d'avant — des `.bin` — n'arrivaient pas : la page publique ne les
 // transmet pas aux visiteurs, alors que le propriétaire, lui, les recevait. Les JSON et les images, si.)
 // À la première ouverture, un écran propose de tout télécharger ; ensuite plus rien n'est demandé au réseau.
 // Ailleurs — l'application, le site, la machine de travail — les modèles sont des fichiers séparés, et rien ici ne sert.
 
+import { vuesDe } from './album.js';
 import { lireFichier } from './chargement.js';
 import { txt } from './langue.js';
 
@@ -14,8 +15,9 @@ const DOSSIER = 'assets/vue360/', BASE = 'aem.modeles', RAYON = 'morceaux';
 const SANS_NOUVELLE = 25000;   // ms sans un octet : la connexion est morte, on redemande
 const DE_FRONT = 3;            // paquets téléchargés en même temps
 
-// `P`, le registre des paquets (modeles.json, `paquets`) : `ou[fichier]` = son paquet ; `poids[paquet]` = [octets à recevoir, octets utiles, empreinte].
-const cleDe = (P, fichier) => `${fichier}@${P.poids[P.ou[fichier]][2]}`;
+// `P`, le registre des paquets (modeles.json, `paquets`) : `ou[fichier]` = son paquet, où les fichiers sont dans cet ordre-là ; `poids[paquet]` = [octets à recevoir,
+// octets utiles] ; `marques[fichier]` = son empreinte : d'une version à l'autre, on ne reprend que ce qui a changé.
+const cleDe = (P, fichier) => `${fichier}@${P.marques[fichier]}`;
 const fichiersDe = (P, paquet) => Object.keys(P.ou).filter((f) => P.ou[f] === paquet);
 
 // --- Le rangement du téléphone -------------------------------------------------
@@ -54,25 +56,15 @@ export const raisonDePanne = () => panne;
 
 const Z85 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ.-:+=^!/*?&<>()[]{}@%$#', RANG = new Uint8Array(128);
 for (let i = 0; i < 85; i++) RANG[Z85.charCodeAt(i)] = i;
-/** Cinq lettres → quatre octets : « ~ », le nombre d'octets de bourre, puis les lettres (outils/artefact.mjs, `enZ85`). */
-function deZ85(texte) {
-  const n = (texte.length - 2) / 5, o = new Uint8Array(n * 4);
-  for (let i = 0, j = 2, k = 0; i < n; i++, k += 4) {
+/** Un volume, de ses lettres à ses octets : le nombre d'octets de bourre, puis cinq lettres pour quatre octets (outils/artefact.mjs, `enZ85`). */
+export function deZ85(texte) {
+  const n = (texte.length - 1) / 5, o = new Uint8Array(n * 4);
+  for (let i = 0, j = 1, k = 0; i < n; i++, k += 4) {
     let v = 0;
     for (const fin = j + 5; j < fin; j++) v = v * 85 + RANG[texte.charCodeAt(j)];
     o[k] = v / 16777216; o[k + 1] = v >>> 16; o[k + 2] = v >>> 8; o[k + 3] = v;
   }
-  return o.buffer.slice(0, o.length - +texte[1]);
-}
-
-/** Du texte en base 64 (`data:` compris), ou en Z85 s'il s'ouvre sur « ~ », aux octets. */
-export function deBase64(texte) {
-  if (texte[0] === '~') return deZ85(texte);
-  const nu = texte.startsWith('data:') ? texte.slice(texte.indexOf(',') + 1) : texte;
-  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(nu).buffer;
-  const brut = atob(nu), o = new Uint8Array(brut.length);
-  for (let i = 0; i < o.length; i++) o[i] = brut.charCodeAt(i);
-  return o.buffer;
+  return o.buffer.slice(0, o.length - +texte[0]);
 }
 
 // --- Télécharger ---------------------------------------------------------------
@@ -105,8 +97,15 @@ function paquet(P, nom, utile) {
   const noms = fichiersDe(P, nom), oublier = () => { if (enRoute.get(nom) === p) enRoute.delete(nom); };
   p.contenu = lireFichier(DOSSIER + nom, async (reponse) => {
     try {
-      const dit = JSON.parse(new TextDecoder().decode(await enComptant(reponse, (n) => { p.recu = n; }))), rendu = new Map();
-      for (const f of noms) { if (typeof dit[f] !== 'string') throw new Error(f); rendu.set(f, deBase64(dit[f])); }
+      const octets = await enComptant(reponse, (n) => { p.recu = n; }), rendu = new Map();
+      if (nom.endsWith('.webp')) {
+        const vues = vuesDe(octets);
+        if (vues.length !== noms.length) throw new Error(nom);
+        noms.forEach((f, i) => rendu.set(f, vues[i]));
+      } else {
+        const dit = JSON.parse(new TextDecoder().decode(octets));
+        for (const f of noms) { if (typeof dit[f] !== 'string') throw new Error(f); rendu.set(f, deZ85(dit[f])); }
+      }
       return rendu;
     } catch (e) { p.recu = 0; throw e; }
   }, { utile: () => p.demandeurs.some((u) => u()), rate: (e) => { panne = e.code ? String(e.code) : txt('réseau'); } }).then(async (rendu) => {

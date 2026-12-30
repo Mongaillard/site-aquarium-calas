@@ -19,7 +19,6 @@
 // (Une troupe qui n'arrive pas dit pourquoi au joueur — voir etatModeles3d, js/sprites.js : ses raisons se traduisent.)
 import { txt } from './langue.js';
 import { lireFichier } from './chargement.js';
-import { deBase64 } from './reserve.js';
 
 /**
  * Par troupe : sa fiche (`src`), le début du nom de ses planches (`planches`) et
@@ -199,12 +198,11 @@ export function rendreEtoffe(p, etoffe) {
  */
 export async function lirePlanches(cle, echec) {
   const m = MODELES[cle], fiche = await lireFichier(m.src, 'json', { echec });
-  // Un hébergement qui compte les fichiers reçoit les images d'une troupe dans sa fiche même (outils/artefact.mjs) : `images` ; les plus lourdes restent à part.
-  // L'étoffe du camp y est en gris : `etoffe` dit la couleur de chacun des 256.
-  // Les ombres y sont `ombreFois` plus petites que leurs places : on les agrandit.
-  const { images: jointes, etoffe, ombreFois = 1 } = fiche;
-  delete fiche.images; delete fiche.etoffe; delete fiche.ombreFois;   // (relues ici, elles n'ont pas à rester en mémoire avec la fiche)
-  const image = async (suite) => (jointes?.[suite] ? new Blob([deBase64(jointes[suite])], { type: 'image/webp' }) : lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec }));
+  // La page hébergée (outils/artefact.mjs) allège ses planches : l'étoffe du camp y est en gris, et `etoffe` dit la couleur de chacun des 256 ;
+  // les ombres y sont `ombreFois` plus petites que leurs places, on les agrandit.
+  const { etoffe, ombreFois = 1 } = fiche;
+  delete fiche.etoffe; delete fiche.ombreFois;   // (relues ici, elles n'ont pas à rester en mémoire avec la fiche)
+  const image = (suite) => lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec });
   await Promise.all(m.gestes.map(async (geste) => {
     const c = fiche.clips[geste];
     if (!c) throw new Error(txt`animation « ${geste} » absente de ${m.src}`);
