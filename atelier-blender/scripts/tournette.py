@@ -4,6 +4,7 @@ import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); os
 from portrait import *
 from boreens_motifs import *
 from mains_fines import mains_fines
+from carte import sur_carte
 def studio_(sc,ech,fils):
     """trois grandes boîtes à lumière, comme chez un photographe : la clé douce et chaude, un débouchage froid, deux liserés derrière ; le tout tourne avec l'appareil, le sujet a l'air de pivoter"""
     w=bpy.data.worlds.new('studio'); sc.world=w; w.use_nodes=True; t=w.node_tree; bg=t.nodes['Background']; tc=t.nodes.new('ShaderNodeTexCoord'); se=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,tc.outputs['Generated'],se.inputs[0]); r=t.nodes.new('ShaderNodeValToRGB'); mr=t.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-1; L(t,se.outputs[2],mr.inputs[0]); L(t,mr.outputs[0],r.inputs[0])
@@ -11,7 +12,7 @@ def studio_(sc,ech,fils):
     regie=bpy.data.objects.new('regie',None); sc.collection.objects.link(regie)
     for n,lieu,vise,(lx,ly),force,c in(('cle',(-2.2,-2.5,3.0),(0,0,1.15),(1.3,1.6),215,(1,.89,.76)),('debouche',(3.0,-2.4,1.5),(0,0,1.0),(2.2,2.4),46,(.74,.86,1)),('lisere_g',(-2.2,2.3,2.4),(0,0,1.2),(.7,2.2),230,(.66,.82,1)),('lisere_d',(2.3,2.0,2.2),(0,0,1.2),(.6,2.2),260,(1,.80,.56))):
         l=bpy.data.lights.new(n,'AREA'); l.shape='RECTANGLE'; l.size,l.size_y=lx,ly; l.energy=force; l.color=c; o=bpy.data.objects.new(n,l); sc.collection.objects.link(o); o.location=lieu; o.rotation_euler=(V(vise)-V(lieu)).to_track_quat('-Z','Y').to_euler(); o.parent=regie; o.visible_camera=False
-    sc.render.engine='CYCLES'; c=sc.cycles; c.device=os.environ.get('CARTE','CPU'); c.samples=ech; c.use_adaptive_sampling=True; c.adaptive_threshold=.012; c.max_bounces=8; c.diffuse_bounces=4; c.glossy_bounces=4; c.transmission_bounces=6; c.transparent_max_bounces=16; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.sample_clamp_indirect=6
+    sc.render.engine='CYCLES'; sur_carte(sc); c=sc.cycles;  c.samples=ech; c.use_adaptive_sampling=True; c.adaptive_threshold=.012; c.max_bounces=8; c.diffuse_bounces=4; c.glossy_bounces=4; c.transmission_bounces=6; c.transparent_max_bounces=16; c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.sample_clamp_indirect=6
     sc.render.threads_mode='FIXED'; sc.render.threads=fils; sc.render.film_transparent=True; sc.render.use_persistent_data=True; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; return regie
 def peau_vivante():
     """la lumière entre un peu dans la peau et en ressort rouge : c'est ce qui la distingue de la cire et du plastique"""
@@ -57,7 +58,7 @@ def pose(nom,C,T_):
     return T_['gestes'][p[0]]['f'](C,p[1]) if isinstance(p,tuple) else tenue_(nom,C,{**MV.APLOMB,**p} if ba in('pavoisier','frondeur','sapeur') else G.manche({**MV.APLOMB,**p}))
 if __name__=='__main__':
     nom,ou=sys.argv[1:3]; N=int(os.environ.get('N','36')); H=int(os.environ.get('TAILLE','900')); vues=range(N) if len(sys.argv)<4 or sys.argv[3]=='toutes' else [int(x) for x in sys.argv[3].split(',')]
-    X,A,C,O,T_=monte(nom); arm=A['arm']; p,D,ph=pose(nom,C,T_); p.setdefault('montre',()); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); mains_fines(A); peau_vivante(); socle(nom); bpy.context.view_layer.update(); poils_fins()
+    X,A,C,O,T_=monte(nom); arm=A['arm']; p,D,ph=pose(nom,C,T_); p.setdefault('montre',()); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); mains_fines(A,nom); peau_vivante(); socle(nom); bpy.context.view_layer.update(); poils_fins()
     sc=bpy.context.scene; regie=studio_(sc,int(os.environ.get('ECH','128')),int(os.environ.get('FILS','4'))); cd=bpy.data.cameras.new('p'); cd.sensor_fit='VERTICAL'; cd.sensor_height=24; co=bpy.data.objects.new('p',cd); sc.collection.objects.link(co); sc.camera=co; co.parent=regie
     z,haut=.900,2.34
     x0=0.

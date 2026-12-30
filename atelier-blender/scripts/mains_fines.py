@@ -4,6 +4,8 @@
 from tenues2 import *
 DOIGTS=('thumb','index','middle','ring','pinky'); GRAS={'thumb':1.25,'index':1.,'middle':1.03,'ring':.97,'pinky':.82}
 nz_=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
+TEINT=(.86,.74,.68)      # une main qui travaille est un peu plus hâlée que le visage…
+DOUX={'mage-guerisseuse':.30,'pretresse':.25,'nor-voyante':.45,'sol-archer':.45,'mage-mage':.60,'sol-pretre':.60}      # … plus ou moins, selon qui la porte
 bosse_=lambda x,s:np.exp(-(x/s)**2)
 def _forme(o,B,ech):
     """déplace les sommets, et note pour la matière : main (0..1), ongle (0..1), pli (distance signée à l'articulation, en mm), plim (où la peau plisse)"""
@@ -35,16 +37,18 @@ def _forme(o,B,ech):
     me.vertices.foreach_set('co',(P+N_*D[:,None]).astype('f4').ravel())
     for a,v in(('main_',main),('ongle',ongle),('pli',pli),('plim',plim)): (me.attributes.get(a) or me.attributes.new(a,'FLOAT','POINT')).data.foreach_set('value',v.astype('f4'))
     me.update()
-def _matiere(m):
+def _matiere(m,dur=1.):
     m=m.copy(); t=m.node_tree; p=t.nodes['Principled BSDF']; at=lambda a:(lambda q:(setattr(q,'attribute_name',a),q.outputs['Fac'])[1])(t.nodes.new('ShaderNodeAttribute')); ma,on,x,pm=(at(a) for a in('main_','ongle','pli','plim')); f=lambda op,a,b:mth(t,op,a,b); b=p.inputs['Base Color']; k0=b.links[0].from_socket
-    k=mixc(t,1.,k0,(.80,.68,.61),'MULTIPLY'); k=mixc(t,plage(t,bruitr(t,34,5,rug=.6),.42,.68,0,.45),k,(.36,.125,.080)); k=mixc(t,plage(t,bruitr(t,110,4,rug=.7),.52,.74,0,.30),k,(.55,.36,.25)); k=mixc(t,f('MULTIPLY',pm,.42),k,(.36,.105,.070))
-    s=t.nodes.new('ShaderNodeMath'); s.operation='SINE'; L(t,f('ADD',f('MULTIPLY',x,2.9),f('MULTIPLY',bruitr(t,260,3),4.2)),s.inputs[0]); pl=f('MULTIPLY',plage(t,s.outputs[0],-.95,-.30,1,0),pm); k=mixc(t,f('MULTIPLY',pl,.62),k,(.115,.036,.024)); k=creuse(t,k,.010,.82,(.060,.022,.014))
-    k=mixc(t,f('MULTIPLY',on,.80),k,ramp(t,bruitr(t,70,2),[(.3,(.40,.225,.165)),(.7,(.56,.36,.275))])); L(t,mixc(t,ma,k0,k),b)
+    # (tout se règle sur le teint de chacun : on multiplie sa peau, on ne la peint pas)
+    te=lambda f_,k,c:mixc(t,f_,k,tuple(1-(1-x)*dur for x in c),'MULTIPLY'); k=te(1.,k0,TEINT); k=te(plage(t,bruitr(t,34,5,rug=.6),.42,.68,0,.75),k,(.80,.55,.48)); k=te(plage(t,bruitr(t,110,4,rug=.7),.52,.74,0,.55),k,(.86,.74,.68)); k=te(f('MULTIPLY',pm,.80),k,(.86,.56,.50))
+    s=t.nodes.new('ShaderNodeMath'); s.operation='SINE'; L(t,f('ADD',f('MULTIPLY',x,2.9),f('MULTIPLY',bruitr(t,260,3),4.2)),s.inputs[0]); pl=f('MULTIPLY',plage(t,s.outputs[0],-.95,-.30,1,0),pm); k=te(f('MULTIPLY',pl,.80),k,(.42,.24,.20)); cr=t.nodes.new('ShaderNodeAmbientOcclusion'); cr.inputs['Distance'].default_value=.010; cr.samples=8; k=te(plage(t,cr.outputs['AO'],0,.85,.85,0),k,(.26,.15,.12))
+    ong=te(1.,k0,(1.12,1.16,1.18)); ong=te(plage(t,bruitr(t,70,2),.3,.7,.30,0),ong,(.75,.68,.62)); k=mixc(t,f('MULTIPLY',on,.80),k,ong); L(t,mixc(t,ma,k0,k),b)
     r=p.inputs['Roughness']; r0=r.links[0].from_socket if r.links else r.default_value; r1=f('SUBTRACT',plage(t,bruitr(t,60,4),.3,.7,.60,.42),f('MULTIPLY',on,.20)); q=t.nodes.new('ShaderNodeMix'); q.data_type='FLOAT'; L(t,ma,q.inputs[0]); L(t,r0,q.inputs[2]) if not isinstance(r0,float) else setattr(q.inputs[2],'default_value',r0); L(t,r1,q.inputs[3]); L(t,q.outputs[0],r)
     nu=f('SUBTRACT',1.,on); h=f('ADD',f('MULTIPLY',f('SUBTRACT',0.,pl),1.),f('MULTIPLY',f('MULTIPLY',plage(t,cellules(t,460,'DISTANCE_TO_EDGE'),0,.22,0,1),nu),.24)); h=f('ADD',h,f('MULTIPLY',f('MULTIPLY',bruitr(t,240,5,rug=.7),nu),.30)); h=f('MULTIPLY',h,ma); bu=t.nodes.new('ShaderNodeBump'); bu.inputs['Strength'].default_value=.85; bu.inputs['Distance'].default_value=.00075; L(t,h,bu.inputs['Height']); n=p.inputs['Normal']
     if n.links: L(t,n.links[0].from_socket,bu.inputs['Normal'])
     L(t,bu.outputs[0],n); return m
-def mains_fines(A,niveau=2):
+def mains_fines(A,nom='',niveau=2):
+    rentrer(A)
     B=A['B']; ech=np.linalg.norm(np.array(B['middle_01_l'][0])-np.array(B['hand_l'][0]))/.128
     for o in A['O']:
         if o.type!='MESH' or 'index_03_l' not in o.vertex_groups or not any('chair' in m.name or 'peau' in m.name for m in o.data.materials if m): continue
@@ -53,5 +57,28 @@ def mains_fines(A,niveau=2):
         s=o.modifiers.new('fin','SUBSURF'); s.levels=s.render_levels=niveau
         with bpy.context.temp_override(object=o,active_object=o,selected_objects=[o]): bpy.ops.object.modifier_move_to_index(modifier='fin',index=0); bpy.ops.object.modifier_apply(modifier='fin')
         _forme(o,B,ech)
-        for i,m in enumerate(o.data.materials): o.data.materials[i]=_matiere(m)
+        for i,m in enumerate(o.data.materials): o.data.materials[i]=_matiere(m,DOUX.get(nom,1. if nom.startswith('nor-') else .75))
         print('mains',o.name,len(o.data.vertices),'ech',round(float(ech),3))
+def rentrer(A,creux=.014,portee=.07):
+    """la peau qu'un vêtement couvre au repos rentre un peu : bras plié, elle ne perce plus la manche"""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    dg=bpy.context.evaluated_depsgraph_get(); arm=A['arm']; pos=arm.data.pose_position; arm.data.pose_position='REST'; bpy.context.view_layer.update(); dg.update(); Pe=[]; Ve=[]; Fa=[]
+    for o in A['O']:
+        if o.type!='MESH' or o.hide_render: continue
+        nu=any(m and('chair' in m.name or 'peau' in m.name) for m in o.data.materials) and 'index_03_l' in o.vertex_groups
+        if nu: Pe.append(o); continue
+        e=o.evaluated_get(dg); me=e.to_mesh(); k=len(Ve); Ve+=[o.matrix_world@v.co for v in me.vertices]; Fa+=[tuple(i+k for i in f.vertices) for f in me.polygons]; e.to_mesh_clear()
+    arm.data.pose_position=pos; bpy.context.view_layer.update()
+    if not Fa: return
+    T=BVHTree.FromPolygons(Ve,Fa)
+    for o in Pe:
+        G={g.index for g in o.vertex_groups if g.name.startswith(('hand_','thumb_','index_','middle_','ring_','pinky_','head','neck'))}; n=0
+        for v in o.data.vertices:
+            if sum(g.weight for g in v.groups if g.group in G)>.15: continue
+            d=v.normal.normalized(); h=T.ray_cast(v.co+d*.0005,d,portee)
+            if h[0] is None: continue
+            # (couverte pour de bon : l'étoffe est là aussi un peu à côté — un bord de manche garde son bras)
+            t=d.orthogonal().normalized(); w=d.cross(t)
+            if all(T.ray_cast(v.co+q*.02,d,portee+.03)[0] is not None for q in(t,-t,w,-w)): v.co=v.co-d*creux; n+=1
+        o.data.update(); print('rentrée',o.name,n,'sur',len(o.data.vertices))

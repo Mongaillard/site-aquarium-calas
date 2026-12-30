@@ -7,7 +7,7 @@ Prépare la machine (Blender en module Python, corps humain CC0, os sculptés), 
 FILS à la fois, sur la carte graphique s'il y en a une. Chaque travail fini est rangé dans <sortie>/<travail>.tgz (chemins depuis la
 racine du dépôt) : relancé, il reprend où il s'était arrêté. <sortie>/journal.txt dit où il en est.
 
-Travaux : troupe:<nom>  portrait:<nom>  batiment:<peuple>/<nom>  remparts:<peuple>  maquette:<peuple>/<nom>[:texture[:rayons]]  navire:<nom>:<geste propre>
+Travaux : troupe:<nom>  portrait:<nom>  batiment:<peuple>/<nom>  remparts:<peuple>  maquette:<peuple>/<nom>[:texture[:rayons]]  navire:<nom>:<geste propre>  tour:<nom>[:<vues par tour>[:<rayons>]]
 """
 import glob, os, shutil, subprocess as sp, sys, tarfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -59,6 +59,9 @@ def travail(q):
     if g == 'troupe': return [f'bash rendu_peuples.sh {n}', f'bash monte_peuples.sh {n}', f'test -e ../sortie/finis/troupe-{n}'], [f'jeu/assets/troupes/{n}.json', f'jeu/assets/troupes/{n}-*.webp', f'{A}/sortie/troupes/{n}/repos_[01]_00.png']
     if g == 'portrait': return [f'{PY} portrait.py {n} ../sortie/portraits/{n.split("-")[0]} 64'], [f'{A}/sortie/portraits/*/portrait-{n}.png']
     if g == 'affiche': return [f'AFFICHE=1.35 TAILLE=900 {PY} portrait.py {n} ../sortie/affiches 64'], [f'{A}/sortie/affiches/portrait-{n}*.png']
+    if g == 'tour':      # le personnage photographié tout autour (tournette.py) ; un seul Blender par personnage : la scène ne se monte qu'une fois
+        n, *r = n.split(':'); v, e = (r + ['48', '96'][len(r):])[:2]
+        return [f'N={v} ECH={e} TAILLE=1000 FILS=2 {PY} tournette.py {n} ../sortie/tours toutes'], [f'{A}/sortie/tours/{n}-??.png']
     if g == 'batiment': return [f'NET=1 {PY} batiments.py {n} 96 3 2'], [f'{A}/sortie/batiments/{n}.png', f'{A}/sortie/batiments/{n}-equipe.png', f'{A}/sortie/batiments/plans.json']
     if g == 'remparts': return [f'{PY} remparts.py {n} 2 64'], [f'{A}/sortie/remparts/*/*']
     if g == 'navire':

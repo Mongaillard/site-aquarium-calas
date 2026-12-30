@@ -41,7 +41,8 @@ def manches_larges(A,X,mat,bord,k0=-.55,evase=.088,n=14,m=28,doublure=None):
 def nzv(v): v=np.asarray(v,float); return v/max(np.linalg.norm(v),1e-9)
 def baton_cristal(X,l=1.86,bois=None,r=.0165):
     """0 au talon ; bois noueux, griffe d'or, cristal qui luit"""
-    bois=bois or X.boisclair; z0=l-.30; O=[tube('hampe',[(.010*sin(z*5.1),.008*sin(z*4.3+1),z) for z in np.linspace(.03,z0,18)],lambda u:r*(1.0+.12*sin(u*34)*.5+.18*u),bois,res=3),revolution('talon',[(.001,-.008),(.012,.02),(.024,.05),(.026,.075),(.017,.095)],X.or_,14),revolution('noeud',[(r,z0-.060),(r+.016,z0-.045),(r+.012,z0-.020),(r+.026,z0+.004),(r+.020,z0+.022),(r*.8,z0+.034)],X.or_,18)]
+    bois=bois or X.boisclair; z0=l-.30; dr=lambda z:max(0,min(1,(abs(z/l-.53)-.09)/.12))      # noueux partout, droit là où la main le tient
+    O=[tube('hampe',[(.010*sin(z*5.1)*dr(z),.008*sin(z*4.3+1)*dr(z),z) for z in np.linspace(.03,z0,34)],lambda u:r*(1.0+.12*sin(u*34)*.5+.18*u),bois,res=3),revolution('talon',[(.001,-.008),(.012,.02),(.024,.05),(.026,.075),(.017,.095)],X.or_,14),revolution('noeud',[(r,z0-.060),(r+.016,z0-.045),(r+.012,z0-.020),(r+.026,z0+.004),(r+.020,z0+.022),(r*.8,z0+.034)],X.or_,18)]
     O+=[tube('griffe',[(x*cos(a),x*sin(a),z0+z) for x,z in((.018,.0),(.066,.045),(.082,.110),(.062,.170),(.046,.192))],lambda u:.0125*(1.1-.75*u),X.or_,res=3) for a in(pi/4,3*pi/4,5*pi/4,7*pi/4)]
     c=[]; k=6; zs=((0,.02),(.040,.085),(.044,.150),(0,.262)); vs=[(rr*cos(2*pi*j/k),rr*sin(2*pi*j/k),z0+z) for rr,z in zs[1:3] for j in range(k)]+[(0,0,z0+zs[0][1]),(0,0,z0+zs[3][1])]; O.append(objet('cristal',vs,[(j,(j+1)%k,k+(j+1)%k,k+j) for j in range(k)]+[((j+1)%k,j,2*k) for j in range(k)]+[(k+j,k+(j+1)%k,2*k+1) for j in range(k)],X.cristal,False))
     O+=[revolution('bague',[(r,z-.012),(r+.009,z),(r,z+.012)],X.or_,14) for z in(l*.44,l*.62)]+[tube('cuir',[(0,0,z) for z in np.linspace(l*.45,l*.61,8)],lambda u:r+.0045+.002*sin(u*60),X.cuirn,res=3)]
