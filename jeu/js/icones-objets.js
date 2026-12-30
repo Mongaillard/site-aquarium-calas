@@ -9,6 +9,6 @@ export const OBJETS = [
   'coffre', 'eclat', 'couronne', 'album', 'saison', 'wheelbarrow', 'forging', 'fletching',
   'scaleArmor', 'ecailles', 'ageUp', 'marche', 'rage', 'chaine', 'modeExpress', 'modeClassique',
   'mur', 'maree', 'zenith', 'cri', 'pluie', 'dome', 'portailAstral', 'poussiere',
-  'ligue1', 'ligue2', 'ligue3', 'ligue4', 'ligue5', 'ligue6', 'ligue7', 'ligue8',
-  'ligue9', 'ligue10',
+  'gel', 'haches', 'ligue1', 'ligue2', 'ligue3', 'ligue4', 'ligue5', 'ligue6',
+  'ligue7', 'ligue8', 'ligue9', 'ligue10',
 ];

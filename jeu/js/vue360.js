@@ -433,6 +433,13 @@ export class Vue360 {
     return l;
   }
 
+  /** Une toile du jeu posée à plat, son milieu en (x, y) et `cote` pixels monde de côté ; `version` change quand elle a été repeinte. */
+  poserAPlat(toile, version, x, y, cote, force) {
+    const l = this.lot(toile, () => this.matieres.couches(this.planche(toile), false), undefined, 1), c = cote / TILE;
+    if (l.version !== version) { l.objet.material.uniforms.planche.value.needsUpdate = true; l.version = version; }
+    l.poser(x / TILE, y / TILE, 0, force, 0, 0, 1, 1, -c / 2, -c / 2, c, c);
+  }
+
   /** Une marque au sol : `genre` (voir marques, vue360-matieres.js), centre et demi-axes en pixels monde, tournée de `angle`. */
   marquer(genre, x, y, a, b, angle, [r, v, bl], force, trait = 0, arc = 1) {
     this.marques.poser(x / TILE, y / TILE, angle, genre, a / TILE, b / TILE, trait, arc, r, v, bl, force);
@@ -888,7 +895,7 @@ export class Vue360 {
     for (const banc of monde.map.mer.resources.values()) {
       if (!this.connu(banc.tx, banc.ty)) continue;
       const cx = banc.tx * TILE + TILE / 2, cy = banc.ty * TILE + TILE / 2, graine = banc.tx * 31 + banc.ty * 17;
-      if (!this.dansLeCadre(cx / TILE, 0, cy / TILE, 2)) continue;
+      if (!this.dansLeCadre(cx / TILE, 0, cy / TILE, 2) || monde.glace.en(cx, cy)) continue;   // (sous la glace d'un Grand Gel, on ne les voit plus)
       for (let k = 0; k < 2; k++) {
         const v = t * 0.42 + k * 0.5 + alea(graine, 1, 1), q = v % 1, n = Math.floor(v);
         this.marquer(2, cx + (alea(graine, n, 2 + k) - 0.5) * 30, cy + (alea(graine, n, 4 + k) - 0.5) * 28, 3 + q * 13, 3 + q * 13, 0, blanc, 0.5 * (1 - q), 1.2 / (3 + q * 13));
@@ -899,6 +906,7 @@ export class Vue360 {
         const a = t * w + alea(graine, i, 2) * Math.PI * 2, r = rayon + 2.6 * Math.sin(t * 1.3 + i * 2.1), taille = 0.82 + 0.36 * alea(graine, i, 3);
         const cap = Math.atan2(Math.cos(a) * sens, -Math.sin(a) * sens), nage = (t * 14 * (0.8 + Math.abs(w) * 0.4) + i * 1.7) % (Math.PI * 2);
         // Un sur cinq est doré, comme dans la vue classique ; ils nagent à des profondeurs différentes.
+        if (monde.map.glace && monde.glace.en(cx + Math.cos(a) * r, cy + Math.sin(a) * r)) continue;
         poissons.poser((cx + Math.cos(a) * r) / TILE, (cy + Math.sin(a) * r) / TILE, 0.04 + 0.16 * alea(graine, i, 4), cap, 0.48 * taille, nage, i % 5 === 4 ? 1 : 0);
       }
     }

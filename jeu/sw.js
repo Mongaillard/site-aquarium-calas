@@ -55,6 +55,7 @@ const ASSETS = [
   './js/glace.js',
   './js/ai-pouvoirs.js',
   './js/ai-glace.js',
+  './js/rendu-gel.js',
   './js/rendu-pouvoirs.js',
   './js/pathfinding.js',
   './js/entities.js',

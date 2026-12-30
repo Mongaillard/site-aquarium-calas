@@ -524,7 +524,7 @@ export const TECHS = {
   },
   // (Son icône est celle des Lames forgées, en attendant la sienne.)
   haches: {
-    id: 'haches', name: 'Haches de fer noir', icon: 'forging', civ: 'boreen',
+    id: 'haches', name: 'Haches de fer noir', icon: 'haches', civ: 'boreen',
     cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
     desc: 'Vos troupes au corps à corps percent 2 points d’armure des troupes ennemies.',
   },

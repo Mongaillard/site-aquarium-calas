@@ -38,7 +38,7 @@ export const BANQUE = {
 };
 
 /** Les sons de la magie, et l'arbre qu'on abat, n'ont pas d'échantillon : toujours de synthèse, et pas plus d'un par intervalle (ms). */
-export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400 };
+export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400, gel: 400 };
 
 /** Le chemin d'un échantillon. */
 export const cheminDuSon = (nom) => `assets/sons/${nom}.mp4`;
@@ -274,8 +274,13 @@ export class AudioEngine {
         this.noise({ duration: 0.16, gain: 0.30, filter: 420 });
         this.noise({ duration: 0.42, gain: 0.12, filter: 2600, delay: 0.03 });
         break;
-      // Les pouvoirs : l'eau qui monte, le cor du clan, le gong de midi, les étoiles qui tombent, le portail qui s'ouvre.
+      // Les pouvoirs : l'eau qui monte, le froid qui prend, le cor du clan, le gong de midi, les étoiles qui tombent, le portail qui s'ouvre.
       case 'maree': [0, 0.35, 0.8].forEach((d, i) => this.noise({ duration: 0.9, gain: 0.16 + 0.05 * i, filter: 520 + 260 * i, delay: d })); break;
+      case 'gel':   // le froid qui court : un souffle, puis l'eau qui prend, en petits craquements clairs
+        this.noise({ duration: 1.1, gain: 0.10, filter: 3600 });
+        [0.05, 0.16, 0.24, 0.38, 0.47, 0.63, 0.74].forEach((d, i) => this.noise({ duration: 0.03, gain: 0.13 - i * 0.008, filter: 4200 + (i % 3) * 900, delay: d }));
+        [2637, 3136, 3951].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 0.5, gain: 0.035, slide: 220, delay: 0.1 + i * 0.13 }));
+        break;
       case 'cor': [[147, 0, 0.5], [147, 0.52, 0.16], [220, 0.7, 0.9]].forEach(([f, d, l]) => { this.tone({ freq: f, type: 'sawtooth', duration: l, gain: 0.13, delay: d }); this.tone({ freq: f * 1.5, type: 'triangle', duration: l, gain: 0.06, delay: d }); }); break;
       case 'midi': [262, 392, 523, 660].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 1.5 - i * 0.25, gain: 0.13 - i * 0.02 })); break;
       case 'etoiles': [2093, 1760, 1397].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 0.26, gain: 0.07, slide: -700, delay: i * 0.05 })); this.noise({ duration: 0.3, gain: 0.16, filter: 900, delay: 0.12 }); break;

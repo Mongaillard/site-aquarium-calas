@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Ce que l'on voit des pouvoirs (js/pouvoirs.js), pour l'œil seulement : l'eau qui monte, la lumière de midi, la rage
-// aux pieds des guerriers, les puits d'étoiles, la pluie, le dôme, le portail — et le cercle de visée sous le doigt.
+// aux pieds des guerriers, les puits d'étoiles, la pluie, le dôme, le portail, le givre (js/rendu-gel.js) — et le cercle de visée sous le doigt.
 //
 // Comme les sorts (js/sorts.js) : tout se place en coordonnées du monde (x, y au sol, h au-dessus) et la vue qui
 // dessine fournit `P(x, y, h)`, le point à l'écran { x, y, k }. La vue classique appelle `sous` (avant les troupes)
@@ -10,6 +10,7 @@
 import { TILE } from './config.js';
 import { OBJETS, PLANCHE_OBJETS } from './icones-objets.js';
 import { POUVOIRS, POUSSIERE, soleilA } from './pouvoirs.js';
+import { RenduGel, forceDuGel, preparerLeGel } from './rendu-gel.js';
 import { clamp } from './utils.js';
 
 const TOUR = Math.PI * 2;
@@ -96,6 +97,7 @@ export class RenduPouvoirs {
     this.visee = null;       // le cercle sous le doigt : { geste, x, y, bon, depart? } (js/main.js)
     this.midi = 0;           // la lumière de midi, qui vient et s'en va
     this.toiles = new Map(); // une toile par marée
+    this.gels = new Map();   // une par Grand Gel (js/rendu-gel.js), gardée le temps que la glace s'enfonce
   }
 
   get monde() { return this.rendu.world; }
@@ -113,7 +115,20 @@ export class RenduPouvoirs {
     this.midi = clamp(this.midi + Math.sign(but - this.midi) * dt * 0.7, 0, 1);
     if (Math.abs(this.midi - but) < 0.02) this.midi = but;
     if (this.toiles.size) for (const id of this.toiles.keys()) if (!this.monde.pouvoirs.zones.some((z) => z.id === id)) this.toiles.delete(id);
+    this.suivreLesGels(dt);
   }
+
+  /** Le motif du givre se prépare en douce tant que personne n'a gelé ; ensuite chaque gel tient sa toile à l'heure. */
+  suivreLesGels(dt) {
+    const { pouvoirs, map } = this.monde;
+    if (!pouvoirs.actifs || !pouvoirs.camps.some((c) => c && c.genre === 'gel')) return;
+    preparerLeGel(2);
+    for (const z of pouvoirs.zones) if (z.genre === 'gel' && !this.gels.has(z.id)) this.gels.set(z.id, new RenduGel(map, z));
+    for (const [id, g] of this.gels) { g.suivre(pouvoirs.zones.find((z) => z.id === id) || null, this.rendu.frame, dt); if (g.reste <= 0) this.gels.delete(id); }
+  }
+
+  /** Les gels que l'on voit d'ici, celui qui finit de fondre compris : [la toile, sa force]. */
+  gelsVus() { return [...this.gels.values()].filter((g) => g.version && (this.monde.isVisible(g.x, g.y) || this.monde.pouvoirs.zones.some((z) => z.genre === 'gel' && z.x === g.x && z.y === g.y && this.seVoit(z)))); }
 
   /** L'ardeur d'un camp : la rage des Gorvaks, le midi des Solariens. Rend sa couleur, ou null. */
   ardeur(camp) {
@@ -144,9 +159,11 @@ export class RenduPouvoirs {
     const w = this.monde, t = this.temps;
     if (!w.pouvoirs.actifs) return;
     ctx.save();
+    for (const g of this.gelsVus()) { ctx.globalAlpha = g.force; ctx.drawImage(g.toile, g.x - g.cote / 2, g.y - g.cote / 2, g.cote, g.cote); }
     for (const z of w.pouvoirs.zones) {
       if (!this.seVoit(z)) continue;
       if (z.genre === 'maree') this.poserLEau(ctx, z);
+      else if (z.genre === 'gel') continue;   // (posé plus haut, avec ceux qui fondent)
       else for (const [x, y, r, c, a] of this.cerclesDe(z)) this.cercleAuSol(ctx, x, y, r, c, a, t);
     }
     const remous = w.pouvoirs.zones.filter((z) => z.genre === 'maree' && this.seVoit(z));
@@ -243,8 +260,9 @@ export class RenduPouvoirs {
     const w = this.monde, t = this.temps;
     if (!w.pouvoirs.actifs) return;
     const cl = (c) => rvb(c).map((v) => v / 255);
+    for (const g of this.gelsVus()) vue.poserAPlat(g.toile, g.version, g.x, g.y, g.cote, g.force);
     for (const z of w.pouvoirs.zones) {
-      if (!this.seVoit(z)) continue;
+      if (!this.seVoit(z) || z.genre === 'gel') continue;
       if (z.genre === 'maree') { const m = montee(z), r = z.rayon * m; if (m > 0.02) vue.marquer(9, z.x, z.y, r * 1.08, r * 1.08, 0, cl(w.players[z.camp].color.light), Math.min(1, m * 1.6)); continue; }
       for (const [x, y, r, c, a] of this.cerclesDe(z)) {
         if (a <= 0) continue;
@@ -277,7 +295,7 @@ export class RenduPouvoirs {
       else if (z.genre === 'pluie') this.etoiles(ctx, P, z);
       else if (z.genre === 'dome') this.dome(ctx, P, z, t);
       else if (z.genre === 'portail') this.portail(ctx, P, z, t, (x, y) => w.isVisible(x, y));
-      // (Le Grand Gel, 'gel', n'est pas encore dessiné : voir `etatDuGel`, js/pouvoirs.js, et `map.glace`, js/glace.js.)
+      else if (z.genre === 'gel') this.flocons(ctx, P, z, t);
     }
     for (const fx of w.effects) {
       if (fx.kind === 'butin') this.butin(ctx, P, fx);
@@ -323,6 +341,25 @@ export class RenduPouvoirs {
     for (const u of w.units) {
       if (u.dead || u.garrisonedIn || u.isVillager || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || (u.x - z.x) ** 2 + (u.y - z.y) ** 2 > r2) continue;
       for (let i = 0; i < 2; i++) { const v = (t * 0.8 + i / 2 + alea(u.id)) % 1, s = P(u.x + Math.cos(u.id + i * 3) * 7, u.y + 2, 4 + v * 30); if (s) lueur(ctx, s.x, s.y, 3.6 * s.k, '#7fffe0', Math.sin(v * Math.PI)); }
+    }
+  }
+
+  /** L'air d'un Grand Gel : quelques flocons, des éclats sur la glace, et du givre aux pieds de l'ennemi qui y encaisse davantage. */
+  flocons(ctx, P, z, t) {
+    const w = this.monde, f = forceDuGel(z), r = z.rayon;
+    for (let i = 0; i < 26; i++) {
+      const v = (t * (0.10 + 0.07 * alea(i)) + alea(i * 3.3)) % 1, a = alea(i * 1.7 + z.id) * TOUR + v * 0.9, d = Math.sqrt(alea(i * 5.1 + z.id)) * r * 0.95, s = P(z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, 58 * (1 - v));
+      if (s) lueur(ctx, s.x, s.y, (1.3 + 1.2 * alea(i * 9)) * s.k, '#f4fbff', f * 0.85 * Math.sin(v * Math.PI));
+    }
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 6; i++) {
+      const u = (t * 0.45 + alea(i * 2.3)) % 1, n = Math.floor(t * 0.45 + alea(i * 2.3)), a = alea(i * 4.1 + n) * TOUR, d = Math.sqrt(alea(i * 6.7 + n)) * r * 0.9, s = P(z.x + Math.cos(a) * d, z.y + Math.sin(a) * d, 1);
+      if (s) { ctx.globalAlpha = f * Math.sin(u * Math.PI) * 0.9; brillant(ctx, s.x, s.y, 3.4 * s.k * Math.sin(u * Math.PI), 0.4); }
+    }
+    for (const u of w.units) {
+      if (u.dead || u.garrisonedIn || !w.pouvoirs.cassante(u) || (u.x - z.x) ** 2 + (u.y - z.y) ** 2 > r * r || !w.isVisible(u.x, u.y)) continue;
+      const s = P(u.x, u.y + u.radius * 0.3, 5);
+      if (s) lueur(ctx, s.x, s.y, u.radius * 1.9 * s.k, '#a9dcff', 0.42 * f, 0.7);
     }
   }
 
@@ -423,7 +460,7 @@ export class RenduPouvoirs {
       ctx.fillStyle = '#1b1658'; brillant(ctx, p.x * un, p.y * un, Math.max(6, k * 2.7)); ctx.fillStyle = '#c9d8ff'; brillant(ctx, p.x * un, p.y * un, Math.max(4.4, k * 2));
     }
     for (const z of w.pouvoirs.zones) {
-      const c = z.genre === 'maree' ? '#5fe0ff' : '#b9a9ff', pouls = 0.65 + 0.35 * Math.sin(this.temps * 6);
+      const c = z.genre === 'maree' ? '#5fe0ff' : z.genre === 'gel' ? '#eef9ff' : '#b9a9ff', pouls = 0.65 + 0.35 * Math.sin(this.temps * 6);
       ctx.strokeStyle = c; ctx.lineWidth = 1.6;
       if (z.genre === 'portail') for (const [x, y] of [[z.x, z.y], [z.x2, z.y2]]) { ctx.globalAlpha = pouls; ctx.beginPath(); ctx.arc(x * un, y * un, Math.max(5, k * 2.4), 0, TOUR); ctx.stroke(); }
       else if (this.seVoit(z)) { ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(z.x * un, z.y * un, Math.max(3, z.rayon * un), 0, TOUR); ctx.stroke(); }

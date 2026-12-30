@@ -339,6 +339,20 @@ def _(X):   # l'arche des Astréens : un anneau d'or, la lumière qui y tourne
 @icone('poussiere',az=0,el=4)
 def _(X):
     _astre(X); return [_brillant(.36,.085,.085,X.astre2,4,(-.03,0,-.02)),met(_brillant(.20,.070,.07,X.astre,4,(0,.0,0),45),(-.03,.02,-.02)),_brillant(.150,.036,.045,X.or_,4,(.235,-.02,.235)),_brillant(.105,.026,.035,X.or_,4,(-.27,-.02,-.265))]
+@icone('gel',az=0,el=4)
+def _(X):   # le flocon des Boréens : six branches de glace taillée, serties sur un disque de fer
+    X.glace=pierre_precieuse('glace',(.20,.56,.95),.30); X.glace2=pierre_precieuse('glace2',(.55,.85,1.),.55); O=[]
+    for k in range(6):
+        b=[taille('br',[(-.034,.06),(-.040,.27),(0,.385),(.040,.27),(.034,.06)],.050,.016,X.glace,.045)]+[met(taille('ep',[(-.020,0),(-.024,.090),(0,l),(.024,.090),(.020,0)],.034,.011,X.glace2,.03),(0,0,z),(0,s*52,0)) for z,l in((.150,.150),(.245,.105)) for s in(-1,1)]; O+=[met(o,r=(0,k*60,0)) for o in b for o in(o if isinstance(o,list) else [o])]
+    return [J('flocon',O+[met(revolution('d',[(.001,.062),(.045,.060),(.078,.052),(.098,.058),(.112,.046),(.112,0),(.001,-.01)],X.fer,48),(0,-.012,0),(90,0,0)),met(taille('c',[(.052*cos(a),.052*math.sin(a)) for a in np.linspace(0,2*pi,7)[:-1]],.05,.014,X.glace2,.05),(0,-.050,0))])]
+@icone('haches',az=0,el=4)
+def _(X):   # deux haches barbues croisées, le fer noir, le tranchant affûté
+    X.ferb=m_uni('fer_brut',(.060,.064,.074),.34,1.,.35,14); H=[]
+    for s in(-1,1):
+        fer=[(.030,.300),(.10,.318),(.205,.375),(.238,.250),(.236,.110),(.196,-.010),(.150,.090),(.085,.165),(.030,.180)]; fil=[(.198,.368),(.232,.392),(.272,.250),(.266,.095),(.214,-.030),(.192,-.006),(.232,.110),(.234,.250)]
+        h=[tube('m',[(0,0,-.40),(.006,0,-.10),(0,0,.20),(0,0,.36)],lambda u:.024-.004*math.sin(u*pi),X.bois,res=4),taille('f',fer,.052,.012,X.ferb,.012),taille('t',fil,.030,.012,X.fer,.004),boite('d',-.036,.034,-.036,.036,.180,.300,X.ferb,.008),boule_('p',(0,0,-.41),.032,X.fer,n=3)]+[tube('l',[(.0265*cos(t),.0265*math.sin(t),-.30+.010*t) for t in np.linspace(0,14,60)],.0075,X.cuir,res=1)]
+        h=met(h,(0,.035*s,0),(0,0,0 if s>0 else 180)); H+=met(h,(0,0,-.02),(0,s*36,0))
+    return [J('haches',H)]
 # ---- posé sur la carte, pas dans l'interface : vu de haut comme en jeu (icones_vers_jeu.py le range au bas de la planche)
 GRANDS={}
 def _puits(X):   # un puits d'étoiles : une margelle de vieilles pierres, huit bornes gravées d'or, l'eau de lumière au milieu

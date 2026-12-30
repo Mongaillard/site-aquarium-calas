@@ -414,7 +414,7 @@ export const FICHES_DES_GESTES = {
   dome: { icone: 'dome', get nom() { return txt('Dôme'); }, get dit() { return txt('Vos troupes sous le dôme ne craignent plus les flèches'); }, get consigne() { return txt('Touchez vos soldats à protéger'); } },
   portail: { icone: 'portailAstral', get nom() { return txt('Portail d’étoiles'); }, get dit() { return txt('Dix soldats passent d’un endroit à un autre ; il met 5 secondes à s’ouvrir, et tout le monde le voit'); }, get consigne() { return txt('Touchez d’abord les soldats qui doivent partir'); } },
   // (Son icône est celle de la Marée, en attendant la sienne.)
-  gel: { icone: 'maree', get nom() { return txt('Grand Gel'); }, get dit() { return txt('Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts'); }, get consigne() { return txt('Touchez l’endroit à geler'); } },
+  gel: { icone: 'gel', get nom() { return txt('Grand Gel'); }, get dit() { return txt('Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts'); }, get consigne() { return txt('Touchez l’endroit à geler'); } },
 };
 
 /** Les boutons du pouvoir, à gauche de l'écran, et le cadran du soleil, en haut, dès qu'un Solarien joue. */

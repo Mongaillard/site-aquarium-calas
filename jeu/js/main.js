@@ -1464,7 +1464,7 @@ class Game {
     } else if (e.type === 'portail') {
       if (vu || mien) this.audio.play('portail');
     } else if (e.type === 'gelPris') {
-      if (vu || mien) this.audio.play('sort');
+      if (vu || mien) this.audio.play('craque');
     } else if (e.type === 'glaceCraque') {
       // (On le dit à qui a des troupes dessus ; les autres l'entendent.)
       const dessus = w.units.some((u) => u.playerIndex === w.humanIndex && !u.def.naval && w.glace.craqueSous(u));
@@ -1480,7 +1480,7 @@ class Game {
       this.audio.play('portail');
       if (!ami) { this.foyers.signaler(e.x2, e.y2); this.ui.toast(txt('Un portail ennemi s’ouvre ! Touchez pour voir où'), 'error', () => { this.lastAttackPoint = { x: e.x2, y: e.y2 }; this.voirAttaque(); }); }
     } else if (vu || ami) {
-      this.audio.play(e.geste === 'maree' ? 'maree' : 'sort');
+      this.audio.play(e.geste === 'maree' || e.geste === 'gel' ? e.geste : 'sort');
       if (!ami) this.ui.toast(e.geste === 'maree' ? txt('Marée ennemie : sortez vos soldats de l’eau') : e.geste === 'pluie' ? txt('Pluie d’étoiles : écartez vos soldats du cercle !')
         : e.geste === 'gel' ? txt('Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts') : txt('Un dôme protège l’ennemi : vos flèches n’y entrent pas'), 'warn', voir);
     }

@@ -1,5 +1,5 @@
 # boreens4.py : les fantassins du peuple : colon, lance-haches, javelinier, porteur du mur de bois, brise-murs.
-from boreens3 import *; from boreens import _joint,_devant; from mages2 import capuche_; from troupes_ligues import PAV
+from boreens3 import *; import boreens2 as B2; from boreens import _joint,_devant; from mages2 import capuche_; from troupes_ligues import PAV
 import random
 def _etoffes(X):
     """les étoffes communes : laine grise ou brune, laine bordée du camp, cuir clair"""
@@ -22,17 +22,27 @@ def colon_nor(X):
     _etoffes(X); borde(X.laine_b,.610,.690,3); A=corps_nor(X,.72,.44,'nor-guerrier'); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_n(A,X)+molletieres(A,X,n=0); s=X.laine; X.laine=X.gris_l; T=tunique_n(A,X,X.laine_b,bas=.600,manches=.86); X.laine=s; O+=T+[peau(A,'gilet',lambda C,D:(tors_(D)>.45)&(C[:,2]>.96+A['dz']),X.laine_c,.022,1,.007,[((k*.150,0,1.35),(-k,0,.10)) for k in(1,-1)]+[((0,0,1.50+A['dz']),(0,-.42,-1)),((0,0,zc-.02),(0,0,1))],lisse=2,groupes=('helper-tights',))]; G=gilet_poil(A,X,'blanc'); O+=G; B=appui([T[0],G[0]]); O+=ceinture_n(A,X,B,d=.050,larg=.056,disque=.030,double_=False,angles=(-110,),long_=.17)+besace_n(A,X); O+=calotte_n(A,X,X.brun_l,'blanc')+visage(A,X)+BP.barbe(A,X,poil_('barbe-n',CENDRE),.55,tresse=False)+[longs(A,X,poil_('cheveux-n',CENDRE),long=.10,zone=lambda a,e:(e<14)&(np.abs(a)>74)&(e>-30),n=260 if FIN else 84,front=90,fin_=-26,dehors=.016)]; A['O']=O; return A
 # ---- le lance-haches : bras nus tatoués, gilet de cuir gravé, des haches plein le dos et la ceinture
 def hachette_n(X,l=.50,k=.80,nom='epee'): o=hache_n(X,l,k); o.name=nom; return o
+def crete(A,X,mat,demi=.034,haut=.030,graine=9):
+    """les tempes rasées, une bande de cheveux drue sur le dessus, brossée vers l'arrière jusqu'à la nuque"""
+    bv=B2._peau_bvh(A); q=mesures_tete(A); c=np.array([0,q['cy'],q['yeux']+.030]); R=np.random.default_rng(graine); B=[]
+    def sol(x,th): o=c+P3(x,0,0); u=P3(0,-cos(th),sin(th)); h=bv.ray_cast(V(tuple(o+u*.4)),V(tuple(-u)))[0]; return (np.array(h) if h is not None else o+u*.10),u
+    for i in range(760 if FIN else 230):
+        th=rad(R.uniform(47,196)); x=demi*R.uniform(-1,1)*np.interp(np.degrees(th),[45,62,130,196],[.62,1,1,.55]); fl=np.interp(np.degrees(th),[45,70,120,196],[.80,1.,.85,.45])*(1-.45*(x/demi)**2); da=rad(R.uniform(24,40)); g=[]; f=R.uniform(0,6.3); ha=haut*fl*R.uniform(.75,1.12)
+        for t in np.linspace(0,1,10):
+            b,u=sol(x*(1-.45*t),min(th+da*t**1.15,rad(212))); g.append(b+u*(ha*np.sin(min(1,t*1.5)*pi/2)-(.0015 if t==0 else 0))+P3(sin(f+t*4)*.0022*t,0,0))
+        B+=touffe(g,R,22 if FIN else 7,.0036,.00040 if FIN else .0016,serre=.35,folie=.0016,fous=.10)
+    return brins(A,'crete',B,mat)
 def lance_haches(X):
     _etoffes(X); A=corps_nor(X,1.12,.42,'nor-guerrier'); zc,dz,ep=A['mes']['zc'],A['dz'],A['mes']['ep']; B_=A['B']; H=[]
     for c,k in(('l',1),('r',-1)): a,b=np.array(B_['upperarm_'+c][0]),np.array(B_['upperarm_'+c][1]); e=nzv(a-b); H+=[(tuple(a+(b-a)*.40),(k*.55,-.80,.25),tuple(e),.064,.084,1 if k<0 else 0,ENCRE),(tuple(a+(b-a)*.86),(k*.45,-.85,.30),tuple(e),.056,.034,2,ENCRE)]
     q=place(A,INFO['nor-guerrier']['milieu'],INFO['nor-guerrier']['oeil'][0]); H.append((tuple(q),(0,-1,.05),(0,0,1),.084,.084,3,GUEDE,.50)); X.chair=tatoue(muscles_(X.chair),H)
     O=[normales_(sculpte_torse(A,peau(A,'peau',lambda C,D:(C[:,2]>1.02)|(np.abs(C[:,0])>.27),X.chair)))]+braies_n(A,X)+molletieres(A,X,'brun',.44,700); T=tunique_n(A,X,X.laine_c,bas=.640,manches=None,d=.020,evase=.13); O+=T; g=gilet_cuir(A,X,X.cuir2); O.append(g); B=appui([T[0],g]); O+=lambrequins(A,X,appui([T[0]]),(-160,-138,-118,-36,-14,8,34,118,142,166),zh=zc-.004,long_=.20,dem=.034,mat=X.cuir2,bord=X.cuir,ec=.008,clou=False)+ceinture_n(A,X,B,angles=(-104,),long_=.20)+baudrier_n(A,X,.038)+brassards_n(A,X,poil=None,k0=.42)+[galon_pend(A,X,B,.520,.028,.075)]
-    c=col_n(A,X,'brun',1900,.060,.255,1.415,1.340,ouvre=.070,d=.030); O+=c; bv=appui([g]+c[:1])[0]
+    c=col_n(A,X,'brun',2300,.060,.255,1.415,1.340,ouvre=.070,d=.030); O+=c; bv=appui([g]+c[:1])[0]
     for (x,z,an,s) in((.105,1.275,152,1),(-.055,1.290,-150,-1)):   # deux haches croisées dans le dos, le fer en haut
         h=hachette_n(X,.50,.84,'hachette'); y=bv.ray_cast(V((x*.4,.6,z+dz-.05)),V((0,-1,0)))[0]; y=(y.y if y is not None else .15)+.036; O.append(lie(poser(h,M.Translation((x*.4,y,z+dz-.18))@M.Rotation(rad(-s*24),4,'Y')@M.Rotation(rad(0 if s>0 else 180),4,'Z')),A['arm'],'spine_03'))
     O.append(lie(bande(A,'porte',(0,0,1.235+dz),(0,.06,1),.060,X.cuirn,.044,lambda C,D:(tors_(D)>.5)&(C[:,1]>.02)&(C[:,2]>1.05+dz)&(C[:,2]<1.42+dz)&(np.abs(C[:,0])<.13),epais=.010,lisse=2),A['arm'],'spine_03'))
     h=hachette_n(X,.44,.78,'hachette'); O.append(au_flanc(A,h,B,.165,zc-.30,ec=.042,penche=-7)); m=poil_('cheveux-n',ROUX)
-    O+=visage(A,X)+BP.barbe(A,X,m,.80,tresse=True)+[longs(A,X,m,long=.05,zone=lambda a,e:e>np.interp(np.abs(a),[0,30,50,180],[34,36,44,30]),front=176,n=520 if FIN else 150,fin_=2,monte=.020,ecart=.012,onde=.007,dehors=.004)]
+    O+=visage(A,X)+BP.barbe(A,X,m,.80,tresse=True)+[crete(A,X,m)]
     q_=BP._lieu(A); s=BP._ech(A); P_=BP.lisse_([(0,q_(0,300,1700)[1]*0+mesures_tete(A)['cy']+mesures_tete(A)['ry']+u,mesures_tete(A)['yeux']+w) for u,w in((.004,.060),(.026,.020),(.034,-.040),(.040,-.110),(.052,-.190),(.060,-.260))],60); O+=BP.natte(A,'tresse',P_,np.tile(P3(0,1,.1),(60,1)),lambda u:s*np.interp(u,[0,.15,.8,1],[26,30,22,9]),m,pas=4.4,dens=.9,graine=31,fous=.12)+[x for i in(24,44) for x in BP.bague(A,X,P_[i],P_[i-1]-P_[i+1],27*s,11*s)]
     A['outils']={'epee':hachette_n(X,.52,.92)}; A['O']=O; return A
 # ---- le javelinier : jeune, léger, capuche de laine bordée de fourrure, petit rond et javelots dans le dos

@@ -54,7 +54,7 @@ def _gonfle(A,noms,k,a=-.2,b=1.2,fl=.12):
         p,q=np.array(B[n][0]),np.array(B[n][1]); e=q-p; L_=np.linalg.norm(e); e/=L_; t=(P-p)@e/L_; w=A['W'][:,N.index(n)]*st(t,a-fl,a+fl)*(1-st(t,b-fl,b+fl)); ra=(P-p)-np.outer((P-p)@e,e); P+=ra*((np.array(k)-1)*w[:,None] if np.ndim(k) else (k-1)*w[:,None])
 def corps_geant(X):
     A=anatomie(1.25,1.05,.30,details=[(n,k*1.60) for n,k in CARRURE_ORQUE]+[('neck/neck-scale-vert-decr',1.),('neck/neck-scale-horiz-incr',1.),('stomach/stomach-tone-incr',.6)]+[(f'arms/{s}-{m}-scale-horiz-incr',v) for s in 'lr' for m,v in(('upperarm',.6),('lowerarm',.9))],sexe='male'); P,B,N=A['P'],A['B'],A['N']
-    _gonfle(A,('spine_01','spine_02','pelvis'),(1.30,1.22,1.)); [_gonfle(A,(f'lowerarm_{c}',),1.26) or _gonfle(A,(f'thigh_{c}',),1.20) or _gonfle(A,(f'calf_{c}',),1.32,-.1,.95) for c in 'lr']
+    _gonfle(A,('spine_01','spine_02','pelvis'),(1.30,1.22,1.)); [_gonfle(A,(f'lowerarm_{c}',),1.26) or _gonfle(A,(f'thigh_{c}',),1.20) or _gonfle(A,(f'calf_{c}',),1.30,.16,.95) for c in 'lr']
     grossir(A,'head',1.12); [grossir(A,'hand_'+c,1.68) for c in 'lr']; A['tete']=1.12
     for c in 'lr':
         fam=[i for i,n in enumerate(N) if n in('foot_'+c,'ball_'+c)]; w=A['W'][:,fam].sum(1); o=np.array(B['foot_'+c][0]); P[:,:2]+=(P[:,:2]-o[:2])*np.array([.85,.60])*w[:,None]; z0=P[A['I']['body'],2].min(); P[:,2]+=(P[:,2]-z0)*.28*w*(P[:,2]<o[2]+.02)
