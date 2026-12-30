@@ -9,7 +9,7 @@ voile_,vergue,greement,bout,lisse,pont,homme=NV.voile,NV.vergue,NV.greement,NV.b
 def prepare():
     """les matières du Nord, posées à la place de celles de navires.py"""
     if getattr(X,'nor_nav',False): return
-    matieres_bor(); matieres_nor(); X.nor_nav=True; NV.ALLEGEUR=NV.ALLEGEUR or assemble
+    matieres_bor(); matieres_nor(); X.nor_nav=True; X.nor_leger=NV.ALLEGEUR is leger; NV.ALLEGEUR=NV.ALLEGEUR or assemble
 def assemble(R):
     """les pièces d'une figure (cent quarante !) en un seul objet : elles ont toutes le même repère, et les matières gardent leurs coordonnées"""
     S_=bpy.context.scene.collection
@@ -276,8 +276,8 @@ def leger(Q,e=.085,g=4):
         bm=bmesh.new(); bm.from_mesh(o.data); vus=set(); FIN={'casque':.028,'bouclier':.055,'carquois':.050,'lance':.045,'epee':.045,'hache':.045}
         if n in('casque','bouclier','ceinture','bandouliere'): _rivets(bm)
         for q in bm.faces:
-            c0=q.calc_center_median(); no=q.normal
-            if any(d.dot(no)>.05 and arbre.ray_cast(c0+no*.0015,d)[0] is None for d in D_): vus.add(q)
+            c0=q.calc_center_median(); no=q.normal; P_=[c0]+([c0.lerp(v.co,.7) for v in q.verts] if len(q.verts)>4 else [])   # (un grand polygone peut avoir le milieu caché : le plat d'un fer de lance, sous sa nervure)
+            if any(d.dot(no)>.05 and arbre.ray_cast(p+no*.0015,d)[0] is None for p in P_ for d in D_): vus.add(q)
         if n in('manches','braies','jupe','gilet','manteau','cotte','grandcape'):   # la doublure entrevue par un col ou une manche : elle regarde le corps, tout près ; l'étoffe elle-même, vue des deux côtés, la remplace
             def doublure(q): h=arbre.ray_cast(q.calc_center_median()+q.normal*.002,q.normal,.09); return h[0] is not None and h[1].dot(q.normal)<-.2
             vus={q for q in vus if not doublure(q)}

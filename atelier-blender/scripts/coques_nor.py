@@ -49,6 +49,10 @@ def etraves(c,h_av=.55,h_ar=.62,ep=.075,prof=.16,tete=.46,volute=.17,mat=None,sc
     return O,Pa[-1],Pb[-m-1]
 def ecu_l(r=.13,genre=0):
     """un écu rond d'un seul tenant : umbo de fer, planches peintes, cercle de cuir ; il regarde +Z. genre : quartiers, tourbillon, cercles"""
+    if getattr(X,'nor_leger',False):   # à 360° : le même en 142 facettes, dessiné exprès ; simplifié par calcul, son disque peint tournait au losange
+        n=12; R=[(.0,.070),(.23,.030),(.42,.021),(.66,.016),(.90,.009),(1.0,.016),(1.0,-.014)]; vs=[(r*q*cos(tau*i/n),r*q*sin(tau*i/n),z*r/.13) for q,z in R for i in range(n)]; fs=[(j*n+i,(j+1)*n+i,(j+1)*n+(i+1)%n,j*n+(i+1)%n) for j in range(6) for i in range(n)]+[tuple(range(7*n-1,6*n-1,-1))]
+        teinte=lambda j,i:2 if j==0 else 3 if j>3 else {0:i*4//n%2,1:int((i+j-1)*6//n)%2,2:1 if j in(1,3) else 0}[genre]
+        return _bloc('ecu',vs,fs,[(y*3,x*3,z) for x,y,z in vs],[X.creme_,X.bleui,X.ferclair,X.brai],[teinte(j,i) for j in range(6) for i in range(n)]+[0],lisse=True)
     n=24; R=[(.0,.070),(.13,.060),(.23,.030),(.26,.022),(.42,.021),(.58,.018),(.74,.014),(.90,.009),(.91,.016),(1.0,.012),(1.0,-.014),(.0,-.014)]; vs=[(r*q*cos(tau*i/n),r*q*sin(tau*i/n),z*r/.13) for q,z in R for i in range(n)]; fs=[];mi=[]
     for j in range(len(R)-1):
         for i in range(n):
