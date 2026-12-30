@@ -14,11 +14,18 @@ P={'orque':dict(coupe=(1300,1983),efface=[((182,452),(203,438),(222,470),(240,49
    'nor-guerrier':dict(coupe=(1560,2172),efface=[],marque=[((284,264),(296,264),(268,300),(262,322),(254,352),(243,350),(250,318),(262,290)),((274,112),(286,112),(280,150),(268,184),(258,196),(256,184),(268,154)),((346,250),(392,268),(390,282),(346,266)),((1718,258),(1728,258),(1756,316),(1782,358),(1772,360),(1746,326),(1728,296)),((1732,116),(1746,116),(1740,164),(1726,186),(1722,176)),((1636,272),(1664,262),(1668,272),(1640,288))],peinture=False,lisse=.40,clair=((297,228,26,11,.25),(436,228,26,11,.25),(1722,234,24,11,.2))),
    'nor-archere':dict(coupe=(1560,2172),efface=[],marque=[((238,306),(300,310),(362,322),(362,336),(300,350),(238,346)),((568,306),(520,308),(446,322),(446,336),(512,352),(568,346)),((1684,318),(1740,314),(1812,302),(1812,340),(1740,352),(1684,346))],peinture=False,lisse=.35,clair=((0,0,1,1,.0),)),
    'nor-voyante':dict(coupe=(1470,2172),efface=[],marque=[((330,78),(410,78),(410,205),(392,212),(378,250),(362,250),(352,212),(330,205)),((278,130),(308,130),(308,190),(278,190)),((238,146),(262,146),(262,204),(238,204)),((216,180),(234,180),(230,222),(214,222)),((434,128),(464,128),(464,188),(434,188)),((478,146),(502,146),(502,200),(478,200)),((508,180),(522,180),(522,220),(510,220)),((206,254),(220,254),(216,350),(204,350)),((522,254),(530,254),(540,350),(528,350)),((1584,96),(1648,96),(1634,150),(1612,196),(1598,250),(1588,250)),((1632,130),(1662,130),(1644,192),(1630,192)),((1660,148),(1698,146),(1682,206),(1664,206)),((1690,178),(1726,178),(1714,234),(1690,226)),((1716,230),(1732,230),(1722,356),(1708,356))],peinture=False,lisse=.35,clair=((0,0,1,1,.0),)),
+   'atl-jeune':dict(grain=(345,165,440,235),coupe=(1400,2172),efface=[((190,60),(196,236),(236,236),(262,230),(300,228),(345,226),(392,218),(394,152),(450,150),(452,202),(500,206),(530,216),(560,238),(600,240),(610,60)),((1395,60),(1395,232),(1470,226),(1500,214),(1530,216),(1575,212),(1590,150),(1560,60))],marque=[],peinture=False,lisse=.40,clair=((0,0,1,1,.0),)),
+   'atl-soldat':dict(coupe=(1380,2172),efface=[],marque=[((222,346),(252,342),(244,396),(222,424),(212,418)),((1534,322),(1552,322),(1578,384),(1604,432),(1590,440),(1560,402),(1540,352))],peinture=False,lisse=.40,clair=((0,0,1,1,.0),)),
+   'atl-veteran':dict(coupe=(1400,2172),efface=[],marque=[((203,328),(222,328),(240,352),(280,326),(294,332),(256,366),(226,424),(206,420),(226,372)),((326,304),(388,304),(388,332),(326,332)),((1534,282),(1552,282),(1574,338),(1602,324),(1614,334),(1592,364),(1628,414),(1612,424),(1578,388),(1548,330)),((1456,312),(1494,312),(1494,336),(1456,336))],peinture=False,lisse=.40,clair=((0,0,1,1,.0),)),
+   'atl-pretresse':dict(col=520,coupe=(1360,2172),efface=[],marque=[((274,146),(376,146),(376,202),(274,202)),((386,112),(406,112),(406,220),(386,220)),((414,146),(512,146),(512,202),(414,202)),((1444,152),(1520,152),(1520,196),(1444,196))],peinture=False,lisse=.35,clair=((0,0,1,1,.0),)),
    'gobelin':dict(coupe=(1440,2172),efface=[((308,418),(332,420),(331,444),(311,445)),((424,444),(428,420),(450,418),(447,445)),((1622,419),(1646,419),(1646,446),(1622,446))],marque=[],peinture=False,lisse=.50,clair=((285,222,42,18,.45),(458,222,42,18,.45),(1665,222,36,18,.4),(372,400,60,30,.35)))}
 def bouche_trou(I,m,r=7,graine=1):
     """remplace ce qui est masqué par la peau d'autour, grain compris"""
     J=cv2.inpaint(I,cv2.dilate(m,np.ones((5,5),np.uint8)),r,cv2.INPAINT_TELEA); g=I.astype(np.float32)-cv2.GaussianBlur(I,(0,0),4); y,x=np.nonzero(m)
-    if len(x): dy=int(np.ptp(y))+14; s=np.roll(g,-dy,0); f=cv2.GaussianBlur((m>0).astype(np.float32),(0,0),2)[...,None]; J=np.clip(J+s*f*.8,0,255).astype(np.uint8)
+    if len(x):
+        if 'grain' in R: a,b,c,d=R['grain']; q=g[b:d,a:c]; q=np.concatenate([q,q[::-1]],0); q=np.concatenate([q,q[:,::-1]],1); s=np.tile(q,(I.shape[0]//q.shape[0]+1,I.shape[1]//q.shape[1]+1,1))[:I.shape[0],:I.shape[1]]   # un grand trou : le grain vient d'un carré de peau nue
+        else: dy=int(np.ptp(y))+14; s=np.roll(g,-dy,0)
+        f=cv2.GaussianBlur((m>0).astype(np.float32),(0,0),2)[...,None]; J=np.clip(J+s*f*.8,0,255).astype(np.uint8)
     return J
 def poly(I,Q): m=np.zeros(I.shape[:2],np.uint8); [cv2.fillPoly(m,[np.array(q,np.int32)],255) for q in Q]; return m
 def fond(I):
@@ -26,7 +33,9 @@ def fond(I):
     b=np.median(I[:40,:40].reshape(-1,3),0); d=np.abs(I.astype(int)-b).max(-1); s=I.max(-1).astype(int)-I.min(-1); m=((d<16)&(s<12)).astype(np.uint8); n,l,st,_=cv2.connectedComponentsWithStats(m,connectivity=4); k=np.zeros_like(m); [k.__setitem__(l==i,1) for i in range(1,n) if st[i,4]>3000]; return cv2.dilate(k,np.ones((R.get('bord',7),)*2,np.uint8))
 def etend(I,k):
     from scipy.ndimage import distance_transform_edt; i=distance_transform_edt(k>0,return_distances=False,return_indices=True); J=I[tuple(i)]; return np.where((k>0)[...,None],cv2.GaussianBlur(J,(0,0),3),I)
-nom,f=sys.argv[1:3]; R=P[nom]; I=redresse(nom,cv2.imread(f)); k=fond(I); I=etend(I,k); I=bouche_trou(I,poly(I,R['efface'])) if R['efface'] else I
+nom,f=sys.argv[1:3]; R=P[nom]; I=redresse(nom,cv2.imread(f)); k=fond(I)
+if 'col' in R: b=(I[...,0].astype(int)>I[...,2].astype(int)+14).astype(np.uint8); b[:R['col']]=0; k=np.maximum(k,cv2.dilate(b,np.ones((15,15),np.uint8)))   # un col d'étoffe bleue : la peau du cou le remplace
+I=etend(I,k); I=bouche_trou(I,poly(I,R['efface'])) if R['efface'] else I
 nue=bouche_trou(I,poly(I,R['marque'])) if R['marque'] else I.copy()
 sans=nue.copy()
 if R['peinture']:   # la peinture bleue redevient de la peau : même clair-obscur, couleur de la joue
