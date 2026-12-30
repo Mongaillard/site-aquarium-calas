@@ -188,11 +188,12 @@ export function atelier(commun) {
     /**
      * Les petits oiseaux (js/oiseaux360.js). L'aile a deux articulations : l'épaule mène, le poignet suit avec un temps de retard ;
      * posé, elle se replie contre le flanc. Trois espèces : moineau, hirondelle, mouette.
+     * Le moineau est peint plus gris que nature : la lumière dorée du jeu rend orange un brun franc.
      */
     oiseaux: () => matiere({
       vertexShader: `attribute vec2 partie; attribute vec4 lieu, vol; varying vec3 p, n, teinte, lisse; varying vec2 plume;
         vec3 couleur(float quoi, float e){
-          if (e < .5) return quoi < .5 ? vec3(.66, .50, .36) : quoi < 1.5 ? vec3(.93, .88, .79) : quoi < 2.5 ? vec3(.60, .50, .42) : quoi < 3.5 ? vec3(.30, .26, .23) : quoi < 4.5 ? vec3(.76, .55, .36) : vec3(.46, .37, .30);
+          if (e < .5) return quoi < .5 ? vec3(.44, .38, .33) : quoi < 1.5 ? vec3(.84, .81, .77) : quoi < 2.5 ? vec3(.40, .37, .36) : quoi < 3.5 ? vec3(.20, .18, .17) : quoi < 4.5 ? vec3(.47, .37, .29) : quoi < 5.5 ? vec3(.24, .21, .19) : vec3(.28, .24, .22);
           if (e < 1.5) return quoi < .5 ? vec3(.13, .18, .30) : quoi < 1.5 ? vec3(.92, .87, .80) : quoi < 2.5 ? vec3(.15, .19, .31) : quoi < 3.5 ? vec3(.12) : quoi < 4.5 ? vec3(.15, .18, .27) : vec3(.12, .13, .18);
           return quoi < .5 ? vec3(.80, .83, .86) : quoi < 1.5 ? vec3(.97, .97, .96) : quoi < 2.5 ? vec3(.97, .97, .96) : quoi < 3.5 ? vec3(.93, .68, .20) : quoi < 4.5 ? vec3(.74, .78, .82) : quoi < 5.5 ? vec3(.24, .25, .27) : vec3(.97, .97, .96); }
         void main(){ float e = vol.y, l = partie.y, sens = sign(l), r = abs(l), pose = step(1.5, vol.w); vec3 a = position;

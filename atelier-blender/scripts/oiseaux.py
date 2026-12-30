@@ -9,7 +9,7 @@ def m_plume(nom,a,b,r=.55):
     """une plume : le vexille strié, plus sombre vers le rachis"""
     return m_uni(nom,tuple((x+y)/2 for x,y in zip(a,b)),r,0,.28,38)
 ESPECES=[
- dict(nom='moineau',long=.70,gros=.150,dos=(.170,.086,.040),ventre=(.470,.370,.260),tete=(.200,.120,.070),joue=(.600,.520,.420),aile=(.120,.062,.030),bout=(.040,.026,.019),couv=(.235,.115,.050),queue=(.110,.066,.042),bec=(.060,.045,.035),patte=(.330,.190,.130),fourche=0.,main=.52,lq=.20,fin=1.),
+ dict(nom='moineau',long=.70,gros=.150,dos=(.100,.073,.053),ventre=(.470,.420,.360),tete=(.085,.073,.064),joue=(.560,.520,.470),aile=(.066,.049,.037),bout=(.030,.024,.020),couv=(.120,.076,.047),queue=(.058,.045,.036),bec=(.060,.045,.035),patte=(.330,.190,.130),fourche=0.,main=.52,lq=.20,fin=1.),
  dict(nom='hirondelle',long=.56,gros=.092,dos=(.016,.026,.060),ventre=(.720,.640,.540),tete=(.016,.026,.060),joue=(.330,.080,.035),aile=(.024,.026,.036),bout=(.012,.013,.018),couv=(.016,.028,.066),queue=(.014,.016,.026),bec=(.02,.02,.02),patte=(.05,.04,.035),fourche=1.,main=.64,lq=.25,fin=.72),
  dict(nom='mouette',long=.43,gros=.085,dos=(.430,.470,.510),ventre=(.900,.900,.880),tete=(.900,.900,.880),joue=(.900,.900,.880),aile=(.420,.460,.500),bout=(.025,.025,.028),couv=(.460,.500,.540),queue=(.880,.880,.860),bec=(.850,.480,.050),patte=(.780,.420,.200),fourche=0.,main=.60,lq=.13,fin=.62)]
 def matieres(e): return {k:m_plume(f"{e['nom']}-{k}",tuple(x*.82 for x in e[k]),tuple(min(1,x*1.18) for x in e[k])) for k in('dos','ventre','tete','joue','aile','bout','couv','queue','bec','patte')}

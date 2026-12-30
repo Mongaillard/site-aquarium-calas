@@ -17,7 +17,7 @@ export const OMBRE_X = 0.5, OMBRE_Y = 0.06;
 export const CAPS_OISEAU = 16, RANGS_OISEAU = 11, PLANE = 8, DEBOUT = 9, PICORE = 10;
 /** Moineau, hirondelle, mouette : envergure en pixels monde, battements par seconde, part du temps passée à planer. */
 export const ESPECES = [
-  { nom: 'moineau', envergure: 15, cadence: 6.5, plane: 0.18 },
+  { nom: 'moineau', envergure: 12, cadence: 6.5, plane: 0.18 },
   { nom: 'hirondelle', envergure: 18, cadence: 5, plane: 0.5 },
   { nom: 'mouette', envergure: 30, cadence: 2.3, plane: 0.66 },
 ];
