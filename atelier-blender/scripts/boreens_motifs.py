@@ -17,7 +17,7 @@ def croise(S,ferme):
     return R
 def tresse_(S,ferme,taille,l,jour,profil=None):
     """les brins S (points en pixels) tressés : le brin passe dessus, dessous, dessus... Rend (hauteur, masque) entre 0 et 1"""
-    W,H=taille; S=[np.asarray(s,float) for s in S]; C=croise(S,ferme); ev=[[] for _ in S]
+    W,H=taille; S=[np.asarray(s,float) for s in S]; l=np.broadcast_to(np.asarray(l,float),(len(S),)); C=croise(S,ferme); ev=[[] for _ in S]
     for k,(i,a,j,b) in enumerate(C): ev[i].append((a,k,0)); ev[j].append((b,k,1))
     [e.sort() for e in ev]; dessus={}     # dessus[k] = 0 : c'est le premier des deux brins qui passe dessus
     ou={}; [ou.setdefault(k,[]).append((i,r,q)) for i,e in enumerate(ev) for r,(_,k,q) in enumerate(e)]
@@ -48,12 +48,12 @@ def tresse_(S,ferme,taille,l,jour,profil=None):
     def trait(d,p,w,c):
         q=[tuple(x) for x in p]; d.line(q,fill=c,width=max(1,int(round(w*k))),joint='curve')
     for z,i,a,b in P:
-        p=pts(i,a,b); trait(di,p,l+2*jour,0); trait(dm,p,l+2*jour,0); p=pts(i,a,b,.8)
-        for f,c in PR: trait(di,p,l*f,c)
-        trait(dm,p,l,255)
+        p=pts(i,a,b); trait(di,p,l[i]+2*jour,0); trait(dm,p,l[i]+2*jour,0); p=pts(i,a,b,.8)
+        for f,c in PR: trait(di,p,l[i]*f,c)
+        trait(dm,p,l[i],255)
         if not ferme[i]:
             for u,bout in((0,a==0),(len(S[i])-1,b>=len(S[i])-1)):
-                if bout: x,y=S[i][int(u)]*k; r=l*k*.5; di.ellipse((x-r,y-r,x+r,y+r),fill=205); dm.ellipse((x-r,y-r,x+r,y+r),fill=255)
+                if bout: x,y=S[i][int(u)]*k; r=l[i]*k*.5; di.ellipse((x-r,y-r,x+r,y+r),fill=205); dm.ellipse((x-r,y-r,x+r,y+r),fill=255)
     f=lambda J:np.asarray(J.resize((W,H),Image.LANCZOS),float)/255
     return f(I),f(M)
 def ecrit(nom,h,m,fond,fil,bruit=.10,graine=1):
@@ -91,7 +91,45 @@ def disque(N=320):
 def hache(W=640,H=512):
     """la joue de la hache : u du manche au tranchant, v du bas vers le haut ; l'entrelacs s'ouvre vers le tranchant"""
     return noeud(W,H,7,3,W*.034,W*.013,lambda u,v:(.08+.80*u,.5+(v-.5)*(.30+.52*u**1.5)))
+def courbe(P,n=26):
+    """une courbe souple par ces points (Catmull-Rom)"""
+    P=np.asarray(P,float); P=np.r_[2*P[:1]-P[1:2],P,2*P[-1:]-P[-2:-1]]; t=np.linspace(0,1,n,endpoint=False)[:,None]; C=[]
+    for a,b,c,d in zip(P,P[1:],P[2:],P[3:]): C.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+    return np.r_[np.concatenate(C),P[-2:-1]]
+def dragon(W=320,H=1408):
+    """le pan de la voyante : deux dragons noués l'un dans l'autre, à la manière des pierres gravées"""
+    e=np.array([W,W]); y0=684   # (tout se compte en largeurs du pan ; y0 : le haut du motif)
+    q=lambda P:courbe(P)*e+np.array([0,y0])
+    A_=q([(.50,.20),(.66,.13),(.80,.27),(.76,.50),(.52,.72),(.27,.94),(.20,1.22),(.36,1.46),(.62,1.50),(.79,1.34),(.72,1.14),(.50,1.08),(.30,1.20)])
+    B_=q([(.40,.62),(.26,.54),(.17,.68),(.26,.88),(.52,1.02),(.76,1.16),(.84,1.40),(.70,1.66),(.44,1.74),(.22,1.62),(.24,1.42),(.46,1.34)])
+    T=[q(P) for P in ([(.62,.30),(.40,.34),(.24,.24),(.20,.05),(.32,-.10),(.44,-.04)],[(.84,.86),(.62,.86),(.44,.76),(.50,.50),(.66,.46)],[(.14,1.44),(.34,1.62),(.60,1.60),(.86,1.72),(.80,1.90),(.62,1.88)],[(.86,1.02),(.62,1.24),(.44,1.52),(.24,1.80),(.36,1.92),(.48,1.84)],[(.12,1.06),(.34,1.04),(.46,.90),(.68,.82),(.86,.66)])]
+    S=[A_,B_]+T; h,m=tresse_(S,[False]*len(S),(W,H),[W*.105,W*.092]+[W*.036]*len(T),W*.014,[(1.,110),(.90,235),(.70,200),(.58,95),(.42,90),(.30,215),(.16,230)])
+    k=SUR; I=Image.new('L',(W*k,H*k),0); M=I.copy(); di,dm=ImageDraw.Draw(I),ImageDraw.Draw(M)
+    for (x,y),s,g in(((.50,.20),1.,-1),((.40,.62),.88,1)):   # les têtes : le museau, la mâchoire ouverte, l'œil en amande, la crête
+        f=lambda P:[tuple((np.array([x+g*a*s,y+b*s])*e+[0,y0])*k) for a,b in P]
+        for P in([(-.06,-.075),(.05,-.095),(.13,-.060),(.235,-.045),(.250,.000),(.150,.010),(.060,.035),(-.03,.060)],[(-.03,.035),(.060,.050),(.130,.045),(.185,.075),(.090,.105),(-.02,.085)],[(-.04,-.060),(-.150,-.150),(-.105,-.030)],[(.02,-.080),(-.060,-.190),(-.020,-.070)]): di.polygon(f(P),fill=225); dm.polygon(f(P),fill=255)
+        di.line(f([(-.02,-.050),(.06,-.062),(.10,-.035),(.04,-.020),(-.02,-.050)]),fill=40,width=int(W*k*.010)); di.line(f([(.225,-.030),(.200,-.022)]),fill=40,width=int(W*k*.012)); di.line(f([(-.05,.010),(.05,.010),(.15,-.012)]),fill=70,width=int(W*k*.009))
+    z=lambda J:np.asarray(J.resize((W,H),Image.LANCZOS),float)/255; a,b=z(I),z(M); h=h*(1-b)+a*b; m=np.maximum(m,b)
+    g,gm=galon(120,86,4); G=lambda A:np.asarray(Image.fromarray((A*255).astype('u1')).resize((W,int(86*W/480*1.5)),Image.LANCZOS),float)/255; a,b=G(g),G(gm); n=len(a); h[H-n-8:H-8]=a; m[H-n-8:H-8]=b
+    for x in(10,W-16): h[:,x:x+6]=np.maximum(h[:,x:x+6],.7); m[:,x:x+6]=1
+    return h,m
+def boucles(W,H,L_,l,jour):
+    """des boucles fermées nouées ensemble ; chacune : t de 0 à 2 pi -> (u, v)"""
+    t=np.linspace(0,2*pi,361); S=[np.stack([x*W,y*H],1) for x,y in(f(t) for f in L_)]; return tresse_(S,[True]*len(S),(W,H),l,jour)
+pointu=lambda x,k=.55:np.sign(x)*np.abs(x)**k
+def plaque_():
+    """l'épaule : le triple nœud, passé dans un anneau"""
+    W,H=640,512; k=H/W; tr=lambda t:(.5+k*.124*(np.sin(t)+2*np.sin(2*t)),.455-.124*(np.cos(t)-2*np.cos(2*t))); an=lambda t:(.5+k*.250*np.cos(t),.455+.250*np.sin(t)); return cadre(*boucles(W,H,[tr,an],[24,18],7.),13,17)
+def poitrail_():
+    """le poitrail : deux ailes croisées et une longue feuille qui descend vers la pointe"""
+    W,H=1120,448; huit=lambda a,b,y0,d=0.:(lambda t:(.5+a*np.sin(t),y0+b*np.sin(2*t)+d*(np.abs(np.sin(t)))**2)); fe=lambda a,b,y0:(lambda t:(.5+a*np.sin(t)*np.abs(np.sin(t))**.35,y0-b*np.cos(t)))
+    return cadre(*boucles(W,H,[huit(.40,.23,.46),huit(.27,-.29,.50),fe(.085,.40,.50)],[20,18,20],6.),13,16)
+def masque_():
+    """le frontal : les mêmes ailes, resserrées ; la feuille vise l'entre-deux des yeux"""
+    W,H=768,512; huit=lambda a,b,y0:(lambda t:(.5+a*np.sin(t),y0+b*np.sin(2*t))); fe=lambda a,b,y0:(lambda t:(.5+a*np.sin(t)*np.abs(np.sin(t))**.35,y0-b*np.cos(t)))
+    return cadre(*boucles(W,H,[huit(.37,.21,.47),huit(.22,-.25,.44),fe(.075,.36,.52)],[18,16,18],5.5),12,15)
 def tout():
-    G=dict(galon=lambda:(*galon(),BLEU,OCRE),ecu=lambda:(*ecu(),np.zeros(3),IVOIRE),brassard=lambda:(*cadre(*noeud(256,512,3,7,16,6.,lambda u,v:(.17+.66*u,.10+.80*v)),10,12),np.array([.27,.17,.10]),np.array([.70,.66,.58])),disque=lambda:(*disque(),np.array([.16,.16,.17]),np.array([.80,.81,.83])),hache=lambda:(*hache(),np.array([.20,.20,.215]),np.array([.86,.88,.90])))
+    G=dict(dragon=lambda:(*dragon(),BLEU,OCRE),galon=lambda:(*galon(),BLEU,OCRE),ecu=lambda:(*ecu(),np.zeros(3),IVOIRE),brassard=lambda:(*cadre(*noeud(256,512,3,7,16,6.,lambda u,v:(.17+.66*u,.10+.80*v)),10,12),np.array([.27,.17,.10]),np.array([.70,.66,.58])),disque=lambda:(*disque(),np.array([.16,.16,.17]),np.array([.80,.81,.83])),hache=lambda:(*hache(),np.array([.20,.20,.215]),np.array([.86,.88,.90])),
+        plaque=lambda:(*plaque_(),np.array([.33,.33,.335]),np.array([.78,.78,.80])),poitrail=lambda:(*poitrail_(),np.array([.33,.33,.335]),np.array([.78,.78,.80])),masque=lambda:(*masque_(),np.array([.33,.33,.335]),np.array([.78,.78,.80])))
     for n in sys.argv[1:] or G: ecrit(n,*G[n]())
 if __name__=='__main__': tout()

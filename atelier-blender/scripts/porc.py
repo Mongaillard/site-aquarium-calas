@@ -70,7 +70,7 @@ def queue(mat,leger=False):
     o=maille(tube('queue',P,lambda t:.0120*(1-t)**.7+.0036,mat,res=5 if not leger else 0)); n=len(o.data.vertices); o.data.color_attributes.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.tile(np.array((.47,.255,.19,1),'f4'),n)); return o,P[-1]
 class Soies:
     """le pelage : chaque soie garde sa place dans sa facette de peau, et la suit quand la bête bouge"""
-    PTS=5
+    PTS=5; VAR=1.; RACINE=.72; TOUFFES=None; CHROMA=.05; ETAL=(.70,1.28)      # VAR : la force des taches d'une mèche à l'autre ; RACINE : l'ombre au pied du poil ; TOUFFES=(écart, serrage) : les pointes voisines se rejoignent en mèches
     def __init__(so,surfaces,mat,graine=11,dru=float(os.environ.get('DRU','1'))):
         """surfaces : (objet, sommets au repos, facettes, couleur des soies par sommet, fonction(points, normales) -> densité, longueur, sens, redressement)"""
         R=np.random.default_rng(graine); so.S=[]; TE=[]; RA=[]; K=so.PTS; tt=np.linspace(0,1,K)
@@ -80,8 +80,12 @@ class Soies:
             # la courbe : elle sort de la peau, puis se couche ; quelques mèches s'écartent ensemble
             me=bosses(ra[:]*1.,38,5.)[:,None]*np.clip(L_/.045,.55,1.15)[:,None]; Y=np.cross(N,D); Q=[]
             for t in tt: Q.append((D*t+Y*me*t*t*.6)*L_[:,None]+N*(rd*L_*(t-.62*t*t))[:,None])
-            Q=np.stack(Q,1); E1,E2=b[i]-a[i],c[i]-a[i]; G=np.stack([E1,E2,N],2); so.S.append((ob,F[i],u,v,np.einsum('nij,nkj->nki',np.linalg.inv(G),Q),np.linalg.norm(Q[:,-1],axis=1))); k=S[F[i]].mean(1)*R.uniform(.70,1.28,(m,1))*R.normal(1,.05,(m,3))*(1+.42*bosses(ra*np.array([1,.45,1]),26,2.)+.30*bosses(ra,9,6.))[:,None]; TE.append(np.clip(k,.004,.95)); RA.append(np.outer(np.full(m,1.)*R.uniform(.75,1.2,m),(1-tt**2.2)*.9+.1))
-        so.n=sum(len(q[2]) for q in so.S); cu=bpy.data.hair_curves.new('soies'); cu.add_curves([K]*so.n); so.cu=cu; so.ob=bpy.data.objects.new('soies',cu); bpy.context.scene.collection.objects.link(so.ob); cu.materials.append(mat); te=np.repeat(np.concatenate(TE),K,0)*np.tile(np.linspace(.72,1.18,K),so.n)[:,None]
+            Q=np.stack(Q,1); cl=1.
+            if so.TOUFFES and m:
+                from scipy.spatial import cKDTree
+                pas,ser=so.TOUFFES; ce_=ra[R.choice(m,max(1,int(ar.sum()/pas**2)),replace=False)]; _,j=cKDTree(ce_).query(ra); vm=ce_[j]-ra; vm-=N*(vm*N).sum(1,keepdims=True); kk=np.clip(L_/.045,0,1.2)[:,None]*ser; Q=Q+(vm*kk)[:,None]*(tt[None,:,None]**1.1); s1,s2=R.uniform(.78,1.24,len(ce_)),R.normal(0,.15,(len(ce_),3)); Q=Q*s1[j][:,None,None]; w_=s2[j]; w_=w_-N*(w_*N).sum(1,keepdims=True); Q=Q+(w_*L_[:,None])[:,None]*(tt[None,:,None]**1.6); cl=R.uniform(.86,1.13,len(ce_))[j][:,None]
+            E1,E2=b[i]-a[i],c[i]-a[i]; G=np.stack([E1,E2,N],2); so.S.append((ob,F[i],u,v,np.einsum('nij,nkj->nki',np.linalg.inv(G),Q),np.linalg.norm(Q[:,-1],axis=1))); k=S[F[i]].mean(1)*R.uniform(*so.ETAL,(m,1))*R.normal(1,so.CHROMA,(m,3))*cl*(1+so.VAR*(.42*bosses(ra*np.array([1,.45,1]),26,2.)+.30*bosses(ra,9,6.)))[:,None]; TE.append(np.clip(k,.004,.95)); RA.append(np.outer(np.full(m,1.)*R.uniform(.75,1.2,m),(1-tt**2.2)*.9+.1))
+        so.n=sum(len(q[2]) for q in so.S); cu=bpy.data.hair_curves.new('soies'); cu.add_curves([K]*so.n); so.cu=cu; so.ob=bpy.data.objects.new('soies',cu); bpy.context.scene.collection.objects.link(so.ob); cu.materials.append(mat); te=np.repeat(np.concatenate(TE),K,0)*(1.18-(1.18-(so.RACINE+(.86-so.RACINE)*np.clip((.040-np.repeat(np.concatenate([q[5] for q in so.S]),K))/.028,0,1) if so.TOUFFES else so.RACINE))*(1-np.tile(np.linspace(0,1,K),so.n)))[:,None]
         cu.attributes.new('teinte','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[te,np.ones(len(te))].astype('f4').ravel()); so.ra=np.concatenate(RA).ravel(); so.gros(.00068)
         bpy.context.scene.cycles_curves.shape='RIBBONS'; bpy.context.scene.cycles_curves.subdivisions=2
     def gros(so,r): a=so.cu.attributes.get('radius') or so.cu.attributes.new('radius','FLOAT','POINT'); a.data.foreach_set('value',(so.ra*r).astype('f4'))

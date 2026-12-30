@@ -11,7 +11,7 @@ def lisieres(m,l=.066,cote=.058,marge=.012,f='nor-galon'):
     return m
 def laine_epaisse(nom,c=BLEU_N,**k):
     """la grosse laine foulée du camp, bordée d'entrelacs"""
-    return lisieres(etoffe(nom,c,1.35,ombre=(.28,.30,.42),ech=11,rug=.96),**k)
+    return lisieres(feutre_(etoffe(nom,c,1.35,ombre=(.28,.30,.42),ech=11,rug=.96)),**k)
 def franges(o,bord,mat,long=.055,n=None,r=.0022,graine=2,R_=None):
     """des franges au bord d'une étoffe (bord : les points de sa lisière) ; elles la suivent quand elle tombe"""
     B=np.array(bord,float); l=np.r_[0,np.cumsum(np.linalg.norm(np.diff(B,axis=0),axis=1))]; n=n or int(l[-1]/(.0065 if FIN else .016)); r=r if FIN else r*2.1; R=np.random.default_rng(graine); vs=[];fs=[]; K,M_=4,5
@@ -19,12 +19,12 @@ def franges(o,bord,mat,long=.055,n=None,r=.0022,graine=2,R_=None):
         s=(i+R.uniform(.2,.8))/n*l[-1]; p=np.array([np.interp(s,l,B[:,k]) for k in range(3)]); L_=long*R.uniform(.65,1.2); d=P3(R.normal(0,.12),R.normal(0,.12),-1.); w=R.normal(0,.006,3); b=len(vs)
         for j in range(M_): t=j/(M_-1); c=p+P3(0,0,.004)+d*L_*t+w*sin(t*3); rr=r*(1.15-.55*t); vs+=[tuple(c+P3(cos(2*pi*q/K)*rr,sin(2*pi*q/K)*rr,0)) for q in range(K)]
         fs+=[(b+j*K+q,b+j*K+(q+1)%K,b+(j+1)*K+(q+1)%K,b+(j+1)*K+q) for j in range(M_-1) for q in range(K)]
-    f=objet('frange',vs,fs,mat); me=o.data; Q=np.array([v.co for v in me.vertices]); from scipy.spatial import cKDTree; _,ix=cKDTree(Q).query(np.array(vs)); G={}
+    f=objet('frange',vs,fs,mat); f['brin'],f['tour']=K*M_,K; me=o.data; Q=np.array([v.co for v in me.vertices]); from scipy.spatial import cKDTree; _,ix=cKDTree(Q).query(np.array(vs)); G={}
     for i,x in enumerate(ix):
         for g in me.vertices[int(x)].groups: G.setdefault(o.vertex_groups[g.group].name,{}).setdefault(round(g.weight,2),[]).append(i)
     return f,G
 def frange_n(A,X,o,bord,mat=None,**k):
-    f,G=franges(o,bord,mat or X.laine,**k); f=lie(f,A['arm'],'spine_03'); f.vertex_groups.clear()
+    f,G=franges(o,bord,mat or X.laine,**k); t_=(f['brin'],f['tour']); f=lie(f,A['arm'],'spine_03'); f['brin'],f['tour']=t_; f['sur']=o.name; f.vertex_groups.clear()
     for b,d in G.items(): vg=f.vertex_groups.new(name=b); [vg.add(l,w,'REPLACE') for w,l in d.items() if w>0]
     return f
 def cape_n(A,X,mat,haut=1.405,bas=.36,l0=.262,l1=.43,y0=.112,y1=.265,frange=True):
@@ -46,6 +46,23 @@ def mantelet_n(A,X,mat,bas=1.150,noeud=(.020,1.445),pentes=((-.90,-.42),(.62,-.8
     o=peau(A,'manteau',lambda C_,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C_[:,2]>1.08+dz)&(D['head']<.2),mat,lambda Q:d+.018*st(np.abs(Q[:,0]),.10,.22)+.012*np.sin(np.arctan2(Q[:,0],-Q[:,1])*13)*st(1.42+dz-Q[:,2],0,.16),1,.008,C,lisse=4,groupes=('helper-tights',)); Q=np.array([v.co for v in o.data.vertices]); a=np.arctan2(Q[:,0],-Q[:,1]); lo=np.full(len(Q),9.)
     for p,n,s in E: k=(Q[:,1]<.02)&((Q[:,0]-nx)*s>=-.01); lo[k]=np.minimum(lo[k],((Q-p)@n)[k])
     le=np.where(lo<8,np.linalg.norm((Q-E[0][0])*[1,0,1],axis=1),0); db=(Q-np.array([0,0,bas]))@nzv(P3(0,-.20,1)); db=np.minimum(db,9); lez_(o,np.stack([a*.24+5,np.where(lo<.08,le+.2,db),lo],1)); return o
+def houppelande(A,X,B,mat,bas=.055,ec=.020,ouvre=(.078,.100,.205),evase=.115,frange=True):
+    """le grand manteau ouvert : ses deux bords descendent des épaules au sol, par-dessus la ceinture ; il tourne sous les bras et se ferme derrière"""
+    ep,zc=A['mes']['ep'],A['mes']['zc']; b_=bas_(A); O=[]; n,m=30,22; Z=np.linspace(ep+.050,bas,n); cy=.012
+    x0=np.interp(-Z,[-(ep+.05),-zc,-bas],ouvre); am=np.radians(np.interp(Z,[ep-.300,ep-.170],[178,58])); R_=np.array([[autour_(B,a-pi/2,z,(0,cy)) for a in np.radians(np.linspace(0,180,37))] for z in Z])
+    def poids(q): k=float(st(q[2],zc-.05,zc+.20)); t=float(st(q[2],ep-.14,ep)); r={b:x*(1-k) for b,x in b_(np.array(q)).items()}; r['spine_03']=r.get('spine_03',0)+k*t; r['spine_02']=r.get('spine_02',0)+k*(1-t); return r
+    for s in(1,-1):
+        G=np.zeros((n,m,3))
+        for i,z in enumerate(Z):
+            f=np.arcsin(min(.95,x0[i]/max(.10,float(np.interp(20,np.linspace(0,180,37),R_[i]))+ec)))
+            for j in range(m):
+                a=f+(am[i]-f)*(j/(m-1))**(.85 if z>ep-.2 else 1.); q=float(np.interp(np.degrees(a),np.linspace(0,180,37),R_[i])); q=max(q,.10)+ec; G[i,j]=(a,q,z)
+        G[:,:,1]=np.maximum.accumulate(np.where(G[:,:,2]<zc+.03,G[:,:,1],0),0)*(G[:,:,2]<zc+.03)+G[:,:,1]*(G[:,:,2]>=zc+.03)
+        for _ in range(3): G[1:-1,:,1]=(G[:-2,:,1]+2*G[1:-1,:,1]+G[2:,:,1])/4; G[:,1:-1,1]=(G[:,:-2,1]+2*G[:,1:-1,1]+G[:,2:,1])/4
+        t=np.clip((zc+.02-Z)/(zc+.02-bas),0,1)[:,None]; r_=G[:,:,1]+evase*t**1.1+.026*t**.7*np.sin(G[:,:,0]*9+s)*st(np.arange(m),1,5); a=G[:,:,0]; g=np.stack([s*r_*np.sin(a),cy-r_*np.cos(a),G[:,:,2]],-1); lg=np.concatenate([np.zeros((n,1)),np.cumsum(np.linalg.norm(np.diff(g,axis=1),axis=2),1)],1)
+        o=drape(A,'houppelande',[[tuple(p) for p in l] for l in (g if s>0 else g)],mat,poids,.008); lez_(o,np.stack([np.where(lg<.12,g[:,:,2]*1.,s*lg)+5,g[:,:,2]-bas,lg],-1).reshape(-1,3)); O.append(o)
+        if frange: O.append(frange_n(A,X,o,g[-1],long=.034,graine=4+s))
+    return O
 def longs(A,X,mat,nom='meches',long=.30,front=78,zone=None,n=None,part=.0,ecart=.009,monte=.004,graine=5,fin_=-24,onde=.006,dehors=.0,vers_av=0.):
     """des cheveux longs et libres : ils partent de la racine, suivent le crâne vers l'arrière, passent derrière l'oreille et tombent"""
     P,v,F,C,Q,Nq,Pq,Wq,ar=_facettes(A); bv=_peau_bvh(A); q=mesures_tete(A); c=np.array([0,q['cy'],q['yeux']+.030]); R=np.random.default_rng(graine); U=Pq-c; az=np.degrees(np.arctan2(U[:,0],-U[:,1])); el=np.degrees(np.arctan2(U[:,2],np.hypot(U[:,0],U[:,1]))); hd=np.array([A['W'][list(f)][:,A['N'].index('head')].mean() for f in F])>.8
@@ -95,7 +112,7 @@ def dague_n(A,X,x=.13,z=-.03):
 def au_flanc(A,o,B,x,z,os_='pelvis',penche=0.,ec=.020,k=1.):
     y=devant_(B,x,z); return lie(poser(o,M.Translation((x,y-ec,z))@M.Rotation(rad(penche),4,'Y')@M.Scale(k,4)),A['arm'],os_)
 def lancier_nor(X):
-    matieres_boreens(X); X.gris_l=etoffe('gris_l',(.098,.086,.076),1.2,ombre=(.35,.35,.40),ech=12,rug=.95); X.laine_m=laine_epaisse('laine_m'); X.laine_mt=laine_epaisse('laine_mt',l=0.,cote=.050); X.laine_g=borde_uv(etoffe('laine_g',BLEU_N,1.,ombre=(.28,.30,.42),ech=9)); borde(X.gris_l,.560,.640,3); X.equipe+=[X.laine_m,X.laine_mt,X.laine_g]; chat=poil_('chatain',(.085,.046,.022))
+    matieres_boreens(X); X.gris_l=feutre_(etoffe('gris_l',(.098,.086,.076),1.2,ombre=(.35,.35,.40),ech=12,rug=.95)); X.laine_m=laine_epaisse('laine_m'); X.laine_mt=laine_epaisse('laine_mt',l=0.,cote=.050); X.laine_g=borde_uv(feutre_(etoffe('laine_g',BLEU_N,1.,ombre=(.28,.30,.42),ech=9))); borde(X.gris_l,.560,.640,3); X.equipe+=[X.laine_m,X.laine_mt,X.laine_g]; chat=poil_('chatain',(.085,.046,.022))
     A=corps_nor(X,.92,.48,'nor-guerrier'); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_n(A,X)+molletieres(A,X,n=0); s=X.laine; X.laine=X.gris_l; T=tunique_n(A,X,X.gris_l,bas=.545); X.laine=s; O+=T; B=appui([T[0]])
     O+=[peau(A,'gilet',lambda C,D:(tors_(D)>.45)&(C[:,2]>.96+A['dz']),X.cuirn,.026,1,.008,[((k*.165,0,1.35),(-k,0,.10)) for k in(1,-1)]+[((0,0,1.500),(0,-.42,-1)),((0,0,zc-.02),(0,0,1))],lisse=2,groupes=('helper-tights',))]+baudrier_n(A,X,.040)+ceinture_n(A,X,B,angles=(-112,),long_=.26)+besace_n(A,X)+brassards_n(A,X,poil=None,k0=.42)
     O.append(galon_pend(A,X,B,.450,.031,.120)); d_,(x,z)=dague_n(A,X); O.append(au_flanc(A,d_,B,.185,zc-.055,ec=.040,penche=-6)); m=mantelet_n(A,X,X.laine_mt); O+=[m]+cape_n(A,X,X.laine_m); bv=appui([m]); O.append(fibule(A,X,(.020,min(devant_(bv,x,1.455+A['dz'],0.) for x in(-.05,.07))-.026,1.446+A['dz']),(.03,-1,.34),.046))
@@ -107,7 +124,7 @@ def lames_cuir(A,X,z0=1.055,z1=1.330,n=6,d=.017):
     O=[peau(A,'cotte',lambda C,D:(tors_(D)>.45)&(C[:,2]>.98+dz),X.cuirn,d,1,.007,[((k*.160*kx,0,1.35+dz),(-k,0,.14)) for k in(1,-1)]+[((0,0,1.445+dz),(0,-.62,-1)),((0,0,1.03+dz),(0,0,1))],lisse=2,groupes=('helper-tights',))]; h=(z1-z0)/n
     for i in range(n): z=z0+h*(i+.5); O.append(bande(A,'lame-cuir',(0,0,z),(0,.10,1),h*1.16,X.cuir if i%2 else X.cuir2,d+.008+.003*(n-i)/n,lambda C,D:(tors_(D)>.5)&(np.abs(C[:,0])<.20),epais=.008,lisse=2))
     bv=appui([o for o in O if o.name.startswith('lame-cuir')])
-    for i in range(n): z=z0+h*(i+.5); y=devant_(bv,0,z); b=_joint('boucle',[tube('b',[(cos(a)*.019,0,sin(a)*.015) for a in np.linspace(0,2*pi,17)[:-1]],.0036,X.acier,ferme=True,res=2),tube('ardillon',[(-.019,-.002,0),(.018,-.004,0)],.0026,X.fil,res=1)]) if i%2 else revolution('b',[(.017,0),(.018,.004),(.012,.007),(.001,.009)],X.g_disque,18); b.data.transform(M.Translation((0,y-.006,z))@(M.Identity(4) if i%2 else M.Rotation(pi/2,4,'X'))); O.append(lie(b,A['arm'],'spine_02' if z<1.22+dz else 'spine_03'))
+    for i in range(n): z=z0+h*(i+.5); y=devant_(bv,0,z); b=_joint('boucle',[tube('b',[(cos(a)*(.021 if i%2 else .017),0,sin(a)*.015) for a in np.linspace(0,2*pi,17)[:-1]],.0036,X.acier,ferme=True,res=2),tube('ardillon',[(-.019,-.002,0),(.018,-.004,0)],.0026,X.fil,res=1),boite('patte',-.050,-.012,-.001,.004,-.0095,.0095,X.cuirn,.003)]); b.data.transform(M.Translation((0,y-.006,z))); O.append(lie(b,A['arm'],'spine_02' if z<1.22+dz else 'spine_03'))
     return O
 def corne_n(A,X,B,x=-.165):
     """la corne à boire, cerclée d'argent et d'un anneau bleu"""
@@ -116,27 +133,33 @@ def arc_n(X):
     """l'arc de l'archère : bois sombre gravé, empennes blanches et bleues"""
     s=(X.if_,X.plume,X.bleu); X.if_,X.plume,X.bleu=X.bois_g,X.p_blanc,X.laine; O=arc_(X); X.if_,X.plume,X.bleu=s; return O
 def archere_nor(X):
-    matieres_boreens(X); X.cuir2=cuir_('cuir2_n',(.072,.033,.016),.52,.6); X.bois_g=bois_('bois_g',(.150,.066,.026),.45,.5); X.laine_g=borde_uv(etoffe('laine_g',BLEU_N,1.,ombre=(.28,.30,.42),ech=9)); borde(X.laine_b,.488,.556,3); X.equipe+=[X.laine_g]; X.peau_c=cuir_('peau_c',(.105,.055,.030),.70,.55)
-    A=corps_nor(X,.52,.30,'nor-archere','female',1.12); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_n(A,X,X.peau_c); mo=molletieres(A,X,'blanc',.455,900); O+=mo; s=X.laine; X.laine=X.lin2; T=tunique_n(A,X,X.laine_b,bas=.470,manches=.30,d=.016,evase=.10); X.laine=s; O+=T; F=peau(A,'basque',lambda C,D:(C[:,2]>.40)&(C[:,1]>-.06),X.f_blanc,.036,1,.010,[((0,0,.525),(0,0,1)),((0,0,zc-.02),(0,0,-1)),((0,-.030,0),(0,1,0))],lisse=3,forme=jupe_(zc,.02,.16,7),groupes=('helper-skirt',)); O+=[F,toison(A,F,1500,X.p_blanc,.070,.0023,22,leve=.36,touffe=.014)]
-    B=appui([T[0],F]); O+=lames_cuir(A,X)+lambrequins(A,X,B,(-168,-146,-124,-104,-50,-30,-10,10,32,58,122,148),zh=zc-.004,long_=.25,dem=.032,mat=X.cuir2,bord=X.cuir,ec=.008,clou=False)+[galon_pend(A,X,B,.490,.028,-.005,ec=.022)]+ceinture_n(A,X,B,angles=(),disque=.034,d=.046,larg=.054)+baudrier_n(A,X,.036)+brassards_n(A,X,poil='blanc',k0=.26,n=360)
+    matieres_boreens(X); X.cuir2=cuir_('cuir2_n',(.072,.033,.016),.52,.6); X.bois_g=bois_('bois_g',(.150,.066,.026),.45,.5); X.laine_g=borde_uv(feutre_(etoffe('laine_g',BLEU_N,1.,ombre=(.28,.30,.42),ech=9))); borde(X.laine_b,.488,.556,3); X.equipe+=[X.laine_g]; X.peau_c=cuir_('peau_c',(.105,.055,.030),.70,.55)
+    A=corps_nor(X,.52,.30,'nor-archere','female',1.12); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_n(A,X,X.peau_c,haut=.535); mo=molletieres(A,X,'blanc',.455,900); O+=mo; s=X.laine; X.laine=X.lin2; T=tunique_n(A,X,X.laine_b,bas=.470,manches=.30,d=.020,evase=.13); X.laine=s; O+=T; F=peau(A,'basque',lambda C,D:(C[:,2]>.40)&(C[:,1]>-.06),X.f_blanc,.036,1,.010,[((0,0,.525),(0,0,1)),((0,0,zc-.02),(0,0,-1)),((0,-.030,0),(0,1,0))],lisse=3,forme=jupe_(zc,.02,.16,7),groupes=('helper-skirt',)); O+=[F,toison(A,F,1500,X.p_blanc,.070,.0023,22,leve=.36,touffe=.014)]
+    B=appui([T[0],F]); O+=lames_cuir(A,X)+lambrequins(A,X,B,(-164,-142,-120,-60,-38,-16,6,30,56,124,150,174),zh=zc-.004,long_=.25,dem=.032,mat=X.cuir2,bord=X.cuir,ec=.008,clou=False)+[galon_pend(A,X,B,.490,.028,-.005,ec=.022)]+ceinture_n(A,X,B,angles=(),disque=.034,d=.046,larg=.054)+baudrier_n(A,X,.036)+brassards_n(A,X,poil='blanc',k0=.26,n=360)
     s=X.or_; X.or_=X.cuir; O+=[corne_n(A,X,B),carquois_(A,X)]; X.or_=s; c=col_n(A,X,'blanc',2600,.078,.300,1.375,1.250,ouvre=.050); O+=c; zf=1.418+A['dz']; bv=appui(c[:1]); y=min(devant_(bv,k*.066,zf,-.11) for k in(1,-1))-.056; O+=[fibule(A,X,(k*.066,y,zf),(k*.25,-1,.3),.029) for k in(1,-1)]+[lie(tube('chaine',[(x,y-.004-.010*(1-(x/.07)**2),zf-.004-.020*(1-(x/.07)**2)) for x in np.linspace(-.066,.066,11)],.0042,X.fil,res=2),A['arm'],'spine_03')]
     O+=visage(A,X)+BP.chevelure(A,X); A['outils']=arc_n(X); A['O']=O; return A
 # ---- la voyante : robe et manteau bordés d'entrelacs, col de fourrure, bâton de racines tressées
 def baton_nor(X,l=1.96):
     """le bâton : des racines tressées qui s'ouvrent en anneau, deux plumes nouées dessous"""
-    O=[]; z1=l-.30
+    O=[]; z1=l-.27
     for k in range(3): O.append(tube('racine',[(cos(z*9+k*2.094)*(.0135+.003*sin(z*5)),sin(z*9+k*2.094)*(.0135+.003*sin(z*5)),z) for z in np.linspace(0.,z1,70)],lambda u:.0125+.0016*sin(u*31+k),X.racine,res=2))
-    for s in(-1,1): O.append(tube('anneau',[(s*(.012+.098*sin(t*2.55)**.9),.006*s*cos(t*4),z1-.02+.30*(1-cos(t*2.55))/1.83) for t in np.linspace(.02,1,18)],lambda u:.0190*(1-.42*u)+.0035*sin(u*22),X.racine,res=3))
+    for s in(-1,1): O.append(tube('anneau',[(s*(.010+.084*sin(t*2.80)**.85),.007*s*cos(t*9),z1-.03+.225*(1-cos(t*2.80))/1.94) for t in np.linspace(.02,1,40)],lambda u,s=s:.0215*(1-.40*u)+.0060*max(0,sin(u*17+s))**2+.0020*sin(u*47),X.racine,res=3))
+    O+=[boule_('noeud',(s*x,-.004,z1+z),q,X.racine,(1,.9,1.15),2) for s,x,z,q in((1,.088,.062,.019),(-1,.093,.085,.020),(1,.066,.150,.017),(-1,.055,.158,.016))]
     O+=[tube('lien',[(cos(a)*.0290,sin(a)*.0290,z0+a*.0016) for a in np.linspace(0,2*pi*6,90)],.0040,X.cuirn,res=1) for z0 in(z1-.075,z1*.80,z1*.40)]+[tube('poignee',[(0,0,z) for z in np.linspace(z1*.55,z1*.69,30)],lambda u:.0275+.0012*sin(u*110),X.cuirn,res=2)]
     for s,h in((-1,.20),(1,.26)):
         x=s*.045; O+=[tube('fil',[(s*.030,0,z1-.02),(x*1.2,-.006,z1-.06),(x*1.3,-.008,z1-.02-h*.55)],.0022,X.cuirn,res=1),boule_('perle',(x*1.3,-.008,z1-.02-h*.55),.009,X.acier,n=2)]; z0=z1-.03-h*.55; O.append(objet('plume',[(x*1.3+e*w,-.008+abs(e)*.004,z0-q) for q,w in((0,.004),(.04,.017),(.10,.021),(.15,.014),(.185,.001)) for e in(-1,0,1)],[(i*3+j,i*3+j+1,i*3+j+4,i*3+j+3) for i in range(4) for j in(0,1)],X.plume_n,False))
     return _joint('trident',O)
 def voyante_nor(X):
-    matieres_boreens(X); X.laine_m=laine_epaisse('laine_m',cote=.075,l=.080); X.laine_r=etoffe('laine_r',BLEU_N,1.2,ombre=(.28,.30,.42),ech=10,rug=.95); X.laine_p=etoffe('laine_p',BLEU_N,1.,ombre=(.28,.30,.42),ech=9); borde_uv(X.laine_p); X.equipe+=[X.laine_m,X.laine_r,X.laine_p]; X.racine=bois_('racine',(.155,.080,.036),.7,.7); X.plume_n=cuir_('plume_n',(.115,.085,.060),.85,.6); X.lin_r=etoffe('lin_r',(.36,.32,.255),1.2,ombre=(.42,.40,.40),ech=10)
-    A=corps_nor(X,.46,.34,'nor-voyante','female',1.12); zc=A['mes']['zc']; ep=A['mes']['ep']; O=[peau(A,'peau',lambda C,D:(C[:,2]>zc-.05)|(C[:,2]<.125),X.chair)]+corsage_(A,X.laine_r,zc,ep,.016,.060); r,G,bas=robe_longue(A,X,X.lin_r,X.or_,zc,.050,18,.044,.22,.014,filet=False); jette(r[1:]); O.append(r[0])
-    ma=manches_larges(A,X,X.laine_r,X.laine_r,evase=.105); O+=ma; B=appui([o for o in O if o.name.split('.')[0] in('corsage','robe')]); p=pan_brode(A,X,B,.200,X.laine_p,.082,ec=.022); O.append(p)
-    p.data.attributes.remove(p.data.attributes['bro']); bro_(p,[(j/8*1.0,(zc-.2)*(1-i/21)/.075-.18) for i in range(22) for j in range(9)]); O+=[galon_pend(A,X,B+appui([p]),.30,.026,k*.118,mat=X.laine_p,ec=.026) for k in(1,-1)]
-    O+=ceinture_n(A,X,B+appui([p]),angles=(-108,-60),disque=.036,d=.050,larg=.060,long_=.20)+cape_n(A,X,X.laine_m,bas=.075,l0=.235,l1=.44,y1=.30); d_,_=dague_n(A,X); O.append(au_flanc(A,d_,B,.115,zc-.05,ec=.052,penche=-4)); c=col_n(A,X,'gris',2400,.070,.290,1.400,1.300,ouvre=.075); O+=c; bv=appui(c[:1]); zf=1.415+A['dz']
+    matieres_boreens(X); X.laine_m=laine_epaisse('laine_m',cote=.075,l=.080); X.laine_r=feutre_(etoffe('laine_r',BLEU_N,1.2,ombre=(.28,.30,.42),ech=10,rug=.95)); X.laine_p=feutre_(etoffe('laine_p',BLEU_N,1.,ombre=(.28,.30,.42),ech=9)); borde_uv(X.laine_p); X.equipe+=[X.laine_m,X.laine_r,X.laine_p]; X.racine=bois_('racine',(.155,.080,.036),.7,.7); X.plume_n=cuir_('plume_n',(.115,.085,.060),.85,.6); X.lin_r=feutre_(etoffe('lin_r',(.33,.29,.23),1.25,ombre=(.42,.40,.40),ech=10),.8)
+    X.dragon=feutre_(etoffe('dragon',BLEU_N,1.,ombre=(.28,.30,.42),ech=9)); borde_uv(X.dragon,'nor-dragon'); X.laine_v=laine_epaisse('laine_v',cote=0,l=.066); X.equipe+=[X.dragon,X.laine_v]
+    A=corps_nor(X,.46,.34,'nor-voyante','female',1.12); zc=A['mes']['zc']; ep=A['mes']['ep']; O=[peau(A,'peau',lambda C,D:C[:,2]>zc-.05,X.chair)]+bottines(A,X); zv=ep-.085; co=peau(A,'corsage',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.40)&(C[:,2]>zc-.10),X.laine_r,lambda Q:.016+plis(Q,18,.010,(1,1,.3)),1,.007,[((0,0,ep+.030),(0,-.35,-1))]+[((k*.33,0,1.2),(-k,0,.0)) for k in(1,-1)]+[((0,0,zv),tuple(nzv(P3(k*.13,0,-.062))),(lambda k:lambda q:(q.y<.0)and(q.x*k>=-.001))(k)) for k in(1,-1)],groupes=('helper-tights',)); O.append(co); r,G,bas=robe_longue(A,X,X.lin_r,X.or_,zc,.062,18,.044,.17,.014,filet=False); jette(r[1:]); O.append(r[0])
+    ma=manches_larges(A,X,X.laine_v,X.laine_v,evase=.165,n=16); g_=[o for o in ma if o.name.startswith('galon')]; ma=[o for o in ma if o not in g_]; jette(g_)
+    for o in ma: Q=np.array([v.co for v in o.data.vertices]).reshape(-1,28,3); l=np.linalg.norm(np.diff(Q,axis=0),axis=2); lb=np.concatenate([np.cumsum(l[::-1],0)[::-1],np.zeros((1,28))]); c=np.linalg.norm(np.diff(np.concatenate([Q,Q[:,:1]],1),axis=1),axis=2)[-1]; tr=np.r_[0,np.cumsum(c)[:-1]]; lez_(o,np.stack([np.tile(tr,(len(Q),1))+5,lb,np.full(lb.shape,9.)],-1).reshape(-1,3)); O+=[o,frange_n(A,X,o,Q[-1][list(range(28))+[0]],long=.040)]
+    B=appui([o for o in O if o.name.split('.')[0] in('corsage','robe')]); p=pan_brode(A,X,B,.175,X.dragon,.080,ec=.022,uv=(0.,1.02)); O.append(p); Bp=B+appui([p])
+    ce=ceinture_n(A,X,Bp,angles=(),disque=.034,d=.046,larg=.056)+[fibule(A,X,(0,devant_(B,0,zc+.105)-.052,zc+.108),(0,-1,.1),.030),lie(maille(tube('hausse',[(1.0*(autour_(B,a,zc+.108,(0,.01))+.016)*cos(a),.01+(autour_(B,a,zc+.108,(0,.01))+.016)*sin(a),zc+.108) for a in np.linspace(0,2*pi,33)[:-1]],.021,X.cuirn,ferme=True,res=3)),A['arm'],'spine_01')]; O+=ce; Bc=Bp+appui([o for o in ce if o.name.split('.')[0] in('ceinture','hausse')])
+    O+=houppelande(A,X,Bc,X.laine_m)
+    d_,_=dague_n(A,X); O.append(au_flanc(A,d_,B,.058,zc-.03,ec=.052,penche=-2)); an=_joint('anneau',[tube('corne',[(cos(a)*.036,0,sin(a)*.036-.150) for a in np.linspace(-1.1,4.0,22)],lambda u:.0115*(1-.75*u)+.002,X.cornen,res=3),tube('fil',[(-.012,0,.0),(-.004,0,-.118)],.0028,X.cuirn,res=1),tube('fil',[(.012,0,.0),(.004,0,-.118)],.0028,X.cuirn,res=1)]+[boule_('perle',(-.010+.006*(i/3),-.002,-.03-.028*i),.0062,X.acier if i%2 else X.cornen,n=2) for i in range(4)]); O.append(au_flanc(A,an,B,-.012,zc-.022,ec=.048))
+    c=col_n(A,X,'gris',2400,.070,.290,1.400,1.270,ouvre=.075,d=.052); O+=c; bv=appui(c[:1]); zf=1.415+A['dz']
     O+=[fibule(A,X,(k*.090,devant_(bv,k*.090,zf,-.12)-.040,zf),(k*.35,-1,.30),.038) for k in(1,-1)]
     for i,(w,h) in enumerate(((.060,.045),(.085,.095),(.100,.150))): Z=lambda x:1.440+A['dz']-h*(1-(x/w)**2); X_=np.linspace(-w,w,15+4*i); P_=[(x,devant_(B+bv,x,Z(x),-.12)-.010,Z(x)) for x in X_]; O.append(lie(_joint('collier',[tube('fil',P_,.0026,X.cuirn,res=1)]+[boule_('perle',q,.0068 if j%3 else .0088,(X.cornen,X.acier,X.laine)[j%3],n=2) for j,q in enumerate(P_)]),A['arm'],'spine_03'))
-    O+=brassards_n(A,X,poil=None,k0=.55)+visage(A,X)+BP.chevelure(A,X); A['outils']={'trident':baton_nor(X)}; A['O']=O; return A
+    O+=visage(A,X)+BP.chevelure(A,X); A['outils']={'trident':baton_nor(X)}; A['O']=O; return A

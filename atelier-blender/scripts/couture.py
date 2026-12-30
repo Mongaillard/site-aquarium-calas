@@ -6,7 +6,7 @@ from mathutils.kdtree import KDTree
 S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=f'{S}/sortie/couture/'
 #            pièce      ampleur, raideur, tours, images, tenue
 PIECES={'manches':(.04,1.,2,26),'braies':(.04,1.,2,22),'tunique':(.05,1.,2,28),'corsage':(.035,1.,2,24),'jupe':(.09,1.5,2,34),'robe':(.07,1.5,1,34),'gilet':(.04,2.5,2,24),'basque':(.09,2.,2,32),'tablier':(.05,2.,2,32),'pagne':(.06,2.,2,32),'bavette':(.02,2.,2,24),
- 'etole':(.04,1.5,2,30),'pan':(.04,1.5,2,30),'manche':(.05,1.2,1,32),'mantelet':(.025,2.5,1,36),'echarpe':(.02,2.5,2,34),'camail':(.02,2.5,2,32),'capuche':(.05,2.,1,24),'cape':(.06,2.5,2,38),'col':(.03,2.,2,26),'manteau':(.10,1.1,2,38),'grandcape':(.12,1.6,2,40)}
+ 'etole':(.04,1.5,2,30),'pan':(.04,1.5,2,30),'manche':(.05,1.2,1,32),'mantelet':(.025,2.5,1,36),'echarpe':(.02,2.5,2,34),'camail':(.02,2.5,2,32),'capuche':(.05,2.,1,24),'cape':(.06,2.5,2,38),'col':(.03,2.,2,26),'manteau':(.10,1.1,2,38),'grandcape':(.12,1.6,2,40),'houppelande':(.07,1.5,2,34)}
 def base(o): return o.name.split('.')[0]
 def bords(bm):
     """les bords d'une pièce, chacun dans l'ordre : [[sommets]]"""
@@ -60,7 +60,7 @@ def fige(o,q):
     """les nouvelles places, sans toucher au repère de matière"""
     o.data.vertices.foreach_set('co',np.asarray(q,'f4').ravel()); o.data.update()
 # ---- toute la garde-robe d'un personnage, de la première couche à la dernière
-RANG=dict(braies=0,tunique=1,corsage=1,manches=1,jupe=2,robe=2,gilet=3,basque=3,tablier=4,bavette=4,pagne=5,pan=5,etole=5,manche=5,col=6,echarpe=6,camail=6,mantelet=6,capuche=7,cape=8,manteau=6,grandcape=8)
+RANG=dict(braies=0,tunique=1,corsage=1,manches=1,jupe=2,robe=2,gilet=3,basque=3,tablier=4,bavette=4,pagne=5,pan=5,etole=5,manche=5,col=6,echarpe=6,camail=6,mantelet=6,capuche=7,cape=8,manteau=6,houppelande=6,grandcape=8)
 LARGEUR={'galon':.024,'jupe':.028,'galon-bas':.070,'ourlet-m':.022,'galon-camail':.022,'bord-etole':.016,'bord-pan':.016,'lisere':.016,'galon-pagne':.022,'ourlet-cape':.022,'galon-manche':.024,'ourlet':.012,'pan':.024}
 RIGIDES=('cuirasse','besace','chapeau','ruban','ceinture','spalliere','brassard','selle','tapis','caparacon','robe-cheval','chanfrein','bandouliere')
 FOURRURES=('loup','fourrure','ours','fondpoil','noirci','argent','mailles')
@@ -165,7 +165,7 @@ def tout(A,X,nom):
     for b in B:
         P=pts(b); r=min(K_,key=lambda k:np.quantile(k[2].query(P)[0],.6)); e=np.quantile(r[2].query(P)[0],.6)
         if e<(.12 if base(b)=='galon-pagne' else .07): choix.setdefault(r[0],{}).setdefault((bord[r[0]][r[1]].mean(0).round(3).tobytes(),r[1]),[]).append((LARGEUR[base(b)],b.data.materials[0])); O.remove(b); bpy.data.objects.remove(b)
-    fil=hashlib.md5((nom+str(PIECES)).encode()); os.makedirs(D,exist_ok=True); Q0,Q1={},{}
+    fil=hashlib.md5(nom.encode()); os.makedirs(D,exist_ok=True); Q0,Q1={},{}
     bcoarse={o:[c.mean(0) for c in bord.get(o,[])] for o in V2}
     for o in V2:
         am,ra,to,im=PIECES[base(o)]; ep=max([m.thickness for m in o.modifiers if m.type=='SOLIDIFY'] or [.004]); affine(o,to); P=pts(o); z=P[:,2]; C=contours(o); b=base(o); n=len(P); mz=[P[c][:,2].mean() for c in C]
@@ -177,11 +177,11 @@ def tout(A,X,nom):
         elif b=='bavette': t=np.clip(np.maximum(1-(z-zc)/.03,1-(z.max()-z)/.02),0,1)
         elif b in('mantelet','manteau','echarpe','camail','col','manche'): t=pres([C[int(np.argmax(mz))]],.03 if b=='manche' else .02)
         else: t=np.clip(1.5-(z.max()-z)/(.05 if b not in('cape','grandcape') else .03),0,1)
-        if b=='etole': t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
-        fil.update((np.round(P*4000)).astype('i4').tobytes()+(b'7' if RANG[base(o)]>5 else b'5')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
+        if b in('etole','houppelande'): t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
+        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:
-            t0=time.time(); P_=tend(o,P,M_,5,14) if RANG[b]==6 and b not in('mantelet','manteau') else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
+            t0=time.time(); P_=tend(o,P,M_,5,14) if RANG[b]==6 and b not in('mantelet','manteau','houppelande') else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
             if not np.isfinite(q).all() or np.quantile(mv,.98)>.25:   # la pièce a glissé : on la retient mieux, et à défaut on garde la coupe posée
                 print('  ! glisse :',o.name,round(float(np.quantile(mv,.98)),2),flush=True); fige(o,P_); q=lache(o,np.maximum(t,np.clip((z-zc)/.04,0,1)*(z.max()>zc+.12)+np.clip((z-z.max()+.12)/.05,0,1)).clip(0,1),am*.5,ra*2,im,M_); mv=np.linalg.norm(q-P,axis=1)
                 if not np.isfinite(q).all() or np.quantile(mv,.98)>.25: print('  ! chute refusée :',o.name); q=P_
@@ -196,7 +196,7 @@ def tout(A,X,nom):
         s=o.modifiers.new('ep','SOLIDIFY'); s.thickness=.0055 if cuir else .0032; s.offset=1; s.use_even_offset=False
     [bpy.data.objects.remove(m) for m in [corps]+murs]
     # la ceinture se serre sur l'étoffe, et ce qu'elle porte la suit
-    ce=[o for o in O if base(o)=='ceinture']; au=[o for o in V2 if (Q1[o][:,2].max()>zc)&(Q1[o][:,2].min()<zc+.03) and base(o) not in('cape','mantelet','manche','manteau','grandcape')]
+    ce=[o for o in O if base(o)=='ceinture']; au=[o for o in V2 if (Q1[o][:,2].max()>zc)&(Q1[o][:,2].min()<zc+.03) and base(o) not in('cape','mantelet','manche','manteau','houppelande','grandcape')]
     if ce and au:
         P=pts(ce[0]); c=P.mean(0); U=np.concatenate([Q1[o] for o in au]); U=U[np.abs(U[:,2]-c[2])<.035]; an=np.linspace(-np.pi,np.pi,49)[:-1]; pol=lambda Q:(np.arctan2(Q[:,1]-c[1],Q[:,0]-c[0]),np.hypot(Q[:,0]-c[0],Q[:,1]-c[1])); a1,r1=pol(U); a2,r2=pol(P); f=[]
         for a in an:
@@ -213,11 +213,12 @@ def tout(A,X,nom):
     # la fourrure cousue sur une étoffe et les breloques de son bord tombent avec elle
     for e in O:
         if e.type!='MESH' or base(e) not in('poils','pointe','frange') or not arme(e): continue
-        Q=pts(e); L_=[(float(np.quantile(k.query(Q[::7])[0],.04 if base(e)=='frange' else .25)),o,k) for o,k in ((o,cKDTree(Q0[o])) for o in V2 if RANG[base(o)] in(2,3,4,5,8) or base(o)=='manteau')]
+        Q=pts(e); L_=[(float(np.quantile(k.query(Q[::7])[0],.04 if base(e)=='frange' else .25)),o,k) for o,k in ((o,cKDTree(Q0[o])) for o in V2 if (o.name==e['sur'] if 'sur' in e else RANG[base(o)] in(2,3,4,5,8) or base(o) in('manteau','houppelande')))]
         if not L_: continue
         d,o,k=min(L_,key=lambda x:x[0])
         if d>.016: continue
-        dd,ii=k.query(Q,8); w=1/(dd+.006); w/=w.sum(1,keepdims=True); Q=Q+((Q1[o]-Q0[o])[ii]*w[...,None]).sum(1); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()
+        brin=e.get('brin',0); q=Q if not brin else np.repeat(Q.reshape(-1,brin,3)[:,:e['tour']].mean(1),brin,0)   # (une frange suit d'une pièce le point où elle est cousue)
+        dd,ii=k.query(q,3 if brin else 8); w=1/(dd+(.002 if brin else .006)); w/=w.sum(1,keepdims=True); Q=Q+((Q1[o]-Q0[o])[ii]*w[...,None]).sum(1)+((Q0[o][ii]*w[...,None]).sum(1)-q+[0,0,.004] if brin else 0.); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()
     # les étoiles brodées suivent leur étoffe
     R=[(o,cKDTree(pts(o))) for o in O if o.type=='MESH' and base(o) in RIGIDES]; T=[(o,cKDTree(Q0[o])) for o in V2]
     for e in O:
