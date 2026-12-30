@@ -241,26 +241,34 @@ def _cote_ouvert(me,D_):
             if abs(k)>.05: s+=k*sum(T_.ray_cast(p+n_*(.0015 if k>0 else -.0015),d)[0] is None for p in P_)
         if s<-.02: dos.add(q)
     bmesh.ops.split_edges(bm,edges=[e_ for e_ in bm.edges if len({q in dos for q in e_.link_faces})==2]); [q.normal_flip() for q in dos if q.is_valid]; print('  facettes tournées vers le jour :',len(dos),'sur',len(bm.faces)); bm.to_mesh(me); bm.free(); me.update()
-def _os_leger(o,plafond=60000):
-    """(les Sans-Repos) un squelette sculpté par calcul : ses facettes regardent dedans, on les prenait toutes pour cachées ; retourné, puis allégé avant qu'on ne trie ce qui se voit"""
-    me=o.data; me.calc_loop_triangles(); c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); t=t.reshape(-1,3)
+def _os_leger(o,tete,e,fin):
+    """(les Sans-Repos) un squelette sculpté par calcul : ses facettes regardent dedans, on les prenait toutes pour cachées ; retourné, puis allégé d'un bloc, le crâne (fin) à part du reste (e),
+    avant qu'on ne trie ce qui se voit : un os déjà ouvert se broie en simplifiant"""
+    import bmesh; me=o.data; me.calc_loop_triangles(); c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); t=t.reshape(-1,3)
     if (c[t[:,0]]*np.cross(c[t[:,1]],c[t[:,2]])).sum()<0: me.flip_normals()
-    if len(me.polygons)>plafond:
-        q=bpy.data.objects.new('t',me); bpy.context.scene.collection.objects.link(q); d=q.modifiers.new('d','DECIMATE'); d.ratio=plafond/len(me.polygons); bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); o.data=bpy.data.meshes.new_from_object(q.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); bpy.data.objects.remove(q)
+    b0=bmesh.new(); b0.from_mesh(me); L_=[]; pres=lambda q:tete is not None and (q.calc_center_median()-tete).length<.150
+    for haut in(True,False):
+        b=b0.copy(); bmesh.ops.delete(b,geom=[q for q in b.faces if pres(q)!=haut],context='FACES')
+        if len(b.faces):
+            k=2*sum(q.calc_area() for q in b.faces)/(fin if haut else e)**2/len(b.faces); m=bpy.data.meshes.new('os'); [m.materials.append(x) for x in me.materials]; b.to_mesh(m); q=bpy.data.objects.new('t',m); bpy.context.scene.collection.objects.link(q)
+            if k<1: d=q.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); m=bpy.data.meshes.new_from_object(q.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg)
+            bpy.data.objects.remove(q); L_.append(m)
+        b.free()
+    b0.clear(); [b0.from_mesh(m) for m in L_]; b0.to_mesh(me); b0.free(); me.update()
 def leger(Q,e=.085,g=4):
     """une figure d'équipage pour la vue à 360° : la menue quincaillerie s'en va, puis tout ce qu'on ne voit jamais (doublures, peau sous l'étoffe) ; ce qui reste
     tient en larges facettes, la tête en plus fines, et la fourrure en une enveloppe (_toison). Rend un seul objet"""
     import bmesh; from mathutils.bvhtree import BVHTree; R=[]; banc=Q[0].name.startswith(('rameur','mor-rameur')); e=.130 if banc else e; RIEN=('bandelette','lacet','clou','semelle','guetre','jonc','bague','oeil','bride','lien','filet','entrelacs')+(('besace','mollet') if banc else ())+(('halo','bandes_j','bandes_p','l') if banc else ('halo',))   # (un rameur est assis au fond : ses jambes ne se voient pas)
     rng=np.random.default_rng(g); lit=lambda q,ch,n,t=np.float32:(lambda a:(q.foreach_get(ch,a),a)[1])(np.empty(n,t)); S_=bpy.context.scene.collection; sorte=lambda o:next((k for k in('natte','queue','tresse','poils','peau','carquois') if '-'+k in o.name),o.name.split('-')[-1].split('.')[0])
-    [_os_leger(o) for o in Q if sorte(o)=='os']; yeux=[o for o in Q if sorte(o)=='oeil']
+    yeux=[o for o in Q if sorte(o)=='oeil']; tete=None
+    if yeux: tete=sum((v.co for o in yeux for v in o.data.vertices),V((0,0,0)))/sum(len(o.data.vertices) for o in yeux)+V((0,.05,0)); [_os_leger(o,tete,.031 if banc else .025,.024 if banc else .019) for o in Q if sorte(o)=='os']   # (un squelette : son crâne est derrière ses braises)
     for o in Q:   # une bande fermée dont les faces regardent dedans (celle d'un bonnet) : on la retourne d'abord
         if '-poils' in o.name or 'natte' in o.name or sorte(o)=='os': continue
         bm=bmesh.new(); bm.from_mesh(o.data)
         if all(len(e_.link_faces)==2 for e_ in bm.edges): bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(o.data)
         bm.free()
-    G=[]; F=[]; vs=[]; n0=0; poils=[]; N=[o for o in Q if sorte(o)=='natte']; tete=None
+    G=[]; F=[]; vs=[]; n0=0; poils=[]; N=[o for o in Q if sorte(o)=='natte']
     if N: q,tete=_calotte(N); R.append(bpy.data.objects.new('calotte',q))
-    elif yeux: tete=sum((v.co for o in yeux for v in o.data.vertices),V((0,0,0)))/sum(len(o.data.vertices) for o in yeux)+V((0,.05,0))   # (un squelette : son crâne est derrière ses braises)
     for o in Q:
         me=o.data; c=lit(me.vertices,'co',len(me.vertices)*3).reshape(-1,3); n=sorte(o); roux=n in('natte','queue','tresse') or any(m and m.name.split('.')[0] in('roux','blond') for m in me.materials)
         if n in RIEN or np.linalg.norm(np.ptp(c,axis=0))<(.05 if roux else .10): continue
@@ -281,11 +289,13 @@ def leger(Q,e=.085,g=4):
             S_.objects.link(r); d=r.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); q=bpy.data.meshes.new_from_object(r.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); bpy.data.objects.remove(r); r=bpy.data.objects.new('equipier',q)
         R.append(r)
     for o,n,natte in G:
-        bm=bmesh.new(); bm.from_mesh(o.data); vus=set(); FIN={'casque':.028,'bouclier':.055,'carquois':.050,'lance':.045,'epee':.045,'hache':.045,'os':.055 if banc else .034,'capuche':.055,'mitre':.045,'faux':.045,'bandes_j':.040,'bandes_p':.035,'brassard':.045}|({'jupe':.060,'basque':.060,'manteau':.060} if yeux and not banc else {})
+        bm=bmesh.new(); bm.from_mesh(o.data); vus=set(); FIN={'casque':.028,'bouclier':.055,'carquois':.050,'lance':.045,'epee':.045,'hache':.045,'capuche':.055,'mitre':.045,'faux':.045,'bandes_j':.040,'bandes_p':.035,'brassard':.045}|({'jupe':.060,'basque':.060,'manteau':.060} if yeux and not banc else {})
         if n in('casque','bouclier','ceinture','bandouliere'): _rivets(bm)
         for q in bm.faces:
-            c0=q.calc_center_median(); no=q.normal; P_=[c0]+([c0.lerp(v.co,.7) for v in q.verts] if len(q.verts)>4 else [])   # (un grand polygone peut avoir le milieu caché : le plat d'un fer de lance, sous sa nervure)
+            c0=q.calc_center_median(); no=q.normal; P_=[c0]+([c0.lerp(v.co,.7) for v in q.verts] if len(q.verts)>4 or n=='os' else [])   # (un grand polygone peut avoir le milieu caché : le plat d'un fer de lance, sous sa nervure)
             if any(d.dot(no)>.05 and arbre.ray_cast(p+no*.0015,d)[0] is None for p in P_ for d in D_): vus.add(q)
+        if n=='os':   # (déjà allégé : ce qui se voit, rien de plus)
+            bmesh.ops.delete(bm,geom=[q for q in bm.faces if q not in vus],context='FACES'); q=bpy.data.meshes.new('eq'); [q.materials.append(x) for x in o.data.materials]; bm.to_mesh(q); len(bm.faces) and R.append(bpy.data.objects.new('equipier',q)); bm.free(); continue
         if n in('manches','braies','jupe','gilet','manteau','cotte','grandcape'):   # la doublure entrevue par un col ou une manche : elle regarde le corps, tout près ; l'étoffe elle-même, vue des deux côtés, la remplace
             def doublure(q): h=arbre.ray_cast(q.calc_center_median()+q.normal*.002,q.normal,.09); return h[0] is not None and h[1].dot(q.normal)<-.2
             vus={q for q in vus if not doublure(q)}
@@ -298,18 +308,17 @@ def leger(Q,e=.085,g=4):
             else: fond=set(poil) if tout else set(); vus-=fond
         else: fond=set()
         if o in hote and tout: bm.free(); continue   # (le fond noir ne sert plus à rien sous l'enveloppe)
-        net=set(vus); lb=[e_.calc_length() for e_ in list(bm.edges)[::7]]; tours_=min(14,max(1,round((.02 if n=='os' else .05)/max(.002,sum(lb)/max(1,len(lb))))))
+        net=set(vus); lb=[e_.calc_length() for e_ in list(bm.edges)[::7]]; tours_=min(14,max(1,round(.05/max(.002,sum(lb)/max(1,len(lb))))))
         for _ in range(tours_): vus|={w for q in vus for v in q.verts for w in v.link_faces if w not in fond and w.normal.dot(q.normal)>.35}   # une marge, pour qu'une ouverture ne se creuse pas en simplifiant ; sans passer l'ourlet : une doublure contre l'étoffe perce au travers, noire
         if n in('peau','manches','braies','jupe','gilet'): [setattr(v,'co',p) for v,p in [(v,v.co-v.normal*.020) for v in bm.verts if (n!='peau' or v.co.z<cou) and not any(q in net for q in v.link_faces)]]   # la marge passe dessous pour de bon : la peau ne perce plus la manche
-        if n=='os' and tete is not None: [setattr(v,'co',p) for v,p in [(v,v.co-v.normal*.016) for v in bm.verts if (v.co-tete).length<.16 and not any(q in net for q in v.link_faces)]]   # (le crâne reste sous sa capuche)
         if n in('manteau','grandcape') or n=='capuche' and yeux: [setattr(v,'co',p) for v,p in [(v,v.co+v.normal*(.013 if n=='capuche' else .010)) for v in bm.verts]]
         if n=='carquois': vus=set(bm.faces)
         if not vus: bm.free(); continue
         bmesh.ops.delete(bm,geom=[q for q in bm.faces if q not in vus],context='FACES'); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0006)
         if natte: bm.normal_update(); [setattr(v,'co',v.co+v.normal*.004) for v in bm.verts]
-        if n in('peau','os') and tete is not None:   # la tête à part, en facettes trois fois plus fines : c'est elle qu'on regarde
+        if n=='peau' and tete is not None:   # la tête à part, en facettes trois fois plus fines : c'est elle qu'on regarde
             b2=bm.copy(); pres=lambda q:(q.calc_center_median()-tete).length<.145
-            bmesh.ops.delete(b2,geom=[q for q in b2.faces if not pres(q)],context='FACES'); len(b2.faces) and pose_(o,b2,(.030 if banc else .020) if n=='os' else .038 if banc else .030,30); b2.free(); bmesh.ops.delete(bm,geom=[q for q in bm.faces if pres(q)],context='FACES')
+            bmesh.ops.delete(b2,geom=[q for q in b2.faces if not pres(q)],context='FACES'); len(b2.faces) and pose_(o,b2,(.038 if banc else .030),30); b2.free(); bmesh.ops.delete(bm,geom=[q for q in bm.faces if pres(q)],context='FACES')
         if len(bm.faces): pose_(o,bm,FIN.get(n,e),26 if natte else 10)
         bm.free()
     nb=len(Q); r=assemble(R)[0]; r.name='equipier'; _cote_ouvert(r.data,D_); r.data.attributes.new('endroit','INT','FACE').data.foreach_set('value',[1]*len(r.data.polygons)); print('équipier',[o.name.split('-')[-1] for o in hote],nb,'pièces ->',len(r.data.polygons),'facettes',flush=True); return [r]
