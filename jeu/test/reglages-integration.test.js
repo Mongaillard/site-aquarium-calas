@@ -484,6 +484,10 @@ essai('images d’attente', () => {
   });
   check('elle a la taille, l’ancre et les directions de sa vraie planche : rien ne saute quand celle-ci arrive (sinon : python3 atelier-blender/scripts/attente.py)',
     fausses.length === 0, fausses.join(', '));
+  // (La planche était large de 1024 points quoi qu'il arrive : la trirème et le grand navire, plus longs, y étaient coupés dans deux directions sur cinq.)
+  const mesure = (p) => { const o = readFileSync(new URL(`../assets/troupes/attente-${p}.webp`, import.meta.url)); return o.toString('latin1', 12, 16) === 'VP8X' ? [1 + o.readUIntLE(24, 3), 1 + o.readUIntLE(27, 3)] : [0, 0]; };
+  const tailles = {}, coupees = Object.entries(ATTENTE).filter(([, [p, x, y, l, , cellH]]) => { const [large, haut] = tailles[p] ||= mesure(p); return x + l > large || y + cellH > haut; }).map(([n]) => n);
+  check('elle tient tout entière dans sa planche, dans ses cinq directions', coupees.length === 0, coupees.join(', '));
   const sprites = lire('js/sprites.js'), sw = lire('sw.js'), planches = [...new Set(Object.values(ATTENTE).map(([p]) => p))];
   check('les cinq planches d’attente existent et sont gardées hors ligne dès l’installation',
     planches.length === 5 && planches.every((p) => existsSync(new URL(`../assets/troupes/attente-${p}.webp`, import.meta.url))

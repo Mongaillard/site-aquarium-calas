@@ -3,7 +3,7 @@ import os,sys; import numpy as np; from PIL import Image,ImageFilter; from coule
 P={'bateau-peche':('repos_1_00',.50,.47,1.0),'trireme':('repos_1_00',.52,.46,.90),'grand-navire':('repos_1_00',.52,.46,.88),
  'belier':('repos_1_00',.54,.50,.84),'catapulte':('repos_1_00',.50,.47,.98),'hydre':('repos_1_00',.66,.34,.60),
  'orc-belier':('repos_1_00',.56,.52,.86),'orc-lance-rocs':('repos_1_00',.50,.47,.96),'mage-belier':('repos_1_00',.54,.50,.86),'mage-canon':('repos_1_00',.52,.48,.96),'mage-dragon':('repos_1_00',.70,.42,.62),
- 'nor-barque':('repos_1_00',.50,.47,1.0),'nor-drakkar':('repos_1_00',.52,.46,.90),'nor-grand-drakkar':('repos_1_00',.52,.46,.88),
+ 'nor-barque':('repos_1_00',.50,.47,1.0),'nor-drakkar':('repos_1_00',.68,.56,.70),'nor-grand-drakkar':('repos_1_00',.66,.56,.72),
  'mor-barque':('repos_1_00',.50,.47,1.0),'mor-galere':('repos_1_00',.52,.46,.90),'mor-vaisseau':('repos_1_00',.52,.46,.88),
  'nor-belier':('repos_1_00',.56,.51,.98),'nor-catapulte':('repos_1_00',.52,.48,.96),'mor-belier':('repos_1_00',.56,.52,.86),'mor-catapulte':('repos_1_00',.52,.48,.96),'mor-dragon':('repos_1_00',.70,.42,.62),
  'sol-belier':('repos_1_00',.56,.52,.86),'sol-catapulte':('repos_1_00',.52,.48,.96)}

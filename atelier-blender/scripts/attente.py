@@ -1,8 +1,8 @@
 # attente.py : les planches d'attente du jeu (jeu/assets/troupes/attente-<peuple>.webp et jeu/js/attente-planche.js).
 # Une seule image au repos par troupe et par direction, prise dans sa propre planche : c'est elle qu'on voit le temps que
 # la planche complète arrive ou revienne du cache. À relancer dès qu'une planche « repos » change.
-#   python3 attente.py
-import json, os
+#   python3 attente.py [peuples à laisser de côté, tant qu'ils ne sont pas branchés dans le jeu…]
+import json, os, sys
 from PIL import Image
 
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../jeu/assets/troupes')
@@ -20,7 +20,7 @@ groupes = {
 LARGE = 1024
 fiches = {}
 for groupe, liste in groupes.items():
-    if not liste: continue
+    if not liste or groupe in sys.argv[1:]: continue
     pieces = []
     for n in liste:
         with open(f'{D}/{n}.json') as f: fiche = json.load(f)
@@ -28,13 +28,14 @@ for groupe, liste in groupes.items():
         im = Image.open(f'{D}/{n}-repos.webp').convert('RGBA')
         l = max(k['x'] + k['l'] for k in c['colonnes'])
         pieces.append((n, im.crop((0, 0, l, c['cellH'])), c))
-    # Rangées, les plus hautes d'abord.
+    # Rangées, les plus hautes d'abord. (Un navire dans ses cinq directions passe les 1024 points : la planche s'élargit pour lui, sinon il y est coupé.)
+    large = max([LARGE] + [p[1].width for p in pieces])
     pieces.sort(key=lambda p: -p[1].height)
     x = y = h = 0; places = []
     for n, im, c in pieces:
-        if x + im.width > LARGE: x, y, h = 0, y + h, 0
+        if x + im.width > large: x, y, h = 0, y + h, 0
         places.append((x, y)); x += im.width; h = max(h, im.height)
-    W = Image.new('RGBA', (LARGE, y + h))
+    W = Image.new('RGBA', (large, y + h))
     for (n, im, c), (px, py) in zip(pieces, places):
         W.paste(im, (px, py))
         fiches[n] = {'groupe': groupe, 'x': px, 'y': py, 'l': im.width, 'cellW': c['cellW'], 'cellH': c['cellH'], 'ancreY': c['ancreY'],
