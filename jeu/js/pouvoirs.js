@@ -70,7 +70,7 @@ export const POUVOIRS = {
     craque: 6,              // la glace craque pendant les dernières secondes de sa durée
   },
   levee: {
-    recharge: 220,          // (à 180, 57 parties gagnées sur cent entre ordinateurs ; ainsi 52 — outils/peuples.mjs)
+    recharge: 180,          // (une partie gagnée sur deux entre ordinateurs, leurs nécromanciens compris ; à 220, 46 sur cent — outils/peuples.mjs)
     montee: 2, reste: 1.5,  // la terre s'ouvre (on la voit venir), puis se referme
     rayon: 4,
     appui: 7,               // comme la Marée
