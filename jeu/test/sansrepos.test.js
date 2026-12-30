@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CIVILISATIONS, UNIT_TYPES, TILE, peuplesOfferts, civDe, troupeDe, techDe, nomDe, textesDesTables } from '../js/config.js';
 import { World } from '../js/game.js';
+import { computeDamage } from '../js/entities.js';
 import { POUVOIRS, POUVOIR_DE, GESTES } from '../js/pouvoirs.js';
 import { OSSEMENTS } from '../js/ossements.js';
 import { userDuPouvoir } from '../js/ai-pouvoirs.js';
@@ -105,6 +106,17 @@ console.log('--- Les ossements ---');
   check('avec les Rites interdits, il se relève avec toute sa vie', miens(w, 'archer').length === 1 && miens(w, 'archer')[0].hp === miens(w, 'archer')[0].maxHp);
   avancer(w, OSSEMENTS.duree + 5);
   check('… et les os attendent deux fois plus longtemps', w.ossements.tas.length === 1);
+}
+
+console.log('--- Contre les murs ---');
+{
+  // (Au moins un point par coup : une paire, vendue au prix d'un seul soldat, en ôtait deux, et rasait un Centre-Ville deux fois plus vite.)
+  const w = partie(), [a, o] = w.players, tc = w.buildings.find((b) => b.playerIndex === 1 && b.type === 'towncenter'), tour = w.placeBuilding(1, 'tower', tc.tx - 6, tc.ty - 6, []) || tc;
+  const paire = (t, cible) => 2 * computeDamage(w.defTroupe(t, 0), a, cible), seul = (t, cible) => Math.max(1, 2 * w.defTroupe(t, 0).attack - (w.defTroupe(t, 0).attackType === 'pierce' ? cible.pierceArmor() : cible.meleeArmor()));
+  check('une paire de squelettes cogne un bâtiment comme un seul soldat de leur force à deux', ['militia', 'archer'].every((t) => [tc, tour].every((b) => paire(t, b) === seul(t, b))), ['militia', 'archer'].map((t) => `${paire(t, tc)} ${seul(t, tc)}`).join(' ; '));
+  check('… et une paire d’archers pas mieux qu’un archer', paire('archer', tc) === computeDamage(w.defTroupe('archer', 1), o, tc), `${paire('archer', tc)}`);
+  const cible = poser(w, 1, 'militia', 5 * TILE, 5 * TILE);
+  check('contre une troupe, chacun garde son coup', computeDamage(w.defTroupe('militia', 0), a, cible) === w.defTroupe('militia', 0).attack - cible.meleeArmor());
 }
 
 console.log('--- La Levée, à la mesure de la troupe ---');

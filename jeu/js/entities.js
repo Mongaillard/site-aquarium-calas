@@ -100,6 +100,10 @@ export function computeDamage(attackerDef, player, target) {
   let armor = type === 'melee' ? target.meleeArmor() : target.pierceArmor();
   // (Les haches des Boréens : au corps à corps, leurs troupes ignorent un peu de l'armure des troupes — pas des bâtiments.)
   if (mods.perceArmure && type === 'melee' && attackerDef.class && target.kind === 'unit' && armor > 0) armor = Math.max(0, armor - mods.perceArmure);
+  // (Des squelettes vont à plusieurs pour un seul prix — `paire` : contre un bâtiment, la paire cogne comme un seul soldat. Au moins un point
+  // chacun, quoi qu'il arrive, et ils rasaient un Centre-Ville deux fois plus vite que les autres : neuf parties gagnées sur dix, à armées plus faibles.)
+  const paire = attackerDef.paire || 1;
+  if (paire > 1 && target.kind === 'building') return Math.max(1, atk * paire - armor) / paire;
   return Math.max(1, atk - armor);
 }
 
