@@ -92,6 +92,11 @@ const enRond = (octets, { n, os = 0 }) => garde('rond4', octets, () => {
 });
 // Leurs images en albums, leurs volumes en JSON : un de chaque par lot.
 const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {}, marques = {};
+// (Les portraits, agrandis pour les cartes des coffres, en qualité 70 : un quart de moins.)
+await Promise.all(fichiers.filter((x) => /^assets\/portrait-[^/]*\.webp$/.test(x)).map(async (f) => {
+  const c = path.join(base, f), o = fs.readFileSync(c), n = await garde('portrait70', o, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '70', '-compression_level', '6', '-f', 'image2pipe'], o));
+  if (n.length < o.length) { fs.rmSync(c); fs.writeFileSync(c, n); }
+}));
 const allegees = new Map(), images = fichiers.filter((x) => x.startsWith(VUE) && x.endsWith('.webp') && !x.endsWith('-ombre.webp'));
 await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = images.shift());) allegees.set(f, await enLeger(fs.readFileSync(path.join(base, f)))); }));
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
