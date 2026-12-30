@@ -131,7 +131,7 @@ def monte_o(g,x):
     b,e,h,v=COU; r=.158; b=B((0,-.72,1.40)); e=Bv(e); u=lis(.10,.55,mo) if mo else 0; e=e*(1-u)+A_((.3,-1,.10))*u; T0=A_(h)+s['d']+s['corps']*(.6,.6,.6*(1-u)); T0[2]=max(T0[2],.16); vi=unit(A_(v)+s['v']); d=np.linalg.norm(T0-b); C=bezier(b,e,T0,vi,.70*d*(1-.40*u),.50*d*(1-.25*u)); ra=np.interp(np.linspace(0,1,26),[0,.14,.45,.86,1],[1.10,1.05,.95,.80,.74])*r; C[:,2]=np.maximum(C[:,2],ra*.92); Dd=unit(A_([(0,1,1)]*26)*(1-u)+A_([(0,.05,1)]*26)*u)
     c=Chaine(C,ra,ra,Dd,.10,ech=.046); O+=file_(c,'cou',.0,.97,lambda r_:r_*1.30,.92,-1); i=len(c.C)-1; T_,D,S=c.T[i],c.D[i],c.S[i]; k=1.30*r/.10; Rm=M(((-S[0]*k,-T_[0]*k,D[0]*k,T0[0]),(-S[1]*k,-T_[1]*k,D[1]*k,T0[1]),(-S[2]*k,-T_[2]*k,D[2]*k,T0[2]),(0,0,0,1))); O+=tete_o(Rm,s['g'],mo)
     # (Le jet de feu lui-même est dessiné par le jeu, de la gueule à la cible — js/sorts.js, SOUFFLES : ici, seulement la gueule qui rougeoie.)
-    if s['feu']>.03:
+    if s['feu']>.03 and 'ombre' not in sys.argv[1:2]:   # (une lueur ne fait pas d'ombre)
         q=s['feu']; O+=[(lambda o:(setattr(o,'matrix_basis',Rm@o.matrix_basis),o)[1])(M2.boule_('halo',(0,-.34,-.06),.17*min(1,q*1.4),X.halo,(1,1.3,1),4))]
     # le feu dans la cage
     if mo<.8:
