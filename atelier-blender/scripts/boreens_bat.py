@@ -106,8 +106,8 @@ def maison(a=-9*pi/180):
     A_+=mat_b((2.35,3.35,0),5.0,1.55,.70,a)
     O+=solb(r,62)+ici(A_,p,a); return O+neige_ciel(O,-4.4,4.4,-4.4,4.4,.68,.09,9,.05,neigeux(r,62,nu),lambda x,y:nu(x,y)*.8)+verdure(bord(3.6,3.6,34,.9,1.05,lambda x,y:nu(x,y)>0,31),.08,.20)
 # ======== la tour de guet
-def tour_guet():
-    """la tour de bois : fruit marqué, quatre angles de troncs sur leurs dés de pierre, croix, plate-forme à créneaux de planches, toit en pavillon"""
+def tour_guet(complet=True):
+    """la tour de bois : fruit marqué, quatre angles de troncs sur leurs dés de pierre, croix, plate-forme à créneaux de planches, toit en pavillon ; complet=False : sans le sol, pour le bastion d'un rempart"""
     graine(631); r=3.95; O=[]; b,t=1.52,1.14; H=5.28; e=lambda z:b+(t-b)*z/H
     # le socle
     c=b+.10; O+=[x for p,q in(((-c,-c),(c,-c)),((c,-c),(c,c)),((c,c),(-c,c)),((-c,c),(-c,-c))) for x in mur_pierre(p,q,1.18,.22,.46,.30,retrait=.06)]
@@ -138,6 +138,7 @@ def tour_guet():
     for c_ in C: u=(V(s)-V(c_)); O+=madriers('aretier',[(V(c_)-u*.06+Z*.10,V(s)+Z*.10,.24,.15)],X.brun,.02)+neige_fil([V(c_)-u*.05+Z*.18,V(s)-u*.06+Z*.18],.085,.06,.60,c_[0]*3+c_[1])
     O+=pile_epi((0,0,z+hh))+vasque((-.50,-.62,H+.66),.80,34)+troncs_('pied',[((-.50,-.62,H+.1),(-.50,-.62,H+.68),.10,.09)],X.brun)
     O+=mat_b((-.98,.98,H+.1),4.95,1.60,.74,0,False)+ici(bande_b(1.50,.46,True),(.62,-1.77,H+.80))+ici(bande_b(1.95,.46,True),(1.77,-.52,H+.80),G)
+    if not complet: return O+neige_ciel(O,-2.2,2.2,-2.2,2.2,.50,.09,13,.055)
     # au pied : rochers, pieux, un tonneau de javelots
     O+=pieux_b([(-2.45,-1.15,1.95,-.10,-.02),(-2.60,-.72,1.70,-.16,.02),(-2.35,-.35,2.05,-.02,.05),(2.40,1.75,1.95,.05,.05),(2.62,1.30,2.15,.12,-.03),(2.70,.92,1.65,.16,-.06)],.085)+rochers([(-.55,-2.62,.46),(.12,-2.75,.27),(-2.75,-1.55,.34),(-2.95,.35,.26),(-2.9,1.6,.34),(2.95,1.75,.32),(2.35,-1.75,.30),(1.2,2.6,.34),(-1.4,2.6,.30)],3)
     O+=touffes([(.35,-2.55),(-2.0,-2.35),(-2.95,-1.0),(1.75,-2.6),(2.95,.05),(2.85,-1.2),(-.75,-3.05)],.44,22)+dalles_(lambda x,y:.8 if y<.75 and x>2.4 else 0,2.4,3.7,-.65,.75,.44)

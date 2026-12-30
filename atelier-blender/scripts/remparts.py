@@ -190,6 +190,7 @@ PEUPLES={
  'solarien':dict(dossier='solariens/',matieres=SO.matieres_sol,module=sol_module,joint=sol_joint,tourelle=sol_tourelle,tour_porte=sol_tour_porte,porte=sol_porte,vantail=sol_vantail,tour=sol_tour)}
 
 import remparts_peuples; remparts_peuples.ajoute(globals())   # les orques et les mages
+import boreens_remparts; boreens_remparts.ajoute(globals())   # les Boréens
 
 # ======== LES IMAGES (monte_remparts.py les range sur la planche) : 3 pixels d'image par pixel monde.
 K=3; PX=MONDE*K; CASE=32*K
