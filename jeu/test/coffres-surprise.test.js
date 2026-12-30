@@ -111,7 +111,13 @@ console.log('\n--- Les écrans ---');
     plein = true; toucher({ act: 'acheterCoffre', arg: 'or', i: '1' }); plein = false;
     check(`${ecran} : téléphone plein, l’achat n’a pas lieu et l’écran le dit`, /cet achat n’a pas été fait/.test(texte()) && lu().couronnes === 200);
     toucher({ act: 'acheterCoffre', arg: 'or', i: '1' });
-    check(`${ecran} : second toucher, le coffre s’ouvre et dit ce qu’il donne`, /class="prog-ouverture" data-type="or"/.test(noeud.innerHTML) && (noeud.innerHTML.match(/class="prog-tirage"/g) || []).length === 5 && lu().couronnes === 50 && Object.values(lu().troupes).some((t) => t.fragments > 0));
+    check(`${ecran} : second toucher, le coffre s’ouvre et dit ce qu’il donne`, /class="prog-ouverture" data-type="or"/.test(noeud.innerHTML) && (noeud.innerHTML.match(/class="prog-tirage"/g) || []).length === 7 && lu().couronnes === 50 && Object.values(lu().troupes).some((t) => t.fragments > 0));
+    check(`${ecran} : plus assez pour un autre : il le dit, et mène à la boutique`, /Il te manque\s+100\s+pour en ouvrir un autre/.test(texte()) && /class="btn primary" data-ecran="boutique"/.test(noeud.innerHTML) && !/data-act="acheterCoffre"/.test(noeud.innerHTML));
+    memoire.set(PROGRESSION_KEY, JSON.stringify(riche(320)));
+    ouvrirProgression(ecran); toucher({ act: 'acheterCoffre', arg: 'or' }); toucher({ act: 'acheterCoffre', arg: 'or', i: '1' });
+    check(`${ecran} : coffre après coffre, un seul toucher à chaque fois, le prix écrit dessus`, /class="btn primary prog-encore" data-act="acheterCoffre" data-arg="or" data-i="1" data-m="0">Encore un/.test(noeud.innerHTML) && lu().couronnes === 170);
+    toucher({ act: 'acheterCoffre', arg: 'or', i: '1', m: '0' });
+    check(`${ecran} : … et il s’ouvre aussitôt`, /class="prog-scene"/.test(noeud.innerHTML) && lu().couronnes === 20);
   }
   ouvrirProgression('probas', 'or+');
   check('toutes les chances : les tableaux, la règle du tirage, et les dix-sept troupes qui peuvent en sortir', /parmi toutes celles du jeu/.test(texte()) && !/une de tes troupes débloquées/.test(texte()) && (noeud.innerHTML.match(/<span class="prog-sorties">([\s\S]*?)<\/li>/g) || []).join('').split('<small>').length - 1 === 17);

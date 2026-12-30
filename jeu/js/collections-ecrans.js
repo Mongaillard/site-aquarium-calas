@@ -384,32 +384,29 @@ export function htmlBourses(profil) {
 /** Le nombre de choses qui attendent dans la saison : les paliers à prendre. */
 export const aPrendreDansLaSaison = (profil) => etatDeLaSaison(profil, o.jour()).aPrendre;
 
-/** À l'ouverture d'un coffre : ses emblèmes, ce qu'une collection avancée donne alors, et ses Éclats. */
-export function htmlPiecesDuCoffre(resultat, delai) {
-  const lignes = [];
-  let rang = 0;
-  const ligne = (image, titre, sous, gain) => lignes.push(`
-    <li class="prog-tirage col-tirage" style="animation-delay:${delai + rang++ * 140}ms">
-      ${image}
-      <span class="prog-tirage-texte"><b>${titre}</b><small>${sous}</small></span>
-      <span class="prog-gain">${gain}</span>
-    </li>`);
+/** L'étiquette dorée de ce qu'on vient de gagner. */
+export const etiquetteNouveau = () => `<span class="col-nouveau">${txt('Nouveau')}</span>`;
+
+/**
+ * À l'ouverture d'un coffre : ses Éclats, ses emblèmes, ce qu'une collection avancée donne alors — une carte chacun
+ * (`{image, nom, sous, gain, categorie, nouveau}`), dans l'ordre où l'écran d'ouverture les fait sortir.
+ */
+export function cartesDesPieces(resultat) {
+  const cartes = [], fixes = R.collections.eclats.parCoffre[resultat.coffre] || 0;
+  if (fixes) cartes.push({ image: `<span class="col-monnaie eclat">${iconeSVG('eclat', 26)}</span>`, nom: txt('Éclats'), sous: txt('dans chaque coffre'), gain: `+${eclats(fixes)}` });
   for (const t of resultat.pieces) {
     const p = PIECES[t.piece];
-    ligne(`<span class="prog-vignette col-vignette">${htmlEmbleme(t.piece)}</span>`, p.nom,
-      `${rarete(p)} · ${collectionDuJeu(p.collection).nom}`, t.doublon ? txt`Doublon : +${eclats(t.eclats)}` : `<span class="col-nouveau">${txt('Nouveau')}</span>`);
+    cartes.push({ image: htmlEmbleme(t.piece), nom: p.nom, sous: `${rarete(p)} · ${collectionDuJeu(p.collection).nom}`, categorie: p.rarete, nouveau: !t.doublon,
+      gain: t.doublon ? txt`Doublon : +${eclats(t.eclats)}` : etiquetteNouveau() });
   }
   for (const e of resultat.evenements) {
     if (e.type !== 'piece' || e.origine !== 'collection') continue;
     const p = PIECES[e.piece];
     // (Un mot de titre n'a pas d'image : des guillemets en tiennent lieu.)
     const image = p.genre === 'grade' || p.genre === 'epithete' ? `<b class="col-guillemets" aria-hidden="true">${txt('«\u00a0»')}</b>` : htmlPiece(e.piece);
-    ligne(`<span class="prog-vignette col-vignette">${image}</span>`, p.genre === 'epithete' ? txt`… ${p.nom}` : p.nom,
-      `${NOMS_DES_GENRES[p.genre]} · ${collectionDuJeu(p.collection).nom}`, `<span class="col-nouveau">${txt('Gagné')}</span>`);
+    cartes.push({ image, nom: p.genre === 'epithete' ? txt`… ${p.nom}` : p.nom, sous: `${NOMS_DES_GENRES[p.genre]} · ${collectionDuJeu(p.collection).nom}`, categorie: p.rarete, nouveau: true, gain: `<span class="col-nouveau">${txt('Gagné')}</span>` });
   }
-  const fixes = R.collections.eclats.parCoffre[resultat.coffre] || 0;
-  if (fixes) ligne(`<span class="prog-vignette col-monnaie eclat">${iconeSVG('eclat', 26)}</span>`, txt('Éclats'), txt('dans chaque coffre'), `+${eclats(fixes)}`);
-  return lignes.join('');
+  return cartes;
 }
 
 /** Ce que la boutique dit des emblèmes du jour : combien il en reste, ou pourquoi il n'y en a plus. */

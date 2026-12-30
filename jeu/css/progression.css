@@ -162,16 +162,76 @@
 .prog-probas td:first-child { color: var(--text); }
 .prog-regles { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.5; color: var(--muted); }
 
-.prog-tirage {
-  display: flex; align-items: center; gap: 10px; padding: 6px 8px;
-  border: 1px solid var(--border); border-radius: var(--radius);
-  opacity: 0; animation: prog-apparait .32s ease-out forwards;
+/* L'ouverture d'un coffre (ecranOuverture, js/progression-ecrans.js). La scène et le butin partagent la même place : l'une cède à l'autre. */
+.prog-scene { position: relative; display: grid; min-height: min(420px, 57vh); --h: min(285px, 39vh); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  border-radius: 12px; background: radial-gradient(circle at 50% 42%, #6b4a2c, #2c1c10 62%, #180e07); box-shadow: inset 0 0 0 2px #8d6a35, inset 0 0 34px #000; }
+.prog-scene > .prog-ouverture, .prog-scene > .prog-sortie, .prog-scene > .prog-tirages { grid-area: 1 / 1; }
+.prog-scene > .prog-ouverture { align-self: end; justify-self: center; margin: 0 0 6px; width: min(170px, 23vh); height: auto; aspect-ratio: 10 / 11; animation: scene-cede .3s ease-in var(--fin) both; }
+@keyframes scene-cede { to { opacity: 0; transform: translateY(20px) scale(.8); visibility: hidden; } }
+.prog-sortie { position: relative; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.prog-vedette {
+  position: absolute; left: 50%; top: 14px; height: var(--h); aspect-ratio: 5 / 7.4; margin-left: calc(var(--h) * -.338); -webkit-perspective: 900px; perspective: 900px; opacity: 0;
+  animation: carte-sort calc(var(--carte) + 180ms + var(--tenue, 0ms)) cubic-bezier(.3, .1, .3, 1) calc(var(--ouverture) + var(--i) * var(--carte)) both;
 }
-@keyframes prog-apparait { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .prog-tirage { animation-duration: 1ms; animation-delay: 0ms !important; } }
-.prog-tirage-texte { display: grid; flex: 1; min-width: 0; }
-.prog-tirage-texte small { font-size: 12px; color: var(--muted); }
+@keyframes carte-sort {
+  0% { opacity: 0; transform: translateY(74%) scale(.10) rotate(-14deg); } 5% { opacity: 1; }
+  22% { opacity: 1; transform: translateY(-2%) scale(1.05) rotate(2deg); } 30% { transform: none; }
+  86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14%) scale(.82); }
+}
+.prog-tourne { position: absolute; inset: 0; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; animation: carte-tourne calc(var(--carte) * .30) ease-out calc(var(--ouverture) + var(--i) * var(--carte) + var(--carte) * .16) both; }
+@keyframes carte-tourne { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+.prog-dos, .prog-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 12px; overflow: hidden; border: 3px solid var(--carte-bord); box-shadow: inset 0 0 0 2px #1a120a, 0 10px 26px rgba(0, 0, 0, .45); }
+.prog-dos { display: grid; place-items: center; transform: rotateY(180deg); background: radial-gradient(circle, rgba(255, 220, 150, .28), rgba(0, 0, 0, .45) 72%), url("../assets/interface/cuir.webp") 0 0 / 128px, #2a1d12; color: #e9c476; }
+.prog-dos svg { width: 62%; height: auto; filter: drop-shadow(0 4px 8px #000); }
+.prog-face { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 8px 9px; text-align: center; background: linear-gradient(#fbf3df, #e9d9b6); color: #2b1c0e; }
+.prog-face-image { flex: 1; min-height: 0; align-self: stretch; display: grid; place-items: center; margin: 0 -8px 4px; background: var(--carte-fond); border-bottom: 2px solid var(--carte-bord); overflow: hidden; color: #f4dda6; }
+#progression .prog-face-image .col-monnaie.eclat, #progression .prog-tirage-image .col-monnaie.eclat { display: grid; place-items: center; width: 100%; height: 100%; background: none; border: 0; box-shadow: none; }
+.prog-face-image .col-monnaie svg { width: 104px; height: 104px; }
+.prog-tirage-image .col-monnaie svg { width: 42px; height: 42px; }
+.prog-face-image .piece-embleme { width: min(150px, 80%); }
+.prog-face-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.prog-face b { font-size: 16px; line-height: 1.1; }
+.prog-face small { font-size: 11.5px; line-height: 1.2; color: #5d4932; }
+.prog-face .prog-gain { font-size: 17px; }
+.prog-face .prog-barre { width: 78%; }
+.prog-face-neuve { position: absolute; top: 9px; left: 0; right: 0; margin: auto; width: max-content; max-width: 92%; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #f0cd84; color: #33200c; box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+.prog-vedette, .prog-tirage { --carte-bord: #a98d63; --carte-fond: radial-gradient(circle at 50% 30%, #b9ab90, #594a37); --carte-lueur: rgba(255, 233, 180, .75); }
+.prog-vedette[data-categorie="rare"], .prog-tirage[data-categorie="rare"] { --carte-bord: #2f7fc4; --carte-fond: radial-gradient(circle at 50% 30%, #86bdea, #1d4a78); --carte-lueur: rgba(110, 190, 255, .95); }
+.prog-vedette[data-categorie="epique"], .prog-tirage[data-categorie="epique"] { --carte-bord: #8a4fd0; --carte-fond: radial-gradient(circle at 50% 30%, #c39bf0, #43217a); --carte-lueur: rgba(190, 130, 255, .95); }
+.prog-vedette.neuve { --carte-lueur: rgba(255, 205, 90, 1); }
+/* Les rayons derrière la carte : ils s'ouvrent quand elle se retourne, à la couleur de sa rareté. */
+.prog-halo { position: absolute; left: 50%; top: 50%; width: calc(var(--h) * 1.7); height: calc(var(--h) * 1.7); margin: calc(var(--h) * -.85); border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--carte-lueur) 18%, transparent 68%), repeating-conic-gradient(var(--carte-lueur) 0 5deg, transparent 9deg 19deg, var(--carte-lueur) 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%); mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: carte-halo calc(var(--carte) * .8 + var(--tenue, 0ms)) ease-out calc(var(--ouverture) + var(--i) * var(--carte) + var(--carte) * .26) both; }
+@keyframes carte-halo { 0% { opacity: 0; transform: scale(.4) rotate(0); } 25% { opacity: .85; } 80% { opacity: .7; } 100% { opacity: 0; transform: scale(1.05) rotate(28deg); } }
+.prog-passer { position: absolute; right: 8px; bottom: 8px; z-index: 2; animation: scene-cede .15s linear var(--fin) both; }
+
+/* Le butin, toutes cartes ensemble, puis ce qu'on peut faire ensuite. */
+.prog-tirages { align-content: center; }
+.prog-scene > .prog-tirages { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin: 0; padding: 9px; list-style: none; }
+.prog-tirage {
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 3px 5px; text-align: center; overflow: hidden;
+  border: 2px solid var(--carte-bord); border-radius: 9px; background: linear-gradient(#fbf3df, #e9d9b6); color: #2b1c0e; box-shadow: 0 2px 7px rgba(0, 0, 0, .35);
+  opacity: 0; animation: prog-apparait .32s cubic-bezier(.3, 1.4, .5, 1) forwards;
+}
+@keyframes prog-apparait { from { opacity: 0; transform: translateY(14px) scale(.6); } to { opacity: 1; transform: none; } }
+.prog-tirage-image { align-self: stretch; display: grid; place-items: center; height: 64px; margin: 0 -3px 3px; background: var(--carte-fond); overflow: hidden; color: #f4dda6; }
+.prog-tirage-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.prog-tirage-texte { display: grid; place-items: center; width: 100%; min-height: 24px; }
+.prog-tirage-texte b { font-size: 10.5px; line-height: 1.12; overflow-wrap: anywhere; }
+.prog-tirage .prog-gain { font-size: 12.5px; }
+.prog-tirage > .col-nouveau { position: absolute; top: 48px; left: 0; right: 0; border-radius: 0; font-size: 9.5px; line-height: 1.25; padding: 1px 0 2px; white-space: nowrap; }
 .prog-gain { flex: none; font-weight: 650; color: var(--gold); font-variant-numeric: tabular-nums; }
+.prog-apres .modal-actions { margin-top: 10px; }
+.prog-apres { visibility: hidden; animation: prog-suite .3s ease-out both; }
+@keyframes prog-suite { from { opacity: 0; visibility: visible; transform: translateY(8px); } to { opacity: 1; visibility: visible; transform: none; } }
+.prog-encore { flex-basis: 100%; }
+.prog-apres .prog-bourse { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .prog-sortie, .prog-passer, .prog-scene > .prog-ouverture { display: none; }
+  .prog-tirage, .prog-apres { animation-duration: 1ms; animation-delay: 0ms !important; }
+}
 
 .prog-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .prog-troupe {

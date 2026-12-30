@@ -28,7 +28,7 @@ import { PIECES } from './collections-config.js';
 import { htmlPiece, htmlMedaillon, titreDuBlason, reglerPeupleDesTeintures } from './blason.js';
 import {
   brancherCollections, ECRANS_DES_COLLECTIONS, agirSurLesCollections, eclats, htmlJoueur, htmlBourses,
-  aPrendreDansLaSaison, aLaSaisonDuJour, htmlPiecesDuCoffre, htmlRayonDesCollections, pieceEnEtiquette, resumeDesGains, enEuros,
+  aPrendreDansLaSaison, aLaSaisonDuJour, cartesDesPieces, etiquetteNouveau, htmlRayonDesCollections, pieceEnEtiquette, resumeDesGains, enEuros,
   boutonAutreMonnaie, deuxPrix,
 } from './collections-ecrans.js';
 import { brancherDefis, ECRANS_DES_DEFIS, agirSurLesDefis, htmlTuileDesDefis } from './defis-ecrans.js';
@@ -393,33 +393,104 @@ function ecranProbas(arg) {
     <p class="hint">${txt('Ces chances sont les mêmes pour tout le monde, à chaque coffre.')}</p>` : ''}`, { retour: 'coffres' });
 }
 
-/** Le temps que met le coffre à s'ouvrir (voir .prog-ouverture dans la feuille de style) : les tirages attendent. */
-const OUVERTURE_MS = 1000;
+// --- L'ouverture d'un coffre --------------------------------------------------------
+// Le coffre s'ouvre ; ses cartes en sortent une à une, dos d'abord, se retournent, puis cèdent la place à la suivante ; à la
+// fin, toutes ensemble, et le bouton qui ouvre le coffre d'après. Tout est minuté par la feuille de style (.prog-scene) : toucher
+// la scène avance l'horloge de ses animations jusqu'à la carte suivante, « Tout voir » jusqu'au bout.
+
+/** Le temps que met le coffre à s'ouvrir, celui d'une carte, et ce que la dernière reste en plus (en ms). */
+const OUVERTURE_MS = 1000, CARTE_MS = 1150, DERNIERE_MS = 450;
+const RANG_DES_CATEGORIES = { commune: 1, rare: 2, epique: 3 };
+/** Quand une ouverture de `n` cartes a tout montré. */
+const finDeLOuverture = (n) => OUVERTURE_MS + n * CARTE_MS + DERNIERE_MS;
+
+/** Les cartes d'un coffre ouvert, les plus belles en dernier : Éclats, emblèmes, puis les troupes, de la plus commune à celle qu'on n'avait pas. */
+function cartesDuCoffre(resultat, profil) {
+  const troupes = resultat.tirages.map((t) => {
+    const c = t.categorie || t.tiree, nom = R.nomsDesCategories[c] || '';
+    return {
+      troupe: t.troupe, fragments: t.troupe ? t.fragments : 0, categorie: c, nouveau: !!t.nouvelle, rang: (RANG_DES_CATEGORIES[c] || 0) + (t.nouvelle ? 10 : 0),
+      image: t.troupe && portraitDe(t.troupe, civ) ? `<img src="${portraitDe(t.troupe, civ)}" alt="" decoding="async">` : iconeSVG(t.troupe ? UNIT_TYPES[t.troupe].icon : 'coffre', 40),
+      nom: t.troupe ? nomTroupe(t.troupe) : txt('Éclats'),
+      sous: `<span class="prog-categorie" data-categorie="${c}">${nom}</span>${t.genre === 'garanti' ? ` · ${txt('garanti')}` : ''}`,
+      gain: `+${t.fragments ? compte(t.fragments, accord(t.fragments, 'fragment')) : compte(t.eclats, accord(t.eclats, 'Éclat'))}`,
+    };
+  }).sort((a, b) => a.rang - b.rang);
+  // Où en est la troupe après cette carte : deux cartes de la même troupe la font avancer deux fois.
+  const reste = {};
+  for (const c of [...troupes].reverse()) {
+    if (!c.troupe || !c.fragments) continue;
+    const v = versLeNiveauSuivant(profil, c.troupe), apres = reste[c.troupe] || 0;
+    if (v && v.fragments >= apres) c.barre = { fragments: v.fragments - apres, cout: v.cout };
+    reste[c.troupe] = apres + c.fragments;
+  }
+  return [...cartesDesPieces(resultat), ...troupes];
+}
+
+/** Le bouton qui ouvre le coffre d'après : le suivant de la réserve, ou le même acheté encore, avec ce qu'il reste en bourse. */
+function htmlEncoreUnCoffre(resultat, profil) {
+  if (!resultat.surprise) return profil.coffres.length ? `<button class="btn primary" data-act="ouvrir" data-i="0">${txt`Coffre suivant (${profil.coffres.length})`}</button>` : '';
+  const c = catalogueBoutique(profil, heure(), jourLocal()), x = c.coffres.find((a) => a.type === resultat.coffre);
+  const achats = [['0', x.prix, c.couronnes, couronnes], ['1', x.prixEclats, c.eclats, eclats]].filter(([, prix, solde]) => solde >= prix);
+  // (Le prix est écrit dessus : un seul toucher suffit. La monnaie du dernier achat passe devant.)
+  if (resultat.enEclats) achats.reverse();
+  const encore = achats.slice(0, 1).map(([m, prix, , dire]) => `<button class="btn primary prog-encore" data-act="acheterCoffre" data-arg="${x.type}" data-i="1" data-m="${m}">${txt`Encore un : ${dire(prix)}`}</button>`).join('');
+  return `
+    ${encore || `<p class="hint">${txt`Il te manque ${couronnes(x.prix - c.couronnes)} pour en ouvrir un autre.`}</p><button class="btn primary" data-ecran="boutique">${txt('Boutique')}</button>`}
+    <p class="prog-bourse prog-bourse-coffres">${couronnes(c.couronnes, 18)} <span class="prog-bourse-eclats">${eclats(c.eclats, 18)}</span></p>
+    <button class="btn" data-ecran="coffres">${txt('Coffres')}</button>`;
+}
 
 function ecranOuverture(resultat, profil) {
-  const lignes = resultat.tirages.map((t, i) => `
-    <li class="prog-tirage" style="animation-delay:${OUVERTURE_MS + i * 140}ms">
-      ${t.troupe ? vignette(t.troupe) : `<span class="prog-vignette">${iconeSVG('coffre', 26)}</span>`}
-      <span class="prog-tirage-texte">
-        <b>${t.troupe ? nomTroupe(t.troupe) : txt('Éclats')}</b>
-        <small><span class="prog-categorie" data-categorie="${t.categorie || t.tiree}">${R.nomsDesCategories[t.categorie || t.tiree] || ''}</span>${t.genre === 'garanti' ? ` · ${txt('garanti')}` : ''}</small>
-        ${t.nouvelle ? `<small><span class="col-nouveau">${txt('Nouvelle troupe')}</span></small>` : ''}
-      </span>
-      <span class="prog-gain">+${t.fragments ? compte(t.fragments, accord(t.fragments, 'fragment')) : compte(t.eclats, accord(t.eclats, 'Éclat'))}</span>
-    </li>`).join('');
+  const cartes = cartesDuCoffre(resultat, profil), fin = finDeLOuverture(cartes.length);
   const prets = resultat.evenements.filter((e) => e.type === 'ameliorationPossible');
-  // Le coffre s'ouvre en trois images, l'une après l'autre (jamais de fondu) ; ses tirages paraissent ensuite.
+  const vedettes = cartes.map((c, i) => `
+    <li class="prog-vedette${c.nouveau ? ' neuve' : ''}" data-categorie="${c.categorie || ''}" style="--i:${i}${i === cartes.length - 1 ? `;--tenue:${DERNIERE_MS}ms` : ''}">
+      <span class="prog-halo"></span>
+      <span class="prog-tourne">
+        <span class="prog-dos">${iconeSVG('coffre', 44)}</span>
+        <span class="prog-face">
+          <span class="prog-face-image">${c.image}</span>
+          ${c.nouveau && c.troupe ? `<span class="prog-face-neuve">${txt('Nouvelle troupe')}</span>` : ''}
+          <b>${c.nom}</b><small>${c.sous}</small>
+          <span class="prog-gain">${c.gain}</span>
+          ${c.barre ? `<span class="prog-barre"><span style="width:${part(c.barre.fragments / c.barre.cout)}"></span></span><small>${nombre(c.barre.fragments)} / ${nombre(c.barre.cout)}</small>` : ''}
+        </span>
+      </span>
+    </li>`).join('');
+  const butin = [...cartes].reverse().map((c, i) => `
+    <li class="prog-tirage" data-categorie="${c.categorie || ''}" style="animation-delay:${fin + i * 45}ms">
+      <span class="prog-tirage-image">${c.image}</span>
+      <span class="prog-tirage-texte"><b>${c.nom}</b></span>
+      <span class="prog-gain">${c.troupe ? `+${nombre(c.fragments)}` : c.gain}</span>
+      ${c.nouveau && c.troupe ? etiquetteNouveau() : ''}
+    </li>`).join('');
   montrer(R.coffres[resultat.coffre].nom, `
-    <div class="prog-ouverture" data-type="${resultat.coffre}">${ETATS_DE_COFFRE.map((etat, i) => coffre(resultat.coffre, etat, 190, `e${i + 1}`)).join('')}</div>
-    <ul class="prog-tirages">${lignes}${htmlPiecesDuCoffre(resultat, OUVERTURE_MS + resultat.tirages.length * 140)}</ul>
-    ${prets.length ? `<p class="prog-annonce">${txt`Tu peux améliorer : ${prets.map((e) => `<button class="btn small prog-attend" data-ecran="fiche" data-arg="${e.troupe}">${nomTroupe(e.troupe)}</button>`).join(' ')}`}</p>` : ''}
-    <div class="modal-actions">
-      ${profil.coffres.length ? `<button class="btn primary" data-act="ouvrir" data-i="0">${txt`Coffre suivant (${profil.coffres.length})`}</button>` : ''}
-      ${resultat.surprise ? `<button class="btn" data-ecran="coffres">${txt('Coffres')}</button>` : ''}
-      <button class="btn ${profil.coffres.length ? '' : 'primary'}" data-ecran="troupes">${txt('Mes troupes')}</button>
-      <button class="btn" data-ecran="album">${txt('Mon album')}</button>
-      <button class="btn" data-act="fermer">${txt('Fermer')}</button>
+    <div class="prog-scene" data-act="carteSuivante" style="--n:${cartes.length};--ouverture:${OUVERTURE_MS}ms;--carte:${CARTE_MS}ms;--fin:${fin}ms">
+      <div class="prog-ouverture" data-type="${resultat.coffre}">${ETATS_DE_COFFRE.map((etat, i) => coffre(resultat.coffre, etat, 190, `e${i + 1}`)).join('')}</div>
+      <ol class="prog-sortie" aria-hidden="true">${vedettes}</ol>
+      <ul class="prog-tirages">${butin}</ul>
+      <button class="btn small prog-passer" data-act="toutVoir">${txt('Tout voir')}</button>
+    </div>
+    <div class="prog-apres" style="animation-delay:${fin}ms">
+      <div class="modal-actions">${htmlEncoreUnCoffre(resultat, profil)}</div>
+      ${prets.length ? `<p class="prog-annonce">${txt`Tu peux améliorer : ${prets.map((e) => `<button class="btn small prog-attend" data-ecran="fiche" data-arg="${e.troupe}">${nomTroupe(e.troupe)}</button>`).join(' ')}`}</p>` : ''}
+      <div class="modal-actions">
+        <button class="btn ${resultat.surprise || profil.coffres.length ? '' : 'primary'}" data-ecran="troupes">${txt('Mes troupes')}</button>
+        <button class="btn" data-ecran="album">${txt('Mon album')}</button>
+        <button class="btn" data-act="fermer">${txt('Fermer')}</button>
+      </div>
     </div>`);
+}
+
+/** Avance l'ouverture jusqu'à la carte suivante, ou jusqu'au bout (`toutes`) : ses animations sautent ensemble à cet instant. */
+function avancerLOuverture(toutes) {
+  const n = noeud(), scene = n && n.querySelector ? n.querySelector('.prog-scene') : null, apres = scene && n.querySelector('.prog-apres');
+  if (!apres || !apres.getAnimations) return;
+  const horloge = apres.getAnimations()[0], t = horloge ? Number(horloge.currentTime) : Infinity, cartes = Number(scene.style.getPropertyValue('--n')), fin = finDeLOuverture(cartes);
+  if (!(t < fin)) return;
+  const k = Math.floor((t - OUVERTURE_MS) / CARTE_MS) + 1, vers = toutes || k >= cartes ? fin : OUVERTURE_MS + Math.max(0, k) * CARTE_MS;
+  for (const a of [...scene.getAnimations({ subtree: true }), horloge]) a.currentTime = Number(a.currentTime) + vers - t;
 }
 
 function carteTroupe(profil, type) {
@@ -817,6 +888,7 @@ function agir(act, arg, i, m) {
   if (agirSurLesCollections(act, arg, i, profil, (p, message, confirmer) => ecranBoutique(p, message, { confirmer }), m)) return undefined;
   if (agirSurLesDefis(act, arg, i, profil)) return undefined;
   if (agirSurLesCartes(act, arg, i)) return undefined;
+  if (act === 'carteSuivante' || act === 'toutVoir') return avancerLOuverture(act === 'toutVoir');
   if (act === 'ouvrir') {
     const r = ouvrirCoffre(profil, Number(i) || 0, Math.random);
     if (r.erreur) return ecranCoffres(profil);
@@ -836,7 +908,7 @@ function agir(act, arg, i, m) {
     if (r.erreur) return redire(profil);
     // (Sans place pour le retenir, l'achat n'a pas lieu : ni Couronnes parties, ni contenu montré.)
     if (!retenir(r.profil)) { surChangement(profil); return redire(profil, txt('Sauvegarde impossible sur cet appareil : cet achat n’a pas été fait.')); }
-    return ecranOuverture(r, r.profil);
+    return ecranOuverture({ ...r, enEclats }, r.profil);
   }
   if (act === 'essayer') {
     if (!surEssai || profil.debloquees[arg]) return ecranFiche(arg, profil);

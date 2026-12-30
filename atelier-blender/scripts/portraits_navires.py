@@ -1,5 +1,5 @@
 # portraits_navires.py : le portrait des navires, des engins et de l'Hydre (jeu/assets/portrait-….webp), pris de trois quarts dans leurs propres images.
-import os,sys; import numpy as np; from PIL import Image,ImageFilter; from couleurs import vif; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W,H=90,108
+import os,sys; import numpy as np; from PIL import Image,ImageFilter; from couleurs import vif; S=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); W,H=240,288
 P={'bateau-peche':('repos_1_00',.50,.47,1.0),'trireme':('repos_1_00',.52,.46,.90),'grand-navire':('repos_1_00',.52,.46,.88),
  'belier':('repos_1_00',.54,.50,.84),'catapulte':('repos_1_00',.50,.47,.98),'hydre':('repos_1_00',.66,.34,.60),
  'orc-belier':('repos_1_00',.56,.52,.86),'orc-lance-rocs':('repos_1_00',.50,.47,.96),'mage-belier':('repos_1_00',.54,.50,.86),'mage-canon':('repos_1_00',.52,.48,.96),'mage-dragon':('repos_1_00',.70,.42,.62),

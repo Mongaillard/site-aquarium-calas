@@ -130,8 +130,12 @@ Math.random = hasard;
 const ouverture = noeud.innerHTML;
 check('ouvrir un coffre d’or : ses trois images dans l’ordre — fermé, entrouvert, ouvert',
   /class="prog-ouverture" data-type="or">\s*<img class="prog-coffre-img e1" src="assets\/coffres\/coffre-or-ferme\.webp"[^>]*><img class="prog-coffre-img e2" src="assets\/coffres\/coffre-or-entrouvert\.webp"[^>]*><img class="prog-coffre-img e3" src="assets\/coffres\/coffre-or-ouvert\.webp"/.test(ouverture));
-const delais = [...ouverture.matchAll(/class="prog-tirage" style="animation-delay:(\d+)ms"/g)].map((m) => Number(m[1]));
-check('… ses cinq tirages paraissent après l’ouverture, l’un après l’autre', delais.length === 5 && delais[0] >= 1000 && delais.every((d, i) => i === 0 || d > delais[i - 1]) && aVirgule(ouverture).length === 0);
+const delais = [...ouverture.matchAll(/class="prog-tirage" data-categorie="\w*" style="animation-delay:(\d+)ms"/g)].map((m) => Number(m[1]));
+const vedettes = [...ouverture.matchAll(/<li class="prog-vedette( neuve)?" data-categorie="(\w*)" style="--i:(\d+)/g)], CARTES = 5 + 1 + 1, RANGS = ['commune', 'rare', 'epique'];   // (cinq tirages, un emblème, les Éclats)
+check('… ses cartes sortent une à une, les Éclats d’abord, la plus rare en dernier', vedettes.length === CARTES && vedettes.every((v, i) => Number(v[3]) === i) && vedettes[0][2] === '' && vedettes.slice(2).every((v, i, t) => i === 0 || RANGS.indexOf(v[2]) >= RANGS.indexOf(t[i - 1][2])), vedettes.map((v) => v[2]).join());
+check('… puis elles paraissent toutes ensemble, la plus rare en tête, une fois la dernière sortie', delais.length === CARTES && delais[0] > 1000 + CARTES * 1000 && delais.every((d, i) => i === 0 || d > delais[i - 1])
+  && ouverture.indexOf('class="prog-tirage" data-categorie="rare"') > 0 && ouverture.indexOf('class="prog-tirage" data-categorie="rare"') < ouverture.indexOf('class="prog-tirage" data-categorie="commune"') && aVirgule(ouverture).length === 0);
+check('… « Tout voir » saute au bout, et le coffre suivant s’ouvre d’un seul toucher', /data-act="toutVoir"/.test(ouverture) && /class="btn primary" data-act="ouvrir" data-i="0">Coffre suivant \(2\)/.test(ouverture));
 check('… le coffre ouvert a quitté la réserve', JSON.parse(memoire.get(PROGRESSION_KEY)).coffres.length === 2);
 const feuille = fs.readFileSync(path.join(RACINE, 'css/progression.css'), 'utf8');
 check('la feuille de style enchaîne les trois images sans fondu : chacune paraît d’un coup',
