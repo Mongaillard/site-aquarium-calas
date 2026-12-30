@@ -1044,12 +1044,13 @@ export const CIVILISATIONS = {
       'Technologie propre : Rites interdits, les ossements restent 40 secondes et se relèvent avec toute leur vie.',
     ],
     mods: {},
-    // (À 22 points de vie chacun, la paire encaissait trop : les autres peuples ne gagnaient plus que 38 combats sur cent, pouvoirs compris ; à 16 et 17, ils en gagnent 47.)
+    // (Deux squelettes frappent à peine plus qu'un soldat, et encaissent à peine plus. L'archer surtout : l'ordinateur en fait le gros de son armée,
+    // et à 3 d'attaque la paire tirait une fois et demie trop fort — 85 parties gagnées sur cent. Ainsi, une sur deux ; outils/peuples.mjs, outils/duels.mjs.)
     // `paire` : tant à la fois pour un seul prix ; `os` : laisse des ossements ; `releve` : les relève, à tant de cases, un toutes les tant de secondes.
     troupes: {
-      militia: { paire: 2, pop: 0.5, os: true, hp: 16, attack: 5, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
-      spearman: { paire: 2, pop: 0.5, os: true, hp: 17, attack: 4, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
-      archer: { paire: 2, pop: 0.5, os: true, hp: 15, attack: 3, bonus: {}, trainTime: 20 },
+      militia: { paire: 2, pop: 0.5, os: true, hp: 25, attack: 3, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
+      spearman: { paire: 2, pop: 0.5, os: true, hp: 21, attack: 3, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
+      archer: { paire: 2, pop: 0.5, os: true, hp: 17, attack: 2, bonus: {}, trainTime: 20 },
       crossbowman: { os: true }, pavoisier: { os: true }, champion: { hp: 91 },
       priest: { heal: 4, releve: { portee: 5, cadence: 3 } },
       hydra: { morsures: 1, attack: 14, attackType: 'pierce', range: 3, projectile: true, hp: 240, bonus: { building: 7 }, laisse: 4 },

@@ -31,7 +31,7 @@ def ravive(P,U,im):
     N_=np.concatenate([n[f],n[cf]]).astype(np.float32)
     for hau in(.35,.6,.9,1.25):
         for az in np.arange(24)*np.pi/12+hau:
-            D=np.array([np.cos(az)*np.cos(hau),np.sin(hau),np.sin(az)*np.cos(hau)],np.float32); A=np.array([-np.sin(az),0,np.cos(az)],np.float32); B=np.cross(D,A); i=np.floor(G@A/.04).astype(np.int64); j=np.floor(G@B/.04).astype(np.int64); i-=i.min(); j-=j.min(); c=i*(j.max()+1)+j; z=G@D; m=np.full(c.max()+1,-1e9,np.float32); np.maximum.at(m,c,z); cos=np.abs(N_@D); vu|=(cos>.25)&(z>m[c]-.25-.055*np.sqrt(1-np.minimum(cos*cos,1))/np.maximum(cos,.25))
+            D=np.array([np.cos(az)*np.cos(hau),np.sin(hau),np.sin(az)*np.cos(hau)],np.float32); A=np.array([-np.sin(az),0,np.cos(az)],np.float32); B=np.cross(D,A); i=np.floor(G@A/.04).astype(np.int64); j=np.floor(G@B/.04).astype(np.int64); i-=i.min(); j-=j.min(); c=i*(j.max()+1)+j; c=np.unique(c,return_inverse=True)[1] if c.max()>3e8 else c; z=G@D; m=np.full(c.max()+1,-1e9,np.float32); np.maximum.at(m,c,z); cos=np.abs(N_@D); vu|=(cos>.25)&(z>m[c]-.25-.055*np.sqrt(1-np.minimum(cos*cos,1))/np.maximum(cos,.25))
     cache=np.zeros((h,l),bool); cache[cy[~vu[len(X):]],cx[~vu[len(X):]]]=True; print('clairs cachés',int(cache.sum()),'sur',len(cy),end=' '); vu=vu[:len(X)]; cache[y[~vu],x[~vu]]=True; y,x,f,X=y[vu],x[vu],f[vu],X[vu]
     for z in range(0,len(y),100000):   # le sens de la face compte comme une distance : un voisin tourné autrement est loin
         e=slice(z,z+100000); N=n[f[e]]; c=np.zeros((len(N),3)); b=np.zeros(len(N),bool)
