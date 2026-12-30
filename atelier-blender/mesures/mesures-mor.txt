@@ -1,0 +1,16 @@
+morts/centre-ville: bati('assets/morts/centre-ville.webp', 548, 458, 182.7, 241, 307)   // 80 Ko ; monte à 102.4 px, descend à 50.3 px, déborde de 80.3 / 102.4 px
+morts/caserne: bati('assets/morts/caserne.webp', 523, 425, 174.3, 246, 258)   // 80 Ko ; monte à 85.9 px, descend à 55.8 px, déborde de 81.9 / 92.4 px
+morts/archerie: bati('assets/morts/archerie.webp', 563, 443, 187.7, 267, 283)   // 80 Ko ; monte à 94.4 px, descend à 53.3 px, déborde de 88.9 / 98.7 px
+morts/ecurie: bati('assets/morts/ecurie.webp', 535, 417, 178.3, 263, 256)   // 72 Ko ; monte à 85.4 px, descend à 53.6 px, déborde de 87.6 / 90.7 px
+morts/atelier-siege: bati('assets/morts/atelier-siege.webp', 517, 407, 172.3, 244, 243)   // 66 Ko ; monte à 80.9 px, descend à 54.8 px, déborde de 81.3 / 91.1 px
+morts/forge: bati('assets/morts/forge.webp', 458, 345, 152.7, 222, 213)   // 55 Ko ; monte à 71.1 px, descend à 43.9 px, déborde de 73.9 / 78.7 px
+morts/temple: bati('assets/morts/temple.webp', 542, 463, 180.7, 248, 293)   // 72 Ko ; monte à 97.8 px, descend à 56.5 px, déborde de 82.5 / 98.1 px
+morts/maison: bati('assets/morts/maison.webp', 366, 297, 122.0, 164, 192)   // 41 Ko ; monte à 64.1 px, descend à 34.9 px, déborde de 54.5 / 67.5 px
+morts/moulin: bati('assets/morts/moulin.webp', 385, 335, 128.3, 178, 217)   // 39 Ko ; monte à 72.4 px, descend à 39.2 px, déborde de 59.2 / 69.1 px
+morts/camp-bucherons: bati('assets/morts/camp-bucherons.webp', 375, 302, 125.0, 178, 199)   // 38 Ko ; monte à 66.4 px, descend à 34.2 px, déborde de 59.2 / 65.8 px
+morts/camp-mineurs: bati('assets/morts/camp-mineurs.webp', 398, 295, 132.7, 178, 181)   // 36 Ko ; monte à 60.4 px, descend à 37.9 px, déborde de 59.2 / 73.5 px
+morts/ferme: bati('assets/morts/ferme.webp', 373, 304, 124.3, 175, 182)   // 40 Ko ; monte à 60.8 px, descend à 40.6 px, déborde de 58.2 / 66.1 px
+morts/tour-guet: bati('assets/morts/tour-guet.webp', 359, 373, 119.7, 156, 278)   // 39 Ko ; monte à 92.7 px, descend à 31.7 px, déborde de 51.9 / 67.8 px
+morts/chantier-grand: bati('assets/morts/chantier-grand.webp', 510, 372, 170.0, 252, 214)   // 3 cases, 155 Ko
+morts/chantier-petit: bati('assets/morts/chantier-petit.webp', 349, 263, 116.3, 168, 151)   // 3 cases, 85 Ko
+morts/champ: bati('assets/morts/champ.webp', 380, 263, 126.7, 182, 139)   // 3 cases, 106 Ko
