@@ -117,6 +117,21 @@ COUS=[((0,-.46,1.16),(0,.30,1),(0,-.86,2.52),(0,-1,-.36)),((-.20,-.52,1.12),(-.5
 RC=[.142,.134,.134,.128,.128,.122,.122]
 PATTES=[(-1,-.44),(1,-.44),(-1,.52),(1,.52)]
 def bezier(b,e,h,v,L1,L2,n=26): b,e,h,v=map(lambda q:A_(q,float),(b,e,h,v)); e=e/np.linalg.norm(e); v=v/np.linalg.norm(v); p1=b+e*L1; p2=h-v*L2; t=np.linspace(0,1,n)[:,None]; return (1-t)**3*b+3*(1-t)**2*t*p1+3*(1-t)*t*t*p2+t**3*h
+def pas(s,x,S,D=.62,H=.17,recul=.10):
+    """la marche d'une grande bête : quatre longues foulées décalées d'un quart de tour (patte arrière puis avant du même côté) ; S : la demi-course du pied au sol, D : la part du temps où il y reste.
+    `talon` : le talon qui se lève en fin d'appui ; `pointe` : le pied qui pend quand la patte passe. La bête avance de 2 S / D par cycle (engins_gestes.py : foulee)."""
+    s['pas']=True; s['talon']=[0.]*4; s['pointe']=[0.]*4
+    for k,ph in enumerate((.75,.25,0,.5)):
+        f=(x+ph)%1; c,yp=PATTES[k]; ar=yp>0
+        if f<D: t=f/D; y=-S+2*S*t; z=0; s['talon'][k]=(.62 if ar else .50)*lis(.60,1.05,t)
+        else: t=(f-D)/(1-D); y=S-2*S*lis(0,1,t); b=.62*sin(pi*min(1,t/.72))**2 if t<.72 else 0; s['pointe'][k]=b; s['talon'][k]=(.50 if ar else .40)*(1-lis(0,.45,t)); z=H*sin(pi*t)+.27*sin(b)
+        s['pieds'][k]+=A_((c*(.05 if ar else 0),y-(recul if ar else 0),z))
+def patte(s,k,h,f,dp,ge,L):
+    """en marche : l'épaule suit le pied, le talon et la pointe tournent, les os gardent leur longueur ; rend la hanche, le poignet, le genou et la rotation du pied"""
+    if not s.get('pas'): return h,f+A_(dp,float),ge,lambda v:A_(v,float)
+    av=PATTES[k][1]<0; y=s['pieds'][k][1]+(0 if av else .10); h=h+A_((0,(.17 if av else .07)*y,0)); a=s['talon'][k]+s['pointe'][k]; b=s['pointe'][k]
+    q=A_(dp,float)+A_((0,.10,0)); po=f-A_((0,.10,0))+A_((0,q[1]*cos(a)-q[2]*sin(a),q[1]*sin(a)+q[2]*cos(a))); d=po-h; l=np.linalg.norm(d); n=A_((0,-d[2],d[1])); n=n/np.linalg.norm(n)*(1 if av else -1); pl=max(.0036,L*L-l*l/4)**.5
+    return h,po,(h+po)/2+n*pl+A_((PATTES[k][0]*.10,0,0)),lambda v:A_((v[0],v[1]*cos(b)-v[2]*sin(b),v[1]*sin(b)+v[2]*cos(b)))
 def etat(g,x):
     """les nombres de la pose : corps, pattes, et pour chaque tête un décalage, une visée, une gueule"""
     w=tau*x; s=dict(corps=A_((0,0,0),float),tangue=0.,roule=0.,pieds=[A_((0,0,0),float) for _ in range(4)],tetes=[dict(d=A_((0,0,0),float),v=A_((0,0,0),float),g=.05,cou=1.) for _ in range(7)],queue=0.,q2=0.,mort=0.)
@@ -125,9 +140,7 @@ def etat(g,x):
         a=w+j*2.4; t['d']+=A_((.055*sin(a),.045*sin(a+1.1),.045*sin(a+2.3)))*vie; t['v']+=A_((.13*sin(a+.7),0,.09*sin(a+1.9))); t['g']=.06+.10*max(0,sin(a+.4))**3
     s['queue']=.22*sin(w); s['q2']=.22*cos(w); s['corps'][2]=.010*sin(w)
     if g=='marche':   # le pas : une patte à la fois ou presque, le corps roule d'une épaule à l'autre
-        for k,ph in enumerate((0,.5,.75,.25)):
-            f=(x+ph)%1; leve=.36; y=(-.25+.50*(f/(1-leve))) if f<1-leve else (.25-.50*lis(0,1,(f-(1-leve))/leve)); s['pieds'][k]+=A_((0,y,.16*sin(pi*(f-(1-leve))/leve) if f>1-leve else 0))
-        s['corps']+=A_((.030*sin(w),0,.022*sin(2*w))); s['roule']=.045*sin(w+.5); s['tangue']=.018*sin(2*w+.8)
+        pas(s,x,.52,H=.13); s['corps']+=A_((.045*sin(w),0,.026*sin(2*w))); s['roule']=.060*sin(w+.5); s['tangue']=.022*sin(2*w+.8); s['queue']=.34*sin(w); s['q2']=.34*cos(w)
         for j,t in enumerate(s['tetes']): t['d']+=A_((0,-.03+.05*sin(2*w+j),.03*sin(2*w+j*.8)))
     if g=='attaque':   # elle se ramasse, puis les têtes fondent l'une après l'autre, gueule ouverte
         ram=rampe(x,[(0,0),(.22,1),(.40,-.55),(.62,-.35),(1,0)]); s['corps']+=A_((0,.10*ram,-.05*max(ram,0)+.02*max(-ram,0))); s['tangue']=-.10*max(ram,0)+.07*max(-ram,0)
@@ -156,10 +169,10 @@ def monte(g,x):
     qu=Chaine(Q,[.275,.245,.195,.146,.104,.066,.026],[.265,.235,.185,.138,.098,.062,.024],(0,0,1),.12,ech=.062); L_.append(qu)
     # les pattes : épaule ou hanche, coude ou genou, poignet, quatre doigts griffus
     for k,(c,y) in enumerate(PATTES):
-        av=y<0; h=B((c*(.38 if av else .33),y,.80 if av else .74)); f=A_((c*(.70 if av else .66),y+(-.05 if av else .06),0))+s['pieds'][k]; pl=lis(.12,.6,mo); po=f+A_((0,.10 if av else .13,.15*(1-.55*pl))); m=(h+po)/2; l=np.linalg.norm(h-po); fl=max(0,.92-l)**.5*.46; ge=m+A_((c*(.22-.16*pl),(.55 if av else -.62)*fl*(1-pl)+(.06 if av else -.10)*(1-pl),.05+.10*pl*(1-pl))); ge[2]=max(ge[2],.13)
-        L_+=[Chaine([h,h*.45+ge*.55+A_((c*.02,0,.02)),ge],[.245,.222,.140],[.285 if av else .315,.245 if av else .275,.146],(0,-1 if av else 1,.2),.11,False,ech=.058),Chaine([ge,ge*.55+po*.45,po],[.144,.140,.102],[.148,.156,.104],(0,-1,.2),.06,False,ech=.052),Chaine([po,f+A_((0,.02,.070)),f+A_((0,-.09,.055))],[.104,.140,.128],[.100,.092,.066],(0,0,1),.05,False,ech=.046)]
+        av=y<0; h=B((c*(.38 if av else .33),y,.80 if av else .74)); f=A_((c*(.70 if av else .66),y+(-.05 if av else .06),0))+s['pieds'][k]; pl=lis(.12,.6,mo); po=f+A_((0,.10 if av else .13,.15*(1-.55*pl))); m=(h+po)/2; l=np.linalg.norm(h-po); fl=max(0,.92-l)**.5*.46; ge=m+A_((c*(.22-.16*pl),(.55 if av else -.62)*fl*(1-pl)+(.06 if av else -.10)*(1-pl),.05+.10*pl*(1-pl))); ge[2]=max(ge[2],.13); h,po,ge,Rp=patte(s,k,h,f,(0,.10 if av else .13,.15*(1-.55*pl)),ge,.425)
+        L_+=[Chaine([h,h*.45+ge*.55+A_((c*.02,0,.02)),ge],[.245,.222,.140],[.285 if av else .315,.245 if av else .275,.146],(0,-1 if av else 1,.2),.11,False,ech=.058),Chaine([ge,ge*.55+po*.45,po],[.144,.140,.102],[.148,.156,.104],(0,-1,.2),.06,False,ech=.052),Chaine([po,f+Rp((0,.02,.070)),f+Rp((0,-.09,.055))],[.104,.140,.128],[.100,.092,.066],(0,0,1),.05,False,ech=.046)]
         for i,a in enumerate((-.62,-.20,.20,.62)):
-            u=A_((sin(a)+c*.10,-cos(a),0)); p0=f+A_((0,-.04,.050))+u*.03; p1=f+A_((0,-.04,.052))+u*.15; p2=f+A_((0,-.04,.030))+u*.215; L_.append(Chaine([p0,p1,p2],[.056,.052,.038],[.054,.050,.038],(0,0,1),.03,False,ech=.04)); O.append(tube('gri',[p2-u*.01+A_((0,0,.012)),p2+u*.070+A_((0,0,.020)),p2+u*.140-A_((0,0,.022))],lambda t:.036*(1-t)**.7+.002,X.griffe,res=3))
+            u=Rp((sin(a)+c*.10,-cos(a),0)); p0=f+Rp((0,-.04,.050))+u*.03; p1=f+Rp((0,-.04,.052))+u*.15; p2=f+Rp((0,-.04,.030))+u*.215; L_.append(Chaine([p0,p1,p2],[.056,.052,.038],[.054,.050,.038],(0,0,1),.03,False,ech=.04)); O.append(tube('gri',[p2-u*.01+A_((0,0,.012)),p2+u*.070+A_((0,0,.020)),p2+u*.140-A_((0,0,.022))],lambda t:.036*(1-t)**.7+.002,X.griffe,res=3))
         O.append(tube('erg',[po+A_((0,.05,-.02)),po+A_((0,.13,-.03)),po+A_((0,.17,-.075))],lambda t:.020*(1-t)**.7+.002,X.griffe,res=2))
     # les sept cous et leurs têtes
     for j,((b,e,h,v),t,r) in enumerate(zip(COUS,s['tetes'],RC)):
