@@ -52,6 +52,13 @@ for l,x in dict(en='Win as the Boreans',es='Ganar con los Boreanos').items(): f=
 s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/mages/[\w-]+\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('/mages/','/boreens/') for m in q)+s[k:]
 q=re.search(r"  '\./assets/hauteurs-mages\.webp',\n",E['sw.js'])
 if q: change('sw.js',q[0],q[0]+q[0].replace('mages','boreens'))
+# leurs troupes, à la suite de celles des autres peuples : prises plus tard, le jeu ouvert (la page à partager suit la même liste)
+def troupes_plus_tard(avant,apres):
+    s=E['sw.js']; i=s.index('const PLUS_TARD = ['); k=[m.end() for m in re.finditer(rf"  '\./assets/troupes/{avant}-[\w-]+\.(?:json|webp)',\n",s) if m.start()>i][-1]
+    l=sorted((f for f in os.listdir(J+'assets/troupes') if f.startswith(apres+'-')),key=lambda f:(not f.endswith('.json'),f)); noms=sorted((f[:-5] for f in l if f.endswith('.json')),key=len,reverse=True)
+    de=lambda f:next(n for n in noms if f.startswith((n+'-',n+'.'))); l.sort(key=lambda f:(de(f),not f.endswith('.json'),f)); E['sw.js']=s[:k]+''.join(f"  './assets/troupes/{f}',\n" for f in l)+s[k:]
+troupes_plus_tard('mage','nor')
+change('sw.js','des Solariens, des Gorvaks et des Astréens et les paysages (PLUS_TARD, plus bas) : quarante-huit troupes','des Solariens, des Gorvaks, des Astréens et des Boréens et les paysages (PLUS_TARD, plus bas) : soixante-quatre troupes')
 # la fiche du Géant, dans les trois langues ; les outils et les textes qui comptaient quatre peuples
 G=[("Un géant de glace qui encaisse comme deux escouades : son coup laisse l’ennemi cassant pendant 3 secondes.","A giant of ice that soaks up damage like two squads: its blow leaves the enemy brittle for 3 seconds.","Un gigante de hielo que aguanta como dos escuadrones: su golpe deja al enemigo quebradizo durante 3 segundos."),
  ("Les {champion:p}, les {knight:p} et les bâtiments (+9), quand le reste de l’armée achève ce qu’il a rendu cassant.","{champion:p}, {knight:p} and buildings (+9), while the rest of the army finishes off whatever it has made brittle.","A los {champion:p}, a los {knight:p} y a los edificios (+9), mientras el resto del ejército remata lo que ha vuelto quebradizo."),
@@ -108,6 +115,9 @@ E['test/boreens.test.js']=s[:i]+"""console.log('--- Un peuple comme les autres -
 
 """.replace('\\\\','\\')+s[j:]
 change('test/da-desert.test.js','accord && lus === 52','accord && lus === 65')
+change('test/simulation.test.js','(?:sol|orc|mag)([A-Z])','(?:sol|orc|mag|nor|mor)([A-Z])'); change('test/simulation.test.js','!!UNIT_TYPES[cle]?.naval','!!UNIT_TYPES[role]?.naval',9); change('test/simulation.test.js','faites.length === 71','faites.length === 90')
+change('test/reglages-integration.test.js','les cinq planches d’attente','les six planches d’attente'); change('test/reglages-integration.test.js','planches.length === 5 &&','planches.length === 6 &&')
+change('test/tour.test.js',"'orques-remparts', 'mages-remparts']","'orques-remparts', 'mages-remparts', 'boreens-remparts']"); change('test/tour.test.js','kit < 3.3e6 && poids < 79.4e6','kit < 4.3e6 && poids < 101e6')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

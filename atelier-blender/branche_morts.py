@@ -51,6 +51,13 @@ ligne_apres('sw.js',"'./assets/portrait-nor-grand-drakkar.webp'",''.join(f"  './
 ligne_apres('sw.js',"'./assets/affiches/boreen-visage.webp'","  './assets/affiches/mort.webp',\n  './assets/affiches/mort-visage.webp',\n")
 s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/boreens/[\w-]+\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('/boreens/','/morts/') for m in q)+s[k:]
 ligne_apres('sw.js',"'./assets/hauteurs-boreens.webp'","  './assets/hauteurs-morts.webp',\n")
+# leurs troupes, à la suite de celles des autres peuples : prises plus tard, le jeu ouvert (la page à partager suit la même liste)
+def troupes_plus_tard(avant,apres):
+    s=E['sw.js']; i=s.index('const PLUS_TARD = ['); k=[m.end() for m in re.finditer(rf"  '\./assets/troupes/{avant}-[\w-]+\.(?:json|webp)',\n",s) if m.start()>i][-1]
+    l=sorted((f for f in os.listdir(J+'assets/troupes') if f.startswith(apres+'-')),key=lambda f:(not f.endswith('.json'),f)); noms=sorted((f[:-5] for f in l if f.endswith('.json')),key=len,reverse=True)
+    de=lambda f:next(n for n in noms if f.startswith((n+'-',n+'.'))); l.sort(key=lambda f:(de(f),not f.endswith('.json'),f)); E['sw.js']=s[:k]+''.join(f"  './assets/troupes/{f}',\n" for f in l)+s[k:]
+troupes_plus_tard('nor','mor')
+change('sw.js','des Astréens et des Boréens et les paysages (PLUS_TARD, plus bas) : soixante-quatre troupes','des Astréens, des Boréens et des Sans-Repos et les paysages (PLUS_TARD, plus bas) : quatre-vingts troupes')
 # la fiche du Dragon d'os, dans les trois langues
 G=[("Un dragon mort qui se bat encore : il encaisse comme une escouade et crache son feu à 3 cases.","A dead dragon that still fights: it soaks up damage like a squad and breathes fire 3 tiles away.","Un dragón muerto que aún lucha: aguanta como un escuadrón y escupe fuego a 3 casillas."),
  ("L’infanterie serrée et les engins, qu’il brûle avant qu’ils n’arrivent au contact.","Tightly packed infantry and siege engines, which it burns before they reach it.","A la infantería apretada y a las máquinas de asedio, que quema antes de que lleguen al contacto."),
@@ -98,6 +105,9 @@ E['test/sansrepos.test.js']=s[:i]+"""  const types = ['villager', 'militia', 'sp
 """+s[k:]
 change('test/sansrepos.test.js','nomDe, textesDesTables } from','nomDe, portraitDe, textesDesTables } from'); change('test/sansrepos.test.js',"import { World } from '../js/game.js';\n","import { World } from '../js/game.js';\nimport { ficheCiv } from '../js/sprites.js';\n")
 change('test/da-desert.test.js','accord && lus === 65','accord && lus === 78')
+change('test/simulation.test.js','faites.length === 90','faites.length === 109')
+change('test/reglages-integration.test.js','les six planches d’attente','les sept planches d’attente'); change('test/reglages-integration.test.js','planches.length === 6 &&','planches.length === 7 &&')
+change('test/tour.test.js',"'mages-remparts', 'boreens-remparts']","'mages-remparts', 'boreens-remparts', 'morts-remparts']"); change('test/tour.test.js','poids < 101e6','poids < 124e6')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)
