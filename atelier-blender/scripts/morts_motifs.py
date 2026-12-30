@@ -43,4 +43,16 @@ def pan(W=256,H=1024):
     e(c,yc-14,43,42,255); d.rounded_rectangle([(c-24)*SUR,(yc+10)*SUR,(c+24)*SUR,(yc+52)*SUR],9*SUR,fill=255); [e(c+s*17,yc-8,12,13,0) for s in(1,-1)]; d.polygon([(c*SUR,(yc+6)*SUR),((c-7)*SUR,(yc+21)*SUR),((c+7)*SUR,(yc+21)*SUR)],fill=0); [d.line([((c+x)*SUR,(yc+32)*SUR),((c+x)*SUR,(yc+52)*SUR)],fill=0,width=3*SUR) for x in(-14,-5,5,14)]
     for s in(1,-1): volute(d,(c+s*40,yc-30),-90+s*35,105,s,5.); volute(d,(c+s*30,yc+44),90-s*40,90,-s,5.)
     h,m=relief(I); m=use(m,1.20,9); ecrit('pan',h*m,m,BLEU*.86,OR,graine=5)
-if __name__=='__main__': [dict(galon=galon,pan=pan)[k]() for k in(sys.argv[1:] or('galon','pan'))]
+def ronces(N=1024):
+    """les ronces gravées dans l'acier noir : un carreau qui se répète sans couture (rouge et vert : le creux du burin)"""
+    R=np.random.default_rng(12); I=Image.new('L',(N*SUR,N*SUR),0); d=ImageDraw.Draw(I); P=[]
+    for _ in range(4000):
+        p=R.uniform(0,N,2)
+        if all(np.hypot(*((p-q+N/2)%N-N/2))>165 for q in P): P.append(p)
+        if len(P)>26: break
+    for i,p in enumerate(P):
+        a,l,s=R.uniform(0,360),R.uniform(190,270),R.choice((-1,1))
+        for dx in(-N,0,N):
+            for dy in(-N,0,N): volute(d,(p[0]+dx,p[1]+dy),a,l,s,11.,1.2); volute(d,(p[0]+dx,p[1]+dy),a+172,l*.7,s,9.,1.0)
+    h,m=relief(I,7.); m=np.asarray(m); Image.fromarray((np.stack([h*m,m,m*0],-1)*255).astype('u1')).save(f'{BM.D}/mor-ronces-rel.png'); print('ronces',round(float(m.mean()),2))
+if __name__=='__main__': [dict(galon=galon,pan=pan,ronces=ronces)[k]() for k in(sys.argv[1:] or('galon','pan','ronces'))]

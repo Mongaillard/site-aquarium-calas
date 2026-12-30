@@ -45,6 +45,6 @@ from boreens_gestes import GESTES_HACHE,GESTES_JAV
 _RH=(dict(bassin_r=(0,0,-12),dos=(2,0,2),regard=(-2,0,-6),outil_p=(-.36,-.29,1.20),outil_a=(74,-60),prise_r=0.,tranchant=(-1,-.42,0),montre=('epee',)),(1.45,.90,16,7))
 T_.update({'nor-colon':comme('villageois','colon_nor'),'nor-haches':comme('milicien','lance_haches',echelle=1.02,gestes=GESTES_HACHE),'nor-javelots':comme('milicien','javelinier',echelle=.98,gestes=GESTES_JAV),'nor-mur':comme('pavoisier','mur_de_bois',echelle=1.06),'nor-masse':comme('sapeur','brise_murs',echelle=1.05,cadre=(520,580,250,370))})
 # ---- les Morts-vivants (morts.py)
-T_.update({'mor-nu':comme('milicien','squelette_nu'),'mor-soldat':comme('milicien','soldat_mort')})
+T_.update({'mor-nu':comme('milicien','squelette_nu'),'mor-soldat':comme('milicien','soldat_mort'),'mor-lancier':comme('lancier','lancier_mort'),'mor-archer':comme('archer','archer_mort'),'mor-fossoyeur':comme('villageois','fossoyeur'),'mor-arbaletrier':comme('arbaletrier','arbaletrier_mort'),'mor-revenant':comme('sapeur','revenant',echelle=1.12,cadre=(520,580,250,370)),'mor-cercueil':comme('pavoisier','porte_cercueil',echelle=1.04)})
 from fauves_gestes import FAUVES
 T_.update(FAUVES)

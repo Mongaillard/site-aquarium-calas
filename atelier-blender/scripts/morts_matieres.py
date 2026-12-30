@@ -37,12 +37,13 @@ def charge(nom,mat,T_=None,peu=None):
     return o
 # ---- les étoffes en lambeaux : l'attribut « dech » porte (place le long du bord, distance à ce bord, distance au bord de côté), en mètres
 def dech_(o,Q): o.data.attributes.new('dech','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.asarray(Q,'f4').ravel()); return o
-def dechire_(m,prof=.10,bande_=.055,trous=1.,graine=0.,cote=.0,effile=1.):
+def dechire_(m,prof=.10,bande_=.055,trous=1.,graine=0.,cote=.0,effile=1.,large=.0):
     """l'étoffe s'arrête en lambeaux : des langues inégales, des fils qui pendent, des trous ; le bord est sale et râpé. (Taillé dans la matière : le bord reste net à toutes les tailles)"""
     t=m.node_tree; p=next(x for x in t.nodes if x.type=='BSDF_PRINCIPLED'); s=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,attr_(t,'dech','Vector'),s.inputs[0]); u,h,c=s.outputs
     def br(a,b,z,det=2.,rug=.55): v=t.nodes.new('ShaderNodeCombineXYZ'); L(t,math_(t,'MULTIPLY',u,a),v.inputs[0]); L(t,math_(t,'MULTIPLY',h,b),v.inputs[1]); v.inputs[2].default_value=z+graine; n=t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=1.; n.inputs['Detail'].default_value=det; n.inputs['Roughness'].default_value=rug; L(t,v.outputs[0],n.inputs['Vector']); return n.outputs[0]
     g=br(1/bande_,2.,3.1,1.5); zg=math_(t,'PINGPONG',math_(t,'ADD',math_(t,'MULTIPLY',u,1/bande_),math_(t,'MULTIPLY',br(.45/bande_,1.,7.7),3.)),.5)      # des langues en dents, jamais les mêmes
     E=math_(t,'ADD',math_(t,'MULTIPLY',plage(t,g,.32,.68,0,1),prof*.62),math_(t,'MULTIPLY',zg,prof*1.05)); E=math_(t,'ADD',E,math_(t,'MULTIPLY',math_(t,'SUBTRACT',br(120.,22.,1.3,3.,.7),.5),.030*effile)); E=math_(t,'ADD',E,math_(t,'MULTIPLY',plage(t,br(420.,5.,9.2,1.),.56,.74,0,-1),.020*effile))
+    if large: E=math_(t,'ADD',E,math_(t,'MULTIPLY',plage(t,br(5.2,.4,6.3,1.5),.42,.68,0,1),large))     # et par endroits, un grand morceau manque
     d=math_(t,'SUBTRACT',h,E)
     if cote: e2=math_(t,'MULTIPLY',plage(t,br(3.,1/bande_*.7,5.5,3.),.36,.70,0,1),cote); d=math_(t,'MINIMUM',d,math_(t,'SUBTRACT',c,math_(t,'ADD',e2,math_(t,'MULTIPLY',math_(t,'SUBTRACT',br(30.,130.,2.3,3.,.7),.5),.014))))
     if trous: tr=br(24.,13.,4.4,4.,.62); se=plage(t,h,prof*.5,prof*3.2,.585,.585+.13/max(trous,.3)); d2=math_(t,'MULTIPLY',math_(t,'SUBTRACT',se,tr),.10); d=math_(t,'MINIMUM',d,d2)
@@ -53,8 +54,8 @@ def dechire_(m,prof=.10,bande_=.055,trous=1.,graine=0.,cote=.0,effile=1.):
 def sale_(m,k=.6,c=(.055,.036,.020),bas=None):
     """la terre et la moisissure sur une étoffe ou un métal"""
     t=m.node_tree; p=next(x for x in t.nodes if x.type=='BSDF_PRINCIPLED'); b=p.inputs['Base Color']; av=b.links[0].from_socket; w=math_(t,'MULTIPLY',plage(t,bruitr(t,8.5,6,rug=.70),.47,.66,0,1),k); w=math_(t,'MAXIMUM',w,math_(t,'MULTIPLY',plage(t,bruitr(t,34,4,rug=.7),.56,.70,0,1),k*.8)); L(t,mixc(t,w,av,c),b); return m
-def rouille_(nom='rouille',c=(.115,.105,.10),k=1.,rug=.52,martele=.5):
+def rouille_(nom='rouille',c=(.115,.105,.10),k=1.,rug=.52,martele=.5,use=.55):
     """un fer noirci, mangé de rouille par plaques, piqué, le fil encore clair"""
     m,t,p=nt(nom); n=bruitr(t,10,6,rug=.70); f=bruitr(t,42,5,rug=.72); fe=ramp(t,n,[(.30,tuple(x*.38 for x in c)),(.55,c),(.75,tuple(x*1.7 for x in c))]); ro=ramp(t,f,[(.30,(.045,.014,.006)),(.50,(.165,.050,.016)),(.66,(.32,.115,.030)),(.80,(.44,.19,.055))])
-    w=math_(t,'ADD',math_(t,'MULTIPLY',n,.62),math_(t,'MULTIPLY',f,.38)); w=plage(t,w,.52-.10*k,.60-.06*k,0,1); k_=mixc(t,w,fe,ro); k_=usure(t,k_,(.40,.36,.32),.55); L(t,creuse(t,k_,.030,.85,(.020,.010,.006)),p.inputs['Base Color'])
+    w=math_(t,'ADD',math_(t,'MULTIPLY',n,.62),math_(t,'MULTIPLY',f,.38)); w=plage(t,w,.52-.10*k,.60-.06*k,0,1); k_=mixc(t,w,fe,ro); k_=usure(t,k_,(.40,.36,.32),use); L(t,creuse(t,k_,.030,.85,(.020,.010,.006)),p.inputs['Base Color'])
     L(t,plage(t,w,0,1,.95,.10),p.inputs['Metallic']); L(t,plage(t,w,0,1,rug*.78,.92),p.inputs['Roughness']); relief(t,p,(cellules(t,26,'SMOOTH_F1'),martele,.006),(math_(t,'MULTIPLY',f,w),.75,.0035)); return m
