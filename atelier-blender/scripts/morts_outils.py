@@ -165,7 +165,7 @@ def fleche_m(p,l,h,mat=None,crochets=True,fer=True,n=8,g=0):
     return ici(O,p)
 def pinacle(p,l,h,fl,mat=None,gables=True,clair_=None,lum=False,l2=None):
     """un contrefort-pinacle : pile de pierre, larmier, quatre petits gâbles, flèche ; h : la pile, fl : la flèche"""
-    m=mat or X.noire; O=pile_pierre((0,0,0),l,h,l2 or l*1.12,.36,False,m)+corniche(-l/2,l/2,-l/2,l/2,h-.02,.13,.075,clair_ or X.noire2,l)
+    m=mat or X.noire; O=pile_pierre((0,0,0),l2 or l*1.12,h,l,.36,False,m)+corniche(-l/2,l/2,-l/2,l/2,h-.02,.13,.075,clair_ or X.noire2,l)
     if gables: O+=[x for k in range(4) for x in ici([biseaute('gable',[(-l*.44,y,h+.10) for y in(-l/2-.03,-l/2+.12)]+[(l*.44,y,h+.10) for y in(-l/2-.03,-l/2+.12)]+[(0,y,h+.10+l*.95) for y in(-l/2-.03,-l/2+.12)],[(0,2,4),(5,3,1),(0,1,3,2),(2,3,5,4),(4,5,1,0)],clair_ or X.noire2,.014)]+(baie(l*.24,l*.42,True,False,.03,.03,clair_ or X.noire2,False,(0,-l/2-.035,h+.16)) if lum else []),(0,0,0),k*G)]
     return ici(O+fleche_m((0,0,h+.10),l*.86,fl,clair_ or X.noire2),p)
 def rampant(x0,x1,z,h,y,ep=.20,av=.26,mat=None,pas=.34,clef=True):
