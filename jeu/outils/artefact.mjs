@@ -7,10 +7,10 @@
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
 // Une version ne tient que 512 fichiers : les feuilles de style n'en font qu'une, les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
 // dans le même (relus par js/reserve.js), les images d'une troupe vont dans sa fiche (`lirePlanches`, js/modele3d.js), et les scripts sont réunis par esbuild.
-// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en qualité 72, leurs volumes dans un alphabet plus dense, les planches des troupes en qualité 68, et leurs ombres à demi-finesse.
+// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en qualité 66, leurs volumes arrondis et dans un alphabet plus dense, les planches des troupes en qualité 58, et leurs ombres à demi-finesse.
 // Tout ce qui est réuni l'est en JSON : ouverte à tous, la page ne transmet pas aux visiteurs un `.bin`, que son propriétaire, lui, reçoit
 // (constaté le 29/12/2026 : ni 360°, ni troupes animées chez les autres). Une image ou un son y est écrit en `data:`, chacun sous son vrai type, lisible par qui contrôle la page.
-import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFile, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFile, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [sortie, mo = '55', nb = '250'] = process.argv.slice(2);
@@ -35,7 +35,7 @@ fs.writeFileSync(path.join(base, 'index.html'), page);
 
 const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
   betes: /^(cerf|biche|cochon)/, nature: /^troncs|^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, tropiques: /^(cocotier|palmier|bananier|flamboyant)-\d/, desert: /^(dattier|acacia|mort)-\d/, toundra: /^(epicea|meleze|bouleau)-\d/, neige: /^(sapin|epicea|mort)-neige-\d/, bateaux: /^(bateau-peche|trireme)/, drakkars: /^nor-/, fantomes: /^mor-/, 'grand-navire': /^grand-navire/,
-  bourg: /^(centre-ville|caserne)/, vivres: /^(maison|moulin|ferme|champ)/, camps: /^camp-/, chantiers: /^chantier-/, armee: /^(archerie|ecurie|forge)/, siege: /^(atelier-siege|temple|tour-guet)/, port: /^port-/, remparts: /^remparts/,
+  bourg: /^(centre-ville|caserne|maison|moulin|ferme|champ)/, camps: /^(camp|chantier)-/, armee: /^(archerie|ecurie|forge|atelier-siege|temple|tour-guet)/, port: /^port-/, remparts: /^remparts/,
 };
 const TYPES = { webp: 'image/webp', wav: 'audio/wav', mp3: 'audio/mpeg' };
 /** Quatre octets en cinq lettres (l'alphabet Z85, sans guillemet ni barre) : un volume y pèse un seizième de moins qu'en base 64. `deZ85`, js/reserve.js, le relit. */
@@ -76,8 +76,20 @@ const garde = async (cle, octets, faire) => {
   return fs.readFileSync(f);
 };
 const ffmpeg = (options, entree) => new Promise((ok, non) => { const p = execFile('ffmpeg', ['-v', 'error', '-threads', '1', ...options, 'pipe:1'], { maxBuffer: 1 << 28, encoding: 'buffer' }, (e, sorti) => (e ? non(e) : ok(sorti))); p.stdin.on('error', () => {}); p.stdin.end(entree); });
-/** L'image d'un modèle à 360° en qualité 72, un quart plus légère. (Pas en AVIF : la page partagée ne s'ouvrirait plus hors du compte, son contrôle ne lit pas ce format.) */
-const enLeger = (octets) => garde('vue72', octets, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '72', '-compression_level', '6', '-f', 'image2pipe'], octets));
+/** L'image d'un modèle à 360° en qualité 66, un tiers plus légère. (Pas en AVIF : la page partagée ne s'ouvrirait plus hors du compte, son contrôle ne lit pas ce format.) */
+const enLeger = (octets) => garde('vue66', octets, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '66', '-compression_level', '6', '-f', 'image2pipe'], octets));
+/** Les volumes, leurs points au quart de la finesse d'origine (un centième de la taille d'un homme) : un douzième de moins. Les bêtes, qui bougent, gardent la leur. */
+const enRond = (octets, { n, os = 0 }) => garde('rond4', octets, () => {
+  const o = Buffer.from(zlib.inflateSync(octets));
+  if (os) return octets;
+  for (let c = 0; c < 3; c++) for (let i = 0, v = 0, w = 0; i < n; i++) {
+    const a = c * 2 * n + i, b = a + n, e = o[a] | (o[b] << 8);
+    v += e & 1 ? -((e + 1) >> 1) : e >> 1;
+    const rond = Math.min(8188, Math.round(v / 4) * 4), d = rond - w, z = d < 0 ? -2 * d - 1 : 2 * d;
+    o[a] = z & 255; o[b] = z >> 8; w = rond;
+  }
+  return zlib.deflateSync(o, { level: 9, memLevel: 9 });
+});
 // Leurs images en albums, leurs volumes en JSON : un de chaque par lot.
 const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {}, marques = {};
 const allegees = new Map(), images = fichiers.filter((x) => x.startsWith(VUE) && x.endsWith('.webp') && !x.endsWith('-ombre.webp'));
@@ -85,21 +97,22 @@ await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = image
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
   const nom = f.slice(VUE.length), peuple = nom.match(/^(solariens|orques|mages|boreens|morts)-/)?.[0] ?? '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
   if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
-  const image = nom.endsWith('.webp'), paquet = `paquet-${peuple}${lot}.${image ? 'webp' : 'json'}`, octets = allegees.get(f) ?? fs.readFileSync(path.join(base, f));
+  const image = nom.endsWith('.webp'), paquet = `paquet-${peuple}${lot}.${image ? 'webp' : 'json'}`, brut = allegees.get(f) ?? fs.readFileSync(path.join(base, f)), octets = nom.endsWith('.bin') && registre[nom.slice(0, -4)] ? await enRond(brut, registre[nom.slice(0, -4)]) : brut;
   (paquets[paquet] ||= []).push([nom, octets]); marques[nom] = empreinte(octets);
   fs.rmSync(path.join(base, f));
 }
 // Chaque troupe : ses planches dans un album, et sa fiche avec celles des autres. Une version ne pèse que 256 Mio : ici, et ici seulement, les planches passent
-// en qualité 68 (l'application, elle, les garde sans perte). La transparence, qui marque l'étoffe du camp, reste exacte. Cette étoffe est écrite en gris, et la
+// en qualité 58 (l'application, elle, les garde sans perte). La transparence des bords n'a plus que huit nuances ; sa parité, qui marque l'étoffe du camp, reste exacte. Cette étoffe est écrite en gris, et la
 // fiche dit la couleur de chaque gris (`etoffe`, rendue par `lirePlanches`) : son bleu ne déborde pas sur la chemise ou la peau voisine, où il se verrait dans l'autre camp.
 const TROUPES = 'assets/troupes/', retires = new Set(), POIDS_MAX = 256 * 2 ** 20;
 const largeur = (w) => (w.toString('latin1', 12, 16) === 'VP8X' ? w.readUIntLE(24, 3) : w.toString('latin1', 12, 16) === 'VP8L' ? w.readUIntLE(21, 2) & 0x3fff : w.readUIntLE(26, 2) - 1 & 0x3fff) + 1;
 const gris = (p, o) => Math.round(0.299 * p[o] + 0.587 * p[o + 1] + 0.114 * p[o + 2]), duCamp = (a) => a > 0 && a % 2 === 0;
-const alleger = async (planches) => {   // { geste: webp } → les mêmes en qualité 68, étoffe en gris, et la couleur de chaque gris
+const alleger = async (planches) => {   // { geste: webp } → les mêmes en qualité 58, étoffe en gris, et la couleur de chaque gris
   const sommes = new Float64Array(1024), brutes = {};
   for (const [geste, webp] of Object.entries(planches)) {
     const p = (brutes[geste] = await ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'rgba', '-f', 'rawvideo'], webp));
     for (let o = 0; o < p.length; o += 4) if (duCamp(p[o + 3])) { const g = gris(p, o); for (let c = 0; c < 3; c++) sommes[g * 4 + c] += p[o + c]; sommes[g * 4 + 3]++; p[o] = p[o + 1] = p[o + 2] = g; }
+    for (let o = 3; o < p.length; o += 4) if (p[o] > 0 && p[o] < 254) { const n = Math.min(7, Math.round(p[o] / 32)) * 32; p[o] = n && n + (p[o] & 1); }
   }
   const vus = [...Array(256).keys()].filter((g) => sommes[g * 4 + 3]), ton = (g) => [0, 1, 2].map((c) => sommes[g * 4 + c] / sommes[g * 4 + 3]);
   const etoffe = vus.length && Array.from({ length: 256 }, (_, g) => {
@@ -110,7 +123,7 @@ const alleger = async (planches) => {   // { geste: webp } → les mêmes en qua
   for (const [geste, p] of Object.entries(brutes)) {
     const l = largeur(planches[geste]);
     if (p.length % (4 * l)) throw new Error(`${geste} : largeur ${l} ?`);
-    images[geste] = await garde('troupe68', p, () => ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${l}x${p.length / 4 / l}`, '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '68', '-compression_level', '6', '-f', 'image2pipe'], p));
+    images[geste] = await garde('troupe58', p, () => ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${l}x${p.length / 4 / l}`, '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '58', '-compression_level', '6', '-f', 'image2pipe'], p));
   }
   return { images, etoffe: etoffe || undefined };
 };
