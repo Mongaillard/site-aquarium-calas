@@ -1036,7 +1036,7 @@ export const CIVILISATIONS = {
     id: 'mort', name: 'Sans-Repos', desc: 'Armée de morts-vivants', enPreparation: true,
     devise: 'Ils se relèvent.',
     traits: [
-      'Pouvoir, la Levée : là où vous touchez, quatre squelettes (huit à l’Âge des Châteaux) sortent de terre pour 30 secondes, et les ossements qui s’y trouvent se relèvent.',
+      'Pouvoir, la Levée : là où vous touchez, un squelette sort de terre pour trois de vos soldats alentour (douze au plus), pour 30 secondes ; les ossements qui s’y trouvent se relèvent.',
       'Squelettes, Lanciers d’os et Archers d’os se forment par deux pour le prix d’un : deux fois plus nombreux, deux fois moins forts. La Marée des Atlantes ne les ralentit pas.',
       'Un squelette tombé laisse des ossements pendant 20 secondes : un Nécromancien proche le relève, une fois, avec la moitié de sa vie.',
       'Le Nécromancien soigne deux fois moins que les autres soigneurs : protégez-le, toute l’armée tient à lui.',

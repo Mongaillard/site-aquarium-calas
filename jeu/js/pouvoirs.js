@@ -74,7 +74,9 @@ export const POUVOIRS = {
     montee: 2, reste: 1.5,  // la terre s'ouvre (on la voit venir), puis se referme
     rayon: 4,
     appui: 7,               // comme la Marée
-    nombre: 8, auDebut: 4,  // les squelettes de passage, au troisième âge et avant (leur durée : OSSEMENTS.passage, js/ossements.js)
+    // Les squelettes de passage : un pour tant de soldats du camp à moins de `appel` cases, dans ces bornes (leur durée : OSSEMENTS.passage, js/ossements.js).
+    // (Un nombre fixe décidait seul des petites rencontres — cinq soldats en face, quatre renforts gratuits — et ne pesait rien dans une grande bataille.)
+    part: 3, mini: 1, maxi: 12, appel: 9,
   },
 };
 
@@ -456,12 +458,19 @@ export class Pouvoirs {
     });
   }
 
+  /** Combien de squelettes la Levée fait sortir ici : à la mesure de la troupe qui se tient autour (ceux d'une Levée d'avant ne comptent pas). */
+  appeleParLaLevee(i, x, y) {
+    const l = POUVOIRS.levee, loin = (l.appel * TILE) ** 2;
+    const siens = this.world.units.filter((u) => u.playerIndex === i && !u.jusque && estSoldat(u) && dist2(u.x, u.y, x, y) <= loin).length;
+    return Math.max(l.mini, Math.min(l.maxi, Math.round(siens / l.part)));
+  }
+
   /** La terre s'ouvre : les os qui sont là se relèvent pour de bon, et des squelettes de passage sortent autour. */
   lever(z) {
     const w = this.world;
     z.levee = true;
     for (const o of w.ossements.tas.filter((t) => t.camp === z.camp && dist2(t.x, t.y, z.x, z.y) <= z.rayon ** 2)) w.ossements.relever(o);
-    w.ossements.sortir(z.camp, z.x, z.y, w.players[z.camp].age >= 2 ? POUVOIRS.levee.nombre : POUVOIRS.levee.auDebut);
+    w.ossements.sortir(z.camp, z.x, z.y, this.appeleParLaLevee(z.camp, z.x, z.y));
     w.pushEvent({ type: 'levee', player: z.camp, x: z.x, y: z.y });
   }
 

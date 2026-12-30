@@ -300,7 +300,7 @@ export default {
   "Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts": "La escarcha cuaja donde tocas, cerca de los tuyos: el agua helada se cruza a pie, los navíos quedan atrapados y el enemigo recibe más daño en ella",
   "Touchez l’endroit à geler": "Toca el lugar que quieres helar",
   "Levée": "El Alzamiento",
-  "Dix squelettes sortent de terre où vous touchez, près des vôtres, pour 30 secondes ; les ossements qui sont là se relèvent pour de bon": "Diez esqueletos salen de la tierra donde tocas, cerca de los tuyos, durante 30 segundos; los huesos que haya allí se levantan para siempre",
+  "Des squelettes sortent de terre où vous touchez : un pour trois de vos soldats alentour, douze au plus, pour 30 secondes. Les ossements qui sont là se relèvent pour de bon": "Salen esqueletos de la tierra donde tocas: uno por cada tres de tus soldados cercanos, doce como máximo, durante 30 segundos. Los huesos que haya allí se levantan para siempre",
   "Touchez l’endroit d’où vos morts doivent sortir": "Toca el lugar de donde deben salir tus muertos",
   "La terre remue : {0} %. La Levée se prépare toute seule": "La tierra se mueve: {0}%. El Alzamiento se prepara solo",
   "Le froid revient : {0} %. Le Grand Gel se prépare tout seul": "El frío regresa: {0}%. La Gran Helada se prepara sola",

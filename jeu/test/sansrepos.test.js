@@ -45,7 +45,7 @@ console.log('--- Le peuple ---');
     return [M.devise, ...M.traits, ...Object.values(M.noms).flatMap((n) => [n.name, n.desc].filter(Boolean))].every((t) => vus.includes(t));
   })());
   const T = (t) => troupeDe(t, 'mort');
-  check('les traits disent les chiffres du jeu', M.traits[0].includes('quatre squelettes (huit à l’Âge des Châteaux)') && L.auDebut === 4 && L.nombre === 8 && M.traits[0].includes(`${OSSEMENTS.passage} secondes`) && M.traits[2].includes(`${OSSEMENTS.duree} secondes`) && OSSEMENTS.vie === 50
+  check('les traits disent les chiffres du jeu', M.traits[0].includes('un squelette sort de terre pour trois de vos soldats alentour (douze au plus)') && L.part === 3 && L.maxi === 12 && M.traits[0].includes(`${OSSEMENTS.passage} secondes`) && M.traits[2].includes(`${OSSEMENTS.duree} secondes`) && OSSEMENTS.vie === 50
     && T('priest').heal * 2 === UNIT_TYPES.priest.heal && T('hydra').range === 3 && T('hydra').laisse === 4
     && M.noms.priest.desc.includes(`toutes les ${T('priest').releve.cadence} s`) || !M.noms.priest.desc.includes('un toutes les 3 s'));
   check('trois troupes se forment par deux, à une demi-place chacune, et laissent des os', ['militia', 'spearman', 'archer'].every((t) => T(t).paire === 2 && T(t).pop === 0.5 && T(t).os) && !UNIT_TYPES.militia.paire);
@@ -107,10 +107,18 @@ console.log('--- Les ossements ---');
   check('… et les os attendent deux fois plus longtemps', w.ossements.tas.length === 1);
 }
 
+console.log('--- La Levée, à la mesure de la troupe ---');
+{
+  const compte = (n) => { const w = partie(), O = plaine(w); for (let k = 0; k < n; k++) poser(w, 0, 'militia', O.x + (k % 8 - 4) * 12, O.y + Math.floor(k / 8) * 12); return w.pouvoirs.appeleParLaLevee(0, O.x, O.y); };
+  const suite = [0, 3, 12, 30, 60].map(compte);
+  check('personne autour : un seul ; trois : un ; douze : quatre ; trente : dix ; soixante : douze, pas plus', suite.join() === '1,1,4,10,12', suite.join());
+}
+
 console.log('--- La Levée ---');
 {
   const w = partie(), O = plaine(w), p = w.players[0];
-  poser(w, 0, 'champion', O.x + 3 * TILE, O.y);
+  for (let k = 0; k < 9; k++) poser(w, 0, 'champion', O.x + (k % 3 - 1) * TILE, O.y + 2 * TILE + Math.floor(k / 3) * TILE);
+  poser(w, 0, 'champion', O.x + (L.appel + 4) * TILE, O.y);   // (trop loin pour compter)
   const mort = poser(w, 0, 'spearman', O.x + TILE, O.y); w.killEntity(mort, null);
   check('la jauge se remplit seule', (avancer(w, 10), w.pouvoirs.camp(0).jauge > 0.04));
   check('pas avant qu’elle soit pleine', w.pouvoirs.obstacle(0, 'levee', O.x, O.y) === 'attente');
@@ -121,10 +129,10 @@ console.log('--- La Levée ---');
   avancer(w, L.montee - 0.2);
   check('la terre s’ouvre d’abord : personne encore', miens(w, 'militia').length === 0);
   avancer(w, 0.5);
-  check('les squelettes de l’âge en cours sortent, et les os qui étaient là se relèvent', miens(w, 'militia').length === (p.age >= 2 ? L.nombre : L.auDebut) && miens(w, 'spearman').length === 1, `${miens(w, 'militia').length} ${miens(w, 'spearman').length}`);
+  check('neuf soldats alentour : trois squelettes sortent, et les os qui étaient là se relèvent', miens(w, 'militia').length === 3 && miens(w, 'spearman').length === 1, `${miens(w, 'militia').length} ${miens(w, 'spearman').length}`);
   check('… de passage : ils n’occupent aucune place', p.pop === pop + 0.5, `${pop} ${p.pop}`);
   const milieu = etat(w), repris = restoreWorld(JSON.parse(JSON.stringify(serializeWorld(w))));
-  check('la sauvegarde les garde', repris.units.filter((u) => u.jusque).length === (p.age >= 2 ? L.nombre : L.auDebut) && etat(repris) === milieu);
+  check('la sauvegarde les garde', repris.units.filter((u) => u.jusque).length === 3 && etat(repris) === milieu);
   const abattu = miens(w, 'militia')[0], or = w.players[1].resources.gold, rage = w.pouvoirs.camp(1).jauge;
   w.killEntity(abattu, w.buildings.find((b) => b.playerIndex === 1));
   check('en abattre un ne rapporte rien aux Gorvaks', w.players[1].resources.gold === or && w.ossements.tas.length === 0);

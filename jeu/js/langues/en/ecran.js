@@ -300,7 +300,7 @@ export default {
   "Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts": "Frost takes hold where you tap, near your people: frozen water can be crossed on foot, ships stay stuck in it, and the enemy takes more damage there",
   "Touchez l’endroit à geler": "Tap the place to freeze",
   "Levée": "The Rising",
-  "Dix squelettes sortent de terre où vous touchez, près des vôtres, pour 30 secondes ; les ossements qui sont là se relèvent pour de bon": "Ten skeletons rise from the ground where you tap, near your troops, for 30 seconds; any bones lying there rise for good",
+  "Des squelettes sortent de terre où vous touchez : un pour trois de vos soldats alentour, douze au plus, pour 30 secondes. Les ossements qui sont là se relèvent pour de bon": "Skeletons rise from the ground where you tap: one for every three of your soldiers nearby, twelve at most, for 30 seconds. Any bones lying there rise for good",
   "Touchez l’endroit d’où vos morts doivent sortir": "Tap the place your dead should rise from",
   "La terre remue : {0} %. La Levée se prépare toute seule": "The earth is stirring: {0}%. The Rising builds up on its own",
   "Le froid revient : {0} %. Le Grand Gel se prépare tout seul": "The cold is returning: {0}%. The Great Freeze builds up on its own",

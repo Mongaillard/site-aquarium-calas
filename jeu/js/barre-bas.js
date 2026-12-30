@@ -414,7 +414,7 @@ export const FICHES_DES_GESTES = {
   dome: { icone: 'dome', get nom() { return txt('Dôme'); }, get dit() { return txt('Vos troupes sous le dôme ne craignent plus les flèches'); }, get consigne() { return txt('Touchez vos soldats à protéger'); } },
   portail: { icone: 'portailAstral', get nom() { return txt('Portail d’étoiles'); }, get dit() { return txt('Dix soldats passent d’un endroit à un autre ; il met 5 secondes à s’ouvrir, et tout le monde le voit'); }, get consigne() { return txt('Touchez d’abord les soldats qui doivent partir'); } },
   gel: { icone: 'gel', get nom() { return txt('Grand Gel'); }, get dit() { return txt('Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts'); }, get consigne() { return txt('Touchez l’endroit à geler'); } },
-  levee: { icone: 'levee', get nom() { return txt('Levée'); }, get dit() { return txt('Dix squelettes sortent de terre où vous touchez, près des vôtres, pour 30 secondes ; les ossements qui sont là se relèvent pour de bon'); }, get consigne() { return txt('Touchez l’endroit d’où vos morts doivent sortir'); } },
+  levee: { icone: 'levee', get nom() { return txt('Levée'); }, get dit() { return txt('Des squelettes sortent de terre où vous touchez : un pour trois de vos soldats alentour, douze au plus, pour 30 secondes. Les ossements qui sont là se relèvent pour de bon'); }, get consigne() { return txt('Touchez l’endroit d’où vos morts doivent sortir'); } },
 };
 
 /** Les boutons du pouvoir, à gauche de l'écran, et le cadran du soleil, en haut, dès qu'un Solarien joue. */
