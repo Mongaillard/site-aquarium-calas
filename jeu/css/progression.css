@@ -196,7 +196,7 @@
   background: radial-gradient(75% 62% at 50% 42%, #57504a 0%, #2c2826 58%, #171514 100%);
 }
 .tournette:active { cursor: grabbing; }
-.tournette canvas { height: 100%; max-width: 100%; aspect-ratio: 4 / 5; object-fit: contain; visibility: hidden; pointer-events: none; }
+.tournette canvas { height: 100%; max-width: 100%; aspect-ratio: 4 / 5; object-fit: contain; visibility: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 93%, transparent 99.5%); mask-image: linear-gradient(#000 93%, transparent 99.5%); }
 .tournette-attente { position: absolute; height: 46%; opacity: .55; pointer-events: none; }
 .tournette.prete canvas { visibility: visible; }
 .tournette.prete .tournette-attente { display: none; }
