@@ -9,6 +9,7 @@ if __name__=='__main__':
     nom=sys.argv[1]; seul=len(sys.argv)>2 and sys.argv[2] in('verifie','leve'); arg=lambda i,d:sys.argv[i] if len(sys.argv)>i and not seul else d
     main=np.array([float(x) for x in arg(2,'-.225,-.300,1.255').split(',')]); az=float(arg(3,'175')); prise=float(arg(4,'.20')); roule=float(arg(5,'140'))
     X,A,C,O,T_=T.monte(nom); arm=A['arm']; pic=O['pic']
+    if 'PRISE' in os.environ: C.epaulee={**C.epaulee,'prise':float(os.environ['PRISE'])}      # pour essayer les portraits (portrait.py : PORTE)
     def tete(o):   # ce qui ne tient qu'à la tête (casque, cheveux, barbe) ne porte pas l'arme
         if o.parent_type=='BONE': return o.parent_bone in('head','neck_01')
         g={i.index:i.name for i in o.vertex_groups}; w=[max(((e.weight,g.get(e.group)) for e in v.groups),default=(0,''))[1] for v in list(o.data.vertices)[::37]]; return bool(w) and sum(q in('head','neck_01') for q in w)>.6*len(w)

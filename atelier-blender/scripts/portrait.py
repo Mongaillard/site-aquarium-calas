@@ -13,10 +13,15 @@ POSES={'villageois':(dict(bassin_r=(0,0,-4),dos=(2,0,0),regard=(-2,2,-12),main_l
  'triton':(dict(bassin=(0,.02,-.03),bassin_r=(4,0,-12),dos=(6,0,-4),regard=(-6,0,-6),main=(-.40,-.25,1.10),hampe=(87,-60),prise_r=1.10,main_l=('pend',18,10,30)),(1.58,.84,20,8)),
  'pretresse':(dict(MV._R0,dos=(-1,0,-2),regard=(-4,2,-8),main_l=('pend',14,4,16)),(1.42,.66,16,8))}   # à cheval : une pose du geste, et le recul vers l'avant du cheval
 POSES.update({'sol-chacal':(('repos',.30),(0,1.12,-64,8)),'sol-sphinx':(('repos',.30),(0,1.30,-34,8))})      # une bête seule : le cadre vise sa tête
+PORTE={'nor-berserker':.33,'sol-sapeur':.32,'sapeur':.27,'orc-artificier':.28,'nor-masse':.28}      # de près, l'arme sur l'épaule est tenue un peu plus haut : son fer reste dans le cadre
+POSES['nor-berserker']=(POSES['sapeur'][0],(1.50,.96,18,8))
+POSES['mor-spectre']=(dict(bassin=(0,.01,0),dos=(0,0,-2),regard=(-6,0,-8),main=(-.37,-.30,1.22),hampe=(84,-40),prise_r=1.36),(1.50,1.0,18,8))      # la faux dressée, sa lame au-dessus du capuchon
 def tenue_(nom,C,p):
+    if nom in PORTE and getattr(C,'epaulee',None): C.epaulee={**C.epaulee,'prise':float(os.environ.get('PRISE',PORTE[nom]))}
     nom=MV.TROUPES[nom].get('base',nom)
     if nom=='arbaletrier': return MV.arbalete(C,{**__import__('mouvements4')._B0,**p})
     if nom in('pavoisier','frondeur'): return (MV._pav if nom=='pavoisier' else MV.fronde)(C,{**(MV._P0 if nom=='pavoisier' else MV._F0),**p})
+    if nom=='sapeur' and 'hampe' in p: r=MV.baton(C,{**MV._R0,**p,'main_l':('pend',16,2,16)}); return r
     if nom=='sapeur': p=dict(p); m_,a_,q_=p.pop('pic',((-.245,-.255,1.185),(41,186),.20)); return MV._pic(C,{**MV._S0,**p},m_,a_,q_,main_l=('pend',16,2,16))
     if 'hampe' in p: r=MV.lance(C,p); return MV._tri(r) if nom in('triton','pretresse') else r
     if 'vise' in p: return MV.archer_(C,p)
@@ -27,7 +32,7 @@ if __name__=='__main__':
     if 'fauve' in T_:
         q=arm.pose.bones['tete']; m=arm.matrix_world@((q.head*.35+q.tail*.65)); co.location+=m-V((0,y0,z))-V((0,0,cd.ortho_scale*(.10 if nom=='sol-chacal' else .17))); print('cadre',m[:])
     elif nom[:4] in('sol-','nor-','mor-') and 'VUE' not in os.environ:      # le cadre suit la tête : les Solariens n'ont pas tous la taille de leurs modèles atlantes
-        t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.262,'sol-mehariste':.20,'sol-archer-monte':.20}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
+        t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.262,'sol-mehariste':.20,'sol-archer-monte':.20,'nor-berserker':.25}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
     if 'AFFICHE' in os.environ:   # pour une affiche (affiche.py) : le cadre s'élargit vers le bas, le soleil se couche derrière les épaules
         q=float(os.environ['AFFICHE']); co.location.z-=cd.ortho_scale*(q-1)/2-cd.ortho_scale*.04; cd.ortho_scale*=q; dr=V((cos(a),-math.sin(a),0))
         for n_,vers,en,te,an_ in(('dos',d*1.+dr*-.9+V((0,0,-.35)),4.6,(1,.66,.30),.12),('dos2',d*1.+dr*1.1+V((0,0,-.2)),2.6,(1,.76,.48),.2)): q_=bpy.data.lights.new(n_,'SUN'); q_.energy=en; q_.angle=an_; q_.color=te; w_=bpy.data.objects.new(n_,q_); sc.collection.objects.link(w_); w_.rotation_euler=vers.to_track_quat('-Z','Y').to_euler()
