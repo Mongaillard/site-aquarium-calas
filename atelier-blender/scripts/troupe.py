@@ -35,6 +35,9 @@ def monte(nom):
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
         if 'repos' not in o.data.attributes: o.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel())
+    if T_['corps'] in ATLANTES:
+        vus=set(A['O'])|set(A['outils'].values()); perdus=[o for o in bpy.data.objects if o.type in('MESH','CURVES') and not o.hide_render and o not in vus and o.parent is None and not any(m.type=='ARMATURE' and m.object!=A['arm'] for m in o.modifiers)]
+        if perdus: print('PIÈCES PERDUES',[o.name for o in perdus],flush=True)
     if nom in('triton','pretresse'): [pose_au_sol(o) for o in A['O'] if o.name.split('.')[0] in('pan','chale','robe','volant')]
     C.rayon=manche_(A.get('outils',{}).get('epee')); h_={}; C.hampe=lambda z:h_.setdefault(round(z,2),manche_(A.get('outils',{}).get('trident') or A.get('outils',{}).get('lance'),round(z,2),.0165))
     return X,A,C,O if nom=='villageois' else A.get('outils',{}),T_
