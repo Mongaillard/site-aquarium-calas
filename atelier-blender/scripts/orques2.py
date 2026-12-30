@@ -72,12 +72,20 @@ def cornes_o(A,X,l=.30,r=.030,ecart=.94,z=.052,ouvre=1.,monte=.35,courbe=1.1,y=0
     for s in(1,-1):
         b=P3(s*(q['x']+.012)*ecart,q['cy']+y,q['yeux']+z); P=pts or[(0,0,0),(.34,.02,.03),(.66,-.02,.20),(.80,-.10,.48),(.74,-.20,.78)]; P=[tuple(b+P3(s*x*l*ouvre,yy*l,zz*l*(1+monte))) for x,yy,zz in P]; P=[tuple(x) for x in souple(P,14)]; O.append(lie(maille(tube('corne',P,lambda u:r*(1.05-.98*u**1.15)*(1+.05*sin(u*60)*(u<.75)),mat or X.ivoire,res=5)),A['arm'],'head')); O.append(lie(maille(tube('bague',[tuple(b+P3(s*.030,r*1.12*cos(a),r*1.12*sin(a)+.004)) for a in np.linspace(0,2*pi,15)[:-1]],.0075,X.ferbrut,ferme=True,res=2)),A['arm'],'head'))
     return O
+def criniere_(A,X,mat,l=.21,n=260):
+    """les cheveux qui sortent de dessous le crâne porté en casque et tombent sur la nuque"""
+    import tenues
+    if not (tenues.DROIT and 'vis' in A): return queue_o(A,X,mat,120,l+.02)[:1]
+    q=mesures_tete(A); fin=bool(os.environ.get('PORTRAIT')); R=random.Random(9); p,nn=crane(A,n*(5 if fin else 1),lambda C:(C[:,1]>q['cy']+.030)&(C[:,2]<q['yeux']+.004)&(C[:,2]>q['yeux']-.075),2); d=nn*.22+np.array([[-1.6*x+R.gauss(0,.10),.05+R.gauss(0,.07),-1.] for x in p[:,0]]); return [meches(A,'cheveux',p-nn*.002,d,mat,l,.0042 if fin else .0095,gravite=.55)]
 def coiffe_crane(A,X,e=1.,cornes=None,recul=.014,haut=.0):
     """le crâne d'une bête porté en casque : la boîte sur la tête, les orbites au-dessus des yeux de l'orque, les crocs sur le front"""
     q=mesures_tete(A); import tenues
     if tenues.DROIT and 'vis' in A:   # le vrai crâne, évidé à la forme de la tête
-        import os_bete; bas=.022; t=Tour(A,-11); lx=max(t.rayon(a_,.075) for a_ in (0,pi)); ly=(t.rayon(-pi/2,.075)+t.rayon(pi/2,.075))/2; k=(lx+.030)/.385; cy_=t.pose; O=os_bete.crane_bete(X.osv,X.cornev,k,cornes if isinstance(cornes,(int,float)) and cornes else (.8 if cornes else 0),((0,-.16,.02),((lx+.007)/k,(ly+.012)/k,(t.zt-bas+.010)/k)),'casque%.3f'%k)
-        [o.data.transform(M.Translation((0,.16*k*-1+.0,bas))) for o in O]; return [lie(o,A['arm'],'head') for o in t.pose(O)]
+        # il descend jusqu'aux tempes : la boîte coiffe la tête (un doigt d'os au-dessus), les orbites sur le front, les pommettes le long des oreilles ; il bascule en arrière pour que la gueule fasse visière au ras des sourcils
+        import os_bete; t=Tour(A,0); inc=25.; lx=max(t.rayon(a_,z_) for a_ in (0,pi) for z_ in(.045,.075)); rf,rb=max(t.rayon(-pi/2,z_) for z_ in(.035,.06)),max(t.rayon(pi/2,z_) for z_ in(.0,.04)); ly=(rf+rb)/2; k=max((lx+.016)/.385,(ly+.018)/.46); zc=t.zt+.018-.33*k; ha=t.zt-zc+.005
+        O=os_bete.crane_bete(X.osv,X.cornev,k,cornes if isinstance(cornes,(int,float)) and cornes else (.8 if cornes else 0),((0,-.24,.40),((lx+.004)/k,(ly+.006)/k,ha/k),inc),'casque%.3f'%k,incline=rad(-inc),museau=.62,crocs=.85)
+        v=V((0,(rb-rf)/2,zc))-M.Rotation(rad(-inc),3,'X')@V((0,.24*k,.40*k)); [o.data.transform(M.Translation(v)) for o in O]; y_=q['yeux']; O=[lie(o,A['arm'],'head') for o in t.pose(O)]
+        return O+[peau(A,'calotte',lambda C,D:(D['head']>.8)&(C[:,2]>y_+.052),X.cuirn,.0035)]   # une calotte de cuir dessous : on ne voit pas la peau par les orbites
     Rx,Ry=q['x']+.022,q['ry']+.024; h=q['zt']-q['yeux']+.010; n=40; os_=X.ivoire; X.ivoire=ivoire_('vieil_os',(.47,.385,.245)); pr=[(-.030,1.02),(.0,1.05),(h*.30,1.06),(h*.55,.98),(h*.78,.76),(h*.93,.46),(h*1.0,.15),(h*1.02,.004)]
     def pt(z,r,j): a=2*pi*j/n-pi/2; av=max(0,-sin(a)); return (Rx*r*cos(a)*(1-.10*av),Ry*r*sin(a)*(1+.16*av**3*(1-z/h*.6)),z+(.030*av**2 if z<.01 else 0))
     vs=[pt(z,r,j) for z,r in pr for j in range(n)]; o=objet('timbre',vs,[(i*n+j,i*n+(j+1)%n,(i+1)*n+(j+1)%n,(i+1)*n+j) for i in range(len(pr)-1) for j in range(n)],X.ivoire); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.014; m.offset=1; cs=[maille(o)]
@@ -209,7 +217,7 @@ def embrocheur(X):
     matieres_orques(X); X.corne=ivoire_('corne',(.10,.075,.050)); A=corps_orque(X,.92,.55,.85); peinture_(A,X); arm=A['arm']; zc=1.000; O=peau_o(A,X)+visage_orque(A,X)+jambes_o(A,X,poil=X.loup)+pagne_o(A,X,zc,bas=.520)+hanches_o(A,X,zc,X.loup,.740)+ceinture_o(A,X,zc,0)
     O+=gilet_o(A,X,X.lanieres,.022,1.0,larg=.205,col=1.40); O+=[bande(A,'cote',(0,-.02,z),(0,-.10,1),.024,X.ivoire,.034+.006*st(z,1.12,1.25),lambda C,D:(tors_(D)>.45)&(C[:,2]>1.0)&(C[:,1]<.02)&(np.abs(C[:,0])<.165),epais=.018,lisse=2) for z in(1.115,1.180,1.245,1.310)]   # un plastron de côtes
     O+=col_o(A,X,X.loup,3400,.070,larg=.205)+spalle_o(A,X,'r',X.cuir,X.ferbrut,3)+spalle_o(A,X,'l',X.cuir,X.ferbrut,0)+griffes_o(A,X); ca=cape_(A,X,X.fourrure,1.455,.66,.175,.29,.105,.215); O+=ca+[fourrure_(A,ca[0],3000,X.loup,.075,.0095,leve=.35)]
-    O+=coiffe_crane(A,X,1.05); O+=queue_o(A,X,X.noirci,120,.22)[:1]; A['outils']={'lance':lance_orque(X)}; A['O']=O; return A
+    O+=coiffe_crane(A,X,1.05)+criniere_(A,X,X.noirci); A['outils']={'lance':lance_orque(X)}; A['O']=O; return A
 def chasseur(X):
     """l'archer : capuche de loup, torse barré d'un carquois, arc de corne"""
     matieres_orques(X); X.corne=ivoire_('corne',(.13,.090,.055)); A=corps_orque(X,.72,.42,.66); peinture_(A,X); arm=A['arm']; zc=1.000; q=mesures_tete(A); O=peau_o(A,X)+visage_orque(A,X,.9)+jambes_o(A,X,X.cuir,poil=X.fourrure,n=1800)
@@ -264,7 +272,7 @@ def chamane(X):
     for s in(1,-1):   # les bois
         b=P3(s*Rx*.66,cy+.010,zt+.004); r=lambda P,a,e:O.append(lie(maille(tube('bois',[tuple(b+P3(s*x,yy,z)) for x,yy,z in P],lambda u:(a+(e-a)*u)*(1-.88*float(st(u,.72,1.))),X.ivoire,res=3)),arm,'head'))   # le bout s'affine en pointe
         r([(0,0,0),(.075,.030,.090),(.165,.045,.190),(.205,.020,.310)],.0195,.0050); r([(.065,.028,.080),(.090,-.045,.125),(.085,-.085,.185)],.0125,.0035); r([(.150,.044,.170),(.215,.060,.205),(.265,.050,.265)],.0120,.0035)
-    O+=plumes_o(A,X,[((x*Rx,cy+Ry*(.85-.35*abs(x)),y+.075),(x*1.1,.75,.85)) for x in(-1.,-.6,-.2,.2,.6,1.)],l=.24,mats=(X.bleu,X.noirplume,X.plume),w=.026); O+=queue_o(A,X,X.gris_,140,.26)[:1] if hasattr(X,'gris_') else []
+    O+=plumes_o(A,X,[((x*Rx,cy+Ry*(.85-.35*abs(x)),y+.075),(x*1.1,.75,.85)) for x in(-1.,-.6,-.2,.2,.6,1.)],l=.24,mats=(X.bleu,X.noirplume,X.plume),w=.026)+criniere_(A,X,X.gris_ if hasattr(X,'gris_') else X.noirci,.24)
     A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
 def troll(X):
     """la créature : énorme, voûté, la peau de pierre moussue ; un crâne au cou, un tronc d'arbre pour massue"""

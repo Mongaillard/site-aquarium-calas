@@ -252,7 +252,7 @@ def pisteur(X):
 def chevaucheur(X):
     """l'archer monté : la gueule d'un loup en capuche, carquois, arc de corne ; sur un loup"""
     matieres_orques(X); matieres_monture(X); X.corne=ivoire_('corne',(.13,.090,.055)); A=corps_orque(X,.76,.46,.70); peinture_(A,X); arm=A['arm']; zc=1.000; q=mesures_tete(A); O=peau_o(A,X)+visage_orque(A,X)+jambes_o(A,X,X.peaubete,poil=X.fourrure,n=1800)
-    O+=gilet_o(A,X,X.teint,.018,.97,larg=.150,col=1.455)+pagne_o(A,X,zc,bas=.640)+hanches_o(A,X,zc,X.fourrure,.810,2200)+ceinture_o(A,X,zc,1.,.085)+col_o(A,X,X.fourrure,3000,.062,larg=.205)+griffes_o(A,X,X.cuir)+coiffe_crane(A,X,.95)+queue_o(A,X,X.noirci,120,.24)[:1]; O.append(bande(A,'baudrier',(0,0,1.235),(.72,0,.69),.050,X.cuirn,.036,lambda C,D:(tors_(D)>.5)&(C[:,2]>1.0)&(C[:,2]<1.40),epais=.010))
+    O+=gilet_o(A,X,X.teint,.018,.97,larg=.150,col=1.455)+pagne_o(A,X,zc,bas=.640)+hanches_o(A,X,zc,X.fourrure,.810,2200)+ceinture_o(A,X,zc,1.,.085)+col_o(A,X,X.fourrure,3000,.062,larg=.205)+griffes_o(A,X,X.cuir)+coiffe_crane(A,X,.95)+criniere_(A,X,X.noirci,.22); O.append(bande(A,'baudrier',(0,0,1.235),(.72,0,.69),.050,X.cuirn,.036,lambda C,D:(tors_(D)>.5)&(C[:,2]>1.0)&(C[:,2]<1.40),epais=.010))
     from cavaliers import carquois_; X.or_=X.ivoire; O.append(carquois_(A,X)); A['outils']=arc_orque(X); H=monture('loup',X); H['O']+=harnache_loup(H,X); return monte_(A,H,X,O)
 def cavalier_sanglier(X):
     """le cavalier lourd : cuirasse de fer noir, casque à cornes, grand fendoir ; sur un sanglier de guerre"""

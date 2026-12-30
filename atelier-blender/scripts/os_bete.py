@@ -26,7 +26,10 @@ def forme(creux=None,pas=.020,cle='c'):
     moins(ell((.245,.26,.375),(.135,.150,.125),lac=-24),.04); moins(ell((.18,.18,.36),(.10,.16,.09)),.03); moins(ell((.052,1.10,.170),(.052,.200,.075),inc=22,lac=4),.03); moins(ell((0,1.02,.120),(.075,.16,.050),inc=18),.03)                        # orbites, nez
     moins(ell((.46,-.14,.30),(.115,.24,.17)),.05); moins(ell((0,.55,-.10),(.12,.62,.12)),.05); moins(ell((0,-.30,-.02),(.24,.36,.20)),.06); moins(caps((.205,.50,.36),(.150,.92,.235),.026,.016),.05); moins(caps((0,.10,.735),(0,.98,.315),.010,.006),.03)       # tempes, palais, dessous, sillons du chanfrein, suture
     R=np.random.RandomState(4); n=gaussian_filter(R.randn(*f.shape),3.); n/=n.std(); n2=gaussian_filter(R.randn(*f.shape),1.4); n2/=n2.std(); f=f+n*.0060+n2*.0022
-    if creux: c,r=creux; g=-ell(c,r); f=np.maximum(f,g); f=np.maximum(f,-(caps(c,(c[0],c[1],c[2]-.8),r[0],r[0])))
+    if creux and len(creux)==2: c,r=creux; g=-ell(c,r); f=np.maximum(f,g); f=np.maximum(f,-(caps(c,(c[0],c[1],c[2]-.8),r[0],r[0])))
+    elif creux:   # la tête entre dedans jusqu'aux tempes : un dôme, ouvert dessous de toute la largeur du crâne ; inc : le crâne basculé en arrière sur une tête restée droite
+        c,r,inc=creux; b,z=Y-c[1],Z-c[2]; ci,si=cos(inc*pi/180),sin(inc*pi/180); b,z=b*ci-z*si,b*si+z*ci; dome=lambda e:(np.sqrt(((X-c[0])/(r[0]+e))**2+(b/(r[1]+e))**2+(np.maximum(z,0)/(r[2]+e))**2)-1)*min(r)
+        plus(np.maximum(np.maximum(dome(.052),-.17-z+n*.012),b-.12),.05); f=np.maximum(f,-dome(0.))   # l'os a partout son épaisseur derrière les orbites
     f=np.concatenate([f],0); vs,fs,_,_=marching_cubes(gaussian_filter(f,.7),0,spacing=(pas,)*3); vs+=[a[0] for a in ax]
     import bmesh; me=bpy.data.meshes.new('os'); me.from_pydata(vs.tolist(),[],[tuple(int(i) for i in t[::-1]) for t in fs]); o=bpy.data.objects.new('os',me); bpy.context.scene.collection.objects.link(o); bm=bmesh.new(); bm.from_mesh(me); seen=set(); gros=[]
     for v in bm.verts:
@@ -45,17 +48,21 @@ def corne(P0,mat,r0,n=30,m=14,annel=.055,torsion=0.,graine=1):
     for i in range(n+1):
         u=i/n; p=C(u); d=C(u,1); d/=np.linalg.norm(d); a=np.cross(d,h); a/=np.linalg.norm(a); b=np.cross(d,a); r=r0*(1-u)**.72*(1-.10*u)+.0006; r*=1+annel*(1-u)**1.2*(sin(u*70+ph[0])*.6+sin(u*41+ph[1])*.6); G.append([tuple(p+(a*cos(t)*(1+.05*sin(3*t+ph[2]))+b*sin(t)*.90)*r) for t in np.linspace(0,2*pi,m+1)[:-1]])
     G=[g+[g[0]] for g in G]; return grille('corne',G,mat)
-def crane_bete(mat,mcorne,e=1.,cornes=1.,creux=None,cle='c',incline=0.,dents=True):
-    """les pièces du crâne ; e : sa largeur en mètres"""
+def crane_bete(mat,mcorne,e=1.,cornes=1.,creux=None,cle='c',incline=0.,dents=True,museau=1.,crocs=1.):
+    """les pièces du crâne ; e : sa largeur en mètres ; museau : sa longueur (1 : entier)"""
     from orques import pointe; from tenues import maille; me=forme(creux,cle=cle).copy(); me.materials.clear(); me.materials.append(mat); o=bpy.data.objects.new('crane',me); bpy.context.scene.collection.objects.link(o); O=[o]; R=random.Random(7)
     if dents:
         for s in(1,-1):
-            for i in range(6): y=.46+.095*i; O.append(pointe((s*(.146-.008*i),-y,.185-.026*i),(s*.10,-.05,-1),.165*R.uniform(.85,1.12),.040,mat,.0))
-            O.append(pointe((s*.115,-1.02,.060),(s*.50,-.30,-1),.34,.052,mat,.55)); O.append(pointe((s*.045,-1.16,.050),(s*.05,-.25,-1),.125,.032,mat,.0))
+            for i in range(6): y=.46+.095*i; O.append(pointe((s*(.146-.008*i),-y,.185-.026*i),(s*.10,-.05,-1),.165*crocs*R.uniform(.85,1.12),.040*crocs**.5,mat,.0))
+            O.append(pointe((s*.115,-1.02,.060),(s*.50,-.30,-1),.34*crocs,.052,mat,.55)); O.append(pointe((s*.045,-1.16,.050),(s*.05,-.25,-1),.125,.032,mat,.0))
     if cornes:
         k=cornes
         for s in(1,-1): O.append(corne([(s*.16,.10,.53),(s*.32,.11,.565),(s*(.30+.26*k),.14,.62),(s*(.30+.50*k),.06,.80+.05*k),(s*(.30+.56*k),-.10,.62+.62*k)],mcorne,.092,graine=2+s))
-    O=[maille(o) if o.type!='MESH' or o.modifiers else o for o in O]; T_=M.Rotation(incline,4,'X')@M.Scale(e,4); [o.data.transform(T_) for o in O]
+    O=[maille(o) if o.type!='MESH' or o.modifiers else o for o in O]
+    if museau!=1.:
+        for o in O:
+            Q=np.empty(len(o.data.vertices)*3,'f4'); o.data.vertices.foreach_get('co',Q); Q=Q.reshape(-1,3); u=np.clip(-Q[:,1]-.30,0,None); Q[:,1]+=u*(1-museau); o.data.vertices.foreach_set('co',Q.ravel()); o.data.update()
+    T_=M.Rotation(incline,4,'X')@M.Scale(e,4); [o.data.transform(T_) for o in O]
     for o in O:
         a=o.data.attributes.get('repos')
         if a: a.data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel())
