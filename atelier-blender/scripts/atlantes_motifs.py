@@ -90,6 +90,9 @@ def poitrine(L=480,H=720):
 def disque_coquille(N=320):
     """le médaillon à la coquille, pour les ceintures"""
     t=Toile(N,N); coquille(t,N*.5,N*.66,N*.36); a=np.linspace(0,2*pi,90); t.trait(np.c_[N*(.5+.455*np.cos(a)),N*(.5+.455*np.sin(a))],N*.040); m=t.rend(); h=bombe(m,N*.030); ecrit('coquille',bronze(h,m,np.zeros_like(h),h),h*.95,m)
+def ecume(L=700,H=900):
+    """le bas de la robe de la prêtresse : une gerbe de vagues, l'eau en fil turquoise, les crêtes et leur écume en fil d'or"""
+    O,E,Z=mer(L,H,[(L*.60,H*.300,L*.095,1,2.0),(L*.40,H*.440,L*.115,-1,1.8),(L*.66,H*.520,L*.150,1,1.5),(L*.34,H*.660,L*.165,-1,1.4),(L*.62,H*.760,L*.190,1,1.4)],L*.0165); eau=np.clip((Z-.24)*3.6,0,1)*E*(1-O); m=np.maximum(O,E*.0+eau*.95); h=np.maximum(bombe(O,L*.010),eau*.7); c=OR*O[...,None]+c_(.020,.255,.300)*(1-O)[...,None]; fil('ecume',m,flou(h,.6),c)
 def cape():
     """le bas de la grande cape : deux gerbes de vagues aux coins, la frise tout du long"""
     L,H=1400,1000; t=Toile(L,H); V=[]
@@ -119,6 +122,21 @@ def greve(L=512,H=900):
 def volutes(L=768,H=768):
     """les rinceaux d'une armure : de longues lames d'eau qui s'enroulent"""
     O,E,Z=mer(L,H,[(L*.20,H*.18,L*.070,1,2.),(L*.62,H*.16,L*.075,-1,2.2),(L*.86,H*.36,L*.070,-1,2.2),(L*.36,H*.42,L*.085,1,2.4),(L*.70,H*.60,L*.085,-1,2.4),(L*.20,H*.68,L*.080,1,2.2),(L*.52,H*.86,L*.080,1,2.4),(L*.88,H*.88,L*.075,-1,2.2)],L*.0130); m=np.maximum(O,np.clip((Z-.3)*3,0,1)*E*.55); h=np.maximum(bombe(O,L*.012),Z*.55*E); ecrit('volutes',np.ones((H,L,3))*(.55+.45*h)[...,None],flou(h,.8),m,E*.0)
+def rinceaux(N=1024):
+    """les longs rinceaux d'une armure de parade : des tiges qui ondulent ; au creux de chaque courbe une vague s'enroule, des lames d'eau partent de son dos, l'émail la remplit. Se répète en miroir"""
+    from PIL import Image as Im,ImageDraw as Dr; W=N*2; g=Im.new('L',(W,W),0); d=Dr.Draw(g); em=Im.new('L',(W,W),0); de=Dr.Draw(em); p=W/3; R=np.random.default_rng(4)
+    def crosse(x,y,th,sg,l,r0,r1,w,v=None):      # une courbe dont la courbure se resserre : (départ, direction, sens, longueur, rayon au départ, à la fin), épaisseur w(t)
+        n=int(l/2); t=np.linspace(0,1,n); k=1/(r0*(r1/r0)**(t**.75)); a=th+sg*np.cumsum(k)*l/n; X=x+np.cumsum(np.cos(a))*l/n; Y=y+np.cumsum(np.sin(a))*l/n
+        for u,q,e in zip(X,Y,w(t)): d.ellipse((u-e,q-e,u+e,q+e),fill=255)
+        return X,Y,a
+    for c in range(3):
+        xc=W*(c+.5)/3; sc=1 if c%2 else -1; A=p*.20; fx=lambda y:xc+sc*A*np.cos(np.pi*y/p*2); q=p/2
+        for y in np.arange(-p,W+p,3): e=p*.017*(1+.25*np.sin(y/p*4*np.pi)); x=fx(y); d.ellipse((x-e,y-e,x+e,y+e),fill=255)
+        for i in range(-1,8):      # une crosse par demi-onde, née à l'inflexion de la tige, enroulée dans le creux
+            y0=(i+.25)*q; s_=sc*(1 if i%2 else -1); x0=fx(y0); pente=np.arctan2(1,-sc*A*np.sin(np.pi*y0/p*2)*np.pi/p*2); X,Y,a=crosse(x0,y0,pente,s_,p*1.32,p*.40,p*.045,lambda t:p*(.012+.030*np.sin(np.pi*np.clip(t*1.15,0,1))**1.3+.010*(t>.985)))
+            n=len(X); m=int(n*.80); de.polygon([(float(u),float(v)) for u,v in zip(X[int(n*.12):m],Y[int(n*.12):m])],fill=255); e=p*.030; d.ellipse((X[-1]-e,Y[-1]-e,X[-1]+e,Y[-1]+e),fill=255)
+            for k,l in((.16,.34),(.30,.30),(.44,.24),(.57,.17)): j=int(k*n); crosse(X[j],Y[j],a[j]-s_*.30,-s_,p*l,p*.34,p*.07,lambda t:p*.027*np.sin(np.pi*np.clip(.18+.82*t,0,1))**.8+1)
+    r=lambda q:np.asarray(q.resize((N,N),1),float)/255; m=r(g); E=np.clip(r(em)-m,0,1); h=bombe(m,N*.010); ecrit('rinceaux',np.ones((N,N,3))*(.55+.45*h)[...,None],flou(h,.8),m,E)
 def bords():
     m,h=frise_vagues(); fil('vague',m,h,BLEU); fil('vague-or',m,h,OR); m,h=frise_cle(); fil('cle-or',m,h,OR); fil('cle',m,h,BLEU)
-if __name__=='__main__': T=dict(bords=bords,coquille=disque_coquille,poitrine=poitrine,tabard=tabard,cape=cape,ecu=ecu,pavois=pavois,fibule=fibule,greve=greve,volutes=volutes); [T[n]() for n in (sys.argv[1:] or T)]
+if __name__=='__main__': T=dict(bords=bords,ecume=ecume,coquille=disque_coquille,poitrine=poitrine,tabard=tabard,cape=cape,ecu=ecu,pavois=pavois,fibule=fibule,greve=greve,volutes=volutes,rinceaux=rinceaux); [T[n]() for n in (sys.argv[1:] or T)]

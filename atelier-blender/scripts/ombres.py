@@ -22,9 +22,7 @@ def ombre(P,k):
     f=F//2; red=lambda g:g.reshape(H*D,f,W*D,f).mean((1,3)); s=red(pose(x+SOL[0]*z,y+SOL[1]*z)); b=z<.22; c=red(pose(x[b],y[b],(1-z[b]/.22)**1.5)); return flou(s,.55),flou(c,1.7*D/2)
 if __name__=='__main__':
     import bpy; nom=sys.argv[1]; qui=sys.argv[2].split(',') if len(sys.argv)>2 else None; os.makedirs(f'{R}/sortie/ombres',exist_ok=True)
-    if nom=='champion':
-        from champion import *; arm,co=construire2(2500); arm.scale=(TAILLE,)*3; GG={g:images(g) for g in IM}; poser_=lambda f:(poser(arm,*f))
-    else:
+    if 1:   # le champion est une troupe comme les autres
         import troupe as TR; X,A,C,O,T_=TR.monte(nom); W,H,AX,AY=GRANDE if T_.get('base',nom) in('eclaireur','cavalier','archer-monte','triton','pretresse') or T_.get('grande') or T_.get('echelle',1)>=1.2 else (W,H,AX,AY); ECHELLE=T_.get('echelle',1); GG={g:TR.geste(C,T_,g)[1] for g in T_['gestes'] if not qui or g in qui}
         def poser_(f): p,d,ph=f; TR.G.applique(A['arm'],C,d,ph); TR.tient(O,C,p,d,ph)
     for o in bpy.data.objects:
@@ -38,7 +36,7 @@ if __name__=='__main__':
             if o.type!='MESH' or o.hide_render: continue
             e=o.evaluated_get(dg); m=e.to_mesh(); m.calc_loop_triangles(); v=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',v); t=np.empty(len(m.loop_triangles)*3,int); m.loop_triangles.foreach_get('vertices',t); M_=np.array(e.matrix_world); v=v.reshape(-1,3)@M_[:3,:3].T+M_[:3,3]; e.to_mesh_clear()
             if len(t): L.append(semis(v,t.reshape(-1,3)))
-        return np.concatenate(L)*(ECHELLE if nom!='champion' else 1)
+        return np.concatenate(L)*ECHELLE
     for g,F_ in GG.items():
         if qui and g not in qui: continue
         S=[]

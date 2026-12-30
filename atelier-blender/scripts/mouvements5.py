@@ -141,8 +141,8 @@ def touche_baton(C,t,f=courbe([(0,_R0),(.28,dict(bassin=(.02,.08,-.05),bassin_r=
     k=float(np.exp(-((t-.32)/.2)**2)); return baton(C,{**f(t),'main_l':('va',Vv(.24+.06*k,-.20-.12*k,1.02+.20*k),(-.3,-.55,.65),(-.6,.2,-.3),(26,34,22))})
 _G=lambda ma,re,at,to,mo:{'marche':dict(n=16,duree=1.0,**ma),'repos':dict(n=12,duree=2.6,f=re),'attaque':at,'touche':dict(n=5,duree=.4,f=to,boucle=False),'mort':dict(n=13,duree=1.2,f=mo,boucle=False)}
 TROUPES.update({
- 'pavoisier':dict(corps='pavoisier',echelle=1.02,gestes=_G(dict(f=marche_pavois,foulee=1.16),garde_pavois,dict(n=12,duree=.95,f=coup_pavois,lacher=.44,garde=True),touche_pavois,_pavois_tombe())),
+ 'pavoisier':dict(corps='pavoisier_a',echelle=1.02,gestes=_G(dict(f=marche_pavois,foulee=1.16),garde_pavois,dict(n=12,duree=.95,f=coup_pavois,lacher=.44,garde=True),touche_pavois,_pavois_tombe())),
  'frondeur':dict(corps='frondeur_a',gestes=_G(dict(f=marche_fronde,foulee=1.30),garde_fronde,dict(n=22,duree=1.45,f=tirer_fronde,lacher=round(1.45*LACHE,2)),touche_fronde,mourir_long(_fronde_tombe,'r',0.,.3))),
  'sapeur':dict(corps='sapeur_a',gestes=_G(dict(f=marche_pic,foulee=1.34),garde_pic,dict(n=14,duree=1.15,f=coup_pic,lacher=.48,garde=True),touche_pic,mourir_long(_pic_tombe,'r',.2,.8))),
- 'triton':dict(corps='triton',echelle=1.05,gestes=_G(dict(f=marche_trident,foulee=1.32),garde_trident,dict(n=12,duree=1.0,f=estoc_trident,lacher=.42,garde=True),touche_trident,mourir_long(_trident_tombe,'r',1.0))),
- 'pretresse':dict(corps='pretresse',gestes=_G(dict(f=marche_baton,foulee=1.02),garde_baton,dict(n=16,duree=1.5,f=soigner,lacher=.75),touche_baton,mourir_long(_trident_tombe,'r',1.0)))})
+ 'triton':dict(corps='triton_a',echelle=1.05,gestes=_G(dict(f=marche_trident,foulee=1.32),garde_trident,dict(n=12,duree=1.0,f=estoc_trident,lacher=.42,garde=True),touche_trident,mourir_long(_trident_tombe,'r',1.0))),
+ 'pretresse':dict(corps='pretresse_a',gestes=_G(dict(f=marche_baton,foulee=1.02),garde_baton,dict(n=16,duree=1.5,f=soigner,lacher=.75),touche_baton,mourir_long(_trident_tombe,'r',1.0)))})
