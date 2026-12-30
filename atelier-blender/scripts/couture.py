@@ -178,11 +178,11 @@ def tout(A,X,nom):
         elif b in('mantelet','manteau','echarpe','camail','col','manche'): t=pres([C[int(np.argmax(mz))]],.03 if b=='manche' else .02)
         else: t=np.clip(1.5-(z.max()-z)/(.05 if b not in('cape','grandcape') else .03),0,1)
         if b in('etole','houppelande'): t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
-        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')+(b'p' if o.get('posee') else b'')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
+        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')+(b'pq'[:o.get('posee',0)])); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:
-            if o.get('posee'): M_=[m for m in M_ if base(m)!='manche']      # déjà tendue à sa place (l'étole du prêtre) : seul le bas pend
-            t0=time.time(); P_=P if o.get('posee') else tend(o,P,M_,5,14) if RANG[b]==6 and b not in('mantelet','manteau','houppelande') else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
+            if o.get('posee')==1: M_=[m for m in M_ if base(m)!='manche']      # déjà tendue à sa place (l'étole du prêtre) : seul le bas pend
+            t0=time.time(); P_=P if o.get('posee')==1 else tend(o,P,M_,5,14) if RANG[b]==6 and (o.get('posee') or b not in('mantelet','manteau','houppelande')) else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=P_ if o.get('posee')==2 else lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
             if not np.isfinite(q).all() or np.quantile(mv,.98)>.25:   # la pièce a glissé : on la retient mieux, et à défaut on garde la coupe posée
                 print('  ! glisse :',o.name,round(float(np.quantile(mv,.98)),2),flush=True); fige(o,P_); q=lache(o,np.maximum(t,np.clip((z-zc)/.04,0,1)*(z.max()>zc+.12)+np.clip((z-z.max()+.12)/.05,0,1)).clip(0,1),am*.5,ra*2,im,M_); mv=np.linalg.norm(q-P,axis=1)
                 if not np.isfinite(q).all() or np.quantile(mv,.98)>.25: print('  ! chute refusée :',o.name); q=P_
@@ -194,10 +194,12 @@ def tout(A,X,nom):
             d,_=distance(o.data,g); l=max(x for x,_ in L); m=[m for x,m in L if x==l][0]; r=lisere_(A,o,d,0,l,m)
             if r: O.append(r)
             if l>.05: r=lisere_(A,o,d,l+.006,l+.017,X.or_); O.append(r) if r else None
+        if b in('mantelet','etole') and o.get('posee') and os.environ.get('PORTRAIT'):      # de près, un bras levé ne la chiffonne plus : elle glisse comme une vraie étoffe
+            l=o.modifiers.new('glisse','CORRECTIVE_SMOOTH'); l.rest_source='ORCO'; l.iterations=24; l.factor=.5; l.smooth_type='LENGTH_WEIGHTED'
         s=o.modifiers.new('ep','SOLIDIFY'); s.thickness=.0055 if cuir else .0032; s.offset=1; s.use_even_offset=False
     [bpy.data.objects.remove(m) for m in [corps]+murs]
     # un collier large se pose sur l'étoffe : ce qui passait par-dessus rentre dessous
-    for c in [o for o in O if base(o)=='ousekh']:
+    for c in [o for o in O if base(o)=='ousekh']+[o for o in V2 if base(o)=='etole' and o.get('posee')]:
         b=__import__("mathutils.bvhtree",fromlist=["x"]).BVHTree.FromObject(c,bpy.context.evaluated_depsgraph_get())
         for o in V2:
             if base(o) not in('corsage','tunique','robe'): continue
@@ -236,4 +238,4 @@ def tout(A,X,nom):
         if e.type!='MESH' or base(e) not in('etoile','rune','surpiqure'): continue
         Q=pts(e); c=Q.mean(0)[None]; d,o,k=min(((float(k.query(c)[0][0]),i,k) for i,(o,k) in enumerate(T)),key=lambda x:x[0]); 
         if d>.05 or any(float(k_.query(c)[0][0])<d for _,k_ in R): continue
-        o=T[o][0]; dd,ii=k.query(Q,6); w=1/(dd+.004); w/=w.sum(1,keepdims=True); De=Q1[o]-Q0[o]; Q=Q+(De[ii]*w[...,None]).sum(1); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()
+        o=T[o][0]; dd,ii=k.query(Q,6); w=1/(dd+.004); w/=w.sum(1,keepdims=True); De=Q1[o]-Q0[o]; dq=(De[ii]*w[...,None]).sum(1); Q=Q+(dq if base(e)=='surpiqure' else dq.mean(0)); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()

@@ -129,6 +129,7 @@ def pelerine_(A,mat,ep,bas=.150,d=.030,n=20,m=88,nom='mantelet',cote=.045):
     for b,x in enumerate(N):
         i=np.nonzero(w[:,b]>.01)[0]
         if len(i): g=o.vertex_groups.new(name=x); [g.add([int(k)],float(w[k,b]),'REPLACE') for k in i]
+    o['posee']=2      # déjà taillée sur les épaules : elle y reste (couture.py)
     return habille(o,A['arm'],mat,1,.004)
 def calotte_(A,X,mat,z=.050,penche=-14,d=.007,bord=None,nom='calotte-tete'):
     """un bonnet rond qui épouse le crâne, ourlé"""

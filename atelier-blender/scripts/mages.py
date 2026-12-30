@@ -20,7 +20,7 @@ def brode(A,o,pts,r,mat,branches=5,vers=(0,1,0)):
     me=o.data; Q=np.array([v.co for v in me.vertices]); from scipy.spatial import cKDTree; T=cKDTree(Q); bv=arbre(o); O=[]
     for i,(x,z,k) in enumerate(pts):
         s=np.array(vers,float); org=np.array([x,0,z])-s*1.2; h=bv.ray_cast(V(org),V(s))
-        if not h[0]: continue
+        if not h[0] or h[0].y*s[1]>0: continue      # (passée sous le bord, elle allait se coudre de l'autre côté)
         n=np.array(h[1]); n=n if n@s<0 else -n; e=etoile_(np.array(h[0])+n*.007,n,r*k,mat,branches); j=T.query(np.array(h[0]))[1]; w={o.vertex_groups[g.group].name:g.weight for g in me.vertices[j].groups}; at=e.data.attributes.new('repos','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',np.array([v.co for v in e.data.vertices],dtype='f4').ravel())
         for b,x_ in w.items(): e.vertex_groups.new(name=b).add(range(len(e.data.vertices)),x_,'REPLACE')
         m=e.modifiers.new('os','ARMATURE'); m.object=A['arm']; m.use_deform_preserve_volume=True; O.append(e)

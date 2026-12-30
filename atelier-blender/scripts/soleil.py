@@ -382,10 +382,10 @@ def etoles(A,X,B,bas=.330,mat=None,w=.050,x0=.100,dos=.95):
             C.append([(s*x0+s*.012*i/(m-1)+e*w*(1+.10*i/(m-1)),float(np.interp(i_[i],range(160),T[:,0])),float(np.interp(i_[i],range(160),T[:,1]))) for i in range(m)])
         G=np.array(C).transpose(1,0,2); G[...,1:]=gaussian_filter1d(G[...,1:],1.,axis=1,mode='nearest'); return G
     for s in(1,-1):
-        av_,ar_=bande_(s,1,bas),bande_(s,-1,dos); cr=(av_[0]+ar_[0])/2; av_[0]=ar_[0]=cr      # une seule bande : les deux moitiés se rejoignent sur l'épaule
+        av_,ar_=bande_(s,1,bas),bande_(s,-1,dos); cr=(av_[0]+ar_[0])/2; av_[0]=ar_[0]=cr; av_=np.vstack([ar_[3:0:-1]+[0,0,.004],av_])      # une seule bande : les deux moitiés se rejoignent sur l'épaule
         for av,G in((1,av_),(-1,ar_)):
             m,n=G.shape[:2]; G=[[tuple(map(float,p)) for p in l] for l in G]; G=[l if av>0 else l[::-1] for l in G]
-            o=drape(A,'etole',G,mat,poids,.008); o['posee']=True; L_=np.r_[0,np.cumsum([np.linalg.norm(np.array(G[i+1][3])-np.array(G[i][3])) for i in range(m-1)])]; L_/=L_[-1]; bro_(o,[(j/(n-1),1-L_[i]) if av>0 else (j/(n-1),.62*(1-L_[i])+.38) for i in range(m) for j in range(n)]); O.append(o)
+            o=drape(A,'etole',G,mat,poids,.008); o['posee']=1; L_=np.r_[0,np.cumsum([np.linalg.norm(np.array(G[i+1][3])-np.array(G[i][3])) for i in range(m-1)])]; L_/=L_[-1]; bro_(o,[(j/(n-1),1-L_[i]) if av>0 else (j/(n-1),.62*(1-L_[i])+.38) for i in range(m) for j in range(n)]); O.append(o)
     return O
 def astre_(X,r=.105,rayons=16,ond=True):
     """le soleil d'or : un disque bombé, des rayons droits et des rayons en flamme ; face à -Y"""
