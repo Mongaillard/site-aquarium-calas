@@ -63,8 +63,8 @@ def houppelande(A,X,B,mat,bas=.055,ec=.020,ouvre=(.078,.100,.205),evase=.115,fra
         o=drape(A,'houppelande',[[tuple(p) for p in l] for l in (g if s>0 else g)],mat,poids,.008); lez_(o,np.stack([np.where(lg<.12,g[:,:,2]*1.,s*lg)+5,g[:,:,2]-bas,lg],-1).reshape(-1,3)); O.append(o)
         if frange: O.append(frange_n(A,X,o,g[-1],long=.034,graine=4+s))
     return O
-def longs(A,X,mat,nom='meches',long=.30,front=78,zone=None,n=None,part=.0,ecart=.009,monte=.004,graine=5,fin_=-24,onde=.006,dehors=.0,vers_av=0.):
-    """des cheveux longs et libres : ils partent de la racine, suivent le crâne vers l'arrière, passent derrière l'oreille et tombent"""
+def longs(A,X,mat,nom='meches',long=.30,front=78,zone=None,n=None,part=.0,ecart=.009,monte=.004,graine=5,fin_=-24,onde=.006,dehors=.0,vers_av=0.,peigne=False,boucle=1.):
+    """des cheveux longs et libres : ils partent de la racine, suivent le crâne vers l'arrière, passent derrière l'oreille et tombent ; peigne : tirés du front vers la nuque par le plus court chemin, les oreilles dégagées"""
     P,v,F,C,Q,Nq,Pq,Wq,ar=_facettes(A); bv=_peau_bvh(A); q=mesures_tete(A); c=np.array([0,q['cy'],q['yeux']+.030]); R=np.random.default_rng(graine); U=Pq-c; az=np.degrees(np.arctan2(U[:,0],-U[:,1])); el=np.degrees(np.arctan2(U[:,2],np.hypot(U[:,0],U[:,1]))); hd=np.array([A['W'][list(f)][:,A['N'].index('head')].mean() for f in F])>.8
     zone=zone or (lambda a,e:e>np.interp(np.abs(a),[0,30,60,80,100,180],[34,33,22,4,-12,-28])); ok=np.nonzero(zone(az,el)&hd)[0]; n=n or (520 if FIN else 130); AZ=np.linspace(-180,180,49); EL=np.linspace(-30,90,17); G_=np.zeros((49,17)); d_=lambda a,e:np.array([sin(rad(a))*cos(rad(e)),-cos(rad(a))*cos(rad(e)),sin(rad(e))])
     for i,a in enumerate(AZ):
@@ -72,10 +72,13 @@ def longs(A,X,mat,nom='meches',long=.30,front=78,zone=None,n=None,part=.0,ecart=
     from scipy.interpolate import RegularGridInterpolator as RG; ray=RG((AZ,EL),G_,bounds_error=False,fill_value=None); B=[]; k_=16
     for i in R.choice(ok,n,p=ar[ok]/ar[ok].sum()):
         p=(P[list(F[i])]*R.dirichlet(np.ones(len(F[i])))[:,None]).sum(0); u=p-c; a0=np.degrees(np.arctan2(u[0],-u[1])); e0=np.degrees(np.arctan2(u[2],np.hypot(u[0],u[1]))); s=1. if u[0]>part else -1.; a0=a0 if a0*s>=0 else a0; a1=s*min(178,max(abs(a0)+8,front+R.normal(0,6)+(abs(a0)-front>0)*0)); L_=long*R.uniform(.72,1.08); g=[]; f1,f2=R.uniform(0,6.3,2); arc=rad(abs(e0-fin_)+abs(a1-a0)*.55)*.105; ha=monte*R.uniform(.5,1.6)
+        if peigne: a1=s*(float(np.interp(abs(a0),[0,40,85,130,180],[172,160,146,158,178]))+R.normal(0,4)); u0,u1=d_(a0,e0),d_(a1,fin_); om=float(np.arccos(np.clip(u0@u1,-1,1))); arc=om*.110
         for t in np.linspace(0,1,k_):
-            z=t*(arc+L_); w=min(1,z/max(arc,1e-4)); ws=w*w*(3-2*w); a=a0+(a1-a0)*min(1,w*1.25)**.8; e=e0+(fin_-e0)*(w**1.25); r=float(ray((a,np.clip(e,-30,90))))+ha*min(1,w*4)+.007*ws; b=c+d_(a,e)*r; tb=max(0,z-arc)/max(L_,1e-6)
+            z=t*(arc+L_); w=min(1,z/max(arc,1e-4)); ws=w*w*(3-2*w); a=a0+(a1-a0)*min(1,w*1.25)**.8; e=e0+(fin_-e0)*(w**1.25); 
+            if peigne: q_=(u0*sin((1-w)*om)+u1*sin(w*om))/max(sin(om),1e-4); a,e=np.degrees(np.arctan2(q_[0],-q_[1])),np.degrees(np.arctan2(q_[2],np.hypot(q_[0],q_[1])))
+            r=float(ray((a,np.clip(e,-30,90))))+ha*min(1,w*4)+.007*ws; b=c+d_(a,e)*r; tb=max(0,z-arc)/max(L_,1e-6)
             if tb>0: b=c+d_(a1,fin_)*(float(ray((a1,fin_)))+ha+.007); h_=np.array([sin(rad(a1)),-cos(rad(a1)),0]); b=b+P3(0,0,-1)*(tb*L_)+h_*(dehors*min(1,tb*2.2))+P3(0,-vers_av*tb,0)
-            b=b+P3(sin(f1+t*7)*onde*t,cos(f2+t*6)*onde*t,0); g.append(b)
+            b=b+P3(sin(f1+t*7*boucle)*onde*t,cos(f2+t*6*boucle)*onde*t,0); g.append(b)
         g[0]=p-nzv(u)*.002; g=[g[0]]+[(g[j-1]+2*g[j]+g[j+1])/4 for j in range(1,k_-1)]+[g[-1]]; B+=touffe(g,R,24 if FIN else 6,ecart*.35,.00040 if FIN else .0016,serre=.35,folie=.0014,fous=.10)
     return brins(A,nom,B,mat)
 # ---- le lancier du fjord : casque à lunettes, grand manteau bleu, longue pique

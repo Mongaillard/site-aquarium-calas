@@ -17,7 +17,7 @@ def baton_crane(X,l=1.98):
     O.append(tube('poignee',[(0,0,z) for z in np.linspace(z1*.55,z1*.70,30)],lambda u:.0275+.0014*sin(u*100),X.cuirn,res=2)); O+=crane_objet(X,(0,-.004,z1+.105),.185,(0,-1,-.10),yeux=1.5); O+=flamme_(X,(0,.045,z1+.120),.30,n=9,r0=1.15)+flamme_(X,(0,-.010,z1+.150),.20,n=5,graine=4,r0=.9)+[boule_('halo',(0,.02,z1+.13),.150,X.halo_b,(1,1,1.1),4)]
     O=[o if o.type=='MESH' else maille(o) for o in O]; return _joint('trident',O)
 def matieres_necro(X):
-    matieres_morts3(X); X.racine=bois_('racine_m',(.090,.050,.030),.75,.8); X.feu_v=feu_('feu_v'); X.halo_b=halo_('halo_b',f=.05 if FIN else .12,dur=2.4); X.chair=chair('chair_m',(.300,.222,.200))
+    matieres_morts3(X); X.racine=bois_('racine_m',(.090,.050,.030),.75,.8); X.feu_v=feu_('feu_v'); X.halo_b=halo_('halo_b',f=.05 if FIN else .12,dur=2.4); X.chair=chair('chair_m',(.245,.188,.170))
     X.robe_b=drap_mort('robe_b',l=.070,cote=.066,marge=.050,prof=.070,bande_=.060,trous=.45,graine=21.,effile=.9); X.manche_b=drap_mort('manche_b',l=.052,cote=.0,marge=.036,prof=.075,bande_=.050,trous=.5,graine=23.); X.pan_n=drap_mort('pan_n',galon=False,pan=True,prof=.060,bande_=.050,trous=.2,cote=.010,graine=25.); X.corsb=sale_(feutre_(etoffe('corsb',BLEU_M,1.25,ombre=(.26,.28,.40),ech=10,rug=.96),.7),.5,(.034,.026,.024)); X.equipe+=[X.robe_b,X.manche_b,X.pan_n,X.corsb]
     g=lambda n,c,**k:dechire_(sale_(feutre_(etoffe(n,c,1.3,ombre=(.34,.32,.32),ech=11,rug=.97),.6),.55),**k); X.gris_r=g('gris_r',(.105,.092,.078),prof=.120,bande_=.060,trous=.8,graine=27.,effile=1.1,large=.05); X.gris_m=g('gris_m',(.125,.110,.094),prof=.150,bande_=.045,trous=1.1,graine=29.,effile=1.2,large=.08); X.noirs=poil_('noir_n',NOIR); X.verre=lueur_('verre_v',(.10,.85,.30),.55); X.or_m=metal_('or_m',(.46,.30,.115),.36,.45,patine=(.070,.045,.022),martele=.25,vieux=1.2); return X
 def bord_bas(o,m=28):
@@ -28,8 +28,8 @@ def col_dresse(A,X,h=.105):
     p=np.array(A['B']['neck_01'][0],float); G=[]
     for t in np.linspace(0,1,9): G.append([(sin(a)*(.082+.052*t**1.3+.010*t*abs(sin(a*4.5))),p[1]+.004-cos(a)*(.078+.050*t**1.3),p[2]+.020+h*t*(.42+.58*st(abs(a),.75,2.2))-.016*t*abs(sin(a*4.5))**2) for a in [np.sign(b)*(pi-abs(b)) if 0 else b for b in np.linspace(.75,2*pi-.75,49)]])
     o=grille('col_d',G,X.corsb,False); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.006; O=[maille(o),maille(tube('col_or',[G[i][0] for i in range(9)]+list(G[-1])+[G[i][-1] for i in range(8,-1,-1)],.0042,X.or_m,res=2))]; return [lie(_joint('col_d',O),A['arm'],'spine_03')]
-def pendentif(A,X,B):
-    dz=A['dz']; w,h=.072,.150; Z=lambda x:1.452+dz-h*(1-(abs(x)/w)**1.6); P_=[(x,devant_(B,x,Z(x),-.12)-.009,Z(x)) for x in np.linspace(-w,w,33)]; c=np.array(P_[16]); O=chaine(P_,X.or_m,.016,.0021)+[poser(revolution('monture',[(.001,-.004),(.026,-.004),(.028,.002),(.022,.007),(.018,.008)],X.or_m,24),M.Translation(V(tuple(c+P3(0,-.006,-.026))))@M.Rotation(pi/2,4,'X')),boule_('pierre',tuple(c+P3(0,-.014,-.026)),.0185,X.verre,(1,.62,1.25),3)]+[tube('ergot',[tuple(c+P3(cos(a)*.024,-.008,-.026+sin(a)*.026)),tuple(c+P3(cos(a)*.040,-.007,-.026+sin(a)*.044))],lambda u:.0040*(1-u)+.0006,X.or_m,res=1) for a in np.radians((-90,-45,225,0,180))]; return [lie(_joint('collier',O),A['arm'],'spine_03')]
+def pendentif(A,X,B,ec=.009):
+    dz=A['dz']; w,h=.072,.150; Z=lambda x:1.452+dz-h*(1-(abs(x)/w)**1.6); P_=[(x,devant_(B,x,Z(x),-.12)-ec,Z(x)) for x in np.linspace(-w,w,33)]; c=np.array(P_[16]); O=chaine(P_,X.or_m,.016,.0021)+[poser(revolution('monture',[(.001,-.004),(.026,-.004),(.028,.002),(.022,.007),(.018,.008)],X.or_m,24),M.Translation(V(tuple(c+P3(0,-.006,-.026))))@M.Rotation(pi/2,4,'X')),boule_('pierre',tuple(c+P3(0,-.014,-.026)),.0185,X.verre,(1,.62,1.25),3)]+[tube('ergot',[tuple(c+P3(cos(a)*.024,-.008,-.026+sin(a)*.026)),tuple(c+P3(cos(a)*.040,-.007,-.026+sin(a)*.044))],lambda u:.0040*(1-u)+.0006,X.or_m,res=1) for a in np.radians((-90,-45,225,0,180))]; return [lie(_joint('collier',O),A['arm'],'spine_03')]
 def fiole(X):
     return _joint('fiole',[revolution('verre',[(.001,-.105),(.030,-.102),(.036,-.085),(.036,-.050),(.026,-.034),(.013,-.026),(.013,-.012)],X.verre,18),revolution('bouchon',[(.012,-.014),(.015,-.010),(.014,.004),(.001,.006)],X.boisu,12)]+[revolution('cercle',[(r-.001,z-.004),(r+.003,z-.003),(r+.003,z+.003),(r-.001,z+.004)],X.or_m,18) for r,z in((.036,-.088),(.036,-.050),(.013,-.020))]+[tube('lien',[(0,0,.004),(0,.004,.050)],.0040,X.cuirn,res=1)])
 def necromancien(X):
@@ -39,11 +39,11 @@ def necromancien(X):
     s=X.or_; mg=[o for o in manches_larges(A,X,X.gris_m,X.gris_m,k0=0,evase=.205,n=16) if not o.name.startswith('galon')]; mb=[o for o in manches_larges(A,X,X.manche_b,X.manche_b,k0=0,evase=.150,n=16) if not o.name.startswith('galon')]; O+=[bord_bas(o) for o in mg+mb]; jette([o for o in bpy.data.objects if o.name.startswith('galon-manche')])
     B=appui([co,r[0]]); p=pan_mort(A,X,B,.150,X.pan_n,.086,ec=.022); O.append(p); Bp=B+appui([p]); ho=houppelande(A,X,Bp,X.robe_b,bas=.040,evase=.150,frange=False); O+=[use_lez(o) for o in ho]
     Bh=Bp+appui(ho); O+=ceinture_m(A,X,Bh,d=.052,langues=((-52,.24),(48,.20)))+boucle_crane(A,X,Bh,.062)+[besace_n(A,X,x=-.150,y=-.095,z=-.085,k=.80)[0],au_flanc(A,fiole(X),Bh,-.090,zc-.030,ec=.030),au_flanc(A,fiole(X),Bh,.115,zc-.034,ec=.026)]
-    O+=manteau_mort(A,X,cape=False,bas=1.255,pentes=((-.62,-.78),(.62,-.78)),noeud=(.0,1.350))[:1]; Bm=appui([O[-1],co]); O+=[rosace_m(A,X,(k*.088,devant_(Bm,k*.088,1.418+A['dz'],-.12)-.020,1.418+A['dz']),(k*.35,-1,.35),.030,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm)+col_dresse(A,X)
-    O+=visage(A,X)+[longs(A,X,X.noirs,long=.255,n=1500 if FIN else 260,front=86,fin_=-26,dehors=.012,onde=.010,ecart=.010,monte=.0075)]; A['outils']={'trident':baton_crane(X,2.26)}; A['O']=O; return A   # (un bâton haut : son feu ne passe pas devant le visage)
+    mm=manteau_mort(A,X,cape=False,bas=1.255,pentes=((-.62,-.78),(.62,-.78)),noeud=(.0,1.350)); jette(mm[1:]); O.append(mm[0]); Bm=appui([mm[0],co]); O+=[rosace_m(A,X,(k*.088,devant_(Bm,k*.088,1.418+A['dz'],-.12)-.044,1.418+A['dz']),(k*.22,-1,.06),.030,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm,.026)+col_dresse(A,X)
+    O+=visage(A,X)+[longs(A,X,X.noirs,long=.255,n=1900 if FIN else 300,fin_=-26,dehors=.006,onde=.008,ecart=.008,monte=.0060,peigne=True)]; A['outils']={'trident':baton_crane(X,2.26)}; A['O']=O; return A   # (un bâton haut : son feu ne passe pas devant le visage)
 def sorciere(X):
     """la sorcière : pâle, de longs cheveux noirs, la robe bleue brodée d'or qui finit en lambeaux sur un jupon gris, le crâne à la ceinture"""
-    matieres_necro(X); X.chair=chair('chair_s',(.60,.43,.385)); X.noirs=poil_('noir_s',(.0060,.0052,.0062)); I=visages.INFO['magicienne']; g0=I['gain']; I['gain']=(1.36,1.34,1.36)
+    matieres_necro(X); X.chair=chair('chair_s',(.69,.447,.366)); X.noirs=poil_('noir_s',(.0060,.0052,.0062)); I=visages.INFO['magicienne']; g0=I['gain']; I['gain']=(1.22,1.24,1.40)
     try: A=corps_nor(X,.42,.34,'magicienne','female',1.10)
     finally: I['gain']=g0
     zc,ep=A['mes']['zc'],A['mes']['ep']; O=[peau(A,'peau',lambda C,D:C[:,2]>zc-.05,X.chair)]+bottes_(A,X,.22,X.cuirn)
@@ -52,8 +52,8 @@ def sorciere(X):
     mg=[o for o in manches_larges(A,X,X.gris_m,X.gris_m,k0=0,evase=.215,n=16) if not o.name.startswith('galon')]; mb=[o for o in manches_larges(A,X,X.manche_b,X.manche_b,k0=0,evase=.160,n=16) if not o.name.startswith('galon')]; O+=[bord_bas(o) for o in mg+mb]; jette([o for o in bpy.data.objects if o.name.startswith('galon-manche')])
     B=appui([co,r[0]]); p=pan_mort(A,X,B,.170,X.pan_n,.078,ec=.022); O.append(p); Bp=B+appui([p]); ho=houppelande(A,X,Bp,X.robe_b,bas=.030,evase=.175,frange=False); O+=[use_lez(o) for o in ho]
     Bh=Bp+appui(ho); O+=ceinture_m(A,X,Bh,d=.046,larg=.046,langues=((-50,.26),(46,.22)))+boucle_crane(A,X,Bh,.058)+[besace_n(A,X,x=-.140,y=-.090,z=-.085,k=.74)[0],au_flanc(A,fiole(X),Bh,-.082,zc-.030,ec=.028)]
-    Bm=appui([co,O[0]]); O+=[rosace_m(A,X,(k*.104,devant_(Bm,k*.104,1.392+A['dz'],-.12)-.012,1.392+A['dz']),(k*.35,-1,.35),.024,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm)
-    O+=visage(A,X)+[longs(A,X,X.noirs,long=.400,n=2000 if FIN else 360,front=74,fin_=-26,dehors=.020,onde=.016,ecart=.012,monte=.0085)]; A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
+    Bm=appui([co,O[0]]); O+=[rosace_m(A,X,(k*.104,devant_(Bm,k*.104,1.392+A['dz'],-.12)-.034,1.392+A['dz']),(k*.22,-1,.06),.024,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm)
+    O+=visage(A,X)+[longs(A,X,X.noirs,long=.400,n=2300 if FIN else 380,front=84,fin_=-26,dehors=.050,onde=.026,ecart=.013,monte=.0125,boucle=2.1)]; A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
 # ---- le spectre : une robe vide qui flotte, une tête de mort au fond du capuchon, des chaînes, la grande faux ; il se défait en fumée
 def faux(X,l=1.98):
     """la faux : un manche tordu, une douille ferrée, la longue lame ébréchée vers +X, deux bouts de chaîne ; 0 au talon"""
