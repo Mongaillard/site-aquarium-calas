@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Les tirs et les sorts, pour l'œil seulement : la lumière qui se charge au bout
-// du bâton, ce qui vole (trait de flèche, pierre, éclair, rayon, étoile, comète,
+// du bâton, ce qui vole (trait de flèche, pierre, hache, javelot, bloc de glace, éclair, rayon, étoile, comète,
 // feu, globe), ce qui éclate à l'arrivée, le soin. Rien ici n'entre dans la
 // simulation : une partie rejouée à la même graine reste la même.
 //
@@ -35,19 +35,23 @@ const LANCEURS = {
   'mage:catapult': { sort: 'globe', duree: 2.6, lacher: 0.33, bouts: fixe(0, 120, 165) },
   'mage:priest': { sort: 'soinOr', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
   'orque:priest': { sort: 'soinVert', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON.map(([d, a, h]) => [d, a + 3, h + 17]) },
+  'boreen:priest': { sort: 'soinGivre', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
 };
-const SOINS = { mage: 'soinOr', orque: 'soinVert' };
+const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre' };
 
 /** Le cœur et le halo de chaque magie. */
 const COULEURS = {
   eclair: ['#eaf7ff', '#3f9dff'], rayon: ['#fffbe6', '#ffc648'], etoile: ['#fbefff', '#a761ff'], comete: ['#effcff', '#39bdf5'],
-  feu: ['#ffe9ff', '#8a4dff'], globe: ['#f2fdff', '#41c4ff'], soinOr: ['#fffdf0', '#ffd257'], soinVert: ['#f0ffe6', '#58e04c'], soinEau: ['#f0feff', '#4fd3ea'],
+  feu: ['#ffe9ff', '#8a4dff'], globe: ['#f2fdff', '#41c4ff'], soinOr: ['#fffdf0', '#ffd257'], soinVert: ['#f0ffe6', '#58e04c'], soinEau: ['#f0feff', '#4fd3ea'], soinGivre: ['#f4fbff', '#7fb4ff'],
 };
+/** Ce que les Boréens jettent à la main : la hache tourne en vol, le javelot file droit. */
+const LANCES = { crossbowman: 'hache', frondeur: 'javelot' };
 /** De quoi est fait ce tir ? Le peuple et la troupe le disent ; un navire tire du bois, chez tous. */
 export function natureDuTir(p) {
   const s = p.source || {}, civ = p.world?.players?.[s.playerIndex]?.civ || s.player?.civ, naval = !!s.def?.naval;
   if (civ === 'mage' && !naval) return LANCEURS[`mage:${s.type}`]?.sort || (p.sol ? 'globe' : s.type === 'tower' ? 'rayon' : 'etoile');
-  if (p.sol) return 'roc';
+  if (p.sol) return civ === 'boreen' && !naval ? 'glace' : 'roc';
+  if (civ === 'boreen' && !naval && LANCES[s.type]) return LANCES[s.type];
   return s.type === 'frondeur' ? 'pierre' : 'trait';   // une flèche, un carreau : un trait clair
 }
 const enLumiere = (n) => n in COULEURS;
@@ -210,7 +214,7 @@ export class Sorts {
     const s = p.source || {}, nature = natureDuTir(p), neuf = p.travel < 40, total = p.sol ? Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y)) : p.totalDist;
     const mur = s.kind === 'building', b = mur ? { dx: 0, dy: 0, h: s.type === 'tower' ? 74 : 46 } : s.def?.naval ? { dx: 0, dy: 0, h: 30 * TAILLE_NAVIRES } : s.def?.splash && !enLumiere(nature) ? { dx: 0, dy: 0, h: 34 * TAILLE_TROUPES } : this.bout(s);
     const but = p.target, h1 = p.sol ? 0 : but?.kind === 'building' ? 16 + Math.random() * 14 : but?.def?.naval ? 14 * TAILLE_NAVIRES : (but?.isAnimal ? 9 : 19) * TAILLE_TROUPES;
-    const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' ? clamp(total * 0.12, 3, 20) : 0;
+    const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' || nature === 'hache' || nature === 'javelot' ? clamp(total * 0.12, 3, 20) : 0;
     const v = { nature, total, dx: neuf ? b.dx : 0, dy: neuf ? b.dy : 0, h0: b.h, h1, arc, seme: p.travel, graine: Math.random() * 100 };
     this.vols.set(p, v);
     if (neuf && enLumiere(nature) && this.monde.isVisible(p.x, p.y)) {
@@ -227,11 +231,12 @@ export class Sorts {
   }
 
   semerDerriere(p, v) {
-    const pas = { eclair: 20, rayon: 17, etoile: 9, comete: 7, feu: 4, globe: 5, roc: 13 }[v.nature];
+    const pas = { eclair: 20, rayon: 17, etoile: 9, comete: 7, feu: 4, globe: 5, roc: 13, glace: 9 }[v.nature];
     if (!pas || p.travel - v.seme < pas || !this.monde.isVisible(p.x, p.y)) return;
     v.seme = p.travel;
     const { x, y, h } = this.place(p, v), n = v.nature, j = () => (Math.random() - 0.5), c = COULEURS[n];
     if (n === 'roc') this.grain('fumee', x, y, h, { r: 3, enfle: 5, vie: 0.5, couleur: '#b8a88c', force: 0.35, vh: 4 });
+    else if (n === 'glace') this.grain('fumee', x + j() * 5, y + j() * 5, h, { r: 3.4, enfle: 6, vie: 0.5, couleur: '#dcefff', force: 0.42, vh: -6 });
     else if (n === 'etoile') this.grain('etoile', x + j() * 5, y + j() * 5, h + j() * 5, { r: 2.6, vie: 0.42, couleur: c[Math.random() < 0.4 ? 0 : 1], vh: -8, vire: 5 });
     else if (n === 'feu') { this.grain('lueur', x + j() * 9, y + j() * 9, h + j() * 9, { r: 7.5, vie: 0.4, couleur: Math.random() < 0.35 ? '#ff7ad9' : c[1], vh: 14, enfle: 6, force: 0.75 }); if (Math.random() < 0.4) this.grain('etoile', x + j() * 12, y + j() * 12, h + j() * 10, { r: 2.3, vie: 0.5, couleur: '#ffe39a', vh: 10, vire: 6 }); }
     else this.grain('lueur', x + j() * 4, y + j() * 4, h + j() * 4, { r: n === 'globe' ? 6 : 3.4, vie: n === 'globe' ? 0.6 : 0.36, couleur: c[1], vx: j() * 14, vy: j() * 14, vh: j() * 14, force: 0.8 });
@@ -243,7 +248,7 @@ export class Sorts {
     const n = v.nature;
     if (p.sol || !this.monde.isVisible(p.x, p.y)) return;   // (Le globe et le rocher éclatent avec l'effet « impact » du jeu, qui connaît leur rayon.)
     const x = p.x, y = p.y, h = v.h1;
-    if (n === 'trait') return;
+    if (n === 'trait' || n === 'hache' || n === 'javelot') return;
     if (n === 'pierre') { this.gerbe('eclat', 4, x, y, h, { v: 42, haut: 34, vie: 0.35, r: 1.2, poids: 170, couleurs: ['#a39a8c', '#6d665b'] }); this.grain('fumee', x, y, h, { r: 3, enfle: 9, vie: 0.35, couleur: '#c8baa0', force: 0.4 }); return; }
     const [clair, vif] = COULEURS[n];
     if (n === 'eclair') {
@@ -289,6 +294,10 @@ export class Sorts {
         this.gerbe('filante', 16, x, y, 10, { v: 190, haut: 150, vie: 0.4, r: 1.7, frein: 2, poids: 150, couleurs: [vif, '#7fdcff', clair] });
         this.gerbe('fumee', 7, x, y, 5, { v: 30, haut: 26, vie: 1.1, r: 7, enfle: 16, frein: 2, force: 0.34, couleurs: ['#7fb8d2', '#8f9fd0', '#c4dbe6'] });
         this.gerbe('lueur', 14, x, y, 8, { v: 80, haut: 70, vie: 0.6, r: 3.4, poids: 130, couleurs: [clair, vif] }); this.gerbe('etoile', 6, x, y, 8, { v: 50, haut: 80, vie: 0.8, r: 3, poids: 90, couleurs: [clair, '#ffe9a8'] });
+      } else if (civ === 'boreen' && !fx.naval) {   // le bloc de glace vole en éclats
+        this.onde(x, y, r * 1.1, '#e6f4ff', 0.45, 4, false); this.flash(x, y, 8, r * 0.9, '#a9dcff', 0.18);
+        this.gerbe('fumee', 8, x, y, 3, { v: 40, haut: 24, vie: 0.9, r: 6, enfle: 14, frein: 2.2, force: 0.5, couleurs: ['#e9f5ff', '#cfe3f2', '#ffffff'] });
+        this.gerbe('eclat', 15, x, y, 5, { v: 92, haut: 105, vie: 0.8, r: 2.3, poids: 215, couleurs: ['#bfe3f7', '#8cc3e4', '#f4fcff'] });
       } else {
         this.onde(x, y, r * 1.1, '#d8c39c', 0.45, 4, false);
         this.gerbe('fumee', 9, x, y, 3, { v: 44, haut: 22, vie: 0.8, r: 6, enfle: 13, frein: 2.4, force: 0.5, couleurs: ['#b9a684', '#a08d6c', '#cdbd9d'] });
@@ -298,7 +307,7 @@ export class Sorts {
     }
     if (fx.kind === 'eclair') { this.flash(fx.x2, fx.y2, 6, 18, COULEURS.eclair[1], 0.22, 11); this.gerbe('lueur', 4, fx.x2, fx.y2, 6, { v: 40, haut: 34, vie: 0.3, r: 1.9, poids: 110, couleurs: COULEURS.eclair }); return false; }
     if (fx.kind !== 'hit') return false;
-    const lourd = par === 'ram' || (par === 'hydra' && civ === 'orque') || (par === 'champion' && civ === 'mage');
+    const lourd = par === 'ram' || (par === 'hydra' && (civ === 'orque' || civ === 'boreen')) || (par === 'champion' && civ === 'mage');
     if (par === 'sapeur' && civ === 'orque') {   // la charge de l'artificier
       this.flash(x, y, 12, 34, '#ff8a2a', 0.26); this.flash(x, y, 12, 15, '#fff0c0', 0.16, 16);
       this.gerbe('filante', 12, x, y, 9, { v: 165, haut: 130, vie: 0.36, r: 1.6, frein: 2, poids: 160, couleurs: ['#ffb347', '#ff7a1c', '#ffe3a0'] });
@@ -311,6 +320,7 @@ export class Sorts {
       this.onde(x, y + 6, par === 'ram' ? 18 : 26, '#d8c8a4', 0.4, 3.4, false);
       this.gerbe('fumee', 5, x, y + 6, 2, { v: 38, haut: 14, vie: 0.6, r: 4.5, enfle: 11, frein: 2.4, force: 0.45, couleurs: ['#b9a684', '#cdbd9d'] }); this.gerbe('eclat', 6, x, y, 5, { v: 52, haut: 66, vie: 0.55, r: 1.5, poids: 200, couleurs: par === 'ram' ? ['#8a6238', '#b98d58'] : ['#857c6d', '#5f584d'] });
       if (civ === 'mage') this.flash(x, y, 10, 20, COULEURS.globe[1], 0.24, 12);
+      if (civ === 'boreen' && par === 'hydra') this.gerbe('eclat', 7, x, y, 8, { v: 60, haut: 72, vie: 0.6, r: 1.9, poids: 200, couleurs: ['#bfe3f7', '#8cc3e4', '#f4fcff'] });
     } else { this.flash(x, y, 10, 8, '#ffd98a', 0.14, 7); this.gerbe('lueur', 3, x, y, 10, { v: 46, haut: 24, vie: 0.22, r: 1.5, poids: 120, couleurs: ['#ffe9b0'] }); }
     return true;
   }
@@ -324,10 +334,10 @@ export class Sorts {
     eclat = this.a360 ? 0.72 : 1;
     ctx.save();
     for (const [p, v] of this.vols) {
-      if ((v.nature !== 'roc' && v.nature !== 'pierre') || !w.isVisible(p.x, p.y)) continue;
+      if (enLumiere(v.nature) || v.nature === 'trait' || !w.isVisible(p.x, p.y)) continue;
       const a = this.place(p, v), s = P(a.x, a.y, 0);
       if (!s) continue;
-      const r = (v.nature === 'roc' ? 5 : 2.6) * s.k;
+      const r = (v.nature === 'roc' || v.nature === 'glace' ? 5 : 2.6) * s.k;
       ctx.globalAlpha = 0.26; ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, r, r * 0.55, 0, 0, TOUR); ctx.fill();
     }
     ctx.globalCompositeOperation = 'lighter';
@@ -403,10 +413,31 @@ export class Sorts {
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = 2 * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       return;
     }
-    const roc = n === 'roc', r = (roc ? 5 : 2.5) * b.k, tour = p.travel * 0.06 + v.graine;
+    if (n === 'javelot') {   // la hampe, puis le fer
+      const z = this.place(p, v, 21), m = this.place(p, v, 5), a = P(z.x, z.y, z.h), c = P(m.x, m.y, m.h);
+      if (!a || !c) return;
+      ctx.globalAlpha = 1; ctx.lineCap = 'round';
+      for (const [t, w, u] of [['#2b1c10', 3, c], ['#a87c4c', 1.7, c]]) { ctx.strokeStyle = t; ctx.lineWidth = w * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(u.x, u.y); ctx.stroke(); }
+      ctx.lineCap = 'butt'; ctx.strokeStyle = '#e4e9ee'; ctx.lineWidth = 2.6 * b.k; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      return;
+    }
+    if (n === 'hache') {   // elle tourne sur elle-même, le fer en avant
+      const z = this.place(p, v, 6), a = P(z.x, z.y, z.h);
+      if (!a) return;
+      const sens = b.x < a.x ? -1 : 1;
+      ctx.save(); ctx.translate(b.x, b.y); ctx.scale(sens * b.k * 0.92, b.k * 0.92); ctx.rotate(p.travel * 0.085 + v.graine);
+      ctx.globalAlpha = 1; ctx.lineCap = 'round';
+      for (const [t, w] of [['#2b1c10', 3.2], ['#9a6b3c', 1.8]]) { ctx.strokeStyle = t; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(0, 8); ctx.lineTo(0, -8); ctx.stroke(); }
+      const fer = (e) => { ctx.beginPath(); ctx.moveTo(-1 - e, -8 - e); ctx.lineTo(2, -8 - e); ctx.quadraticCurveTo(6, -8.4 - e, 8.6 + e, -10 - e); ctx.quadraticCurveTo(10 + e, -4, 7.4 + e, 2.4 + e); ctx.quadraticCurveTo(5, -2 + e, 1.6, -3 + e); ctx.lineTo(-1 - e, -3 + e); ctx.closePath(); ctx.fill(); };
+      ctx.fillStyle = '#20262c'; fer(0.8); ctx.fillStyle = '#b9c2ca'; fer(0); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(8.5, -9.4); ctx.quadraticCurveTo(9.7, -4, 7.2, 1.8); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    const glace = n === 'glace', roc = n === 'roc' || glace, r = (glace ? 6 : roc ? 5 : 2.5) * b.k, tour = p.travel * 0.06 + v.graine;
     ctx.globalAlpha = 1;
     const caillou = (r_, dx, dy) => { ctx.beginPath(); for (let i = 0; i < 7; i++) { const a = tour + (i / 7) * TOUR, q = r_ * (0.82 + 0.3 * alea(v.graine + i)); ctx.lineTo(b.x + dx + Math.cos(a) * q, b.y + dy + Math.sin(a) * q); } ctx.closePath(); ctx.fill(); };
-    ctx.fillStyle = '#2f2a24'; caillou(r * 1.18, 0, 0); ctx.fillStyle = '#6a6256'; caillou(r, 0, 0); ctx.fillStyle = '#a2988a'; caillou(r * 0.55, -r * 0.24, -r * 0.3);
+    const [bord, corps, jour] = glace ? ['#3f7fa6', '#9fd3ee', '#f2fbff'] : ['#2f2a24', '#6a6256', '#a2988a'];
+    ctx.fillStyle = bord; caillou(r * 1.18, 0, 0); ctx.fillStyle = corps; caillou(r, 0, 0); ctx.fillStyle = jour; caillou(r * 0.55, -r * 0.24, -r * 0.3);
   }
 
   dessinerMagie(ctx, P, p, v) {

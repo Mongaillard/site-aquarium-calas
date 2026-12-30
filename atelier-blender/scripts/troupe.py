@@ -3,7 +3,7 @@
 #   troupe.py <nom> rendu <geste:direction>[;...]              les images définitives, dans sortie/troupes/<nom>
 import sys; sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
-from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; from cavaliers_mages import messager,mage_monte,chevalier_etoiles; from soleil import *; from soleil2 import *; from fauves import mehariste,archer_blanc; from boreens import *; from boreens2 import *; from boreens_betes import cavalier_ours; from boreens3 import berserker_nor; from boreens4 import colon_nor,lance_haches,javelinier,mur_de_bois,brise_murs; from boreens5 import archer_elan,eclaireuse_renne; from boreens6 import geant_givre; import gestes as G, mouvements5 as MV, peuples_gestes
+from troupes_ligues import *; from orques2 import *; from mages2 import *; from montures_orques import pisteur,chevaucheur,cavalier_sanglier; from cavaliers_mages import messager,mage_monte,chevalier_etoiles; from soleil import *; from soleil2 import *; from fauves import mehariste,archer_blanc; from boreens import *; from boreens2 import *; from boreens_betes import cavalier_ours; from boreens3 import berserker_nor; from boreens4 import colon_nor,lance_haches,javelinier,mur_de_bois,brise_murs; from boreens5 import archer_elan,eclaireuse_renne; from boreens6 import geant_givre; import gestes as G, mouvements5 as MV, peuples_gestes; from morts import squelette_nu; from morts2 import soldat_mort
 SUR=2; PX=PXM*2*SUR*float(os.environ.get('ZOOM','1'))          # deux pixels d'image par pixel monde, rendus deux fois plus fin
 CADRE=(400,400,200,250)      # largeur, hauteur, et le pixel où tombe le point au sol entre les pieds
 CADRES={'lancier':(600,440,300,270),'triton':(600,440,300,270),'pretresse':(600,440,300,270),'cavalier':(640,560,320,380),'archer-monte':(640,560,320,380),'eclaireur':(800,600,400,390)}   # une lance, un cheval : il faut de la place
@@ -18,7 +18,7 @@ def pose_au_sol(o):
     o.modifiers.new('au sol','NODES').node_group=t
 def monte(nom):
     if MV.TROUPES[nom].get('fauve'): import fauves; return fauves.monte(nom,MV.TROUPES[nom])
-    import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=nom[:4] in('orc-','mage','sol-','nor-') and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
+    import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=nom[:4] in('orc-','mage','sol-','nor-','mor-') and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
     if neuf: couture.tout(A,X,nom0)
     coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))

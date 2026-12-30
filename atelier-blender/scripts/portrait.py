@@ -26,7 +26,7 @@ if __name__=='__main__':
     sc,_=eclairage(int(sys.argv[3]) if len(sys.argv)>3 else 96); cd=bpy.data.cameras.new('p'); cd.type='ORTHO'; cd.ortho_scale=larg*1.2; co=bpy.data.objects.new('p',cd); sc.collection.objects.link(co); sc.camera=co; a,e=math.radians(an),math.radians(el); d=V((-math.sin(a)*cos(e),-cos(a)*cos(e),math.sin(e))); co.location=V((0,y0,z))+d*10; co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler()
     if 'fauve' in T_:
         q=arm.pose.bones['tete']; m=arm.matrix_world@((q.head*.35+q.tail*.65)); co.location+=m-V((0,y0,z))-V((0,0,cd.ortho_scale*(.10 if nom=='sol-chacal' else .17))); print('cadre',m[:])
-    elif nom[:4] in('sol-','nor-') and 'VUE' not in os.environ:      # le cadre suit la tête : les Solariens n'ont pas tous la taille de leurs modèles atlantes
+    elif nom[:4] in('sol-','nor-','mor-') and 'VUE' not in os.environ:      # le cadre suit la tête : les Solariens n'ont pas tous la taille de leurs modèles atlantes
         t=arm.matrix_world@arm.pose.bones['head'].tail; marge={'sol-elite':.262,'sol-mehariste':.20,'sol-archer-monte':.20}.get(nom,.105); co.location.z+=t.z+marge-cd.ortho_scale/2-z; co.location.x+=t.x*.6; print('cadre',round(t.x,3),round(t.z,3),'au lieu de',z)
     if 'AFFICHE' in os.environ:   # pour une affiche (affiche.py) : le cadre s'élargit vers le bas, le soleil se couche derrière les épaules
         q=float(os.environ['AFFICHE']); co.location.z-=cd.ortho_scale*(q-1)/2-cd.ortho_scale*.04; cd.ortho_scale*=q; dr=V((cos(a),-math.sin(a),0))
