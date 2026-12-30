@@ -1,5 +1,6 @@
 # studio.py : la caméra et la lumière communes à TOUTES les images du jeu
 from pieces import *
+from carte import sur_carte
 ELEV=40*pi/180            # hauteur de la caméra au-dessus de l'horizon
 PXM=25.65                 # pixels monde du jeu par mètre
 X2=2*PXM                  # pixels d'image par mètre (images à 2 pixels par pixel monde)
@@ -8,7 +9,7 @@ def eclaire(ech=64,fils=1,film=True):
     sc=bpy.context.scene; w=bpy.data.worlds.new('ciel'); sc.world=w; w.use_nodes=True; bg=w.node_tree.nodes['Background']; bg.inputs[0].default_value=(.50,.66,.95,1); bg.inputs[1].default_value=.80
     so=bpy.data.lights.new('soleil','SUN'); so.energy=4.8; so.angle=.03; so.color=(1,.87,.68); o=bpy.data.objects.new('soleil',so); sc.collection.objects.link(o); o.rotation_euler=SOLEIL.to_track_quat('-Z','Y').to_euler()
     sc.render.engine='CYCLES'; c=sc.cycles; c.device='CPU'; c.samples=ech; c.use_adaptive_sampling=True; c.adaptive_threshold=.02; c.max_bounces=4; c.transparent_max_bounces=8; c.use_denoising=False; sc.render.threads_mode='FIXED'; sc.render.threads=fils; sc.render.film_transparent=film; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'
-    sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=0; return sc
+    sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=0; return sur_carte(sc)
 def camera_jeu(sc,L,H,ax,ay,pxm=X2):
     """image de L x H pixels ; le point du sol (0,0,0) tombe au pixel (ax, ay) compté du haut à gauche"""
     d=V((0,-cos(ELEV),sin(ELEV))); haut_=V((0,sin(ELEV),cos(ELEV))); c=V((1,0,0))*((L/2-ax)/pxm)+haut_*((ay-H/2)/pxm)
