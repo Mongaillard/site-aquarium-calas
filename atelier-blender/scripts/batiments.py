@@ -108,7 +108,7 @@ def caserne():
 # nom : (fonction, largeur, hauteur, ancre x, ancre y) en unités ; l'ancre est le centre de l'emprise
 from chantier import chantier
 from atlantes import PLANS_ATLANTES
-import solariens, orques_bat, orques_bat2, mages_bat, mages_bat2, boreens_bat
+import solariens, orques_bat, orques_bat2, mages_bat, mages_bat2, boreens_bat, boreens_bat2
 import port as PORT
 PLANS={**PLANS_ATLANTES,**{'solariens/'+k:v for k,v in solariens.PLANS_SOLARIENS.items()},'centre-ville':(centre_ville,17.4,14.8,7.6,9.0),'caserne':(caserne,17.0,15.8,7.6,10.3),
  **{f'chantier-grand-{e}':(lambda e=e:chantier(3.55,e),15.4,11.6,7.2,6.2) for e in range(3)},**{f'chantier-petit-{e}':(lambda e=e:chantier(2.25,e),11.0,9.4,5.2,5.0) for e in range(3)}}

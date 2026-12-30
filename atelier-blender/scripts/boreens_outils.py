@@ -70,7 +70,7 @@ def matieres_bor():
     X.moellon=m_roc_gris('moellonb',(.240,.225,.216)); X.dalle=m_roc_gris('dalleb',(.325,.298,.274),.30,0,.12); X.roche=m_roc_gris('rocheb',(.245,.232,.224),.18,.10); X.nue=X.roche; X.mur=X.mur2=X.moellon; X.pave=X.pave2=X.dalle; X.joint=m_uni('jointb',(.040,.037,.037),.95)
     X.neige=m_neige_(); X.glace=m_cristal('glaceb',(.42,.62,.80),.10); X.gel=m_uni('gelb',(.150,.112,.078),.95,0,.42,2.6); X.drap=m_etoffe('drapb',(.013,.052,.255)); X.creme_=m_vieux('cremeb',(.50,.435,.335),.16,.4,0,0,8,(.70,.62,.50)); X.bleui=m_etoffe('bleuib',(.016,.062,.255)); X.brode=m_uni('brode',(.70,.52,.29),.75,0,.18,6); X.lin=m_etoffe('linb',(.52,.44,.33))
     X.fer=m_uni('ferb',(.105,.105,.115),.42,1,.40,7); X.ferclair=m_uni('ferclair',(.34,.345,.37),.30,1,.30,7); X.ferbrut=X.fer; X.ambre=m_ambre(); X.corde=m_uni('cordeb',(.31,.222,.122),.9,0,.30,12); X.noir=m_uni('noirb',(.044,.033,.027),.95); X.oeil=m_uni('oeilb',(.95,.60,.12),.25,.3,.1); X.osse=m_uni('osseb',(.72,.64,.50),.5,0,.15)
-    X.houille=m_uni('houille',(.030,.029,.033),.45,0,.4,9); X.motte=m_uni('motteb',(.112,.094,.036),.95,0,.62,13); X.gazon=clair(F('gazon',(.072,.067,.025),(.150,.142,.050),(.290,.245,.112)),.40); X.paille_=clair(F('pailleb',(.22,.140,.040),(.42,.29,.09),(.64,.48,.19)),.35); X.brin=X.paille_; X.sable=X.gel; X.laine=m_uni('laineb',(.36,.25,.155),.95,0,.35,7)
+    X.houille=m_uni('houille',(.030,.029,.033),.45,0,.4,9); X.motte=m_uni('motteb',(.112,.094,.036),.95,0,.62,13); X.gazon=clair(F('gazon',(.072,.067,.025),(.150,.142,.050),(.290,.245,.112)),.40); X.paille_=clair(F('pailleb',(.20,.132,.052),(.375,.272,.112),(.58,.455,.225)),.35); X.brin=X.paille_; X.sable=X.gel; X.laine=m_uni('laineb',(.36,.25,.155),.95,0,.35,7)
     # au montage, un pixel presque noir passe pour de l'ombre portée et devient translucide (monte_bat.prepare) : les creux gardent donc une lueur infime
     for m in {v for v in vars(X).values() if isinstance(v,bpy.types.Material) and v.node_tree}: veille(m)
     X.fond=X.bleui; X.equipe=(X.drap,X.bleui); return X   # fond : la couleur du camp, peinte au creux des entrelacs
@@ -235,8 +235,8 @@ def neige_fil(P,l,ep=.07,part=.6,g=0,pas=.05,base=0.):
         elif av: b=len(vs); fs.append(tuple(b-1-j for j in range(K)))
         av=ok
     return [objet('neigef',vs,fs,X.neige,True)] if fs else []
-SANS=('neige','neigef','bannb','galon','galonb','drapeb','pointe','auvent','noeud','ambre','sous','bardeaux','motte','vasque','buche_','roc_','umbo','dragon','oeil','atre','sole','suie','table','masse')   # la neige du ciel ne s'y pose pas (ou l'a déjà)
-PEU=('caisse','etabli')   # il n'y en reste qu'un peu
+SANS=('meuleb','loup','pelage','mechesb','collier','bois','morue','paille','oreille','neige','neigef','bannb','galon','galonb','drapeb','pointe','auvent','noeud','ambre','sous','bardeaux','motte','vasque','buche_','roc_','umbo','dragon','oeil','atre','sole','suie','table','masse')   # la neige du ciel ne s'y pose pas (ou l'a déjà)
+PEU=('caisse','etabli','foin','bot','plk')   # il n'y en reste qu'un peu
 IGNORE=('feu','dra','frange','glacon','gazon','brins','houppe','corde','lien','lueur','treillis')                                                         # et ne les voit même pas
 def neige_ciel(O,x0,x1,y0,y1,part=.5,ep=.11,g=0,pas=.055,sol=None,chemin=None,ech=.75,zmax=99.):
     """la neige tombée du ciel : on regarde d'en haut ce qui la reçoit (sol, rochers, piliers, poutres) et on la pose dessus, épaisse au plat, amincie aux bords.
