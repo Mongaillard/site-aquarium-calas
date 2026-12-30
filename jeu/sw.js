@@ -11,7 +11,7 @@ const VUE_360 = 'aem-vue-360-18';
 // (js/main.js le demande), pour se jouer elles aussi sans réseau. Une planche refaite : changer ce numéro.
 const PEUPLES = 'aem-peuples-1';
 // … et les troupes qu'on fait tourner du doigt (assets/tours) : chacune est prise quand on ouvre sa fiche.
-const TOURS = 'aem-tours-1';
+const TOURS = 'aem-tours-2';
 const ASSETS = [
   './',
   './index.html',
@@ -72,6 +72,7 @@ const ASSETS = [
   './js/progression-config.js',
   './js/progression-ecrans.js',
   './js/tournette.js',
+  './js/troupe3d.js',
   './js/collections-config.js',
   './js/collections-ecrans.js',
   './js/blason.js',

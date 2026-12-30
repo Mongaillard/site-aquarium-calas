@@ -20,7 +20,7 @@ const caches = [...lire('sw.js').matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
 // Les musiques et les modèles de la vue à 360° se chargent à la demande, hors du cache : on les prend aussi. Le reste des modules suit js/ en entier.
 const dossier = (d, garde) => fs.readdirSync(path.join(RACINE, d), { recursive: true }).map((f) => `${d}/${f}`)
   .filter((f) => fs.statSync(path.join(RACINE, f)).isFile() && garde(f));
-const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js')), ...dossier('assets/musique', (f) => f.endsWith('.mp4')), ...dossier('assets/vue360', () => true), ...dossier('assets/tours', (f) => f.endsWith('.json'))])]
+const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js')), ...dossier('assets/musique', (f) => f.endsWith('.mp4')), ...dossier('assets/vue360', () => true), ...dossier('assets/tours', () => true)])]
   .filter((f) => !['index.html', 'manifest.webmanifest', 'sw.js', 'icons/icone-512.png'].includes(f)).sort();   // (la grande icône : le manifeste seul la demande)
 
 // Sans service worker, la page ne marche pas hors ligne : la note de l'accueil qui le promet s'en va aussi.

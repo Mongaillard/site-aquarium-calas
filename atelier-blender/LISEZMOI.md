@@ -87,3 +87,10 @@ par le jeu : on y fabrique les images, puis on les dépose dans `jeu/assets/`.
 Les mouvements viennent de la bibliothèque de capture de l'université Carnegie Mellon
 (mocap.cs.cmu.edu, prises 104_02 et 02_09 pour la marche et l'attaque, 90_18 pour la chute) ; les fichiers d'origine ne sont pas recopiés ici,
 seuls le sont les mouvements calculés pour notre squelette.
+
+## Une troupe en vrai modèle 3D (la fiche qu'on fait tourner)
+
+- `scripts/modele3d.py <nom> <dossier>` monte et pose la troupe, l'allège (ce que personne ne verra s'en va, les étoffes serrées sont réduites), déplie son patron et y cuit trois images : couleur, relief (dans le repère du modèle), matières (creux, rugosité, métal). La barbe et les fourrures restent des brins : quatre points, une teinte à la racine, une à la pointe. Réglages : `TEX=3072 ECH=2 POILS=50000 FILS=3`. La pose est gardée dans `<dossier>/pose.blend` : l'effacer si la troupe a changé. Trois à quatre minutes par troupe.
+- `scripts/modele3d_monte.py <nom> <dossier> ../jeu/assets/tours 2048` serre le tout pour le téléphone ; le nom s'ajoute à `TOURS` (`jeu/js/tournette.js`). Le jeu le dessine par `jeu/js/troupe3d.js`.
+- `scripts/tournette.py` en fait de vraies photos tout autour, au studio (une à deux minutes chacune), et `scripts/tournette_monte.py` les réunit : plus fines encore, elles ont servi de modèle à la lumière ; le jeu ne les prend pas.
+- `scripts/mains_fines.py` creuse les mains (jointures, plis, ongles, tendons) des portraits, des affiches et de ces modèles.

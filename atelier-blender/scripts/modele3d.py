@@ -4,7 +4,7 @@
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); os.environ.setdefault('FINESSE','1')
 from tournette import *
 import json,time,base64
-LEGER={'peau':52000,'manches':15000,'braies':9000,'jupe':14000}      # les étoffes souples et la peau, très serrées : allégées à tant de triangles, leur relief passe dans l'image
+LEGER={'peau':40000,'manches':10000,'braies':6000,'jupe':10000}      # les étoffes souples et la peau, très serrées : allégées à tant de triangles, leur relief passe dans l'image
 DENSITE={'socle':.45,'oeil':5.,'peau':1.3}; VISAGE=2.6                 # (finesse d'image, par pièce ; le visage, autour des yeux, en demande bien plus)
 t0=time.time(); dit=lambda *a:print('M3D',round(time.time()-t0),*a,flush=True)
 def geler(o,dg):

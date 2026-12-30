@@ -1,103 +1,164 @@
 // ---------------------------------------------------------------------------
-// Le personnage qu'on fait tourner du doigt, sur la fiche d'une troupe.
+// Le personnage qu'on fait tourner du doigt, sur la fiche d'une troupe, et
+// qu'on ouvre en grand d'un toucher pour l'approcher et le voir de partout.
 //
-// Ce sont des photos : la troupe, en pied sur son socle, prise au studio tout
-// autour (atelier-blender/scripts/tournette.py, réunies par tournette_monte.py).
-// Le téléphone n'a rien à calculer : il montre celle qui répond à l'angle du
-// doigt. Seules celles voisines de l'angle restent développées en mémoire.
+// C'est un vrai modèle 3D (assets/tours, préparé par l'atelier : voir
+// js/troupe3d.js, qui le dessine). On ne le prend qu'en ouvrant la fiche, avec
+// three.js ; la scène suit la fiche quand elle se redessine, et rend sa mémoire
+// peu après qu'on l'a quittée. Sans réseau, ou sur un téléphone qui ne sait pas
+// dessiner en 3D, le portrait reste à sa place.
 // ---------------------------------------------------------------------------
 
-import { lireFichier } from './chargement.js';
+import { chargerImage, lireFichier } from './chargement.js';
+import { iconeSVG } from './icones.js';
 import { txt } from './langue.js';
 
-/** Les troupes photographiées tout autour : leur nom d'atelier, celui de leur portrait. */
+/** Les troupes qui ont leur modèle : leur nom d'atelier, celui de leur portrait. */
 export const TOURS = new Set(['nor-guerrier']);
-const TOUR = Math.PI * 2, GARDEES = 18, ENTREE = 1500, DEPART = 0.22;   // (de trois quarts : c'est là qu'une troupe se tient le mieux)
+export const IMAGES_DU_TOUR = ['couleur', 'relief', 'matiere'];
+const TOUR = Math.PI * 2, ENTREE = 1500, DEPART = 0.22, PLONGE = 0.122, REPOS = 4000;   // (de trois quarts : c'est là qu'une troupe se tient le mieux)
 
-/** Le nom du tour d'une troupe d'après son portrait, ou `null` si elle n'en a pas. */
+/** Le nom du modèle d'une troupe d'après son portrait, ou `null` si elle n'en a pas. */
 export function tourDe(portrait) {
   const m = /portrait-([\w-]+)\.\w+$/.exec(portrait || '');
   return m && TOURS.has(m[1]) ? m[1] : null;
 }
 
-/** La place de la scène dans la fiche : `portrait` y attend que les photos arrivent. */
+/** La place de la scène dans la fiche : `portrait` y attend que le modèle arrive. */
 export const htmlTournette = (nom, portrait, titre) => `
-  <div class="tournette" data-tour="${nom}" tabindex="0" role="img" aria-label="${titre}">
+  <div class="tournette" data-tour="${nom}" data-titre="${titre}" tabindex="0" role="button" aria-label="${titre}, ${txt('voir en grand')}">
     <img class="tournette-attente" src="${portrait}" alt="">
-    <canvas aria-hidden="true"></canvas>
-    <small>${txt('Glisse le doigt pour faire tourner')}</small>
+    <small>${txt('Glisse pour tourner, touche pour voir en grand')}</small>
   </div>`;
 
-let derniere = { nom: '', photos: null, angle: DEPART };   // la dernière montrée : la fiche se redessine après chaque amélioration, sans tout reprendre
+const image = (src) => new Promise((prete, ratee) => chargerImage(src, { prete, ratee: (e, introuvable) => { if (introuvable) ratee(e); } }));
+const sobre = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const serrer = (v, bas, haut) => Math.max(bas, Math.min(haut, v));
 
-/** Anime la scène posée dans `racine`, s'il y en a une ; `encore` : la même fiche, redessinée. Elle s'arrête d'elle-même quand la fiche disparaît. */
-export async function animerTournette(racine, encore = false) {
-  const scene = racine && racine.querySelector ? racine.querySelector('.tournette') : null;
-  if (!scene) return;
-  const nom = scene.dataset.tour, reprise = derniere.nom === nom;
-  if (!reprise) { try { derniere = { nom, photos: await lireFichier(`assets/tours/${nom}.json`, 'json'), angle: DEPART }; } catch { return; } }   // sans réseau : le portrait reste
-  const { photos } = derniere;
-  if (!scene.isConnected) return;
-  const { largeur, hauteur, images } = photos, n = images.length, toile = scene.querySelector('canvas'), c = toile.getContext('2d');
-  toile.width = largeur; toile.height = hauteur;
-  const pretes = new Map(), enRoute = new Set(), boucle = (k) => ((k % n) + n) % n, ecart = (a, b) => { const d = Math.abs(a - b) % n; return Math.min(d, n - d); };
-  const sobre = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let angle = encore && reprise ? derniere.angle : DEPART, elan = 0, doigt = null, montree = -1, image = 0, avant = 0, debut = 0;
+let scene3d = null;   // la dernière montrée : { nom, vue, angle, place, … } ; la fiche se redessine après chaque amélioration, sans tout reprendre
+let enCours = null;   // { nom, promesse } : un modèle en route
 
-  const developper = async (k) => {
-    if (pretes.has(k) || enRoute.has(k)) return;
-    enRoute.add(k);
-    try {
-      const brut = atob(images[k]), octets = new Uint8Array(brut.length);
-      for (let i = 0; i < brut.length; i++) octets[i] = brut.charCodeAt(i);
-      const photo = await createImageBitmap(new Blob([octets], { type: 'image/webp' }));
-      if (!scene.isConnected) { photo.close(); return; }
-      pretes.set(k, photo);
-      if (pretes.size > GARDEES) {
-        const loin = [...pretes.keys()].sort((a, b) => ecart(b, voulue()) - ecart(a, voulue()))[0];
-        pretes.get(loin).close(); pretes.delete(loin);
-      }
-      demander();
-    } catch { /* une photo abîmée : ses voisines la remplacent */ } finally { enRoute.delete(k); }
-  };
-  const voulue = () => boucle(Math.round((angle / TOUR) * n));
-  const montrer = () => {
-    const k = voulue(); derniere.angle = angle;
-    // D'abord celle qu'il faut, puis ses voisines, du côté où l'on va.
-    const sens = elan < 0 ? -1 : 1;
-    for (const d of [0, sens, 2 * sens, -sens, 3 * sens, 4 * sens]) if (enRoute.size < 3) developper(boucle(k + d));
-    let choix = -1;
-    for (const p of pretes.keys()) if (choix < 0 || ecart(p, k) < ecart(choix, k)) choix = p;
-    if (choix < 0 || choix === montree) return;
-    montree = choix;
-    c.clearRect(0, 0, largeur, hauteur); c.drawImage(pretes.get(choix), 0, 0);
-    scene.classList.add('prete');
-  };
-  const pas = (t) => {
-    image = 0;
-    if (!scene.isConnected) { for (const p of pretes.values()) p.close(); pretes.clear(); return; }
-    const dt = Math.min(0.05, (t - (avant || t)) / 1000); avant = t;
-    if (debut) {   // il se présente : un quart de tour, qui ralentit jusqu'à sa place
-      const u = Math.min(1, (t - debut) / ENTREE); angle = DEPART - 1.9 * (1 - u) ** 3;
-      if (u >= 1) debut = 0;
-    } else if (!doigt && elan) { angle += elan * dt; elan *= Math.exp(-dt * 3.2); if (Math.abs(elan) < 0.5) elan = 0; }
-    montrer();
-    if (debut || elan || montree !== voulue()) demander(); else avant = 0;
-  };
-  const demander = () => { image ||= requestAnimationFrame(pas); };
+async function ouvrir(nom) {
+  const ici = `assets/tours/${nom}`, [{ monterTroupe }, formes, ...images] = await Promise.all([import('./troupe3d.js'), lireFichier(`${ici}.json`, 'json'), ...IMAGES_DU_TOUR.map((i) => image(`${ici}-${i}.webp`))]);
+  const toile = document.createElement('canvas'); toile.setAttribute('aria-hidden', 'true');
+  return { nom, vue: await monterTroupe(toile, formes, images), toile, angle: DEPART, elan: 0, haut: PLONGE, pres: 1, dx: 0, dy: 0, debut: 0, image: 0, avant: 0, doigts: new Map(), place: null };
+}
 
-  // Un doigt qui va de côté le tourne ; de haut en bas, il fait défiler la fiche comme avant (touch-action, css/progression.css).
-  scene.addEventListener('pointerdown', (e) => { doigt = { id: e.pointerId, x: e.clientX, t: e.timeStamp }; debut = 0; elan = 0; try { scene.setPointerCapture(e.pointerId); } catch { /* un pointeur d'essai */ } });
-  scene.addEventListener('pointermove', (e) => {
-    if (!doigt || e.pointerId !== doigt.id) return;
-    const d = ((e.clientX - doigt.x) / Math.max(200, scene.clientWidth)) * TOUR * 0.9, dt = Math.max(0.004, (e.timeStamp - doigt.t) / 1000);   // (d'un bord à l'autre : presque un tour)
-    angle += d; elan = Math.max(-9, Math.min(9, elan * 0.6 + (d / dt) * 0.4)); doigt.x = e.clientX; doigt.t = e.timeStamp;
-    scene.classList.add('touchee'); demander();
+const demander = (s) => { s.image ||= requestAnimationFrame((t) => pas(s, t)); };
+function pas(s, t) {
+  s.image = 0;
+  if (!s.toile.isConnected) return;
+  const dt = Math.min(0.05, (t - (s.avant || t)) / 1000); s.avant = t;
+  if (s.debut) {   // il se présente : un quart de tour, qui ralentit jusqu'à sa place
+    const u = Math.min(1, (t - s.debut) / ENTREE); s.angle = DEPART - 1.9 * (1 - u) ** 3;
+    if (u >= 1) s.debut = 0;
+  } else if (!s.doigts.size && s.elan) { s.angle += s.elan * dt; s.elan *= Math.exp(-dt * 3); if (Math.abs(s.elan) < 0.04) s.elan = 0; }
+  s.vue.dessiner(s);
+  if (s.place) { s.place.classList.add('prete'); s.place.dataset.angle = Math.round((s.angle * 360) / TOUR); }
+  if (s.debut || s.elan) demander(s); else s.avant = 0;
+}
+
+/** Pose la scène dans `place` (la fiche, ou la vue en grand). */
+function poser(s, place) {
+  s.place = place; s.doigts.clear(); s.elan = 0; s.pres = 1; s.dx = s.dy = 0; s.haut = PLONGE;
+  place.prepend(s.toile); demander(s);
+}
+/** On ne la regarde plus : au bout d'un moment, sa mémoire est rendue. */
+function guetterLeDepart(s) {
+  clearInterval(s.guet); let absente = 0;
+  s.guet = setInterval(() => {
+    if (s.toile.isConnected) { absente = 0; return; }
+    if ((absente += 1000) < REPOS) return;
+    clearInterval(s.guet); s.vue.ranger(); if (scene3d === s) scene3d = null;
+  }, 1000);
+}
+
+/** Les gestes sur `place`. De côté, la troupe tourne ; en grand (`libre`), on monte aussi au-dessus d'elle, on l'approche à deux doigts ou de deux touchers. `toucher` : un toucher sans glisser. */
+function suivre(s, place, { libre = false, toucher = null } = {}) {
+  const { doigts } = s; let bouge = 0, avantDernier = 0;
+  const borner = () => {
+    s.pres = serrer(s.pres, 1, 7); s.haut = serrer(s.haut, -0.12, 1.25);
+    const x = (place.clientWidth * (s.pres - 1)) / 2, y = (place.clientHeight * (s.pres - 1)) / 2; s.dx = serrer(s.dx, -x, x); s.dy = serrer(s.dy, -y, y);
+  };
+  /** Approche en gardant sous les doigts ce qui s'y trouvait. */
+  const approcher = (pres, x, y) => {
+    const b = place.getBoundingClientRect(), avant = s.pres, u = x - b.left - b.width / 2, v = y - b.top - b.height / 2;
+    s.pres = pres; borner(); const k = s.pres / avant; s.dx = (s.dx - u) * k + u; s.dy = (s.dy - v) * k + v; borner();
+  };
+  place.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    if (!libre && doigts.size) return;
+    if (!doigts.size) bouge = 0;
+    doigts.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp }); s.debut = 0; s.elan = 0;
+    try { place.setPointerCapture(e.pointerId); } catch { /* un pointeur d'essai */ }
   });
-  const lacher = (e) => { if (!doigt || e.pointerId !== doigt.id) return; if (e.type === 'pointercancel' || e.timeStamp - doigt.t > 90 || sobre) elan = 0; doigt = null; demander(); };
-  scene.addEventListener('pointerup', lacher); scene.addEventListener('pointercancel', lacher);
-  scene.addEventListener('keydown', (e) => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!d) return; e.preventDefault(); debut = 0; elan = 0; angle += (d * TOUR) / n; scene.classList.add('touchee'); demander(); });
+  place.addEventListener('pointermove', (e) => {
+    const d = doigts.get(e.pointerId); if (!d) return;
+    const autre = [...doigts].find(([id]) => id !== e.pointerId)?.[1], x = e.clientX - d.x, y = e.clientY - d.y;
+    if (autre) {
+      const avant = Math.hypot(d.x - autre.x, d.y - autre.y) || 1, apres = Math.hypot(e.clientX - autre.x, e.clientY - autre.y);
+      approcher((s.pres * apres) / avant, (e.clientX + autre.x) / 2, (e.clientY + autre.y) / 2); s.dx += x / 2; s.dy += y / 2; borner(); bouge = 99;
+    } else {
+      const tourne = ((x / serrer(place.clientWidth, 200, 620)) * TOUR * 0.9) / Math.sqrt(s.pres), dt = Math.max(0.004, (e.timeStamp - d.t) / 1000);   // (d'un bord à l'autre : presque un tour)
+      s.angle += tourne; s.elan = serrer(s.elan * 0.6 + (tourne / dt) * 0.4, -9, 9); bouge += Math.abs(x) + Math.abs(y);
+      if (libre) { s.haut += ((y / place.clientHeight) * 2.6) / Math.sqrt(s.pres); borner(); }
+    }
+    d.x = e.clientX; d.y = e.clientY; d.t = e.timeStamp;
+    if (bouge > 8) place.classList.add('touchee');
+    demander(s);
+  });
+  const lacher = (e) => {
+    const d = doigts.get(e.pointerId); if (!d) return;
+    doigts.delete(e.pointerId);
+    if (e.type === 'pointercancel' || e.timeStamp - d.t > 90 || doigts.size || sobre()) s.elan = 0;
+    if (e.type === 'pointerup' && !doigts.size && bouge <= 8) {
+      s.elan = 0;
+      if (toucher) { toucher(); return; }
+      if (libre && e.timeStamp - avantDernier < 300) { if (s.pres > 1.05) { s.pres = 1; borner(); } else approcher(3, e.clientX, e.clientY); avantDernier = 0; } else avantDernier = e.timeStamp;
+    }
+    demander(s);
+  };
+  place.addEventListener('pointerup', lacher); place.addEventListener('pointercancel', lacher);
+  if (libre) place.addEventListener('wheel', (e) => { e.preventDefault(); approcher(s.pres * Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); demander(s); }, { passive: false });
+  place.addEventListener('keydown', (e) => {
+    if (e.target !== place) return;
+    const [x, y] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, libre ? 1 : 0], ArrowDown: [0, libre ? -1 : 0] }[e.key] || [0, 0];
+    if (toucher && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toucher(); return; }
+    if (!x && !y) return;
+    e.preventDefault(); s.debut = 0; s.elan = 0; s.angle += (x * TOUR) / 24; s.haut += y * 0.08; borner(); place.classList.add('touchee'); demander(s);
+  });
+}
 
-  if (!sobre && !(encore && reprise)) { debut = performance.now(); angle = DEPART - 1.9; }
-  demander();
+/** La troupe en grand, par-dessus la fiche. */
+function enGrand(s, fiche) {
+  const n = document.createElement('div'), titre = fiche.dataset.titre;
+  n.className = 'tournette tournette-grande'; n.tabIndex = -1; n.setAttribute('role', 'dialog'); n.setAttribute('aria-modal', 'true'); n.setAttribute('aria-label', titre);
+  n.innerHTML = `<h2>${titre}</h2><button class="icon-btn" type="button" aria-label="${txt('Fermer')}">${iconeSVG('fermer', 22)}</button><small>${txt('Glisse dans tous les sens, écarte deux doigts pour approcher')}</small>`;
+  const taille = new ResizeObserver(() => demander(s));
+  const fermer = () => {
+    taille.disconnect(); removeEventListener('keydown', echap, true); n.remove();
+    const place = fiche.isConnected ? fiche : document.querySelector(`.tournette[data-tour="${s.nom}"]`);
+    if (place) { poser(s, place); place.focus({ preventScroll: true }); }
+  };
+  const echap = (e) => { if (e.key !== 'Escape') return; e.preventDefault(); e.stopImmediatePropagation(); fermer(); };
+  n.querySelector('button').addEventListener('click', fermer); addEventListener('keydown', echap, true);
+  document.body.append(n); poser(s, n); suivre(s, n, { libre: true }); taille.observe(n); n.focus({ preventScroll: true });
+}
+
+/** Anime la scène posée dans `racine`, s'il y en a une ; `encore` : la même fiche, redessinée. */
+export async function animerTournette(racine, encore = false) {
+  const fiche = racine && racine.querySelector ? racine.querySelector('.tournette') : null;
+  if (!fiche) return;
+  const { tour: nom } = fiche.dataset, reprise = scene3d?.nom === nom;
+  if (!reprise) {
+    try {
+      if (enCours?.nom !== nom) enCours = { nom, promesse: ouvrir(nom) };
+      const prete = await enCours.promesse;
+      if (scene3d !== prete) { if (scene3d) { clearInterval(scene3d.guet); scene3d.vue.ranger(); } scene3d = prete; guetterLeDepart(prete); }
+    } catch { return; } finally { if (enCours?.nom === nom) enCours = null; }   // sans réseau, sans 3D : le portrait reste
+    if (!fiche.isConnected) return;
+  }
+  const s = scene3d;
+  poser(s, fiche); suivre(s, fiche, { toucher: () => enGrand(s, fiche) });
+  if (!(encore && reprise)) { s.angle = DEPART; if (!sobre()) { s.debut = performance.now(); s.angle -= 1.9; } }
 }

@@ -188,7 +188,7 @@
 .prog-troupe.verrouillee .prog-vignette { filter: grayscale(1) brightness(.6); }
 .prog-verrou svg { fill: currentColor; vertical-align: -1px; }
 
-/* La troupe en pied, qu'on fait tourner du doigt (js/tournette.js) : de côté elle tourne, de haut en bas la fiche défile. */
+/* La troupe en pied, qu'on fait tourner du doigt (js/tournette.js) : de côté elle tourne, de haut en bas la fiche défile ; en grand, on la voit de partout. */
 .tournette {
   position: relative; display: grid; place-items: center; height: min(56vh, 460px); margin: 2px 0 8px; overflow: hidden;
   touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
@@ -196,12 +196,16 @@
   background: radial-gradient(75% 62% at 50% 42%, #57504a 0%, #2c2826 58%, #171514 100%);
 }
 .tournette:active { cursor: grabbing; }
-.tournette canvas { height: 100%; max-width: 100%; aspect-ratio: 4 / 5; object-fit: contain; visibility: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 93%, transparent 99.5%); mask-image: linear-gradient(#000 93%, transparent 99.5%); }
+.tournette canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .3s; pointer-events: none; }
 .tournette-attente { position: absolute; height: 46%; opacity: .55; pointer-events: none; }
-.tournette.prete canvas { visibility: visible; }
+.tournette.prete canvas { opacity: 1; }
 .tournette.prete .tournette-attente { display: none; }
 .tournette small { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: #e8dcc4; text-shadow: 0 1px 3px #000; opacity: .85; pointer-events: none; }
 .tournette.touchee small { visibility: hidden; }
+.tournette-grande { position: fixed; inset: 0; z-index: 90; height: auto; margin: 0; border: 0; border-radius: 0; touch-action: none; outline: none; }
+.tournette-grande h2 { position: absolute; color: #f0e4cb; top: calc(env(safe-area-inset-top) + 16px); left: 64px; right: 64px; margin: 0; text-align: center; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.tournette-grande .icon-btn { position: absolute; color: #f0e4cb; background: #1d1916cc; border: 1px solid #8c6d3c; top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 12px); }
+.tournette-grande small { bottom: calc(env(safe-area-inset-bottom) + 18px); font-size: 14px; }
 
 .prog-fiche-tete { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
 .prog-fiche-tete p { display: grid; gap: 2px; margin: 0; font-size: 15px; }

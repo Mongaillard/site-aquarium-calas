@@ -307,5 +307,7 @@ export default {
   "Gagner avec les Sans-Repos": "Ganar con los Sin Reposo",
   "Gagner avec 2 peuples différents": "Ganar con 2 pueblos distintos",
   "Pendant tes {0} premiers jours, tes points de saison comptent double.": "Durante tus primeros {0} días, tus puntos de temporada cuentan el doble.",
-  "Glisse le doigt pour faire tourner": "Desliza el dedo para girar",
+  "Glisse pour tourner, touche pour voir en grand": "Desliza para girar, toca para verlo en grande",
+  "Glisse dans tous les sens, écarte deux doigts pour approcher": "Desliza en cualquier dirección, separa dos dedos para acercarte",
+  "voir en grand": "ver en grande",
 };

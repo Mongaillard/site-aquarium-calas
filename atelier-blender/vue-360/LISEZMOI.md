@@ -30,6 +30,7 @@ Puis changer le numéro de `VUE_360` dans `jeu/sw.js` (les téléphones gardent 
 | `convertit.py <noms…>` | une maquette → `<nom>.bin` (sommets et facettes par écarts, relus par `jeu/js/modele360.js`), son image, son ombre rognée, sa ligne dans `modeles.json` |
 | `allege.mjs <dossier> [noms…]` | la version de loin, ajoutée au même fichier |
 | `trois.js` | ce que le jeu prend de three.js 0.188 : `esbuild trois.js --bundle --minify --format=esm --outfile=../../jeu/js/vendor/trois-vue.min.js` |
+| `trois-fiche.js` | ce que la troupe en vrai modèle 3D (`jeu/js/troupe3d.js`) prend de three.js 0.180 : `esbuild trois-fiche.js --bundle --minify --format=esm --outfile=../../jeu/js/vendor/trois-fiche.min.js` |
 
 ## La scène d'essai
 

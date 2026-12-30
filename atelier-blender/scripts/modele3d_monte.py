@@ -15,7 +15,8 @@ if __name__=='__main__':
         p=oc(d['bp'],'<u2').reshape(nb,4,3).astype(np.int64); n=oc(d['bn'],'i1').reshape(nb,3); c=oc(d['bc'],'u1').reshape(nb,6); e=oc(d['be'],'u1').reshape(nb,1); q=p[:,0]>>8; o=np.lexsort((q[:,0],q[:,1],q[:,2])); m=np.zeros(nb,np.int64)
         for b in range(8):
             for a in range(3): m|=((q[:,a]>>b)&1)<<(3*b+a)
-        g=np.argsort(e[:,0].astype(np.int64)*(1<<25)+m,kind='stable'); p,n,c,e=p[g],n[g],c[g],e[g]; s=np.diff(p,axis=1); pas=max(1,int(np.ceil(np.percentile(np.abs(s),99.9)/127))); s=np.clip(np.round(s/pas),-127,127).astype('i1')
+        g=np.argsort(e[:,0].astype(np.int64)*(1<<25)+m,kind='stable'); p,n,c,e=p[g],(np.round(n[g]/16)*15).astype('i1'),(c[g]&0xF0)|8,e[g];      # (une teinte au seizième, un sens à quelques degrés : sur un poil, l'œil n'en voit rien)
+        s=np.diff(p,axis=1); pas=max(1,int(np.ceil(np.percentile(np.abs(s),99.9)/63))); s=np.clip(np.round(s/pas),-127,127).astype('i1')
         # (le dessin prend un brin sur tant pour les ombres : ils sont rangés par voisinage, tout le monde y est)
         blocs+=[paquet(p[:,0].astype('<u2')),s.reshape(nb,9).T.tobytes(),paquet(n.view('u1')),paquet(c),e.T.tobytes()]
     brut=b''.join(blocs); z=zlib.compress(brut,9); json.dump(dict(nom=nom,bas=d['bas'],cote=d['cote'],sommets=len(v),triangles=len(ix)//3,brins=nb,pas=pas,f=base64.b64encode(z).decode()),open(f'{ou}/{nom}.json','w'),separators=(',',':')); po=[os.path.getsize(f'{ou}/{nom}.json')]
