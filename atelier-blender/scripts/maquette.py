@@ -75,7 +75,7 @@ def debruite(sc,im,guide,f):
 if __name__=='__main__':
     D=f'{S}/sortie/maquettes'; os.makedirs(os.path.dirname(f'{D}/{NOM}'),exist_ok=True)
     if GENRE=='navire':
-        import navires as NAV; NAV.matieres_navires(); NOM.startswith('navire/nor-') and setattr(NAV,'ALLEGEUR',__import__('navires_boreens').leger); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
+        import navires as NAV; NAV.matieres_navires(); NOM.startswith(('navire/nor-','navire/mor-')) and setattr(NAV,'ALLEGEUR',__import__('navires_boreens').leger); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
         # un navire tourne : la lumière cuite vient d'en haut, de partout ; le côté du soleil se calcule en direct
         so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     else:
