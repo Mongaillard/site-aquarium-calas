@@ -94,11 +94,11 @@ def _cles(L_):   # le bouclier (trois vecteurs) mis à plat, pour l'interpolatio
 def deplie(p): p=dict(p); p['ecu']=(p.pop('ecu_c'),p.pop('ecu_n'),p.pop('ecu_h')); return p
 def coup_epee(C,t,f=courbe(_cles([(a,{**APLOMB,'regard':(8,0,0),'pied_l':(.03,-.24,0,8,0),'pied_r':(-.06,.20,0,-34,10),'tranchant':(.25,-1,-.5),**p}) for a,p in ESTOC]))): return arme(C,deplie(f(t)))
 def touche_arme(C,t,f=courbe(_cles([(0,{**APLOMB,**ESTOC[0][1],'pied_l':(.03,-.13,0,8,0),'pied_r':(-.05,.13,0,-34,0),'regard':(5,0,4)}),(.28,dict(bassin=(.02,.10,-.10),bassin_r=(-9,3,-6),dos=(-16,5,-2),regard=(-10,6,18),outil_p=(-.40,-.06,1.02),outil_a=(50,-40),ecu=((.25,-.20,1.26),(.25,-1,.35),(0,.3,1)))),(.6,dict(bassin=(.01,.06,-.09),bassin_r=(5,1,-12),dos=(12,2,-4),regard=(14,2,8),outil_p=(-.32,-.22,.98),outil_a=(52,-10),ecu=((.20,-.33,1.10),(.15,-1,.05),(0,.12,1)))),(1,{**APLOMB,**ESTOC[0][1],'pied_l':(.03,-.13,0,8,0),'pied_r':(-.05,.13,0,-34,0),'regard':(5,0,4)})]),False)): return arme(C,deplie(f(t)))
-TROUPES={'villageois':dict(corps='villageois',taille=37,gestes={
+TROUPES={'villageois':dict(corps='villageois_a',taille=37,gestes={
  'marche':dict(n=16,duree=1.0,f=marche_(1.30),foulee=1.30),'repos':dict(n=12,duree=2.6,f=repos),'attaque':dict(n=10,duree=.8,f=frapper),'touche':dict(n=5,duree=.4,f=touche,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir(),boucle=False),
  'porter':dict(n=12,duree=1.1,f=porter,foulee=1.18),
  'bois':dict(n=12,duree=1.25,f=cle(BOIS,('hache',),prise_l=0.,regard=(16,0,4),pied_l=(.08,-.17,0,20,0),pied_r=(-.10,.13,0,-32,0))),
  'or':dict(n=12,duree=1.35,f=cle(OR,('pioche',),prise_l=0.,tranchant=(0,-.5,-1),pied_l=(.07,-.12,0,12,0),pied_r=(-.08,.13,0,-22,0))),
  'construire':dict(n=10,duree=.95,f=batir),'cueillir':dict(n=14,duree=1.8,f=cueillir),'viande':dict(n=10,duree=1.1,f=depecer)}),
- 'milicien':dict(corps='milicien',taille=39,gestes={
+ 'milicien':dict(corps='milicien_a',taille=39,gestes={
  'marche':dict(n=16,duree=1.0,f=marche_armee,foulee=1.28),'repos':dict(n=12,duree=2.4,f=garde),'attaque':dict(n=12,duree=.9,f=coup_epee),'touche':dict(n=5,duree=.4,f=touche_arme,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir(ARMES),boucle=False)})}

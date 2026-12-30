@@ -157,6 +157,7 @@ def tout(A,X,nom):
     if not V2: return
     corps=peau(A,'corps',lambda C,D:C[:,2]>-1,X.chair,.0015,0); [corps.modifiers.remove(m) for m in list(corps.modifiers)]; murs=[double(corps,.45)]
     from humain import peau as _p; bc=BVHTree.FromPolygons([v.co for v in corps.data.vertices],[tuple(f.vertices) for f in corps.data.polygons]); [endroit(o,bc) for o in V2]
+    for o in [o for o in O if o.get('mur')]: m=double(o,.45); m['mur']=o['mur']; murs.append(m)      # une cotte, une cuirasse : l'étoffe de ce rang et des suivants se pose dessus
     for o in [o for o in O if base(o)=='filet-bas']: O.remove(o); bpy.data.objects.remove(o)
     avant={o:pts(o).copy() for o in V2}; bord={}
     for o in V2:
@@ -178,7 +179,7 @@ def tout(A,X,nom):
         elif b in('mantelet','manteau','echarpe','camail','col','manche'): t=pres([C[int(np.argmax(mz))]],.03 if b=='manche' else .02)
         else: t=np.clip(1.5-(z.max()-z)/(.05 if b not in('cape','grandcape') else .03),0,1)
         if b in('etole','houppelande'): t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
-        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')+(b'pr'[:o.get('posee',0)])); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
+        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')+(b'pr'[:o.get('posee',0)])); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if RANG[b]>=m.get('mur',0) and (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:
             if o.get('posee')==1: M_=[m for m in M_ if base(m)!='manche']      # déjà tendue à sa place (l'étole du prêtre) : seul le bas pend
