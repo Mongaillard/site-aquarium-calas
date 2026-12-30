@@ -1,7 +1,7 @@
 # branche_morts.py : déclare les Sans-Repos (les morts-vivants) dans le jeu. À lancer APRÈS branche_boreens.py, une fois toutes leurs images livrées ;
 # s'arrête si une manque. (« essai » : dit ce qui manque et n'écrit rien ; « quand-meme » : écrit malgré tout — sur une copie, avec JEU=…/)
 import re,os,sys
-J=os.environ.get('JEU') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S='/tmp/claude-0/s/956083284058/scratchpad/nor/'
+J=os.environ.get('JEU') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'mesures/')
 U=dict(villager='fossoyeur',militia='soldat',spearman='lancier',archer='archer',crossbowman='arbaletrier',horseArcher='archer-monte',scout='eclaireur',knight='cavalier',champion='revenant',priest='necromancien',ram='belier',catapult='catapulte',pavoisier='cercueil',frondeur='sorciere',sapeur='spectre',hydra='dragon')
 N=dict(bateauPeche='barque',trireme='galere',grandNavire='vaisseau'); T=U|N
 B=dict(towncenter='centre-ville',barracks='caserne',archery='archerie',stable='ecurie',siege='atelier-siege',blacksmith='forge',temple='temple',house='maison',mill='moulin',lumbercamp='camp-bucherons',miningcamp='camp-mineurs',farm='ferme',tower='tour-guet',mur='mur',portail='portail',port='port',portSudEst='port-sud-est',portEst='port-est',portNordEst='port-nord-est',portNord='port-nord',portNordOuest='port-nord-ouest',portOuest='port-ouest',portSudOuest='port-sud-ouest',champ='champ',chantierGrand='chantier-grand',chantierPetit='chantier-petit')

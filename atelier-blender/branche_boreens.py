@@ -1,6 +1,6 @@
 # branche.py : déclare les Boréens dans le jeu (images, noms, couleurs). À lancer une fois toutes leurs images livrées ; s'arrête si une manque.
 import re,os,sys
-J=os.environ.get('JEU') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S='/tmp/claude-0/s/956083284058/scratchpad/nor/'
+J=os.environ.get('JEU') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'mesures/')
 U=dict(villager='colon',militia='guerrier',spearman='lancier',archer='archere',crossbowman='haches',horseArcher='elan',scout='renne',knight='ours',champion='berserker',priest='voyante',ram='belier',catapult='catapulte',pavoisier='mur',frondeur='javelots',sapeur='masse',hydra='geant')
 N=dict(bateauPeche='barque',trireme='drakkar',grandNavire='grand-drakkar'); T=U|N   # leur flotte : les mêmes trois rôles
 B=dict(towncenter='centre-ville',barracks='caserne',archery='archerie',stable='ecurie',siege='atelier-siege',blacksmith='forge',temple='temple',house='maison',mill='moulin',lumbercamp='camp-bucherons',miningcamp='camp-mineurs',farm='ferme',tower='tour-guet',mur='mur',portail='portail',port='port',portSudEst='port-sud-est',portEst='port-est',portNordEst='port-nord-est',portNord='port-nord',portNordOuest='port-nord-ouest',portOuest='port-ouest',portSudOuest='port-sud-ouest',champ='champ',chantierGrand='chantier-grand',chantierPetit='chantier-petit')
