@@ -159,7 +159,7 @@ def vaisseau():
     pl=.30; z=1.10; O+=fond_n(c,pl-.05)+pont(c,pl,.22,.66)
     for t0,t1,tf in((.645,.955,.645),(.045,.235,.235)):
         w=c.large(tf,.9)-.03; O+=pont(c,z,t0,t1,.095,.004)+[objet('sous',[(s_*(c.large(t0+(t1-t0)*i/12,z)-.01),c.y(t0+(t1-t0)*i/12),z-.03) for i in range(13) for s_ in(-1,1)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(12)],X.brai,False)]+madriers('front',[((x,c.y(tf),pl-.02),(x,c.y(tf),z),.115,.035,(0,1,0)) for x in np.arange(-w+.06,w-.03,.12)],X.clin,.008)+[boite('jour',-.15,.15,c.y(tf)-(.03 if tf<.5 else -.02),c.y(tf)+(-.02 if tf<.5 else .03),pl+.12,pl+.55,X.vertl,0)]
-    O+=bastingage(c,.665,.90,.25,9,False)+bastingage(c,.075,.225,.25,6,False)
+    O+=bastingage(c,.665,.90,.25,9,False)+bastingage(c,.122,.225,.25,4,False)
     for i,t in enumerate([.70+.045*k for k in range(5)]+[.095+.045*k for k in range(3)]+[.29,.36,.43,.50,.57]):
         for s in(-1,1): n=c.n(t,.93,s); p=c.p(t,1,s,.07); zz=c.zs(t)+(.12 if t>.66 or t<.23 else -.10); O+=crane_b((p.x,p.y,zz),.27,math.atan2(n.y,n.x)+G,.05,petit=True) if (i+(s>0))%2 else [o for o in ici(banniere_m(.25,.46,False,510+i,0,.03),(p.x,p.y,zz+.14),math.atan2(n.y,n.x)+G)]
     O+=plaie(c,.33,.50,-1,.20,4)+plaie(c,.60,.44,1,.22,5)+plaie(c,.78,.52,-1,.17,6)+plaie(c,.16,.52,1,.18,7)+plaie(c,.46,.40,1,.15,8)+feu_lueur((0,c.y(.45),.75),9,.25,(.16,1.,.34))
@@ -178,7 +178,7 @@ def vaisseau():
         for s in(-1,1): O+=cote((s*.10,ty-.30+.30*i,pl+.30),(s*.56,ty-.30+.30*i,hz+.52),.34,.034,(s*.9,0,-.2),(),(),X.os,.30,14)
     H_=.52; g_,m_=gouvernail_n(c,.095,-1,1.55,.034,z+.98*H_); O+=g_
     O+=ici(cercueil_b((0,0,0),0,1.0,-G,X.mortbois),(.34,c.y(.265),pl+.10),.05)+ici(cercueil_b((0,0,0),0,1.0,-G,X.mortbois),(-.10,c.y(.262),pl+.10),-.05)+NV.rouleau((.45,c.y(.90),z),.11,4)+NV.ancre_((-.34,c.y(.905),z+.01),-.5,.72)+tas_cranes((-.46,c.y(.672),z),.17,6,.19,503)
-    O+=NV.homme('mor-mage',(.27,c.y(.112),z),.0,H_*1.08)+barreur_m(m_,z,H_)+NV.homme('mor-lancier-repos',(.38,c.y(.862),z),-.2,H_)+NV.homme('mor-lancier-repos',(-.38,c.y(.862),z),.2,H_)+NV.homme('mor-pecheur-repos',(.46,c.y(.715),z),pi/2+.4,H_)+NV.homme('mor-garde',(-.50,c.y(.60),pl),-.6,H_)
+    O+=NV.homme('mor-mage',(.30,3.06,z),-.4,H_*1.08)+barreur_m(m_,z,H_)+NV.homme('mor-lancier-repos',(.38,c.y(.862),z),-.2,H_)+NV.homme('mor-lancier-repos',(-.38,c.y(.862),z),.2,H_)+NV.homme('mor-pecheur-repos',(.46,c.y(.715),z),pi/2+.4,H_)+NV.homme('mor-garde',(-.50,c.y(.60),pl),-.6,H_)
     for s in(-1,1): q=c.p(.055,1,s,-.03); O+=[tube('croc',[q,q+Z*.95,q+V((s*.12,.04,1.10)),q+V((s*.28,.05,1.02))],.022,X.rouille,res=2)]+lanterne_v(tuple(q+V((s*.28,.05,1.02))),1.25,8 if s>0 else 0)
     def anime(g,x):
         W,Hv,z1=3.40,1.95,3.90; q,f=voile_d(W,Hv,z1,ym-.10,.60 if g=='marche' else .45,x,9,1.42,72,52,.02,3,9,.16); Q=vergue_m(W,z1,ym-.10,.055,.10)+q+haubans_m(c,zm,ym,W,z1,f,(0,b.y+.10,b.z+.30),tuple(hp),(.30,.345,.49,.535),.011)
