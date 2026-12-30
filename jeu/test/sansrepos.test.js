@@ -126,7 +126,7 @@ console.log('--- Sans ossements : il appelle ---');
   avancer(w, A.cadence - 1.5); const encore = sortis().length; avancer(w, 2);
   check('un seul à la fois, le suivant à son heure', encore === 1 && sortis().length === 2);
   let plus = 0; for (let k = 0; k < 60; k++) { avancer(w, 1); plus = Math.max(plus, sortis().length); }
-  check('jamais plus de trois debout pour un seul nécromancien', plus <= Math.ceil(OSSEMENTS.passage / A.cadence) && plus > 0, `${plus}`);
+  check('jamais plus de deux debout pour un seul nécromancien', plus <= Math.ceil(OSSEMENTS.passage / A.cadence) && plus > 0, `${plus}`);
   const x = partie(), P = plaine(x), m = poser(x, 0, 'priest', P.x, P.y), tombe = poser(x, 0, 'militia', P.x + TILE, P.y); poser(x, 1, 'champion', P.x + 6 * TILE, P.y).hp = 1e5;
   x.killEntity(tombe, null); avancer(x, 0.2);
   check('un corps à terre passe d’abord', miens(x, 'militia').length === 1 && miens(x, 'militia')[0].relevee && !(m.repriseDeLAppel > 0));
