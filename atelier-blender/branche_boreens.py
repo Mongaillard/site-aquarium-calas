@@ -1,7 +1,8 @@
 # branche.py : déclare les Boréens dans le jeu (images, noms, couleurs). À lancer une fois toutes leurs images livrées ; s'arrête si une manque.
 import re,os,sys
-J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S='/tmp/claude-0/s/956083284058/scratchpad/nor/'
+J=os.environ.get('JEU') or os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S='/tmp/claude-0/s/956083284058/scratchpad/nor/'
 U=dict(villager='colon',militia='guerrier',spearman='lancier',archer='archere',crossbowman='haches',horseArcher='elan',scout='renne',knight='ours',champion='berserker',priest='voyante',ram='belier',catapult='catapulte',pavoisier='mur',frondeur='javelots',sapeur='masse',hydra='geant')
+N=dict(bateauPeche='barque',trireme='drakkar',grandNavire='grand-drakkar'); T=U|N   # leur flotte : les mêmes trois rôles
 B=dict(towncenter='centre-ville',barracks='caserne',archery='archerie',stable='ecurie',siege='atelier-siege',blacksmith='forge',temple='temple',house='maison',mill='moulin',lumbercamp='camp-bucherons',miningcamp='camp-mineurs',farm='ferme',tower='tour-guet',mur='mur',portail='portail',port='port',portSudEst='port-sud-est',portEst='port-est',portNordEst='port-nord-est',portNord='port-nord',portNordOuest='port-nord-ouest',portOuest='port-ouest',portSudOuest='port-sud-ouest',champ='champ',chantierGrand='chantier-grand',chantierPetit='chantier-petit')
 essai='essai' in sys.argv
 def lire(f): return open(J+f,encoding='utf8').read()
@@ -14,21 +15,21 @@ M={}
 for f in('bat-mesures.txt','remp.txt','port-mesures.txt'):
     if os.path.exists(S+f):
         for m in re.finditer(r"bati\('assets/boreens/([\w-]+)\.webp', [^)]*\)",open(S+f).read()): M[m[1]]=m[0]
-manque=[t for t in U.values() if not os.path.exists(J+f'assets/troupes/nor-{t}.json')]+[f'portrait-nor-{t}' for t in U.values() if not os.path.exists(J+f'assets/portrait-nor-{t}.webp')]+[b for b in B.values() if b not in M]+[x for x in('assets/affiches/boreen.webp','assets/affiches/boreen-visage.webp','assets/troupes/attente-boreen.webp','assets/hauteurs-boreens.webp') if not os.path.exists(J+x)]
+manque=[t for t in T.values() if not os.path.exists(J+f'assets/troupes/nor-{t}.json')]+[f'portrait-nor-{t}' for t in T.values() if not os.path.exists(J+f'assets/portrait-nor-{t}.webp')]+[b for b in B.values() if b not in M]+[x for x in('assets/affiches/boreen.webp','assets/affiches/boreen-visage.webp','assets/troupes/attente-boreen.webp','assets/hauteurs-boreens.webp') if not os.path.exists(J+x)]
 print('manque :',manque)
-if manque and not essai: sys.exit(1)
+if manque and not essai and 'quand-meme' not in sys.argv: sys.exit(1)
 L=[]
 for c,n in B.items():
     b=M.get(n,f"bati('assets/boreens/{n}.webp', 1, 1, 1, 0, 0)")
     L.append(f"      {c}: "+(f"{{ ...{b}, cases: 3 }}," if c.startswith(('champ','chantier')) else f"{{ ...{b}, surDemande: true }}," if c.startswith('port') and c not in('port','portail') else b+','))
     if c=='portail': L.append(f"      remparts: {{ ...{M.get('remparts','bati()')}, surDemande: true, planche: 'boreen' }},")
-u=[f"{t}: '{nor(t)}'" for t in U]; bloc="  boreen: {\n    batiments: {\n"+'\n'.join(L)+"\n    },\n    unites: {\n"+'\n'.join('      '+', '.join(u[i:i+4])+',' for i in range(0,16,4))+"\n    },\n  },\n"
+u=[f"{t}: '{nor(t)}'" for t in T]; bloc="  boreen: {\n    batiments: {\n"+'\n'.join(L)+"\n    },\n    unites: {\n"+'\n'.join('      '+', '.join(u[i:i+4])+',' for i in range(0,19,4))+"\n    },\n  },\n"
 s=lire('js/sprites.js'); i=s.index('const IMAGES_CIV = {'); j=s.index('\n};',i)+1; E['js/sprites.js']=s[:j]+bloc+s[j:]
 change('js/sprites.js',"mage: (troupe) => txt`${troupe} astréen` }","mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen` }")
 change('js/sprites.js',"  mage: 'assets/troupes/attente-mage.webp',\n","  mage: 'assets/troupes/attente-mage.webp',\n  boreen: 'assets/troupes/attente-boreen.webp',\n")
 for l,(a,b) in dict(en=('"{0} astréen": ','  "{0} boréen": "Borean {0}",\n'),es=('"{0} astréen": ','  "{0} boréen": "{0} boreano",\n')).items():
     f=f'js/langues/{l}/partie.js'; s=lire(f); i=s.index(a); k=s.index('\n',i)+1; E[f]=s[:k]+b+s[k:]
-p=[f"{nor(t)}: 'nor-{n}'" for t,n in U.items()]; change('js/modele3d.js',"magHydra: 'mage-dragon',\n","magHydra: 'mage-dragon',\n"+'\n'.join('  '+', '.join(p[i:i+4])+',' for i in range(0,16,4))+'\n')
+p=[f"{nor(t)}: 'nor-{n}'" for t,n in T.items()]; change('js/modele3d.js',"magHydra: 'mage-dragon',\n","magHydra: 'mage-dragon',\n"+'\n'.join('  '+', '.join(p[i:i+4])+',' for i in range(0,19,4))+'\n')
 change('js/modele3d.js',"et les Astréens (mages*.py, cavaliers_mages.py, dragon.py) :","les Astréens (mages*.py, cavaliers_mages.py, dragon.py) et les Boréens (boreens*.py, engins_nor.py) :")
 change('js/debords.js',"boreen: 'atlantes',","boreen: 'boreens',"); change('js/debords.js',"(les Boréens empruntent","(les Sans-Repos empruntent")
 s=E['js/debords.js']; E['js/debords.js']=re.sub(r"   // \(les Boréens empruntent[^\n]*","",s)
@@ -36,7 +37,7 @@ change('js/devant.js','(solariens|orques|mages)','(solariens|orques|mages|boreen
 change('js/vue360.js',"mage: 'mages-' }","mage: 'mages-', boreen: 'boreens-' }")
 change('js/blason.js',"['atlante', 'solarien', 'orque', 'mage']","['atlante', 'solarien', 'orque', 'mage', 'boreen']")
 change('js/config.js',"desc: 'Peuple du grand Nord', enPreparation: true,","desc: 'Peuple du grand Nord',")
-change('js/config.js',"    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)\n","    portraits: {\n"+''.join(f"      {t}: 'assets/portrait-nor-{n}.webp',\n" for t,n in U.items())+"    },\n")
+change('js/config.js',"    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)\n","    portraits: {\n"+''.join(f"      {t}: 'assets/portrait-nor-{n}.webp',\n" for t,n in T.items())+"    },\n")
 change('js/config.js',"  // Les Nordiques. (Nom et images : atelier-blender/boreens-consignes.md. Les noms des navires et des bâtiments sont à confirmer.)\n","  // Les Nordiques. (Leur nom et leurs images : atelier-blender/boreens-consignes.md.)\n")
 apres('js/progression-config.js',"nom: 'Gagner avec les Astréens' },\n","      { id: 'gagnerBoreen', genre: 'gagner', civ: 'boreen', nom: 'Gagner avec les Boréens' },\n")
 apres('index.html','''<img class="couvercle-capitale" data-civ="mage" src="assets/affiches/mage.webp" alt="" decoding="async">\n''','''      <img class="couvercle-capitale" data-civ="boreen" src="assets/affiches/boreen.webp" alt="" decoding="async">\n''')
@@ -45,7 +46,7 @@ change('css/royaume.css','body[data-civ="mage"] #start-screen .couvercle-capital
 apres('css/royaume.css','#start-screen .option.peuple[data-civ="mage"] { --b-tuile: #60479e; }\n','#start-screen .option.peuple[data-civ="boreen"] { --b-tuile: #4a7f93; }\n')
 add=lambda a,b:change('sw.js',a,a+b)
 add("  './assets/troupes/attente-mage.webp',\n","  './assets/troupes/attente-boreen.webp',\n")
-add("  './assets/portrait-sol-sphinx.webp',\n",''.join(f"  './assets/portrait-nor-{n}.webp',\n" for n in U.values()))
+add("  './assets/portrait-sol-sphinx.webp',\n",''.join(f"  './assets/portrait-nor-{n}.webp',\n" for n in T.values()))
 add("  './assets/affiches/solarien-visage.webp',\n","  './assets/affiches/boreen.webp',\n  './assets/affiches/boreen-visage.webp',\n")
 for l,x in dict(en='Win as the Boreans',es='Ganar con los Boreanos').items(): f=f'js/langues/{l}/progression.js'; s=lire(f); i=s.index('"Gagner avec les Astréens"'); k=s.index('\n',i)+1; E[f]=s[:k]+f'  "Gagner avec les Boréens": "{x}",\n'+s[k:]
 s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/mages/[\w-]+\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('/mages/','/boreens/') for m in q)+s[k:]
@@ -55,7 +56,7 @@ if q: change('sw.js',q[0],q[0]+q[0].replace('mages','boreens'))
 G=[("Un géant de glace qui encaisse comme deux escouades : son coup laisse l’ennemi cassant pendant 3 secondes.","A giant of ice that soaks up damage like two squads: its blow leaves the enemy brittle for 3 seconds.","Un gigante de hielo que aguanta como dos escuadrones: su golpe deja al enemigo quebradizo durante 3 segundos."),
  ("Les {champion:p}, les {knight:p} et les bâtiments (+9), quand le reste de l’armée achève ce qu’il a rendu cassant.","{champion:p}, {knight:p} and buildings (+9), while the rest of the army finishes off whatever it has made brittle.","A los {champion:p}, a los {knight:p} y a los edificios (+9), mientras el resto del ejército remata lo que ha vuelto quebradizo."),
  ("Les tireurs en nombre et tout ce qui court : il est le plus lent de tous, et ne se soigne pas seul.","Massed ranged troops and anything fast: it is the slowest of all, and does not heal on its own.","A los tiradores en grupo y a todo lo que corre: es el más lento de todos y no se cura solo."),
- ("Fais-le marcher en tête, des {militia:p} et des {champion:p} sur ses talons : ce qu’il frappe se brise sous leurs coups. Il occupe 3 places.","Send it in front, with {militia:p} and {champion:p} on its heels: whatever it strikes shatters under their blows. It takes 3 population slots.","Ponlo en cabeza, con {militia:p} y {champion:p} pisándole los talones: lo que golpea se rompe bajo sus golpes. Ocupa 3 plazas.")]
+ ("Fais-le marcher en tête, tes {champion:p} sur ses talons : ce qu’il frappe se brise sous leurs coups. Il occupe 3 places.","Send it in front, with your {champion:p} on its heels: whatever it strikes shatters under their blows. It takes 3 population slots.","Ponlo en cabeza, con tus {champion:p} pisándole los talones: lo que golpea se rompe bajo sus golpes. Ocupa 3 plazas.")]
 apres('js/fiches-troupes.js',"      conseil: 'Garde-le derrière tes {champion:p} : il frappe par-dessus leurs têtes. Il occupe 3 places.',\n    },\n  },\n","  boreen: {\n    hydra: {\n"+''.join(f"      {k}: '{g[0]}',\n" for k,g in zip(('role','bat','craint','conseil'),G))+"    },\n  },\n")
 for n,l in enumerate(('en','es')): f=f'js/langues/{l}/fiches.js'; s=lire(f); i=s.index('"Garde-le derrière tes {champion:p}'); k=s.index('\n',i)+1; E[f]=s[:k]+''.join(f'  "{g[0]}": "{g[n+1]}",\n' for g in G)+s[k:]
 change('js/fiches-troupes.js',"tire de loin.\n","tire de loin ; le Géant des Boréens rend cassant ce qu'il frappe.\n")

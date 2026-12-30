@@ -6,10 +6,11 @@
 // Copie ce que le jeu charge vraiment (la liste du cache hors ligne, sw.js), sans service worker ni manifeste — une
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
 // Une version ne tient que 512 fichiers : les feuilles de style n'en font qu'une, les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
-// dans le même (relus par js/reserve.js), et les images d'une troupe vont dans sa fiche (`lirePlanches`, js/modele3d.js).
+// dans le même (relus par js/reserve.js), les images d'une troupe vont dans sa fiche (`lirePlanches`, js/modele3d.js), et les scripts sont réunis par esbuild.
+// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en AVIF, deux fois plus léger (iOS 16 et plus), et les planches des troupes en qualité 68.
 // Tout ce qui est réuni l'est en JSON : ouverte à tous, la page ne transmet pas aux visiteurs un `.bin`, que son propriétaire, lui, reçoit
 // (constaté le 29/12/2026 : ni 360°, ni troupes animées chez les autres). Une image ou un son y est écrit en `data:`, chacun sous son vrai type, lisible par qui contrôle la page.
-import fs from 'node:fs'; import path from 'node:path'; import { createHash } from 'node:crypto'; import { execFile } from 'node:child_process'; import { fileURLToPath } from 'node:url';
+import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFile, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [sortie, mo = '55', nb = '250'] = process.argv.slice(2);
@@ -33,28 +34,44 @@ for (const f of fichiers) { const d = path.join(base, f); fs.mkdirSync(path.dirn
 fs.writeFileSync(path.join(base, 'index.html'), page);
 
 const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
-  betes: /^(cerf|biche|cochon)/, nature: /^troncs|^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, tropiques: /^(cocotier|palmier|bananier|flamboyant)-\d/, desert: /^(dattier|acacia|mort)-\d/, toundra: /^(epicea|meleze|bouleau)-\d/, neige: /^(sapin|epicea|mort)-neige-\d/, bateaux: /^(bateau-peche|trireme)/, 'grand-navire': /^grand-navire/,
+  betes: /^(cerf|biche|cochon)/, nature: /^troncs|^(chene|cypres|olivier|parasol|sapin|saule|or|baies)-\d/, tropiques: /^(cocotier|palmier|bananier|flamboyant)-\d/, desert: /^(dattier|acacia|mort)-\d/, toundra: /^(epicea|meleze|bouleau)-\d/, neige: /^(sapin|epicea|mort)-neige-\d/, bateaux: /^(bateau-peche|trireme)/, drakkars: /^nor-/, fantomes: /^mor-/, 'grand-navire': /^grand-navire/,
   bourg: /^(centre-ville|caserne)/, vivres: /^(maison|moulin|ferme|champ)/, camps: /^camp-/, chantiers: /^chantier-/, armee: /^(archerie|ecurie|forge)/, siege: /^(atelier-siege|temple|tour-guet)/, port: /^port-/, remparts: /^remparts/,
 };
-const TYPES = { webp: 'image/webp', wav: 'audio/wav', mp3: 'audio/mpeg' };
+const TYPES = { webp: 'image/webp', avif: 'image/avif', wav: 'audio/wav', mp3: 'audio/mpeg' };
 /** Un fichier écrit dans un JSON : `data:` et son type pour une image ou un son, sa seule suite de lettres pour les nombres d'un volume. */
 const enTexte = (octets, genre) => `${TYPES[genre] ? `data:${TYPES[genre]};base64,` : ''}${octets.toString('base64')}`;
+const POCHE = process.env.POCHE || path.join(os.tmpdir(), 'au-doigt-artefact'); fs.mkdirSync(POCHE, { recursive: true });   // ce qui est long à comprimer, gardé d'une fois sur l'autre
+const garde = async (cle, octets, faire) => {
+  const f = path.join(POCHE, `${cle}-${createHash('sha256').update(octets).digest('hex').slice(0, 24)}`);
+  if (!fs.existsSync(f)) { const o = await faire(); fs.writeFileSync(`${f}.${process.pid}`, o); fs.renameSync(`${f}.${process.pid}`, f); }
+  return fs.readFileSync(f);
+};
+const COULEUR = 'scale=out_color_matrix=bt709:out_range=full,format=yuv420p', MARQUES = ['-color_range', 'pc', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1'];
+/** L'image d'un modèle à 360°, de WebP en AVIF ; sa transparence, s'il en a une, à part et presque sans perte. */
+const enAvif = (octets) => garde('avif32r', octets, async () => {
+  const sortie = path.join(POCHE, `essai-${process.pid}-${Math.random().toString(36).slice(2)}.avif`), l = octets.toString('latin1', 12, 16), voile = l === 'VP8X' ? !!(octets[20] & 16) : l === 'VP8L';
+  await new Promise((ok, non) => { const p = execFile('ffmpeg', ['-v', 'error', '-threads', '1', '-f', 'webp_pipe', '-i', 'pipe:0', ...(voile ? ['-filter_complex', `[0:v]format=rgba,split[a][b];[a]${COULEUR}[c];[b]alphaextract,format=gray[d]`, '-map', '[c]', '-map', '[d]', '-crf:v:1', '12'] : ['-vf', COULEUR]),
+    '-c:v', 'libaom-av1', '-crf:v:0', '32', '-b:v', '0', '-cpu-used', '8', '-usage', 'allintra', '-still-picture', '1', '-frames:v', '1', ...MARQUES, '-y', sortie], (e) => (e ? non(e) : ok())); p.stdin.end(octets); });
+  const o = fs.readFileSync(sortie); fs.rmSync(sortie); return o;
+});
 const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {};
+const allegees = new Map(), images = fichiers.filter((x) => x.startsWith(VUE) && x.endsWith('.webp') && !x.endsWith('-ombre.webp'));
+await Promise.all(Array.from({ length: 4 }, async () => { for (let f; (f = images.shift());) allegees.set(f, await enAvif(fs.readFileSync(path.join(base, f)))); }));
 for (const f of fichiers.filter((x) => x.startsWith(VUE) && !x.endsWith('.json'))) {
   const nom = f.slice(VUE.length), peuple = nom.match(/^(solariens|orques|mages)-/)?.[0] ?? '', lot = Object.keys(LOTS).find((l) => LOTS[l].test(nom.slice(peuple.length)));
   if (!lot) { console.error(`${f} : dans quel paquet ? (LOTS)`); process.exit(1); }
-  const paquet = `paquet-${peuple}${lot}.json`, p = (paquets[paquet] ||= { contenu: {}, utiles: 0 }), octets = fs.readFileSync(path.join(base, f));
-  ou[nom] = paquet; p.contenu[nom] = enTexte(octets, nom.split('.').pop()); p.utiles += octets.length;
+  const paquet = `paquet-${peuple}${lot}.json`, p = (paquets[paquet] ||= { contenu: {}, utiles: 0 }), octets = allegees.get(f) ?? fs.readFileSync(path.join(base, f));
+  ou[nom] = paquet; p.contenu[nom] = enTexte(octets, allegees.has(f) ? 'avif' : nom.split('.').pop()); p.utiles += octets.length;
   fs.rmSync(path.join(base, f));
 }
 // Chaque troupe : ses images dans sa fiche. Une version ne pèse que 256 Mio, et l'écriture en lettres ajoute un tiers : ici, et ici seulement, les planches passent
-// en qualité 80 (l'application, elle, les garde sans perte). La transparence, qui marque l'étoffe du camp, reste exacte. Cette étoffe est écrite en gris, et la
+// en qualité 68 (l'application, elle, les garde sans perte). La transparence, qui marque l'étoffe du camp, reste exacte. Cette étoffe est écrite en gris, et la
 // fiche dit la couleur de chaque gris (`etoffe`, rendue par `lirePlanches`) : son bleu ne déborde pas sur la chemise ou la peau voisine, où il se verrait dans l'autre camp.
 const TROUPES = 'assets/troupes/', retires = new Set(), POIDS_MAX = 256 * 2 ** 20;
 const ffmpeg = (options, entree) => new Promise((ok, non) => { const p = execFile('ffmpeg', ['-v', 'error', '-threads', '1', ...options, 'pipe:1'], { maxBuffer: 1 << 28, encoding: 'buffer' }, (e, sorti) => (e ? non(e) : ok(sorti))); p.stdin.on('error', () => {}); p.stdin.end(entree); });
 const largeur = (w) => (w.toString('latin1', 12, 16) === 'VP8X' ? w.readUIntLE(24, 3) : w.toString('latin1', 12, 16) === 'VP8L' ? w.readUIntLE(21, 2) & 0x3fff : w.readUIntLE(26, 2) - 1 & 0x3fff) + 1;
 const gris = (p, o) => Math.round(0.299 * p[o] + 0.587 * p[o + 1] + 0.114 * p[o + 2]), duCamp = (a) => a > 0 && a % 2 === 0;
-const alleger = async (planches) => {   // { geste: webp } → les mêmes en qualité 80, étoffe en gris, et la couleur de chaque gris
+const alleger = async (planches) => {   // { geste: webp } → les mêmes en qualité 68, étoffe en gris, et la couleur de chaque gris
   const sommes = new Float64Array(1024), brutes = {};
   for (const [geste, webp] of Object.entries(planches)) {
     const p = (brutes[geste] = await ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'rgba', '-f', 'rawvideo'], webp));
@@ -69,7 +86,7 @@ const alleger = async (planches) => {   // { geste: webp } → les mêmes en qua
   for (const [geste, p] of Object.entries(brutes)) {
     const l = largeur(planches[geste]);
     if (p.length % (4 * l)) throw new Error(`${geste} : largeur ${l} ?`);
-    images[geste] = await ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${l}x${p.length / 4 / l}`, '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '80', '-compression_level', '4', '-f', 'image2pipe'], p);
+    images[geste] = await garde('troupe68', p, () => ffmpeg(['-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', `${l}x${p.length / 4 / l}`, '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '68', '-compression_level', '6', '-f', 'image2pipe'], p));
   }
   return { images, etoffe: etoffe || undefined };
 };
@@ -134,10 +151,16 @@ const feuilles = [...page.matchAll(/<link rel="stylesheet" href="(css\/[\w-]+\.c
 if (feuilles.length < 2 || fichiers.some((f) => f.endsWith('.css') && !feuilles.includes(f)) || feuilles.some((f) => /@import|@charset/.test(lire(f)))) { console.error('index.html : feuilles de style inattendues'); process.exit(1); }
 fs.writeFileSync(path.join(base, ENSEMBLE), feuilles.map((f) => { fs.rmSync(path.join(base, f)); reunis[f] = [ENSEMBLE]; return lire(f); }).join('\n'));
 feuilles.forEach((f, i) => { page = page.replace(`<link rel="stylesheet" href="${f}">`, i ? '' : `<link rel="stylesheet" href="${ENSEMBLE}">`); });
+// Les scripts du jeu, réunis (quatre-vingt-dix fichiers en une quinzaine), tels qu'ils sont écrits : ni raccourcis ni brouillés. Ceux de PORTES restent joignables à leur nom.
+const PORTES = ['main', 'sprites', 'audio', 'sons', 'langue', 'chargement'].map((n) => `js/${n}.js`).filter((f) => fs.existsSync(path.join(base, f)));
+execFileSync('npx', ['--yes', 'esbuild@0.28.2', ...PORTES, '--bundle', '--splitting', '--format=esm', '--charset=utf8', '--outbase=js', '--outdir=js-reunis', '--chunk-names=morceaux/[name]-[hash]', '--log-level=warning'], { cwd: base, stdio: ['ignore', 'inherit', 'inherit'] });
+for (const f of fichiers.filter((x) => x.startsWith('js/'))) reunis[f] ??= ['js/main.js'];
+fs.copyFileSync(path.join(base, 'js/paquets.js'), path.join(base, 'js-reunis/paquets.js')); fs.rmSync(path.join(base, 'js'), { recursive: true }); fs.renameSync(path.join(base, 'js-reunis'), path.join(base, 'js'));
+const scripts = fs.readdirSync(path.join(base, 'js'), { recursive: true }).map((f) => `js/${f}`).filter((f) => f.endsWith('.js'));
 page = page.replace('<script type="module" src="js/main.js"></script>', '<script src="js/paquets.js"></script>\n<script type="module" src="js/main.js"></script>');
 if (!page.includes('js/paquets.js')) { console.error('index.html : où lancer le jeu ?'); process.exit(1); }
 fs.writeFileSync(path.join(base, 'index.html'), page);
-fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !reunis[f]), 'js/paquets.js', ...new Set(Object.values(reunis).map(([p]) => p).filter((p) => !fichiers.includes(p)))].sort());
+fichiers.splice(0, fichiers.length, ...new Set([...fichiers.filter((f) => !reunis[f]), ...scripts, ...Object.values(reunis).map(([p]) => p).filter((p) => !p.startsWith('js/'))].sort()));
 if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 
 // Répartis en envois ; la page est dans le premier, qui crée l'artefact.

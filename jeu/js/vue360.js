@@ -65,6 +65,8 @@ const MODELES = {
 /** Les bêtes (js/betes.js dit laquelle est à l'écran). */
 const BETES = { deer: 'cerf', doe: 'biche', pig: 'cochon' };
 const NAVIRES = { bateauPeche: 'bateau-peche', trireme: 'trireme', grandNavire: 'grand-navire' };
+/** Les peuples qui ont leur propre flotte ; les autres naviguent sur celle des Atlantes. */
+const FLOTTES = { boreen: { bateauPeche: 'nor-barque', trireme: 'nor-drakkar', grandNavire: 'nor-grand-drakkar' }, mort: { bateauPeche: 'mor-barque', trireme: 'mor-galere', grandNavire: 'mor-vaisseau' } };
 /** Ce que le décor a de couché : cuit dans le sol. Tout le reste s'y dresse. */
 const A_PLAT = new Set(['nenuphar', 'couvre', 'galet']);
 
@@ -205,7 +207,7 @@ class Troupeau {
 
 /** Les octets d'une image, prêts pour la carte graphique : décodés à part quand le téléphone sait faire, par une `<img>` sinon. */
 async function imageDe(octets) {
-  const image = new Blob([octets], { type: 'image/webp' });
+  const image = new Blob([octets], { type: String.fromCharCode(...new Uint8Array(octets, 4, 8)) === 'ftypavif' ? 'image/avif' : 'image/webp' });   // (la page hébergée les a en AVIF)
   try { return await createImageBitmap(image, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } catch { /* l'autre chemin */ }
   const im = new Image(), adresse = URL.createObjectURL(image);
   try { await new Promise((ok, non) => { im.onload = ok; im.onerror = () => non(new Error('image illisible')); im.src = adresse; }); } finally { URL.revokeObjectURL(adresse); }
@@ -279,7 +281,7 @@ export class Vue360 {
     const noms = new Set();
     for (const b of this.monde.buildings) if (this.seVoit(b)) noms.add(this.modeleDe(b)?.nom);
     const batis = [...noms].filter((n) => this.registre[n]);
-    for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(NAVIRES[u.type]); else if (!u.dead && u.isAnimal && this.seVoit(u)) noms.add(BETES[u.aspect]);
+    for (const u of this.monde.units) if (!u.dead && u.def.naval && this.seVoit(u)) noms.add(this.navireDe(u.type, u.player.civ)); else if (!u.dead && u.isAnimal && this.seVoit(u)) noms.add(BETES[u.aspect]);
     for (const res of this.monde.map.resources.values()) if (this.connu(res.tx, res.ty)) noms.add(this.modeleDeRessource(res));
     const liste = [...noms].filter((n) => n && this.registre[n]);
     // La jauge : des modèles prêts, et, quand ils viennent en paquets, tout ce qui est déjà arrivé d'eux.
@@ -825,6 +827,12 @@ export class Vue360 {
     o.ombre.matrix.compose(v.set(x + x0 * e, 0.018, z + z0 * e), q.identity(), s.set((x1 - x0) * e, 1, (z1 - z0) * e)); o.ombre.matrixWorld.copy(o.ombre.matrix);
   }
 
+  /** Le modèle d'un navire : celui de son peuple, s'il en a un ici. */
+  navireDe(type, civ) {
+    const propre = FLOTTES[civ]?.[type];
+    return propre && this.registre[propre] ? propre : NAVIRES[type];
+  }
+
   /** Le modèle d'un bâtiment en ce moment (dessinBatiment, sprites.js, dit la même chose en images) : { nom, e, tour, sprite }. */
   modeleDe(b) {
     if (b.def.rempart) return { nom: this.remparts.nomDuKit(b.player.civ) };
@@ -936,7 +944,7 @@ export class Vue360 {
   majNavire(u, anim) {
     const { rendu } = this, t = this.temps;
     rendu.vueDe(u, capMontre(u, anim.avance), true);
-    const cap = u._vue3d.cap, o = this.objet(u, NAVIRES[u.type], { mobile: true, sansOmbre: true }), l = u.def.longueur;
+    const cap = u._vue3d.cap, o = this.objet(u, this.navireDe(u.type, u.player.civ), { mobile: true, sansOmbre: true }), l = u.def.longueur;
     this.marquer(0, u.x + 5, u.y + 2, l * 0.55, u.radius * TAILLE_NAVIRES * 1.2, cap, [0.0, 0.06, 0.09], 0.42);
     // L'écume au ras de la coque : elle court quand le navire avance.
     const eau = anim.avance ? 0.55 : 0.2;
@@ -1142,7 +1150,7 @@ export class Vue360 {
     const duree = def.longueur > 120 ? 4.2 : 3, q = Math.min(1, t / duree), x = fx.x / TILE, z = fx.y / TILE;
     const cap = fx.vue >= 0 ? Math.PI / 2 - fx.vue * DEMI_TOUR : fx.facing;
     if (q < 1) {
-      const o = this.objet(fx, NAVIRES[fx.type], { mobile: true, sansOmbre: true });
+      const o = this.objet(fx, this.navireDe(fx.type, this.monde.players[fx.joueur]?.civ), { mobile: true, sansOmbre: true });
       if (o) {
         this.placer(o, x, -(q * q * 0.8 + q * 0.2) * (o.f.r.max[1] * METRE * TAILLE_NAVIRES + 0.6), z, METRE * TAILLE_NAVIRES, Math.PI / 2 - cap, 0.42 * q * q, 0.16 * q);
         o.corps.material.uniforms.adverse.value = this.monde.bordDe(fx.joueur) === 0 ? 0 : 1;

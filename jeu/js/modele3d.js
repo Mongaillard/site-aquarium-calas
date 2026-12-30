@@ -163,9 +163,10 @@ const PLANCHES_DES_PEUPLES = {
   magPavoisier: 'mage-egide', magFrondeur: 'mage-apprenti', magSapeur: 'mage-alchimiste', magHydra: 'mage-dragon',
 };
 for (const [cle, nom] of Object.entries(PLANCHES_DES_PEUPLES)) {
+  const role = cle[3].toLowerCase() + cle.slice(4);   // (« norTrireme » : la trirème de ce peuple)
   MODELES[cle] = {
     src: `assets/troupes/${nom}.json`, planches: `assets/troupes/${nom}`,
-    gestes: MODELES[/Villager$/.test(cle) ? 'villager' : 'militia'].gestes,
+    gestes: MODELES[['villager', 'bateauPeche', 'trireme', 'grandNavire'].includes(role) ? role : 'militia'].gestes,
   };
 }
 
