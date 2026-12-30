@@ -74,7 +74,13 @@ def _fronde_tombe(C,t,D,ph,g,h,n,prise):
     z=nz(-s*(1-k)+Vv(0,0,1)*k); x=nz(v-z*(v@z)); q['poche']=(e,x,np.cross(z,x),z); r=lisse_(t,.25,.85); q['pierre']=(e*(1-r)+Vv(e[0]-.20,e[1]-.16,.034)*r+Vv(0,0,.022*(1-r)),x,np.cross(z,x),z); return dict(pose_outils=q,montre=tuple(q)),D,ph
 # ---- le sapeur : la pioche sur l'épaule, puis à deux mains
 _S0=dict(bassin=(0,.01,-.035),bassin_r=(2,0,-8),dos=(4,0,-2),regard=(5,0,4),pied_l=(.05,-.08,0,14,0),pied_r=(-.06,.08,0,-24,0),coude_r=(-.55,.35,-.75),epaule=.14)
-def _pic(C,p,main,a,prise=.20,**k): d=dir_(*a); p=dict(p); p.update(outil=(tuple(np.array(main,float)-d*prise),tuple(d)),prise_r=prise,rayon=.021,montre=('pic',),**k); p.setdefault('tranchant',(0,.7,.7)); return (p,*C.pose(p))
+def epaulee(C,D,ph):
+    """l'arme posée sur l'épaule (epaule.py), dans la pose D : elle est tenue par le buste, elle ne le traverse donc à aucun instant"""
+    e=C.epaulee; R=D['spine_03']; g=C.place(D,ph)['spine_03']+R@Vv(*e['g']); d=nz(R@Vv(*e['d'])); return g-d*e['prise'],d,R@Vv(*e['x'])
+def _pic(C,p,main,a,prise=.20,**k):
+    p=dict(p); e=getattr(C,'epaulee',None); d=dir_(*a); o,x=np.array(main,float)-d*prise,None
+    if e: o,d,x=epaulee(C,*C.pose({**p,**k})); prise=e['prise']; p['coude_r']=e.get('coude',(-.62,-.10,-.75)); p['tranchant']=tuple(x)
+    p.update(outil=(tuple(o),tuple(d)),prise_r=prise,rayon=.021,montre=('pic',),**k); p.setdefault('tranchant',(0,.7,.7)); return (p,*C.pose(p))
 def garde_pic(C,t):
     s=sin(2*pi*t); c=cos(2*pi*t); return _pic(C,{**_S0,'bassin':(.012*sin(2*pi*t+.6),.01,-.035-.005*s),'dos':(4+1.8*s,-.8*s,-2),'regard':(5+c,0,4+8*sin(2*pi*t+1))},(-.245,-.255,1.185+.008*s),(41+.8*s,186),main_l=('va',Vv(.300,-.060,1.045+.004*s),(-.60,-.74,-.30),(-.62,.62,-.2),(60,76,52)),coude_l=(1.,.35,-.25))
 def marche_pic(C,t):
@@ -87,12 +93,17 @@ COUP_PIC=[(0,dict(bassin=(0,.02,-.07),bassin_r=(3,0,-16),dos=(5,0,-12),outil_p=(
  (.54,dict(bassin=(.02,-.105,-.15),bassin_r=(15,0,6),dos=(29,0,9),outil_p=(.02,-.50,.95),outil_a=(1,-4))),
  (.72,dict(bassin=(.01,-.03,-.10),bassin_r=(7,0,-4),dos=(14,0,-2),outil_p=(.02,-.44,1.04),outil_a=(40,-34),prise_r=.28,tranchant=(.3,-.8,-.5))),
  (.88,dict(bassin=(0,.01,-.075),bassin_r=(3,0,-13),dos=(5,0,-10),outil_p=(-.01,-.40,1.16),outil_a=(54,-118),prise_r=.33,tranchant=(.0,-.8,.4)))]
-def coup_pic(C,t,f=courbe([(a,{**_SA,**p}) for a,p in COUP_PIC])): p=manche(f(t)); p.update(montre=('pic',),rayon=.021); return (p,*C.pose(p))
+def coup_pic(C,t,f=courbe([(a,{**_SA,**p}) for a,p in COUP_PIC])):
+    p=f(t); a,b=(np.array(q,float) for q in (getattr(C,'epaulee',None) or {}).get('leve',((0,0),(0,0)))); h,e=a*(1-lisse_(t,.06,.24))+b*lisse_(t,.72,.82)+(a-b)*lisse_(t,.93,1.)      # grosses épaulières, cornes : l'arme part et revient plus haut, plus loin du corps
+    p['outil_p']=tuple(np.array(p['outil_p'],float)+h*Vv(-.35,-.30,.90)); p['outil_a']=(p['outil_a'][0]+e,p['outil_a'][1])
+    p=manche(p); p.update(montre=('pic',),rayon=.021); return (p,*C.pose(p))
 def touche_pic(C,t,f=courbe([(0,{**_S0,'main':(-.245,-.255,1.185),'a':(41.,186.)}),(.28,dict(bassin=(.02,.10,-.09),bassin_r=(-9,4,2),dos=(-15,6,8),regard=(-9,8,20),main=(-.30,-.20,1.20),a=(52.,206.))),(.6,dict(bassin=(.01,.05,-.08),bassin_r=(5,1,-6),dos=(12,2,0),regard=(14,2,8),main=(-.25,-.26,1.12),a=(43.,190.))),(1,{**_S0,'main':(-.245,-.255,1.185),'a':(41.,186.)})],False)):
     p=f(t); k=float(np.exp(-((t-.32)/.2)**2)); return _pic(C,p,p.pop('main'),p.pop('a'),main_l=('pend',18+16*k,8+26*k,28+44*k))
 def _pic_tombe(C,t,D,ph,g,h,n,prise):
-    """la pioche glisse de l'épaule et tombe à sa droite, le fer à plat"""
-    k=lisse_(t,.08,.56); d0=dir_(41,186); d1=nz(Vv(-.62,-.78,0)); m=nz(np.cross(d0,Vv(1,0,.2))); R0=np.stack([nz(np.cross(d0,Vv(1,0,0))),d0],1); b=lisse_(t,.05,.35); d=nz(nz(d0*(1-b)+Vv(-.95,.05,.75)*b)*(1-k)+d1*k); o=(Vv(-.245,-.255,1.185)-d0*.2)*(1-k)+Vv(-.46,-.02,.035)*k; o[2]=max(o[2],.035-min(0,d[2])*.9)+.05*sin(pi*np.clip((t-.56)/.16,0,1))*(t>.56); return dict(montre=('pic',),outil=(tuple(o),tuple(d)),tranchant=tuple(Vv(0,.7,.7)*(1-k)+Vv(-.78,.62,.0)*k)),D,ph
+    """la pioche glisse de l'épaule, s'écarte du corps et tombe à sa droite, le fer à plat"""
+    k=lisse_(t,.08,.56); d0=dir_(41,186); o0,x0=Vv(-.245,-.255,1.185)-d0*.2,Vv(0,.7,.7)
+    if getattr(C,'epaulee',None): o0,d0,x0=epaulee(C,D,ph)
+    d1=nz(Vv(-.62,-.78,0)); m=nz(np.cross(d0,Vv(1,0,.2))); R0=np.stack([nz(np.cross(d0,Vv(1,0,0))),d0],1); b=lisse_(t,.05,.35); d=nz(nz(d0*(1-b)+Vv(-.95,.05,.75)*b)*(1-k)+d1*k); o=o0*(1-k)+Vv(-.46,-.02,.035)*k+(Vv(-.34,-.12,0)*sin(pi*k**.6)+Vv(-.14,0,0)*k if getattr(C,'epaulee',None) else 0); o[2]=max(o[2],.035-min(0,d[2])*.9)+.05*sin(pi*np.clip((t-.56)/.16,0,1))*(t>.56); return dict(montre=('pic',),outil=(tuple(o),tuple(d)),tranchant=tuple(x0*(1-k)+Vv(-.78,.62,.0)*k)),D,ph
 # ---- le trident : les gestes de la lance, plus ramassés
 def _tri(r): r[0]['montre']=('trident',); return r
 def garde_trident(C,t):

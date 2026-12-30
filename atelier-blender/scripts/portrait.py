@@ -13,7 +13,6 @@ POSES={'villageois':(dict(bassin_r=(0,0,-4),dos=(2,0,0),regard=(-2,2,-12),main_l
  'triton':(dict(bassin=(0,.02,-.03),bassin_r=(4,0,-12),dos=(6,0,-4),regard=(-6,0,-6),main=(-.40,-.25,1.10),hampe=(87,-60),prise_r=1.10,main_l=('pend',18,10,30)),(1.58,.84,20,8)),
  'pretresse':(dict(MV._R0,dos=(-1,0,-2),regard=(-4,2,-8),main_l=('pend',14,4,16)),(1.42,.66,16,8))}   # à cheval : une pose du geste, et le recul vers l'avant du cheval
 POSES.update({'sol-chacal':(('repos',.30),(0,1.12,-64,8)),'sol-sphinx':(('repos',.30),(0,1.30,-34,8))})      # une bête seule : le cadre vise sa tête
-POSES.update({'mor-revenant':(dict(bassin=(0,.01,0),dos=(0,0,-2),regard=(-6,0,-8),pic=((-.44,-.36,1.13),(80,-110),.26),tranchant=(1,.25,0)),(1.50,.80,18,8))})   # sa grande épée dressée devant l'épaule : la garde passe au large de l'épaulière
 def tenue_(nom,C,p):
     nom=MV.TROUPES[nom].get('base',nom)
     if nom=='arbaletrier': return MV.arbalete(C,{**__import__('mouvements4')._B0,**p})

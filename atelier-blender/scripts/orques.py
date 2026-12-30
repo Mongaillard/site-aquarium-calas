@@ -86,13 +86,13 @@ def rondache_(X,r=.36):
         O.append(grille('griffe',g,X.peint,False))
     return _joint('bouclier',O)
 def ossement_(X):
-    import tenues,ossements
-    if tenues.DROIT: X.osv=ossements.matiere_os(); X.cornev=ossements.matiere_os('corne',(.150,.100,.062))
+    import tenues,os_bete
+    if tenues.DROIT: X.osv=os_bete.matiere_os(); X.cornev=os_bete.matiere_os('corne',(.150,.100,.062))
 def crane_(X,e=1.):
     """un petit crâne de bête, trophée de ceinture ou d'épaule ; face -Y"""
     import tenues
     if tenues.DROIT:
-        import ossements; return [o for o in ossements.crane_bete(X.osv,X.cornev,.118*e,.62,incline=rad(46))]
+        import os_bete; return [o for o in os_bete.crane_bete(X.osv,X.cornev,.118*e,.62,incline=rad(46))]
     O=[boule_('boite',(0,0,0),.050*e,X.ivoire,(1,1.1,.9),3),boule_('museau',(0,-.055*e,-.022*e),.030*e,X.ivoire,(.85,1.4,.75),2)]+[boule_('orbite',(s*.022*e,-.043*e,.004*e),.015*e,X.noir_,(1,.8,1),2) for s in(-1,1)]+[boule_('nez',(s*.008*e,-.095*e,-.016*e),.006*e,X.noir_,n=1) for s in(-1,1)]
     return O+[pointe((s*.040*e,.005*e,.028*e),(s*.8,.1,.6),.095*e,.014*e,X.ivoire,.35) for s in(-1,1)]+[pointe((s*.016*e,-.082*e,-.038*e),(0,-.1,-1),.026*e,.0055*e,X.ivoire) for s in(-1,1)]
 def pose_(o,T_):
