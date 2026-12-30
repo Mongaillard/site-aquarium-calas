@@ -17,7 +17,7 @@ import { lireProgression, ecrireProgression, effacerLesDonnees } from './save.js
 import { EN_MAGASIN, EDITEUR, nomComplet } from './edition.js';
 import { LANGUES, LANGUE, txt, txtDe, accord, nombreLocal, choisirLangue } from './langue.js';
 import {
-  ouvrirLesVentes, fermerLesVentes, ventesOuvertes, ventesSimulees, vendable, prixAffiche, achatEnCours, prixManquants, relireLesPrix,
+  ouvrirLesVentes, fermerLesVentes, ventesOuvertes, ventesSimulees, vendable, prixAffiche, achatEnCours, prixManquants, relireLesPrix, coffresSurprisePermis,
   acheter as acheterAuGuichet, restaurer as restaurerAuGuichet,
 } from './achats.js';
 import { UNIT_TYPES, DEFAULT_CIV, GAME_MODES, nomDe, portraitDe } from './config.js';
@@ -274,6 +274,7 @@ const chancesEnLigne = (g) => txt`${compte(g.nombre, accord(g.nombre, 'tirage'))
  * pour le prix en Éclats).
  */
 function htmlCoffresSurprise(c, confirmer = '') {
+  if (!coffresSurprisePermis()) return '';
   return `
     <h3>${txt('Coffres surprise')}</h3>
     <p class="subtitle">${txt('Tu découvres ce qu’il y a dedans en l’ouvrant. N’importe quelle troupe du jeu peut en sortir, même une que tu n’as pas encore : elle est alors à toi.')}</p>
@@ -322,9 +323,9 @@ function ecranCoffres(profil, message = '', { confirmer = '', surPlace = false }
     ${message ? `<p class="prog-annonce">${message}</p>` : ''}
     ${liste ? `<ul class="prog-coffres">${liste}</ul>` : `<p class="prog-vide">${txt('Aucun coffre à ouvrir. Chaque partie classée en donne un.')}</p>`}
     ${htmlCoffresSurprise(c, confirmer)}
-    <p class="prog-bourse prog-bourse-coffres">${couronnes(c.couronnes, 18)} <span>${accord(c.couronnes, 'Couronne')}</span>
+    ${!coffresSurprisePermis() ? '' : `<p class="prog-bourse prog-bourse-coffres">${couronnes(c.couronnes, 18)} <span>${accord(c.couronnes, 'Couronne')}</span>
       <span class="prog-bourse-eclats">${eclats(c.eclats, 18)} <span>${accord(c.eclats, 'Éclat')}</span></span>
-      <button class="btn small" data-ecran="boutique">${txt('Boutique')}</button></p>
+      <button class="btn small" data-ecran="boutique">${txt('Boutique')}</button></p>`}
     <h3>${txt('Un coffre par partie')}</h3>
     <p class="subtitle">${txt('Chaque partie classée donne un coffre, gagnée ou perdue. Son rang est tiré au sort : la victoire a de meilleures chances.')}</p>
     ${tableDesRangs(s.partie)}
@@ -670,7 +671,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
       </li>` : ''}
     </ul>
     ${ventes && montrerLArgentReel ? '' : rayonDesCouronnes}
-    <p class="hint">${txt('Le contenu des coffres surprise est tiré au sort ; leurs chances se lisent avant l’achat. Tout le reste te donne exactement ce qui est écrit.')}</p>`, { surPlace: surPlace || !!confirmer });
+    <p class="hint">${coffresSurprisePermis() ? txt('Le contenu des coffres surprise est tiré au sort ; leurs chances se lisent avant l’achat. Tout le reste te donne exactement ce qui est écrit.') : txt('Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau.')}</p>`, { surPlace: surPlace || !!confirmer });
 }
 
 // --- Confidentialité, données et mentions ------------------------------------------------
@@ -827,7 +828,7 @@ function agir(act, arg, i, m) {
     const redire = titreMontre === txt('Boutique') ? ecranBoutique : ecranCoffres;
     const c = catalogueBoutique(profil, heure(), jourLocal());
     const article = c.coffres.find((x) => x.type === arg), enEclats = m === '1';
-    if (!article) return redire(profil);
+    if (!article || !coffresSurprisePermis()) return redire(profil);
     const prix = enEclats ? article.prixEclats : article.prix, solde = enEclats ? c.eclats : c.couronnes, dire = enEclats ? eclats : couronnes;
     if (solde < prix) return redire(profil, txt`Il te manque ${dire(prix - solde)} pour cet achat.`);
     if (i !== '1') return redire(profil, '', { confirmer: `coffre:${arg}${enEclats ? '~' : ''}` });

@@ -490,6 +490,10 @@ export const PROGRESSION = figer(traduire({
     // Un contenu payé et tiré au sort est un « coffre à butin » pour les magasins : ses chances s'affichent AVANT
     // l'achat (règle 3.1.1 d'Apple), et l'âge déclaré en tient compte (magasin/fiche/reponses.md).
     coffres: { argent: 40, or: 150, legendaire: 500 },
+    // Les pays où ils ne se vendent pas, d'après le compte du magasin d'applications (son code en trois lettres sur
+    // iPhone, en deux sur Android). Belgique : la Commission des jeux de hasard tient depuis 2018 un coffre payant
+    // tiré au sort pour un jeu de hasard. Les coffres gagnés en jouant y restent (js/achats.js, coffresSurprisePermis).
+    coffresInterdits: ['BEL', 'BE'],
     lots: [
       { id: 'poignee', produit: 'couronnes.poignee', nom: 'Poignée', prixCentimes: 99, couronnes: 100, bonus: 0 },
       { id: 'bourse', produit: 'couronnes.bourse', nom: 'Bourse', prixCentimes: 499, couronnes: 550, bonus: 10 },

@@ -24,6 +24,7 @@ private struct Etat: Decodable {
     let transactions: [String]
     let offrePrise: Bool
     let troupes: [String]
+    let coffres: Int
     let lots: [String]
     let annonce: String
     let texte: String
@@ -73,6 +74,7 @@ final class EssaiDesAchats: XCTestCase {
             XCTAssertTrue(dit.contains(prix) && dit.contains("€"), "\(produit) : \(dit)")
         }
         XCTAssertEqual(vitrine.lots.count, 5, "cinq lots en vitrine : \(vitrine.lots)")
+        XCTAssertEqual(vitrine.coffres, 3, "trois coffres surprise pour un compte français")
         try await capturer("5-boutique")
 
         try await acheter("poignee")
@@ -86,6 +88,12 @@ final class EssaiDesAchats: XCTestCase {
         XCTAssertEqual(Set(deux.transactions).count, 2)
         XCTAssertEqual(magasin.allTransactions().count, 2)
         try await toutEstClos()
+
+        // Le même téléphone, avec un compte belge : les Couronnes se vendent, les coffres surprise ne se montrent plus.
+        magasin.storefront = "BEL"
+        try await relancer()
+        let belge = try await jusquaVoir("un compte belge n'a pas de coffre surprise") { $0.coffres == 0 && $0.lots.count == 5 }
+        XCTAssertEqual(belge.couronnes, 200)
     }
 
     /// Un enfant achète, un parent accepte plus tard : rien avant, tout après.

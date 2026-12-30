@@ -124,7 +124,7 @@ console.log('\n--- La fiche des magasins ---');
   const lire = (f) => fs.readFileSync(path.join(RACINE, 'magasin/fiche', f), 'utf8');
   check('le questionnaire d’âge déclare les coffres à butin, et les réponses disent pourquoi', AGE.lootBox === true && /Coffres à butin \(« loot boxes »\) \| \*\*Oui\*\*/.test(lire('reponses.md')));
   check('les notes pour l’examen disent où se lisent les chances', /Loot boxes: [\s\S]*odds[\s\S]*before purchase/.test(lire('reponses.md')) && !/Nothing random is ever sold/.test(lire('reponses.md')));
-  check('chaque description le dit au joueur : au hasard, chances affichées', /coffre surprise \(au hasard, chances affichées\)/.test(lire('fr.md')) && /surprise chest \(random contents, odds shown/.test(lire('en.md')) && /cofre sorpresa \(al azar, probabilidades/.test(lire('es.md')));
+  check('chaque description le dit au joueur : au hasard, chances affichées', /coffre surprise \(au hasard, chances affichées, pas en Belgique\)/.test(lire('fr.md')) && /surprise chest \(random contents, odds shown before you buy; not in Belgium\)/.test(lire('en.md')) && /cofre sorpresa \(al azar, probabilidades/.test(lire('es.md')));
 }
 
 console.log(`\n${failures === 0 ? 'Tous les tests passent' : failures + ' test(s) en échec'}`);

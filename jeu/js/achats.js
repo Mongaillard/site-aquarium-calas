@@ -142,6 +142,11 @@ export function guichetNatif(extension, plateforme = 'apple') {
       return Object.fromEntries(((r && r.products) || []).filter((p) => p && p.identifier && p.priceString)
         .map((p) => [p.identifier, { texte: p.priceString, montant: Number(p.price) > 0 ? Number(p.price) : null, devise: p.currencyCode || null }]));
     },
+    // Le pays du compte : « FRA » sur iPhone, « FR » sur Android ; vide quand le magasin ne le sait pas.
+    async pays() {
+      const r = await extension.getStorefront();
+      return (r && r.countryCode) || '';
+    },
     async acheter(produit) {
       try {
         const t = await extension.purchaseProduct({ productIdentifier: produit, productType: GENRE, quantity: 1, isConsumable: false, autoAcknowledgePurchases: false });
@@ -205,6 +210,7 @@ let guichet = null;      // celui qui encaisse ; null : ventes fermées
 let ouvert = false;      // il a répondu présent
 let affiches = {};       // les prix dits par le magasin, par produit : { texte, montant, devise }
 let enCours = null;      // le produit dont l'achat est en route
+let pays = '';           // le pays du compte, dit par le magasin (« FRA ») ; vide : pas encore su
 
 /** Vrai quand quelque chose peut s'acheter ici (pour de vrai, ou en simulation). */
 export const ventesOuvertes = () => !!guichet && ouvert;
@@ -237,16 +243,32 @@ export async function relireLesPrix() {
   if (!ventesOuvertes()) return false;
   const mien = guichet;
   let lus = {};
+  // (Le pays se demande en même temps, et ne retarde jamais les prix de plus de trois secondes.)
+  const lePays = !mien.pays ? '' : new Promise((ok) => {
+    const tard = setTimeout(ok, 3000, '');
+    mien.pays().catch(() => '').then((x) => { clearTimeout(tard); ok(x); });
+  });
   try { lus = (await mien.prix(PRODUITS.map((p) => p.produit))) || {}; } catch { lus = {}; }
+  const ici = String((await lePays) || '').toUpperCase();
   if (guichet !== mien) return false;
+  if (ici) pays = ici;
   if (Object.keys(lus).length || !Object.keys(affiches).length) affiches = lus;
   return PRODUITS.some((p) => prixAffiche(p.produit) !== null);
 }
-/** Vrai quand le magasin est ouvert mais n'a dit aucun prix : il faudra les lui redemander. */
-export const prixManquants = () => ventesOuvertes() && guichet.nom !== 'simule' && !PRODUITS.some((p) => prixAffiche(p.produit) !== null);
+/**
+ * Vrai si les coffres surprise peuvent se vendre à ce joueur : pas dans un pays qui l'interdit (réglages,
+ * boutique.coffresInterdits). Dans l'application, tant que le magasin n'a pas dit le pays, on ne les montre pas :
+ * mieux vaut un rayon de moins qu'une vente interdite. La page web n'encaisse rien : ils y sont toujours.
+ */
+export const coffresSurprisePermis = ({ enMagasin = EN_MAGASIN } = {}) => (guichet && guichet.nom !== 'simule') || enMagasin
+  ? pays !== '' && !R.boutique.coffresInterdits.includes(pays)
+  : true;
+
+/** Vrai quand le magasin est ouvert mais n'a dit aucun prix, ou pas le pays : il faudra les lui redemander. */
+export const prixManquants = () => ventesOuvertes() && guichet.nom !== 'simule' && (pays === '' || !PRODUITS.some((p) => prixAffiche(p.produit) !== null));
 
 /** Ferme les ventes (les essais ; un changement de guichet). */
-export function fermerLesVentes() { guichet = null; ouvert = false; affiches = {}; enCours = null; }
+export function fermerLesVentes() { guichet = null; ouvert = false; affiches = {}; enCours = null; pays = ''; }
 
 /**
  * Ouvre les ventes avec ce guichet : lui demande s'il peut vendre, relève ses

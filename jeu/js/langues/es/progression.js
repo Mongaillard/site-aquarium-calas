@@ -207,6 +207,7 @@ export default {
   "Les Couronnes se gagnent aux ligues et sur la route de la saison.": "Las Coronas se ganan con las ligas y en la ruta de la temporada.",
   "Les Éclats se gagnent en jouant : dans chaque coffre, et pour chaque emblème en double.": "Las Esquirlas se ganan jugando: en cada cofre y por cada emblema repetido.",
   "Tout s’achète avec les unes ou avec les autres : il faut {0} Éclats pour 1 Couronne.": "Todo se compra con unas u otras: hacen falta {0} Esquirlas para 1 Corona.",
+  "Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau.": "Aquí no se vende nada aleatorio: ni cofres, ni fragmentos, ni niveles.",
   "Le contenu des coffres surprise est tiré au sort ; leurs chances se lisent avant l’achat. Tout le reste te donne exactement ce qui est écrit.": "El contenido de los cofres sorpresa se decide al azar; sus probabilidades se ven antes de comprar. Todo lo demás te da exactamente lo que se indica.",
   "Sauvegarde impossible sur cet appareil : cet achat n’a pas été fait.": "No se puede guardar en este dispositivo: la compra no se ha hecho.",
 

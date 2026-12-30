@@ -21,6 +21,7 @@ window.__essaiAchats = {
       ouvertes: ventesOuvertes(), simulees: ventesSimulees(), muet: prixManquants(), edition: window.__EDITION || null,
       prix: Object.fromEntries(PRODUITS.map((x) => [x.produit, prixAffiche(x.produit)])),
       couronnes: p.couronnes, transactions: p.boutique.transactions, offrePrise: p.boutique.bienvenuePrise, troupes: Object.keys(p.debloquees || {}).filter((t) => p.debloquees[t]),
+      coffres: page.querySelectorAll('.prog-coffre-surprise').length,
       lots: [...page.querySelectorAll('[data-act="acheterLot"]')].map((b) => `${b.dataset.arg}=${b.textContent.trim()}`),
       annonce: ((page.querySelector('.prog-annonce') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
       texte: page.textContent.replace(/\s+/g, ' ').trim().slice(0, 400),

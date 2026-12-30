@@ -40,7 +40,7 @@ check('le bonus dit à l’écran est le vrai : ce que le lot donne de plus que 
 check('les troupes : 100, 200, 200, puis 300 — 1 700 en tout, des centaines rondes',
   egal(AVANCEES.map((t) => R.troupes[t].prix), [100, 200, 200, 300, 300, 300, 300]) && AVANCEES.reduce((s, t) => s + R.troupes[t].prix, 0) === 1700);
 check('ni fragment ni niveau à vendre dans les réglages de la boutique ; des coffres surprise, à leur prix en Couronnes',
-  !/coffre|fragment|niveau|eclat/i.test(JSON.stringify({ ...B, coffres: undefined }).replace(/"coffret"|Coffret|couronnes\.coffret/g, '')) && Object.values(B.coffres).every((n) => Number.isInteger(n) && n > 0));
+  !/coffre|fragment|niveau|eclat/i.test(JSON.stringify({ ...B, coffres: undefined, coffresInterdits: undefined }).replace(/"coffret"|Coffret|couronnes\.coffret/g, '')) && Object.values(B.coffres).every((n) => Number.isInteger(n) && n > 0));
 check('les ventes sont ouvertes dans l’application ; la page web garde son porte-monnaie d’essai de 500 Couronnes', B.argentReel === true && B.essai.couronnes === 500 && B.parLigue === 50);
 
 // --- Le porte-monnaie ---------------------------------------------------------------

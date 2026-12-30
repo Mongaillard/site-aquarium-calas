@@ -11,7 +11,7 @@ import { PROGRESSION as R } from '../js/progression-config.js';
 import { profilNeuf, migrerProfil } from '../js/progression.js';
 import {
   PRODUITS, guichetSimule, guichetNatif, guichetParDefaut, ouvrirLesVentes, fermerLesVentes,
-  ventesOuvertes, ventesSimulees, vendable, prixAffiche, achatEnCours, livrer, acheter, rattraper, restaurer, prixManquants, relireLesPrix,
+  ventesOuvertes, ventesSimulees, vendable, prixAffiche, achatEnCours, livrer, acheter, rattraper, restaurer, prixManquants, relireLesPrix, coffresSurprisePermis,
 } from '../js/achats.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -157,6 +157,7 @@ console.log('\n--- Le guichet de l’App Store ---');
     getUnfinishedTransactions: async () => { appels.push(['getUnfinishedTransactions']); return { transactions: nonClos }; },
     finishTransaction: async (o) => { appels.push(['finishTransaction', o]); nonClos = nonClos.filter((x) => x.transactionId !== o.transactionId); },
     isBillingSupported: async () => ({ isBillingSupported: true }),
+    getStorefront: async () => ({ countryCode: 'FRA', storefrontId: '143442' }),
     getProducts: async (o) => { appels.push(['getProducts', o]); return { products: [
       { identifier: 'couronnes.poignee', priceString: '0,99 €' }, { identifier: 'couronnes.bourse', priceString: 'US$4.99' },
       { identifier: 'offre.bienvenue', priceString: '2,99 €' }, { identifier: 'autre.jeu', priceString: '9 €' }, { identifier: 'couronnes.butin' }] }; },
@@ -223,6 +224,21 @@ console.log('\n--- Le guichet de l’App Store ---');
     const lus = await relireLesPrix();
     check('hors ligne au lancement : rien ne se vend sans prix ; redemandés une fois en ligne, les prix arrivent',
       egal(avant, [true, true, false]) && lus === true && !prixManquants() && vendable('couronnes.bourse') && prixAffiche('couronnes.poignee') === '0,99 €');
+  }
+  {
+    // Les coffres surprise ne se vendent pas partout : le pays est celui du compte du magasin.
+    const permis = async (getStorefront, plateforme = 'apple') => { await ouvrirLesVentes(guichetNatif({ ...extension, getStorefront }, plateforme), rangementEnMemoire()); return coffresSurprisePermis(); };
+    const dit = (countryCode) => async () => ({ countryCode });
+    check('les coffres surprise se vendent en France, aux États-Unis, au Brésil ; pas en Belgique, sur iPhone comme sur Android',
+      await permis(dit('FRA')) && await permis(dit('USA')) && await permis(dit('BRA')) && !(await permis(dit('BEL'))) && !(await permis(dit('BE'), 'google')) && await permis(dit('FR'), 'google'));
+    check('… ni tant que le magasin n’a pas dit le pays : il le redemandera', !(await permis(dit(''))) && prixManquants() && !(await permis(async () => { throw new Error('x'); })) && vendable('couronnes.bourse'));
+    let connu = '';
+    await ouvrirLesVentes(guichetNatif({ ...extension, getStorefront: async () => ({ countryCode: connu }) }, 'apple'), rangementEnMemoire());
+    const avant = coffresSurprisePermis(); connu = 'FRA'; await relireLesPrix();
+    check('… le pays arrivé ensuite, ils se montrent', !avant && coffresSurprisePermis());
+    fermerLesVentes();
+    check('la page web, qui n’encaisse rien, les a toujours ; l’application aux ventes fermées, jamais', coffresSurprisePermis() && !coffresSurprisePermis({ enMagasin: true }));
+    await ouvrirLesVentes(guichetNatif(extension, 'apple'), r, { quandUnAchatArrive: (x) => arrives.push(x) });
   }
   check('un appareil qui ne peut pas acheter laisse les ventes fermées',
     egal(await ouvrirLesVentes(guichetNatif({ ...extension, isBillingSupported: async () => ({ isBillingSupported: false }) }, 'apple'), r), []) && !ventesOuvertes()
@@ -377,7 +393,9 @@ console.log('\n--- L’application, ventes ouvertes ---');
     const S = await import('./js/save.js');
     const A = await import('./js/achats.js');
     const X = await import('./js/progression-ecrans.js');
+    let pays = 'FRA';
     const extension = {
+      getStorefront: async () => ({ countryCode: pays }),
       isBillingSupported: async () => ({ isBillingSupported: true }),
       getProducts: async () => ({ products: [{ identifier: 'couronnes.poignee', priceString: 'CHF 1.00', price: 1, currencyCode: 'CHF' }, { identifier: 'couronnes.bourse', priceString: 'CHF 5.00', price: 5, currencyCode: 'CHF' }, { identifier: 'offre.bienvenue', priceString: 'CHF 3.00' }] }),
       purchaseProduct: async (o) => ({ transactionId: 'app-1', productIdentifier: o.productIdentifier }),
@@ -396,7 +414,15 @@ console.log('\n--- L’application, ventes ouvertes ---');
     await new Promise((ok) => setTimeout(ok, 5));
     X.ouvrirProgression('boutique'); const muette = noeud.innerHTML;
     await new Promise((ok) => setTimeout(ok, 5));
-    console.log(JSON.stringify({ boutique, apres, muette, couronnes: JSON.parse(memoire.get(S.PROGRESSION_KEY)).couronnes }));`;
+    pays = 'BEL';
+    X.installerProgression({ guichet: A.guichetNatif(extension, 'apple') });
+    await new Promise((ok) => setTimeout(ok, 5));
+    const avantBelge = JSON.parse(memoire.get(S.PROGRESSION_KEY)).couronnes;
+    X.ouvrirProgression('boutique'); const belge = noeud.innerHTML;
+    for (const i of [undefined, '1']) clic({ target: { closest: () => ({ dataset: { act: 'acheterCoffre', arg: 'argent', i } }) } });
+    X.ouvrirProgression('coffres'); const belgeCoffres = noeud.innerHTML;
+    const intact = JSON.parse(memoire.get(S.PROGRESSION_KEY)).couronnes === avantBelge;
+    console.log(JSON.stringify({ belge, belgeCoffres, intact, boutique, apres, muette, couronnes: JSON.parse(memoire.get(S.PROGRESSION_KEY)).couronnes }));`;
   const m = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 24 }));
   const b = texte(m.boutique);
   check('seuls les produits dont le magasin a dit le prix se montrent, à ce prix-là — pas de prix du jeu en euros sur un bouton',
@@ -406,6 +432,9 @@ console.log('\n--- L’application, ventes ouvertes ---');
   check('… ce que valent les Couronnes se dit dans la monnaie du magasin, jamais en euros : le Passe, 500 Couronnes, vaut 5 francs suisses',
     /500 Couronnes, environ 5,00 CHF/.test(b.replace(/[\u00a0\u202f]/g, ' ')) && !/€/.test(b));
   check('… les Couronnes se vendent dès le haut de la boutique, avant les collections et les troupes', m.boutique.indexOf('data-act="acheterLot"') > 0 && m.boutique.indexOf('data-act="acheterLot"') < m.boutique.indexOf('data-ecran="saison"'));
+  check('les coffres surprise sont au rayon, avec leurs chances', /<h3>Coffres surprise<\/h3>/.test(m.boutique) && /tiré au sort ; leurs chances se lisent avant l’achat/.test(b));
+  check('… et nulle part pour un compte belge : ni à la boutique, ni à l’écran des coffres, ni par un bouton forgé ; les coffres gagnés y restent',
+    !/Coffres surprise|acheterCoffre/.test(m.belge + m.belgeCoffres) && m.intact && /Rien d’aléatoire ne se vend ici/.test(texte(m.belge)) && /data-act="acheterLot"/.test(m.belge) && /Un coffre par partie/.test(m.belgeCoffres));
   check('… le paiement est dit passer par le magasin, et « Restaurer mes achats » est là', /Le paiement passe par le magasin d’applications/.test(b) && /Restaurer mes achats/.test(b));
   check('un seul toucher suffit : la feuille de paiement du magasin fait la confirmation', m.couronnes === 550 && /550 Couronnes de plus dans ta bourse/.test(texte(m.apres)));
   check('le magasin ouvert mais muet sur ses prix (hors ligne) : la boutique ne montre aucun rayon vide, et redevient celle où tout se gagne',
