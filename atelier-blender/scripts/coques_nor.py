@@ -75,9 +75,17 @@ def girouette(p,s=1.,a=0,phase=0.):
     O=[objet('girouette',vs,[tuple(range(m)),tuple(range(2*m-1,m-1,-1))]+[(i,m+i,m+(i+1)%m,(i+1)%m) for i in range(m)],X.laiton,False)]+[tube('pend',[(0,-.42*sin(G*u),.40*(1-cos(G*u))),(0,-.42*sin(G*u)-.01,.40*(1-cos(G*u))-.07)],.008,X.laiton,res=1) for u in(.25,.45,.65,.85)]
     O+=[tube('bete',[(0,-.10,.49),(0,-.16,.57),(0,-.27,.55),(0,-.36,.57),(0,-.42,.63)],lambda u:.024*(1-.4*u),X.laiton,res=2),tube('hampe',[(0,0,-.12),(0,0,.56)],.014,X.fer,res=2)]
     return ici(O,p,a,s)
+def vers_le_pont(O):
+    """à 360°, une nappe se cuit d'un seul côté : la paroi du dedans doit regarder le pont (tournée vers le bordé, elle sortait noire) ; marquée, la maquette ne la retourne plus"""
+    for o in O:
+        if o.name.split('.')[0]!='int': continue
+        m=o.data; m.update(); q=[f for f in m.polygons]
+        if sum(f.normal.x*(1 if f.center.x>0 else -1)*f.area for f in q)>0: m.flip_normals(); m.update()
+        m.attributes.new('endroit','INT','FACE').data.foreach_set('value',[1]*len(q))
 def coque_nor(c,n=7,mats=None,e=.018,m=44,membres=11,lisse=True):
     """le bordé à clins, l'intérieur, les membrures, le plat-bord et ses rivets"""
     mats=mats or [X.brai,X.clin,X.bord]; M_=[mats[j%len(mats)] for j in range(n)]; O=NV.virures(c,n,M_,e,m,.04)+NV.dedans(c,X.clin,.08,30,membres)
+    if getattr(getattr(NV,'ALLEGEUR',None),'__name__','')=='leger': vers_le_pont(O)
     for o in O:   # le fil du bois court le long du bordé
         if o.type!='MESH' or 'fil' in o.data.attributes: continue
         a=o.data.attributes.new('fil','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.array([(v.co.y*1.2+7*abs(v.co.x),v.co.x,v.co.z) for v in o.data.vertices],np.float32).ravel())
