@@ -122,7 +122,12 @@ export default {
   "Il donne le nombre de fragments indiqué, toujours le même.": "It gives the number of fragments shown, always the same.",
   "Si tu n’as aucune troupe disponible dans la catégorie, le tirage passe à une autre : celle du dessous d’abord, sinon celle du dessus.": "If you have no troop available in the category, the draw moves to another one: the one below first, otherwise the one above.",
   "Si toutes tes troupes sont au niveau maximum, les fragments deviennent des Éclats.": "If all your troops are at max level, the fragments become Shards.",
-  "Aucun coffre ne se vend.": "No chest is ever sold.",
+  "Ces chances sont celles des coffres gagnés en jouant. Un coffre du jour montre son contenu avant l’achat.": "These odds are for chests earned by playing. A daily chest shows its contents before you buy it.",
+  "Coffres du jour": "Today’s chests",
+  "Un de chaque par jour, à ouvrir avec des Couronnes. Ce que tu vois est exactement ce que tu reçois.": "One of each per day, opened with Crowns. What you see is exactly what you get.",
+  "Ouvert aujourd’hui. Un autre demain.": "Opened today. Another one tomorrow.",
+  "Doublon": "Duplicate",
+  "Nouveau": "New",
 
   // --- L'ouverture d'un coffre ---
   "Éclats": "Shards",
@@ -195,7 +200,8 @@ export default {
   "Les Couronnes se gagnent aux ligues et sur la route de la saison.": "Crowns are earned through leagues and on the season road.",
   "Les Éclats se gagnent en jouant : dans chaque coffre, et pour chaque emblème en double.": "Shards are earned by playing: in every chest, and for every duplicate emblem.",
   "Tout s’achète avec les unes ou avec les autres : il faut {0} Éclats pour 1 Couronne.": "Everything can be bought with either: it takes {0} Shards to make 1 Crown.",
-  "Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau.": "Nothing random is sold here: no chests, no fragments, no levels.",
+  "Rien ne se vend à l’aveugle : un coffre montre tout ce qu’il contient avant l’achat, et aucun niveau ne se vend.": "Nothing is sold blind: a chest shows everything it holds before you buy it, and no level is ever sold.",
+  "Sauvegarde impossible sur cet appareil : cet achat n’a pas été fait.": "Saving isn’t possible on this device: the purchase was not made.",
 
   // --- Ce que la boutique dit d'un achat ---
   "Il te manque {0} pour cet achat.": "You are {0} short for this purchase.",

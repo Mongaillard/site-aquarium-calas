@@ -113,7 +113,9 @@ check('… la règle est dite : un coffre par partie, et les chances de chaque r
   && /<td>Victoire<\/td><td>20 %<\/td><td>35 %<\/td><td>35 %<\/td><td>10 %<\/td>/.test(coffres)
   && /<td>Égalité<\/td><td>45 %<\/td><td>30 %<\/td><td>20 %<\/td><td>5 %<\/td>/.test(coffres)
   && /<td>Défaite<\/td><td>65 %<\/td><td>25 %<\/td><td>10 %<\/td><td>0 %<\/td>/.test(coffres));
-check('… sans point de bataille ni plafond par jour, et sans chiffre à virgule', !/bataille|aujourd/.test(coffres) && aVirgule(coffres).length === 0, aVirgule(coffres).join(' '));
+// (Les seuls chiffres à virgule : ce que vaut en euros le prix d'un coffre du jour, comme à la boutique.)
+const sansEuros = coffres.replace(/\d+,\d\d\s€/g, '');
+check('… sans point de bataille ni plafond par jour, et sans chiffre à virgule que l’équivalent en euros d’un prix', !/bataille|aujourd/.test(coffres) && aVirgule(sansEuros).length === 0, aVirgule(sansEuros).join(' '));
 for (const type of Object.keys(R.coffres)) {
   const probas = ecran('probas', type);
   if (!(probas.includes(`src="${imageDeCoffre(type, 'ferme')}"`) && probas.includes(`src="${imageDeCoffre(type, 'ouvert')}"`) && /Sur 100 coffres, en moyenne/.test(probas) && aVirgule(probas).length === 0)) {

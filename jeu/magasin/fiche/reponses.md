@@ -36,7 +36,7 @@ n'en envoie rien nulle part.
 | Horreur ou épouvante | **Peu fréquente** — un des six peuples est une armée de squelettes et de spectres, sans sang ni blessure |
 | Grossièretés, alcool, tabac, drogue, contenu sexuel, nudité, thèmes médicaux | Aucun |
 | Jeux d'argent, jeux d'argent simulés, concours | Non |
-| Coffres à butin (« loot boxes ») | **Non** — Apple parle des coffres *qu'on achète* ; ici ils se gagnent seulement en jouant : aucune Couronne n'ouvre ni n'achète un coffre, et le Passe de saison n'en contient aucun (`test/boutique.test.js` et `test/collections.test.js` le vérifient) |
+| Coffres à butin (« loot boxes ») | **Non** — Apple parle de contenants qu'on achète et dont le contenu est **tiré au hasard**. Ici, les coffres au hasard se gagnent seulement en jouant. Les « coffres du jour », qui s'ouvrent avec des Couronnes, montrent **tout leur contenu avant l'achat** et donnent exactement cela ; un de chaque par jour, sans nouveau tirage (`test/coffres-du-jour.test.js` le vérifie). Le Passe de saison n'en contient aucun. **Si un jour un coffre se vend sans montrer son contenu, cette réponse devient « Oui »** : 18+ au Brésil, un âge plus haut en Australie, et les chances à afficher avant l'achat (règle 3.1.1) |
 | Navigation web libre, messagerie, contenu des joueurs, publicité | Non |
 | Contrôle parental, vérification d'âge | Non |
 
@@ -59,7 +59,7 @@ In-app purchases (six products, StoreKit 2):
 - Home screen > "Shop" > "Crowns": five packs of Crowns, the game's currency (consumable). Crowns never expire. They unlock a troop sooner, cosmetics and the Season Pass, whose full content is listed before purchase.
 - Home screen > "Shop" > "Current offers": the Welcome Offer (non-consumable, one time). It appears after a first ranked game - a 5-minute Skirmish is enough, won or lost - and stays for 3 days.
 - "Restore my purchases" is at the end of the "Crowns" section.
-Nothing random is ever sold: chests are only earned by playing, and neither Crowns nor the Season Pass can buy or open one.
+Nothing random is ever sold. Chests with random contents are only earned by playing. "Today's chests" (Home screen > "Chests" or "Shop") are opened with Crowns and show you exactly what they contain before purchase: the player receives precisely the items displayed, one chest of each kind per day, with no re-roll. The Season Pass contains no chest.
 
 A spoken guided game ("Guide me", offered on the home screen at first launch) teaches everything step by step. The game speaks English, French and Spanish.
 ```

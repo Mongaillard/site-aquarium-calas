@@ -68,7 +68,8 @@ export const AGE = Object.freeze({
   violenceRealistic: 'NONE', violenceRealisticProlongedGraphicOrSadistic: 'NONE',
   alcoholTobaccoOrDrugUseOrReferences: 'NONE', contests: 'NONE', gamblingSimulated: 'NONE', medicalOrTreatmentInformation: 'NONE',
   profanityOrCrudeHumor: 'NONE', sexualContentGraphicAndNudity: 'NONE', sexualContentOrNudity: 'NONE', horrorOrFearThemes: 'INFREQUENT', matureOrSuggestiveThemes: 'NONE',
-  // (Coffres à butin : Apple parle de ceux qu'on ACHÈTE. Ici un coffre se gagne en jouant ; aucune Couronne n'en ouvre.)
+  // (Coffres à butin : Apple parle de ceux qu'on ACHÈTE sans savoir ce qu'ils contiennent. Ici le hasard se gagne en jouant ;
+  // un coffre du jour, payé en Couronnes, montre tout son contenu avant l'achat : test/coffres-du-jour.test.js.)
   gambling: false, lootBox: false, advertising: false, messagingAndChat: false, userGeneratedContent: false, unrestrictedWebAccess: false,
   parentalControls: false, ageAssurance: false, healthOrWellnessTopics: false, socialMedia: false, sharedLocation: false, datingAndRelationships: false,
 });

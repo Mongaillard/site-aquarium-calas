@@ -99,7 +99,7 @@ ET ENTRE LES PARTIES
 
 SANS PIÈGE
 • Gratuit, sans publicité. Se joue sans connexion, partout.
-• Des achats facultatifs : des Couronnes, pour débloquer plus tôt une troupe ou choisir ses couleurs. Aucun coffre et aucun niveau ne se vend : tout ce qui sert au combat se gagne aussi en jouant.
+• Des achats facultatifs : des Couronnes, pour débloquer une troupe, choisir ses couleurs ou ouvrir un coffre du jour, au contenu montré avant l’achat. Tout ce qui sert au combat se gagne aussi en jouant.
 • Aucun compte à créer, aucune donnée collectée.
 • La partie se garde toute seule.
 • Une partie guidée, avec la voix, pour apprendre en quelques minutes.

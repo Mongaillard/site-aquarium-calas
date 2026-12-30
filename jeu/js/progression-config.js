@@ -232,7 +232,8 @@ export const PROGRESSION = figer(traduire({
   // Un coffre contient un nombre fixe de tirages. Chaque tirage choisit une
   // catégorie selon sa `table` (pour-mille), puis une troupe de cette catégorie,
   // et donne le nombre FIXE de fragments de `fragments`. Les tirages
-  // « garantis » s'ajoutent aux ordinaires. Aucun coffre ne se vend.
+  // « garantis » s'ajoutent aux ordinaires. Aucun coffre ne se vend à l'aveugle :
+  // ceux qui s'ouvrent en Couronnes montrent leur contenu (boutique.coffres).
   //
   // `categories` va de la plus basse à la plus haute : un tirage sans troupe
   // disponible passe à la catégorie du dessous, quantité comprise ; sous la
@@ -482,6 +483,10 @@ export const PROGRESSION = figer(traduire({
     // (Jamais dans l'application des magasins : une version soumise n'a pas de bouton d'essai. Voir js/edition.js.)
     essai: EN_MAGASIN ? null : { couronnes: 500 },
     parLigue: 50,
+    // LES COFFRES DU JOUR : un de chaque rang par jour, au prix d'ici, en Couronnes. Leur contenu est tiré de la date et
+    // MONTRÉ EN ENTIER avant l'achat : on paie ce que l'on voit, jamais une chance (js/progression.js, coffresDuJour).
+    // (Un coffre payé dont on ignore le contenu est un « coffre à butin » : voir magasin/fiche/reponses.md.)
+    coffres: { argent: 40, or: 100, legendaire: 250 },
     lots: [
       { id: 'poignee', produit: 'couronnes.poignee', nom: 'Poignée', prixCentimes: 99, couronnes: 100, bonus: 0 },
       { id: 'bourse', produit: 'couronnes.bourse', nom: 'Bourse', prixCentimes: 499, couronnes: 550, bonus: 10 },
@@ -517,8 +522,8 @@ export const PROGRESSION = figer(traduire({
   //  tirages   : les emblèmes d'un coffre — `nombre` tirages dans la
   //              `table` (pour-mille, total 1000), puis un emblème de
   //              cette rareté à chances égales parmi ceux des collections
-  //              « coffres ». Les coffres sont gratuits : ce hasard-là ne se
-  //              vend pas.
+  //              « coffres ». Ce hasard-là ne se vend pas : les coffres se
+  //              gagnent, et ceux du jour montrent leur contenu.
   //  paliers   : dans une collection des coffres, le nombre d'emblèmes qui
   //              donne chacune de ses autres pièces (elle en a neuf)
   //  lots      : les collections vendues entières à la boutique, en Couronnes.

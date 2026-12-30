@@ -165,6 +165,7 @@ function semaineDe(jour) {
  *                     (null), `cadre`, `banniere` et `grade` jamais
  *   route           : la route de la saison en cours — ses `points`, le Passe
  *                     (`passe`), les paliers déjà pris sur chaque voie (`pris`)
+ *   coffresDuJour   : les coffres du jour déjà ouverts avec des Couronnes — le `jour` et leurs rangs (`pris`)
  *   selection       : les emblèmes du jour déjà achetés à prix réduit — le
  *                     `jour` où on les a pris, et combien (`achats`)
  *   boutique        : ses offres en cours — `offreLigue` (une troupe à prix
@@ -217,6 +218,7 @@ export function profilNeuf() {
     blason: { ...BLASON_DE_DEPART },
     route: routeNeuve(),
     selection: { jour: '', achats: 0 },
+    coffresDuJour: { jour: '', pris: [] },
     saison: 1,
     saisons: [],
     jour: { date: '', parties: 0, abandonsPrecoces: 0, victoires: 0 },
@@ -313,6 +315,9 @@ function lireProfil(o) {
   }
   if (estObjet(o.selection) && rangDuJour(o.selection.jour) !== null) {
     p.selection = { jour: o.selection.jour, achats: entier(o.selection.achats, 0, R.collections.eclats.selection.nombre, 0) };
+  }
+  if (estObjet(o.coffresDuJour) && rangDuJour(o.coffresDuJour.jour) !== null && Array.isArray(o.coffresDuJour.pris)) {
+    p.coffresDuJour = { jour: o.coffresDuJour.jour, pris: Object.keys(R.boutique.coffres).filter((type) => o.coffresDuJour.pris.includes(type)) };
   }
   p.saison = entier(o.saison, 1, GRAND, 1);
   if (Array.isArray(o.saisons)) {
@@ -924,8 +929,19 @@ export function ouvrirCoffre(profil, indice, alea) {
   const p = migrerProfil(profil);
   if (!Number.isInteger(indice) || indice < 0 || indice >= p.coffres.length) return { erreur: 'coffre' };
   const [coffre] = p.coffres.splice(indice, 1);
-  const regles = R.coffres[coffre.type];
+  const { tirages, pieces, eclats, fragments, nouvelles, evenements } = vider(p, coffre.type, coffre.origine, alea);
+  // Le journal garde ce que le coffre a donné, pas le détail de chaque tirage :
+  // il est recopié à chaque opération, autant qu'il reste léger.
+  noter(p, { op: 'coffre', coffre: coffre.type, origine: coffre.origine, fragments: { ...fragments }, eclats, pieces: nouvelles });
+  return { profil: p, coffre: coffre.type, tirages, pieces, eclats, evenements };
+}
 
+/**
+ * Vide un coffre de ce type dans le profil `p` : ses fragments, puis ses emblèmes, puis sa part fixe d'Éclats.
+ * `manquants` : ses emblèmes se prennent parmi ceux qui manquent au joueur, tant qu'il en manque (les coffres du jour).
+ */
+function vider(p, type, origine, alea, manquants = false) {
+  const regles = R.coffres[type];
   const tirages = [];
   for (const groupe of regles.tirages) {
     for (let i = 0; i < groupe.nombre; i++) tirages.push(tirer(p, regles, groupe, alea));
@@ -941,31 +957,75 @@ export function ouvrirCoffre(profil, indice, alea) {
   // Les emblèmes, puis la part fixe d'Éclats.
   const recues = [];
   const pieces = [];
-  const regle = R.collections.tirages[coffre.type];
+  const regle = R.collections.tirages[type];
   for (let i = 0; regle && i < regle.nombre; i++) {
-    const id = emblèmeTire(regle.table, alea);
+    const id = emblèmeTire(regle.table, alea, manquants ? p : null);
     if (!id) continue;
     const nouvelle = donnerPiece(p, id, 'coffre', recues);
     const rendu = nouvelle ? 0 : R.collections.eclats.doublon[PIECES[id].rarete] || 0;
     pieces.push({ piece: id, rarete: PIECES[id].rarete, doublon: !nouvelle, eclats: rendu });
     eclats += rendu;
   }
-  const fixes = R.collections.eclats.parCoffre[coffre.type] || 0;
+  const fixes = R.collections.eclats.parCoffre[type] || 0;
   p.eclats += fixes;
   eclats += fixes;
 
   const nouvelles = recues.filter((e) => !e.doublon).map((e) => e.piece);
-  const evenements = [{ type: 'coffreOuvert', coffre: coffre.type, origine: coffre.origine, fragments, eclats, pieces: nouvelles }, ...recues];
-  for (const type of Object.keys(fragments)) {
-    const troupe = p.troupes[type];
-    if (troupe.fragments >= coutAmelioration(type, troupe.niveau)) {
-      evenements.push({ type: 'ameliorationPossible', troupe: type, niveau: troupe.niveau + 1 });
+  const evenements = [{ type: 'coffreOuvert', coffre: type, origine, fragments, eclats, pieces: nouvelles }, ...recues];
+  for (const t of Object.keys(fragments)) {
+    const troupe = p.troupes[t];
+    if (troupe.fragments >= coutAmelioration(t, troupe.niveau)) {
+      evenements.push({ type: 'ameliorationPossible', troupe: t, niveau: troupe.niveau + 1 });
     }
   }
-  // Le journal garde ce que le coffre a donné, pas le détail de chaque tirage :
-  // il est recopié à chaque opération, autant qu'il reste léger.
-  noter(p, { op: 'coffre', coffre: coffre.type, origine: coffre.origine, fragments: { ...fragments }, eclats, pieces: nouvelles });
-  return { profil: p, coffre: coffre.type, tirages, pieces, eclats, evenements };
+  return { tirages, pieces, eclats, fragments, nouvelles, evenements };
+}
+
+// --- Les coffres du jour : ceux qui s'ouvrent avec des Couronnes ---------------------
+//
+// LA RÈGLE : rien ne s'achète à l'aveugle. Le contenu d'un coffre du jour est tiré de la date, une fois pour toutes ; le
+// joueur le voit EN ENTIER avant de payer, et c'est exactement ce qu'il reçoit. Un coffre de chaque rang par jour, sans
+// remplacement avant le lendemain : payer ne relance jamais un tirage. (Un coffre payé dont on ignore le contenu est un
+// « coffre à butin » : les pays et les magasins ont leurs règles pour lui. Voir magasin/fiche/reponses.md.)
+
+const aleaDuCoffreDuJour = (jour, type) => aleaDeGraine(`coffreDuJour|${jour}|${type}`);
+const dejaPrisAujourdhui = (p, jour, type) => p.coffresDuJour.jour === jour && p.coffresDuJour.pris.includes(type);
+
+/**
+ * Les coffres du jour pour ce profil, du moins cher au plus cher : `{ type, prix, prixEclats, pris, contenu, fragments }`
+ * (`fragments` : leur nombre en tout). `contenu` (null si
+ * le coffre est déjà pris) dit tout ce qu'il donnera : `fragments` par troupe, `pieces` (les emblèmes, `doublon` compris),
+ * `cadeaux` (ce qu'une collection avancée donne alors) et `eclats` en tout. Vide sans jour lisible.
+ */
+export function coffresDuJour(profil, jour) {
+  if (rangDuJour(jour) === null) return [];
+  return Object.entries(R.boutique.coffres).map(([type, prix]) => {
+    const p = migrerProfil(profil);
+    const pris = dejaPrisAujourdhui(p, jour, type);
+    let contenu = null;
+    if (!pris) {
+      const v = vider(p, type, 'couronnes', aleaDuCoffreDuJour(jour, type), true);
+      contenu = { fragments: v.fragments, pieces: v.pieces, cadeaux: v.evenements.filter((e) => e.type === 'piece' && e.origine === 'collection').map((e) => e.piece), eclats: v.eclats };
+    }
+    return { type, prix, prixEclats: enEclats(prix), pris, contenu, fragments: contenu ? Object.values(contenu.fragments).reduce((a, n) => a + n, 0) : 0 };
+  });
+}
+
+/**
+ * Ouvre le coffre du jour de ce type, payé en Couronnes (ou en Éclats, au change). Renvoie la même chose
+ * qu'ouvrirCoffre, ou `{ erreur }` : 'pasEnVente' (rang ou jour inconnu), 'dejaPris', 'fonds' (avec `manque`).
+ */
+export function acheterCoffreDuJour(profil, type, jour, monnaie) {
+  if (typeof type !== 'string' || !possede(R.boutique.coffres, type) || rangDuJour(jour) === null) return { erreur: 'pasEnVente' };
+  const p = migrerProfil(profil);
+  if (dejaPrisAujourdhui(p, jour, type)) return { erreur: 'dejaPris' };
+  const prix = R.boutique.coffres[type];
+  const paiement = payer(p, prix, 'couronnes', monnaie, 'coffre');
+  if (paiement.erreur) return paiement;
+  p.coffresDuJour = { jour, pris: [...(p.coffresDuJour.jour === jour ? p.coffresDuJour.pris : []), type] };
+  const { tirages, pieces, eclats, fragments, nouvelles, evenements } = vider(p, type, 'couronnes', aleaDuCoffreDuJour(jour, type), true);
+  noter(p, { op: 'boutique', article: 'coffre', coffre: type, couronnes: prix, fragments: { ...fragments }, eclats, pieces: nouvelles, ...payeAutrement(paiement) });
+  return { profil: p, coffre: type, tirages, pieces, eclats, evenements: [paiement.evenement, ...evenements] };
 }
 
 /**
@@ -974,17 +1034,20 @@ export function ouvrirCoffre(profil, indice, alea) {
  * l'ait déjà ou non : un doublon devient des Éclats (voir donnerPiece). Une
  * rareté sans emblème passe à celle du dessous, puis à celles du dessus.
  * Consomme toujours deux nombres. null si aucune collection n'est dans les coffres.
+ * Avec `p`, on cherche d'abord parmi les emblèmes qui manquent à ce profil.
  */
-function emblèmeTire(table, alea) {
+function emblèmeTire(table, alea, p = null) {
   const tiree = categorieTiree(table, alea());
   const hasard = alea();
   const depart = R.categories.indexOf(tiree);
   const ordre = [];
   for (let r = depart; r >= 0; r--) ordre.push(r);
   for (let r = depart + 1; r < R.categories.length; r++) ordre.push(r);
-  for (const r of ordre) {
-    const reserve = RESERVE[R.categories[r]];
-    if (reserve.length > 0) return reserve[rangAuHasard(hasard, reserve.length)];
+  for (const manquants of p ? [true, false] : [false]) {
+    for (const r of ordre) {
+      const reserve = manquants ? RESERVE[R.categories[r]].filter((id) => !p.pieces.includes(id)) : RESERVE[R.categories[r]];
+      if (reserve.length > 0) return reserve[rangAuHasard(hasard, reserve.length)];
+    }
   }
   return null;
 }
@@ -1356,6 +1419,7 @@ function lotDeTroupes(p) {
  *   eclats    : sa monnaie gratuite ;
  *   atelier   : les pièces vendues une à une, en Éclats (les teintures) —
  *               leur `prix`, et `possedee` ;
+ *   coffres   : les coffres du jour, leur contenu et leur prix (voir coffresDuJour)
  *   selection : les emblèmes du jour (`jour`, « AAAA-MM-JJ »), en Éclats —
  *               chacun son `prix` et son `prixPlein` ; `selectionPrise` : ceux
  *               déjà achetés à prix réduit ce jour-là ;
@@ -1388,6 +1452,7 @@ export function catalogueBoutique(profil, maintenant, jour) {
     lots: R.boutique.lots.map((lot) => ({ ...lot, disponible: reel })),
     essai: R.boutique.essai ? { couronnes: R.boutique.essai.couronnes } : null,
     eclats: p.eclats,
+    coffres: coffresDuJour(p, jour),
     selection: selectionDuJour(p, jour).map((id) => ({ piece: id, prix: prixDePiece(p, id, jour), prixCouronnes: enCouronnes(prixDePiece(p, id, jour)), prixPlein: R.collections.eclats.prix[PIECES[id].rarete] })),
     selectionPrise: p.selection.jour === jour ? p.selection.achats : 0,
     atelier: DE_L_ATELIER.filter((id) => possede(R.collections.atelier, id)).map((id) => ({ piece: id, prix: R.collections.atelier[id], prixCouronnes: enCouronnes(R.collections.atelier[id]), possedee: p.pieces.includes(id) })),

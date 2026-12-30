@@ -102,7 +102,7 @@ AND BETWEEN GAMES
 
 NO STRINGS ATTACHED
 • Free, with no ads. Plays offline, anywhere.
-• Optional purchases: Crowns, to unlock a troop sooner or pick your colors. No chest and no level is ever sold: everything that matters in battle can also be earned by playing.
+• Optional purchases: Crowns, to unlock a troop sooner, pick your colors or open a daily chest, whose full contents are shown before you buy. Everything that matters in battle can also be earned by playing.
 • No account, no data collected.
 • Your game saves itself: take a call, change trains, and pick up right where you left off.
 • A guided game with a spoken voice teaches you the ropes in minutes.

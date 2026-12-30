@@ -12,7 +12,7 @@
 
 import { PROGRESSION as R } from './progression-config.js';
 import { ouvrirCoffre, ameliorer, coutAmelioration, probabilitesDe, definitionAuNiveau, semaineDuJour, prochainPalier, etatDesObjectifs } from './progression.js';
-import { catalogueBoutique, acheterTroupe, acheterToutesLesTroupes, prendreCouronnesDEssai, ouvrirLaSaison } from './progression.js';
+import { catalogueBoutique, acheterCoffreDuJour, acheterTroupe, acheterToutesLesTroupes, prendreCouronnesDEssai, ouvrirLaSaison } from './progression.js';
 import { lireProgression, ecrireProgression, effacerLesDonnees } from './save.js';
 import { EN_MAGASIN, EDITEUR, nomComplet } from './edition.js';
 import { LANGUES, LANGUE, txt, txtDe, accord, nombreLocal, choisirLangue } from './langue.js';
@@ -265,8 +265,40 @@ function nomCourtDuCoffre(type) {
   return RANGS_DE_COFFRE[type] || R.coffres[type].nom.replace('Coffre ', '').replace(/^d[e’] ?/, '');
 }
 
-function ecranCoffres(profil) {
+/** Ce qu'un coffre du jour contient, en étiquettes : une vignette et un nombre par troupe, ses emblèmes, ses Éclats. Tout, avant de payer. */
+function htmlContenuDuCoffre(contenu) {
+  const troupes = Object.entries(contenu.fragments).map(([type, n]) => `<li>${vignette(type)}<b>+${n}</b><small>${nomTroupe(type)}</small></li>`);
+  const pieces = [...contenu.pieces.map((x) => [x.piece, x.doublon]), ...contenu.cadeaux.map((id) => [id, false])].map(([id, doublon]) =>
+    `<li class="embleme"><span class="prog-vignette col-vignette">${htmlPiece(id)}</span><b>${doublon ? txt('Doublon') : txt('Nouveau')}</b><small>${PIECES[id].nom}</small></li>`);
+  return `<ul class="prog-contenu">${troupes.join('')}${pieces.join('')}<li><span class="prog-vignette col-monnaie eclat">${iconeSVG('eclat', 26)}</span><b>+${contenu.eclats}</b><small>${txt('Éclats')}</small></li></ul>`;
+}
+
+/**
+ * Le rayon des coffres du jour, à l'écran des coffres et à la boutique : chacun montre tout ce qu'il contient, et son prix.
+ * `confirmer` : le coffre dont on attend le second toucher (« coffre:or », avec « ~ » pour le prix en Éclats).
+ */
+function htmlCoffresDuJour(c, confirmer = '') {
+  if (!c.coffres.length) return '';
+  return `
+    <h3>${txt('Coffres du jour')}</h3>
+    <p class="subtitle">${txt('Un de chaque par jour, à ouvrir avec des Couronnes. Ce que tu vois est exactement ce que tu reçois.')}</p>
+    <ul class="prog-articles prog-coffres-du-jour">
+      ${c.coffres.map((x) => `
+      <li class="prog-article prog-coffre-du-jour ${x.pris ? 'acquis' : ''}" data-type="${x.type}">
+        ${coffre(x.type, x.pris ? 'ouvert' : 'ferme', 72)}
+        <span class="prog-offre-texte">
+          <b class="prog-coffre-nom" data-type="${x.type}">${R.coffres[x.type].nom}</b>
+          <small>${x.pris ? txt('Ouvert aujourd’hui. Un autre demain.') : `${compte(x.fragments, accord(x.fragments, 'fragment'))}${enEuros(x.prix, ' · ')}`}</small>
+        </span>
+        ${x.pris ? '' : deuxPrix(boutonAcheter('acheterCoffre', x.type, x.prix, c.couronnes, confirmer === `coffre:${x.type}`), boutonAutreMonnaie('acheterCoffre', x.type, x.prixEclats, c.eclats, confirmer === `coffre:${x.type}~`, eclats))}
+        ${x.pris ? '' : htmlContenuDuCoffre(x.contenu)}
+      </li>`).join('')}
+    </ul>`;
+}
+
+function ecranCoffres(profil, message = '', { confirmer = '', surPlace = false } = {}) {
   const aujourdhui = jourLocal();
+  const c = catalogueBoutique(profil, heure(), aujourdhui);
   const s = R.sources;
   const liste = profil.coffres.map((c, i) => `
     <li class="prog-coffre" data-type="${c.type}">
@@ -290,7 +322,12 @@ function ecranCoffres(profil) {
     <p class="subtitle">${txt`Une partie de ${Math.round(GAME_MODES[format].timeLimit / 60)} minutes, deux fois plus courte : le coffre est un cran en dessous.`}</p>
     ${tableDesRangs(table)}`).join('');
   montrer(txt('Coffres'), `
+    ${message ? `<p class="prog-annonce">${message}</p>` : ''}
     ${liste ? `<ul class="prog-coffres">${liste}</ul>` : `<p class="prog-vide">${txt('Aucun coffre à ouvrir. Chaque partie classée en donne un.')}</p>`}
+    ${htmlCoffresDuJour(c, confirmer)}
+    ${c.coffres.length ? `<p class="prog-bourse prog-bourse-coffres">${couronnes(c.couronnes, 18)} <span>${accord(c.couronnes, 'Couronne')}</span>
+      <span class="prog-bourse-eclats">${eclats(c.eclats, 18)} <span>${accord(c.eclats, 'Éclat')}</span></span>
+      <button class="btn small" data-ecran="boutique">${txt('Boutique')}</button></p>` : ''}
     <h3>${txt('Un coffre par partie')}</h3>
     <p class="subtitle">${txt('Chaque partie classée donne un coffre, gagnée ou perdue. Son rang est tiré au sort : la victoire a de meilleures chances.')}</p>
     ${tableDesRangs(s.partie)}
@@ -305,7 +342,7 @@ function ecranCoffres(profil) {
     <h3>${txt('Contenu et chances de chaque coffre')}</h3>
     <div class="modal-actions prog-choix-coffres">
       ${rangs.map((type) => `<button class="btn small" data-ecran="probas" data-arg="${type}">${coffre(type, 'ferme', 44)}<span class="prog-coffre-nom" data-type="${type}">${nomCourtDuCoffre(type)}</span></button>`).join('')}
-    </div>`);
+    </div>`, { surPlace: surPlace || !!confirmer });
 }
 
 function ecranProbas(type) {
@@ -339,7 +376,7 @@ function ecranProbas(type) {
       <li>${txt('Si tu n’as aucune troupe disponible dans la catégorie, le tirage passe à une autre : celle du dessous d’abord, sinon celle du dessus.')}</li>
       <li>${txt('Si toutes tes troupes sont au niveau maximum, les fragments deviennent des Éclats.')}</li>
     </ol>
-    <p class="hint">${txt('Aucun coffre ne se vend.')}</p>`, { retour: 'coffres' });
+    <p class="hint">${txt('Ces chances sont celles des coffres gagnés en jouant. Un coffre du jour montre son contenu avant l’achat.')}</p>`, { retour: 'coffres' });
 }
 
 /** Le temps que met le coffre à s'ouvrir (voir .prog-ouverture dans la feuille de style) : les tirages attendent. */
@@ -601,6 +638,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
     ${message ? `<p class="prog-annonce">${message}</p>` : ''}
     ${offres ? `<h3>${txt('Offres du moment')}</h3><ul class="prog-articles">${offres}</ul>` : ''}
     ${ventes && montrerLArgentReel ? rayonDesCouronnes : ''}
+    ${htmlCoffresDuJour(c, confirmer)}
     ${htmlRayonDesCollections(profil, c, confirmer)}
     <h3>${txt('Troupes')}</h3>
     <p class="subtitle">${txt('Une troupe avancée s’obtient gratuitement par sa ligue. Ici, tu l’as tout de suite : c’est la même troupe.')}</p>
@@ -617,7 +655,7 @@ function ecranBoutique(profil, message = '', { confirmer = '', surPlace = false 
       </li>` : ''}
     </ul>
     ${ventes && montrerLArgentReel ? '' : rayonDesCouronnes}
-    <p class="hint">${txt('Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau.')}</p>`, { surPlace: surPlace || !!confirmer });
+    <p class="hint">${txt('Rien ne se vend à l’aveugle : un coffre montre tout ce qu’il contient avant l’achat, et aucun niveau ne se vend.')}</p>`, { surPlace: surPlace || !!confirmer });
 }
 
 // --- Confidentialité, données et mentions ------------------------------------------------
@@ -741,6 +779,9 @@ function apresAchat(r) {
   return r;
 }
 
+// (Le jour des coffres que le joueur a sous les yeux quand il confirme : son contenu est celui-là, et pas un autre.)
+let contenuPromis = '';
+
 function agir(act, arg, i, m) {
   if (act === 'fermer') return fermerProgression();
   if (act === 'langue') {
@@ -767,6 +808,22 @@ function agir(act, arg, i, m) {
     const r = ouvrirCoffre(profil, Number(i) || 0, Math.random);
     if (r.erreur) return ecranCoffres(profil);
     retenir(r.profil);
+    return ecranOuverture(r, r.profil);
+  }
+  if (act === 'acheterCoffre') {
+    // Le même geste depuis l'écran des coffres et depuis la boutique : la réponse se dit là où l'on a touché.
+    const redire = titreMontre === txt('Boutique') ? ecranBoutique : ecranCoffres;
+    const c = catalogueBoutique(profil, heure(), jourLocal());
+    const enEclats = m === '1';
+    const article = c.coffres.find((x) => x.type === arg);
+    // (Passé minuit écran ouvert : les coffres ont changé, on les remontre avant de rien prendre.)
+    if (!article || article.pris) return redire(profil, '', { surPlace: true });
+    const prix = enEclats ? article.prixEclats : article.prix, solde = enEclats ? c.eclats : c.couronnes, dire = enEclats ? eclats : couronnes;
+    if (solde < prix) return redire(profil, txt`Il te manque ${dire(prix - solde)} pour cet achat.`);
+    if (i !== '1' || contenuPromis !== jourLocal()) { contenuPromis = jourLocal(); return redire(profil, '', { confirmer: `coffre:${arg}${enEclats ? '~' : ''}` }); }
+    const r = acheterCoffreDuJour(profil, arg, jourLocal(), enEclats ? 'eclats' : undefined);
+    if (r.erreur) return redire(profil, '', { surPlace: true });
+    if (!retenir(r.profil)) { surChangement(profil); return redire(profil, txt('Sauvegarde impossible sur cet appareil : cet achat n’a pas été fait.')); }
     return ecranOuverture(r, r.profil);
   }
   if (act === 'essayer') {

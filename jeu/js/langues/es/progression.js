@@ -123,7 +123,12 @@ export default {
   "Il donne le nombre de fragments indiqué, toujours le même.": "Da el número de fragmentos indicado, siempre el mismo.",
   "Si tu n’as aucune troupe disponible dans la catégorie, le tirage passe à une autre : celle du dessous d’abord, sinon celle du dessus.": "Si no tienes ninguna tropa disponible en la categoría, la tirada pasa a otra: primero la de abajo y, si no, la de arriba.",
   "Si toutes tes troupes sont au niveau maximum, les fragments deviennent des Éclats.": "Si todas tus tropas están en el nivel máximo, los fragmentos se convierten en Esquirlas.",
-  "Aucun coffre ne se vend.": "Ningún cofre se vende.",
+  "Ces chances sont celles des coffres gagnés en jouant. Un coffre du jour montre son contenu avant l’achat.": "Estas probabilidades son las de los cofres ganados jugando. Un cofre del día muestra su contenido antes de la compra.",
+  "Coffres du jour": "Cofres del día",
+  "Un de chaque par jour, à ouvrir avec des Couronnes. Ce que tu vois est exactement ce que tu reçois.": "Uno de cada por día, para abrir con Coronas. Lo que ves es exactamente lo que recibes.",
+  "Ouvert aujourd’hui. Un autre demain.": "Abierto hoy. Otro mañana.",
+  "Doublon": "Duplicado",
+  "Nouveau": "Nuevo",
 
   // --- L'ouverture d'un coffre ---
   "Éclats": "Esquirlas",
@@ -196,7 +201,8 @@ export default {
   "Les Couronnes se gagnent aux ligues et sur la route de la saison.": "Las Coronas se ganan con las ligas y en la ruta de la temporada.",
   "Les Éclats se gagnent en jouant : dans chaque coffre, et pour chaque emblème en double.": "Las Esquirlas se ganan jugando: en cada cofre y por cada emblema repetido.",
   "Tout s’achète avec les unes ou avec les autres : il faut {0} Éclats pour 1 Couronne.": "Todo se compra con unas u otras: hacen falta {0} Esquirlas para 1 Corona.",
-  "Rien d’aléatoire ne se vend ici : ni coffre, ni fragment, ni niveau.": "Aquí no se vende nada aleatorio: ni cofres, ni fragmentos, ni niveles.",
+  "Rien ne se vend à l’aveugle : un coffre montre tout ce qu’il contient avant l’achat, et aucun niveau ne se vend.": "Nada se vende a ciegas: un cofre muestra todo lo que contiene antes de la compra, y ningún nivel se vende.",
+  "Sauvegarde impossible sur cet appareil : cet achat n’a pas été fait.": "No se puede guardar en este dispositivo: la compra no se ha hecho.",
 
   // --- Ce que la boutique dit d'un achat ---
   "Il te manque {0} pour cet achat.": "Te faltan {0} para esta compra.",

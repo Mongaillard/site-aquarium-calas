@@ -577,6 +577,19 @@ body[data-civ="mort"] #start-screen .couvercle-capitale[data-civ="mort"] { displ
 #progression .prog-article .btn.small,
 #progression .prog-offre .btn.small { flex: none; min-width: 78px; justify-content: center; }
 #progression .prog-acquis { flex: none; font-size: 13px; font-weight: 800; color: var(--good); }
+/* Un coffre du jour : son image et son nom, tout ce qu'il contient, puis ses deux prix côte à côte. */
+#progression .prog-coffre-du-jour { flex-wrap: wrap; row-gap: 4px; padding: 6px 8px 8px; }
+#progression .prog-coffre-du-jour > .prog-coffre-img { flex: none; width: 60px; margin: -4px 0; }
+#progression .prog-coffre-du-jour.acquis > .prog-coffre-img { opacity: .75; }
+#progression .prog-contenu { display: flex; flex: 1 0 100%; flex-wrap: wrap; gap: 6px 4px; margin: 0; padding: 7px 0 0; border-top: 1px solid var(--b-trait); list-style: none; }
+#progression .prog-contenu li { display: grid; flex: 0 0 62px; justify-items: center; align-content: start; gap: 1px; width: 62px; text-align: center; }
+#progression .prog-contenu b { font-size: 13px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#progression .prog-contenu small { max-width: 100%; font-size: 11px; font-weight: 500; line-height: 1.15; color: var(--b-gris); overflow-wrap: break-word; hyphens: auto; }
+#progression .prog-coffre-du-jour > .prog-deux-prix { flex: 1 0 100%; flex-direction: row; gap: 8px; order: 1; margin-top: 6px; }
+#progression .prog-coffre-du-jour > .prog-deux-prix .btn { flex: 1 1 0; width: auto; white-space: nowrap; }
+#progression .prog-coffre-du-jour > .prog-deux-prix .btn[data-i="1"] { flex: 0 0 auto; }
+#progression .prog-bourse-coffres { font-size: 18px; margin-top: 10px; }
+
 /* (Le portrait d'un article est un bouton : il ouvre la fiche de la troupe.) */
 #progression .prog-article-fiche { display: grid; flex: none; padding: 0; border: 0; border-radius: 5px; background: none; cursor: pointer; }
 
