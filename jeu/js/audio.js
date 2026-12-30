@@ -38,7 +38,7 @@ export const BANQUE = {
 };
 
 /** Les sons de la magie, et l'arbre qu'on abat, n'ont pas d'échantillon : toujours de synthèse, et pas plus d'un par intervalle (ms). */
-export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400, gel: 400 };
+export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400, gel: 400, levee: 400, releve: 260 };
 
 /** Le chemin d'un échantillon. */
 export const cheminDuSon = (nom) => `assets/sons/${nom}.mp4`;
@@ -280,6 +280,14 @@ export class AudioEngine {
         this.noise({ duration: 1.1, gain: 0.10, filter: 3600 });
         [0.05, 0.16, 0.24, 0.38, 0.47, 0.63, 0.74].forEach((d, i) => this.noise({ duration: 0.03, gain: 0.13 - i * 0.008, filter: 4200 + (i % 3) * 900, delay: d }));
         [2637, 3136, 3951].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 0.5, gain: 0.035, slide: 220, delay: 0.1 + i * 0.13 }));
+        break;
+      case 'levee':   // la terre qui s'ouvre : un grondement, puis des os qui s'entrechoquent
+        this.tone({ freq: 62, type: 'sawtooth', duration: 1.3, gain: 0.10, slide: 24 });
+        this.noise({ duration: 1.2, gain: 0.20, filter: 260 });
+        [0.5, 0.62, 0.71, 0.86, 0.94, 1.07, 1.15, 1.3].forEach((d, i) => this.tone({ freq: 640 + ((i * 37) % 5) * 130, type: 'triangle', duration: 0.05, gain: 0.10, slide: -180, delay: d }));
+        break;
+      case 'releve':   // un squelette se remet debout : quatre petits chocs d'os
+        [0, 0.07, 0.15, 0.26].forEach((d, i) => this.tone({ freq: 560 + i * 120, type: 'triangle', duration: 0.045, gain: 0.07, slide: -150, delay: d }));
         break;
       case 'cor': [[147, 0, 0.5], [147, 0.52, 0.16], [220, 0.7, 0.9]].forEach(([f, d, l]) => { this.tone({ freq: f, type: 'sawtooth', duration: l, gain: 0.13, delay: d }); this.tone({ freq: f * 1.5, type: 'triangle', duration: l, gain: 0.06, delay: d }); }); break;
       case 'midi': [262, 392, 523, 660].forEach((f, i) => this.tone({ freq: f, type: 'sine', duration: 1.5 - i * 0.25, gain: 0.13 - i * 0.02 })); break;

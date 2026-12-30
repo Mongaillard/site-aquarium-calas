@@ -434,7 +434,7 @@ export const BUILDING_TYPES = {
     id: 'blacksmith', name: 'Forge', icon: 'blacksmith', fem: true,
     cost: { wood: 150 }, buildTime: 40, hp: 800, size: 3,
     meleeArmor: 2, pierceArmor: 7, los: 6, age: 1,
-    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches'],
+    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches', 'rites'],
     desc: 'Améliore l’armement et l’armure de toutes vos troupes.',
   },
   temple: {
@@ -527,6 +527,11 @@ export const TECHS = {
     id: 'haches', name: 'Haches de fer noir', icon: 'haches', civ: 'boreen',
     cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
     desc: 'Vos troupes au corps à corps percent 2 points d’armure des troupes ennemies.',
+  },
+  rites: {
+    id: 'rites', name: 'Rites interdits', icon: 'rites', civ: 'mort',
+    cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
+    desc: 'Les ossements restent deux fois plus longtemps à terre, et les squelettes relevés retrouvent toute leur vie.',
   },
 };
 
@@ -1022,6 +1027,55 @@ export const CIVILISATIONS = {
       towncenter: { name: 'Grande Halle', fem: true, desc: 'Forme les colons, stocke les ressources et permet de passer à l’âge suivant.' },
       archery: { name: 'Archerie', desc: 'Entraîne Archères, Javeliniers, Lance-haches et tireurs sur élan.' },
       temple: { name: 'Cercle de Givre', desc: 'Forme les Voyantes, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Géant de givre.' },
+    },
+    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+  },
+  // Les morts-vivants. (Leur idée et leurs images : atelier-blender/morts-vivants-consignes.md ; leurs os : js/ossements.js.)
+  mort: {
+    id: 'mort', name: 'Sans-Repos', desc: 'Armée de morts-vivants', enPreparation: true,
+    devise: 'Ils se relèvent.',
+    traits: [
+      'Pouvoir, la Levée : là où vous touchez, dix squelettes sortent de terre pour 30 secondes, et les ossements qui s’y trouvent se relèvent.',
+      'Squelettes, Lanciers d’os et Archers d’os se forment par deux pour le prix d’un : deux fois plus nombreux, deux fois moins forts.',
+      'Un squelette tombé laisse des ossements pendant 20 secondes : un Nécromancien proche le relève, une fois, avec la moitié de sa vie.',
+      'Le Nécromancien soigne deux fois moins que les autres soigneurs : protégez-le, toute l’armée tient à lui.',
+      'Le Dragon d’os crache son feu à 3 cases ; abattu, il laisse sortir quatre squelettes pour 30 secondes.',
+      'Technologie propre : Rites interdits, les ossements restent 40 secondes et se relèvent avec toute leur vie.',
+    ],
+    mods: {},
+    // `paire` : tant à la fois pour un seul prix ; `os` : laisse des ossements ; `releve` : les relève, à tant de cases, un toutes les tant de secondes.
+    troupes: {
+      militia: { paire: 2, pop: 0.5, os: true, hp: 24, attack: 4, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
+      spearman: { paire: 2, pop: 0.5, os: true, hp: 24, attack: 3, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
+      archer: { paire: 2, pop: 0.5, os: true, hp: 16, attack: 3, bonus: {}, trainTime: 20 },
+      crossbowman: { os: true, hp: 36 }, pavoisier: { os: true },
+      priest: { heal: 4, releve: { portee: 5, cadence: 3 } },
+      hydra: { morsures: 1, attack: 14, attackType: 'pierce', range: 3, projectile: true, hp: 240, bonus: { building: 7 }, laisse: 4 },
+    },
+    tech: 'rites',
+    noms: {
+      villager: { name: 'Fossoyeur' },
+      militia: { name: 'Squelette', desc: 'Fantassin de base : ils sortent à deux pour le prix d’un, et leurs ossements se relèvent.' },
+      spearman: { name: 'Lancier d’os', pluriel: 'Lanciers d’os', desc: 'Contre la cavalerie et les engins de siège : ils sortent à deux pour le prix d’un, et leurs ossements se relèvent.' },
+      archer: { name: 'Archer d’os', pluriel: 'Archers d’os', desc: 'Tire de loin, très fragile : ils sortent à deux pour le prix d’un, et leurs ossements se relèvent.' },
+      crossbowman: { name: 'Arbalétrier d’os', pluriel: 'Arbalétriers d’os' },
+      horseArcher: { name: 'Archer des tombes', pluriel: 'Archers des tombes', desc: 'Tireur sur un cheval d’os : rapide, il tire puis s’esquive — idéal pour harceler. Craint les lances.' },
+      scout: { name: 'Éclaireur blême', pluriel: 'Éclaireurs blêmes' },
+      knight: { name: 'Cavalier des tombes', pluriel: 'Cavaliers des tombes', desc: 'Un revenant sur son cheval d’os. Fonce sur les tireurs et les ouvriers.' },
+      champion: { name: 'Chevalier revenant', pluriel: 'Chevaliers revenants', desc: 'Armure noire et longue épée rouillée : le seul de cette armée qui tienne la ligne à lui tout seul.' },
+      priest: { name: 'Nécromancien', desc: 'Relève les squelettes tombés près de lui, un toutes les 3 s, et rend 4 points de vie toutes les 2 s aux autres. Sans défense : toute l’armée tient à lui.' },
+      ram: { name: 'Bélier-crâne', pluriel: 'Béliers-crânes' },
+      catapult: { name: 'Catapulte d’os', pluriel: 'Catapultes d’os' },
+      pavoisier: { name: 'Porte-cercueil', pluriel: 'Porte-cercueils' },
+      frondeur: { name: 'Sorcière', fem: true, desc: 'Tireuse bon marché : ses feux follets abattent les archers et les archers montés. Portée courte, et rien pour se défendre au corps à corps.' },
+      sapeur: { name: 'Spectre' },
+      triton: { name: 'Mercenaire atlante', pluriel: 'Mercenaires atlantes' },
+      hydra: { name: 'Dragon d’os', pluriel: 'Dragons d’os', desc: 'Un dragon réveillé à l’Autel noir : il encaisse comme une escouade et crache son feu à 3 cases. Abattu, il laisse sortir quatre squelettes. Occupe 3 places de population.' },
+      towncenter: { name: 'Nécropole', fem: true, desc: 'Forme les fossoyeurs, stocke les ressources et permet de passer à l’âge suivant.' },
+      house: { name: 'Crypte' },
+      archery: { name: 'Archerie', desc: 'Entraîne Archers d’os, Sorcières, Arbalétriers d’os et Archers des tombes.' },
+      temple: { name: 'Autel noir', desc: 'Forme les Nécromanciens, qui relèvent vos squelettes ; à l’Âge des Châteaux, réveille le Dragon d’os.' },
+      tower: { name: 'Tour d’os' },
     },
     portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
   },

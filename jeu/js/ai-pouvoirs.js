@@ -64,6 +64,11 @@ export function userDuPouvoir(world, i) {
     const amas = amasDEnnemis(world, i, miens, POUVOIRS.gel.rayon * TILE);
     return amas && amas.compte >= 4 && p.lancer(i, 'gel', amas.x, amas.y) ? 'gel' : null;
   }
+  if (c.genre === 'levee') {
+    // Au contact, là où l'ennemi est le plus nombreux.
+    const amas = amasDEnnemis(world, i, miens, POUVOIRS.levee.rayon * TILE);
+    return amas && amas.compte >= 3 && p.lancer(i, 'levee', amas.x, amas.y) ? 'levee' : null;
+  }
   // Les Astréens : un dôme quand les traits pleuvent sur leur troupe, sinon une pluie sur le gros de l'ennemi.
   const E = POUVOIRS.etoiles;
   if (c.poussiere >= E.dome.cout && !world.pouvoirs.zones.some((z) => z.genre === 'dome' && z.camp === i)) {

@@ -31,7 +31,7 @@ const ARMY_COMPOSITION = [
   ['knight', 'archer', 'crossbowman', 'horseArcher', 'champion', 'knight', 'ram', 'catapult', 'priest', 'hydra'],
 ];
 /** Au-delà, une soigneuse de plus ne sert à rien : elles ne se battent pas. */
-const PRETRESSES_MAX = 2;
+const PRETRESSES_MAX = 2, NECROMANCIENS_MAX = 4;   // (toute l'armée des Sans-Repos repose sur les siens)
 // Une mer où il vaut la peine de bâtir une flotte, en cases : pas la mare derrière le moulin.
 const GRANDE_EAU = 300;
 /**
@@ -63,6 +63,11 @@ const ASSAUT_DUREE = 120;
 const ASSAUT_MARCHE = 30;   // dont le trajet du camp jusqu'au pied du mur
 const ASSAUT_LONG = 240;    // sa durée au plus quand le bâtiment est occupé ailleurs (voir occupeEncore)
 const ASSAUTS_MAX = 3;
+/** Combien de soldats vaut cette troupe : les squelettes des Sans-Repos, formés par deux (`paire`), comptent chacun pour moitié. */
+const force = (troupe) => troupe.reduce((n, u) => n + 1 / (u.def.paire || 1), 0);
+/** Les premiers de cette liste, jusqu'à valoir `n` soldats. */
+const premiers = (troupe, n) => { let f = 0; return troupe.filter((u) => { if (f >= n) return false; f += 1 / (u.def.paire || 1); return true; }); };
+
 /**
  * Autour d'un bâtiment ennemi qui tire près de la base (voir releverZones), en
  * cases au-delà de sa portée : à moins de ZONE_BATTUE on est sous ses flèches ;
@@ -915,7 +920,7 @@ export class AIPlayer {
     const exige = !!this.projet && !!this.ageTarget && this.projet === this.batimentPourAge();
     const projet = !menace && this.projet && (player.age >= 2 || exige) ? BUILDING_TYPES[this.projet].cost : null;
     // (Coupé de l'adversaire : le bois du port, puis le prix d'un navire tant que la vague ne tient pas à bord — sinon les archers boivent tout.)
-    const traversee = !menace && this.army.length >= 3 ? prixDeLaTraversee(this) : null;
+    const traversee = !menace && force(this.army) >= 3 ? prixDeLaTraversee(this) : null;
     const commande = this.commande();
     const pourCommande = !menace && commande ? UNIT_TYPES[commande.type].cost : null;
     // Les troupes ennemies dans la base (this.intrus), avant de décider quoi
@@ -940,7 +945,7 @@ export class AIPlayer {
       // jamais plus de deux (celles en formation comprises).
       if (options.includes('priest')) {
         const soigneuses = this.army.filter((u) => u.def.heal).length + b.queue.filter((q) => q.id === 'priest').length;
-        if (soigneuses >= PRETRESSES_MAX || this.army.length < 4) options = options.filter((t) => t !== 'priest');
+        if (soigneuses >= (this.world.defTroupe('priest', this.index).releve ? NECROMANCIENS_MAX : PRETRESSES_MAX) || force(this.army) < 4) options = options.filter((t) => t !== 'priest');
       }
       if (options.length === 0) continue;
       let pick = options[this.compositionIndex % options.length];
@@ -961,7 +966,7 @@ export class AIPlayer {
       // pour faire face : tant que l'ennemi a plus de troupes dans la base
       // qu'on n'a de soldats.
       const armyFloor = 3 + player.age * 3 + Math.floor(this.world.time / 420);
-      const deborde = !!threat && this.intrus.length > this.army.length;
+      const deborde = !!threat && force(this.intrus) > force(this.army);
       // Hystérésis : une fois la moitié du coût réunie, on garde le cap même si
       // un soldat tombe. Sinon l'IA redépense sa cagnotte à deux doigts du but.
       // Un soldat, pas deux : dégarnie (à deux soldats ou plus de son plancher),
@@ -971,9 +976,9 @@ export class AIPlayer {
       // avait coûté son bois —, elle n'en formait plus un seul avant d'avoir
       // bâti l'Archerie et l'Écurie : Lancier et Archer coûtent du bois. Cinq
       // minutes à un soldat de sa première vague, la nourriture et l'or en caisse.
-      const degarnie = this.army.length < armyFloor - 1;
+      const degarnie = force(this.army) < armyFloor - 1;
       const saving = !deborde && this.ageTarget
-        && (this.army.length >= armyFloor || (this.savingForAge && !degarnie))
+        && (force(this.army) >= armyFloor || (this.savingForAge && !degarnie))
         ? this.ageTarget.cost : null;
       const affordable = Object.keys(def.cost).every((k) => {
         const keep = (k === 'wood' ? reserve : 0) + (saving && saving[k] ? saving[k] : 0)
@@ -1049,10 +1054,10 @@ export class AIPlayer {
     // (Par équipes : ceux qu'une consigne a postés chez un allié ne partent pas en vague.)
     if (!enPositions && this.gardes.size > 0) prets = prets.filter((u) => !this.gardes.has(u.id));
     if (this.auLoin.size > 0) prets = prets.filter((u) => !this.auLoin.has(u.id));
-    let attente = this.attackTimer > 0 || this.world.time < this.treve || this.world.time < this.patience || prets.length < this.armyTarget;
+    let attente = this.attackTimer > 0 || this.world.time < this.treve || this.world.time < this.patience || force(prets) < this.armyTarget;
     const objectif = !attente && enPositions ? this.objectifPosition() : null;
     if (objectif) {
-      const vague = (comptee ? prets.slice(0, this.armyTarget) : prets).filter((u) => !u.def.heal);
+      const vague = (comptee ? premiers(prets, this.armyTarget) : prets).filter((u) => !u.def.heal);
       this.waveCount++;
       this.armyTarget = Math.min(24, Math.max(3, Math.round(
         (this.difficulty.armyTrigger + this.waveCount * this.difficulty.armyStep) * this.rush)));
@@ -1062,7 +1067,7 @@ export class AIPlayer {
       this.world.formationMove(vague, objectif.x, objectif.y + TILE * 1.5, true);
     }
     if (!attente && !objectif) {
-      let vague = comptee ? prets.slice(0, this.armyTarget) : prets;
+      let vague = comptee ? premiers(prets, this.armyTarget) : prets;
       let target = this.pickAttackTarget(vague);
       // Pas d'autre chemin que sous les flèches d'un bâtiment relevé : la
       // vague ne part que si elle y laisse un tiers des siens au plus (voir
@@ -1077,8 +1082,8 @@ export class AIPlayer {
       const pertes = target && voie === 'pied' && this.niveauZone(target.x, target.y) < 2 ? this.pertesEnChemin(target) : 0;
       if (pertes > 0) {
         const camp = this.troupesAuCamp();
-        if (pertes * 3 > camp.length) { target = null; attente = true; }
-        else if (comptee) vague = camp.slice(0, Math.max(this.armyTarget, pertes * 3));
+        if (pertes * 3 > force(camp)) { target = null; attente = true; }
+        else if (comptee) vague = premiers(camp, Math.max(this.armyTarget, pertes * 3));
       }
       if (target) {
         this.waveCount++;

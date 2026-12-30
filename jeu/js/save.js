@@ -142,6 +142,7 @@ function serializeUnit(u) {
     // se bat (voir alerteFondee) — oubliée, elle la levait en plein combat.
     lastHitAt: u.lastHitAt,
     ...(u.cassantJusque > u.world.time ? { cassantJusque: u.cassantJusque } : {}),   // (le coup d'un Géant de givre)
+    ...(u.jusque ? { jusque: u.jusque } : {}), ...(u.relevee ? { relevee: true } : {}), ...(u.leve > u.world.time ? { leve: u.leve } : {}), ...(u.repriseDuRite > 0 ? { repriseDuRite: u.repriseDuRite } : {}),   // (js/ossements.js)
     // Un animal : sa pâture et ses minuteries (voir Animal).
     animal: u.isAnimal ? { home: point(u.home), wanderTimer: u.wanderTimer, fleeTimer: u.fleeTimer, captureCooldown: u.captureCooldown } : null,
   };
@@ -280,6 +281,7 @@ export function serializeWorld(world, extra = {}) {
     } : {}),
     // (Les pouvoirs des peuples : jauges, réserve, ce qui est posé sur la carte. Champ absent : une partie sans pouvoirs.)
     ...(world.pouvoirs.actifs ? { pouvoirs: world.pouvoirs.etat() } : {}),
+    ...(world.ossements.prochain > 1 ? { ossements: world.ossements.etat() } : {}),   // (js/ossements.js)
     ...extra,
   };
 }
@@ -336,6 +338,7 @@ export function restoreWorld(data) {
   });
   world.pasDePoints = Math.max(0, Math.floor(data.pasDePoints) || 0);
   world.pouvoirs.reprendre(data.pouvoirs);
+  world.ossements.reprendre(data.ossements);
 
   // 1. La carte : gisements disparus, puis contenu restant.
   for (const i of data.map.disparus) world.map.clearResource(i);
@@ -455,6 +458,7 @@ export function restoreWorld(data) {
     u.spawnTime = saved.spawnTime;
     u.lastHitAt = saved.lastHitAt ?? -999;
     u.cassantJusque = saved.cassantJusque || 0;
+    u.jusque = saved.jusque || 0; u.relevee = !!saved.relevee; u.leve = saved.leve || 0; u.repriseDuRite = saved.repriseDuRite || 0;
     u.pathPending = !!saved.pathPending;
     u.pathRequest = saved.pathRequest ? { ...saved.pathRequest, rect: saved.pathRequest.rect ? { ...saved.pathRequest.rect } : null } : null;
     u.pathSeq = saved.pathSeq || 0;

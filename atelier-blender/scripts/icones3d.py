@@ -353,6 +353,34 @@ def _(X):   # deux haches barbues croisées, le fer noir, le tranchant affûté
         h=[tube('m',[(0,0,-.40),(.006,0,-.10),(0,0,.20),(0,0,.36)],lambda u:.024-.004*math.sin(u*pi),X.bois,res=4),taille('f',fer,.052,.012,X.ferb,.012),taille('t',fil,.030,.012,X.fer,.004),boite('d',-.036,.034,-.036,.036,.180,.300,X.ferb,.008),boule_('p',(0,0,-.41),.032,X.fer,n=3)]+[tube('l',[(.0265*cos(t),.0265*math.sin(t),-.30+.010*t) for t in np.linspace(0,14,60)],.0075,X.cuir,res=1)]
         h=met(h,(0,.035*s,0),(0,0,0 if s>0 else 180)); H+=met(h,(0,0,-.02),(0,s*36,0))
     return [J('haches',H)]
+# ---- les Sans-Repos : leurs os sont ceux de leurs squelettes (morts.py)
+def _morts(X):
+    import morts3 as M3,morts4 as M4; from morts2 import matieres_soldats; M3.matieres_morts(X); matieres_soldats(X); M3.matieres_morts3(X); M4.matieres_necro(X); return M3,M4
+def os_seul(X,M3,noms,dehors=(0,0,0),tourne=(0,0,0),s=1.):
+    """des pièces du squelette sorties de leur place : recentrées, tournées (degrés), posées"""
+    D=M3.lit_os(); P=np.concatenate([D[n+'|P'] for n in noms]).astype(float); c=(P.min(0)+P.max(0))/2; n0=0; F=[]
+    for n in noms: F.append(D[n+'|F']+n0); n0+=len(D[n+'|P'])
+    F=np.concatenate(F); me=bpy.data.meshes.new('os'); me.vertices.add(len(P)); me.vertices.foreach_set('co',(P-c).astype('f4').ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index',F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(0,F.size,3)); me.polygons.foreach_set('loop_total',np.full(len(F),3)); me.update(calc_edges=True)
+    for k in M3.ATTRS: me.attributes.new(k,'FLOAT','POINT').data.foreach_set('value',np.concatenate([D[f'{n}|{k}'] if f'{n}|{k}' in D else np.zeros(len(D[n+'|P'])) for n in noms]).astype('f4'))
+    me.materials.append(X.os); o=bpy.data.objects.new('os',me); bpy.context.scene.collection.objects.link(o); return met(o,dehors,tourne,s)
+def terre_(X,r,h,g=1,trou=0.,n=40):
+    """un tas de terre remuée : une motte, ses mottes plus petites et des cailloux"""
+    m,t,p=nt('terre'); k=ramp(t,bruitr(t,9,6,rug=.75),[(.30,(.020,.011,.006)),(.50,(.062,.036,.020)),(.72,(.135,.085,.050))]); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.95; q=random.Random(g); f=[q.uniform(0,6.3) for _ in range(5)]
+    H=lambda a,u:h*(1-u**2.2)*(1-trou*max(0,1-(u/.42)**2))*(1+.22*math.sin(3*a+f[0])+.14*math.sin(7*a+f[1])+.08*math.sin(13*a+f[2]))+h*.10*math.sin(u*19+a*5+f[3])*(1-u)
+    O=[objet('motte',[(r*u/9*(1+.10*math.sin(4*a+f[4]))*cos(a),r*u/9*(1+.10*math.sin(4*a+f[4]))*math.sin(a),H(a,u/9)) for u in range(0,10) for a in np.linspace(0,2*pi,n+1)[:-1]],[(u*n+i,u*n+(i+1)%n,(u+1)*n+(i+1)%n,(u+1)*n+i) for u in range(9) for i in range(n)],m)]
+    for i in range(34): a=q.uniform(0,6.28); u=q.uniform(.30,1.04); d=r*q.uniform(.035,.095); O.append(met(boule_('m',(0,0,0),d,m,(1,q.uniform(.6,.9),q.uniform(.5,.8)),2),(r*u*cos(a),r*u*math.sin(a),max(0,H(a,min(1,u)))+d*.15),(q.uniform(0,90),q.uniform(0,90),q.uniform(0,180))))
+    return O
+@icone('levee',az=0,el=10)
+def _(X):   # un crâne qui sort de terre, et la main qui le précède ; le feu vert des morts derrière
+    M3,M4=_morts(X); O=terre_(X,.40,.13,3)+M3.crane_objet(X,(-.055,-.06,.165),.40,(.10,-1,.10),yeux=1.7)
+    O+=[os_seul(X,M3,['main_']+[f'{d}{i}' for d in('index','middle','ring','pinky','thumb') for i in(1,2,3)],(.265,-.05,.265),(0,196,18),1.75),os_seul(X,M3,['avant_bras'],(.258,-.03,.035),(0,8,0),1.1)]
+    O+=M4.flamme_(X,(-.05,.20,.14),.50,n=9,graine=3,r0=1.5); return [J('levee',[o if o.type=='MESH' else maille(o) for o in O])]
+@icone('rites',az=0,el=22)
+def _(X):   # le grimoire des nécromanciens : cuir noir, coins de fer, un crâne serti sur la couverture
+    M3,M4=_morts(X); O=[boite('p1',-.25,.27,-.055,.055,-.31,.31,X.lin if hasattr(X,'lin') else X.os,.010)]+[boite('c',-.285,.285,y-.012,y+.012,-.345,.345,X.cuirn,.010) for y in(-.070,.070)]+[boite('dos',-.300,-.262,-.082,.082,-.345,.345,X.cuirn,.020)]
+    for sx,sz in((1,1),(1,-1),(-1,1),(-1,-1)): O.append(taille('coin',[(sx*.292,sz*.352),(sx*.292,sz*.225),(sx*.165,sz*.352)],.040,.006,X.rouille2)); O[-1]=met(O[-1],(0,-.072,0))
+    O+=[met(tube('filet',[(-.215,0,-.275),(.215,0,-.275),(.215,0,.275),(-.215,0,.275)],.008,X.rouille,ferme=True,res=2),(0,-.084,0))]+[met(boite('fermoir',.225,.305,-.030,.030,-.030,.030,X.rouille2,.008),(0,-.075,z)) for z in(-.14,.14)]
+    O+=M3.crane_objet(X,(0,-.105,.02),.33,(0,-1,.05),yeux=1.9); return [met(J('rites',[o if o.type=='MESH' else maille(o) for o in O]),(0,0,0),(-8,0,-16))]
 # ---- posé sur la carte, pas dans l'interface : vu de haut comme en jeu (icones_vers_jeu.py le range au bas de la planche)
 GRANDS={}
 def _puits(X):   # un puits d'étoiles : une margelle de vieilles pierres, huit bornes gravées d'or, l'eau de lumière au milieu
@@ -367,6 +395,11 @@ def _puits(X):   # un puits d'étoiles : une margelle de vieilles pierres, huit 
     for i in range(9): a=R.uniform(0,6.28); r_=R.uniform(.47,.56); b=boule_('c',(0,0,0),R.uniform(.018,.040),X.pierre,(1,.8,.6),2); O.append(met(b,(r_*cos(a),r_*math.sin(a),.012),(0,0,R.uniform(0,180))))
     return O
 GRANDS['puits']=(_puits,'puits',dict(az=0,el=40)); ICI['puits']=GRANDS['puits']
+def _ossements(X):   # ce que laisse un squelette : le crâne, la cage, quelques os longs jetés autour
+    M3,M4=_morts(X); O=[os_seul(X,M3,['cage'],(.02,.05,.075),(-84,0,24),.92),os_seul(X,M3,['bassin'],(-.20,.10,.045),(-70,0,-30),.80)]+M3.crane_objet(X,(.10,-.21,.095),.215,(.35,-1,.28),(.12,0,1))
+    for n,p,a in(('femur',(-.20,-.17,.028),62),('jambe',(.26,-.03,.026),-38),('humerus',(-.03,-.31,.022),84),('avant_bras_d',(-.31,-.02,.020),14),('humerus_d',(.22,.24,.022),70),('femur_d',(-.10,.30,.028),-72)): O.append(os_seul(X,M3,[n],p,(90,0,a),.86))
+    return O
+GRANDS['ossements']=(_ossements,'ossements',dict(az=0,el=40)); ICI['ossements']=GRANDS['ossements']
 # ---- les dix ligues : le même écu, de plus en plus riche ; le numéro se pose au milieu (l'interface l'écrit)
 def _ecu(X,n):
     P=[(-.25,.28),(-.13,.262),(0,.30),(.13,.262),(.25,.28)]; b=[(.25,.05),(.225,-.09),(.15,-.22),(0,-.33)]; C=P+b+[(-x,z) for x,z in b[:-1]][::-1]; s=lambda k,dz=0:[(x*k,z*k+dz) for x,z in C]

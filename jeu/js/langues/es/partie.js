@@ -554,6 +554,8 @@ export default {
 
   // Le Grand Gel des Boréens (js/pouvoirs.js).
   "Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler": "La Gran Helada está lista: toca su botón y luego el lugar que quieres helar",
+  "La Levée est prête : touchez son bouton, puis l’endroit d’où vos morts doivent sortir": "El Alzamiento está listo: toca su botón y luego el lugar de donde deben salir tus muertos",
+  "La terre s’ouvre : des squelettes ennemis en sortent. Ils ne tiennent que 30 secondes": "La tierra se abre: salen esqueletos enemigos. Solo aguantan 30 segundos",
   "La glace craque ! Ramenez vos troupes à terre": "¡El hielo se agrieta! Devuelve tus tropas a tierra",
   "La glace a cédé sous {0} des vôtres": "El hielo cedió bajo {0} de los tuyos",
   "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Gran Helada enemiga: saca a tus soldados de la escarcha, en ella reciben más daño",

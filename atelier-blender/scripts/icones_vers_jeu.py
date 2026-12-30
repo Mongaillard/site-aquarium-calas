@@ -6,7 +6,7 @@ noms=[x for l in re.findall(r"^@icone\(([^)]*)\)",open(os.path.join(ICI,'icones3
 def case(n):
     a=Image.open(f'{D}/{n}.png').convert('RGBA').resize((C-8,C-8),Image.LANCZOS); g=Image.new('RGBA',(C,C)); g.paste(a,(4,4)); al=g.getchannel('A'); r=ImageEnhance.Contrast(ImageEnhance.Color(g.convert('RGB')).enhance(1.18)).enhance(1.06); r.putalpha(al)
     bord=al.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1.5)).point(lambda v:int(v*.80)); o=Image.new('RGBA',(C,C),(24,12,4,0)); o.putalpha(bord); return Image.alpha_composite(o,r)
-G=['puits']   # (au bas de la planche, en 2 × 2 cases : ce qui se pose sur la carte, js/rendu-pouvoirs.js)
+G=['puits','ossements']   # (au bas de la planche, en 2 × 2 cases : ce qui se pose sur la carte, js/rendu-pouvoirs.js)
 L=-(-len(noms)//N); im=Image.new('RGBA',(N*C,(L+2)*C))
 for i,n in enumerate(G):
     a=Image.open(f'{D}/{n}.png').convert('RGBA').resize((2*C,2*C),Image.LANCZOS); al=a.getchannel('A'); r=ImageEnhance.Contrast(ImageEnhance.Color(a.convert('RGB')).enhance(1.12)).enhance(1.05); r.putalpha(al); im.paste(r,(2*C*i,L*C))

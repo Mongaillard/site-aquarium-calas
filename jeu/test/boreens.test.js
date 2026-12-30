@@ -92,7 +92,7 @@ check('chaque troupe a son nom', ['villager', 'militia', 'spearman', 'archer', '
 
 console.log('--- Un peuple caché, tant que ses images manquent ---');
 {
-  check('il porte le drapeau, et lui seul', B.enPreparation === true && Object.values(CIVILISATIONS).filter((c) => c.enPreparation).length === 1);
+  check('il porte le drapeau, comme les Sans-Repos', B.enPreparation === true && Object.values(CIVILISATIONS).filter((c) => c.enPreparation).map((c) => c.id).join() === 'boreen,mort');
   check('les peuples offerts sont les quatre autres, dans l’ordre', peuplesOfferts().map((c) => c.id).join() === 'atlante,solarien,orque,mage');
   check('… mais son id est connu : un essai et une sauvegarde peuvent le jouer', civDe('boreen') === 'boreen' && partie().players[0].civ === 'boreen');
   check('aucun scénario, aucun défi ne le tire comme adversaire', ['atlante', 'solarien', 'orque', 'mage', 'boreen'].every((c) => [...Object.values(SCENARIOS), ...Array.from({ length: 60 }, (_, j) => defiDuJour(`2027-0${1 + (j % 9)}-${String(1 + (j % 28)).padStart(2, '0')}`))].every((s) => peupleAdverseDe(s, c, 'atlante') !== 'boreen')));

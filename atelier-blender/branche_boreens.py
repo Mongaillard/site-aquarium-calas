@@ -1,6 +1,6 @@
 # branche.py : déclare les Boréens dans le jeu (images, noms, couleurs). À lancer une fois toutes leurs images livrées ; s'arrête si une manque.
 import re,os,sys
-J='/home/user/site-aquarium-calas/jeu/'; S='/tmp/claude-0/s/956083284058/scratchpad/nor/'
+J=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../jeu/'); S='/tmp/claude-0/s/956083284058/scratchpad/nor/'
 U=dict(villager='colon',militia='guerrier',spearman='lancier',archer='archere',crossbowman='haches',horseArcher='elan',scout='renne',knight='ours',champion='berserker',priest='voyante',ram='belier',catapult='catapulte',pavoisier='mur',frondeur='javelots',sapeur='masse',hydra='geant')
 B=dict(towncenter='centre-ville',barracks='caserne',archery='archerie',stable='ecurie',siege='atelier-siege',blacksmith='forge',temple='temple',house='maison',mill='moulin',lumbercamp='camp-bucherons',miningcamp='camp-mineurs',farm='ferme',tower='tour-guet',mur='mur',portail='portail',port='port',portSudEst='port-sud-est',portEst='port-est',portNordEst='port-nord-est',portNord='port-nord',portNordOuest='port-nord-ouest',portOuest='port-ouest',portSudOuest='port-sud-ouest',champ='champ',chantierGrand='chantier-grand',chantierPetit='chantier-petit')
 essai='essai' in sys.argv
@@ -51,6 +51,40 @@ for l,x in dict(en='Win as the Boreans',es='Ganar con los Boreanos').items(): f=
 s=E['sw.js']; q=[m for m in re.finditer(r"  '\./assets/mages/[\w-]+\.webp',\n",s)]; k=q[-1].end(); E['sw.js']=s[:k]+''.join(m[0].replace('/mages/','/boreens/') for m in q)+s[k:]
 q=re.search(r"  '\./assets/hauteurs-mages\.webp',\n",E['sw.js'])
 if q: change('sw.js',q[0],q[0]+q[0].replace('mages','boreens'))
+# la fiche du Géant, dans les trois langues ; les outils et les textes qui comptaient quatre peuples
+G=[("Un géant de glace qui encaisse comme deux escouades : son coup laisse l’ennemi cassant pendant 3 secondes.","A giant of ice that soaks up damage like two squads: its blow leaves the enemy brittle for 3 seconds.","Un gigante de hielo que aguanta como dos escuadrones: su golpe deja al enemigo quebradizo durante 3 segundos."),
+ ("Les {champion:p}, les {knight:p} et les bâtiments (+9), quand le reste de l’armée achève ce qu’il a rendu cassant.","{champion:p}, {knight:p} and buildings (+9), while the rest of the army finishes off whatever it has made brittle.","A los {champion:p}, a los {knight:p} y a los edificios (+9), mientras el resto del ejército remata lo que ha vuelto quebradizo."),
+ ("Les tireurs en nombre et tout ce qui court : il est le plus lent de tous, et ne se soigne pas seul.","Massed ranged troops and anything fast: it is the slowest of all, and does not heal on its own.","A los tiradores en grupo y a todo lo que corre: es el más lento de todos y no se cura solo."),
+ ("Fais-le marcher en tête, des {militia:p} et des {champion:p} sur ses talons : ce qu’il frappe se brise sous leurs coups. Il occupe 3 places.","Send it in front, with {militia:p} and {champion:p} on its heels: whatever it strikes shatters under their blows. It takes 3 population slots.","Ponlo en cabeza, con {militia:p} y {champion:p} pisándole los talones: lo que golpea se rompe bajo sus golpes. Ocupa 3 plazas.")]
+apres('js/fiches-troupes.js',"      conseil: 'Garde-le derrière tes {champion:p} : il frappe par-dessus leurs têtes. Il occupe 3 places.',\n    },\n  },\n","  boreen: {\n    hydra: {\n"+''.join(f"      {k}: '{g[0]}',\n" for k,g in zip(('role','bat','craint','conseil'),G))+"    },\n  },\n")
+for n,l in enumerate(('en','es')): f=f'js/langues/{l}/fiches.js'; s=lire(f); i=s.index('"Garde-le derrière tes {champion:p}'); k=s.index('\n',i)+1; E[f]=s[:k]+''.join(f'  "{g[0]}": "{g[n+1]}",\n' for g in G)+s[k:]
+change('js/fiches-troupes.js',"tire de loin.\n","tire de loin ; le Géant des Boréens rend cassant ce qu'il frappe.\n")
+for f in('js/ui.js','js/langues/en/ecran.js','js/langues/es/ecran.js'): change(f,'des quatre peuples — modelés','de tous les peuples — modelés')
+change('js/langues/en/ecran.js','of the four peoples — modelled','of all the peoples — modelled'); change('js/langues/es/ecran.js','de los cuatro pueblos — modelados','de todos los pueblos — modelados')
+change('outils/artefact.mjs','l’un des quatre peuples','l’un des cinq peuples'); change('outils/artefact.mjs','(solariens|orques|mages)-','(solariens|orques|mages|boreens)-'); change('outils/artefact.mjs','/solariens|orques|mages/','/solariens|orques|mages|boreens/',9)
+change('outils/origines-teintures.py',"('mage','mage-garde')","('mage','mage-garde'),('boreen','nor-guerrier')"); change('outils/vignettes-teintures.py',"('mage', 'magMilitia')","('mage', 'magMilitia'), ('boreen', 'norMilitia')")
+# les essais : ce qui disait « quatre »
+change('test/da-troupes.test.js',"check('Solariens, Gorvaks et Astréens : seize","check('Solariens, Gorvaks, Astréens et Boréens : seize"); change('test/da-troupes.test.js',"['solarien', 'orque', 'mage']","['solarien', 'orque', 'mage', 'boreen']",9); change('test/da-troupes.test.js','.size === 48','.size === 64'); change('test/da-troupes.test.js','des quatre peuples','des cinq peuples')
+change('test/langues-fiches.test.js',"TROUPES.length + 3 && egal(Object.keys(FICHES_CIV), ['solarien', 'orque', 'mage'])","TROUPES.length + 4 && egal(Object.keys(FICHES_CIV), ['solarien', 'orque', 'mage', 'boreen'])")
+change('test/debords.test.js',"['atlante', 'solarien', 'orque', 'mage']","['atlante', 'solarien', 'orque', 'mage', 'boreen']",9); change('test/debords.test.js',"les quatre peuples y sont","les cinq peuples y sont"); change('test/debords.test.js',"Object.keys(DEBORDS).length === 4","Object.keys(DEBORDS).length === 5")
+change('test/devant.test.js','des quatre peuples','des cinq peuples'); change('test/da-desert.test.js','/orques|mages/','/orques|mages|boreens/',9)
+s=lire('test/boreens.test.js'); i=s.index("console.log('--- Un peuple caché"); j=s.index("// --- Le Grand Gel ---",i)
+E['test/boreens.test.js']=s[:i]+"""console.log('--- Un peuple comme les autres ---');
+{
+  check('il se choisit à l’accueil, après les quatre premiers', !B.enPreparation && peuplesOfferts().map((c) => c.id).join() === 'atlante,solarien,orque,mage,boreen');
+  check('son id est connu d’une partie et d’une sauvegarde', civDe('boreen') === 'boreen' && partie().players[0].civ === 'boreen');
+  // Aucun fichier du jeu ne parcourt les peuples pour les proposer sans passer par `peuplesOfferts` : ceux qui restent sont les
+  // tables de config.js, qui se traduisent.
+  const parcourent = fs.readdirSync(path.join(RACINE, 'js')).filter((f) => f.endsWith('.js') && /Object\\.(keys|values|entries)\\(CIVILISATIONS\\)/.test(lire(`js/${f}`)));
+  check('aucun écran, aucune liste ne parcourt tous les peuples', parcourent.join() === 'config.js', parcourent.join());
+  const types = ['villager', 'militia', 'spearman', 'archer', 'crossbowman', 'horseArcher', 'scout', 'knight', 'priest', 'pavoisier', 'frondeur', 'sapeur', 'ram', 'catapult', 'hydra', 'champion'];
+  check('ses seize troupes ont leurs planches et leur portrait, qu’aucun autre peuple ne montre', types.every((t) => /^nor/.test(ficheCiv(t, 'boreen').modele) && /portrait-nor-/.test(portraitDe(t, 'boreen')))
+    && new Set(types.map((t) => portraitDe(t, 'boreen'))).size === 16);
+  check('… et chaque image est là, gardée pour jouer hors ligne', types.every((t) => fs.existsSync(path.join(RACINE, portraitDe(t, 'boreen'))) && lire('sw.js').includes(portraitDe(t, 'boreen'))));
+  check('le Géant a sa fiche', /cassant/.test(FICHES_CIV.boreen.hydra.role));
+}
+
+""".replace('\\\\','\\')+s[j:]
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

@@ -25,6 +25,7 @@ import { Transport } from './transport.js';
 import { Formation } from './formation.js';
 import { Pouvoirs, POUSSIERE } from './pouvoirs.js';
 import { Glace } from './glace.js';
+import { Ossements } from './ossements.js';
 import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
@@ -35,11 +36,11 @@ const FOG_INTERVAL = 0.25;
 /** La plus longue vue d'une troupe, en pixels : rayon où chercher qui voit un camarade frappé. */
 const VUE_MAX = Math.max(...Object.values(UNIT_TYPES).map((d) => d.los || 0)) * TILE;
 
-/** Ce que vaut une troupe ou un bâtiment au score : son prix, toutes ressources confondues. */
+/** Ce que vaut une troupe ou un bâtiment au score : son prix, toutes ressources confondues. (`paire` : à combien elles se partagent ce prix.) */
 function valeurDe(def) {
   let v = 0;
   for (const k in def.cost) v += def.cost[k];
-  return v;
+  return v / (def.paire || 1);
 }
 
 /**
@@ -200,6 +201,7 @@ export class World {
     this.transport = new Transport(this);   // les troupes à bord des navires (js/transport.js)
     this.formation = new Formation(this);   // l'ordre de bataille des groupes (js/formation.js)
     this.glace = new Glace(this);           // l'eau prise par un Grand Gel (js/glace.js)
+    this.ossements = new Ossements(this);   // ce que laissent les squelettes des Sans-Repos (js/ossements.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
     this.difficulty = DIFFICULTIES[this.difficultyId];
     this.time = 0;
@@ -299,6 +301,12 @@ export class World {
     const niveau = joueur ? joueur.niveaux[type] : 1;
     if (!base || !(niveau > 1)) return base;
     return joueur.defs[type] || (joueur.defs[type] = definitionAuNiveau(base, type, niveau));
+  }
+
+  /** Les places de population que prend cette troupe quand elle sort — toute la paire, chez les squelettes. */
+  placesDe(type, playerIndex) {
+    const def = this.defTroupe(type, playerIndex);
+    return (def.pop || 1) * (def.paire || 1);
   }
 
   // --- Mise en place --------------------------------------------------------
@@ -648,6 +656,7 @@ export class World {
     }
 
     this.pouvoirs.update(dt);
+    this.ossements.update();
     for (const player of this.players) this.updateAgeProgress(player, dt);
     for (const player of this.players) if (player.parts) tenirLesParts(this, player, dt);
     for (const ai of this.ais) ai.update(dt);
@@ -1360,8 +1369,9 @@ export class World {
     const owner = this.players[entity.playerIndex] || this.gaia;
     // Ce qu'un camp abat chez l'autre lui est compté, à son prix : le score s'en sert.
     const tueur = source && !this.allies(source.playerIndex, entity.playerIndex) ? this.players[source.playerIndex] : null;
-    if (tueur && !entity.isAnimal) tueur.stats.destroyed += valeurDe(entity.def);
+    if (tueur && !entity.isAnimal && !entity.jusque) tueur.stats.destroyed += valeurDe(entity.def);
     this.pouvoirs.chute(entity, tueur);
+    this.ossements.tomber(entity);
 
     if (entity.kind === 'unit') {
       const i = this.units.indexOf(entity);
@@ -1380,7 +1390,7 @@ export class World {
         for (const u of perdus) { u.garrisonedIn = null; this.killEntity(u, source); }
         if (entity.playerIndex === this.humanIndex) this.pushEvent({ type: 'notice', text: txt`Navire coulé, avec ${perdus.length} des vôtres à bord` });
       }
-      if (!entity.isAnimal) {
+      if (!entity.isAnimal && !entity.jusque) {   // (un squelette de passage n'est une perte pour personne)
         owner.stats.lost++;
         if (source && this.players[source.playerIndex]) this.players[source.playerIndex].stats.killed++;
       }
@@ -1475,7 +1485,7 @@ export class World {
 
   recomputePopulation() {
     for (const p of this.players) { p.pop = 0; p.popCap = 0; }
-    for (const u of this.units) if (!u.dead && !u.isAnimal) this.players[u.playerIndex].pop += u.def.pop || 1;
+    for (const u of this.units) if (!u.dead && !u.isAnimal && !u.jusque) this.players[u.playerIndex].pop += u.def.pop || 1;   // (un squelette de passage n'occupe aucune place)
     for (const b of this.buildings) {
       if (b.dead || !b.complete || !b.def.popBonus) continue;
       this.players[b.playerIndex].popCap += b.def.popBonus;
@@ -1620,36 +1630,42 @@ export class World {
 
   completeProduction(building, item) {
     if (item.kind === 'unit') {
-      const spawn = (UNIT_TYPES[item.id].naval && building.misALeau(item.id)) || building.spawnPoint();
-      const unit = this.spawnUnit(building.playerIndex, item.id, spawn.x, spawn.y);
-      this.players[building.playerIndex].stats.trained++;
-      const banc = unit.def.peche && building.rally
-        ? bancPres(this.map, Math.floor(building.rally.x / TILE), Math.floor(building.rally.y / TILE)) : null;
-      if (banc) {
-        unit.pecher(banc.tx, banc.ty);   // ralliement sur un banc de poissons : le bateau s'y met d'office
-      } else if (building.rally) {
-        const rallyEntity = building.rallyEntity && !building.rallyEntity.dead ? building.rallyEntity : null;
-        const r = building.rallyResource;
-        if (unit.isVillager && rallyEntity && rallyEntity.kind === 'building'
-            && rallyEntity.playerIndex === building.playerIndex
-            && (!rallyEntity.complete || rallyEntity.type === 'farm')) {
-          // Ralliement sur un chantier ou une ferme : le villageois s'y met
-          // direct — une ferme encore en chantier se bâtit d'abord.
-          if (rallyEntity.complete) unit.gatherFarm(rallyEntity);
-          else unit.buildAt(rallyEntity);
-        } else if (unit.isVillager && r && this.map.resourceAt(r.tx, r.ty)) {
-          // Point de ralliement sur une ressource : le villageois s'y met direct.
-          unit.gatherAt(r.tx, r.ty);
-        } else {
-          // Tout autre point (un camp, une maison, le sol) : on s'y rend.
-          unit.moveTo(building.rally.x, building.rally.y, !unit.isVillager);
-        }
-      }
-      this.pushEvent({ type: 'trained', unit, player: building.playerIndex });
+      // (Les squelettes sortent à plusieurs pour un seul prix : `paire`, js/config.js.)
+      for (let k = this.defTroupe(item.id, building.playerIndex).paire || 1; k > 0; k--) this.sortirDuBatiment(building, item);
     } else if (item.kind === 'tech') {
       this.applyTech(this.players[building.playerIndex], item.id);
       this.pushEvent({ type: 'tech', id: item.id, player: building.playerIndex });
     }
+  }
+
+  /** Une troupe toute neuve sort de son bâtiment, et va où il l'envoie. */
+  sortirDuBatiment(building, item) {
+    const spawn = (UNIT_TYPES[item.id].naval && building.misALeau(item.id)) || building.spawnPoint();
+    const unit = this.spawnUnit(building.playerIndex, item.id, spawn.x, spawn.y);
+    this.players[building.playerIndex].stats.trained++;
+    const banc = unit.def.peche && building.rally
+      ? bancPres(this.map, Math.floor(building.rally.x / TILE), Math.floor(building.rally.y / TILE)) : null;
+    if (banc) {
+      unit.pecher(banc.tx, banc.ty);   // ralliement sur un banc de poissons : le bateau s'y met d'office
+    } else if (building.rally) {
+      const rallyEntity = building.rallyEntity && !building.rallyEntity.dead ? building.rallyEntity : null;
+      const r = building.rallyResource;
+      if (unit.isVillager && rallyEntity && rallyEntity.kind === 'building'
+          && rallyEntity.playerIndex === building.playerIndex
+          && (!rallyEntity.complete || rallyEntity.type === 'farm')) {
+        // Ralliement sur un chantier ou une ferme : le villageois s'y met
+        // direct — une ferme encore en chantier se bâtit d'abord.
+        if (rallyEntity.complete) unit.gatherFarm(rallyEntity);
+        else unit.buildAt(rallyEntity);
+      } else if (unit.isVillager && r && this.map.resourceAt(r.tx, r.ty)) {
+        // Point de ralliement sur une ressource : le villageois s'y met direct.
+        unit.gatherAt(r.tx, r.ty);
+      } else {
+        // Tout autre point (un camp, une maison, le sol) : on s'y rend.
+        unit.moveTo(building.rally.x, building.rally.y, !unit.isVillager);
+      }
+    }
+    this.pushEvent({ type: 'trained', unit, player: building.playerIndex });
   }
 
   cancelProduction(building, index) {
@@ -1684,6 +1700,8 @@ export class World {
       case 'chaine': mods.chaine = 50; break;
       // Les Boréens : au corps à corps, leurs troupes ignorent un peu de l'armure d'en face (computeDamage, js/entities.js).
       case 'haches': mods.perceArmure += 2; break;
+      // Sans-Repos : les os attendent plus longtemps, et se relèvent entiers (js/ossements.js).
+      case 'rites': mods.osDurables = 20; mods.vieRelevee = 100; break;
     }
   }
 

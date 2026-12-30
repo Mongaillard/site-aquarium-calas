@@ -592,6 +592,7 @@ class Game {
         case 'melee': if (mine && event.combat) this.musique.coup(); if (this.world.isVisible(event.x, event.y)) this.audio.play('melee'); break;
         case 'shoot': if (mine && event.combat) this.musique.coup(); if (this.world.isVisible(event.x, event.y)) this.audio.play(event.magie ? 'sort' : 'shoot'); break;
         case 'heal': if (this.world.isVisible(event.x, event.y)) this.audio.play('soin'); break;
+        case 'releve': if (this.world.isVisible(event.x, event.y)) this.audio.play('releve'); break;
         // (Un bâtiment s'effondre ; une troupe ou une bête tombe.)
         case 'destroyed': if (this.world.isVisible(event.x, event.y)) this.audio.play(event.entity && event.entity.kind === 'building' ? 'destroyed' : 'death'); break;
         case 'notice': this.ui.toast(event.text, 'warn'); break;
@@ -1451,6 +1452,7 @@ class Game {
       this.ui.toast(e.geste === 'maree' ? txt('La marée est haute : touchez son bouton, puis l’endroit où l’eau doit monter')
         : e.geste === 'rage' ? txt('Le clan est en rage : touchez le cor pour sonner la charge !')
           : e.geste === 'gel' ? txt('Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler')
+          : e.geste === 'levee' ? txt('La Levée est prête : touchez son bouton, puis l’endroit d’où vos morts doivent sortir')
             : txt('Assez de poussière pour un sort : touchez un bouton, puis le terrain'), 'good');
     } else if (e.type === 'midi') {
       this.audio.play('midi');
@@ -1480,8 +1482,9 @@ class Game {
       this.audio.play('portail');
       if (!ami) { this.foyers.signaler(e.x2, e.y2); this.ui.toast(txt('Un portail ennemi s’ouvre ! Touchez pour voir où'), 'error', () => { this.lastAttackPoint = { x: e.x2, y: e.y2 }; this.voirAttaque(); }); }
     } else if (vu || ami) {
-      this.audio.play(e.geste === 'maree' || e.geste === 'gel' ? e.geste : 'sort');
+      this.audio.play(e.geste === 'maree' || e.geste === 'gel' || e.geste === 'levee' ? e.geste : 'sort');
       if (!ami) this.ui.toast(e.geste === 'maree' ? txt('Marée ennemie : sortez vos soldats de l’eau') : e.geste === 'pluie' ? txt('Pluie d’étoiles : écartez vos soldats du cercle !')
+        : e.geste === 'levee' ? txt('La terre s’ouvre : des squelettes ennemis en sortent. Ils ne tiennent que 30 secondes')
         : e.geste === 'gel' ? txt('Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts') : txt('Un dôme protège l’ennemi : vos flèches n’y entrent pas'), 'warn', voir);
     }
   }

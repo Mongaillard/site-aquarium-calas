@@ -552,6 +552,8 @@ export default {
 
   // Le Grand Gel des Boréens (js/pouvoirs.js).
   "Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler": "The Great Freeze is ready: tap its button, then the place to freeze",
+  "La Levée est prête : touchez son bouton, puis l’endroit d’où vos morts doivent sortir": "The Rising is ready: tap its button, then the place your dead should rise from",
+  "La terre s’ouvre : des squelettes ennemis en sortent. Ils ne tiennent que 30 secondes": "The earth opens: enemy skeletons are climbing out. They only last 30 seconds",
   "La glace craque ! Ramenez vos troupes à terre": "The ice is cracking! Bring your troops back to land",
   "La glace a cédé sous {0} des vôtres": "The ice gave way under {0} of yours",
   "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Enemy Great Freeze: get your soldiers out of the frost, they take more damage in it",

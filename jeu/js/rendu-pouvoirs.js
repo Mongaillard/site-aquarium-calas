@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Ce que l'on voit des pouvoirs (js/pouvoirs.js), pour l'œil seulement : l'eau qui monte, la lumière de midi, la rage
-// aux pieds des guerriers, les puits d'étoiles, la pluie, le dôme, le portail, le givre (js/rendu-gel.js) — et le cercle de visée sous le doigt.
+// aux pieds des guerriers, les puits d'étoiles, la pluie, le dôme, le portail, le givre (js/rendu-gel.js), la terre qui s'ouvre (js/rendu-ossements.js) — et le cercle de visée sous le doigt.
 //
 // Comme les sorts (js/sorts.js) : tout se place en coordonnées du monde (x, y au sol, h au-dessus) et la vue qui
 // dessine fournit `P(x, y, h)`, le point à l'écran { x, y, k }. La vue classique appelle `sous` (avant les troupes)
@@ -13,9 +13,9 @@ import { POUVOIRS, POUSSIERE, soleilA } from './pouvoirs.js';
 import { RenduGel, forceDuGel, preparerLeGel } from './rendu-gel.js';
 import { clamp } from './utils.js';
 
-const TOUR = Math.PI * 2;
+export const TOUR = Math.PI * 2;
 const doux = (t) => { const u = clamp(t, 0, 1); return u * u * (3 - 2 * u); };
-const alea = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+export const alea = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const rvb = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
 const ASTRE = '#7f7bff', ASTRE_VIF = '#bfe0ff', ROUGE = '#ff5a1f', OR = '#ffc24a';
 
@@ -33,7 +33,7 @@ function halo(couleur) {
   lueurs.set(couleur, c);
   return c;
 }
-function lueur(ctx, x, y, r, couleur, force, plat = 1) {
+export function lueur(ctx, x, y, r, couleur, force, plat = 1) {
   if (force <= 0.01 || r <= 0.3) return;
   ctx.globalAlpha = Math.min(1, force);
   ctx.drawImage(halo(couleur), x - r, y - r * plat, r * 2, r * 2 * plat);
@@ -48,7 +48,7 @@ function brillant(ctx, x, y, r, tourne = 0) {
 let planche = null;
 const decoupes = new Map();
 /** Un objet rendu dans Blender, pris sur la planche des icônes et mis sur sa toile ; null tant qu'elle n'est pas arrivée. */
-function objetRendu(nom) {
+export function objetRendu(nom) {
   const fait = decoupes.get(nom);
   if (fait || typeof Image === 'undefined') return fait || null;
   if (!planche) { planche = new Image(); planche.src = PLANCHE_OBJETS.image; }
@@ -163,7 +163,7 @@ export class RenduPouvoirs {
     for (const z of w.pouvoirs.zones) {
       if (!this.seVoit(z)) continue;
       if (z.genre === 'maree') this.poserLEau(ctx, z);
-      else if (z.genre === 'gel') continue;   // (posé plus haut, avec ceux qui fondent)
+      else if (z.genre === 'gel' || z.genre === 'levee') continue;   // (posé plus haut, avec ceux qui fondent ; js/rendu-ossements.js)
       else for (const [x, y, r, c, a] of this.cerclesDe(z)) this.cercleAuSol(ctx, x, y, r, c, a, t);
     }
     const remous = w.pouvoirs.zones.filter((z) => z.genre === 'maree' && this.seVoit(z));
@@ -460,7 +460,7 @@ export class RenduPouvoirs {
       ctx.fillStyle = '#1b1658'; brillant(ctx, p.x * un, p.y * un, Math.max(6, k * 2.7)); ctx.fillStyle = '#c9d8ff'; brillant(ctx, p.x * un, p.y * un, Math.max(4.4, k * 2));
     }
     for (const z of w.pouvoirs.zones) {
-      const c = z.genre === 'maree' ? '#5fe0ff' : z.genre === 'gel' ? '#eef9ff' : '#b9a9ff', pouls = 0.65 + 0.35 * Math.sin(this.temps * 6);
+      const c = z.genre === 'maree' ? '#5fe0ff' : z.genre === 'gel' ? '#eef9ff' : z.genre === 'levee' ? '#5dff8e' : '#b9a9ff', pouls = 0.65 + 0.35 * Math.sin(this.temps * 6);
       ctx.strokeStyle = c; ctx.lineWidth = 1.6;
       if (z.genre === 'portail') for (const [x, y] of [[z.x, z.y], [z.x2, z.y2]]) { ctx.globalAlpha = pouls; ctx.beginPath(); ctx.arc(x * un, y * un, Math.max(5, k * 2.4), 0, TOUR); ctx.stroke(); }
       else if (this.seVoit(z)) { ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(z.x * un, z.y * un, Math.max(3, z.rayon * un), 0, TOUR); ctx.stroke(); }

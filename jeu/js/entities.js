@@ -204,6 +204,7 @@ export class Unit extends Entity {
     this.fleeUntil = 0;     // mise à l'abri en cours (piloté par l'IA)
     this.rallyAfterFight = null;  // destination d'un déplacement interrompu par un combat
     this.cassantJusque = 0;       // frappée par un Géant de givre : cassante jusqu'à cette heure (Pouvoirs.cassante)
+    this.jusque = 0; this.relevee = false; this.repriseDuRite = 0; this.leve = 0;   // un squelette de passage, un squelette relevé, un nécromancien (js/ossements.js)
     this.breche = null;           // mur que l'on perce pour atteindre sa cible : { cible, auto, revoir } (voir percer)
     this.reprise = null;          // bâtiment délaissé le temps d'une riposte : { batiment, auto, x, y }
     this.posteAvantAbri = null;   // poste quitté au son de la cloche, repris en sortant
@@ -729,6 +730,8 @@ export class Unit extends Entity {
     if (this.def.regen && this.hp < this.maxHp && this.world.time - this.lastHitAt >= HORS_DU_COMBAT) {
       this.hp = Math.min(this.maxHp, this.hp + this.def.regen * dt);
     }
+    if (this.leve > this.world.time) return;   // (un squelette qui se remet debout : js/ossements.js)
+    if (this.def.releve) this.world.ossements.oeuvrer(this, dt);   // (un nécromancien : js/ossements.js)
     if (this.repathCooldown > 0) this.repathCooldown -= dt;
     if (this.approcheSuspendue > 0) this.approcheSuspendue -= dt;
     if (this.gatherAnim > 0) this.gatherAnim -= dt;
@@ -1946,7 +1949,7 @@ export class Building extends Entity {
     if (this.queue.length === 0) return;
     const item = this.queue[0];
     // Il faut la place de l'unité entière : une Hydre en occupe trois.
-    if (item.kind === 'unit' && this.player.pop + (UNIT_TYPES[item.id].pop || 1) > this.player.popCap) {
+    if (item.kind === 'unit' && this.player.pop + this.world.placesDe(item.id, this.playerIndex) > this.player.popCap) {
       this.world.notifyPopBlocked(this.playerIndex);
       return;
     }

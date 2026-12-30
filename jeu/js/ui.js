@@ -400,7 +400,7 @@ export class UI {
     this.setText('food', this.nodes.food, formatNumber(player.resources.food));
     this.setText('wood', this.nodes.wood, formatNumber(player.resources.wood));
     this.setText('gold', this.nodes.gold, formatNumber(player.resources.gold));
-    this.setText('pop', this.nodes.pop, `${player.pop}/${player.popCap}`);
+    this.setText('pop', this.nodes.pop, `${Math.ceil(player.pop)}/${player.popCap}`);
     this.nodes.pop.classList.toggle('warn', player.pop >= player.popCap);
 
     const ageName = AGES[player.age].name;

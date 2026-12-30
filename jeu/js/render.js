@@ -25,6 +25,8 @@ import { clamp, bruitPeriodique } from './utils.js';
 import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerEclair, Sorts, versVueClassique } from './sorts.js';
 import { RenduPouvoirs } from './rendu-pouvoirs.js';
+import { RenduOssements } from './rendu-ossements.js';
+import { OSSEMENTS } from './ossements.js';
 import { dessinerPasserelle, hautDuMat, porteeParLaPlanche, rangDeLaPasserelle, rangSurLaPlanche } from './passerelle.js';
 import { dessinerBancs, dessinerSillages, dessinerNaufrage, poseNavire, tracerCarene } from './rendu-mer.js';
 import { Lumiere } from './lumiere.js';
@@ -602,6 +604,7 @@ export class Renderer {
     this.effetsVus = new WeakSet();
     this.sorts = new Sorts(this);   // flèches, sorts, impacts (js/sorts.js)
     this.pouvoirs = new RenduPouvoirs(this);   // marée, midi, rage, étoiles (js/rendu-pouvoirs.js)
+    this.ossements = new RenduOssements(this); // les os des squelettes, et ceux qui se relèvent (js/rendu-ossements.js)
     chargerSprites();
     this.paysage = paysageDe(world.climatId);   // les sols, leurs couleurs et ce qu'une troupe y laisse (js/climats.js)
     this.traces = new Traces();
@@ -806,11 +809,13 @@ export class Renderer {
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
     this.pouvoirs.sous(ctx);
+    this.ossements.sous(ctx);
     this.sorts.dessinerSous(ctx, versVueClassique);
     this.drawEntities();
     this.sorts.dessiner(ctx, versVueClassique);
     this.drawEffects();
     this.pouvoirs.dessus(ctx, versVueClassique);
+    this.ossements.dessus(ctx, versVueClassique);
     this.drawParticules();
     dessinerOiseaux(this, view, true);
     if (!this.ghost?.trace) this.drawGhost();
@@ -2592,6 +2597,9 @@ export class Renderer {
     // `image` est une position dans l'animation, fraction d'image comprise :
     // poserImage3D en dessine l'image la plus proche.
     let clip = null, image = 0, angle = u.facing;
+    // Un squelette qui se relève (js/ossements.js) : sa chute, à l'envers.
+    const debout = u.leve - this.world.time - (this.sousPas || 0);
+    if (debout > 0 && clips.mort && !sprite.attente) return { clip: clips.mort, image: positionImage(clips.mort, clips.mort.duree * Math.min(1, debout / OSSEMENTS.lever)), angle };
     const cible = this.cibleDe(u);
     const versCible = () => (cible ? Math.atan2(cible.y - u.y, cible.x - u.x) : u.facing);
     const parHorloge = (c) => positionImage(c, this.horloge + (u.id % 7) * 0.37 * c.duree);
