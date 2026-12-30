@@ -2611,6 +2611,9 @@ export class Renderer {
     // recharge, lâche avec le jeu, puis finit son geste.
     let tCoup = -1;
     const { lacher } = clips.attaque;
+    // Un nécromancien qui relève les siens : le geste entier, ses bras montent en même temps que le squelette.
+    const rite = this.world.time + (this.sousPas || 0) - u.rite;
+    if (u.def.releve && !anim.avance && rite >= 0 && rite < clips.attaque.duree) return { clip: clips.attaque, image: positionImage(clips.attaque, rite), angle };
     if (lacher != null) {
       const cadence = u.def.attackSpeed || 2;
       if (anim.depuisCoup >= 0 && anim.depuisCoup < clips.attaque.duree - lacher) tCoup = lacher + anim.depuisCoup;
@@ -2754,13 +2757,22 @@ export class Renderer {
   }
 
   /**
+   * Les corps que l'on voit à terre, dans les deux vues : { type, joueur, x, y, facing, vue, ecoule (depuis la chute), force }, et `effet` d'où il vient (une épave est suivie d'image en image).
+   * Ceux des squelettes attendent un nécromancien (js/ossements.js) ; les autres s'effacent vite.
+   */
+  *corpsATerre() {
+    const w = this.world, s = this.sousPas || 0;
+    for (const fx of w.effects) if (fx.kind === 'cadavre' && w.isVisible(fx.x, fx.y)) yield { ...fx, effet: fx, ecoule: fx.max - fx.life + s, force: Math.min(1, fx.life / 1.5) };
+    for (const o of w.ossements.tas) if (w.isVisible(o.x, o.y)) yield { ...o, joueur: o.camp, vue: o.vue ?? -1, ecoule: w.time - o.ne + s, force: Math.max(0, Math.min(1, (o.fin - w.time) / 2)) };
+  }
+
+  /**
    * Les morts des unités en 3D : la chute, puis le corps à terre qui
    * s'efface. Sous les vivants — on marche à côté, pas dessous.
    */
   dessinerCadavres() {
     const ctx = this.ctx;
-    for (const fx of this.world.effects) {
-      if (fx.kind !== 'cadavre' || !this.world.isVisible(fx.x, fx.y)) continue;
+    for (const fx of this.corpsATerre()) {
       const sprite = spriteDe(fx.type, this.world.players[fx.joueur]?.civ);
       if (!sprite || sprite.attente) continue;   // (son image d'attente est debout : pas pour un corps)
       if (UNIT_TYPES[fx.type]?.naval) {
@@ -2769,9 +2781,8 @@ export class Renderer {
         continue;
       }
       const clip = sprite.def.clips.mort;
-      const ecoule = fx.max - fx.life + (this.sousPas || 0);
-      const image = positionImage(clip, ecoule);
-      ctx.globalAlpha = Math.min(1, fx.life / 1.5);
+      const image = positionImage(clip, fx.ecoule);
+      ctx.globalAlpha = fx.force;
       // Le corps tombe dans la vue où la troupe était montrée (voir vueDe), pas un quart de tour à côté.
       const vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8), sol = fx.y + (UNIT_TYPES[fx.type]?.radius || 9) * 0.45;
       if (sprite.def.ombre) this.poserOmbre3D(sprite.def.ombre, clip, vue, image, fx.x, sol);

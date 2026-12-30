@@ -1371,7 +1371,7 @@ export class World {
     const tueur = source && !this.allies(source.playerIndex, entity.playerIndex) ? this.players[source.playerIndex] : null;
     if (tueur && !entity.isAnimal && !entity.jusque) tueur.stats.destroyed += valeurDe(entity.def);
     this.pouvoirs.chute(entity, tueur);
-    this.ossements.tomber(entity);
+    const os = this.ossements.tomber(entity);
 
     if (entity.kind === 'unit') {
       const i = this.units.indexOf(entity);
@@ -1399,7 +1399,8 @@ export class World {
       if (!enMer) this.effects.push({ kind: 'death', x: entity.x, y: entity.y, life: 1.2, max: 1.2, color: owner.color.main });
       // Le corps reste un moment à terre : une unité en 3D y joue sa chute
       // (voir Renderer.dessinerCadavres) ; les autres n'en dessinent rien.
-      if (!entity.isAnimal && !enMer) {
+      // Un squelette dont les os attendent un nécromancien n'en a pas besoin : ses os sont son corps (js/ossements.js).
+      if (!entity.isAnimal && !enMer && !os) {
         this.effects.push({
           kind: 'cadavre', x: entity.x, y: entity.y, type: entity.type, facing: entity.facing,
           // La vue sous laquelle le rendu montrait la troupe (état d'affichage seul ; -1 sans rendu).

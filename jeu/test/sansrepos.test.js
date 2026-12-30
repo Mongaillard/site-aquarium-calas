@@ -76,6 +76,9 @@ console.log('--- Les ossements ---');
   const w = partie(), O = plaine(w), s = poser(w, 0, 'militia', O.x, O.y), autre = poser(w, 0, 'champion', O.x + 40, O.y);
   w.killEntity(s, null); w.killEntity(autre, null);
   check('un squelette laisse des os, un Chevalier revenant n’en laisse pas', w.ossements.tas.length === 1 && w.ossements.tas[0].type === 'militia');
+  const corps = (type) => w.effects.filter((fx) => fx.kind === 'cadavre' && fx.type === type).length;
+  check('son corps est ce tas d’os, on ne le voit pas deux fois ; celui du Chevalier s’efface comme les autres', corps('militia') === 0 && corps('champion') === 1);
+  check('la vue où il est tombé n’entre pas dans la sauvegarde', !('vue' in w.ossements.etat().tas[0]) && 'vue' in w.ossements.tas[0]);
   avancer(w, OSSEMENTS.duree - 1); const la = w.ossements.tas.length; avancer(w, 2);
   check('ils restent leur temps, puis tombent en poussière', la === 1 && w.ossements.tas.length === 0);
 
@@ -85,6 +88,7 @@ console.log('--- Les ossements ---');
   for (const u of morts) x.killEntity(u, null);
   avancer(x, 0.3);
   check('un nécromancien proche en relève un aussitôt, avec la moitié de sa vie', miens(x, 'militia').length === 1 && miens(x, 'militia')[0].hp === Math.round(troupeDe('militia', 'mort').hp / 2) && miens(x, 'militia')[0].relevee);
+  check('… et son geste part au même instant', x.time - n.rite < 0.35 && loin.rite < 0);
   avancer(x, n.def.releve.cadence * 2 + 0.5);
   check('… puis les autres, l’un après l’autre', miens(x, 'militia').length === 3 && x.ossements.tas.length === 0);
   check('… et celui qui est trop loin ne fait rien', loin.repriseDuRite <= 0);

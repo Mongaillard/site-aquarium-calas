@@ -444,6 +444,7 @@ class Game {
       const civ = this.world.players[fx.joueur]?.civ;
       couples.set(`${fx.type}|${civ}`, [fx.type, civ]);
     }
+    for (const { type, camp } of this.world.ossements.tas) couples.set(`${type}|${this.world.players[camp]?.civ}`, [type, this.world.players[camp]?.civ]);
     // (Scénario : ce qui va entrer sous peu est déjà en préparation — voir veiller. Le ménage n'y touche pas.)
     if (this.scenario) {
       const civ = this.world.players[this.scenario.ennemi].civ;

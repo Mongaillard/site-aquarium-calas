@@ -1113,12 +1113,13 @@ export class Vue360 {
         const s = fx.size * TILE * 0.5, f = 0.35 + clamp(fx.life / fx.max, 0, 1) * 0.4;
         for (let i = 0; i < 5; i++) this.marquer(0, fx.x + Math.cos(i * 2.1) * s * 0.55, fx.y + Math.sin(i * 1.7) * s * 0.55, s * 0.36, s * 0.3, i, [0.29, 0.26, 0.23], f);
       }
-      if (fx.kind !== 'cadavre' || !monde.isVisible(fx.x, fx.y)) continue;
-      const def = UNIT_TYPES[fx.type], x = fx.x / TILE, z = fx.y / TILE, ecoule = fx.max - fx.life + (rendu.sousPas || 0);
-      if (def?.naval) { this.naufrage(fx, def, ecoule); continue; }
+    }
+    for (const fx of rendu.corpsATerre()) {
+      const def = UNIT_TYPES[fx.type], x = fx.x / TILE, z = fx.y / TILE, { ecoule, force } = fx;
+      if (def?.naval) { this.naufrage(fx.effet, def, ecoule); continue; }
       const sprite = spriteDe(fx.type, monde.players[fx.joueur]?.civ);
       if (!sprite || sprite.attente) continue;
-      const clip = sprite.def.clips.mort, image = positionImage(clip, ecoule), force = Math.min(1, fx.life / 1.5);
+      const clip = sprite.def.clips.mort, image = positionImage(clip, ecoule);
       const vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8), cap = Math.PI / 2 - vue * DEMI_TOUR;
       if (sprite.def.ombre) this.ombreExacte(sprite.def.ombre, clip, vue, image, x, z, force);
       this.vignette(this.sourceDe(clip, fx.joueur), clip, ((Math.round(this.angleVu(cap) / DEMI_TOUR) % 8) + 8) % 8, image, x, z, force);

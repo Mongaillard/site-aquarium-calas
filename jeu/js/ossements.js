@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Les ossements (les Sans-Repos) : une armée nombreuse et faible, que ses nécromanciens relèvent.
 //
-//   Un squelette tombe : ses os restent à terre (OSSEMENTS.duree). Un nécromancien arrêté non loin les relève, un à la
+//   Un squelette tombe : son corps reste à terre (OSSEMENTS.duree). Un nécromancien arrêté non loin les relève, un à la
 //   fois, avec la moitié de sa vie. Relevé une fois, il ne laisse plus rien. On bat donc cette armée en visant d'abord
 //   ses nécromanciens, ou en la repoussant loin de ses morts.
 //   La Levée (js/pouvoirs.js) et le Dragon abattu font sortir de terre des squelettes de passage : ils n'occupent aucune
@@ -26,15 +26,18 @@ export class Ossements {
     this.prochain = 1;
   }
 
-  /** Une troupe vient de tomber : ce qu'elle laisse. */
+  /** Une troupe vient de tomber : ce qu'elle laisse. Rend ses os, s'ils attendent un nécromancien ; sinon rien. */
   tomber(e) {
     const w = this.world;
-    if (e.kind !== 'unit' || e.isAnimal || w.map.planDe(e.x, e.y) >= 0) return;   // (tombée à l'eau : rien ne reste)
+    if (e.kind !== 'unit' || e.isAnimal || w.map.planDe(e.x, e.y) >= 0) return null;   // (tombée à l'eau : rien ne reste)
     if (e.def.laisse && !e.jusque) this.sortir(e.playerIndex, e.x, e.y, e.def.laisse);
-    if (!e.def.os || e.jusque || e.relevee) return;
+    if (!e.def.os || e.jusque || e.relevee) return null;
     if (this.tas.length >= OSSEMENTS.tasMax) this.tas.shift();
     const duree = OSSEMENTS.duree + (w.players[e.playerIndex].mods.osDurables || 0);
-    this.tas.push({ id: this.prochain++, x: e.x, y: e.y, type: e.type, camp: e.playerIndex, facing: e.facing, ne: w.time, fin: w.time + duree });
+    // (`vue` : celle où le rendu montrait la troupe, pour qu'elle y tombe et y reste ; pour l'œil seulement, hors sauvegarde.)
+    const o = { id: this.prochain++, x: e.x, y: e.y, type: e.type, camp: e.playerIndex, facing: e.facing, vue: e._vue3d ? e._vue3d.k : -1, ne: w.time, fin: w.time + duree };
+    this.tas.push(o);
+    return o;
   }
 
   /** Les os tombés en poussière s'en vont, et les squelettes de passage avec leur heure. */
@@ -56,7 +59,8 @@ export class Ossements {
     }
     if (!choix) return;
     u.repriseDuRite = u.def.releve.cadence;
-    u.attackCooldown = u.def.attackSpeed;   // (son geste, et il ne soigne pas en même temps)
+    u.attackCooldown = u.def.attackSpeed;   // (il ne soigne pas en même temps)
+    u.rite = this.world.time;               // (son geste, joué en entier : ses bras montent avec le squelette. Voir poseModele3D, js/render.js)
     u.faceTowards(choix.x, choix.y);
     this.relever(choix);
   }
@@ -92,14 +96,11 @@ export class Ossements {
     const w = this.world;
     u.facing = facing;
     u.leve = w.time + OSSEMENTS.lever;
-    // (Son corps à terre se redresse : on ne le voit pas deux fois. Voir poseModele3D, js/render.js.)
-    const corps = w.effects.findIndex((fx) => fx.kind === 'cadavre' && fx.joueur === u.playerIndex && fx.type === u.type && dist2(fx.x, fx.y, u.x, u.y) < 16);
-    if (corps >= 0) w.effects.splice(corps, 1);
     w.effects.push({ kind: 'lever', x: u.x, y: u.y, life: OSSEMENTS.lever + 0.5, max: OSSEMENTS.lever + 0.5 });
     w.pushEvent({ type: 'releve', x: u.x, y: u.y, player: u.playerIndex });
   }
 
-  etat() { return { tas: this.tas.map((o) => ({ ...o })), prochain: this.prochain }; }
+  etat() { return { tas: this.tas.map(({ vue, ...o }) => o), prochain: this.prochain }; }
 
   reprendre(e) {
     if (!e || !Array.isArray(e.tas)) return;

@@ -208,7 +208,7 @@ export class Unit extends Entity {
     this.fleeUntil = 0;     // mise à l'abri en cours (piloté par l'IA)
     this.rallyAfterFight = null;  // destination d'un déplacement interrompu par un combat
     this.cassantJusque = 0;       // frappée par un Géant de givre : cassante jusqu'à cette heure (Pouvoirs.cassante)
-    this.jusque = 0; this.relevee = false; this.repriseDuRite = 0; this.leve = 0;   // un squelette de passage, un squelette relevé, un nécromancien (js/ossements.js)
+    this.jusque = 0; this.relevee = false; this.repriseDuRite = 0; this.leve = 0; this.rite = -9;   // un squelette de passage, un squelette relevé, un nécromancien (js/ossements.js)
     this.breche = null;           // mur que l'on perce pour atteindre sa cible : { cible, auto, revoir } (voir percer)
     this.reprise = null;          // bâtiment délaissé le temps d'une riposte : { batiment, auto, x, y }
     this.posteAvantAbri = null;   // poste quitté au son de la cloche, repris en sortant

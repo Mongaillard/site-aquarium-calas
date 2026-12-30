@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Ce que l'on voit des ossements (js/ossements.js), pour l'œil seulement : les tas d'os laissés par les squelettes, le feu
+// Ce que l'on voit des ossements (js/ossements.js), pour l'œil seulement : la lueur des corps qui peuvent se relever, le feu
 // vert de ceux qui se relèvent, et la terre qui s'ouvre sous une Levée (js/pouvoirs.js).
 //
 // Mêmes règles que js/rendu-pouvoirs.js : `sous` pour la vue classique, `marques` pour celle à 360°, puis `dessus` dans
@@ -8,38 +8,15 @@
 
 import { TILE } from './config.js';
 import { POUVOIRS } from './pouvoirs.js';
-import { lueur, objetRendu, alea, TOUR } from './rendu-pouvoirs.js';
+import { lueur, alea, TOUR } from './rendu-pouvoirs.js';
 import { clamp } from './utils.js';
 
 export const VERT = '#5dff8e', VERT_VIF = '#d2ffe0';
-/** Le côté du tas d'os sur la carte, en points du monde. */
-const COTE = TILE * 1.3;
-
-let tas = null;
-/** Le tas d'os et son ombre, sur une seule toile (la vue à 360° la pose à plat) ; null tant que la planche n'est pas arrivée. */
-function imageDuTas() {
-  const im = tas ? null : objetRendu('ossements');
-  if (!im) return tas;
-  tas = document.createElement('canvas'); tas.width = tas.height = 192;
-  const g = tas.getContext('2d');
-  g.shadowColor = 'rgba(12,8,4,.85)'; g.shadowBlur = 12; g.shadowOffsetX = 5; g.shadowOffsetY = 7;   // (pas de `filter` : Safari l'ignore)
-  g.drawImage(im, 10, 10, 172, 172);
-  return tas;
-}
 
 export class RenduOssements {
   constructor(rendu) { this.rendu = rendu; this.fentes = new Map(); }
 
   get monde() { return this.rendu.world; }
-
-  /** Les tas que l'on voit d'ici, et leur force : ils paraissent quand le corps s'efface, et partent en poussière. */
-  *vus() {
-    const w = this.monde;
-    for (const o of w.ossements.tas) {
-      const f = clamp((w.time - o.ne - 3.9) / 1.4, 0, 1) * clamp((o.fin - w.time) / 2, 0, 1);
-      if (f > 0.02 && w.isVisible(o.x, o.y)) yield [o, f];
-    }
-  }
 
   /** Les Levées en cours que l'on voit : [la zone, ce qu'elle a d'ouvert]. */
   *levees() {
@@ -88,16 +65,11 @@ export class RenduOssements {
   // --- La vue classique : au sol, sous les troupes -------------------------------------
 
   sous(ctx) {
-    const im = this.monde.ossements.tas.length ? imageDuTas() : null;
     ctx.save();
     for (const [z, f] of this.levees()) {
       const c = this.fente(z), k = z.rayon * 2.1 * (0.55 + 0.45 * f);
       lueur(ctx, z.x, z.y, z.rayon * 1.15, VERT, 0.42 * f);
       ctx.globalAlpha = Math.min(1, f * 1.6); ctx.drawImage(c, z.x - k / 2, z.y - k / 2, k, k);
-    }
-    if (im) for (const [o, f] of this.vus()) {
-      ctx.globalAlpha = f;
-      ctx.save(); ctx.translate(o.x, o.y + 3); if (o.id % 2) ctx.scale(-1, 1); ctx.drawImage(im, -COTE / 2, -COTE / 2, COTE, COTE); ctx.restore();
     }
     ctx.restore();
   }
@@ -105,12 +77,10 @@ export class RenduOssements {
   // --- La vue à 360° : les mêmes choses, posées au sol ---------------------------------
 
   marques(vue) {
-    const im = this.monde.ossements.tas.length ? imageDuTas() : null;
     for (const [z, f] of this.levees()) {
       vue.marquer(0, z.x, z.y, z.rayon * 1.15, z.rayon * 1.15, 0, [0.36, 1, 0.56], 0.42 * f);
       vue.poserAPlat(this.fente(z), 1, z.x, z.y, z.rayon * 2.1 * (0.55 + 0.45 * f), Math.min(1, f * 1.6));
     }
-    if (im) for (const [o, f] of this.vus()) vue.poserAPlat(im, 1, o.x, o.y, COTE, f);
   }
 
   // --- Par-dessus les troupes, dans les deux vues --------------------------------------
@@ -120,6 +90,11 @@ export class RenduOssements {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const [z, f] of this.levees()) for (let i = 0; i < 14; i++) this.langue(ctx, P, z.x + Math.cos(i * 2.4) * z.rayon * 0.9 * Math.sqrt((i + 0.5) / 14), z.y + Math.sin(i * 2.4) * z.rayon * 0.9 * Math.sqrt((i + 0.5) / 14), t + i * 0.37, f * 0.8);
+    // Un corps qui peut encore se relever luit à peine : on sait lesquels, et combien de temps.
+    for (const o of w.ossements.tas) {
+      const f = clamp((w.time - o.ne - 1) / 1.5, 0, 1) * clamp((o.fin - w.time) / 2, 0, 1), s = f > 0 && w.isVisible(o.x, o.y) ? P(o.x, o.y, 3) : null;
+      if (s) lueur(ctx, s.x, s.y, TILE * 0.62 * s.k, VERT, f * (0.2 + 0.07 * Math.sin(t * 2.6 + o.id)), 0.6);
+    }
     for (const fx of w.effects) {
       if (fx.kind !== 'lever' || !w.isVisible(fx.x, fx.y)) continue;
       const v = clamp(fx.life / fx.max, 0, 1), s = P(fx.x, fx.y, 4);
