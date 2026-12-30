@@ -12,7 +12,7 @@ PEUPLES={'atlante':dict(dossier='',heros=[('pretresse',.90,.175,1.00),('triton',
  'orque':dict(dossier='orques/',heros=[('orc-gobelin',.72,.185,1.03),('orc-chamane',.88,.815,1.05),('orc-gros-bouclier',.96,.50,1.07)],ciel=((38,44,42),(104,102,74),(214,166,92),(250,214,140)),brume=(176,152,98),vue=(28,9),cap=(1.05,.52,.72)),
  'mage':dict(dossier='mages/',heros=[('mage-guerisseuse',.82,.205,1.03),('mage-garde',.84,.80,1.04),('mage-mage',.95,.505,1.05)],ciel=((26,22,62),(92,66,128),(232,150,138),(255,212,176)),brume=(196,140,160),vue=(28,9),cap=(1.0,.52,.72)),
  'boreen':dict(dossier='boreens/',heros=[('nor-voyante',1.05,.345,1.00),('nor-berserker',1.03,.805,1.03),('nor-guerrier',.95,.5725,1.06)],tuile=(30,100,720),ciel=((24,40,62),(78,112,136),(176,196,200),(238,232,214)),brume=(168,188,200),vue=(28,9),cap=(1.05,.52,.72)),
- 'mort':dict(dossier='morts/',heros=[('mor-necromancien',.88,.195,1.03),('mor-soldat',.82,.81,1.03),('mor-revenant',.96,.505,1.07)],ciel=((16,22,30),(44,62,62),(108,138,104),(206,222,160)),brume=(98,122,104),vue=(28,9),cap=(1.05,.52,.74))}
+ 'mort':dict(dossier='morts/',heros=[('mor-necromancien',1.06,.835,1.08),('mor-soldat',.82,.135,1.05),('mor-revenant',.96,.455,1.07)],ciel=((16,22,30),(44,62,62),(108,138,104),(206,222,160)),brume=(98,122,104),vue=(28,9),cap=(1.05,.52,.74))}
 def fond(p):
     import bpy,mathutils,math; P=PEUPLES[p]; b=os.path.join(ICI,'..','sortie','maquettes',P['dossier']+'centre-ville'); z=np.load(b+'.npz'); v,tri,uv=z['v'],z['tri'],z['uv']
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene; me=bpy.data.meshes.new('c'); me.from_pydata(v.tolist(),[],tri.tolist()); u=me.uv_layers.new(); u.data.foreach_set('uv',uv.reshape(-1)); o=bpy.data.objects.new('c',me); sc.collection.objects.link(o)
