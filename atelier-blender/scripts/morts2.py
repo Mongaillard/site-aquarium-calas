@@ -1,6 +1,6 @@
 # morts2.py : l'armée des Morts-vivants, habillée d'après la planche des cinq tenues : mailles et cuirs en lambeaux, bleu du camp brodé d'or fané, fer rouillé.
 from morts import *; from boreens import _joint,_devant,_brode,_tour
-from morts_matieres import dechire_,sale_,rouille_,dech_
+from morts_matieres import dechire_,sale_,rouille_,dech_,feu_,fumee_
 from boreens2 import lez_,lisieres,mantelet_n,cape_n,au_flanc
 from couture import distance,contours
 from mages2 import bas_,capuche_
