@@ -139,13 +139,13 @@ def trident(H,X,s,z,e,mat,d=.036):
     for k in(1,-1):
         F=lambda P,r:O.append(brode(H,X,O,[(s+x*e,z+y*e) for x,y in P],r,mat,k,d)); F([(0,-.13),(0,-.05),(0,.04),(0,.115)],.0085); F([(-.070,.105),(-.066,.045),(-.034,.008),(0,0),(.034,.008),(.066,.045),(.070,.105)],.0080); [F([(x,.09),(x,.118)],.0125) for x in(-.070,.070)]; F([(0,.105),(0,.135)],.013)
     return O
-def barde(H,X,acier=None,bord=None,plumet=None):
+def barde(H,X,acier=None,bord=None,plumet=None,oeil=(.195,.040),trou=.040,bas=-.022):
     """chanfrein et lames d'encolure du destrier"""
-    acier=acier or X.acier; bord=bord or X.or_; u,w,hh,d,n=tete_uw(H); O=[]; oe=np.array(hh(.195,.040)); t=lambda C:(C[:,1]<-1.0)&(C[:,2]>1.40); loin=lambda C,r:np.hypot(-C[:,1]-oe[0],C[:,2]-oe[1])>r
-    O.append(peau(H,'chanfrein',lambda C,D:t(C)&(w(C)>-.05)&(u(C)>-.02)&(u(C)<.90)&(loin(C,.040)|(np.abs(C[:,0])<.05)),acier,.011,1,.008,[((0,-hh(.045,0)[0],hh(.045,0)[1]),(0,-d[0],d[1])),((0,-hh(.815,0)[0],hh(.815,0)[1]),(0,d[0],-d[1])),((0,-hh(.4,-.022)[0],hh(.4,-.022)[1]),(0,-n[0],n[1]))],lisse=1)); O.append(coud(H,tube('arete',[tuple(H['bv'].ray_cast(V((0,-hh(x,.4)[0],hh(x,.4)[1])),V((0,n[0],-n[1])))[0]+V((0,-n[0]*.022,n[1]*.022))) for x in np.linspace(.07,.82,9)],.0095,bord,res=2),lambda p:{'tete':1.}))
+    acier=acier or X.acier; bord=bord or X.or_; u,w,hh,d,n=tete_uw(H); O=[]; oe=np.array(hh(*oeil)); t=lambda C:(C[:,1]<-1.0)&(C[:,2]>1.40); loin=lambda C,r:np.hypot(-C[:,1]-oe[0],C[:,2]-oe[1])>r
+    O.append(peau(H,'chanfrein',lambda C,D:t(C)&(w(C)>-.05)&(u(C)>-.02)&(u(C)<.90)&(loin(C,trou)|(np.abs(C[:,0])<.05)),acier,.011,1,.008,[((0,-hh(.045,0)[0],hh(.045,0)[1]),(0,-d[0],d[1])),((0,-hh(.815,0)[0],hh(.815,0)[1]),(0,d[0],-d[1])),((0,-hh(.4,bas)[0],hh(.4,bas)[1]),(0,-n[0],n[1]))],lisse=1)); O.append(coud(H,tube('arete',[tuple(H['bv'].ray_cast(V((0,-hh(x,.4)[0],hh(x,.4)[1])),V((0,n[0],-n[1])))[0]+V((0,-n[0]*.022,n[1]*.022))) for x in np.linspace(.07,.82,9)],.0095,bord,res=2),lambda p:{'tete':1.}))
     for x in(.05,.82): O.append(bande(H,'filet-chanfrein',(0,-hh(x,0)[0],hh(x,0)[1]),(0,-d[0],d[1]),.018,bord,.021,lambda C,D:t(C)&(w(C)>-.035)&(np.abs(u(C)-x)<.06),groupes=('body',),epais=.005))
-    for k in(1,-1):
-        ce=H['bv'].ray_cast(V((.4*k,-oe[0],oe[1])),V((-k,0,0)))[0]; O.append(coud(H,tube('oeillere',[tuple(ce+V((k*(.012+.012*abs(cos(a))),-(d[0]*cos(a)*.046+n[0]*math.sin(a)*.036),d[1]*cos(a)*.046+n[1]*math.sin(a)*.036))) for a in np.linspace(0,2*pi,17)[:-1]],.0075,bord,ferme=True,res=2),lambda p:{'tete':1.}))
+    for k in(1,-1) if trou<=.04 else():
+        ce=H['bv'].ray_cast(V((.4*k,-oe[0],oe[1])),V((-k,0,0)))[0]; O.append(coud(H,tube('oeillere',[tuple(ce+V((k*(.012+.012*abs(cos(a))),-(d[0]*cos(a)*.046*trou/.040+n[0]*math.sin(a)*.036*trou/.040),d[1]*cos(a)*.046*trou/.040+n[1]*math.sin(a)*.036*trou/.040))) for a in np.linspace(0,2*pi,17)[:-1]],.0075,bord,ferme=True,res=2),lambda p:{'tete':1.}))
     p=np.array(hh(.17,.0)); q=H['bv'].ray_cast(V((0,-hh(.17,.4)[0],hh(.17,.4)[1])),V((0,n[0],-n[1])))[0]; c=q+V((0,-n[0]*.024,n[1]*.024)); O.append(coud(H,boule_('ecusson',tuple(c),.030,bord,(1,.6,1)),lambda p:{'tete':1.}))
     if plumet:
         R=random.Random(8); o=c+V((0,.045,.060)); O.append(coud(H,revolution('douille',[(.016,0),(.018,.02),(.013,.05)],bord,12),lambda p:{'tete':1.})); O[-1].data.transform(M.Translation(tuple(o-V((0,0,.02))))); ra=[tuple(o+V((R.gauss(0,.006),R.gauss(0,.006),.03))) for _ in range(150)]; di=[(R.gauss(0,.17),.40+R.gauss(0,.18),1.) for _ in range(170)]; O.append(meches(H,'plumet',ra,di,plumet,.25,.0100,os_='tete',gravite=.85))

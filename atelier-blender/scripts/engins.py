@@ -254,6 +254,7 @@ def principal():
     if mode in('essai','rendu'):
         sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); terre(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True
         l,h,ax,ay=N.d['cadre']; camera_jeu(sc,l,h,ax,ay,PX)
+        if os.environ.get('VUE'): z,la,az,el=map(float,os.environ['VUE'].split(',')); t=int(os.environ.get('TAILLE','900')); co=sc.camera; d=V((sin(math.radians(az))*cos(math.radians(el)),-cos(math.radians(az))*cos(math.radians(el)),sin(math.radians(el)))); co.data.ortho_scale=la; co.location=V((0,float(os.environ.get('Y0','0')),z))+d*60; co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); sc.render.resolution_x=t; sc.render.resolution_y=int(t*.8)      # une vue de près, pour contrôler
     if mode=='essai':
         from PIL import Image; out=sys.argv[4]; r=[]
         for b in sys.argv[3].split(';'):

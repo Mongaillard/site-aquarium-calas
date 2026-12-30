@@ -184,6 +184,7 @@ def principal(nom='hydre',mat=matieres_hydre,Bete=Hydre,CADRE=CADRE):
     import time; from engins import terre; t0=time.time(); mode=sys.argv[1]; mat(); N=Bete(); D_=f'{R_}/sortie/troupes/{nom}'; os.makedirs(D_,exist_ok=True)
     if mode in('essai','rendu'):
         sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); terre(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True; camera_jeu(sc,*CADRE,PX)
+        if os.environ.get('VUE'): z,la,az,el=map(float,os.environ['VUE'].split(',')); az,el=az*pi/180,el*pi/180; t=int(os.environ.get('TAILLE','900')); co=sc.camera; d=V((sin(az)*cos(el),-cos(az)*cos(el),sin(el))); co.data.ortho_scale=la; co.location=V((0,float(os.environ.get('Y0','0')),z))+d*60; co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); sc.render.resolution_x=t; sc.render.resolution_y=int(t*.75)      # une vue de près, pour contrôler
     if mode=='essai':
         from PIL import Image; out=sys.argv[3]; r=[]
         for b in sys.argv[2].split(';'):

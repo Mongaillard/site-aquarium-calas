@@ -174,4 +174,5 @@ ENGINS.update({'orc-belier':dict(f=belier_orque,base='belier',ech=.90,cadre=(780
 from engins_soleil import POUR as DU_SOLEIL
 ENGINS.update(DU_SOLEIL)
 if sys.argv[1:2] and sys.argv[1].startswith('nor-'): from engins_nor import POUR as DU_NORD; ENGINS.update(DU_NORD)
+if sys.argv[1:2] and sys.argv[1].startswith('mor-'): from engins_morts import POUR as DES_MORTS; ENGINS.update(DES_MORTS)
 if __name__=='__main__': principal()
