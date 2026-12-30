@@ -42,7 +42,7 @@ def necromancien(X):
     O+=manteau_mort(A,X,cape=False,bas=1.255,pentes=((-.62,-.78),(.62,-.78)),noeud=(.0,1.350))[:1]; Bm=appui([O[-1],co]); O+=[rosace_m(A,X,(k*.088,devant_(Bm,k*.088,1.418+A['dz'],-.12)-.020,1.418+A['dz']),(k*.35,-1,.35),.030,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm)+col_dresse(A,X)
     O+=visage(A,X)+[longs(A,X,X.noirs,long=.255,n=1500 if FIN else 260,front=86,fin_=-26,dehors=.012,onde=.010,ecart=.010,monte=.0075)]; A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
 def sorciere(X):
-    """la sorcière : pâle, de longs cheveux noirs, la robe bleue brodée d'or qui finit en lambeaux sur un jupon gris, une mantelette nouée de deux rosaces, le crâne à la ceinture"""
+    """la sorcière : pâle, de longs cheveux noirs, la robe bleue brodée d'or qui finit en lambeaux sur un jupon gris, un col dressé, le crâne à la ceinture"""
     matieres_necro(X); X.chair=chair('chair_s',(.60,.43,.385)); X.noirs=poil_('noir_s',(.0060,.0052,.0062)); I=visages.INFO['magicienne']; g0=I['gain']; I['gain']=(1.36,1.34,1.36)
     try: A=corps_nor(X,.42,.34,'magicienne','female',1.10)
     finally: I['gain']=g0
@@ -52,7 +52,7 @@ def sorciere(X):
     mg=[o for o in manches_larges(A,X,X.gris_m,X.gris_m,k0=0,evase=.215,n=16) if not o.name.startswith('galon')]; mb=[o for o in manches_larges(A,X,X.manche_b,X.manche_b,k0=0,evase=.160,n=16) if not o.name.startswith('galon')]; O+=[bord_bas(o) for o in mg+mb]; jette([o for o in bpy.data.objects if o.name.startswith('galon-manche')])
     B=appui([co,r[0]]); p=pan_mort(A,X,B,.170,X.pan_n,.078,ec=.022); O.append(p); Bp=B+appui([p]); ho=houppelande(A,X,Bp,X.robe_b,bas=.030,evase=.175,frange=False); O+=[use_lez(o) for o in ho]
     Bh=Bp+appui(ho); O+=ceinture_m(A,X,Bh,d=.046,larg=.046,langues=((-50,.26),(46,.22)))+boucle_crane(A,X,Bh,.058)+[besace_n(A,X,x=-.140,y=-.090,z=-.085,k=.74)[0],au_flanc(A,fiole(X),Bh,-.082,zc-.030,ec=.028)]
-    O+=manteau_mort(A,X,cape=False,bas=1.235,pentes=((-.62,-.78),(.62,-.78)),noeud=(.0,1.350))[:1]; Bm=appui([O[-1],co,O[0]]); O+=[rosace_m(A,X,(k*.090,devant_(Bm,k*.090,1.412+A['dz'],-.12)-.020,1.412+A['dz']),(k*.35,-1,.35),.026,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm)
+    Bm=appui([co,O[0]]); O+=[rosace_m(A,X,(k*.104,devant_(Bm,k*.104,1.392+A['dz'],-.12)-.012,1.392+A['dz']),(k*.35,-1,.35),.024,X.or_m) for k in(1,-1)]+pendentif(A,X,Bm)+col_dresse(A,X,.075)
     O+=visage(A,X)+[longs(A,X,X.noirs,long=.400,n=2000 if FIN else 360,front=74,fin_=-26,dehors=.020,onde=.016,ecart=.012,monte=.0085)]; A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
 # ---- le spectre : une robe vide qui flotte, une tête de mort au fond du capuchon, des chaînes, la grande faux ; il se défait en fumée
 def faux(X,l=1.98):
