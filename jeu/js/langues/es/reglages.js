@@ -428,7 +428,7 @@ export default {
   "Ils passent partout.": "Pasan por todas partes.",
   "Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 27 % de dégâts en plus.": "Poder, la Gran Helada: la escarcha cubre durante 30 segundos el lugar que tocas. Allí el agua se vuelve hielo: todas las tropas caminan por él, los navíos quedan atrapados. En tierra, el enemigo recibe un 27% más de daño.",
   "La glace craque 6 secondes avant de fondre : les troupes qui restent dessus sont perdues, dans les deux camps.": "El hielo se agrieta 6 segundos antes de fundirse: las tropas que siguen encima se pierden, en ambos bandos.",
-  "Guerriers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.": "Guerreros, Jinetes de oso y Berserks tienen algo más de puntos de vida; Arqueras y Lanzahachas, algo menos.",
+  "Leurs Guerriers ont un peu plus de points de vie.": "Sus Guerreros tienen algo más de puntos de vida.",
   "Leurs drakkars portent 10 soldats, leurs grands drakkars 20.": "Sus drakares llevan 10 soldados, y sus grandes drakares, 20.",
   "Le Géant de givre est énorme et lent : son coup laisse l’ennemi cassant pendant 3 secondes.": "El Gigante de escarcha es enorme y lento: su golpe deja al enemigo quebradizo durante 3 segundos.",
   "Technologie propre : Haches de fer noir, le corps à corps perce 2 points d’armure.": "Tecnología propia: Hachas de hierro negro, el cuerpo a cuerpo perfora 2 puntos de armadura.",

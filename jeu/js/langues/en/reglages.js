@@ -428,7 +428,7 @@ export default {
   "Ils passent partout.": "They get through anywhere.",
   "Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 27 % de dégâts en plus.": "Power, the Great Freeze: frost covers the place you tap for 30 seconds. Water turns to ice there: all troops can walk on it, ships stay stuck in it. On land, the enemy takes 27% more damage in it.",
   "La glace craque 6 secondes avant de fondre : les troupes qui restent dessus sont perdues, dans les deux camps.": "The ice cracks 6 seconds before it melts: troops still on it are lost, on both sides.",
-  "Guerriers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.": "Warriors, Bear Riders and Berserkers have slightly more hit points; Archers and Axe Throwers, slightly fewer.",
+  "Leurs Guerriers ont un peu plus de points de vie.": "Their Warriors have slightly more hit points.",
   "Leurs drakkars portent 10 soldats, leurs grands drakkars 20.": "Their longships carry 10 soldiers, their great longships 20.",
   "Le Géant de givre est énorme et lent : son coup laisse l’ennemi cassant pendant 3 secondes.": "The Frost Giant is huge and slow: his blow leaves the enemy brittle for 3 seconds.",
   "Technologie propre : Haches de fer noir, le corps à corps perce 2 points d’armure.": "Unique technology: Black Iron Axes, melee pierces 2 points of armor.",

@@ -990,17 +990,17 @@ export const CIVILISATIONS = {
     traits: [
       'Pouvoir, le Grand Gel : le givre couvre 30 secondes l’endroit que vous touchez. L’eau y devient glace : toutes les troupes y marchent, les navires y restent pris. Sur terre, l’ennemi y encaisse 27 % de dégâts en plus.',
       'La glace craque 6 secondes avant de fondre : les troupes qui restent dessus sont perdues, dans les deux camps.',
-      'Guerriers, Cavaliers ours et Berserkers ont un peu plus de points de vie ; Archères et Lance-haches, un peu moins.',
+      'Leurs Guerriers ont un peu plus de points de vie.',
       'Leurs drakkars portent 10 soldats, leurs grands drakkars 20.',
       'Le Géant de givre est énorme et lent : son coup laisse l’ennemi cassant pendant 3 secondes.',
       'Technologie propre : Haches de fer noir, le corps à corps perce 2 points d’armure.',
     ],
     mods: {},
     troupes: {
-      // (Deux points de vie de plus pèsent lourd au corps à corps : à 50, 106 et 92, ils gagnaient neuf duels sur dix sans leur pouvoir.)
-      // (Un Lancier à 46 encaisse un coup de plus qu'à 45, et suffisait à faire basculer le deuxième âge.)
-      militia: { hp: 47 }, knight: { hp: 101 }, champion: { hp: 86 },
-      archer: { hp: 26 }, crossbowman: { hp: 36 },
+      // (Un seul point de vie de plus se sent au corps à corps : à 50, avec des Cavaliers ours à 106 et des Berserkers à 92, ils gagnaient neuf duels sur dix sans leur pouvoir. Un Lancier à 46
+      // encaisse un coup de plus qu'à 45, et suffisait à faire basculer le deuxième âge. Leurs tireurs restent ordinaires : à 26 et 36 points de vie,
+      // les Boréens ne gagnaient plus que 29 parties sur cent contre les Atlantes ; ainsi, 49, et une sur deux à armées égales.)
+      militia: { hp: 46 },
       trireme: { transport: { places: 10, pont: 15 } }, grandNavire: { transport: { places: 20, pont: 25 } },
       hydra: { morsures: 1, hp: 340, speed: 0.7, attack: 22, attackSpeed: 2.6, coupCassant: 3 },
     },

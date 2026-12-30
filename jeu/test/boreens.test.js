@@ -361,8 +361,8 @@ function cote(civs = ['boreen', 'orque']) {
 console.log('--- Les autres traits ---');
 {
   const plus = (t) => troupeDe(t, 'boreen').hp - UNIT_TYPES[t].hp;
-  check('au corps à corps, un peu plus solides (le Lancier, comme ailleurs)', ['militia', 'champion', 'knight'].every((t) => plus(t) > 0 && plus(t) <= UNIT_TYPES[t].hp * 0.12) && plus('spearman') === 0);
-  check('à l’arc, un peu plus fragiles', ['archer', 'crossbowman'].every((t) => plus(t) < 0 && -plus(t) <= UNIT_TYPES[t].hp * 0.14));
+  check('leurs Guerriers, un peu plus solides ; toutes les autres troupes de pied et de selle, comme ailleurs', plus('militia') > 0 && plus('militia') <= UNIT_TYPES.militia.hp * 0.12
+    && ['spearman', 'champion', 'knight', 'scout', 'archer', 'crossbowman', 'horseArcher'].every((t) => plus(t) === 0));
   check('leurs navires portent plus de monde', troupeDe('trireme', 'boreen').transport.places === 10 && troupeDe('grandNavire', 'boreen').transport.places === 20
     && ficheDe('trireme', 'boreen').desc.includes('Transporte 10 ') && ficheDe('grandNavire', 'boreen').desc.includes('Transporte 20 '));
   const w = partie(), O = brasDeMer(w, 5), nef = poser(w, 0, 'trireme', O.x, O.y);
