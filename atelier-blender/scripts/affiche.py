@@ -11,7 +11,7 @@ PEUPLES={'atlante':dict(dossier='',heros=[('pretresse',.90,.175,1.00),('triton',
  'solarien':dict(dossier='solariens/',heros=[('sol-archer',.80,.205,1.02),('sol-pretre',.82,.80,1.03),('sol-elite',.95,.505,1.05)],ciel=((94,74,86),(196,128,82),(255,196,104),(255,236,170)),brume=(240,178,104),vue=(28,9),cap=(1.05,.52,.70)),
  'orque':dict(dossier='orques/',heros=[('orc-gobelin',.72,.185,1.03),('orc-chamane',.88,.815,1.05),('orc-gros-bouclier',.96,.50,1.07)],ciel=((38,44,42),(104,102,74),(214,166,92),(250,214,140)),brume=(176,152,98),vue=(28,9),cap=(1.05,.52,.72)),
  'mage':dict(dossier='mages/',heros=[('mage-guerisseuse',.82,.205,1.03),('mage-garde',.84,.80,1.04),('mage-mage',.95,.505,1.05)],ciel=((26,22,62),(92,66,128),(232,150,138),(255,212,176)),brume=(196,140,160),vue=(28,9),cap=(1.0,.52,.72)),
- 'boreen':dict(dossier='boreens/',heros=[('nor-voyante',.86,.195,1.02),('nor-berserker',.88,.805,1.04),('nor-guerrier',.95,.505,1.06)],ciel=((24,40,62),(78,112,136),(176,196,200),(238,232,214)),brume=(168,188,200),vue=(28,9),cap=(1.05,.52,.72)),
+ 'boreen':dict(dossier='boreens/',heros=[('nor-voyante',1.05,.345,1.00),('nor-berserker',1.03,.805,1.03),('nor-guerrier',.95,.5725,1.06)],tuile=(30,100,720),ciel=((24,40,62),(78,112,136),(176,196,200),(238,232,214)),brume=(168,188,200),vue=(28,9),cap=(1.05,.52,.72)),
  'mort':dict(dossier='morts/',heros=[('mor-necromancien',.88,.195,1.03),('mor-soldat',.82,.81,1.03),('mor-revenant',.96,.505,1.07)],ciel=((16,22,30),(44,62,62),(108,138,104),(206,222,160)),brume=(98,122,104),vue=(28,9),cap=(1.05,.52,.74))}
 def fond(p):
     import bpy,mathutils,math; P=PEUPLES[p]; b=os.path.join(ICI,'..','sortie','maquettes',P['dossier']+'centre-ville'); z=np.load(b+'.npz'); v,tri,uv=z['v'],z['tri'],z['uv']
@@ -38,7 +38,7 @@ def monte(p,g):
         h=Image.fromarray(np.clip(q,0,255).astype('u1')); al=h.getchannel('A'); omb=Image.new('RGBA',h.size,(20,10,4,0)); omb.putalpha(al.point(lambda v:int(v*.55))); X0,Y0=int(L*x-h.width/2),int(H*bas-h.height); toile=Image.new('RGBA',(L,H)); toile.paste(omb,(X0,Y0+10)); A.alpha_composite(toile.filter(ImageFilter.GaussianBlur(20))); toile=Image.new('RGBA',(L,H)); toile.paste(h,(X0,Y0)); A.alpha_composite(toile)
     a=np.asarray(A.convert('RGB'),float); xx,yy=np.meshgrid(np.linspace(-1,1,L),np.linspace(0,1,H)); v=1-.38*np.clip(np.abs(xx)-.45,0,1)**1.4-.0*yy; a=a*v[...,None]; q=np.random.default_rng(3); r=Image.fromarray(np.clip(a,0,255).astype('u1')); r=ImageEnhance.Contrast(ImageEnhance.Color(r).enhance(1.10)).enhance(1.05); os.makedirs(JEU,exist_ok=True); r.save(f'{SORTIE}/{p}.png'); r.resize((1080,1080),Image.LANCZOS).save(f'{JEU}/{p}.webp',quality=82,method=6)
     # la tuile : le visage du héros
-    h=recadre(Image.open(f'{SORTIE}/portrait-{P["heros"][-1][0]}.png').convert('RGBA')); w=h.width; h=h.crop((0,0,w,min(h.height,int(w*1.15)))); h.thumbnail((216,248),Image.LANCZOS); t=Image.new('RGBA',(216,248)); t.paste(h,((216-h.width)//2,248-h.height)); t.save(f'{JEU}/{p}-visage.webp',quality=86,method=6)
+    h=Image.open(f'{SORTIE}/portrait-{P["heros"][-1][0]}.png').convert('RGBA'); x,y,w=P.get('tuile') or (*h.getchannel('A').getbbox()[:2],recadre(h).width); h=h.crop((x,y,x+w,min(h.height,y+int(w*1.15)))); h.thumbnail((216,248),Image.LANCZOS); t=Image.new('RGBA',(216,248)); t.paste(h,((216-h.width)//2,248-h.height)); t.save(f'{JEU}/{p}-visage.webp',quality=86,method=6)
     print(p,os.path.getsize(f'{JEU}/{p}.webp'),os.path.getsize(f'{JEU}/{p}-visage.webp'))
 if __name__=='__main__':
     os.makedirs(SORTIE,exist_ok=True)
