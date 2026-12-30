@@ -142,7 +142,7 @@ function serializeUnit(u) {
     // se bat (voir alerteFondee) — oubliée, elle la levait en plein combat.
     lastHitAt: u.lastHitAt,
     ...(u.cassantJusque > u.world.time ? { cassantJusque: u.cassantJusque } : {}),   // (le coup d'un Géant de givre)
-    ...(u.jusque ? { jusque: u.jusque } : {}), ...(u.relevee ? { relevee: true } : {}), ...(u.leve > u.world.time ? { leve: u.leve } : {}), ...(u.repriseDuRite > 0 ? { repriseDuRite: u.repriseDuRite } : {}),   // (js/ossements.js)
+    ...(u.jusque ? { jusque: u.jusque } : {}), ...(u.relevee ? { relevee: true } : {}), ...(u.leve > u.world.time ? { leve: u.leve } : {}), ...(u.repriseDuRite > 0 ? { repriseDuRite: u.repriseDuRite } : {}), ...(u.repriseDeLAppel > 0 ? { repriseDeLAppel: u.repriseDeLAppel } : {}),   // (js/ossements.js)
     // Un animal : sa pâture et ses minuteries (voir Animal).
     animal: u.isAnimal ? { home: point(u.home), wanderTimer: u.wanderTimer, fleeTimer: u.fleeTimer, captureCooldown: u.captureCooldown } : null,
   };
@@ -458,7 +458,7 @@ export function restoreWorld(data) {
     u.spawnTime = saved.spawnTime;
     u.lastHitAt = saved.lastHitAt ?? -999;
     u.cassantJusque = saved.cassantJusque || 0;
-    u.jusque = saved.jusque || 0; u.relevee = !!saved.relevee; u.leve = saved.leve || 0; u.repriseDuRite = saved.repriseDuRite || 0;
+    u.jusque = saved.jusque || 0; u.relevee = !!saved.relevee; u.leve = saved.leve || 0; u.repriseDuRite = saved.repriseDuRite || 0; u.repriseDeLAppel = saved.repriseDeLAppel || 0;
     u.pathPending = !!saved.pathPending;
     u.pathRequest = saved.pathRequest ? { ...saved.pathRequest, rect: saved.pathRequest.rect ? { ...saved.pathRequest.rect } : null } : null;
     u.pathSeq = saved.pathSeq || 0;

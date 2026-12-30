@@ -13,6 +13,9 @@ import { clamp } from './utils.js';
 
 export const VERT = '#5dff8e', VERT_VIF = '#d2ffe0';
 
+/** Le côté du trou d'où sort un squelette, en points du monde. */
+const TROU = 44;
+
 export class RenduOssements {
   constructor(rendu) { this.rendu = rendu; this.fentes = new Map(); }
 
@@ -25,6 +28,39 @@ export class RenduOssements {
       if (z.genre !== 'levee' || !(w.allies(z.camp, w.humanIndex) || w.isVisible(z.x, z.y))) continue;
       yield [z, clamp(z.age / l.montee, 0, 1) * clamp((z.vie - z.age) / l.reste, 0, 1)];
     }
+  }
+
+  /** Les trous d'où sort un squelette : [l'effet, son âge, ce qu'il en reste]. La terre se referme derrière lui. */
+  *trous() {
+    const w = this.monde;
+    for (const fx of w.effects) if (fx.kind === 'lever' && fx.terre && w.isVisible(fx.x, fx.y)) yield [fx, fx.max - fx.life, clamp((fx.max - fx.life) / 0.2, 0, 1) * clamp(fx.life / 1.1, 0, 1)];
+  }
+
+  /** Un trou : la terre crevée, sombre au milieu, des mottes retournées autour, une lueur au fond. Peint une fois pour toutes. */
+  trou() {
+    if (this.unTrou) return this.unTrou;
+    const c = this.unTrou = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 192;
+    // Une forme cabossée, de rayon r : `n` change la bosse.
+    const bosse = (x, y, r, n, couleur, force = 1) => {
+      g.globalAlpha = force; g.fillStyle = couleur; g.beginPath();
+      for (let i = 0; i < 11; i++) { const a = (i / 11) * TOUR, q = r * (0.72 + 0.5 * alea(n + i * 3.7)); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+      g.closePath(); g.fill();
+    };
+    for (let i = 0; i < 9; i++) {   // (les fissures : des coins de terre sombre, fins au bout)
+      const a = (i / 9) * TOUR + (alea(i * 2.3) - 0.5) * 0.5, l = 56 + 32 * alea(i * 5.9), b = a + (alea(i * 7.1) - 0.5) * 0.6, k = 30;
+      g.globalAlpha = 0.6; g.fillStyle = '#1a1008'; g.beginPath();
+      g.moveTo(96 + Math.cos(a - 0.1) * k, 96 + Math.sin(a - 0.1) * k); g.lineTo(96 + Math.cos(b) * l * 0.62 + 3, 96 + Math.sin(b) * l * 0.62); g.lineTo(96 + Math.cos(a) * l, 96 + Math.sin(a) * l); g.lineTo(96 + Math.cos(a + 0.1) * k, 96 + Math.sin(a + 0.1) * k); g.fill();
+    }
+    g.shadowColor = 'rgba(10,6,2,.7)'; g.shadowBlur = 6; g.shadowOffsetX = 3; g.shadowOffsetY = 4;
+    for (let i = 0; i < 34; i++) {
+      const a = i * 2.4, r = 36 + 15 * alea(i * 4.3), t = 4.5 + 6 * alea(i * 8.1), x = 96 + Math.cos(a) * r, y = 96 + Math.sin(a) * r;
+      bosse(x, y, t, i * 17, ['#3a2815', '#4b351d', '#5d4426', '#2f2010'][i % 4]);
+    }
+    g.shadowColor = 'transparent';
+    bosse(96, 96, 36, 900, '#120b05'); bosse(96, 98, 29, 940, '#050402');
+    const d = g.createRadialGradient(96, 100, 0, 96, 100, 27); d.addColorStop(0, 'rgba(93,255,142,.5)'); d.addColorStop(1, 'rgba(93,255,142,0)');
+    g.globalAlpha = 1; g.fillStyle = d; g.fillRect(60, 60, 72, 72);
+    return c;
   }
 
   /** La terre fendue d'une Levée : des crevasses qui partent du milieu, une lueur au fond. Peinte une fois par Levée. */
@@ -71,6 +107,7 @@ export class RenduOssements {
       lueur(ctx, z.x, z.y, z.rayon * 1.15, VERT, 0.42 * f);
       ctx.globalAlpha = Math.min(1, f * 1.6); ctx.drawImage(c, z.x - k / 2, z.y - k / 2, k, k);
     }
+    for (const [fx, , f] of this.trous()) { ctx.globalAlpha = f; ctx.drawImage(this.trou(), fx.x - TROU / 2, fx.y + 4 - TROU * 0.3, TROU, TROU * 0.6); }
     ctx.restore();
   }
 
@@ -81,6 +118,7 @@ export class RenduOssements {
       vue.marquer(0, z.x, z.y, z.rayon * 1.15, z.rayon * 1.15, 0, [0.36, 1, 0.56], 0.42 * f);
       vue.poserAPlat(this.fente(z), 1, z.x, z.y, z.rayon * 2.1 * (0.55 + 0.45 * f), Math.min(1, f * 1.6));
     }
+    for (const [fx, , f] of this.trous()) vue.poserAPlat(this.trou(), 1, fx.x, fx.y + 3, TROU, f);
   }
 
   // --- Par-dessus les troupes, dans les deux vues --------------------------------------
@@ -88,6 +126,15 @@ export class RenduOssements {
   dessus(ctx, P) {
     const w = this.monde, t = this.rendu.horloge || 0;
     ctx.save();
+    // Les mottes que soulève un squelette en perçant le sol.
+    for (const [fx, age] of this.trous()) for (let i = 0; i < 26 && age < 1.3; i++) {
+      const n = fx.x * 0.37 + fx.y + i * 5.1, s = age - (i % 2 ? 0 : 0.45) - alea(n) * 0.25, vite = 26 + 34 * alea(n + 1), h = vite * s - 85 * s * s, a = alea(n + 2) * TOUR, d = 5 + (8 + 18 * alea(n + 3)) * s;
+      const p = s > 0 && h > 0 ? P(fx.x + Math.cos(a) * d, fx.y + 3 + Math.sin(a) * d * 0.7, h) : null, r = p ? (0.35 + 0.65 * alea(n + 4) ** 2) * p.k : 0;
+      if (!p) continue;
+      ctx.fillStyle = ['#2e2011', '#4b351d', '#634a2a'][i % 3]; ctx.beginPath();
+      for (let j = 0; j < 5; j++) { const b = j * 1.257 + a + s * 6, q = r * (0.7 + 0.6 * alea(n + j * 2.9)); ctx.lineTo(p.x + Math.cos(b) * q, p.y + Math.sin(b) * q); }
+      ctx.fill();
+    }
     ctx.globalCompositeOperation = 'lighter';
     for (const [z, f] of this.levees()) for (let i = 0; i < 14; i++) this.langue(ctx, P, z.x + Math.cos(i * 2.4) * z.rayon * 0.9 * Math.sqrt((i + 0.5) / 14), z.y + Math.sin(i * 2.4) * z.rayon * 0.9 * Math.sqrt((i + 0.5) / 14), t + i * 0.37, f * 0.8);
     // Un corps qui peut encore se relever luit à peine : on sait lesquels, et combien de temps.
@@ -98,7 +145,7 @@ export class RenduOssements {
     for (const fx of w.effects) {
       if (fx.kind !== 'lever' || !w.isVisible(fx.x, fx.y)) continue;
       const v = clamp(fx.life / fx.max, 0, 1), s = P(fx.x, fx.y, 4);
-      if (s) lueur(ctx, s.x, s.y, TILE * (0.9 - 0.3 * v) * s.k, VERT, 0.75 * v, 0.62);
+      if (s) lueur(ctx, s.x, s.y, TILE * (0.9 - 0.3 * v) * s.k, VERT, (fx.terre ? 0.42 : 0.75) * v, 0.62);
       for (let i = 0; i < 5; i++) this.langue(ctx, P, fx.x + Math.cos(i * 1.257) * 8, fx.y + Math.sin(i * 1.257) * 5, t * 1.3 + i * 0.21, v);
     }
     ctx.restore();

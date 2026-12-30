@@ -112,6 +112,28 @@ console.log('--- Les ossements ---');
   check('… et les os attendent deux fois plus longtemps', w.ossements.tas.length === 1);
 }
 
+console.log('--- Sans ossements : il appelle ---');
+{
+  const A = troupeDe('priest', 'mort').appelle;
+  check('le texte dit ses chiffres', M.noms.priest.desc.includes(`un de terre toutes les ${A.cadence} s`) && M.traits[2].includes(`toutes les ${A.cadence} secondes, pour ${OSSEMENTS.passage} secondes`));
+  const w = partie(), O = plaine(w), n = poser(w, 0, 'priest', O.x, O.y), sortis = () => miens(w, 'militia').filter((u) => u.jusque);
+  avancer(w, 4);
+  check('personne en vue : la terre reste fermée', sortis().length === 0);
+  const g = poser(w, 1, 'champion', O.x + (A.vue - 2) * TILE, O.y); g.maxHp = g.hp = 1e5;
+  const pop = w.players[0].pop; avancer(w, 0.7);
+  check('l’ennemi en vue, un squelette sort de terre, sans prendre de place', sortis().length === 1 && w.players[0].pop === pop && sortis()[0].leve > w.time && w.effects.some((fx) => fx.terre));
+  check('… entre l’ennemi et lui, son geste avec', sortis()[0].x > n.x && w.time - n.rite < 0.8);
+  avancer(w, A.cadence - 1.5); const encore = sortis().length; avancer(w, 2);
+  check('un seul à la fois, le suivant à son heure', encore === 1 && sortis().length === 2);
+  let plus = 0; for (let k = 0; k < 60; k++) { avancer(w, 1); plus = Math.max(plus, sortis().length); }
+  check('jamais plus de trois debout pour un seul nécromancien', plus <= Math.ceil(OSSEMENTS.passage / A.cadence) && plus > 0, `${plus}`);
+  const x = partie(), P = plaine(x), m = poser(x, 0, 'priest', P.x, P.y), tombe = poser(x, 0, 'militia', P.x + TILE, P.y); poser(x, 1, 'champion', P.x + 6 * TILE, P.y).hp = 1e5;
+  x.killEntity(tombe, null); avancer(x, 0.2);
+  check('un corps à terre passe d’abord', miens(x, 'militia').length === 1 && miens(x, 'militia')[0].relevee && !(m.repriseDeLAppel > 0));
+  avancer(x, 3.5); const y = restoreWorld(serializeWorld(x)); avancer(x, 12); avancer(y, 12);
+  check('la sauvegarde reprend l’appel où il en était', etat(x) === etat(y) && miens(x, 'militia').length > 1);
+}
+
 console.log('--- Contre les murs ---');
 {
   // (Au moins un point par coup : une paire, vendue au prix d'un seul soldat, en ôtait deux, et rasait un Centre-Ville deux fois plus vite.)

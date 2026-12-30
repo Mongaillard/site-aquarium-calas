@@ -35,6 +35,8 @@ import { dessinerMur, dessinerPortail, rangerPortail, rangDuRempart, dessinerSol
 /** Prise de positions : la couleur d'une position que personne ne tient. */
 /** Un monstre-chef est dessiné une fois et demie plus grand que sa troupe (voir Renderer.enGrand). */
 export const TAILLE_DU_CHEF = 1.5;
+/** De combien s'enfonce un squelette qui va sortir de terre, l'épée levée, en points du monde (voir Renderer.sousTerre). */
+export const SOUS_TERRE = 60;
 const POSITION_NEUTRE = { main: '#b9b3a6', light: '#e8e3d8', dark: '#6f6a60' };
 /**
  * L'illustration du monument d'une position, en trois bannières : bleue
@@ -2524,7 +2526,10 @@ export class Renderer {
     const sprite = spriteDe(u.aspect || u.type, u.player.civ);
     if (sprite && sprite.def.ombre) {
       const { clip, image, angle } = this.poseModele3D(u, sprite, this.animDe(u));
+      const force = this.ctx.globalAlpha;
+      this.ctx.globalAlpha = force * (1 - this.sousTerre(u) / SOUS_TERRE);   // (elle vient avec lui)
       this.poserOmbre3D(sprite.def.ombre, clip, this.vueDe(u, angle, !!clip.virage), image, u.x, u.y + u.radius * 0.45);
+      this.ctx.globalAlpha = force;
       return;
     }
     const image = this.imageOmbre();
@@ -2547,6 +2552,7 @@ export class Renderer {
     if (this.enGrand(u, 'dessinerSocle')) return;
     if (u.def.naval) return;   // un navire porte sa couleur sur ses voiles et son bordé
     if (u.isAnimal && u.playerIndex < 0) return;
+    if (this.sousTerre(u) > 0) return;     // (pas avant que le squelette soit sorti du sol)
     const ctx = this.ctx;
     const rx = this.empreinte(u), sol = u.y + u.radius * 0.45;
     ctx.beginPath();
@@ -2573,6 +2579,17 @@ export class Renderer {
    * fente simulée ni traînée.
    */
   dessinerModele3D(u, sprite, x, y, anim) {
+    const terre = this.sousTerre(u);
+    if (terre > 0) {
+      // Ce qui est encore sous le sol ne se voit pas : on ne peint qu'au-dessus du bord du trou.
+      const { ctx } = this, bord = y + u.radius * 0.45;
+      ctx.save(); ctx.beginPath(); ctx.rect(x - 60, bord - 140, 120, 140); ctx.moveTo(x + 13, bord); ctx.ellipse(x, bord, 13, 3.5, 0, 0, Math.PI); ctx.clip(); ctx.translate(0, terre);
+      this.poserModele3D(u, sprite, x, y, anim);
+      ctx.restore();
+    } else this.poserModele3D(u, sprite, x, y, anim);
+  }
+
+  poserModele3D(u, sprite, x, y, anim) {
     const { clip, image, angle } = this.poseModele3D(u, sprite, anim), sol = y + u.radius * 0.45;
     const k = this.vueDe(u, angle, !!clip.virage), v = u._vue3d, dernier = v.dernier;
     if (dernier && dernier.k !== k) { v.avant = dernier; v.debut = this.horloge; }
@@ -2589,6 +2606,12 @@ export class Renderer {
     ctx.globalAlpha = force;
   }
 
+  /** De combien une troupe est encore sous terre, en points du monde : un squelette qui en sort monte d'un trait, puis freine. */
+  sousTerre(u) {
+    const reste = u.jusque ? u.leve - this.world.time - (this.sousPas || 0) - 0.35 : 0;
+    return reste > 0 ? SOUS_TERRE * Math.min(1, reste / (OSSEMENTS.sortir - 0.35)) ** 1.7 : 0;
+  }
+
   /** Le geste d'une troupe à cet instant : `{ clip, image, angle }` (son ombre et son corps montrent le même). */
   poseModele3D(u, sprite, anim) {
     const { clips } = sprite.def;
@@ -2599,6 +2622,8 @@ export class Renderer {
     let clip = null, image = 0, angle = u.facing;
     // Un squelette qui se relève (js/ossements.js) : sa chute, à l'envers.
     const debout = u.leve - this.world.time - (this.sousPas || 0);
+    // Celui qui sort de terre a l'arme levée : c'est elle qui perce le sol, puis il l'abaisse (voir sousTerre).
+    if (debout > 0 && u.jusque && !sprite.attente) return { clip: clips.attaque, image: positionImage(clips.attaque, clips.attaque.duree * 0.27 * Math.min(1, debout / 0.35)), angle };
     if (debout > 0 && clips.mort && !sprite.attente) return { clip: clips.mort, image: positionImage(clips.mort, clips.mort.duree * Math.min(1, debout / OSSEMENTS.lever)), angle };
     const cible = this.cibleDe(u);
     const versCible = () => (cible ? Math.atan2(cible.y - u.y, cible.x - u.x) : u.facing);

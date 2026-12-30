@@ -4,7 +4,8 @@
 //   Un squelette tombe : son corps reste à terre (OSSEMENTS.duree). Un nécromancien arrêté non loin les relève, un à la
 //   fois, avec la moitié de sa vie. Relevé une fois, il ne laisse plus rien. On bat donc cette armée en visant d'abord
 //   ses nécromanciens, ou en la repoussant loin de ses morts.
-//   La Levée (js/pouvoirs.js) et le Dragon abattu font sortir de terre des squelettes de passage : ils n'occupent aucune
+//   Rien à relever, et l'ennemi en vue : il fait sortir de terre un squelette de passage, toutes les `appelle.cadence` secondes.
+//   La Levée (js/pouvoirs.js) et le Dragon abattu en font sortir aussi : ils n'occupent aucune
 //   place, ne rapportent rien à qui les abat, et tombent en poussière au bout de `passage` secondes.
 //
 // Quels types laissent des os, combien se forment à la fois : dans CIVILISATIONS (js/config.js — `os`, `paire`, `releve`,
@@ -17,7 +18,7 @@ import { STATE } from './entities.js';
 import { dist2 } from './utils.js';
 
 /** Les réglages : secondes, cases, et la part de sa vie, en pour cent, que retrouve un squelette relevé. */
-export const OSSEMENTS = { duree: 20, vie: 50, passage: 30, tasMax: 80, lever: 0.9 };   // (`lever` : le temps de se remettre debout, sans rien faire d'autre)
+export const OSSEMENTS = { duree: 20, vie: 50, passage: 30, tasMax: 80, lever: 0.9, sortir: 1.5 };   // (`lever`, `sortir` : le temps de se remettre debout, ou de sortir de terre, sans rien faire d'autre)
 
 export class Ossements {
   constructor(world) {
@@ -47,22 +48,37 @@ export class Ossements {
     for (const u of w.units.filter((v) => v.jusque && v.jusque <= w.time)) w.killEntity(u, null, true);
   }
 
-  /** Un nécromancien, à chaque pas : arrêté, il relève les os les plus proches, l'un après l'autre. */
+  /** Un nécromancien, à chaque pas : arrêté, il relève les os les plus proches, l'un après l'autre ; s'il n'y en a pas, il en appelle. */
   oeuvrer(u, dt) {
     if (u.repriseDuRite > 0) u.repriseDuRite -= dt;
-    if (u.repriseDuRite > 0 || !this.tas.length || (u.state !== STATE.IDLE && u.state !== STATE.ATTACK)) return;
+    if (u.repriseDeLAppel > 0) u.repriseDeLAppel -= dt;
+    if (u.repriseDuRite > 0 || (u.state !== STATE.IDLE && u.state !== STATE.ATTACK)) return;
     let choix = null, pres = (u.def.releve.portee * TILE) ** 2;
     for (const o of this.tas) {
       if (o.camp !== u.playerIndex) continue;
       const d = dist2(o.x, o.y, u.x, u.y);
       if (d < pres) { pres = d; choix = o; }
     }
-    if (!choix) return;
+    if (!choix) { if (u.def.appelle && !(u.repriseDeLAppel > 0)) this.appeler(u); return; }
+    this.officier(u, choix);
+    this.relever(choix);
+  }
+
+  /** Rien à relever : l'ennemi en vue, un squelette de passage sort de terre entre lui et le nécromancien. */
+  appeler(u) {
+    const { vue, cadence } = u.def.appelle, e = this.world.findEnemyNear(u, vue * TILE);
+    const cap = e ? Math.atan2(e.y - u.y, e.x - u.x) : 0;
+    if (!e || !this.sortir(u.playerIndex, u.x + Math.cos(cap) * TILE * 1.4, u.y + Math.sin(cap) * TILE * 1.4, 1, cap).length) { u.repriseDeLAppel = 0.5; return; }
+    this.officier(u, e);
+    u.repriseDeLAppel = cadence;
+  }
+
+  /** Le geste du nécromancien, tourné vers ceux qu'il lève. */
+  officier(u, vers) {
     u.repriseDuRite = u.def.releve.cadence;
     u.attackCooldown = u.def.attackSpeed;   // (il ne soigne pas en même temps)
     u.rite = this.world.time;               // (son geste, joué en entier : ses bras montent avec le squelette. Voir poseModele3D, js/render.js)
-    u.faceTowards(choix.x, choix.y);
-    this.relever(choix);
+    u.faceTowards(vers.x, vers.y);
   }
 
   /** Ces os se relèvent : la même troupe, à la moitié de sa vie — à toute sa vie, avec les Rites interdits. */
@@ -72,31 +88,33 @@ export class Ossements {
     const u = w.spawnUnit(o.camp, o.type, o.x, o.y);
     u.hp = Math.max(1, Math.round((u.maxHp * (w.players[o.camp].mods.vieRelevee || OSSEMENTS.vie)) / 100));
     u.relevee = true;
-    this.montrer(u, o.facing);
+    this.montrer(u, o.facing, OSSEMENTS.lever);
     return u;
   }
 
   /** Des squelettes de passage sortent de terre autour d'un point. Rend ceux qui ont trouvé où se tenir. */
-  sortir(camp, x, y, nombre) {
+  sortir(camp, x, y, nombre, cap) {
     const w = this.world, sortis = [];
     for (let k = 0; k < nombre; k++) {
-      const a = k * 2.4, r = TILE * (0.5 + 0.55 * Math.sqrt(k));
+      const a = k * 2.4, r = nombre > 1 ? TILE * (0.5 + 0.55 * Math.sqrt(k)) : 0;
       const pied = w.map.findOpenTile(Math.floor((x + Math.cos(a) * r) / TILE), Math.floor((y + Math.sin(a) * r) / TILE), 3);
       if (!pied || w.map.planDe((pied.tx + 0.5) * TILE, (pied.ty + 0.5) * TILE) >= 0) continue;
       const u = w.spawnUnit(camp, 'militia', (pied.tx + 0.5) * TILE, (pied.ty + 0.5) * TILE);
       u.jusque = w.time + OSSEMENTS.passage;
-      this.montrer(u, a);
+      this.montrer(u, cap ?? a, OSSEMENTS.sortir);
       sortis.push(u);
     }
     w.recomputePopulation();
     return sortis;
   }
 
-  montrer(u, facing) {
+  montrer(u, facing, duree) {
     const w = this.world;
     u.facing = facing;
-    u.leve = w.time + OSSEMENTS.lever;
-    w.effects.push({ kind: 'lever', x: u.x, y: u.y, life: OSSEMENTS.lever + 0.5, max: OSSEMENTS.lever + 0.5 });
+    u.leve = w.time + duree;
+    // (`terre` : il sort du sol, qui se fend et se referme. Voir js/rendu-ossements.js et Renderer.sousTerre.)
+    const reste = duree + (u.jusque ? 1.3 : 0.5);
+    w.effects.push({ kind: 'lever', x: u.x, y: u.y, life: reste, max: reste, ...(u.jusque ? { terre: true } : {}) });
     w.pushEvent({ type: 'releve', x: u.x, y: u.y, player: u.playerIndex });
   }
 

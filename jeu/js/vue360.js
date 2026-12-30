@@ -36,6 +36,7 @@ import { Remparts360 } from './remparts360.js';
 import { morceau, partArrivee } from './reserve.js';
 import {
   EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
+  SOUS_TERRE,
 } from './render.js';
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
 import { dessinerEclair } from './sorts.js';
@@ -1047,12 +1048,12 @@ export class Vue360 {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
       const k = rendu.vueDe(u, angle, !!clip.virage);
       cap = u._vue3d.cap;
-      if (!hauteurSurLaPlanche(u) && !(sprite.def.ombre && this.ombreExacte(sprite.def.ombre, clip, k, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
+      if (!hauteurSurLaPlanche(u) && !(sprite.def.ombre && this.ombreExacte(sprite.def.ombre, clip, k, image, x, z, 1 - rendu.sousTerre(u) / SOUS_TERRE, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, x, z, grand);
     } else {
       this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
     }
-    if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
+    if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u) && !rendu.sousTerre(u)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
   }
 
   /** La planche d'un geste aux couleurs de qui la porte (comme Renderer.poserImage3D). */
@@ -1066,7 +1067,7 @@ export class Vue360 {
    * ou c'est la caméra —, la nouvelle se fond très vite sur l'ancienne, comme en vue classique.
    */
   corpsDe(u, source, clip, image, cap, x, z, grand) {
-    const toit = this.toits.length ? this.plafond(x, z) : Infinity, haut = hauteurSurLaPlanche(u);
+    const toit = this.toits.length ? this.plafond(x, z) : Infinity, haut = hauteurSurLaPlanche(u) - this.rendu.sousTerre(u) / TILE;
     const pas = clip.virage ? 0.5 : 1, a = this.angleVu(cap) / DEMI_TOUR, t = this.temps;
     let v = u._vue360;
     if (!v || t - v.t > 0.25) v = u._vue360 = { k: null, t, avant: null, debut: 0, dernier: null };
@@ -1091,7 +1092,8 @@ export class Vue360 {
     if (!l) return;
     const col = clip.colonnes[k], e = clip.hauteurMonde / clip.cellH / TILE * grand, W = s.width, H = s.height, i = rangImage(clip, image), h = clip.cellH;
     const c = Math.min(h, Math.max(0, clip.ancreY - toit * DRESSE / e));   // les lignes du haut de l'image que le toit cache
-    l.poser(x, dy, z, force, (miroir ? col.x + col.l : col.x) / W, (i * h + c) / H, (miroir ? -col.l : col.l) / W, (h - c) / H, -(miroir ? col.l - col.ancre : col.ancre) * e, (clip.ancreY - c) * e, col.l * e, (h - c) * e);
+    const b = dy < 0 ? Math.max(c, clip.ancreY + dy / e) : h;               // … et celles du bas qui sont encore sous terre
+    l.poser(x, Math.max(0, dy), z, force, (miroir ? col.x + col.l : col.x) / W, (i * h + c) / H, (miroir ? -col.l : col.l) / W, (b - c) / H, -(miroir ? col.l - col.ancre : col.ancre) * e, (clip.ancreY - c) * e + Math.min(0, dy), col.l * e, (b - c) * e);
   }
 
   /** L'ombre à la forme exacte du geste : celle de l'atelier, dépliée au sol. Rend faux si sa planche n'est pas encore relue. */

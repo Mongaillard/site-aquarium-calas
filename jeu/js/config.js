@@ -1058,7 +1058,7 @@ export const CIVILISATIONS = {
     traits: [
       'Pouvoir, la Levée : là où vous touchez, un squelette sort de terre pour trois de vos soldats alentour (douze au plus), pour 30 secondes ; les ossements qui s’y trouvent se relèvent.',
       'Squelettes, Lanciers d’os et Archers d’os se forment par deux pour le prix d’un : deux fois plus nombreux, deux fois moins forts. La Marée des Atlantes ne les ralentit pas.',
-      'Un squelette tombé laisse des ossements pendant 20 secondes : un Nécromancien proche le relève, une fois, avec la moitié de sa vie.',
+      'Un squelette tombé laisse des ossements pendant 20 secondes : un Nécromancien proche le relève, une fois, avec la moitié de sa vie. Sans ossements autour de lui et l’ennemi en vue, il fait sortir un squelette de terre toutes les 10 secondes, pour 30 secondes.',
       'Le Nécromancien soigne deux fois moins que les autres soigneurs : protégez-le, toute l’armée tient à lui.',
       'Le Dragon d’os crache son feu à 3 cases ; abattu, il laisse sortir quatre squelettes pour 30 secondes.',
       'Technologie propre : Rites interdits, les ossements restent 40 secondes et se relèvent avec toute leur vie.',
@@ -1066,13 +1066,14 @@ export const CIVILISATIONS = {
     mods: {},
     // (Deux squelettes frappent à peine plus qu'un soldat, et encaissent à peine plus. L'archer surtout : l'ordinateur en fait le gros de son armée,
     // et à 3 d'attaque la paire tirait une fois et demie trop fort — 85 parties gagnées sur cent. Ainsi, une sur deux ; outils/peuples.mjs, outils/duels.mjs.)
-    // `paire` : tant à la fois pour un seul prix ; `os` : laisse des ossements ; `releve` : les relève, à tant de cases, un toutes les tant de secondes.
+    // `paire` : tant à la fois pour un seul prix ; `os` : laisse des ossements ; `releve` : les relève, à tant de cases, un toutes les tant de secondes ;
+    // `appelle` : rien à relever, et l'ennemi à tant de cases : il en fait sortir un de terre, toutes les tant de secondes.
     troupes: {
       militia: { paire: 2, pop: 0.5, os: true, hp: 25, attack: 3, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
       spearman: { paire: 2, pop: 0.5, os: true, hp: 21, attack: 3, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
       archer: { paire: 2, pop: 0.5, os: true, hp: 17, attack: 2, bonus: {}, trainTime: 20 },
       crossbowman: { os: true }, pavoisier: { os: true }, champion: { hp: 91 },
-      priest: { heal: 4, releve: { portee: 5, cadence: 3 } },
+      priest: { heal: 4, releve: { portee: 5, cadence: 3 }, appelle: { vue: 8, cadence: 10 } },
       hydra: { morsures: 1, attack: 14, attackType: 'pierce', range: 3, projectile: true, hp: 240, bonus: { building: 7 }, laisse: 4 },
     },
     tech: 'rites',
@@ -1086,7 +1087,7 @@ export const CIVILISATIONS = {
       scout: { name: 'Éclaireur blême', pluriel: 'Éclaireurs blêmes' },
       knight: { name: 'Cavalier des tombes', pluriel: 'Cavaliers des tombes', desc: 'Un revenant sur son cheval d’os. Fonce sur les tireurs et les ouvriers.' },
       champion: { name: 'Chevalier revenant', pluriel: 'Chevaliers revenants', desc: 'Armure noire et longue épée rouillée : le seul de cette armée qui tienne la ligne à lui tout seul.' },
-      priest: { name: 'Nécromancien', desc: 'Relève les squelettes tombés près de lui, un toutes les 3 s, et rend 4 points de vie toutes les 2 s aux autres. Sans défense : toute l’armée tient à lui.' },
+      priest: { name: 'Nécromancien', desc: 'Relève les squelettes tombés près de lui, un toutes les 3 s ; quand il n’y en a pas et que l’ennemi est en vue, il en fait sortir un de terre toutes les 10 s. Rend 4 points de vie toutes les 2 s aux autres. Sans défense : toute l’armée tient à lui.' },
       ram: { name: 'Bélier-crâne', pluriel: 'Béliers-crânes' },
       catapult: { name: 'Catapulte d’os', pluriel: 'Catapultes d’os' },
       pavoisier: { name: 'Porte-cercueil', pluriel: 'Porte-cercueils' },
