@@ -16,7 +16,7 @@ def carte(P,tour,L,W,H,ax,ay):
             t_=t[q:q+max(1,400000//len(u))]; p=t_[:,0,None]*(1-u-v)[None,:,None]+t_[:,1,None]*u[None,:,None]+t_[:,2,None]*v[None,:,None]; p=p.reshape(-1,3); x=np.floor(p[:,0]).astype(int); y=np.floor(p[:,1]).astype(int); b=(x>=0)&(y>=0)&(x<w)&(y<h); np.maximum.at(O,y[b]*w+x[b],p[b,2])
     return O.reshape(h,w)
 s=open(J+'/js/sprites.js',encoding='utf8').read(); PEUPLES={}
-for m in re.finditer(r"(\w+): (?:\{ \.\.\.)?bati\('assets/(?:(solariens|orques|mages)/)?([\w-]+)\.webp', (\d+), (\d+), ([\d.]+), (\d+), (\d+)\)",s):
+for m in re.finditer(r"(\w+): (?:\{ \.\.\.)?bati\('assets/(?:(solariens|orques|mages|boreens|morts)/)?([\w-]+)\.webp', (\d+), (\d+), ([\d.]+), (\d+), (\d+)\)",s):
     cle,peuple,nom,*r=m.groups()
     if cle in('mur','portail','remparts'): continue
     PEUPLES.setdefault(peuple or 'atlantes',{})[cle]=(nom,*map(float,r))
