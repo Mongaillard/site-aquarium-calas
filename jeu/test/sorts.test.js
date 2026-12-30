@@ -45,7 +45,7 @@ function duel(civ, type, { duree = 6, autre = 'atlante', ecart = 4, cible = 'mil
   b.maxHp = vie; b.hp = vie / 2; a.maxHp = a.hp = 5000;
   if (cible !== 'allié') { b.def = { ...b.def, attack: 0, speed: 0 }; }
   a.target = b; a.state = STATE.ATTACK;
-  const { ctx, t } = toile(), vu = { natures: new Set(), charge: 0, flash: 0, grains: 0, ondes: 0, rubans: 0, arcs: 0, haut: 0, ecart: 0 };
+  const { ctx, t } = toile(), vu = { natures: new Set(), jets: 0, flammes: 0, etoiles: 0, charge: 0, flash: 0, grains: 0, ondes: 0, rubans: 0, arcs: 0, haut: 0, ecart: 0 };
   for (let i = 0; i < duree * 60; i++) {
     rendu.frame++;
     if (i % 3 === 0) w.update(1 / 20);
@@ -53,6 +53,7 @@ function duel(civ, type, { duree = 6, autre = 'atlante', ecart = 4, cible = 'mil
     s.suivre(1 / 60);
     for (const fx of w.effects) if (!fx.lu) { fx.lu = true; if (fx.kind !== 'hit' || fx.par === type) s.effet(fx); }   // (pas les coups du soldat d'en face)
     for (const [pr, v] of s.vols) { vu.natures.add(v.nature); const q = s.place(pr, v); vu.haut = Math.max(vu.haut, q.h); if (pr.travel > v.total * 0.6 && !pr.sol) vu.ecart = Math.max(vu.ecart, Math.abs(q.y - pr.y)); }
+    vu.jets = Math.max(vu.jets, s.jets.length); vu.flammes = Math.max(vu.flammes, s.grains.filter((g) => g.genre === 'flamme').length); vu.etoiles = Math.max(vu.etoiles, s.grains.filter((g) => g.genre === 'etoile').length);
     vu.charge = Math.max(vu.charge, s.charges.length); vu.flash = Math.max(vu.flash, s.flashs.length); vu.grains = Math.max(vu.grains, s.grains.length); vu.ondes = Math.max(vu.ondes, s.ondes.length); vu.rubans = Math.max(vu.rubans, s.rubans.length); vu.arcs = Math.max(vu.arcs, s.arcs.length);
     s.dessinerSous(ctx, versVueClassique); s.dessiner(ctx, versVueClassique);
   }
@@ -73,7 +74,8 @@ console.log('--- Chaque troupe lance le sien ---');
   check('une flèche est un simple trait : ni lueur, ni éclats, et elle arrive sur sa cible', [6, 7, 10, 11, 12].every((i) => lus[i].vu.grains === 0 && lus[i].vu.flash === 0 && lus[i].t.traits > 0 && lus[i].vu.ecart < 6), `${lus[10].vu.ecart.toFixed(1)} px d’écart`);
   const morts = [['frondeur', 'follet'], ['hydra', 'feuVert'], ['catapult', 'crane'], ['archer', 'trait'], ['crossbowman', 'trait']].map(([t, n]) => ({ t, n, r: duel('mort', t, { ecart: t === 'catapult' ? 5 : 3, duree: t === 'catapult' ? 8 : 5 }) }));
   check('les Sans-Repos : feu follet, feu vert du dragon d’os, crâne de la catapulte, simples traits', morts.every(({ n, r }) => r.vu.natures.size === 1 && r.vu.natures.has(n) && r.t.faux === 0 && r.t.pile === 0), morts.map(({ t, n, r }) => (r.vu.natures.has(n) ? '' : `${t} → ${[...r.vu.natures]}`)).filter(Boolean).join(', '));
-  check('… la sorcière et le dragon s’allument avant le coup, la catapulte et les tireurs non', morts.every(({ r }, i) => (i < 2 ? r.vu.charge >= 1 && r.vu.flash >= 2 : r.vu.charge === 0)) && morts[2].r.vu.ondes >= 1);
+  check('… la sorcière et le dragon s’allument avant le coup, la catapulte et les tireurs non', morts.every(({ r }, i) => (i < 2 ? r.vu.charge >= 1 && r.vu.flash >= 2 - i : r.vu.charge === 0)) && morts[2].r.vu.ondes >= 1);
+  check('le dragon d’os crache un jet de flammes, de sa gueule à la cible, et pas d’étoile', morts[1].r.vu.jets === 1 && morts[1].r.vu.flammes >= 40 && morts[1].r.vu.etoiles === 0, `${morts[1].r.vu.flammes} flammèches`);
   check('jamais plus de grains que le plafond', lus.every((r) => r.vu.grains <= 280), `${Math.max(...lus.map((r) => r.vu.grains))}`);
 }
 

@@ -130,11 +130,9 @@ def monte_o(g,x):
     # le cou, la tête
     b,e,h,v=COU; r=.158; b=B((0,-.72,1.40)); e=Bv(e); u=lis(.10,.55,mo) if mo else 0; e=e*(1-u)+A_((.3,-1,.10))*u; T0=A_(h)+s['d']+s['corps']*(.6,.6,.6*(1-u)); T0[2]=max(T0[2],.16); vi=unit(A_(v)+s['v']); d=np.linalg.norm(T0-b); C=bezier(b,e,T0,vi,.70*d*(1-.40*u),.50*d*(1-.25*u)); ra=np.interp(np.linspace(0,1,26),[0,.14,.45,.86,1],[1.10,1.05,.95,.80,.74])*r; C[:,2]=np.maximum(C[:,2],ra*.92); Dd=unit(A_([(0,1,1)]*26)*(1-u)+A_([(0,.05,1)]*26)*u)
     c=Chaine(C,ra,ra,Dd,.10,ech=.046); O+=file_(c,'cou',.0,.97,lambda r_:r_*1.30,.92,-1); i=len(c.C)-1; T_,D,S=c.T[i],c.D[i],c.S[i]; k=1.30*r/.10; Rm=M(((-S[0]*k,-T_[0]*k,D[0]*k,T0[0]),(-S[1]*k,-T_[1]*k,D[1]*k,T0[1]),(-S[2]*k,-T_[2]*k,D[2]*k,T0[2]),(0,0,0,1))); O+=tete_o(Rm,s['g'],mo)
+    # (Le jet de feu lui-même est dessiné par le jeu, de la gueule à la cible — js/sorts.js, SOUFFLES : ici, seulement la gueule qui rougeoie.)
     if s['feu']>.03:
-        q=s['feu']; Fe=[]
-        for j in range(16): a=tau*j*.382; e_=(j/15)**.6; l=q*(1.0-.30*e_)*U(.86,1.08); t1=U(0,tau); Fe.append(tube('flamme',[(.115*e_*w**.85*cos(a)+.030*w*sin(t1+w*7),-l*w,.115*e_*w**.85*sin(a)+.030*w*cos(t1+w*6)) for w in np.linspace(0,1,14)],lambda w,e_=e_:.052*(1-.35*e_)*(w+.10)**.62*(1-w)**.75*1.7+.001,X.feu_v,res=4))
-        for o in Fe: o.matrix_basis=Rm@M.Translation((0,-.19,-.050))@M.Rotation(.10,4,'X')@o.matrix_basis
-        O+=Fe+[(lambda o:(setattr(o,'matrix_basis',Rm@o.matrix_basis),o)[1])(M2.boule_('halo',(0,-.50,-.08),.30*q,X.halo,(1,1.6,1),4))]
+        q=s['feu']; O+=[(lambda o:(setattr(o,'matrix_basis',Rm@o.matrix_basis),o)[1])(M2.boule_('halo',(0,-.34,-.06),.17*min(1,q*1.4),X.halo,(1,1.3,1),4))]
     # le feu dans la cage
     if mo<.8:
         f_=1-mo; p=B((0,-.36,.98)); O+=spheres([tuple(p+A_((0,.04,-.04)))],.135*f_,X.gorge,3)+feu(tuple(p-A_((0,0,.14))),.56*f_,9,int(x*8)%5+1,1.6)+[M2.boule_('halo',tuple(p),.36*f_,X.halo,(1,1.25,1),4)]

@@ -53,6 +53,9 @@ const COULEURS = {
 };
 /** Les autres teintes d'un feu de dragon : sa flamme, son souffle, son cœur de braise, ses étincelles, sa fumée. */
 const FEUX = { feu: ['#ff7ad9', '#ff6fd2', '#c06bff', '#ffe39a', '#3a3048'], feuVert: ['#b6f56a', '#9df07a', '#23b58c', '#eaffb0', '#24302a'] };
+/** Le souffle du dragon d'os n'est pas un sort lancé mais un vrai jet de feu : la teinte de chaque flammèche, de la gueule à la fumée. */
+const SOUFFLES = { feuVert: ['#efffc0', '#a6ff62', '#3fe05f', '#149a55', '#22372e'] };
+const JET = { duree: 0.52, debit: 130, vite: 250 };   // secondes, flammèches par seconde, pixels monde par seconde
 /** Ce que les Boréens jettent à la main : la hache tourne en vol, le javelot file droit. */
 const LANCES = { crossbowman: 'hache', frondeur: 'javelot' };
 /** De quoi est fait ce tir ? Le peuple et la troupe le disent ; un navire tire du bois, chez tous. */
@@ -79,6 +82,20 @@ function tache(couleur, franc) {
   if (franc) { d.addColorStop(0, v(1)); d.addColorStop(0.18, v(0.72)); d.addColorStop(0.45, v(0.24)); d.addColorStop(1, v(0)); }
   else { d.addColorStop(0, v(0.85)); d.addColorStop(0.5, v(0.55)); d.addColorStop(0.8, v(0.16)); d.addColorStop(1, v(0)); }
   g.fillStyle = d; g.fillRect(0, 0, 64, 64);
+  cuites.set(cle, c);
+  return c;
+}
+/** Une flammèche de cette couleur, la pointe en haut : trois dessins qui alternent. */
+function flammeche(couleur, i) {
+  const cle = `${couleur}flamme${i}`;
+  if (cuites.has(cle)) return cuites.get(cle);
+  const c = document.createElement('canvas'), g = c.getContext('2d'), n = parseInt(couleur.slice(1), 16), v = (a) => `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`;
+  c.width = 48; c.height = 72;
+  for (let j = 0; j < 22; j++) {   // (des bouffées serrées en bas, de plus en plus minces vers la pointe, qui ondule)
+    const t = j / 21, l = 1 - t, a = alea(i * 31 + j * 3.1) - 0.5, x = 24 + Math.sin(t * 4 + i * 2.1) * 7 * t + a * 15 * l, y = 52 - t * 44 + (alea(i * 17 + j * 5.3) - 0.5) * 9 * l, q = 4 + 12 * l * (0.6 + 0.5 * alea(i + j * 7.7));
+    const d = g.createRadialGradient(x, y, 0, x, y, q); d.addColorStop(0, v(0.5)); d.addColorStop(0.55, v(0.26)); d.addColorStop(1, v(0));
+    g.fillStyle = d; g.fillRect(x - q, y - q, q * 2, q * 2);
+  }
   cuites.set(cle, c);
   return c;
 }
@@ -131,7 +148,7 @@ export class Sorts {
     this.monde = monde; this.temps = -1; this.horloge = 0;
     this.vols = new Map();     // projectile → sa nature, d'où il part, ce qu'il a semé
     this.grains = [];          // lueurs, étoiles, fumées, éclats
-    this.flashs = []; this.arcs = []; this.ondes = []; this.rubans = [];
+    this.flashs = []; this.arcs = []; this.ondes = []; this.rubans = []; this.jets = [];
     this.charges = [];         // les bâtons qui s'allument, à cette image
   }
 
@@ -152,6 +169,7 @@ export class Sorts {
       if (d > 0) this.semerDerriere(p, v);
     }
     for (const [p, v] of this.vols) if (v.image !== this.rendu.frame) { this.vols.delete(p); if (p.dead) this.arrivee(p, v); }
+    this.souffler(d);
     this.allumer(d);
   }
 
@@ -218,6 +236,22 @@ export class Sorts {
     }
   }
 
+  /** Les jets de feu en cours : la gueule crache ses flammèches vers la cible, qui s'élargissent, foncent et partent en fumée. */
+  souffler(d) {
+    if (!d) return;
+    for (let i = this.jets.length - 1; i >= 0; i--) {
+      const z = this.jets[i], u = z.source, t = z.max - z.vie; z.vie -= d;
+      if (z.vie <= 0 || u.dead) { this.jets.splice(i, 1); continue; }
+      const L = LANCEURS[`${u.player?.civ}:${u.type}`], b = this.bout(u, L.lacher + t), but = z.cible, x = u.x + b.dx, y = u.y + b.dy;
+      const loin = Math.max(12, dist(x, y, but.x, but.y)), cap = Math.atan2(but.y - y, but.x - x), vie = loin / JET.vite + 0.2, plein = Math.min(1, t / 0.08, z.vie / 0.12);
+      for (z.reste += JET.debit * plein * d; z.reste >= 1; z.reste--) {
+        const a = cap + (Math.random() - 0.5) * 0.3, q = JET.vite * (0.8 + Math.random() * 0.4), e = Math.random() * d;   // (`e` : crachée un peu plus tôt, pour un jet sans trous)
+        const v = { vx: Math.cos(a) * q, vy: Math.sin(a) * q, vh: ((10 - b.h) / vie) * (0.7 + Math.random() * 0.5) };
+        this.grain('flamme', x + v.vx * e, y + v.vy * e, b.h + v.vh * e, { ...v, vie: vie * (0.75 + Math.random() * 0.45), r: 2.6, enfle: 8 + Math.random() * 6, frein: 1.1, poids: -46, vire: (Math.random() - 0.5) * 3, couleur: z.nature });
+      }
+    }
+  }
+
   // --- En vol -----------------------------------------------------------------------
 
   depart(p) {
@@ -227,7 +261,9 @@ export class Sorts {
     const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' || nature === 'follet' || nature === 'hache' || nature === 'javelot' ? clamp(total * 0.12, 3, 20) : 0;
     const v = { nature, total, dx: neuf ? b.dx : 0, dy: neuf ? b.dy : 0, h0: b.h, h1, arc, seme: p.travel, graine: Math.random() * 100 };
     this.vols.set(p, v);
-    if (neuf && enLumiere(nature) && this.monde.isVisible(p.x, p.y)) {
+    v.jet = nature in SOUFFLES;
+    if (v.jet && neuf && this.monde.isVisible(p.x, p.y) && this.jets.length < 12) this.jets.push({ source: s, cible: but || p, nature, vie: JET.duree, max: JET.duree, reste: 0 });
+    if (!v.jet && neuf && enLumiere(nature) && this.monde.isVisible(p.x, p.y)) {
       const [clair, vif] = COULEURS[nature], x = p.x + v.dx, y = p.y + 6 + v.dy, gros = nature === 'globe' ? 2 : nature in FEUX ? 1.6 : 1;
       this.flash(x, y, v.h0, 17 * gros, vif, 0.2, 11 * gros); this.flash(x, y, v.h0, 8 * gros, clair, 0.14);
     }
@@ -242,7 +278,7 @@ export class Sorts {
 
   semerDerriere(p, v) {
     const pas = { eclair: 20, rayon: 17, etoile: 9, comete: 7, feu: 4, feuVert: 4, follet: 6, globe: 5, roc: 13, glace: 9, crane: 6 }[v.nature];
-    if (!pas || p.travel - v.seme < pas || !this.monde.isVisible(p.x, p.y)) return;
+    if (!pas || v.jet || p.travel - v.seme < pas || !this.monde.isVisible(p.x, p.y)) return;
     v.seme = p.travel;
     const { x, y, h } = this.place(p, v), n = v.nature, j = () => (Math.random() - 0.5), c = COULEURS[n];
     if (n === 'roc') this.grain('fumee', x, y, h, { r: 3, enfle: 5, vie: 0.5, couleur: '#b8a88c', force: 0.35, vh: 4 });
@@ -263,6 +299,12 @@ export class Sorts {
     if (n === 'trait' || n === 'hache' || n === 'javelot') return;
     if (n === 'pierre') { this.gerbe('eclat', 4, x, y, h, { v: 42, haut: 34, vie: 0.35, r: 1.2, poids: 170, couleurs: ['#a39a8c', '#6d665b'] }); this.grain('fumee', x, y, h, { r: 3, enfle: 9, vie: 0.35, couleur: '#c8baa0', force: 0.4 }); return; }
     const [clair, vif] = COULEURS[n];
+    if (n in SOUFFLES) {   // le jet s'écrase : les flammes montent le long de la cible, quelques braises retombent
+      this.flash(x, y, h * 0.6, 26, SOUFFLES[n][2], 0.42);
+      this.gerbe('flamme', 12, x, y, 3, { v: 26, haut: 40, vie: 0.7, r: 4, enfle: 9, frein: 2, poids: -30, couleurs: [n] });
+      this.gerbe('filante', 6, x, y, h, { v: 80, haut: 70, vie: 0.4, r: 1, frein: 1.6, poids: 120, couleurs: SOUFFLES[n].slice(0, 2) });
+      return;
+    }
     if (n === 'eclair') {
       this.flash(x, y, h, 24, vif, 0.24, 15); this.flash(x, y, h, 10, clair, 0.16);
       for (let i = 0; i < 4; i++) { const a = Math.random() * TOUR, r = 12 + Math.random() * 12; this.arcs.push({ x, y, h, x2: x + Math.cos(a) * r, y2: y + Math.sin(a) * r, h2: 0, vie: 0.16 + Math.random() * 0.14, max: 0.3, graine: Math.random() * 90 }); }
@@ -367,10 +409,12 @@ export class Sorts {
     }
     ctx.globalCompositeOperation = 'lighter';
     for (const [p, v] of this.vols) {
-      if (!enLumiere(v.nature) || !w.isVisible(p.x, p.y)) continue;
+      if (!enLumiere(v.nature) || v.jet || !w.isVisible(p.x, p.y)) continue;
       const a = this.place(p, v), s = P(a.x, a.y, 0), r = v.nature === 'globe' ? 44 : v.nature in FEUX ? 34 : v.nature === 'follet' ? 17 : 22;
       if (s) lueur(ctx, s.x, s.y, r * s.k, COULEURS[v.nature][1], 0.34, 0.62);
     }
+    // (La lumière du jet sur l'herbe : une flammèche sur cinq suffit.)
+    this.grains.forEach((g, i) => { if (g.genre !== 'flamme' || i % 5) return; const s = P(g.x, g.y, 0); if (s) lueur(ctx, s.x, s.y, 30 * s.k, SOUFFLES[g.couleur][2], (0.2 * g.vie) / g.max, 0.62); });
     for (const c of this.charges) { const s = P(c.sol.x, c.sol.y + 4, 0); if (s) lueur(ctx, s.x, s.y, (16 + 12 * c.f) * c.gros * s.k, COULEURS[c.sort][1], 0.36 * c.f, 0.62); }
     for (const f of this.flashs) if (f.r > 12) { const s = P(f.x, f.y, 0); if (s) lueur(ctx, s.x, s.y, f.r * 1.5 * s.k, f.couleur, (0.4 * f.vie) / f.max, 0.62); }
     for (const o of this.ondes) this.dessinerOnde(ctx, P, o);
@@ -394,10 +438,12 @@ export class Sorts {
     ctx.save();
     for (const g of this.grains) if (g.genre === 'fumee' || g.genre === 'eclat') this.dessinerGrain(ctx, P, g);
     for (const [p, v] of this.vols) if (!enLumiere(v.nature) && w.isVisible(p.x, p.y)) this.dessinerMatiere(ctx, P, p, v);
+    for (const g of this.grains) if (g.genre === 'flamme') this.dessinerFlamme(ctx, P, g);
     ctx.globalCompositeOperation = 'lighter';
+    for (const g of this.grains) if (g.genre === 'flamme') this.dessinerFlamme(ctx, P, g, true);
     for (const g of this.grains) if (g.genre === 'lueur' || g.genre === 'etoile' || g.genre === 'filante') this.dessinerGrain(ctx, P, g);
     for (const r of this.rubans) this.dessinerRuban(ctx, P, r);
-    for (const [p, v] of this.vols) if (enLumiere(v.nature) && w.isVisible(p.x, p.y)) this.dessinerMagie(ctx, P, p, v);
+    for (const [p, v] of this.vols) if (enLumiere(v.nature) && !v.jet && w.isVisible(p.x, p.y)) this.dessinerMagie(ctx, P, p, v);
     for (const c of this.charges) this.dessinerCharge(ctx, P, c);
     for (const a of this.arcs) { const s = P(a.x, a.y, a.h), t = P(a.x2, a.y2, a.h2); if (s && t) { ctx.globalAlpha = 1; dessinerEclair(ctx, s.x, s.y, t.x, t.y, clamp(a.vie / a.max, 0, 1), 0.62 * s.k, a.graine); } }
     for (const f of this.flashs) {
@@ -407,6 +453,17 @@ export class Sorts {
       if (f.astre) { ctx.globalAlpha = t; ctx.fillStyle = '#ffffff'; etoile(ctx, s.x, s.y, f.astre * (0.6 + 0.7 * (1 - t)) * s.k, 0.2, 0.09); }
     }
     ctx.restore();
+  }
+
+  /** Une flammèche : son corps d'abord, la pointe dans le sens de sa course ; puis (`coeur`) sa lumière, tant qu'elle est jeune. */
+  dessinerFlamme(ctx, P, g, coeur = false) {
+    const s = P(g.x, g.y, g.h), age = 1 - g.vie / g.max, C = SOUFFLES[g.couleur];
+    if (!s) return;
+    if (coeur) { if (age < 0.55) lueur(ctx, s.x, s.y, (g.r + g.enfle * age) * 0.9 * s.k, C[age < 0.2 ? 0 : 1], 0.55 * (1 - age / 0.55)); return; }
+    const r = (g.r + g.enfle * Math.sqrt(age)) * (1 - 0.45 * age ** 4) * s.k, z = P(g.x - g.vx * 0.03, g.y - g.vy * 0.03, g.h - g.vh * 0.03) || s, i = age < 0.16 ? 0 : age < 0.5 ? 1 : age < 0.76 ? 2 : age < 0.9 ? 3 : 4;
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(Math.atan2(s.y - z.y, s.x - z.x) + Math.PI / 2 + Math.sin(g.tour) * 0.35);
+    ctx.globalAlpha = Math.min(1, (g.vie / g.max) * 2) * (i === 4 ? 0.4 : 0.85) * eclat;
+    ctx.drawImage(flammeche(C[i], Math.floor(g.tour * 7) % 3), -r, -r * 1.75, r * 2, r * 3); ctx.restore();
   }
 
   dessinerGrain(ctx, P, g) {
@@ -518,6 +575,7 @@ export class Sorts {
   dessinerCharge(ctx, P, c) {
     const s = P(c.x, c.y, c.h), [clair, vif] = COULEURS[c.sort], h = this.horloge;
     if (!s) return;
+    if (c.sort in SOUFFLES) { const r = (3 + 8 * c.f) * s.k * (1 + 0.15 * Math.sin(h * 40)); braise(ctx, s.x, s.y, r, vif, 0.3 + 0.5 * c.f); lueur(ctx, s.x, s.y, r * 0.45, clair, c.f); return; }   // (le feu qui couve dans la gueule)
     const k = s.k * c.gros, f = c.f, bat = 1 + 0.12 * Math.sin(h * 40);
     braise(ctx, s.x, s.y, (6 + 14 * f) * k * bat, vif, 0.35 + 0.65 * f); lueur(ctx, s.x, s.y, (2 + 5.5 * f) * k, clair, 0.4 + 0.6 * f);
     ctx.globalAlpha = f; ctx.fillStyle = '#ffffff'; etoile(ctx, s.x, s.y, (3 + 8 * f) * k, 0.2 + h * 1.6, 0.12);
