@@ -243,7 +243,7 @@ def poisson_b(p,l=.34,a=0,pen=0.,mat=None):
     """un poisson fendu, tête en haut (pendu) ; pen : couché"""
     if not hasattr(X,'morue'): X.morue=m_uni('morue',(.47,.365,.235),.55,.05,.35,9); veille(X.morue)
     f=[(0,.0),(.13,-.06),(.165,-.22),(.150,-.45),(.085,-.70),(.045,-.84),(.13,-1.0),(-.13,-1.0),(-.045,-.84),(-.085,-.70),(-.150,-.45),(-.165,-.22),(-.13,-.06)]; n=len(f); vs=[(x*l,-.05*l*(1-abs(x)*3),z*l) for x,z in f]+[(x*l,.03*l,z*l) for x,z in f]+[(0,-.11*l,-.10*l),(0,-.09*l,-.45*l),(0,-.05*l,-.80*l)]
-    return ici(penche([objet('morue',vs,[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]+[tuple(range(2*n-1,n-1,-1)),(0,2*n,1),(1,2*n,2),(2,2*n,2*n+1,3),(3,2*n+1,2*n+2,4),(4,2*n+2,5),(5,2*n+2,6),(6,2*n+2,7),(7,2*n+2,8),(8,2*n+2,9),(9,2*n+2,2*n+1,10),(10,2*n+1,2*n,11),(11,2*n,12),(12,2*n,0)],mat or X.morue,False)],(0,0,0),'X',pen),p,a)
+    return ici(penche([objet('morue',vs,[(i,(i+1)%n,(i+1)%n+n,i+n) for i in range(n)]+[tuple(range(n,2*n)),(0,2*n,1),(1,2*n,2),(2,2*n,2*n+1,3),(3,2*n+1,2*n+2,4),(4,2*n+2,5),(5,2*n+2,6),(6,2*n+2,7),(7,2*n+2,8),(8,2*n+2,9),(9,2*n+2,2*n+1,10),(10,2*n+1,2*n,11),(11,2*n,12),(12,2*n,0)],mat or X.morue,False)],(0,0,0),'X',pen),p,a)
 # ======== sculpter une tête : des volumes fondus les uns dans les autres (même méthode que dragon_mesh)
 class Bloc_:
     """x à droite, f vers l'avant (-Y), z en haut"""

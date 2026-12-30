@@ -43,6 +43,7 @@ def dehors(me):
     e=np.empty(len(me.loops),np.int32); me.loops.foreach_get('edge_index',e)
     if not len(e) or (np.bincount(e,minlength=len(me.edges))!=2).mean()>.004: return   # (une ou deux facettes peuvent manquer au bord du calcul)
     c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); c=c-c.mean(0); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); t=t.reshape(-1,3)
+    if 'nor-' in NOM or NOM.startswith('boreens/'): b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(me); b.free(); me.update(); return   # (une seule face à l'envers, le dos d'un poisson pendu, se cuisait noire)
     if np.einsum('ij,ij->i',c[t[:,0]],np.cross(c[t[:,1]],c[t[:,2]])).sum()<0: me.flip_normals(); me.update()
 PORTE={'FLOAT':('value',1,np.float32),'INT':('value',1,np.int32),'BOOLEAN':('value',1,bool),'FLOAT_VECTOR':('vector',3,np.float32),'FLOAT2':('vector',2,np.float32),'FLOAT_COLOR':('color',4,np.float32),'BYTE_COLOR':('color',4,np.float32)}
 def fusionne(P):
@@ -91,6 +92,9 @@ def rattache(m):
             for k,v in(('Object','co0'),('Generated','gen0'),('Normal','no0')): [L(t,A(v),l.to_socket) for l in list(n.outputs[k].links)]
         if n.type=='TEX_IMAGE' and n.image and not n.inputs['Vector'].links: L(t,A('uv0'),n.inputs['Vector'])
         if n.type.startswith('TEX_') and n.type not in('TEX_COORD','TEX_IMAGE','TEX_WHITE_NOISE') and 'Vector' in n.inputs and not n.inputs['Vector'].links: L(t,A('gen0'),n.inputs['Vector'])
+def plancher(im,guide,part=.45):
+    """un équipage serré se fait de l'ombre à lui-même : là où la lumière cuite tombe à rien (sous un col, au creux d'une manche), il reste la couleur propre de la matière, comme sous un ciel gris"""
+    lit=lambda i:(lambda a:(i.pixels.foreach_get(a),a)[1])(np.empty(TEX*TEX*4,np.float32)).reshape(-1,4); a,c=lit(im),lit(guide); la,lc=a[:,:3].mean(1),c[:,:3].mean(1); q=(lc>.03)&(a[:,3]>.5); k=part*float(np.percentile(la[q]/lc[q],70)); a[:,:3]=(a[:,:3]**4+(k*c[:,:3])**4)**.25; im.pixels.foreach_set(a.reshape(-1)); im.update(); print('plancher de lumière',round(k,3),flush=True)
 def debruite(sc,im,guide,f):
     g=bpy.data.node_groups.new('net','CompositorNodeTree'); g.interface.new_socket('Image',in_out='OUTPUT',socket_type='NodeSocketColor'); N=g.nodes.new; o=N('NodeGroupOutput'); d=N('CompositorNodeDenoise'); a,b=N('CompositorNodeImage'),N('CompositorNodeImage'); a.image,b.image=im,guide
     [L(g,x.outputs[0],d.inputs[k]) for x,k in((a,'Image'),(b,'Albedo'))]; L(g,d.outputs[0],o.inputs[0]); r=sc.render; av=(r.resolution_x,r.resolution_y,r.film_transparent); r.resolution_x=r.resolution_y=TEX; r.resolution_percentage=100; r.compositor_device='CPU'; r.use_compositing=True; sc.compositing_node_group=g; r.filepath=f; bpy.ops.render.render(write_still=True); sc.compositing_node_group=None; r.use_compositing=False; r.resolution_x,r.resolution_y,r.film_transparent=av
@@ -137,8 +141,16 @@ if __name__=='__main__':
                 for w in e.link_faces:
                     if w not in faite: faite.add(w); pile.append(w)
         if ouvert and len(morceau)<=4000: feuillet.update(morceau)
-    mince=[]
+    mince=[]; figure=bm.faces.layers.int.get('endroit')
+    if figure:   # une figure d'équipage, déjà triée d'un œil plus fin mais seule : à bord, un banc, un bordage, un voisin en cachent encore ; on n'ôte que ce qui n'a, d'aucun de ses deux côtés, aucun coin au jour
+        D_=[V((math.cos(z)*math.cos(a),math.cos(z)*math.sin(a),math.sin(z))) for z,k in((.12,10),(.40,14),(.75,12),(1.1,7),(1.5,1)) for a in(2*math.pi*(i+.4*z)/k for i in range(k))]; ombre=set()
+        for q in bm.faces:
+            if not q[figure]: continue
+            n_=q.normal; c0=q.calc_center_median(); v=[w.co for w in q.verts]; P_=[c0]+[c0.lerp(x,.9) for x in v]+[c0.lerp((v[i]+v[i-1])/2,.9) for i in range(len(v))]
+            if not any(abs(d.dot(n_))>.03 and bvh.ray_cast(p+n_*(.0015 if d.dot(n_)>0 else -.0015),d)[0] is None for p in P_ for d in D_): ombre.add(q)
+        mort+=list(ombre); dit('équipage caché à bord :',len(mort),'facettes sur',sum(1 for q in bm.faces if q[figure]))
     for q in bm.faces:
+        if figure and q[figure]: continue   # (une figure d'équipage : déjà triée, d'un œil plus fin)
         if q.material_index in feuille or me.materials[q.material_index].name.startswith('sable'): continue
         n_=q.normal; c0=q.calc_center_median(); P_=[c0]+semis(q,c0); vu=False
         for n_,c_,r in((n__,p_,r_) for n__ in((n_,-n_) if q.material_index in etoffe or (GENRE!='remparts' and q in feuillet and not os.environ.get('UN_COTE')) else(n_,)) for p_ in P_ for r_ in R_):   # (une étoffe d'un rempart se voit d'un côté ou de l'autre)
@@ -193,7 +205,7 @@ if __name__=='__main__':
     bpy.ops.object.select_all(action='DESELECT'); B.select_set(True); bpy.context.view_layer.objects.active=B; sc.cycles.max_bounces=4; sc.render.bake.view_from='ABOVE_SURFACE'; bpy.ops.object.bake(type='COMBINED',margin=3,margin_type='EXTEND',use_clear=True); dit('cuit')
     # la couleur seule, sans bruit, guide le débruiteur : peu de rayons suffisent
     c2=bpy.data.images.new('couleur',TEX,TEX,alpha=True,float_buffer=True); c2.colorspace_settings.name='Linear Rec.709'; [setattr(n,'image',c2) for m in {x for x in me.materials if x} for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image==im]
-    sc.cycles.samples=2; bpy.ops.object.bake(type='DIFFUSE',pass_filter={'COLOR'},margin=3,margin_type='EXTEND',use_clear=True); sc.cycles.samples=ECH; debruite(sc,im,c2,f'{D}/{NOM}.png'); dit('débruité')
+    sc.cycles.samples=2; bpy.ops.object.bake(type='DIFFUSE',pass_filter={'COLOR'},margin=3,margin_type='EXTEND',use_clear=True); sc.cycles.samples=ECH; NOM.startswith('navire/nor-') and plancher(im,c2); debruite(sc,im,c2,f'{D}/{NOM}.png'); dit('débruité')
     n=len(me.vertices); v=np.empty(n*3,np.float32); me.vertices.foreach_get('co',v); W=np.array(B.matrix_world); v=v.reshape(-1,3)@W[:3,:3].T+W[:3,3]; l=np.empty(len(me.loops),np.int32); me.loops.foreach_get('vertex_index',l); uv=np.empty(len(me.loops)*2,np.float32); me.uv_layers[0].data.foreach_get('uv',uv); np.savez_compressed(f'{D}/{NOM}.npz',v=v,tri=l.reshape(-1,3),uv=uv.reshape(-1,3,2),equipe=np.isin(mi,eq),**(R3.reperes(v,l.reshape(-1,3)) if GENRE=='remparts' else TR.reperes(v,l.reshape(-1,3)) if GENRE=='troncs' else {})); dit('écrit',len(l)//3,'triangles')
     if GENRE in('navire','remparts','troncs'): dit('FINI',NOM); sys.exit()
     # l'ombre et le contact au sol, vus d'aplomb
