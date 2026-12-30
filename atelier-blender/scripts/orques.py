@@ -102,7 +102,7 @@ def pose_(o,T_):
 # ---- le cogneur : torse nu sous un harnais, col de fourrure, une épaulière de fer à pointes, pagne du camp
 def cogneur(X):
     matieres_orques(X); A=corps_orque(X); peinture_(A,X); arm=A['arm']; B=A['B']; O=[]; zc=1.000; P=A['P']
-    O.append(peau(A,'peau',lambda C,D:(D['head']+D['neck_01']>.3)|(tors_(D)+bras_(D)+mains_(D)>.30)&(C[:,2]>.96),X.vert,sub=2)); O+=visage_orque(A,X)
+    O.append(peau(A,'peau',lambda C,D:(D['head']+D['neck_01']>.3)|(mains_(D)>.30)|(tors_(D)+bras_(D)>.30)&(C[:,2]>.96),X.vert,sub=2)); O+=visage_orque(A,X)
     # braies de peau, bottes de fourrure lacées
     O.append(peau(A,'braies',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<1.02)&(C[:,2]>.24),X.peaubete,lambda Q:.012+.016*st(Q[:,2],.36,.46)*(1-st(Q[:,2],.62,.92))+plis(Q,14,.012,(1,1,.55),3.),1,0,[((0,0,.32),(0,0,1))],groupes=('helper-tights',)))
     O+=bottes_(A,X,.36,X.cuirn); b=peau(A,'guetre',lambda C,D:pied_(C,D)&(C[:,2]<.60),X.fourrure,lambda Q:.026+.010*st(Q[:,2],.18,.40),1,.0,[((0,0,.13),(0,0,1)),((0,0,.42),(0,0,-1))],groupes=('helper-tights',)); O+=[b,fourrure_(A,b,2600,X.fourrure,.050,.0075)]

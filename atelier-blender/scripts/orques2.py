@@ -104,7 +104,7 @@ def colliers_o(A,X,z=1.40,n=9,r=.115,dents=True,os_='spine_03',prof=.115,pend=.1
         for i in range(n): a=-pi/2+(i-(n-1)/2)*.24; O.append(lie(pointe((r*1.02*cos(a),-.006+prof*1.04*sin(a),z+.052-pend*max(0,-sin(a))**1.5),(cos(a)*.15,-.10,-1),.050 if i%2==0 else .036,.0115,X.ivoire),A['arm'],os_))
     return O
 def bandes_bras(A,X,c,k,mat,larg=.036,d=.012): B=A['B']; a,b=np.array(B['upperarm_'+c][0]),np.array(B['upperarm_'+c][1]); return [bande(A,'bracelet',a*(1-k)+b*k,b-a,larg,mat,d,lambda C,D:D['upperarm_'+c]>.5,groupes=('body',),epais=.010)]
-def peau_o(A,X,tout=False): return [peau(A,'peau',(lambda C,D:C[:,2]>-1) if tout else (lambda C,D:(D['head']+D['neck_01']>.3)|(tors_(D)+bras_(D)+mains_(D)>.30)&(C[:,2]>.96)),X.vert,sub=2)]
+def peau_o(A,X,tout=False): return [peau(A,'peau',(lambda C,D:C[:,2]>-1) if tout else (lambda C,D:(D['head']+D['neck_01']>.3)|(mains_(D)>.30)|(tors_(D)+bras_(D)>.30)&(C[:,2]>.96)),X.vert,sub=2)]
 def sac_o(X,p,r,mat,A,os_='pelvis',ech=(.62,1.05,1.)): return lie(boule_('sac',p,r,mat,ech,3),A['arm'],os_)
 def tete_bestiaire(X): X.or_=X.fil   # les orques n'ont pas d'or : leurs ferrures sont de fer
 # ---- le corps du gobelin : petit, sec, de grandes oreilles, un long nez, la peau plus claire et plus jaune

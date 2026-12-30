@@ -46,7 +46,7 @@ def sorciere(X):
     matieres_necro(X); X.chair=chair('chair_s',(.69,.447,.366)); X.noirs=poil_('noir_s',(.0060,.0052,.0062)); I=visages.INFO['magicienne']; g0=I['gain']; I['gain']=(1.22,1.24,1.40)
     try: A=corps_nor(X,.42,.34,'magicienne','female',1.10)
     finally: I['gain']=g0
-    zc,ep=A['mes']['zc'],A['mes']['ep']; O=[peau(A,'peau',lambda C,D:C[:,2]>zc-.05,X.chair)]+bottes_(A,X,.22,X.cuirn)
+    zc,ep=A['mes']['zc'],A['mes']['ep']; O=[peau(A,'peau',lambda C,D:(C[:,2]>zc-.05)|(mains_(D)>.30),X.chair)]+bottes_(A,X,.22,X.cuirn)
     zv=ep-.088; co=peau(A,'corsage',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.40)&(C[:,2]>zc-.10),X.corsb,lambda Q:.013+plis(Q,18,.007,(1,1,.3)),1,.007,[((0,0,ep+.030),(0,-.35,-1))]+[((k*.33,0,1.2),(-k,0,.0)) for k in(1,-1)]+[((0,0,zv),tuple(nzv(P3(k*.13,0,-.070))),(lambda k:lambda q:(q.y<.0)and(q.x*k>=-.001))(k)) for k in(1,-1)],groupes=('helper-tights',)); O.append(co)
     r,G,bas=robe_longue(A,X,X.gris_r,X.or_,zc,.026,18,.046,.21,.014,filet=False); jette(r[1:]); O.append(bord_bas(r[0],108))
     mg=[o for o in manches_larges(A,X,X.gris_m,X.gris_m,k0=0,evase=.215,n=16) if not o.name.startswith('galon')]; mb=[o for o in manches_larges(A,X,X.manche_b,X.manche_b,k0=0,evase=.160,n=16) if not o.name.startswith('galon')]; O+=[bord_bas(o) for o in mg+mb]; jette([o for o in bpy.data.objects if o.name.startswith('galon-manche')])
