@@ -128,8 +128,18 @@ def masque_():
     """le frontal : les mêmes ailes, resserrées ; la feuille vise l'entre-deux des yeux"""
     W,H=768,512; huit=lambda a,b,y0:(lambda t:(.5+a*np.sin(t),y0+b*np.sin(2*t))); fe=lambda a,b,y0:(lambda t:(.5+a*np.sin(t)*np.abs(np.sin(t))**.35,y0-b*np.cos(t)))
     return cadre(*boucles(W,H,[huit(.37,.21,.47),huit(.22,-.25,.44),fe(.075,.36,.52)],[18,16,18],5.5),12,15)
+def tatouages(N=512):
+    """quatre cases (lues de gauche à droite, de haut en bas) : l'anneau de la poitrine, la bête nouée du flanc et des bras, la tresse du biceps, les traits de guerre du visage"""
+    t_=lambda t:(.5+.125*(np.sin(t)+2*np.sin(2*t)),.52-.125*(np.cos(t)-2*np.cos(2*t))); an=lambda r:(lambda t:(.5+r*np.cos(t),.5+r*np.sin(t))); a,_=boucles(N,N,[t_,an(.27),an(.43)],[34,20,14],10.); A_=boucles(N,N,[t_,an(.27),an(.43)],[34,20,14],10.)[1]
+    huit=lambda a,b,y0,k=2.:(lambda t:(.5+a*np.sin(k*t),y0-b*np.cos(t))); fe=lambda a,b,y0:(lambda t:(.5+a*np.sin(t)*np.abs(np.sin(t))**.35,y0-b*np.cos(t))); B_=boucles(N,N,[huit(.17,.44,.5),huit(.26,.30,.52,3.),fe(.12,.40,.5)],[26,20,16],9.)[1]
+    W=N*3; S=[sinus(0,W,N*.5,N*.20,N/2,q,481) for q in(.02,2*pi/3+.02,4*pi/3+.02)]; C_=tresse_(S,[False]*3,(W,N),46,12)[1][:,N:2*N]; C_[int(N*.12):int(N*.16)]=1; C_[int(N*.84):int(N*.88)]=1
+    I=Image.new('L',(N*4,N*4),0); d=ImageDraw.Draw(I)
+    def trait(P,l):   # un trait de pinceau : il s'effile aux deux bouts
+        P=courbe(P); n=len(P); u=np.linspace(0,1,n); w=l*np.sin(pi*np.clip(u*.92+.06,0,1))**.7; T=np.gradient(P,axis=0); T/=np.maximum(np.linalg.norm(T,axis=1),1e-9)[:,None]; Q=np.stack([-T[:,1],T[:,0]],1)*w[:,None]; d.polygon([tuple(x*N*4) for x in np.r_[P+Q,(P-Q)[::-1]]],fill=255)
+    for s in(-1,1): [trait([(.5+s*x,y) for x,y in L],l) for L,l in(([(.205,.02),(.175,.18),(.215,.34),(.200,.455)],.016),([(.285,.10),(.250,.22),(.275,.36)],.011),([(.130,.12),(.120,.24),(.150,.38)],.010),([(.200,.545),(.215,.66),(.185,.80),(.200,.97)],.018),([(.130,.57),(.120,.70),(.140,.84)],.011),([(.290,.55),(.300,.64),(.275,.76)],.012))]
+    D_=np.asarray(I.resize((N,N),Image.LANCZOS),float)/255; R=np.random.default_rng(3); g=flou(R.normal(0,1,(2*N,2*N)),2.2); g/=g.std(); J=np.block([[A_,B_],[C_,D_]]); J=np.clip(flou(J,1.1)*(1-.25*np.clip(g-.6,0,2)),0,1); Image.fromarray((np.stack([J]*3,-1)*255).astype('u1')).save(f'{D}/nor-tatouages.png'); print('tatouages')
 def tout():
     G=dict(dragon=lambda:(*dragon(),BLEU,OCRE),galon=lambda:(*galon(),BLEU,OCRE),ecu=lambda:(*ecu(),np.zeros(3),IVOIRE),brassard=lambda:(*cadre(*noeud(256,512,3,7,16,6.,lambda u,v:(.17+.66*u,.10+.80*v)),10,12),np.array([.27,.17,.10]),np.array([.70,.66,.58])),disque=lambda:(*disque(),np.array([.16,.16,.17]),np.array([.80,.81,.83])),hache=lambda:(*hache(),np.array([.20,.20,.215]),np.array([.86,.88,.90])),
         plaque=lambda:(*plaque_(),np.array([.33,.33,.335]),np.array([.78,.78,.80])),poitrail=lambda:(*poitrail_(),np.array([.33,.33,.335]),np.array([.78,.78,.80])),masque=lambda:(*masque_(),np.array([.33,.33,.335]),np.array([.78,.78,.80])))
-    for n in sys.argv[1:] or G: ecrit(n,*G[n]())
+    for n in sys.argv[1:] or [*G,'tatouages']: tatouages() if n=='tatouages' else ecrit(n,*G[n]())
 if __name__=='__main__': tout()
