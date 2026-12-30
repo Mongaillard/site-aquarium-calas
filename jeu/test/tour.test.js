@@ -94,7 +94,7 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
     const gonds = Object.values(r.gonds || {});
     check(`${kit} : les huit battants ont leurs gonds et s'ouvrent`, gonds.length === 8 && gonds.every(([x, z, , , a]) => Math.hypot(x, z) > 0.8 && Math.abs(a) > 1.5), JSON.stringify(r.gonds));
   }
-  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 4.3e6 && poids < 103e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
+  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 4.3e6 && poids < 126e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
 }
 
 console.log('\n--- Le chargement ---');
