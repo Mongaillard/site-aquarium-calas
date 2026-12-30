@@ -27,7 +27,7 @@ def salle_m(w,y0,y1,h,f,z0=.30,e=.36,td=(),tg=(),devant=(),flanc_d=(),flanc_g=()
     for a,b in(((-w-q,y0-q),(w+q,y0-q)),((w+q,y0-q),(w+q,y1+q)),((w+q,y1+q),(-w-q,y1+q)),((-w-q,y1+q),(-w-q,y0-q))): O+=mur_pierre(a,b,z0,.26,.62,max(.2,z0*.98))
     for a,b,T in(((-w,y0),(w,y0),devant),((w,y0),(w,y1),flanc_d),((w,y1),(-w,y1),()),((-w,y1),(-w,y0),flanc_g)): O+=mur_pierre(a,b,h,.17,.50,.33,z0,m,trous=T)
     for x,y in((-w,y0),(w,y0),(w,y1),(-w,y1)): O+=pile_pierre((x,y,0),.56,H+.02,.48,.36,False,X.taillee)
-    O+=corniche(-w,w,y0,y1,H-.02,.14,.12)+pignon_m(-w,w,H+.08,f,y0,mat=m)+[objet('pgar',[(-w,y1,H),(w,y1,H),(0,y1,H+f)],[(2,1,0)],X.joint,False)]
+    O+=corniche(-w,w,y0,y1,H-.02,.14,.12)+pignon_m(-w,w,H+.08,f,y0,mat=m)+au_dos(20+g,lambda:ici(pignon_m(-w,w,H+.08,f,0,mat=m),(0,y1,0),pi)+(baie(.42,1.04,p=(0,y1+.17,z0+max(.30,(h-1.3)*.55)),a=pi) if h>1.5 and w>1.1 else [])+(crane_b((0,y1+.16,H+f*.40),.42,pi,.10) if f>1.2 else [])+[o for s_,T_,K_ in((1,flanc_d,contre),(-1,flanc_g,contre_g)) if not T_ and h>1.5 for y in np.linspace(y0+.9,y1-.9,max(2,int((y1-y0)/1.6))) if all(abs(y-k_)>.55 for k_ in K_) for o in baie(.36,1.0,p=(s_*(w+.17),float(y),z0+.60),a=s_*G)])
     ya,yb=y0-.02,y1+.28; zb,zt=H,H+f+.16; O+=ardoises((w+e,ya,zb),(w+e,yb,zb),(0,yb,zt),(0,ya,zt),td,g=g)+ardoises((-w-e,yb,zb),(-w-e,ya,zb),(0,ya,zt),(0,yb,zt),tg,g=g+1)
     O+=rampant(-w-.28,w+.28,H-.08,f+.34,y0+.10,.20,.40)+rampant(-w-.28,w+.28,H-.08,f+.34,yb+.10,.18,.24,clef=False)+blocs('faitiere',[((0,ya+.24+i*.46,zt+.03),(.14,.225,.085),0) for i in range(int((yb-ya-.2)/.46))],X.taillee,.4,.07)
     if crete: O+=crete_fer((0,ya+.45),(0,yb-.35),zt+.09,.34)
@@ -108,6 +108,8 @@ def archerie_():
     O+=portail_(.84,1.72,2,'noir',True,p=(3.05,-.72,.26),ep=.14)+[o for y in(.40,2.20) for o in baie(.38,1.0,p=(3.05+1.24+.17,y,.82),a=G)]+blocs('marche',[((3.05+x,-1.02-.30*j,.10-.05*j),(.30,.16,.09),0) for j in range(2) for x in(-.31,.31)],X.dalle,.25,.07)
     O+=ici(penche(ici(arc_os(3.0,1.75),(0,0,-1.5)),(0,0,0),'Y',-G),(3.05,-1.02,2.98))+fleche_b((3.05,-1.06,4.65),(3.05,-1.06,2.30))+crane_b((3.05,-1.12,3.42),.46,0,.08)
     O+=[o for s,k in((-1,56),(1,57)) for o in ici(banniere_m(.46,1.45,True,k),(3.05+s*.86,-.80,2.42))]
+    # le dos du cloître, qu'on voit en tournant autour
+    O+=au_dos(3,lambda:[o for i in range(4) for o in baie(.44,1.42,p=(x0+.67+1.34*i,yb+.20,1.10),a=pi)]+[o for i,g in((0,84),(1,85),(2,86)) for o in ici(banniere_m(.46,1.45,True,g),(x0+1.34*(i+1),yb+.30,3.05),pi)]+baie(.40,1.10,p=(x0-.18,(yf+yb)/2,.95),a=-G))
     return O
 def archerie(a=-6*pi/180):
     graine(752); B2.acier(); toile_(); r=5.75; p=(.05,.25,0); O=ici(archerie_(),p,a); L=loc_(p,a); A_=cible_b((-3.75,.85,0),.72,-.04,4)+cible_b((.05,.90,0),.68,.05,3)

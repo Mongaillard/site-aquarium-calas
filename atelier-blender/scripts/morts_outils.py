@@ -173,6 +173,9 @@ def rampant(x0,x1,z,h,y,ep=.20,av=.26,mat=None,pas=.34,clef=True):
     c=(x0+x1)/2; O=voussoirs([(x0,z),(c,z+h)],ep,av,mat,pas,y)+voussoirs([(c,z+h),(x1,z)],ep,av,mat,pas,y)
     if clef: O+=blocs('clef',[((c,y-av/2,z+h+ep*.55),(ep*.95,av*.62,ep*.80),0)],mat or X.taillee,.4,.06)
     return O
+def au_dos(g,f):
+    """ce qu'on ne voit qu'en tournant autour (vue à 360°) : f, bâti avec son propre hasard, pour que le reste du bâtiment garde le sien et l'image classique ne bouge pas"""
+    import pieces; r=pieces.rng; pieces.rng=np.random.default_rng(9000+g); O=f(); pieces.rng=r; return O
 def pignon_m(x0,x1,z,h,y,e=.13,mat=None,rang=.34):
     """le triangle de moellons d'un pignon (face vers -Y)"""
     g=hasard(); c=(x0+x1)/2; w=(x1-x0)/2; B=[]; q=z; j=0
