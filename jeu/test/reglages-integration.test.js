@@ -179,8 +179,11 @@ essai('cartes du menu Construire', () => {
     if (remplaces.length === 0) continue;
     const cartes = civ === 'solarien' ? sol : cartesDeConstruction(civ);
     const fautes = [];
+    // (Ses propres noms mis de côté d'abord : « Archers d’os » contient « Archer », et c'est bien le sien.)
+    const siens = Object.values(CIVILISATIONS[civ].noms).flatMap((n) => [n.pluriel, n.name]).filter(Boolean).map((n) => n.toLowerCase()).sort((x, y) => y.length - x.length);
     for (const [type, carte] of Object.entries(cartes)) {
-      for (const nom of remplaces) if (carte.desc.toLowerCase().includes(nom.toLowerCase())) fautes.push(`${carte.nom} (${type}) dit « ${nom} »`);
+      const reste = siens.reduce((d, n) => d.replaceAll(n, '…'), carte.desc.toLowerCase());
+      for (const nom of remplaces) if (reste.includes(nom.toLowerCase())) fautes.push(`${carte.nom} (${type}) dit « ${nom} »`);
     }
     check(`${CIVILISATIONS[civ].name} : aucune carte ne nomme une troupe ou un bâtiment sous le nom d’une autre civilisation`,
       fautes.length === 0, fautes.join(' ; ') || `${remplaces.length} nom(s) remplacé(s) cherché(s)`);
