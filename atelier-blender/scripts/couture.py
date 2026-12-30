@@ -178,10 +178,11 @@ def tout(A,X,nom):
         elif b in('mantelet','manteau','echarpe','camail','col','manche'): t=pres([C[int(np.argmax(mz))]],.03 if b=='manche' else .02)
         else: t=np.clip(1.5-(z.max()-z)/(.05 if b not in('cape','grandcape') else .03),0,1)
         if b in('etole','houppelande'): t=np.maximum(t,np.clip((z-zc-.10)/.06,0,1))      # une étole passée sur les épaules y reste posée
-        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
+        fil.update((np.round(P*4000)).astype('i4').tobytes()+str(PIECES[base(o)]).encode()+(b'7' if RANG[base(o)]>5 else b'5')+(b'p' if o.get('posee') else b'')); f=f'{D}{nom}-{o.name}-{fil.hexdigest()[:10]}.npz'; boite=(P.min(0)-.05,P.max(0)+.05); M_=[m for m in murs if (pts(m).min(0)<boite[1]).all() and (pts(m).max(0)>boite[0]).all()]
         if os.path.exists(f) and len(q:=np.load(f)['q'])==n: pass
         else:
-            t0=time.time(); P_=tend(o,P,M_,5,14) if RANG[b]==6 and b not in('mantelet','manteau','houppelande') else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
+            if o.get('posee'): M_=[m for m in M_ if base(m)!='manche']      # déjà tendue à sa place (l'étole du prêtre) : seul le bas pend
+            t0=time.time(); P_=P if o.get('posee') else tend(o,P,M_,5,14) if RANG[b]==6 and b not in('mantelet','manteau','houppelande') else ecarte(adoucit(o,P,ecarte(P,M_)),M_); fige(o,P_); print('  %s écartée en %.1f s, %d murs'%(o.name,time.time()-t0,len(M_)),flush=True); q=lache(o,t,am,ra,im,M_); mv=np.linalg.norm(q-P,axis=1)
             if not np.isfinite(q).all() or np.quantile(mv,.98)>.25:   # la pièce a glissé : on la retient mieux, et à défaut on garde la coupe posée
                 print('  ! glisse :',o.name,round(float(np.quantile(mv,.98)),2),flush=True); fige(o,P_); q=lache(o,np.maximum(t,np.clip((z-zc)/.04,0,1)*(z.max()>zc+.12)+np.clip((z-z.max()+.12)/.05,0,1)).clip(0,1),am*.5,ra*2,im,M_); mv=np.linalg.norm(q-P,axis=1)
                 if not np.isfinite(q).all() or np.quantile(mv,.98)>.25: print('  ! chute refusée :',o.name); q=P_
@@ -195,6 +196,16 @@ def tout(A,X,nom):
             if l>.05: r=lisere_(A,o,d,l+.006,l+.017,X.or_); O.append(r) if r else None
         s=o.modifiers.new('ep','SOLIDIFY'); s.thickness=.0055 if cuir else .0032; s.offset=1; s.use_even_offset=False
     [bpy.data.objects.remove(m) for m in [corps]+murs]
+    # un collier large se pose sur l'étoffe : ce qui passait par-dessus rentre dessous
+    for c in [o for o in O if base(o)=='ousekh']:
+        b=__import__("mathutils.bvhtree",fromlist=["x"]).BVHTree.FromObject(c,bpy.context.evaluated_depsgraph_get())
+        for o in V2:
+            if base(o) not in('corsage','tunique','robe'): continue
+            Q=Q1[o].copy(); ax=np.c_[Q[:,0]*.55,np.zeros(len(Q)),np.minimum(Q[:,2],pts(c)[:,2].max())-.10]; d_=Q-ax; l=np.linalg.norm(d_,axis=1); d_/=l[:,None]+1e-9; f=np.zeros(len(Q))      # vu de l'épaule, ou du cœur
+            for i in np.flatnonzero(Q[:,2]>pts(c)[:,2].min()-.02):
+                h=b.ray_cast(V(ax[i]),V(d_[i]),.5)
+                if h[0] is not None: f[i]=max(0,l[i]-(h[0]-V(ax[i])).length+.007)
+            Q1[o]=Q-d_*f[:,None]; fige(o,Q1[o]); print('  sous le collier :',o.name,int((f>0).sum()))
     # la ceinture se serre sur l'étoffe, et ce qu'elle porte la suit
     ce=[o for o in O if base(o)=='ceinture']; au=[o for o in V2 if (Q1[o][:,2].max()>zc)&(Q1[o][:,2].min()<zc+.03) and base(o) not in('cape','mantelet','manche','manteau','houppelande','grandcape')]
     if ce and au:

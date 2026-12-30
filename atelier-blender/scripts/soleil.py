@@ -357,20 +357,35 @@ def etoles(A,X,B,bas=.330,mat=None,w=.050,x0=.100,dos=.95):
     O=[]; mat=mat or X.b_etole; b_=bas_(A); ep=A['mes']['ep']; BV=B
     haut=lambda x,y:max([h[0].z for h in(b.ray_cast(V((x,y,1.9)),V((0,0,-1)),.6) for b in BV) if h[0]] or [ep+.03]); 
     def poids(q): k=float(st(q[2],A['mes']['zc']-.05,A['mes']['zc']+.22)); r={b:x*(1-k) for b,x in b_(np.array([q[0]*.7,q[1],q[2]])).items()}; r['spine_03']=r.get('spine_03',0)+k*float(st(q[2],1.15,1.30)); r['spine_02']=r.get('spine_02',0)+k*(1-float(st(q[2],1.15,1.30))); return r
+    from scipy.ndimage import gaussian_filter1d
+    def trajet(x):      # la bande tendue par-dessus l'épaule : elle va de bosse en bosse sans entrer dans les creux (ni entre les plaques du collier), puis pend
+        zm=ep-.13; Q=[]
+        for a in np.linspace(0,pi,61):
+            d=np.array([0,-cos(a),sin(a)]); h=[h_[0] for h_ in(b.ray_cast(V((x,.02-cos(a)*.8,zm+sin(a)*.8)),V((0,cos(a),-sin(a))),.8) for b in BV) if h_[0]]
+            if h: q=max(h,key=lambda p:(p.y-.02)*d[1]+(p.z-zm)*d[2]); Q.append((q.y,q.z))
+        Q=np.array(Q); H=ConvexHull(Q); Q=Q[H.vertices]; c=Q.mean(0); k=int(np.argmax(Q[:,1])); Q=np.roll(Q,-k,0); return Q,c      # la crête d'abord
+    from scipy.spatial import ConvexHull
+    def bande_(s,av,zb):
+        n,m=7,30; C=[]
+        for j in range(n):
+            e=j/(n-1)*2-1; x=s*x0+e*w; Q,c=trajet(x); sens=1 if (Q[1,0]<Q[0,0])==(av>0) else -1; T=[Q[0]]      # de la crête vers ce côté-ci, jusqu'au point le plus en avant
+            for i in range(1,len(Q)):
+                q=Q[(sens*i)%len(Q)]
+                if q[1]>T[-1][1] or (q[0]-T[-1][0])*av>0: break
+                T.append(q)
+            T=np.array(T); y=T[-1][0]; z=T[-1][1]; B_=[]
+            for zz in np.linspace(z-.02,zb,24):
+                h=[h_[0].y for h_ in(b.ray_cast(V((x,-av*1.2,zz)),V((0,av,0)),1.4) for b in BV) if h_[0]]; y=(min if av>0 else max)([y]+h); B_.append((y,zz))
+            T=np.vstack([T,B_]); t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(T,axis=0),axis=1))]; u=np.linspace(0,t[-1],160); T=np.c_[np.interp(u,t,T[:,0]),np.interp(u,t,T[:,1])]
+            T=np.c_[[gaussian_filter1d(np.r_[np.repeat(T[0,k],40),T[:,k]],3)[40:] for k in(0,1)]].T
+            g=np.gradient(T,axis=0); g/=np.linalg.norm(g,axis=1)[:,None]+1e-9; N=np.c_[g[:,1],-g[:,0]]; N*=np.sign((N*(T-c)).sum(1))[:,None]+0; T=T+N*.021; i_=np.linspace(0,1,m)**1.15*159
+            C.append([(s*x0+s*.012*i/(m-1)+e*w*(1+.10*i/(m-1)),float(np.interp(i_[i],range(160),T[:,0])),float(np.interp(i_[i],range(160),T[:,1]))) for i in range(m)])
+        G=np.array(C).transpose(1,0,2); G[...,1:]=gaussian_filter1d(G[...,1:],1.,axis=1,mode='nearest'); return G
     for s in(1,-1):
-        for av,zb in((1,bas),(-1,dos)):
-            y0=.020; zt=haut(s*x0,y0)+.012; n,m=7,26; G=[]
-            for i in range(m):
-                t=i/(m-1); l=[]
-                for j in range(n):
-                    e=j/(n-1)*2-1; x=s*(x0+.012*t)+e*w*(1+.10*t); 
-                    if t<.14: y=y0-av*(t/.14)*.105; z=haut(x,y)+.012
-                    else: z=(zt-.050)+(zb-zt+.050)*(t-.14)/.86; h=[h_[0].y for h_ in(b.ray_cast(V((x,-av*1.2,z)),V((0,av,0)),1.4) for b in BV) if h_[0]]; y=((min(h) if av>0 else max(h)) if h else y0-av*.12)-av*.014
-                    l.append((x,y,z))
-                G.append(l)
-            Y=np.array([[p[1] for p in l] for l in G]); Y[4:]=np.minimum.accumulate(Y[4:],0) if av>0 else np.maximum.accumulate(Y[4:],0); Z=np.array([[p[2] for p in l] for l in G]); Z=np.minimum.accumulate(Z,0); G=[[(G[i][j][0],Y[i,j],Z[i,j]) for j in range(n)] for i in range(m)]
-            if (av>0)!=(s>0) or 1: G=[l if av>0 else l[::-1] for l in G]
-            o=drape(A,'etole',G,mat,poids,.008); L_=np.r_[0,np.cumsum([np.linalg.norm(np.array(G[i+1][3])-np.array(G[i][3])) for i in range(m-1)])]; L_/=L_[-1]; bro_(o,[(j/(n-1),1-L_[i]) if av>0 else (j/(n-1),.62*(1-L_[i])+.38) for i in range(m) for j in range(n)]); O.append(o)
+        av_,ar_=bande_(s,1,bas),bande_(s,-1,dos); cr=(av_[0]+ar_[0])/2; av_[0]=ar_[0]=cr      # une seule bande : les deux moitiés se rejoignent sur l'épaule
+        for av,G in((1,av_),(-1,ar_)):
+            m,n=G.shape[:2]; G=[[tuple(map(float,p)) for p in l] for l in G]; G=[l if av>0 else l[::-1] for l in G]
+            o=drape(A,'etole',G,mat,poids,.008); o['posee']=True; L_=np.r_[0,np.cumsum([np.linalg.norm(np.array(G[i+1][3])-np.array(G[i][3])) for i in range(m-1)])]; L_/=L_[-1]; bro_(o,[(j/(n-1),1-L_[i]) if av>0 else (j/(n-1),.62*(1-L_[i])+.38) for i in range(m) for j in range(n)]); O.append(o)
     return O
 def astre_(X,r=.105,rayons=16,ond=True):
     """le soleil d'or : un disque bombé, des rayons droits et des rayons en flamme ; face à -Y"""

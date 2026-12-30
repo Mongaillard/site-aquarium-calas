@@ -7,7 +7,7 @@
 // page hébergée les refuse —, et écrit `envois.json` : les fichiers répartis en envois assez petits pour être acceptés.
 // Une version ne tient que 512 fichiers : les feuilles de style n'en font qu'une, les modèles de la vue à 360° partent en paquets, ceux qui servent ensemble
 // dans le même (relus par js/reserve.js), les images d'une troupe vont dans sa fiche (`lirePlanches`, js/modele3d.js), et les scripts sont réunis par esbuild.
-// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en qualité 66, leurs volumes arrondis et dans un alphabet plus dense, les planches des troupes en qualité 58, et leurs ombres à demi-finesse.
+// Et elle ne pèse que 256 Mio : ici seulement, les images des modèles à 360° passent en qualité 63, leurs volumes arrondis et dans un alphabet plus dense, les planches des troupes en qualité 58, et leurs ombres à demi-finesse.
 // Tout ce qui est réuni l'est en JSON : ouverte à tous, la page ne transmet pas aux visiteurs un `.bin`, que son propriétaire, lui, reçoit
 // (constaté le 29/12/2026 : ni 360°, ni troupes animées chez les autres). Une image ou un son y est écrit en `data:`, chacun sous son vrai type, lisible par qui contrôle la page.
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFile, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -76,8 +76,8 @@ const garde = async (cle, octets, faire) => {
   return fs.readFileSync(f);
 };
 const ffmpeg = (options, entree) => new Promise((ok, non) => { const p = execFile('ffmpeg', ['-v', 'error', '-threads', '1', ...options, 'pipe:1'], { maxBuffer: 1 << 28, encoding: 'buffer' }, (e, sorti) => (e ? non(e) : ok(sorti))); p.stdin.on('error', () => {}); p.stdin.end(entree); });
-/** L'image d'un modèle à 360° en qualité 66, un tiers plus légère. (Pas en AVIF : la page partagée ne s'ouvrirait plus hors du compte, son contrôle ne lit pas ce format.) */
-const enLeger = (octets) => garde('vue66', octets, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '66', '-compression_level', '6', '-f', 'image2pipe'], octets));
+/** L'image d'un modèle à 360° en qualité 63, un tiers plus légère. (Pas en AVIF : la page partagée ne s'ouvrirait plus hors du compte, son contrôle ne lit pas ce format.) */
+const enLeger = (octets) => garde('vue63', octets, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '63', '-compression_level', '6', '-f', 'image2pipe'], octets));
 /** Les volumes, leurs points au quart de la finesse d'origine (un centième de la taille d'un homme) : un douzième de moins. Les bêtes, qui bougent, gardent la leur. */
 const enRond = (octets, { n, os = 0 }) => garde('rond4', octets, () => {
   const o = Buffer.from(zlib.inflateSync(octets));
