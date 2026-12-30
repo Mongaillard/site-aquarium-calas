@@ -23,6 +23,7 @@ import {
 import { UNIT_TYPES, DEFAULT_CIV, GAME_MODES, nomDe, portraitDe } from './config.js';
 import { iconeSVG, ICONES_LICENCE } from './icones.js';
 import { ficheDeTroupe } from './fiches-troupes.js';
+import { tourDe, htmlTournette, animerTournette } from './tournette.js';
 import { PIECES } from './collections-config.js';
 import { htmlPiece, htmlMedaillon, titreDuBlason, reglerPeupleDesTeintures } from './blason.js';
 import {
@@ -465,9 +466,11 @@ function ecranFiche(type, profil, message = '', { confirmerEssai = false } = {})
         <button class="btn primary" data-act="ameliorer" data-arg="${type}" ${v.pret ? '' : 'disabled'}>${txt`Passer au niveau ${t.niveau + 1}`}</button>
       </div>`;
   }
+  const portrait = portraitDe(type, civ), tour = tourDe(portrait);   // (photographiée tout autour, on la fait tourner du doigt)
   montrer(nomTroupe(type), `
+    ${tour ? htmlTournette(tour, portrait, nomTroupe(type)) : ''}
     <div class="prog-fiche-tete">
-      ${vignette(type, 'grande')}
+      ${tour ? '' : vignette(type, 'grande')}
       <p><span class="prog-categorie" data-categorie="${reglage.categorie}">${R.nomsDesCategories[reglage.categorie]}</span>
         ${debloquee ? txt`<b>Niveau ${t.niveau}</b> sur ${R.niveauMax}` : `<b>${txt('À débloquer')}</b>`}</p>
     </div>
@@ -479,6 +482,7 @@ function ecranFiche(type, profil, message = '', { confirmerEssai = false } = {})
     </table>
     ${debloquee && t.niveau > plafond ? `<p class="hint">${txt`En partie classée, elle joue au niveau ${plafond} tant que tu es en ${ligueEnPhrase(profil.ligue)}. Contre l’ordinateur en partie libre, elle joue à son niveau réel.`}</p>` : ''}
     ${pied}`, { retour: 'troupes' });
+  if (tour) animerTournette(noeud(), !!message || confirmerEssai);
 }
 
 // --- La boutique ---------------------------------------------------------------------

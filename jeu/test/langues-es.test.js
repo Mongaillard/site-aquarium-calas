@@ -162,7 +162,7 @@ console.log('--- Les cahiers ---');
 const CAHIERS = {
   ecran: [['js/ui.js', 'js/barre-bas.js'], []],
   fiches: [['js/fiches-troupes.js', 'js/icones.js'], ['js/fiches-troupes.js:textesATraduire']],
-  progression: [['js/progression-ecrans.js', 'js/progression-config.js', 'js/progression.js', 'js/achats.js', 'js/edition.js', 'js/rangement-durable.js'], ['js/progression-config.js:textesATraduire']],
+  progression: [['js/progression-ecrans.js', 'js/tournette.js', 'js/progression-config.js', 'js/progression.js', 'js/achats.js', 'js/edition.js', 'js/rangement-durable.js'], ['js/progression-config.js:textesATraduire']],
   collections: [['js/collections-ecrans.js', 'js/blason.js', 'js/teintures.js', 'js/collections-config.js'], ['js/collections-config.js:textesATraduire']],
   partie: [['js/main.js', 'js/game.js', 'js/remparts.js', 'js/transport.js', 'js/parts.js', 'js/save.js', 'js/ai.js', 'js/sprites.js', 'js/modele3d.js', 'js/reserve.js', 'js/ordres.js', 'js/render.js', 'js/guide.js', 'js/guide-ecran.js', 'js/rappels.js', 'js/rivaux.js', 'js/scenarios.js', 'js/defis-ecrans.js', 'js/cartes-ecrans.js', 'js/atelier.js'], ['js/sprites.js:textesATraduire', 'js/rivaux.js:textesATraduire', 'js/scenarios.js:textesATraduire']],
 };

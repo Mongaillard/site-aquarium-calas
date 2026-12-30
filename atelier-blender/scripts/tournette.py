@@ -3,6 +3,7 @@
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); os.environ.setdefault('PORTRAIT','1'); os.environ.setdefault('FINESSE','3')
 from portrait import *
 from boreens_motifs import *
+from mains_fines import mains_fines
 def studio_(sc,ech,fils):
     """trois grandes boîtes à lumière, comme chez un photographe : la clé douce et chaude, un débouchage froid, deux liserés derrière ; le tout tourne avec l'appareil, le sujet a l'air de pivoter"""
     w=bpy.data.worlds.new('studio'); sc.world=w; w.use_nodes=True; t=w.node_tree; bg=t.nodes['Background']; tc=t.nodes.new('ShaderNodeTexCoord'); se=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,tc.outputs['Generated'],se.inputs[0]); r=t.nodes.new('ShaderNodeValToRGB'); mr=t.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value=-1; L(t,se.outputs[2],mr.inputs[0]); L(t,mr.outputs[0],r.inputs[0])
@@ -56,11 +57,12 @@ def pose(nom,C,T_):
     return T_['gestes'][p[0]]['f'](C,p[1]) if isinstance(p,tuple) else tenue_(nom,C,{**MV.APLOMB,**p} if ba in('pavoisier','frondeur','sapeur') else G.manche({**MV.APLOMB,**p}))
 if __name__=='__main__':
     nom,ou=sys.argv[1:3]; N=int(os.environ.get('N','36')); H=int(os.environ.get('TAILLE','900')); vues=range(N) if len(sys.argv)<4 or sys.argv[3]=='toutes' else [int(x) for x in sys.argv[3].split(',')]
-    X,A,C,O,T_=monte(nom); arm=A['arm']; p,D,ph=pose(nom,C,T_); p.setdefault('montre',()); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); peau_vivante(); socle(nom); bpy.context.view_layer.update(); poils_fins()
+    X,A,C,O,T_=monte(nom); arm=A['arm']; p,D,ph=pose(nom,C,T_); p.setdefault('montre',()); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); mains_fines(A); peau_vivante(); socle(nom); bpy.context.view_layer.update(); poils_fins()
     sc=bpy.context.scene; regie=studio_(sc,int(os.environ.get('ECH','128')),int(os.environ.get('FILS','4'))); cd=bpy.data.cameras.new('p'); cd.sensor_fit='VERTICAL'; cd.sensor_height=24; co=bpy.data.objects.new('p',cd); sc.collection.objects.link(co); sc.camera=co; co.parent=regie
     z,haut=.900,2.34
-    if 'GROS' in os.environ: z,haut=map(float,os.environ['GROS'].split(','))
-    dist=6.2; el=math.radians(7); d=V((0,-cos(el),sin(el))); co.location=V((0,0,z))+d*dist; co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); cd.lens=24*dist/haut; sc.render.resolution_x,sc.render.resolution_y=int(H*float(os.environ.get('RAPPORT','.80')))//2*2,H
+    x0=0.
+    if 'GROS' in os.environ: z,haut,x0=(*map(float,os.environ['GROS'].split(',')),0.)[:3]
+    dist=6.2; el=math.radians(7); d=V((0,-cos(el),sin(el))); co.location=V((x0,0,z))+d*dist; co.rotation_euler=(-d).to_track_quat('-Z','Y').to_euler(); cd.lens=24*dist/haut; sc.render.resolution_x,sc.render.resolution_y=int(H*float(os.environ.get('RAPPORT','.80')))//2*2,H
     os.makedirs(ou,exist_ok=True)
     for k in vues:
         f=f'{ou}/{nom}-{k:02d}.png'

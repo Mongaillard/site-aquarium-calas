@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v126';
+const CACHE = 'age-empires-mobile-v127';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
@@ -10,6 +10,8 @@ const VUE_360 = 'aem-vue-360-18';
 // feraient une première ouverture trop lourde. Elles se prennent à la première partie qui les montre ou, le jeu ouvert, une par une et sans hâte
 // (js/main.js le demande), pour se jouer elles aussi sans réseau. Une planche refaite : changer ce numéro.
 const PEUPLES = 'aem-peuples-1';
+// … et les troupes qu'on fait tourner du doigt (assets/tours) : chacune est prise quand on ouvre sa fiche.
+const TOURS = 'aem-tours-1';
 const ASSETS = [
   './',
   './index.html',
@@ -69,6 +71,7 @@ const ASSETS = [
   './js/progression.js',
   './js/progression-config.js',
   './js/progression-ecrans.js',
+  './js/tournette.js',
   './js/collections-config.js',
   './js/collections-ecrans.js',
   './js/blason.js',
@@ -1540,7 +1543,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MUSIQUE && k !== VUE_360 && k !== PEUPLES).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== MUSIQUE && k !== VUE_360 && k !== PEUPLES && k !== TOURS).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -1556,7 +1559,7 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const { pathname } = new URL(event.request.url), aPart = pathname.includes('/assets/musique/') ? MUSIQUE : pathname.includes('/assets/vue360/') ? VUE_360 : plusTard.has(pathname) ? PEUPLES : null;
+  const { pathname } = new URL(event.request.url), aPart = pathname.includes('/assets/musique/') ? MUSIQUE : pathname.includes('/assets/vue360/') ? VUE_360 : pathname.includes('/assets/tours/') ? TOURS : plusTard.has(pathname) ? PEUPLES : null;
   if (aPart) {
     event.respondWith(caches.open(aPart).then((cache) => cache.match(event.request).then((garde) => garde || fetch(event.request).then((reponse) => {
       if (reponse && reponse.status === 200 && reponse.type === 'basic') cache.put(event.request, reponse.clone());

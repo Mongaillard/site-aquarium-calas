@@ -26,7 +26,7 @@ const lire = (f) => fs.readFileSync(path.join(RACINE, f), 'utf8');
 const ailleurs = (script) => JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: RACINE, encoding: 'utf8', maxBuffer: 1 << 24 }));
 
 /** Les fichiers que le cahier couvre, et la table dont il traduit les noms. */
-const FICHIERS = ['js/progression-ecrans.js', 'js/progression-config.js', 'js/progression.js', 'js/achats.js', 'js/edition.js', 'js/rangement-durable.js'];
+const FICHIERS = ['js/progression-ecrans.js', 'js/tournette.js', 'js/progression-config.js', 'js/progression.js', 'js/achats.js', 'js/edition.js', 'js/rangement-durable.js'];
 const TABLES = ['js/progression-config.js:textesATraduire'];
 const HEURE = 3600;
 /** La table sans ses textes : ce qui ne doit pas dépendre de la langue. */
