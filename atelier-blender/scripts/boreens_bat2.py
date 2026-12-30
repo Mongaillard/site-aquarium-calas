@@ -399,8 +399,8 @@ def temple(a=-6*pi/180):
 def roue_eau(p,r=1.28,l=.52):
     """la roue à aubes (axe le long de Y) : deux couronnes, huit rais, les aubes, l'arbre, la glace qui pend"""
     O=[]; n=12; q=lambda i,R,y=0.:V((R*cos(tau*i/n),y,R*sin(tau*i/n)))
-    for y in(-l/2,l/2): O+=madriers('jante',[(q(i-.04,r*.90,y),q(i+1.04,r*.90,y),.075,.20,(0,1,0) if 0 else tuple(q(i+.5,1.))) for i in range(n)],X.boisc2,.012)+madriers('rais',[(q(i*1.5,.10,y),q(i*1.5,r*.92,y),.105,.075,(0,1,0)) for i in range(8)],X.brun,.012)
-    O+=madriers('aube',[(q(i+.5,r*1.06,-l/2-.03),q(i+.5,r*1.06,l/2+.03),.05,.36,tuple(q(i+.5,1.))) for i in range(n)],X.planche,.010)+troncs_('arbre',[((0,-l/2-.42,0),(0,l/2+.75,0),.13,.13)],X.brun)+[rond('frette',(0,0,0),[(.135,0),(.16,.01),(.16,.07),(.135,.08)],X.fer,16) for _ in range(0)]
+    for y in(-l/2,l/2): O+=madriers('jante',[(q(i-.04,r*.90,y),q(i+1.04,r*.90,y),.075,.20,tuple(q(i+.5,1.))) for i in range(n)],X.boisc2,.012)+madriers('rais',[(q(i*1.5,.10,y),q(i*1.5,r*.92,y),.105,.075,(0,1,0)) for i in range(8)],X.brun,.012)
+    O+=madriers('aube',[(q(i+.5,r*1.06,-l/2-.03),q(i+.5,r*1.06,l/2+.03),.05,.36,tuple(q(i+.5,1.))) for i in range(n)],X.planche,.010)+troncs_('arbre',[((0,-l/2-.42,0),(0,l/2+.75,0),.13,.13)],X.brun)
     O+=glacons([(q(i,r*1.10,y)+V((U(-.10,.10),0,-.02)),U(.16,.46)) for i in range(n) for y in(-l/2,0,l/2) if sin(tau*i/n)>-.75])
     return ici(O,p)
 def sechoir_b(p,a=0,l=2.3,h=1.95,rangs=3):
@@ -420,7 +420,7 @@ def moulin_():
     O+=troncs_('faite',[((x0-.5,cy,zt+.30),(x1+.5,cy,zt+.30),.075,.068)],X.pieu)+neige_fil([(x0-.3,cy,zt+.38),(x1+.3,cy,zt+.38)],.08,.06,.62,9)
     # la porte et la petite fenêtre du pignon
     O+=ici(porte_b(1.12,2.32,.07,False),(1.05,y0-.22,.02))+madriers('jambage',[((1.05+k*.68,y0-.26,0),(1.05+k*.68,y0-.26,2.44),.17,.17) for k in(-1,1)]+[((.25,y0-.26,2.44),(1.85,y0-.26,2.44),.17,.18)],X.brun,.02)
-    O+=ici(fenetre_b(.40,.56),(x1+.03,cy,1.45),G)+ici(bouclier_b((0,0,0),.40),(x1+.05,cy,3.05),G)+[o for y in(.52,2.08) for o in ici(bande_b(.50,1.35),(x1+.10,y,2.45),G)]
+    O+=ici(fenetre_b(.40,.56),(x1+.03,cy,1.45),G)+ici(bouclier_b((0,0,0),.40),(x1+.05,cy,3.05),G)+[o for y in(.50,2.10) for o in ici(bande_b(.66,1.65),(x1+.10,y,2.50),G)]
     # la roue, son bief gelé, le coursier de bois
     rx,ry,rz=-1.05,-.72,1.22; O+=roue_eau((rx,ry,rz)); O+=madriers('palier',[((rx+k*.34,ry-.58,0),(rx+k*.05,ry-.58,rz-.08),.12,.12) for k in(-1,1)]+[((rx-.26,ry-.58,rz-.10),(rx+.26,ry-.58,rz-.10),.17,.15)],X.brun,.018)
     a,b=V((-3.75,ry,3.05)),V((rx+.05,ry,2.72)); O+=madriers('auget',[(a,b,.50,.06)]+[(a+V((0,k*.25,.13)),b+V((0,k*.25,.13)),.06,.32) for k in(-1,1)],X.planche,.012)+madriers('chevalet',[((x,ry+k*.52,0),(x,ry+k*.24,zz-.06),.12,.12) for x,zz in((-3.45,3.02),(-2.35,2.93)) for k in(-1,1)]+[((x,ry-.42,zz-.10),(x,ry+.42,zz-.10),.12,.13) for x,zz in((-3.45,3.02),(-2.35,2.93))]+[((-3.45,ry+k*.42,.8),(-2.35,ry+k*.34,2.2),.09,.08) for k in(-1,1)],X.brun,.016)
@@ -432,7 +432,7 @@ def moulin(a=-6*pi/180):
     graine(656); toile_(); r=3.95; p=(.10,.35,0); k=.93; O=ici(moulin_(),p,a,k); L=loc_(p,a,k); A_=[]
     A_+=[objet('glacef',[(x,y,.07) for x,y in((-3.55,-.30),(-3.65,-.95),(-3.1,-1.45),(-2.0,-1.62),(-.9,-1.55),(-.05,-1.45),(.10,-.85),(-.15,-.30))],[tuple(range(8))],X.glace,False)]+rochers([(-3.65,-1.35,.24),(-2.75,-1.78,.22),(-1.75,-1.90,.26),(-.75,-1.86,.20),(.10,-1.62,.24),(.22,-.72,.18),(-3.85,-.45,.22)],31)
     A_+=sechoir_b((2.15,-2.35,0),.08,2.2,1.90)+sacs_b([(.42,-.62,0,.50),(1.92,-.55,0,.54),(2.42,-.50,0,.46),(2.18,-.85,0,.44)])+ici([o for i,(q,z) in enumerate(((.56,0),(.52,.22))) for o in [rond('meuleb',(.05*i,0,z),[(.07,0),(q,0),(q+.02,.03),(q+.02,.17),(q,.20),(.07,.20)],X.dalle,30)]]+troncs_('poignee',[((.40,.05,.40),(.42,.05,.72),.035,.032)],X.boisc2),(-.30,-2.75,.0))
-    A_+=mat_b((-2.55,2.15,0),5.0,1.45,.66,a)+tonneau_b((2.75,1.55,0),.22,.56)
+    A_+=mat_b((-2.55,2.15,0),5.0,1.75,.84,a)+tonneau_b((2.75,1.55,0),.22,.56)+etendard_b((-2.75,-2.35,0),.78,1.70,2.30)
     A_+=rochers([(-2.4,1.2,.30),(2.75,2.55,.30),(-.4,3.15,.28),(3.4,-1.2,.20),(-1.6,-3.35,.22)],33)+touffes([(-2.9,-2.4),(.7,-3.7),(3.5,-1.9),(-2.3,3.0),(3.3,.6),(1.4,3.4),(-3.3,.6)],.38,20)+dalles_(lambda x,y:.9 if abs(x-1.05)<.62 else 0,.3,1.8,-1.95,-.35,.42)
     nu=lambda x,y:(lambda q:.92 if abs(q.x-1.05)<.75 and q.y<.1 else .7 if q.x>.7 and q.y<-1.6 else 0)(L(x,y)); O+=ici(A_,p,a,k); return finit(O,r,70,nu,.58)
 # ======== les camps
@@ -449,15 +449,15 @@ def camp_bucherons(a=-6*pi/180):
     x0,x1,y0,y1=-2.35,.75,.85,2.75; m=(x0+x1)/2; cy=(y0+y1)/2; w=(y1-y0)/2; L_=(x1-x0)/2; zp,h=2.42,1.28; zt=zp+h
     O+=ici(salle_b(-w,w,-L_,L_,zp,h,'tourbe',(.24,.28),181,.26,.32,.40,1.55,X.planche,murs=(0,1),tete=0,croix=.30,arriere=True,sens=2,rive=.28),(m,cy,0),G)+troncs_('faite',[((x0-.45,cy,zt+.30),(x1+.45,cy,zt+.30),.075,.068)],X.pieu)+neige_fil([(x0-.3,cy,zt+.38),(x1+.3,cy,zt+.38)],.08,.06,.62,9)+[boite('nuit',x0+.1,x1-.1,y1-.24,y1-.18,0,zp-.1,X.creux,0)]
     O+=tas_buches((x0+.62,y1-.62,0),0,.75,5,.115)+tas_buches((x0+1.86,y1-.62,0),0,.75,5,.115)+[o for x in(-1.55,-.80,-.05) for o in ici(penche(hache_b(1.15),(0,0,0),'X',-.14),(x,y0+.18,.02),U(-.3,.3))]
-    O+=ici(tapis_b((0,0,0),1.05,.62),((x0+x1)/2+.02,y0-.06,1.32))+troncs_('lisse',[((x0+.05,y0-.02,1.32),(x1-.05,y0-.02,1.32),.055,.05)],X.pieu)+ici(banniere_b(.72,1.45),(x1+.12,cy,zp+.18),G)
+    O+=[o for q in(-.78,.78) for o in ici(tapis_b((0,0,0),1.10,.74),((x0+x1)/2+q,y0-.06,1.32))]+troncs_('lisse',[((x0+.05,y0-.02,1.32),(x1-.05,y0-.02,1.32),.055,.05)],X.pieu)+ici(banniere_b(.92,1.70),(x1+.12,cy,zp+.22),G)
     # le grand tas de grumes, bouts sciés au soleil
     O+=pile_troncs((2.18,.95,0),.03,2.5,4,.235)
     # le chevalet et la grume qu'on scie, la scie à deux mains
-    O+=ici([o for k in(-1,1) for o in madriers('chevalet',[((k*.62,-.38,0),(k*.62,.30,1.02),.11,.10),((k*.62,.38,0),(k*.62,-.30,1.02),.11,.10)],X.brun,.014)]+madriers('chevalet',[((-.62,0,.38),(.62,0,.38),.09,.09)],X.brun,.012)+troncs_('grume',[((-1.30,0,.86),(1.15,0,.86),.225,.205)],X.tronc,X.bout,14)+lame_([(-.62,.98,.006),(.62,.98,.006),(.62,1.12,.006),(.30,1.20,.006),(-.30,1.20,.006),(-.62,1.12,.006)],0,acier())[:0],(-1.55,-1.05,0),.12)
+    O+=ici([o for k in(-1,1) for o in madriers('chevalet',[((k*.62,-.38,0),(k*.62,.30,1.02),.11,.10),((k*.62,.38,0),(k*.62,-.30,1.02),.11,.10)],X.brun,.014)]+madriers('chevalet',[((-.62,0,.38),(.62,0,.38),.09,.09)],X.brun,.012)+troncs_('grume',[((-1.30,0,.86),(1.15,0,.86),.225,.205)],X.tronc,X.bout,14),(-1.55,-1.05,0),.12)
     O+=ici(ici(lame_([(-.70,0,.008),(.70,0,.008),(.72,.12,.008),(.32,.21,.008),(-.32,.21,.008),(-.72,.12,.008)],0,acier())+troncs_('poignee',[((k*.71,0,-.02),(k*.71,0,.42),.030,.028) for k in(-1,1)],X.boisc2),(0,0,0),G),(-1.42,-1.05,.93),.12)
     # le billot, la hache plantée, les bûches fendues
     O+=troncs_('billot',[((.42,-1.72,0),(.42,-1.72,.52),.34,.31)],X.tronc,X.bout,16)+ici(penche(ici(hache_b(1.15,1.1),(0,0,-1.02)),(0,0,0),'Y',2.05),(.42,-1.72,.70),.6)+[o for x,y,t in((1.05,-1.35,.3),(1.10,-1.95,1.2),(.05,-2.25,2.2),(.72,-2.35,2.9),(-.15,-1.55,.9),(1.38,-1.62,2.0)) for o in troncs_('buche',[((x-.22*cos(t),y-.22*sin(t),.095),(x+.22*cos(t),y+.22*sin(t),.095),.10,.095)],X.tronc,X.bout,8)]
-    O=ici(O,p,a); A_=traineau_b((-1.55,-2.85,0),G-.18,1.75)+copeaux(-2.3,1.3,-2.3,-.6,46)+mat_b((1.05,2.85,0),4.7,1.45,.66,a)+troncs_('souche',[((2.65,-1.55,0),(2.65,-1.55,.34),.30,.27)],X.tronc,X.bout,13)
+    O=ici(O,p,a); A_=traineau_b((-1.55,-2.85,0),G-.18,1.75)+copeaux(-2.3,1.3,-2.3,-.6,46)+mat_b((1.05,2.85,0),4.7,1.75,.84,a)+troncs_('souche',[((2.65,-1.55,0),(2.65,-1.55,.34),.30,.27)],X.tronc,X.bout,13)
     A_+=rochers([(-3.05,.55,.28),(3.25,-.75,.24),(-2.6,3.0,.28),(1.9,-3.05,.24),(3.2,2.5,.26)],35)+touffes([(-3.3,-.6),(2.7,-2.3),(.6,-3.55),(3.5,.6),(-3.2,2.0),(2.4,3.1)],.38,20)
     nu=lambda x,y:(lambda q:.85 if abs(q.x+.4)<1.9 and -2.5<q.y<.9 else 0)(L(x,y)); O+=ici(A_,p,a); return finit(O,r,71,nu,.58)
 def rocher_mine(P,g=0):
@@ -481,15 +481,15 @@ def camp_mineurs(a=-6*pi/180):
     for y in(yf,yf+.42): O+=madriers('cadre',[((c+k*.92,y,0),(c+k*.76,y,2.42),.24,.24) for k in(-1,1)]+[((c-1.22,y,2.52),(c+1.22,y,2.52),.27,.27)],X.brun,.03)
     O+=[o for k in(-1,1) for o in liens((c+k*.80,yf,2.50),.21,4,(1,0,0))]+planche_sculptee((c-1.18,yf-.16,2.54),(c+1.18,yf-.16,2.54),.26,.06,(0,-1,0),2,pas=.42,marge=.10)
     O+=toit_b(c-1.05,c+1.05,yf-.55,yf+1.2,2.72,.78,.30,.10,'tourbe',(.34,.34),191,.26,True,False,sens=2)+faite_b(c,yf-.80,yf+1.26,3.50)+madriers('jambe',[((c+k*1.08,yf-.05,1.75),(c+k*1.08,yf-.62,2.62),.13,.13) for k in(-1,1)],X.brun,.016)+ramure((c,yf-.86,3.74),.85)
-    O+=lanterne_b((c+1.02,yf-.42,1.85),1.1)+[tube('corde',[(c+1.02,yf-.42,2.32),(c+1.02,yf-.42,2.62)],.012,X.corde,res=1)]+feu_lueur((c+.55,yf-.55,1.75),20,.10)+ici(bande_b(.56,1.55),(c-1.02,yf-.17,2.36))
+    O+=lanterne_b((c+1.02,yf-.42,1.85),1.1)+[tube('corde',[(c+1.02,yf-.42,2.32),(c+1.02,yf-.42,2.62)],.012,X.corde,res=1)]+feu_lueur((c+.55,yf-.55,1.75),20,.10)+ici(bande_b(.78,1.80),(c-1.16,yf-.17,2.44))+ici(bande_b(.62,1.50),(c+1.00,yf+.52,2.32),G)
     # rails de rondins, traîneau de minerai, tas de pierre et de pépites, pics
     O+=troncs_('rail',[((c+k*.36,yf+.5,.06),(c+k*.36-.25,-2.4,.06),.055,.050) for k in(-1,1)],X.boisc2)+madriers('traverse',[((c-.58-.09*i,yf+.2-.42*i,.035),(c+.58-.09*i,yf+.2-.42*i,.035),.14,.06) for i in range(6)],X.brun,.012)
     mi=lambda n,x,y,z,rx,ry:[pierre((x+U(-rx,rx),y+U(-ry,ry),z+U(0,.10)),U(.13,.20),800+i,False) for i in range(n)]+[pepite_((x+U(-rx,rx),y+U(-ry,ry),z+U(.12,.24)),i) for i in range(22)]
-    O+=traineau_b((-.12,-1.95,0),-.10,1.35,mi(10,0,.02,.62,.30,.42))
+    O+=traineau_b((-.12,-1.95,0),-.10,1.35,mi(10,0,.02,.62,.30,.42)+ici(tapis_b((0,0,0),.92,.42),(.47,0,.80),G))
     O+=[pierre((-2.15+U(-.5,.5),-1.05+U(-.4,.4),0),U(.20,.32),820+i,False) for i in range(9)]+[pierre((-2.15+U(-.28,.28),-1.05+U(-.22,.22),.26),U(.18,.26),840+i,False) for i in range(5)]+[pepite_((-2.15+U(-.38,.38),-1.05+U(-.30,.30),U(.36,.50)),40+i) for i in range(16)]
     O+=[o for x,y,t,q in((1.72,-.42,.1,-.20),(2.05,-.40,-.2,-.24),(-1.10,-.30,.3,-.20)) for o in ici(penche(pioche_b(1.35),(0,0,0),'X',q),(x,y,.0),t)]+tonneau_b((2.55,-.95,0),.25,.62)+panier((1.95,-1.25,0),.30,.36)+madriers('etai',[((1.35+.25*i,-2.35,.09+.0*i),(1.35+.25*i,-1.55,.09),.19,.16) for i in range(4)]+[((1.48+.25*i,-2.33,.26),(1.48+.25*i,-1.57,.26),.19,.16) for i in range(3)],X.boisc2,.02)
     O+=vasque((-2.55,.25,0),.85,20)
-    O=ici(O,p,a); A_=mat_b((-2.65,1.35,0),4.7,1.45,.66,a)+rochers([(-3.2,-.45,.26),(3.3,-.35,.26),(-1.2,-2.95,.22),(2.55,-2.75,.24),(-2.8,2.4,.36)],37)+touffes([(-3.3,-1.7),(3.2,-1.7),(.9,-3.5),(-2.1,-2.75),(3.5,1.2),(-3.3,.9)],.38,20)
+    O=ici(O,p,a); A_=mat_b((-2.65,1.35,0),4.7,1.75,.84,a)+etendard_b((3.40,-.95,0),.74,1.60,2.20)+rochers([(-3.2,-.45,.26),(3.3,-.35,.26),(-1.2,-2.95,.22),(2.55,-2.75,.24),(-2.8,2.4,.36)],37)+touffes([(-3.3,-1.7),(3.2,-1.7),(.9,-3.5),(-2.1,-2.75),(3.5,1.2),(-3.3,.9)],.38,20)
     nu=lambda x,y:(lambda q:.9 if abs(q.x-.1)<.85 and q.y<.2 else .5 if q.y<.2 and abs(q.x)<2.6 and q.y>-2.4 else 0)(L(x,y)); O+=ici(A_,p,a); return finit(O,r,72,nu,.58)
 # ======== la ferme et le champ
 def m_feuille_b(nom,a,b,c,givre=.35):
