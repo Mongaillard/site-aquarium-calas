@@ -49,7 +49,7 @@ def planche(a):
     f=f'{JEU}/assets/troupes/{nom}-{nom_g}.webp'; Image.fromarray(P,'RGBA').save(f,quality=90,alpha_quality=100,method=5); d=dict(images=n,duree=q['duree'],boucle=q.get('boucle',True),**({'lacher':q['lacher']} if 'lacher' in q else {}),**({'cycle':round(q['foulee']*PXM,1)} if 'foulee' in q else {}))
     print(nom_g,P.shape,'bords',min(bords),os.path.getsize(f)//1024,'ko',flush=True); return nom_g,{**d,'colonnes':col,'cellW':max(c['l'] for c in col),'cellH':h,'ancreY':int(ay-y0),'hauteurMonde':h/2,'directions':len(VK)}
 if __name__=='__main__':
-    from multiprocessing import Pool; nom=sys.argv[1]; GN=list(G[nom])+(['marche-virage'] if len(glob.glob(f'{R}/sortie/troupes/{nom}/marche_*h_??.png'))==32 and len(glob.glob(f'{R}/sortie/troupes/{nom}/reflet-marche_?h.png'))==4 else []); L=[(nom,g) for g in GN if len(sys.argv)<3 or g in sys.argv[2].split(',')]
+    from multiprocessing import Pool; nom=sys.argv[1]; GN=list(G[nom])+(['marche-virage'] if len(glob.glob(f'{R}/sortie/troupes/{nom}/marche_*h_??.png')) in(32,16) and len(glob.glob(f'{R}/sortie/troupes/{nom}/reflet-marche_?h.png'))==4 else []); L=[(nom,g) for g in GN if len(sys.argv)<3 or g in sys.argv[2].split(',')]
     with Pool(int(os.environ.get('PARTS','3'))) as p: F=p.map(planche,L,chunksize=1)
     f=f'{JEU}/assets/troupes/{nom}.json'; J=json.load(open(f)) if os.path.exists(f) else dict(clips={}); J['clips'].update(dict(F)); J['clips']={g:J['clips'][g] for g in GN if g in J['clips']}
     if 'marche' in J['clips']: J=dict(cycle=J['clips']['marche']['cycle'],fondu=True,clips=J['clips'],**({'ombre':J['ombre']} if 'ombre' in J else {}))

@@ -114,7 +114,7 @@ def rame(p,s,lg,phase,plonge=.10,leve=.16,ouv=.34,rr=.017,mat=None,pel=None):
     a=phase%1; dans=a<.52; q=a/.52 if dans else (a-.52)/.48; b=ouv*(cos(pi*q) if dans else -cos(pi*q)); h=-plonge*sin(pi*min(1,max(0,q)))**.5 if dans else leve*sin(pi*q); p=V(p); e=V((p.x+s*lg*cos(b),p.y-lg*sin(b),h)); d=(e-p).normalized(); m=p.lerp(e,.70); dans and TRACES.append((round(e.x,3),round(e.y,3))); o=[tube('rame',[p-d*.10,m,e-d*.02],rr,mat or X.pontb,res=2)]; k=boite('pelle',-.012,.012,-.050,.050,-.0,.34*lg/1.3,X.bord if pel is X.peint else X.pontb,.008); k.matrix_basis=M.Translation(e-d*.28*lg/1.3)@d.to_track_quat('Z','X').to_matrix().to_4x4()@M.Rotation(pi/2*(0 if dans else .9),4,'Z'); return o+[k]
 def gouvernail(c,s,t=.09,lg=1.05): p=c.p(t,1,s,.05); e=V((p.x+s*.10,p.y+.42,-.10)); d=(e-p).normalized(); k=boite('pgv',-.016,.016,-.075,.075,0,.52,X.bord,.012); k.matrix_basis=M.Translation(p.lerp(e,.55))@d.to_track_quat('Z','Y').to_matrix().to_4x4(); return [tube('gov',[p-d*.38,p,e],.024,X.pontb,res=3),k,tube('brr',[p-d*.36,p-d*.34+V((-s*.20,.02,.02))],.013,X.boisc2,res=2),*[rond('lig',p-d*.02,[(.038,-.02),(.042,0),(.038,.03)],X.cordage,10)]]
 # ---- à bord
-CREW={}; ALLEGEUR=None   # (maquette.py : des figures plus simples pour la vue à 360°, navires_boreens.leger)
+CREW={}; ALLEGEUR=None   # (ce qu'on fait des pièces d'une figure en la chargeant : navires_boreens.assemble, ou .leger pour la vue à 360°)
 def homme(nom,p,a=0,s=.8):
     if nom not in CREW:
         with bpy.data.libraries.load(f'{R_}/sortie/equipage/{nom}.blend') as (d,v): v.objects=d.objects
@@ -339,21 +339,25 @@ class Navire:
         perdus=[o for o in bpy.context.scene.objects if o not in s.avant and o not in set(s.fixe) and o not in(s.piv,s.cap)]; print('égarés',len(perdus),{o.name.split('.')[0] for o in perdus} or ''); [bpy.data.objects.remove(o) for o in perdus]
         for o in s.fixe: o.parent=s.piv
     def pose(s,g,i):
-        q=s.d['gestes'][g]; x=i/q['n']; [bpy.data.objects.remove(o) for o in s.mob]; graine(7); random.seed(7); TRACES.clear(); av=set(bpy.data.objects); m=s.anime(g,x); garde=set(m); bord={o for l in CREW.values() for o in l}; [bpy.data.objects.remove(o) for o in set(bpy.data.objects)-av-garde-bord]; [bpy.data.meshes.remove(e) for e in list(bpy.data.meshes) if not e.users]; s.mob=list(garde)
+        q=s.d['gestes'][g]; x=i/q['n']; bpy.data.batch_remove(s.mob); graine(7); random.seed(7); TRACES.clear(); av=set(bpy.data.objects); m=s.anime(g,x); garde=set(m); bord={o for l in CREW.values() for o in l}; bpy.data.batch_remove(list(set(bpy.data.objects)-av-garde-bord)); bpy.data.batch_remove([e for k in(bpy.data.meshes,bpy.data.curves) for e in k if not e.users]); s.mob=list(garde)
         for o in s.mob: o.parent=s.piv
         r,t,h=s.d['roulis']; s.piv.rotation_euler=(math.radians(t)*sin(tau*x+1.1),math.radians(r)*sin(tau*x),0); s.piv.location=(0,0,h*sin(tau*x+.6)); bpy.context.view_layer.update()
     def tourne(s,k): s.cap.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
+    def serre(s,sc,marge=10):
+        """on ne calcule que le rectangle où est le navire : le reste de l'image est vide"""
+        from bpy_extras.object_utils import world_to_camera_view as vue; P=[vue(sc,sc.camera,o.matrix_world@V(c)) for o in s.fixe+s.mob if o.type in('MESH','CURVE') for c in(o.bound_box if o.name in bpy.context.view_layer.objects else ())]; r=sc.render; mx,my=marge/r.resolution_x,marge/r.resolution_y; f=lambda v:min(1,max(0,v))
+        r.use_border=True; r.use_crop_to_border=False; r.border_min_x,r.border_max_x=f(min(p.x for p in P)-mx),f(max(p.x for p in P)+mx); r.border_min_y,r.border_max_y=f(min(p.y for p in P)-my),f(max(p.y for p in P)+my)
 if __name__=='__main__':
     sys.modules['navires']=sys.modules['__main__']   # navires_boreens.py travaille sur ce module-ci, pas sur une copie
     import time; t0=time.time(); nom,mode=sys.argv[1:3]; matieres_navires(); N=Navire(nom); print('monté',round(time.time()-t0),'s',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'),'faces',flush=True)
     if mode in('essai','rendu'):
-        sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); mer_rebond(); eau_plate(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True
+        sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); mer_rebond(); eau_plate(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True; sc.cycles.denoising_quality=os.environ.get('NETTETE','HIGH')
         l,h,ax,ay=N.d['cadre']; camera_jeu(sc,l,h,ax,ay,PX)
     if mode=='essai':
         from PIL import Image; out=sys.argv[4]; r=[]
         for b in sys.argv[3].split(';'):
             g,ks=b.split(':'); g,_,i=g.partition('@'); N.pose(g,int(i or 0))
-            for k in ks.split('.'): N.tourne(k); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(28,96,124,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy()); print(g,k,round(time.time()-t0),'s',flush=True)
+            for k in ks.split('.'): N.tourne(k); N.serre(sc); sc.render.filepath=out+'_t.png'; bpy.ops.render.render(write_still=True); q=Image.open(out+'_t.png').convert('RGBA'); f=Image.new('RGBA',q.size,(28,96,124,255)); f.alpha_composite(q); r.append(f.convert('RGB').copy()); print(g,k,round(time.time()-t0),'s',flush=True)
         S_=Image.new('RGB',(sum(q.width for q in r),r[0].height)); x=0
         for q in r: S_.paste(q,(x,0)); x+=q.width
         S_.save(out); os.remove(out+'_t.png'); print('FINI',S_.size)
@@ -368,11 +372,11 @@ if __name__=='__main__':
             json.dump(J,open(f'{D_}/eau.json','w'))
         for b in sys.argv[3].split(';'):
             g,ks=b.split(':')
-            for i in range(N.d['gestes'][g]['n']):
+            for i in range(0,N.d['gestes'][g]['n'],int(os.environ.get('PAS','1'))):   # (PAS=2 : une image sur deux, ce que planches_navires.py prend des vues à mi-chemin des grands)
                 F=[(k,f'{D_}/{g}_{k}_{i:02d}.png') for k in ks.split('.')]; F=[q for q in F if not os.path.exists(q[1])]
                 if not F: continue
                 N.pose(g,i)
-                for k,f in F: N.tourne(k); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
+                for k,f in F: N.tourne(k); N.serre(sc); sc.render.filepath=f[:-4]+'.tmp.png'; bpy.ops.render.render(write_still=True); os.replace(f[:-4]+'.tmp.png',f)
         print('FINI',nom,sys.argv[3],round(time.time()-t0),'s')
     if mode=='reflet':   # vu de sous la surface : retourné de haut en bas, c'est exactement le reflet
         g=sys.argv[3] if len(sys.argv)>3 else 'marche'; N.pose(g,0); sc=eclaire(12,int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); sc.cycles.use_denoising=True; l,h,ax,ay=[q//2 for q in N.d['cadre']]

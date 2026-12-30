@@ -526,7 +526,7 @@ def orge_b(P,h,mat,epis=False,n=9):
 def epouvantail_b(p,a=0):
     """l'épouvantail : une perche, une cape du camp, un crâne d'élan de paille"""
     O=troncs_('perche',[((0,0,0),(0,0,1.95),.048,.042),((-.62,0,1.38),(.62,0,1.42),.038,.034)],X.pieu); f0=U(0,6)
-    O.append(etoffe('drapeb',lambda u,v:((u-.5)*(1.06-.16*sin(pi*min(1,v*1.6))+.34*v*v),-.06-.05*sin(u*13+f0)*v-.10*sin(pi*u),1.46-.86*v-.12*abs(sin(u*9+f0))*(v>.9)),18,10)); O.append(etoffe('drapeb',lambda u,v:((u-.5)*(1.06-.16*sin(pi*min(1,v*1.6))+.30*v*v),.06+.04*sin(u*11+f0)*v+.06*sin(pi*u),1.46-.78*v),14,8))
+    O.append(etoffe('drapeb',lambda u,v:((u-.5)*(.84-.14*sin(pi*min(1,v*1.6))+.22*v*v),-.06-.05*sin(u*13+f0)*v-.10*sin(pi*u),1.46-.62*v-.10*abs(sin(u*9+f0))*(v>.9)),18,10)); O.append(etoffe('drapeb',lambda u,v:((u-.5)*(.84-.14*sin(pi*min(1,v*1.6))+.20*v*v),.06+.04*sin(u*11+f0)*v+.06*sin(pi*u),1.46-.56*v),14,8))
     return ici(O+[rond('paille',(0,0,1.50),[(.06,0),(.14,.06),(.165,.18),(.11,.31),(.001,.35)],X.paille_,14)]+gerbe_((0,0,1.50),[(.08,-.12),(.14,.06),(.165,.18),(.09,.33)],110,.18)+ramure((0,.02,1.78),.42)+liens((0,0,1.50),.09,3)+[tube('oeilp',[(k*.06,-.155,1.70),(k*.065,-.165,1.66)],.020,X.noir,res=1) for k in(-1,1)],p,a)
 def ferme(etape=3):
     """la ferme : planches d'orge et de choux bordées de rondins, claie de coudrier, grange basse au toit d'herbe ; etape 0 à 2 : le champ qui pousse"""
@@ -605,6 +605,6 @@ def chantier_b(c,etape):
     if etape==0: O+=piquets([(-a*.98,-a*.55),(a*.98,-a*.55),(a*.98,a*.98),(-a*.98,a*.98)])
     nu=lambda x,y:.95 if abs(x)<L_ and abs(y-cy)<w else (.75 if -a*1.25<y<f and abs(x)<a*.8 else 0); return finit(O,r,74+etape+(0 if g else 5),nu,.60,.075)
 P2,P3=BB.P2,BB.P3
-BB.PLANS_BOREENS|={'caserne':(caserne,17.0,16.0,7.2,10.4),'archerie':(archerie,17.0,15.4,7.2,9.8),'ecurie':(ecurie,17.0,15.4,7.2,9.8),'atelier-siege':(atelier_siege,17.0,16.0,7.2,10.4),'temple':(temple,17.4,15.6,7.4,10.0),
+BB.PLANS_BOREENS|={'caserne':(caserne,18.0,16.0,7.2,10.4),'archerie':(archerie,17.0,15.4,7.2,9.8),'ecurie':(ecurie,17.0,15.4,7.2,9.8),'atelier-siege':(atelier_siege,17.0,16.0,7.2,10.4),'temple':(temple,17.4,15.6,7.4,10.0),
  'moulin':(moulin,*P2),'camp-bucherons':(camp_bucherons,*P2),'camp-mineurs':(camp_mineurs,*P2),'ferme':(ferme,*P2),**{f'chantier-grand-{e}':(lambda e=e:chantier_b(3.55,e),15.4,11.6,7.2,6.2) for e in range(3)},**{f'chantier-petit-{e}':(lambda e=e:chantier_b(2.25,e),11.0,9.4,5.2,5.0) for e in range(3)},
  **{f'champ-{e}':(lambda e=e:ferme(e),*P2) for e in range(3)}}

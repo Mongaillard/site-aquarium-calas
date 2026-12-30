@@ -7,6 +7,7 @@ GENRE='remparts' if NOM.split('/')[-1]=='remparts' else NOM.split('/')[0] if NOM
 import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
 # ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
+MAILLES={'dragon':.070,'neige':.19,'neigef':.19,'pilier':.19,'tresse':.18,'manche':.18,'montant':.18,'lien':.17,'ecu':.17}   # (les Boréens) la maille d'une pièce ronde ou molle, en mètres, quand ce n'est pas celle de tout le monde : une tête de proue fine, une neige large
 def image_plaquee(me): return any(m and m.node_tree and any(n.type=='TEX_IMAGE' and n.image for n in m.node_tree.nodes) for m in me.materials)
 def frontieres(me):
     """les points qu'on peut déplacer sans salir une couleur : tous, sauf ceux où deux matières se touchent (bande d'un drapeau, galon d'une bannière) et ceux où se coud une image plaquée. None : aucun à protéger"""
@@ -26,7 +27,7 @@ def allege(o,me):
     if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
-        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.036 if n=='dragon' and GENRE=='navire' else .050 if GENRE=='navire' or sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
+        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=((.036 if n=='dragon' else .050) if GENRE=='navire' else MAILLES.get(n,.050 if sculpture else .13) if NOM.startswith('boreens/') else .050 if sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
         t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
         if g is not None: t.vertex_groups.new(name='libre').add(g,1.,'REPLACE'); d.vertex_group='libre'
@@ -130,7 +131,7 @@ if __name__=='__main__':
     if os.environ.get('TROUS'): dit('FINI trous',NOM); os._exit(0)     # (pour chercher les modèles à refaire, sans rien cuire)
     __import__('bmesh').ops.delete(bm,geom=mort,context='FACES')
     # une toile (store, bannière) n'a qu'une face, vue des deux côtés : c'est la mieux éclairée des deux qu'on cuit, pas son envers à l'ombre
-    bm.faces.ensure_lookup_table(); faite=set(); R2=[V((-.42,-.05,.9)).normalized()]*14+R_; aire=0
+    bm.faces.ensure_lookup_table(); tourne_=bm.faces.layers.int.get('endroit'); faite=set(); R2=[V((-.42,-.05,.9)).normalized()]*14+R_; aire=0
     for q0 in bm.faces:
         if q0 in faite: continue
         pile,morceau,ouvert=[q0],[],False; faite.add(q0)
@@ -141,6 +142,7 @@ if __name__=='__main__':
                 for w in e.link_faces:
                     if w not in faite: faite.add(w); pile.append(w)
         A_=[q.calc_area() for q in morceau]
+        if tourne_ and q0[tourne_]: continue   # (une figure d'équipage déjà débarrassée de ses doublures : ce qui reste regarde dehors)
         if GENRE=='remparts' and (q0.material_index not in etoffe or len(morceau)<40): continue   # (ses murs et leurs frises, coupés à la case, sont ouverts aussi, mais tournés comme il faut)
         if not ouvert or q0.material_index in feuille or len(morceau)>4000 or sum(A_)<.004: continue
         libre=lambda c0,n_,r,cote: bvh.ray_cast(c0+n_*(.004*cote),r)[0] is None

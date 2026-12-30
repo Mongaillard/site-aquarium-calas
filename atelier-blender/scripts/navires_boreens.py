@@ -9,7 +9,13 @@ voile_,vergue,greement,bout,lisse,pont,homme=NV.voile,NV.vergue,NV.greement,NV.b
 def prepare():
     """les matières du Nord, posées à la place de celles de navires.py"""
     if getattr(X,'nor_nav',False): return
-    matieres_bor(); matieres_nor(); X.nor_nav=True
+    matieres_bor(); matieres_nor(); X.nor_nav=True; NV.ALLEGEUR=NV.ALLEGEUR or assemble
+def assemble(R):
+    """les pièces d'une figure (cent quarante !) en un seul objet : elles ont toutes le même repère, et les matières gardent leurs coordonnées"""
+    S_=bpy.context.scene.collection
+    for r in R: S_.objects.link(r)
+    with bpy.context.temp_override(active_object=R[0],object=R[0],selected_objects=R,selected_editable_objects=R): bpy.ops.object.join()
+    r=R[0]; [c_.objects.unlink(r) for c_ in list(r.users_collection)]; return [r]
 # ---- le gréement
 def voile_n(W,Hv,z1,y0,creux,phase=0,raies=8,noeud_=.62,flot=.02,nx=32,nz=22):
     """la grande voile de laine, à raies verticales du camp ; au milieu, un nœud d'entrelacs brodé sur les deux faces"""
@@ -169,11 +175,12 @@ def grand_drakkar():
 def leger(Q,e=.085,touffes=60,g=4):
     """une figure d'équipage pour la vue à 360° : la menue quincaillerie s'en va, puis tout ce qu'on ne voit jamais (doublures, peau sous l'étoffe) ; ce qui reste
     tient en larges facettes, et la fourrure en quelques grosses touffes. Rend un seul objet"""
-    import bmesh; from mathutils.bvhtree import BVHTree; R=[]; rng=np.random.default_rng(g); lit=lambda q,ch,n,t=np.float32:(lambda a:(q.foreach_get(ch,a),a)[1])(np.empty(n,t)); S_=bpy.context.scene.collection
+    import bmesh; from mathutils.bvhtree import BVHTree; R=[]; banc=Q[0].name.startswith('rameur'); e,touffes=(.112,42) if banc else (e,touffes); RIEN=('bandelette','lacet','clou','semelle','guetre','jonc','bague','oeil','bride','lien','filet')+(('besace','mollet') if banc else ())   # (un rameur est assis au fond : ses jambes ne se voient pas)
+    rng=np.random.default_rng(g); lit=lambda q,ch,n,t=np.float32:(lambda a:(q.foreach_get(ch,a),a)[1])(np.empty(n,t)); S_=bpy.context.scene.collection
     G=[]; F=[]; vs=[]; n0=0
     for o in Q:
         me=o.data; c=lit(me.vertices,'co',len(me.vertices)*3).reshape(-1,3); n=o.name.split('-')[-1].split('.')[0]; roux=any(m and m.name.split('.')[0] in('roux','blond') for m in me.materials)
-        if np.linalg.norm(np.ptp(c,axis=0))<(.05 if roux else .10): continue
+        if n in RIEN or np.linalg.norm(np.ptp(c,axis=0))<(.05 if roux else .10): continue
         if n=='poils':   # une mèche : quinze facettes, de la racine à la pointe -> un cône à trois pans
             k=len(me.vertices)//max(1,len(me.polygons)//15); m=len(c)//k; b=c.reshape(m,k,3); t=np.sort(rng.permutation(m)[:touffes]); a=b[t,:3]; p=b[t,-1]; o_=a.mean(1,keepdims=True); gros=min(3.6,(m/touffes)**.62); v=np.concatenate([o_+(a-o_)*gros,p[:,None]],1).reshape(-1,3)
             q=bpy.data.meshes.new('poils'); q.from_pydata([tuple(x) for x in v],[],[(4*i+j,4*i+(j+1)%3,4*i+3) for i in range(len(t)) for j in range(3)]); [q.materials.append(x) for x in me.materials]; ou=(t[:,None]*k+np.array([0,1,2,k-1])).reshape(-1)
@@ -189,15 +196,13 @@ def leger(Q,e=.085,touffes=60,g=4):
             if any(d.dot(n)>.05 and arbre.ray_cast(c0+n*.0015,d)[0] is None for d in D_): vus.add(q)
         for _ in range(3 if len(bm.faces)>4000 else 1): vus|={w for q in vus for v in q.verts for w in v.link_faces}   # une marge, pour qu'une ouverture ne se creuse pas en simplifiant
         if not vus: bm.free(); continue
-        bmesh.ops.delete(bm,geom=[q for q in bm.faces if q not in vus],context='FACES'); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0006); aire=sum(q.calc_area() for q in bm.faces); k=max(16,2*aire/e**2)/max(1,len(bm.faces))
+        bmesh.ops.delete(bm,geom=[q for q in bm.faces if q not in vus],context='FACES'); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0006); aire=sum(q.calc_area() for q in bm.faces); natte=any(m and m.name.split('.')[0] in('roux','blond') for m in o.data.materials); k=max(26 if natte else 10,2*aire/e**2)/max(1,len(bm.faces))
+        if natte: bm.normal_update(); [setattr(v,'co',v.co+v.normal*.0035) for v in bm.verts]
         q=bpy.data.meshes.new('eq'); [q.materials.append(x) for x in o.data.materials]; bm.to_mesh(q); bm.free(); r=bpy.data.objects.new('equipier',q)
         if k<.9:
             S_.objects.link(r); d=r.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); q=bpy.data.meshes.new_from_object(r.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); bpy.data.objects.remove(r); r=bpy.data.objects.new('equipier',q)
         R.append(r)
-    # une figure, un objet : les pièces ont toutes le même repère, les matières gardent leurs coordonnées
-    for r in R: S_.objects.link(r)
-    with bpy.context.temp_override(active_object=R[0],object=R[0],selected_objects=R,selected_editable_objects=R): bpy.ops.object.join()
-    r=R[0]; r.name='equipier'; [c_.objects.unlink(r) for c_ in list(r.users_collection)]; print('équipier',len(Q),'pièces ->',len(r.data.polygons),'facettes',flush=True); return [r]
+    nb=len(Q); r=assemble(R)[0]; r.name='equipier'; r.data.attributes.new('endroit','INT','FACE').data.foreach_set('value',[1]*len(r.data.polygons)); print('équipier',nb,'pièces ->',len(r.data.polygons),'facettes',flush=True); return [r]
 NORD={'nor-barque':dict(f=barque,cadre=(560,560,280,370),roulis=(2.2,1.6,.014),gestes={'marche':dict(n=8,duree=1.6,foulee=1.6),'repos':dict(n=6,duree=2.6),'recolte':dict(n=8,duree=1.9)}),
  'nor-drakkar':dict(f=drakkar,cadre=(880,860,440,560),roulis=(1.1,.9,.014),gestes={'marche':dict(n=8,duree=1.5,foulee=1.9),'repos':dict(n=4,duree=2.4),'attaque':dict(n=6,duree=1.2,lacher=.60)}),
  'nor-grand-drakkar':dict(f=grand_drakkar,cadre=(1160,1160,580,790),roulis=(.7,.6,.012),gestes={'marche':dict(n=8,duree=2.0,foulee=2.1),'repos':dict(n=4,duree=2.8),'attaque':dict(n=8,duree=2.4,lacher=.30)})}
