@@ -147,6 +147,14 @@ def coupe_(o,garde):
 def tranche_(o,co,no):
     """coupe net une pièce par un plan ; reste le côté vers lequel pointe no"""
     import bmesh; b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=co,plane_no=no,clear_inner=True); b.to_mesh(o.data); b.free(); return o
+def sous_cape(O,y=.060):
+    """ce que la cape cache dans le dos ne sert qu'à la percer : on coupe la pièce derrière les flancs, on ôte les languettes du dos"""
+    R=[]
+    for o in O:
+        b=o.name.split('.')[0]
+        if b in('lambrequin','bord-l','clou') and np.mean([v.co.y for v in o.data.vertices])>y: bpy.data.objects.remove(o); continue
+        R.append(tranche_(o,(0,y,0),(0,-1,0)) if b in('cuirasse','sanglon','baudrier','ceinture','jonc','filet-col') else o)
+    return R
 def lez_bord(o,choix,ray=.17,centre=(0,0),vertical=True):
     """la distance au bord choisi, le long de l'étoffe : de quoi y tisser une frise (lisieres), même autour d'un visage"""
     Q=np.array([v.co for v in o.data.vertices]); C=[c for c in couture.contours(o) if len(c)>8 and choix(Q[c])]; d=couture.distance(o.data,sorted({i for c in C for i in c}))[0] if C else np.full(len(Q),9.); a=np.arctan2(Q[:,0]-centre[0],-(Q[:,1]-centre[1])) if vertical else np.arctan2(Q[:,0]-centre[0],Q[:,2]-centre[1]); return lez_(o,np.stack([a*ray+5,np.minimum(d,9.),np.full(len(Q),9.)],1))
@@ -492,10 +500,14 @@ def harnais_a(H,X,s0=-.40,s1=.42,long_=.66,poitrail=True,sieg=None):
     n,m=26,41; t=tapis(H,X,s0,s1,long_,X.bleu_tap,X.bleu_tap,larg=0); lez_grille(t,n,m,'cotes'); return [t]+selle(H,X,haut=.55,siege=sieg or X.cuir)+sangles(H,X,poitrail=poitrail,avaloire=True,pampilles=4)+bridon(H,X)
 def matieres_cav(X): matieres_atl(X); garde_x(X,matieres_monture); X.galon=X.or_t=etoffe('galon_or',(.42,.235,.070),.9); X.selle=cuir_('selle_a',(.075,.034,.017),.42,.5); X.bride=X.cuirn; X.braies_=drap_a('braies_a',.42); X.bleu_tap=equipe_(X,lisieres(drap_a('bleu_tap'),l=.092,cote=.070,f='atl-vague-or')); return X
 def braies_a(A,X,bas=.36): return peau(A,'braies',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<.90)&(C[:,2]>.26),X.braies_,.013,1,.005,[((0,0,bas*A['kz']),(0,0,1)),((0,0,.735),(0,0,-1))],groupes=('helper-tights',))
-def cape_vent(A,X,mat,bas=.70,l1=.36): o,=grande_cape(A,X,mat,haut=1.452+A['dz'],bas=bas,l0=.205,l1=l1); return lez_grille(o,21,25,'bas')
+def cape_vent(A,X,mat,bas=.70,l1=.36,ecart=0.):
+    """ecart : de combien elle se tient loin du dos (une cuirasse et ses lames la perçaient)"""
+    h=1.452+A['dz']; o,=grande_cape(A,X,mat,haut=h,bas=bas,l0=.205,l1=l1)
+    for v in o.data.vertices: v.co.y+=ecart*(.35+.65*float(st(h-v.co.z,.0,.16)))
+    return lez_grille(o,21,25,'bas')
 # l'éclaireur : jeune, tunique de lin, cuir, drap bleu au vent, lance à flamme, cheval bai
 def eclaireur_a(X):
-    matieres_cav(X); A=corps_monte(X,.76,.42,'atl-jeune',tete=1.10,cape=True); zc=A['mes']['zc']; dz=A['dz']; O=peau_s(A,X,True); T=tunique_a(A,X,k=.55); J=jupe_a(A,X,.640); O+=T+J+[braies_a(A,X)]+flanc_cuir(A,X)+ceinturon_a(A,X,.050,.054,tours=1); O+=besace_a(A,X,x=-.150)+brassards_a(A,X)+bottes_a(A,X,.440); m=mantelet_n(A,X,X.bleu_c0,bas=1.300,noeud=(-.070,1.432),pentes=((-.90,-.28),(.80,-.36)),d=.060); O+=[m,cape_vent(A,X,X.bleu_l,.72),broche(A,X,appui([m]),-.070,1.420,.034)]+visage(A,X)+AP.chevelure(A,X)+bandeau_a(A,X)
+    matieres_cav(X); A=corps_monte(X,.76,.42,'atl-jeune',tete=1.10,cape=True); zc=A['mes']['zc']; dz=A['dz']; O=peau_s(A,X,True); T=tunique_a(A,X,k=.55); J=jupe_a(A,X,.640); O+=T+J+[braies_a(A,X)]+sous_cape(flanc_cuir(A,X))+ceinturon_a(A,X,.050,.054,tours=1); O+=besace_a(A,X,x=-.150)+brassards_a(A,X)+bottes_a(A,X,.440); m=mantelet_n(A,X,X.bleu_c0,bas=1.300,noeud=(-.070,1.432),pentes=((-.90,-.28),(.80,-.36)),d=.060); O+=[m,cape_vent(A,X,X.bleu_l,.72),broche(A,X,appui([m]),-.070,1.420,.034)]+visage(A,X)+AP.chevelure(A,X)+bandeau_a(A,X)
     b=X.lame; X.fer=X.acier; A['outils']={'lance':lance_a(X,2.25),'flamme':flamme_(X)}; H=CH.cheval(X,'bai',long=1.1); H['O']+=harnais_a(H,X,long_=.62); return monte_(A,H,X,O)
 # l'archer monté : le soldat casqué, écailles dorées sur tunique bleue, carquois, cheval gris pommelé
 def archer_monte_a(X):
@@ -507,6 +519,6 @@ def cavalier_a(X):
     matieres_cav(X); A=corps_monte(X,.98,.52,'atl-veteran',tete=1.04,cape=True); zc=A['mes']['zc']; dz=A['dz']; kx=A['kx']; q=mesures_tete(A); O=peau_s(A,X,True); X.brun_j=lin_('brun_j',(.075,.042,.026)); J=jupe_a(A,X,.640,X.brun_j,.13,.040,.018,.058,4,'atl-cle-or'); O+=J+[braies_a(A,X)]; O+=pteruges(A,X,appui(J),14,.235,zc-.010)
     cu=mur_([peau(A,'cuirasse',lambda C,D:(tors_(D)>.45)&(C[:,2]>.96+dz),X.bronze,lambda Q,mu=muscles_(dz,kx):.018+mu(Q),1,.012,[((k*.176*kx,0,1.36+dz),(-k,0,.12)) for k in(1,-1)]+[((0,0,1.470+dz),(0,-.42,-1)),((0,0,zc-.03),(0,0,1))],lisse=1,groupes=('body',))]); O+=cu
     O+=[bande(A,'filet-col',(0,-.02,1.458+dz),(0,-.42,-1),.016,X.or_,.034,lambda C,D:(tors_(D)>.4)&(C[:,2]>1.30+dz)&(np.abs(C[:,0])<.19),epais=.008,lisse=4),peau(A,'col',lambda C,D:(D['neck_01']+D['spine_03']>.45)&(C[:,2]<q['yeux']-.09),X.bleu,.026,1,.007,[((0,0,1.425+dz),(0,-.05,1)),((0,0,1.512+dz),(0,-.30,-1))],lisse=3,groupes=('helper-tights',)),bande(A,'ceinture',(0,0,zc+.012),(0,.06,1),.062,X.bronze,.044,lambda C,D:(C[:,2]>zc-.16)&(C[:,2]<zc+.16)&(np.abs(C[:,0])<.30),epais=.011,lisse=1)]+[bande(A,'jonc',(0,0,zc+.012+z),(0,.06,1),.010,X.or_,.050,lambda C,D:(C[:,2]>zc-.16)&(C[:,2]<zc+.16)&(np.abs(C[:,0])<.30),epais=.008,lisse=1) for z in(-.028,.028)]
-    O+=spallieres(A,X)+[cape_vent(A,X,X.bleu_c,.70)]+brassards_a(A,X,.34,.94,X.g_canonb)+bottes_a(A,X,.300)+greves(A,X)+visage(A,X)+AP.chevelure(A,X,casque=q['yeux']-.060)+casque_a(A,X); A['outils']={'epee':glaive(X,.80)}
+    O=sous_cape(O,.070); A['cape_plus']=14; O+=spallieres(A,X)+[cape_vent(A,X,X.bleu_c,.70,ecart=.050)]+brassards_a(A,X,.34,.94,X.g_canonb)+bottes_a(A,X,.300)+greves(A,X)+visage(A,X)+AP.chevelure(A,X,casque=q['yeux']-.060)+casque_a(A,X); A['outils']={'epee':glaive(X,.80)}
     X.housse_=equipe_(X,drap_a('housse_a')); X.housse_b=equipe_(X,lisieres(drap_a('housse_b'),l=.105,cote=0.,f='atl-cle-or')); H=CH.cheval(X,'noir',dru=.8); K=caparacon(H,X,X.housse_,X.housse_b,bas=.62); ju=H['jupon']; ju.data.materials[0]=X.housse_b; ju.data.materials[1]=X.housse_b; nv=len(ju.data.vertices); lez_grille(ju,14,nv//14,'tour')
     H['O']+=K+trident(H,X,-.47,1.33,1.25,X.or_)+trident(H,X,.60,1.32,.85,X.or_)+barde(H,X,X.bronze,X.or_,plumet=X.crin)+bridon(H,X)+selle(H,X,siege=X.cuir,dec=.036); return monte_(A,H,X,O)

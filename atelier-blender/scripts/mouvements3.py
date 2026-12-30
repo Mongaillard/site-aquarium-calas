@@ -16,7 +16,7 @@ def porte(C,q,geste,absorbe=.65,leve=0.,recul=0.,renes=True,cape=(6,10,12),**kw)
     if 'pose_outils' in p: p['pose_outils']={k:(W(v[0]),*(R@np.array(x,float) for x in v[1:])) for k,v in p['pose_outils'].items()}
     if 'cape1' in B:
         s=D['spine_03']; y=degrees(np.arctan2(s[1,0],s[0,0])); a=0
-        for i in range(3): a=cape[i]; D[f'cape{i+1}']=rz(y*.8)@rx(a)
+        for i in range(3): a=cape[i]+getattr(C,'cape_plus',0)*(cape[i]<40); D[f'cape{i+1}']=rz(y*.8)@rx(a)
     p['cheval']=q; return p,D,h
 # ---- le cheval arrêté : les sabots restent plantés, le corps vit au-dessus
 POSE_SABOTS=dict(av_l=.05,av_r=-.04,ar_l=-.10,ar_r=.07)

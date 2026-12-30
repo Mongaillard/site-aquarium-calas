@@ -30,13 +30,13 @@ def monte(nom):
     if MV.TROUPES[nom].get('fauve'): import fauves; return fauves.monte(nom,MV.TROUPES[nom])
     import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=(nom[:4] in('orc-','mage','sol-','nor-','mor-') or MV.TROUPES[nom]['corps'] in ATLANTES) and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
     if neuf: couture.tout(A,X,nom0)
-    coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); C.epaulee=__import__('epaule').EPAULE.get(nom0); O=outils(X) if T_.get('outils',1) else {}
+    coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); C.cape_plus=A.get('cape_plus',0); C.epaulee=__import__('epaule').EPAULE.get(nom0); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
         if 'repos' not in o.data.attributes: o.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel())
     if T_['corps'] in ATLANTES:
-        vus=set(A['O'])|set(A['outils'].values()); perdus=[o for o in bpy.data.objects if o.type in('MESH','CURVES') and not o.hide_render and o not in vus and o.parent is None and not any(m.type=='ARMATURE' and m.object!=A['arm'] for m in o.modifiers)]
+        vus=set(A['O'])|set(A.get('outils',{}).values()); perdus=[o for o in bpy.data.objects if o.type in('MESH','CURVES') and not o.hide_render and o not in vus and o.parent is None and not any(m.type=='ARMATURE' and m.object!=A['arm'] for m in o.modifiers)]
         if perdus: print('PIÈCES PERDUES',[o.name for o in perdus],flush=True)
     if nom in('triton','pretresse'): [pose_au_sol(o) for o in A['O'] if o.name.split('.')[0] in('pan','chale','robe','volant')]
     C.rayon=manche_(A.get('outils',{}).get('epee')); h_={}; C.hampe=lambda z:h_.setdefault(round(z,2),manche_(A.get('outils',{}).get('trident') or A.get('outils',{}).get('lance'),round(z,2),.0165))
