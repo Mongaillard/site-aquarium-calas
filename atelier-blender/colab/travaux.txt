@@ -23,6 +23,8 @@ maquette:boreens/chantier-petit-2:1536:24
 maquette:boreens/chantier-grand-0:1536:24
 maquette:boreens/chantier-grand-1:1536:24
 maquette:boreens/chantier-grand-2:1536:24
+maquette:boreens/port-nord-ouest:2048:16
+maquette:boreens/remparts:2048:14
 
 # Les Sans-Repos : les seize troupes
 troupe:mor-soldat
