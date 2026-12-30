@@ -178,7 +178,7 @@ def vaisseau():
         for s in(-1,1): O+=cote((s*.10,ty-.30+.30*i,pl+.30),(s*.56,ty-.30+.30*i,hz+.52),.34,.034,(s*.9,0,-.2),(),(),X.os,.30,14)
     H_=.52; g_,m_=gouvernail_n(c,.095,-1,1.55,.034,z+.98*H_); O+=g_
     O+=ici(cercueil_b((0,0,0),0,1.0,-G,X.mortbois),(.34,c.y(.265),pl+.10),.05)+ici(cercueil_b((0,0,0),0,1.0,-G,X.mortbois),(-.10,c.y(.262),pl+.10),-.05)+NV.rouleau((.45,c.y(.90),z),.11,4)+NV.ancre_((-.34,c.y(.905),z+.01),-.5,.72)+tas_cranes((-.46,c.y(.672),z),.17,6,.19,503)
-    O+=NV.homme('mor-mage',(.02,c.y(.092),z),.0,H_*1.08)+barreur_m(m_,z,H_)+NV.homme('mor-lancier-repos',(.38,c.y(.862),z),-.2,H_)+NV.homme('mor-lancier-repos',(-.38,c.y(.862),z),.2,H_)+NV.homme('mor-pecheur-repos',(.46,c.y(.715),z),pi/2+.4,H_)+NV.homme('mor-garde',(-.50,c.y(.60),pl),-.6,H_)
+    O+=NV.homme('mor-mage',(.27,c.y(.112),z),.0,H_*1.08)+barreur_m(m_,z,H_)+NV.homme('mor-lancier-repos',(.38,c.y(.862),z),-.2,H_)+NV.homme('mor-lancier-repos',(-.38,c.y(.862),z),.2,H_)+NV.homme('mor-pecheur-repos',(.46,c.y(.715),z),pi/2+.4,H_)+NV.homme('mor-garde',(-.50,c.y(.60),pl),-.6,H_)
     for s in(-1,1): q=c.p(.055,1,s,-.03); O+=[tube('croc',[q,q+Z*.95,q+V((s*.12,.04,1.10)),q+V((s*.28,.05,1.02))],.022,X.rouille,res=2)]+lanterne_v(tuple(q+V((s*.28,.05,1.02))),1.25,8 if s>0 else 0)
     def anime(g,x):
         W,Hv,z1=3.40,1.95,3.90; q,f=voile_d(W,Hv,z1,ym-.10,.60 if g=='marche' else .45,x,9,1.42,72,52,.02,3,9,.16); Q=vergue_m(W,z1,ym-.10,.055,.10)+q+haubans_m(c,zm,ym,W,z1,f,(0,b.y+.10,b.z+.30),tuple(hp),(.30,.345,.49,.535),.011)
