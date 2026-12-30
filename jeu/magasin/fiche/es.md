@@ -102,7 +102,7 @@ Y ENTRE PARTIDAS
 
 SIN TRAMPAS
 • Gratis y sin publicidad. Se juega sin conexión, en cualquier parte.
-• Compras opcionales: Coronas, para desbloquear una tropa, elegir tus colores o abrir un cofre sorpresa (al azar, con probabilidades). Todo lo que cuenta en la batalla también se gana jugando.
+• Compras opcionales: Coronas, para desbloquear una tropa, elegir tus colores o abrir un cofre sorpresa (al azar, probabilidades visibles). Todo lo que sirve en batalla también se gana jugando.
 • Sin cuenta, sin recoger datos.
 • La partida se guarda sola: atiende una llamada, cambia de tren y sigue donde la dejaste.
 • Una partida guiada para aprender en pocos minutos.
