@@ -93,6 +93,6 @@ def triton_a(X):
     X.g_coq=metal_('or_coq',(.60,.355,.115),.30,.40,patine=(.050,.030,.012),martele=.22,vieux=1.0); O+=[coquille_ep(X,A,Bp,c,X.g_coq,X.or_) for c in 'lr']+brassards_a(A,X,.64,.95,X.g_canonb)
     O+=[bande(A,'cheville',(0,0,z*A['kz']),(0,0,1),.030,X.or_,.009,lambda C,D:pied_(C,D)&(C[:,2]<.30),groupes=('body',),epais=.007) for z in(.150,.196)]
     # la jupe et le pan du camp, les languettes de cuir, la ceinture à la coquille
-    X.bleu_j=equipe_(X,drap_a('bleu_j')); J_=jupe_a(A,X,.600,X.bleu_j,.13,.045,.018,.060,4,'atl-cle-or'); O+=J_; Bj=appui(J_); O+=pteruges(A,X,Bj,14,.225,zc-.012)
+    X.bleu_j=equipe_(X,drap_a('bleu_j')); J_=jupe_a(A,X,.600,X.bleu_j,.13,.045,.018,.060,4,'atl-cle-or'); O+=J_; Bj=appui(J_); O+=lambrequins(A,X,Bj,[-90+32+296*(i+.5)/11 for i in range(11)],zh=zc-.012,long_=.225,dem=.040,mat=X.cuir,bord=X.or_)      # aucune languette sous le pan : en marche elle le perçait
     O+=[bande(A,'ceinture',(0,0,zc+.012),(0,.06,1),.064,X.cuir,.034,lambda C,D:(C[:,2]>zc-.16)&(C[:,2]<zc+.16)&(np.abs(C[:,0])<.30),epais=.011,lisse=2)]+[bande(A,'jonc',(0,0,zc+.012+z),(0,.06,1),.011,X.or_,.040,lambda C,D:(C[:,2]>zc-.16)&(C[:,2]<zc+.16)&(np.abs(C[:,0])<.30),epais=.008,lisse=2) for z in(-.030,.030)]; y=_devant([o for o in O if o.name.startswith('ceinture')][-1],zc+.012); g0=X.g_disque; X.g_disque=bronze_grave('g_coquille','atl-coquille',.0040,.4,(1.45,1.38,1.18)); O.append(fibule(A,X,(0,y-.012,zc+.010),(0,-1,0),.056,'pelvis')); X.g_disque=g0
-    O.append(pan_frise(A,X,Bj,.430,.088,ec=.040,zh=zc-.010)); A['outils']={'trident':trident_a(X)}; A['O']=O; return A
+    O.append(pan_frise(A,X,Bj,.430,.094,ec=.026,zh=zc-.010)); A['outils']={'trident':trident_a(X)}; A['O']=O; return A
