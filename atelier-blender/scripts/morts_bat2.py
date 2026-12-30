@@ -26,12 +26,12 @@ def salle_m(w,y0,y1,h,f,z0=.30,e=.36,td=(),tg=(),devant=(),flanc_d=(),flanc_g=()
     m=mat or X.grise; H=z0+h; O=[boite('coeur',-w,w,y0,y1,0,z0,X.joint,0),boite('coeur',-w+.10,w-.10,y0+.35,y1-.1,z0,H,X.joint,0)]; q=.15
     for a,b in(((-w-q,y0-q),(w+q,y0-q)),((w+q,y0-q),(w+q,y1+q)),((w+q,y1+q),(-w-q,y1+q)),((-w-q,y1+q),(-w-q,y0-q))): O+=mur_pierre(a,b,z0,.26,.62,max(.2,z0*.98))
     for a,b,T in(((-w,y0),(w,y0),devant),((w,y0),(w,y1),flanc_d),((w,y1),(-w,y1),()),((-w,y1),(-w,y0),flanc_g)): O+=mur_pierre(a,b,h,.17,.50,.33,z0,m,trous=T)
-    for x,y in((-w,y0),(w,y0),(w,y1),(-w,y1)): O+=pile_pierre((x,y,0),.48,H+.02,.56,.36,False,X.taillee)
+    for x,y in((-w,y0),(w,y0),(w,y1),(-w,y1)): O+=pile_pierre((x,y,0),.56,H+.02,.48,.36,False,X.taillee)
     O+=corniche(-w,w,y0,y1,H-.02,.14,.12)+pignon_m(-w,w,H+.08,f,y0,mat=m)+[objet('pgar',[(-w,y1,H),(w,y1,H),(0,y1,H+f)],[(2,1,0)],X.joint,False)]
     ya,yb=y0-.02,y1+.28; zb,zt=H,H+f+.16; O+=ardoises((w+e,ya,zb),(w+e,yb,zb),(0,yb,zt),(0,ya,zt),td,g=g)+ardoises((-w-e,yb,zb),(-w-e,ya,zb),(0,ya,zt),(0,yb,zt),tg,g=g+1)
     O+=rampant(-w-.28,w+.28,H-.08,f+.34,y0+.10,.20,.40)+rampant(-w-.28,w+.28,H-.08,f+.34,yb+.10,.18,.24,clef=False)+blocs('faitiere',[((0,ya+.24+i*.46,zt+.03),(.14,.225,.085),0) for i in range(int((yb-ya-.2)/.46))],X.taillee,.4,.07)
     if crete: O+=crete_fer((0,ya+.45),(0,yb-.35),zt+.09,.34)
-    for y,s in[(y,1) for y in contre]+[(y,-1) for y in contre_g]: O+=ici(pile_pierre((0,0,0),.40,h*.62,.52,.33,False,X.grise)+blocs('talus',[((0,.06,h*.62+.10),(.24,.24,.12),0)],X.taillee,.45,.08),(s*(w+.30),y,z0*.4))
+    for y,s in[(y,1) for y in contre]+[(y,-1) for y in contre_g]: O+=ici(pile_pierre((0,0,0),.52,h*.62,.40,.33,False,X.grise)+blocs('talus',[((0,.06,h*.62+.10),(.24,.24,.12),0)],X.taillee,.45,.08),(s*(w+.30),y,z0*.4))
     if fleuron=='urne': O+=[o for s in(-1,1) for o in blocs('de',[((s*w,y0-.02,H+.22),(.27,.27,.13),0)],X.taillee,.3,.05)+urne((s*w,y0-.02,H+.34),.85)]
     return O
 def finit_m(O,r,g,nu=lambda x,y:False,bord_=.80): return O+sol_mort(r,g,bord_,nu,int(r*13))
@@ -80,7 +80,7 @@ def caserne_():
     O+=ici(banniere_m(.62,1.75,True,51),(x1+.24,cy-1.05,2.25),G)+ici(banniere_m(.62,1.75,True,52),(x1+.24,cy+1.05,2.25),G)
     # le porche : l'ogive verte, les épées croisées, deux piles et leurs feux
     px=-.12; O+=portail_(1.12,1.98,3,'vert',False,p=(px,f0-.34,z0-.05),ep=.16)+[boite('fondp',px-1.0,px+1.0,f0-.30,f0,0,2.4,X.joint,0)]+pignon_m(px-1.18,px+1.18,2.36,.86,f0-.36,.16)+rampant(px-1.36,px+1.36,2.34,1.02,f0-.30,.19,.36)
-    for s in(-1,1): O+=pile_pierre((px+s*1.14,f0-.28,0),.44,2.36,.54,.35,False,X.taillee)+urne((px+s*1.14,f0-.28,2.36),.80)+ici(penche(ici(epee_b(1.),(0,0,-.95),0,2.5),(0,0,0),'Y',s*.72),(px,f0-.72-.07*(s>0),2.62))
+    for s in(-1,1): O+=pile_pierre((px+s*1.14,f0-.28,0),.54,2.36,.44,.35,False,X.taillee)+urne((px+s*1.14,f0-.28,2.36),.80)+ici(penche(ici(epee_b(1.),(0,0,-.95),0,2.5),(0,0,0),'Y',s*.72),(px,f0-.72-.07*(s>0),2.62))
     O+=crane_b((px,f0-.86,2.62),.52,0,.1)+blocs('marche',[((px+x,f0-.68-.36*j,.12-.05*j),(.42,.19,.10),0) for j in range(3) for x in(-.44,.44)],X.dalle,.25,.07)+feu_lueur((px,f0-.95,1.25),14,.12,(.16,1.,.34))
     return O
 def caserne(a=-6*pi/180):
@@ -100,7 +100,7 @@ def archerie_():
     O=[]; x0,x1,yf,yb=-4.55,.80,2.05,3.75; zs=1.42; m=X.grise
     # le cloître en ruine : quatre ogives, le mur du fond, le toit crevé
     g=ogive(.94,.98); C=[x0+.67+1.34*i for i in range(4)]; O+=[boite('sol',x0-.2,x1+.2,yf-.3,yb+.2,0,.13,X.dalle,.03)]+mur_perce(x0,x1,zs+.02,lambda x:2.70,[(c,zs,g) for c in C],yf,.18,mat=m)+[o for c in C for o in ici(voussoirs(g,.17,.44,X.taillee,.23,.20),(c,yf,zs))]
-    for i in range(5): x=x0+1.34*i; O+=pile_pierre((x,yf,.1),.40,zs-.30,.44,.32,False,m)+blocs('chap',[((x,yf,zs-.13),(.25,.27,.065),0),((x,yf,zs-.02),(.29,.31,.055),0)],X.taillee,.35,.05)
+    for i in range(5): x=x0+1.34*i; O+=pile_pierre((x,yf,.1),.44,zs-.30,.40,.32,False,m)+blocs('chap',[((x,yf,zs-.13),(.25,.27,.065),0),((x,yf,zs-.02),(.29,.31,.055),0)],X.taillee,.35,.05)
     O+=mur_pierre((x1,yb),(x0,yb),3.7,.2,.55,.35,.1)+mur_pierre((x1,yf),(x1,yb),2.9,.18,.5,.33,.1)+mur_pierre((x0,yb),(x0,yf),2.9,.18,.5,.33,.1)+[boite('nuit',x0+.2,x1-.2,yb-.5,yb-.45,.1,2.8,X.creux,0)]
     O+=ardoises((x0-.25,yf-.45,2.62),(x1+.25,yf-.45,2.62),(x1+.25,yb+.1,4.05),(x0-.25,yb+.1,4.05),((.24,.55,.62,.46),(.66,.20,.46,.26),(.90,.75,.40,.40)),g=31)+blocs('arase',[((x0+.1+i*.5,yb+.1,4.10+U(-.05,.05)),(.24,.24,.12),0) for i in range(12) if i not in(3,8)],X.taillee,.35,.1)
     # la loge : le pignon à l'arc géant
@@ -125,7 +125,7 @@ def ecurie_():
     O=[]; cy=2.05; w=1.55; x0,x1=-3.85,3.25; z0,h,f=.20,2.45,1.62; f0=cy-w; S_=(-2.55,-.35,1.85); g=ogive(1.42,2.10); T=[(x-x0-.71,x-x0+.71,-.1,2.05) for x in S_]
     O+=ici(salle_m(w,-x1,-x0,h,f,z0,td=(),tg=((.22,.62,.62,.52),(.66,.40,.52,.42)),flanc_g=T,g=41,contre_g=()),(0,cy,0),G)+[boite('nuit',x-.70,x+.70,f0+.28,f0+.36,.1,2.3,X.creux,0) for x in S_]
     for i,x in enumerate(S_): O+=ici(voussoirs(g,.20,.46,X.taillee,.26,.20),(x,f0,z0))
-    for x in(-3.62,-1.45,.75,2.98): O+=pile_pierre((x,f0-.22,0),.44,2.55,.54,.35,False,X.grise)+blocs('chap',[((x,f0-.22,2.60),(.28,.28,.07),0)],X.taillee,.35,.05)+crane_b((x,f0-.50,2.12),.42,0,.08)
+    for x in(-3.62,-1.45,.75,2.98): O+=pile_pierre((x,f0-.22,0),.54,2.55,.44,.35,False,X.grise)+blocs('chap',[((x,f0-.22,2.60),(.28,.28,.07),0)],X.taillee,.35,.05)+crane_b((x,f0-.50,2.12),.42,0,.08)
     # les bêtes : une dehors, une qui passe la tête ; le crâne de cheval au pignon
     O+=cheval_b((-2.50,f0-.10,.18),.06,.98)+cheval_b((1.90,f0+.22,.18),-.05,.98)
     O+=tete_ch((x1+.62,cy,3.30),2.75,G,-.50)+os_long((x1+.26,cy-.95,2.72),(x1+.26,cy+.95,4.02),1.3,'femur')+os_long((x1+.30,cy+.95,2.72),(x1+.30,cy-.95,4.02),1.3,'femur')+[o for y in(-.86,.86) for o in ici(banniere_m(.58,1.65,True,60+int(y>0)),(x1+.24,cy+y,2.35),G)]+baie(.40,1.0,p=(x1+.17,cy,.95),a=G)
@@ -250,7 +250,7 @@ def wagon_b(p,a=0.,charge=()):
 def camp_mineurs(a=-6*pi/180):
     """la mine du crâne : la galerie s'ouvre dans le rocher, sous le crâne d'un géant"""
     graine(758); B2.acier(); r=3.95; p=(0,.10,0); L=loc_(p,a); O=rocher_mine([(.95,2.15,1.55,1.0,2.35),(-1.05,2.35,1.30,.55,2.05),(2.45,1.75,1.15,.55,1.75),(.10,2.55,1.35,1.5,2.95),(1.75,2.75,1.15,1.25,2.55),(-2.05,1.55,.80,.25,1.10),(2.75,.55,.75,.25,1.00),(-1.35,1.05,.62,.30,1.35),(1.95,.70,.70,.35,1.45)],7)
-    c=.30; yf=-.02; O+=[boite('nuit',c-.75,c+.75,yf+.30,yf+.38,0,1.9,X.creux,0),boite('masse',c-1.12,c+1.12,yf+.38,yf+1.4,0,2.1,X.joint,0)]+portail_(1.12,1.72,2,'vert',False,X.taillee,(c,yf,.02),0,.18)+[o for s in(-1,1) for o in pile_pierre((c+s*1.10,yf-.02,0),.46,1.75,.56,.34,False,X.grise)+blocs('chap',[((c+s*1.10,yf-.04,1.80),(.29,.29,.08),0)],X.taillee,.35,.05)]
+    c=.30; yf=-.02; O+=[boite('nuit',c-.75,c+.75,yf+.30,yf+.38,0,1.9,X.creux,0),boite('masse',c-1.12,c+1.12,yf+.38,yf+1.4,0,2.1,X.joint,0)]+portail_(1.12,1.72,2,'vert',False,X.taillee,(c,yf,.02),0,.18)+[o for s in(-1,1) for o in pile_pierre((c+s*1.10,yf-.02,0),.56,1.75,.46,.34,False,X.grise)+blocs('chap',[((c+s*1.10,yf-.04,1.80),(.29,.29,.08),0)],X.taillee,.35,.05)]
     O+=crane_b((c,yf-.10,2.72),1.95,0,.16)+[o for s in(-1,1) for o in vasque_m((c+s*1.10,yf-.06,1.86),.56,10,True,int(6+s))]+feu_lueur((c,yf-.55,1.0),10,.12,(.16,1.,.34))+[o for s,xe in((-1,-1.75),(1,2.35)) for o in cote((c+s*.55,yf+.25,3.05),(xe,yf-.05,1.0),.55,.10,(s*.5,-.35,.65),(.02,),(),X.os,.30)]
     O+=[tube('railm',[(c+k*.30,yf+.35,.09),(c+k*.30-.03,-1.0,.09),(c+k*.30-.25,-2.55,.09)],.030,X.rouille,res=2) for k in(-1,1)]+madriers('traverse',[((c-.52-.07*i,yf+.1-.40*i,.035),(c+.52-.07*i,yf+.1-.40*i,.035),.14,.06) for i in range(7)],X.mortbois,.012)
     mi=[pierre((U(-.28,.28),U(-.42,.42),.62+U(0,.12)),U(.14,.20),800+i,False) for i in range(12)]+[pepite_((U(-.30,.30),U(-.42,.42),.86+U(0,.10)),i) for i in range(26)]; O+=wagon_b((.10,-1.75,.05),-.10,mi)
@@ -268,7 +268,7 @@ def champi_b(p,s=.2,g=0):
 def ferme(etape=3):
     """la ferme des morts : blé noir d'un côté, champignons blêmes de l'autre, clôture d'os, l'épouvantail est un pendu ; etape 0 à 2 : le champ qui pousse"""
     graine(759); cultures(); toile_(); s=2.62; r=3.95; O=[boite('lab',-s,s,-s,s,-.02,.04,X.terreb,0)]; al=-.35
-    if not hasattr(X,'champi'): X.champi=m_uni('champim',(.42,.40,.31),.55,0,.30,9); X.blenoir=clair(F('blenoirm',(.050,.040,.030),(.125,.095,.055),(.27,.205,.105)),.30); X.blevert=clair(F('blevertm',(.030,.042,.020),(.075,.095,.040),(.16,.18,.085)),.30); [veille(m) for m in(X.champi,X.blenoir,X.blevert)]
+    if not hasattr(X,'champi'): X.champi=m_uni('champim',(.33,.345,.245),.55,0,.30,9); X.blenoir=clair(F('blenoirm',(.050,.040,.030),(.125,.095,.055),(.27,.205,.105)),.30); X.blevert=clair(F('blevertm',(.030,.042,.020),(.075,.095,.040),(.16,.18,.085)),.30); [veille(m) for m in(X.champi,X.blenoir,X.blevert)]
     B=[(-s+.10,al-.30,y,y+.78) for y in np.arange(-s+.10,s-.6,.87)]+[(al+.30,s-.10,y,y+.78) for y in np.arange(-s+.10,.2,.87)]; g=hasard()
     for x0,x1,y0,y1 in B:
         nx,ny=max(4,int((x1-x0)/.10)),8; vs=[]
@@ -280,7 +280,7 @@ def ferme(etape=3):
         elif etape: O+=[o for q in(0,1) for x in np.arange(x0+.20+.17*q,x1-.12,.40) for o in champi_b((float(x)+U(-.03,.03),y0+.20+.38*q,.12),{1:.070,2:.125,3:.175}[etape]*U(.88,1.12))]
     if etape==0: O+=[x for x in __import__('chantier').piquets([(-s*.98,-s*.98),(s*.98,-s*.98),(s*.98,s*.98),(-s*.98,s*.98)])]
     q=s+.17; O+=cloture_os([(al-.55,-q),(-q,-q),(-q,q),(-.95,q)],.52,.95)+cloture_os([(al+.55,-q),(q,-q),(q,.65)],.52,.95)
-    for k in(-1,1): O+=pile_pierre((al+k*.52,-q-.02,0),.30,.95,.36,.28,False,X.taillee)+crane_b((al+k*.52,-q-.02,1.10),.32,k*.12,.0,petit=True)
+    for k in(-1,1): O+=pile_pierre((al+k*.52,-q-.02,0),.36,.95,.30,.28,False,X.taillee)+crane_b((al+k*.52,-q-.02,1.10),.32,k*.12,.0,petit=True)
     if etape: O+=dalles_(lambda x,y:.95 if abs(x-al)<.22 else 0,al-.22,al+.22,-3.3,.95,.40)
     if etape:
         O+=ici(salle_m(.78,-1.42,1.42,1.32,1.02,.16,.26,tg=((.34,.52,.46,.40),),flanc_g=((.55,2.25,-.1,1.05),),g=91,crete=False,fleuron=''),(1.12,1.98,0),G)+[boite('nuit',.25,1.98,1.24,1.30,0,1.25,X.creux,0)]+ici(voussoirs([(-.80,0),(-.80,.85),(-.4,1.18),(.4,1.18),(.80,.85),(.80,0)],.13,.34,X.taillee,.24,.12),(1.12,1.20,.10))
@@ -303,7 +303,7 @@ def chantier_m(c,etape):
         dx=-L_*.28; lp,hp=(1.05,1.75) if g else (.78,1.30); og=ogive(lp,hp); hd=lambda x:so+hm*(1. if etape==2 else 1.0+.22*sin(x*1.9+1)-.16*(x>L_*.35))
         O+=mur_perce(-L_,L_,so,hd,((dx,so,og),),y0,.18)+ici(voussoirs(og,.18,.46,X.taillee,.25,.22),(dx,y0,so))+[o for x in((L_*.42,L_*.72) if g else (L_*.45,)) if etape==2 for o in baie(.36,.90,False,p=(x,y0-.18,so+.62))]
         O+=mur_pierre((L_,cy-w),(L_,cy+w),hm*(1 if etape==2 else .82),.18,.5,.33,so)+mur_pierre((L_,cy+w),(-L_,cy+w),hm*1.08 if etape<2 else hm,.18,.5,.33,so)+mur_pierre((-L_,cy+w),(-L_,cy-w),hm*(1 if etape==2 else .9),.18,.5,.33,so)
-        for x,y in C: O+=pile_pierre((x,y,0),.48,so+hm*(1.05 if etape<2 else 1.02),.56,.35,False,X.taillee)
+        for x,y in C: O+=pile_pierre((x,y,0),.56,so+hm*(1.05 if etape<2 else 1.02),.48,.35,False,X.taillee)
     if etape==2:
         zt=so+h; zf=zt+f; O+=ici(pignon_m(-w,w,zt+.05,f,-L_)+rampant(-w-.25,w+.25,zt-.08,f+.30,-L_+.10,.20,.38),(0,cy,0),G); n=6 if g else 4; e=.32; kz=f/w
         O+=madriers('chevron',[((x,cy+s*(w+e),zt-e*kz+.10),(x,cy,zf+.02),.12,.14,(0,s*kz,1)) for i in range(n+1) for x in[-L_+.15+(2*L_-.5)*i/n] for s in(-1,1)]+[((-L_-.1,cy+s*w*q,zf-(zf-zt)*q+.13),(L_-.1,cy+s*w*q,zf-(zf-zt)*q+.13),.11,.11) for s in(-1,1) for q in(.42,.80)]+[((-L_-.15,cy,zf+.08),(L_-.1,cy,zf+.08),.14,.15)],X.mortbois,.014)

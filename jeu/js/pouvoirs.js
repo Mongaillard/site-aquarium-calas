@@ -189,12 +189,12 @@ export class Pouvoirs {
 
   // --- Ce que les autres règles demandent ----------------------------------------
 
-  /** L'allure d'une troupe, en part de la sienne : son peuple la pousse, l'eau d'en face la retient. */
+  /** L'allure d'une troupe, en part de la sienne : son peuple la pousse, l'eau d'en face la retient (sauf les squelettes, qui n'ont ni souffle ni chair à y perdre). */
   pas(u) {
     if (!this.actifs) return 1;
     const c = this.camps[u.playerIndex];
     let part = c && (!u.isVillager || c.genre === 'rage') ? c.pas / 100 : 1;
-    if (this.zones.length && !u.def.naval && this.dansLEau(u.x, u.y, u.playerIndex)) part *= POUVOIRS.maree.pas / 100;
+    if (this.zones.length && !u.def.naval && !u.def.os && this.dansLEau(u.x, u.y, u.playerIndex)) part *= POUVOIRS.maree.pas / 100;
     return part;
   }
 

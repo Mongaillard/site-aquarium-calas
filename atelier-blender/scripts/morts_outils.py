@@ -52,10 +52,13 @@ def refait_os():
 _OS={}
 def _mesh_os(nom,mat):
     if 'D' not in _OS: d=np.load(OS_BAT); _OS['D']={k:d[k] for k in d.files}
-    if (nom,mat.name) in _OS: return _OS[(nom,mat.name)]
+    try:   # (remparts.py vide les modèles entre deux pièces, et en repeint)
+        me=_OS[(nom,mat.name)]
+        if me.materials[0]==mat: return me
+    except(KeyError,ReferenceError,IndexError): pass
     D=_OS['D']; P,F=D[nom+'|P'],D[nom+'|F']; me=bpy.data.meshes.new(nom); me.vertices.add(len(P)); me.vertices.foreach_set('co',P.ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index',F.ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(0,F.size,3)); me.polygons.foreach_set('loop_total',np.full(len(F),3)); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool))
     for k in ATTRS: me.attributes.new(k,'FLOAT','POINT').data.foreach_set('value',D[f'{nom}|{k}'])
-    me.materials.append(mat); _OS[(nom,mat.name)]=me; return me
+    me.materials.append(mat); me.use_fake_user=True; _OS[(nom,mat.name)]=me; return me
 def _pose_os(nom,mat=None): o=bpy.data.objects.new('os_'+nom,_mesh_os(nom,mat or X.os)); bpy.context.collection.objects.link(o); return o
 def crane_b(p,h,a=0.,pen=0.,roule=0.,mat=None,petit=False):
     """un crâne de hauteur h, qui regarde -Y tourné de a ; pen : il baisse la tête ; roule : couché sur le côté"""

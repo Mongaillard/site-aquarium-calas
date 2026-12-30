@@ -191,6 +191,7 @@ PEUPLES={
 
 import remparts_peuples; remparts_peuples.ajoute(globals())   # les orques et les mages
 import boreens_remparts; boreens_remparts.ajoute(globals())   # les Boréens
+import morts_remparts; morts_remparts.ajoute(globals())       # les Morts-vivants
 
 # ======== LES IMAGES (monte_remparts.py les range sur la planche) : 3 pixels d'image par pixel monde.
 K=3; PX=MONDE*K; CASE=32*K
