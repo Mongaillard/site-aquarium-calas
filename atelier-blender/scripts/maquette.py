@@ -50,12 +50,15 @@ def fusionne(P):
     """des milliers de pièces en un maillage, tableau par tableau : `join` de Blender, pour chacune, relit toutes les autres (dix minutes pour un rempart)"""
     lit=lambda q,ch,n,t:(lambda a:(q.foreach_get(ch,a),a)[1])(np.empty(n,t)); mats=[]; rang={}; C=[];A=[];LV=[];LE=[];DB=[];MI=[]; nv=na=nl=0; Q={}; N=[]
     for o in P:
-        me=o.data; v,a,l,p=len(me.vertices),len(me.edges),len(me.loops),len(me.polygons); W=np.array(o.matrix_world); C.append(lit(me.vertices,'co',v*3,np.float32).reshape(-1,3)@W[:3,:3].T+W[:3,3]); A.append(lit(me.edges,'vertices',a*2,np.int32)+nv)
-        s=lit(me.polygons,'loop_start',p,np.int32); lv,le=lit(me.loops,'vertex_index',l,np.int32),lit(me.loops,'edge_index',l,np.int32); assert np.linalg.det(W[:3,:3])>0,o.name
+        me=o.data; W=np.array(o.matrix_world); envers=np.linalg.det(W[:3,:3])<0
+        if envers: me=me.copy(); me.flip_normals()   # (une pièce posée en miroir : le miroir retourne ses faces, on les remet à l'endroit)
+        v,a,l,p=len(me.vertices),len(me.edges),len(me.loops),len(me.polygons); C.append(lit(me.vertices,'co',v*3,np.float32).reshape(-1,3)@W[:3,:3].T+W[:3,3]); A.append(lit(me.edges,'vertices',a*2,np.int32)+nv)
+        s=lit(me.polygons,'loop_start',p,np.int32); lv,le=lit(me.loops,'vertex_index',l,np.int32),lit(me.loops,'edge_index',l,np.int32)
         LV.append(lv+nv); LE.append(le+na); DB.append(s+nl); k=[rang.setdefault(x,len(rang)) for x in me.materials] or [rang.setdefault(None,len(rang))]; MI.append(np.array(k)[np.minimum(lit(me.polygons,'material_index',p,np.int32),len(k)-1)])
         for x in me.attributes:
             if x.data_type in PORTE and x.name[0]!='.' and x.name not in('position','material_index') and not(x.data_type=='FLOAT2' and x.domain=='CORNER'): Q.setdefault((x.name,x.data_type,x.domain),[]).append((len(N),lit(x.data,PORTE[x.data_type][0],len(x.data)*PORTE[x.data_type][1],PORTE[x.data_type][2])))
         N.append(dict(POINT=v,EDGE=a,CORNER=l,FACE=p)); nv+=v; na+=a; nl+=l
+        if envers: bpy.data.meshes.remove(me)
     r=bpy.data.meshes.new('bloc'); r.vertices.add(nv); r.vertices.foreach_set('co',np.concatenate(C).astype(np.float32).reshape(-1)); r.edges.add(na); r.edges.foreach_set('vertices',np.concatenate(A)); r.loops.add(nl); r.loops.foreach_set('vertex_index',np.concatenate(LV)); r.loops.foreach_set('edge_index',np.concatenate(LE)); D=np.concatenate(DB); r.polygons.add(len(D)); r.polygons.foreach_set('loop_start',D)
     [r.materials.append(x) for x in rang]; r.polygons.foreach_set('material_index',np.concatenate(MI).astype(np.int32)); debut={d:np.cumsum([0]+[n[d] for n in N]) for d in('POINT','EDGE','CORNER','FACE')}
     for (nom,t,d),L_ in Q.items():

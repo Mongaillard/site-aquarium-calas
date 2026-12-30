@@ -48,7 +48,7 @@ def prepare():
         if not d: sys.exit('mpfb2 introuvable dans anny')
         shutil.move(d, f'{ATELIER}/src/mpfb2'); shutil.rmtree(t, ignore_errors=True)
     P = f'{ATELIER}/perso'; os.makedirs(P, exist_ok=True)
-    for f, c in (('os-crane.npz', 'ossements.py crane'), ('os-corps-jeu.npz', 'morts.py jeu'), ('os-corps.npz', 'morts.py portrait'), ('os-cheval-jeu.npz', 'cheval_os.py jeu'), ('os-cheval.npz', 'cheval_os.py portrait'),
+    for f, c in (('cheval.npz', 'cheval_corps.py'), ('os-crane.npz', 'ossements.py crane'), ('os-corps-jeu.npz', 'morts.py jeu'), ('os-corps.npz', 'morts.py portrait'), ('os-cheval-jeu.npz', 'cheval_os.py jeu'), ('os-cheval.npz', 'cheval_os.py portrait'),
                  ('os-bat.npz', 'morts_outils.py os'), ('os-bat2.npz', 'morts_bat2.py os')):
         if not os.path.exists(f'{P}/{f}'):
             t = time.time(); r = sh(f'{PY} {c}', journal=f'{SORTIE}/preparation.txt'); dit('os', f, 'ÉCHEC' if r or not os.path.exists(f'{P}/{f}') else 'fait', round(time.time() - t), 's')
