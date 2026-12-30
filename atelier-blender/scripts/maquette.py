@@ -80,7 +80,7 @@ if __name__=='__main__':
         so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     else:
         if GENRE=='remparts': import remparts360 as R3
-        matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); NOM.startswith('orques/') and orques_bat.matieres_orq(); NOM.startswith('mages/') and mages_bat.matieres_mag(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
+        matieres_batis(); matieres_vives(); NOM.startswith('solariens/') and solariens.matieres_sol(); NOM.startswith('orques/') and orques_bat.matieres_orq(); NOM.startswith('mages/') and mages_bat.matieres_mag(); NOM.startswith('boreens/') and boreens_bat.matieres_bor(); 'port' in NOM and PORT.matieres_port(); sc=eclaire(ECH,FILS,True); appoint(); avant=set(bpy.data.objects)
         if GENRE=='arbre': g_,_,i_=NOM.split('/')[1].rpartition('-'); import climats_nature as CN; CN.LEGER=True; O=CN.arbre4(g_,int(i_)) if g_ in CN.ESPECES else arbre3(g_,int(i_))
         elif GENRE=='filon': g_,_,i_=NOM.split('/')[1].partition('-'); O=piece(g_,int(i_))   # filon/or-0, filon/baies-1
         elif GENRE=='remparts': O=R3.etale(NOM,sc)
