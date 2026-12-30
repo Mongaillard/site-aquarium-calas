@@ -68,8 +68,8 @@ def voile_d(W,Hv,z1,y0,creux,phase=0,raies=7,embleme=.86,nx=56,nz=44,flot=.02,g=
     return O+(crane_peint(f,W,Hv,embleme) if embleme else []),f
 def plaie(c,t,u,s,r=.13,g=0):
     """une brèche dans la coque, d'où suinte la lueur verte"""
-    q=np.random.default_rng(6300+g); n=c.n(t,u,s); p=c.p(t,u,s,.024); R=M.Translation(p)@n.to_track_quat('Z','Y').to_matrix().to_4x4(); m=11; P=[(r*(1.25 if i%2 else .72)*float(q.uniform(.85,1.15))*cos(tau*i/m),r*.62*(1.2 if i%2 else .75)*float(q.uniform(.85,1.15))*sin(tau*i/m)) for i in range(m)]
-    B=[objet('plaie',[(x*1.18,y*1.18,.0) for x,y in P],[tuple(range(m))],X.nuit,False),objet('lueur',[(x*.92,y*.92,.004) for x,y in P],[tuple(range(m))],X.vertl,False)]; [setattr(o,'matrix_basis',R) for o in B]; return B
+    q=np.random.default_rng(6300+g); n=c.n(t,u,s); p=c.p(t,u,s,.024); R=M.Translation(p)@n.to_track_quat('Z','Y').to_matrix().to_4x4(); m=11; P=[(r*1.15*float(q.uniform(.70,1.25))*cos(tau*i/m),r*.55*float(q.uniform(.65,1.3))*sin(tau*i/m)) for i in range(m)]
+    B=[objet('plaie',[(x*1.30,y*1.36,.0) for x,y in P],[tuple(range(m))],X.nuit,False),objet('lueur',[(x*.92,y*.92,.004) for x,y in P],[tuple(range(m))],X.vertl,False)]; [setattr(o,'matrix_basis',R) for o in B]; return B
 def cotes_c(c,T,u0=.16,r=.030,mat=None,saille=.10):
     """les côtes d'os plaquées sur le bordé, qui dépassent du plat-bord comme des griffes"""
     return [tube('cotel',[c.p(t,u,s,.018+.02*sin(pi*u)) for u in np.linspace(u0,1,7)]+[c.p(t,1,s,.01)+V((-s*saille*.25,0,saille)),c.p(t,1,s,-.02)+V((-s*saille*.75,0,saille*1.75))],lambda q:r*(1-.72*q**2.2)*(1+.10*sin(q*21)),mat or X.os,res=3) for t in T for s in(-1,1)]
@@ -150,13 +150,14 @@ def vaisseau():
     prepare(); graine(503); random.seed(503); c=CoqueN(7.2,2.20,1.02,.36,.70,.86,2.4,2.6,3.6,6); O=coque_nor(c,11,[X.brai,X.brai,X.clin,X.brai],.019,48,15)+cotes_c(c,[.255+.066*i for i in range(9)],.10,.046,None,.16)
     q,h_=proue(c,.22,.115,.26,.10); O+=q; q,hp=poupe(c,.60,.22,.115,.26); O+=q; b,e=c.p(.995,1),c.p(.005,1); O+=NV.lisse_(c,.70,.026,X.pontb,.022)
     # la figure de proue : un crâne de géant, deux côtes en défenses
-    O+=crane_b((0,b.y-.36,b.z+.16),1.02,0,.16)+[o for s in(-1,1) for o in cote((s*.20,b.y+.06,b.z-.10),(s*.16,b.y-1.02,b.z+.30),.34,.062,(s*.80,0,-.25),(),(.10,),X.os,.20,20)]+feu_lueur((0,b.y-.62,b.z+.12),5,.08,(.16,1.,.34))
+    F=[*crane_b((0,0,0),.84,0,-.10),*spheres([(s*.125,-.235,-.045) for s in(-1,1)],.052,X.vertl)]   # la face un peu relevée, un feu au fond des orbites
+    O+=ici(F,(0,b.y-.30,b.z+.24))+[o for s in(-1,1) for o in cote((s*.22,b.y-.02,b.z+.02),(s*.42,b.y-.98,b.z+.52),.30,.060,(s*.95,0,-.30),(),(.10,.2),X.os,.18,20)]+[tube('sangle',[(.02+s*.02,b.y+.10,b.z-.06),(s*.24,b.y-.10,b.z+.06),(s*.30,b.y-.24,b.z+.26),(s*.20,b.y-.22,b.z+.56),(0,b.y-.20,b.z+.68)],.018,X.rouille,res=2) for s in(-1,1)]+feu_lueur((0,b.y-.62,b.z+.20),6,.08,(.16,1.,.34))
     pl=.30; z=1.10; O+=fond_n(c,pl-.05)+pont(c,pl,.22,.66)
     for t0,t1,tf in((.645,.955,.645),(.045,.235,.235)):
         w=c.large(tf,.9)-.03; O+=pont(c,z,t0,t1,.095,.004)+[objet('sous',[(s_*(c.large(t0+(t1-t0)*i/12,z)-.01),c.y(t0+(t1-t0)*i/12),z-.03) for i in range(13) for s_ in(-1,1)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(12)],X.brai,False)]+madriers('front',[((x,c.y(tf),pl-.02),(x,c.y(tf),z),.115,.035,(0,1,0)) for x in np.arange(-w+.06,w-.03,.12)],X.clin,.008)+[boite('jour',-.15,.15,c.y(tf)-(.03 if tf<.5 else -.02),c.y(tf)+(-.02 if tf<.5 else .03),pl+.12,pl+.55,X.vertl,0)]
     O+=bastingage(c,.665,.90,.25,9,False)+bastingage(c,.075,.225,.25,6,False)
     for i,t in enumerate([.70+.045*k for k in range(5)]+[.095+.045*k for k in range(3)]+[.29,.36,.43,.50,.57]):
-        for s in(-1,1): n=c.n(t,.93,s); p=c.p(t,1,s,.07); zz=c.zs(t)+(.12 if t>.66 or t<.23 else -.10); O+=crane_b((p.x,p.y,zz),.27,math.atan2(n.y,n.x)+G,.05,petit=True) if (i+(s>0))%2 else [o for o in ici(banniere_m(.26,.52,False,510+i,2,.03),(p.x,p.y,zz+.14),math.atan2(n.y,n.x)+G)]
+        for s in(-1,1): n=c.n(t,.93,s); p=c.p(t,1,s,.07); zz=c.zs(t)+(.12 if t>.66 or t<.23 else -.10); O+=crane_b((p.x,p.y,zz),.27,math.atan2(n.y,n.x)+G,.05,petit=True) if (i+(s>0))%2 else [o for o in ici(banniere_m(.25,.46,False,510+i,0,.03),(p.x,p.y,zz+.14),math.atan2(n.y,n.x)+G)]
     O+=plaie(c,.33,.50,-1,.20,4)+plaie(c,.60,.44,1,.22,5)+plaie(c,.78,.52,-1,.17,6)+plaie(c,.16,.52,1,.18,7)+plaie(c,.46,.40,1,.15,8)+feu_lueur((0,c.y(.45),.75),9,.25,(.16,1.,.34))
     S_=[.205+.0605*i for i in range(10)]; zp=.74; vis=(2,3,4,5,6)
     for t in S_:
@@ -167,7 +168,8 @@ def vaisseau():
     ym=c.y(.42); zm=4.20; O+=mat_m((0,ym,pl),zm-pl,.088); ya=c.y(.17); O+=mat_m((0,ya,z),1.75,.070,True)+vergue_m(1.45,z+1.42,ya-.08,.032,.20)+ici(banniere_m(1.10,1.02,False,520,5,.20),(0,ya-.10,z+1.40))
     O+=pend((-.62,ym-.10,3.66),.30,cage_m((0,0,0),.62,.17))
     # la hune aux archers : une cage thoracique de géant, sur ses poteaux
-    ty=c.y(.585); hz=pl+1.52; O+=ici(NB.tour_n(.92,.74,pl,1.50),(0,ty,0))
+    ty=c.y(.585); hz=pl+1.52; T_=NB.tour_n(.92,.74,pl,1.50); E_=[o for o in T_ if o.name.startswith('ecu')]; T_=[o for o in T_ if o not in E_]; [bpy.data.objects.remove(o) for o in E_]
+    O+=ici(T_+[o for a_,x_,y_ in((0,-.24,-.44),(0,.24,-.44),(pi,-.24,.44),(pi,.24,.44),(G,.53,0),(-G,-.53,0)) for o in crane_b((x_,y_,hz+.17),.21,a_,.05,petit=True)],(0,ty,0))
     for i in range(3):
         for s in(-1,1): O+=cote((s*.10,ty-.30+.30*i,pl+.30),(s*.56,ty-.30+.30*i,hz+.52),.34,.034,(s*.9,0,-.2),(),(),X.os,.30,14)
     g_,m_=gouvernail_n(c,.095,-1,1.55,.034); O+=g_

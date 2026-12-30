@@ -5,6 +5,7 @@ P={'bateau-peche':('repos_1_00',.50,.47,1.0),'trireme':('repos_1_00',.52,.46,.90
  'orc-belier':('repos_1_00',.56,.52,.86),'orc-lance-rocs':('repos_1_00',.50,.47,.96),'mage-belier':('repos_1_00',.54,.50,.86),'mage-canon':('repos_1_00',.52,.48,.96),'mage-dragon':('repos_1_00',.70,.42,.62),
  'nor-barque':('repos_1_00',.50,.47,1.0),'nor-drakkar':('repos_1_00',.52,.46,.90),'nor-grand-drakkar':('repos_1_00',.52,.46,.88),
  'mor-barque':('repos_1_00',.50,.47,1.0),'mor-galere':('repos_1_00',.52,.46,.90),'mor-vaisseau':('repos_1_00',.52,.46,.88),
+ 'nor-belier':('repos_1_00',.56,.52,.86),'nor-catapulte':('repos_1_00',.52,.48,.96),'mor-belier':('repos_1_00',.56,.52,.86),'mor-catapulte':('repos_1_00',.52,.48,.96),'mor-dragon':('repos_1_00',.70,.42,.62),
  'sol-belier':('repos_1_00',.56,.52,.86),'sol-catapulte':('repos_1_00',.52,.48,.96)}
 if len(sys.argv)>1: P={n:P[n] for n in sys.argv[1:]}   # image, centre x et y dans le cadre du navire, part de sa largeur montrée
 for n,(f,cx,cy,k) in P.items():
