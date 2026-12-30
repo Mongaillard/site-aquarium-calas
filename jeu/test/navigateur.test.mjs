@@ -1320,17 +1320,21 @@ check('la cloche appelle les villageois dehors et ne libère que ceux-là',
     && bell.rappeles === 0 && bell.apres === bell.before && bell.after === 0,
   JSON.stringify(bell));
 
-// Des soldats qui touchent un abri allié s'y réfugient directement.
-const soldierShelter = await page.evaluate(() => {
-  const g = window.__jeu;
-  const tc = g.world.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
-  const soldier = g.world.spawnUnit(0, 'militia', tc.x + 96, tc.y + 96);
-  g.setSelection([soldier]);
-  const p = g.camera.worldToScreen(tc.x, tc.y);
-  g.tapAt(p.x, p.y, false);
-  return soldier.state;
+// Des soldats en main : un appui sur une tour les y abrite, un appui sur le Centre-Ville le sélectionne (on allait sonner la
+// cloche, et l'armée quittait le combat). La cloche, elle, n'appelle que les ouvriers.
+const armee = await page.evaluate(() => {
+  const g = window.__jeu, w = g.world, tc = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter'), avant = { x: g.camera.x, y: g.camera.y };
+  const soldats = [0, 1, 2].map((i) => w.spawnUnit(0, i ? 'militia' : 'archer', tc.x + 96 + i * 20, tc.y + 96));
+  const toucher = (b) => { g.setSelection(soldats); g.camera.centerOn(b.x, b.y); const p = g.camera.worldToScreen(b.x, b.y); g.tapAt(p.x, p.y, false); };
+  toucher(tc); const choisi = g.selection.length === 1 && g.selection[0] === tc, etats = () => soldats.map((s) => s.state).join(','), touche = etats();
+  g.ringTownBell(); const cloche = etats(), dedans = tc.garrison.filter((u) => !u.isVillager).length; g.ringTownBell();
+  let tour = null; for (let r = 4; r < 14 && !tour; r++) for (let a = 0; a < 16 && !tour; a++) { const x = Math.round(tc.x / 32 + r * Math.cos(a * Math.PI / 8)), y = Math.round(tc.y / 32 + r * Math.sin(a * Math.PI / 8)); if (w.canPlace(0, 'tower', x, y, true)) tour = w.spawnBuilding(0, 'tower', x, y, true); }
+  toucher(tour); const abri = etats(); for (const s of soldats) w.killEntity(s, null, true); w.killEntity(tour, null, true); g.setSelection([]); g.camera.x = avant.x; g.camera.y = avant.y;
+  return { choisi, touche, cloche, dedans, abri };
 });
-check('appui direct : les soldats se réfugient', soldierShelter === 'garrison', soldierShelter);
+check('des soldats en main, l’appui sur le Centre-Ville le sélectionne sans les y envoyer', armee.choisi && !armee.touche.includes('garrison'), JSON.stringify(armee));
+check('la cloche n’appelle aucun soldat', !armee.cloche.includes('garrison') && armee.dedans === 0, JSON.stringify(armee));
+check('un appui sur une tour y abrite toujours les soldats', armee.abri === 'garrison,garrison,garrison', armee.abri);
 
 // Relecture complète (septembre) : chaque défaut d'interface corrigé garde son test.
 const relecture = await page.evaluate(async () => {

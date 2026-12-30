@@ -929,10 +929,12 @@ class Game {
       return;
     }
     if (entity && isMine) {
-      // Des soldats qui touchent un abri allié n'ont qu'une intention possible :
-      // s'y réfugier. Pour les villageois on reste sur la sélection, qui sert
-      // aussi à produire ou à passer un âge (l'abri a son bouton dédié).
-      if (entity.kind === 'building' && entity.def.garrison && ownUnits.length > 0
+      // Des soldats qui touchent une tour n'ont qu'une intention possible :
+      // s'y réfugier. Le Centre-Ville, lui, se sélectionne : on le touche pour
+      // la cloche, produire ou passer un âge, et l'armée en main quittait le
+      // combat pour s'y enfermer (s'y abriter a son bouton dédié, comme pour
+      // les villageois).
+      if (entity.kind === 'building' && entity.def.garrison && !entity.def.trains && ownUnits.length > 0
           && ownUnits.every((u) => !u.isVillager && entity.canGarrison(u))) {
         const sent = this.world.garrisonUnits(ownUnits, entity);
         if (sent > 0) {

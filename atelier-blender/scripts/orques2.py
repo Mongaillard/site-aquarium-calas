@@ -262,7 +262,8 @@ def chamane(X):
     c=peau(A,'mantelet',lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>ep-.23)&(D['head']<.2),X.loup,lambda Q:.040+.040*st(ep-.02-Q[:,2],0,.14)+plis(Q,15,.020,(1,1,.25),7.),1,.010,[((0,0,ep-.150),(0,0,1)),((0,0,ep+.080),(0,-.35,-1))]+[((k*.300,0,ep-.05),(-k,0,.35)) for k in(1,-1)],lisse=3,groupes=('helper-tights',)); O+=[c,fourrure_(A,c,4200,X.loup,.075,.0090,leve=.40)]+colliers_o(A,X,ep+.005,9,.150,prof=.165,pend=.13)+griffes_o(A,X,X.cuirn,.50,.93,X.ivoire,False)
     ca=cape_(A,X,X.teint,1.440,.40,.170,.30,.115,.230); O+=ca; y,cy,Ry,Rx,zt=q['yeux'],q['cy'],q['ry'],q['x'],q['zt']; O+=coiffe_crane(A,X,1.05)
     for s in(1,-1):   # les bois
-        b=P3(s*Rx*.66,cy+.010,zt+.004); r=lambda P,a,e:O.append(lie(maille(tube('bois',[tuple(b+P3(s*x,yy,z)) for x,yy,z in P],lambda u:a+(e-a)*u,X.ivoire,res=3)),arm,'head')); r([(0,0,0),(.075,.030,.090),(.165,.045,.190),(.205,.020,.310)],.0195,.0050); r([(.065,.028,.080),(.090,-.045,.125),(.085,-.085,.185)],.0125,.0035); r([(.150,.044,.170),(.215,.060,.205),(.265,.050,.265)],.0120,.0035)
+        b=P3(s*Rx*.66,cy+.010,zt+.004); r=lambda P,a,e:O.append(lie(maille(tube('bois',[tuple(b+P3(s*x,yy,z)) for x,yy,z in P],lambda u:(a+(e-a)*u)*(1-.88*float(st(u,.72,1.))),X.ivoire,res=3)),arm,'head'))   # le bout s'affine en pointe
+        r([(0,0,0),(.075,.030,.090),(.165,.045,.190),(.205,.020,.310)],.0195,.0050); r([(.065,.028,.080),(.090,-.045,.125),(.085,-.085,.185)],.0125,.0035); r([(.150,.044,.170),(.215,.060,.205),(.265,.050,.265)],.0120,.0035)
     O+=plumes_o(A,X,[((x*Rx,cy+Ry*(.85-.35*abs(x)),y+.075),(x*1.1,.75,.85)) for x in(-1.,-.6,-.2,.2,.6,1.)],l=.24,mats=(X.bleu,X.noirplume,X.plume),w=.026); O+=queue_o(A,X,X.gris_,140,.26)[:1] if hasattr(X,'gris_') else []
     A['outils']={'trident':baton_crane(X)}; A['O']=O; return A
 def troll(X):
