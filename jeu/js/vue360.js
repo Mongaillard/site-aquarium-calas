@@ -426,7 +426,7 @@ export class Vue360 {
     if (!dessous) return null;
     const cle = dessous.cleDuDessus || (dessous.cleDuDessus = { dessous });
     dessous.vu = this.temps || 0;
-    return this.lot(cle, () => this.matieres.panneaux(dessous.objet.material.uniforms.planche.value, seuil.toFixed(2)), undefined, 3.5);
+    return this.lot(cle, () => this.matieres.panneaux(dessous.objet.material.uniforms.planche.value, seuil.toFixed(2), true), ['pied', 'cadre', 'pose', 'fond'], 3.5);
   }
 
   /**
@@ -1094,22 +1094,25 @@ export class Vue360 {
     v.dernier = { clip, image, k: v.k };
     const q = v.avant ? (t - v.debut) / Math.max(0.09, pivotDe(u.def).fondu) : 1;
     if (!(q >= 0 && q < 1)) { v.avant = null; this.vignette(source, clip, v.k, image, x, z, 1, grand, haut, toit); return; }
-    this.vignette(source, v.avant.clip, v.avant.k, v.avant.clip === clip ? image : v.avant.image, x, z, Math.min(1, 2 - 2 * q), grand, haut, toit);
-    if (q > 0) this.vignette(source, clip, v.k, image, x, z, -Math.min(1, 2 * q), grand, haut, toit);
+    const ancienne = this.vignette(source, v.avant.clip, v.avant.k, v.avant.clip === clip ? image : v.avant.image, x, z, Math.min(1, 2 - 2 * q), grand, haut, toit);
+    if (q > 0) this.vignette(source, clip, v.k, image, x, z, -Math.min(1, 2 * q), grand, haut, toit, ancienne);
   }
 
-  /** Une image d'un geste, dressée. `force` négative : par-dessus l'autre (voir panneaux, vue360-matieres.js). */
-  vignette(source, clip, k, image, x, z, force, grand = 1, dy = 0, toit = Infinity) {
+  /** Une image d'un geste, dressée. `force` négative : par-dessus une autre, `dessous` (ce qu'a rendu sa vignette : son haut, son bas). */
+  vignette(source, clip, k, image, x, z, force, grand = 1, dy = 0, toit = Infinity, dessous = null) {
     const demi = !Number.isInteger(k);
     if (demi) { image *= clip.virage.images / clip.images; clip = clip.virage; k = Math.floor(k); }
     const miroir = k >= (clip.directions || 8);
     if (miroir) k = (demi ? 7 : 8) - k;
     const s = source(clip), l = force < 0 ? this.dessus(s) : this.dresses(s);
-    if (!l) return;
+    if (!l) return null;
     const col = clip.colonnes[k], e = clip.hauteurMonde / clip.cellH / TILE * grand, W = s.width, H = s.height, i = rangImage(clip, image), h = clip.cellH;
     const c = Math.min(h, Math.max(0, clip.ancreY - toit * DRESSE / e));   // les lignes du haut de l'image que le toit cache
     const b = dy < 0 ? Math.max(c, clip.ancreY + dy / e) : h;               // … et celles du bas qui sont encore sous terre
-    l.poser(x, Math.max(0, dy), z, force, (miroir ? col.x + col.l : col.x) / W, (i * h + c) / H, (miroir ? -col.l : col.l) / W, (b - c) / H, -(miroir ? col.l - col.ancre : col.ancre) * e, (clip.ancreY - c) * e + Math.min(0, dy), col.l * e, (b - c) * e);
+    const sommet = (clip.ancreY - c) * e + Math.min(0, dy), etendue = [sommet, sommet - (b - c) * e];
+    l.poser(x, Math.max(0, dy), z, force, (miroir ? col.x + col.l : col.x) / W, (i * h + c) / H, (miroir ? -col.l : col.l) / W, (b - c) / H, -(miroir ? col.l - col.ancre : col.ancre) * e, sommet, col.l * e, (b - c) * e);
+    if (force < 0) l.t[3].array.set(dessous || etendue, 4 * (l.n - 1));
+    return etendue;
   }
 
   /** L'ombre à la forme exacte du geste : celle de l'atelier, dépliée au sol. Rend faux si sa planche n'est pas encore relue. */

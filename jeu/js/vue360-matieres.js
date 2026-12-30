@@ -236,13 +236,16 @@ export function atelier(commun) {
     /**
      * Des images dressées face à l'œil, posées par leur pied. Seule leur PROFONDEUR est celle d'un corps debout : le bas,
      * peint sous le pied, n'est pas avalé par le sol, et la tête passe devant ce que le corps cache vraiment.
+     * `dessus` : la nouvelle vue d'une troupe, posée sur l'ancienne. Elle en prend la profondeur, un cheveu devant : chaque image
+     * a la sienne selon sa hauteur, et celle d'un bélier passait à moitié derrière l'ancienne. (`fond` : le haut et le bas de l'ancienne.)
      */
-    panneaux: (texture, seuil) => matiere({
+    panneaux: (texture, seuil, dessus = false) => matiere({
       transparent: true, uniforms: { planche: { value: texture }, pente: { value: 1 } },
-      vertexShader: `attribute vec4 pied, cadre, pose; uniform float pente; varying vec2 t; varying vec3 p; varying float force;
+      vertexShader: `attribute vec4 pied, cadre, pose${dessus ? ', fond' : ''}; uniform float pente; varying vec2 t; varying vec3 p; varying float force;
+        float loin(float z, float y){ vec4 q = projectionMatrix * vec4(0., 0., min(z + ${dessus ? '.25' : '.22'} + (y < 0. ? -y / pente : min(y * pente, 1.4)), -.35), 1.); return q.z / q.w; }
         void main(){ vec2 c = vec2(uv.x, 1. - uv.y); t = cadre.xy + c * cadre.zw; p = pied.xyz; force = abs(pied.w);
           vec4 v = viewMatrix * vec4(p, 1.); float y = pose.y - c.y * pose.w; v.xy += vec2(pose.x + c.x * pose.z, y); gl_Position = projectionMatrix * v;
-          float d = (pied.w < 0. ? .24 : .22) + (y < 0. ? -y / pente : min(y * pente, 1.4)); vec4 q = projectionMatrix * vec4(v.xy, min(v.z + d, -.35), 1.); gl_Position.z = q.z / q.w * gl_Position.w; }`,
+          gl_Position.z = ${dessus ? 'mix(loin(v.z, fond.y), loin(v.z, fond.x), (y - fond.y) / max(fond.x - fond.y, .01))' : 'loin(v.z, y)'} * gl_Position.w; }`,
       fragmentShader: `${AIR} uniform sampler2D planche; varying vec2 t; varying vec3 p; varying float force;
         void main(){ vec4 c = texture2D(planche, t); if (c.a < ${seuil} || force < .01) discard; float v = voileEn(p.xz); if (v > .93) discard; gl_FragColor = vec4(air(c.rgb / c.a, p, v), c.a * force); }`,
     }),

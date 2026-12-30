@@ -55,23 +55,29 @@ try {
   await photo('entree');
 
   // Une troupe qui pivote : sa nouvelle vue, encore presque transparente, se pose sur l'ancienne sans l'effacer — dans quelque
-  // ordre que leurs deux planches soient arrivées (elle disparaissait une fois sur deux, le temps d'un battement).
-  const pivot = await page.evaluate(async () => {
-    const g = window.__jeu, w = g.world, v = g.vue, { spriteDe } = await import('./js/sprites.js'), h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
-    const u = w.spawnUnit(0, 'militia', h.x, h.y + 110); g.camera.centerOn(u.x, u.y);
-    for (let i = 0; i < 200 && !spriteDe('militia', u.player.civ)?.def?.clips?.marche?.virage; i++) await new Promise((ok) => setTimeout(ok, 50));
-    await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
-    const clip = spriteDe('militia', u.player.civ).def.clips.marche, source = v.sourceDe(clip, 0), majTroupes = v.majTroupes, gl = v.gl.getContext(), c = v.gl.domElement;
-    const vues = (...L) => {
-      v.majTroupes = function () { this.devant = []; for (const [k, force] of L) this.vignette(source, clip, k, 0, u.x / 32, u.y / 32, force); };
-      v.dessiner(0); const d = new Uint8Array(c.width * c.height * 4); gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d;
-    };
-    const ecart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
-    const vide = vues(), entiere = vues([2, 1]), demie = vues([2.5, 1]);
-    const r = { corps: ecart(vide, entiere), versLaDemie: ecart(entiere, vues([2, 1], [2.5, -0.03])), versLEntiere: ecart(demie, vues([2.5, 1], [2, -0.03])), arrivee: ecart(entiere, vues([2.5, 0.03], [2, -1])) };
-    v.majTroupes = majTroupes; u.dead = true; w.units = w.units.filter((x) => x !== u); return r;
+  // ordre que leurs deux planches soient arrivées (elle disparaissait une fois sur deux, le temps d'un battement) — et une fois
+  // pleine, elle la couvre tout entière, même quand leurs images n'ont pas la même hauteur (le bélier en montrait la moitié).
+  const pivots = await page.evaluate(async () => {
+    const g = window.__jeu, w = g.world, v = g.vue, { spriteDe } = await import('./js/sprites.js'), h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter'), R = {};
+    for (const type of ['militia', 'ram']) {
+      const u = w.spawnUnit(0, type, h.x, h.y + 110); g.camera.centerOn(u.x, u.y);
+      for (let i = 0; i < 400 && !spriteDe(type, u.player.civ)?.def?.clips?.marche?.virage; i++) await new Promise((ok) => setTimeout(ok, 50));
+      await new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+      const clip = spriteDe(type, u.player.civ).def.clips.marche, source = v.sourceDe(clip, 0), majTroupes = v.majTroupes, gl = v.gl.getContext(), c = v.gl.domElement;
+      const vues = (...L) => {
+        v.majTroupes = function () { this.devant = []; let sous = null; for (const [k, force] of L) sous = this.vignette(source, clip, k, 0, u.x / 32, u.y / 32, force, 1, 0, Infinity, sous); };
+        v.dessiner(0); const d = new Uint8Array(c.width * c.height * 4); gl.readPixels(0, 0, c.width, c.height, gl.RGBA, gl.UNSIGNED_BYTE, d); return d;
+      };
+      const ecart = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n; };
+      const vide = vues(), pleines = {}, r = R[type] = { corps: 0, efface: 0, perce: 0 }, paires = [[2, 1.5], [1.5, 2], [2, 2.5], [2.5, 2], [1, 1.5], [1.5, 1], [0, 0.5], [0.5, 0]];
+      for (const k of [0, 0.5, 1, 1.5, 2, 2.5]) pleines[k] = vues([k, 1]);
+      r.corps = Math.min(...Object.values(pleines).map((p) => ecart(vide, p)));
+      for (const [a, b] of paires) { r.efface = Math.max(r.efface, ecart(pleines[a], vues([a, 1], [b, -0.03]))); r.perce = Math.max(r.perce, ecart(pleines[b], vues([a, 0.03], [b, -1]))); }
+      v.majTroupes = majTroupes; u.dead = true; w.units = w.units.filter((x) => x !== u);
+    }
+    return R;
   });
-  check('une troupe qui pivote reste pleine : la vue qui arrive ne l’efface pas, dans les deux sens', pivot.corps > 80 && pivot.versLaDemie < pivot.corps * 0.06 && pivot.versLEntiere < pivot.corps * 0.06 && pivot.arrivee < pivot.corps * 0.06, JSON.stringify(pivot));
+  for (const [type, r] of Object.entries(pivots)) check(`${type === 'ram' ? 'un bélier' : 'une troupe'} qui pivote reste plein : la vue qui arrive n’efface pas l’autre, puis la couvre tout entière`, r.corps > 80 && r.efface < r.corps * 0.06 && r.perce < r.corps * 0.06, JSON.stringify(r));
 
   // Le gibier et les cochons : de vrais corps, à côté du Centre-Ville le temps d'un coup d'œil.
   const betes = await page.evaluate(async () => {
