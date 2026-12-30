@@ -320,22 +320,30 @@ class Game {
       this.vueEnRoute = true;
       this.ui.etatVue360('attente', 0.05);   // (la barre se voit dès l'appui, avant le premier octet)
       this.ui.toast(txt('La vue à 360° se prépare…'));
-      let vue = null;
       // (Plus longtemps que d'ordinaire : le réseau traîne. On le dit, et la partie continue en vue classique.)
       const lenteur = setTimeout(() => { if (this.running) this.ui.toast(txt('Les modèles 3D tardent à arriver : la vue à 360° s’ouvrira dès qu’ils seront là') + (raisonDePanne() ? ` (${raisonDePanne()})` : '')); }, 12000);
       try {
-        const { Vue360 } = await import('./vue360.js');
-        if (!this.running) return;
-        vue = new Vue360(this.renderer);
-        await vue.preparer((part) => { if (this.running) this.ui.etatVue360('attente', Math.max(0.05, part)); }, () => this.running);
-        if (!this.running) { vue.jeter(); return; }
-        vue.surPerte = () => { if (this.camera.tour) this.tourPerdu = performance.now(); this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
-        this.vue = this.renderer.vue360 = vue;
-      } catch (erreur) {
-        console.warn('Vue à 360° :', erreur);
-        if (vue) vue.jeter();
-        if (this.running) { this.ui.etatVue360('classique'); this.ui.toast(txt`La vue à 360° n’a pas pu s’ouvrir sur ce téléphone (${erreur.message})`, 'error'); }
-        return;
+        // Un téléphone débordé peut refuser la toile 3D, ou l'effacer pendant qu'on la prépare : on s'y reprend une fois avant de renoncer.
+        for (let essai = 1; !this.vue; essai++) {
+          let vue = null;
+          try {
+            const { Vue360 } = await import('./vue360.js');
+            if (!this.running) return;
+            vue = new Vue360(this.renderer);
+            await vue.preparer((part) => { if (this.running) this.ui.etatVue360('attente', Math.max(0.05, part)); }, () => this.running);
+            if (!this.running) { vue.jeter(); return; }
+            if (vue.perdue) throw new Error('3D-2');
+            vue.surPerte = () => { if (this.camera.tour) this.tourPerdu = performance.now(); this.quitterVue360(true); this.jeterVue360(); };   // la mémoire graphique a manqué
+            this.vue = this.renderer.vue360 = vue;
+          } catch (erreur) {
+            console.warn('Vue à 360° :', erreur);
+            if (vue) vue.jeter();
+            if (!this.running) return;
+            if (essai < 2) { await new Promise((ok) => setTimeout(ok, 1500)); if (this.running) continue; return; }
+            this.ui.etatVue360('classique'); this.ui.toast(txt`La vue à 360° n’a pas pu s’ouvrir sur ce téléphone (${erreur.message})`, 'error');
+            return;
+          }
+        }
       } finally { clearTimeout(lenteur); this.vueEnRoute = false; }
     }
     const cam = this.camera, { tour } = this.vue;

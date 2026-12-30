@@ -16,6 +16,9 @@
   addEventListener('unhandledrejection', (e) => erreurs.push(`promesse : ${String((e.reason && e.reason.message) || e.reason)}`));
   const consoleErreur = console.error.bind(console);
   console.error = (...a) => { erreurs.push(a.map(String).join(' ')); consoleErreur(...a); };
+  // Ce que le jeu signale sans que ce soit une erreur (une vue à 360° qui s'y reprend, une image redemandée) : les derniers mots.
+  const avis = [], consoleAvis = console.warn.bind(console);
+  console.warn = (...a) => { avis.push(a.map(String).join(' ').slice(0, 200)); consoleAvis(...a); };
 
   const dire = (etape, info) => {
     const ligne = `ESSAI-CI ${etape} ${JSON.stringify(info)}`;
@@ -196,6 +199,7 @@
       ouverte: !!(g && g.camera && g.camera.tour), secondes: Math.round((performance.now() - t0) / 100) / 10 - 3,
       modeles: formes.filter((f) => f.pret).length, absents: formes.filter((f) => f.absent).length,
       ips: await imagesParSeconde(), erreurs: erreurs.slice(),
+      avis: avis.slice(-4), perdue: g && g.tourPerdu ? Math.round(performance.now() - g.tourPerdu) : null,   // (pourquoi elle ne s'est pas ouverte, ou depuis quand la carte graphique l'a lâchée)
     });
     dire('image', image());
   }
