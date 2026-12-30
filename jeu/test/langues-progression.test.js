@@ -192,7 +192,7 @@ console.log('\n--- L’anglais ---');
   check('les probabilités d’un coffre : la phrase entière, ses mots accordés, ses tableaux',
     v.or.titre === 'Golden Chest' && v.or.texte.includes('5 draws. Per 100 chests, on average: 1,680 common fragments, 570 rare, 70 epic.')
     && v.or.texte.includes('Standard draws — 4 draws Category Chance Fragments Common 60% 7 Rare 30% 3 Epic 10% 1 Total 100%') && v.or.texte.includes('“Rare or better” draw — 1 draw')
-    && v.or.texte.includes('Emblem — 1 draw Rarity Chance A duplicate gives') && /And in every golden chest: \d+ Shards, always\./.test(v.or.texte) && v.or.texte.includes('These odds are for chests earned by playing.')
+    && v.or.texte.includes('Emblem — 1 draw Rarity Chance A duplicate gives') && /And in every golden chest: \d+ Shards, always\./.test(v.or.texte)
     && egal(v.or.etiquettes, ['Back', 'Close']), v.or.texte.slice(0, 200));
   check('les troupes et la fiche d’une troupe : niveaux, statistiques, comment la débloquer',
     v.troupes.titre === 'My troops' && v.troupes.texte.includes('In ranked games, Bronze League lets troops play up to level 2.') && /Lv\. 1 0 \/ 20/.test(v.troupes.texte) && v.troupes.texte.includes('Silver League')
@@ -204,7 +204,7 @@ console.log('\n--- L’anglais ---');
     v.boutique.titre === 'Shop' && /^Shop 250 Crowns 145 Shards /.test(v.boutique.texte) && v.boutique.texte.includes('League offer: Catapult at half price 100 instead of 200 · 30 h left')
     && /Welcome offer: Pioneer Frame \+ title “Pioneer” \+ 300 Crowns The frame and the title come only from here: neither Crowns nor Shards can buy them\. €2\.99, one time only · \d d left Soon/.test(v.boutique.texte) && v.boutique.texte.includes('Horse Archer Already yours. Unlocked') && v.boutique.texte.includes('Otherwise free in Silver League')
     && /All troops \(5\) instead of 1,400/.test(v.boutique.texte) && v.boutique.texte.includes('Handful: 100 Crowns The first pack €0.99 Pouch: 550 Crowns 10% more than the first pack €4.99')
-    && v.boutique.texte.includes('Trial wallet: +500 Crowns') && v.boutique.texte.includes('Nothing is sold blind: a chest shows everything it holds before you buy it, and no level is ever sold.') && v.boutique.etiquettes.includes('View details: Hydra'),
+    && v.boutique.texte.includes('Trial wallet: +500 Crowns') && v.boutique.texte.includes('What’s inside a surprise chest is drawn at random; its odds are shown before you buy.') && v.boutique.etiquettes.includes('View details: Hydra'),
     v.boutique.texte.slice(0, 160));
   check('acheter en Couronnes : ce qu’il manque, « Tap again », puis la troupe débloquée',
     /You are 50 short for this purchase\./.test(v.manque) && v.confirmer === true && v.achete.includes('Catapult: unlocked. Ready to train in your next game.'), v.manque.slice(0, 120));

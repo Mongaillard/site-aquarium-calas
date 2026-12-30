@@ -1,6 +1,6 @@
 // La boutique : les Couronnes, ce qui s'y vend, les offres et leurs durées,
-// l'écran — et ce qui ne s'y vendra jamais (un coffre à l'aveugle, des fragments, des niveaux).
-// (Les coffres du jour, au contenu montré : test/coffres-du-jour.test.js.)
+// l'écran — et ce qui ne s'y vendra jamais (des fragments ou des niveaux à l'unité).
+// (Les coffres surprise : test/coffres-surprise.test.js.)
 // Lancement : node test/boutique.test.js
 
 import fs from 'node:fs';
@@ -39,7 +39,7 @@ check('le bonus dit à l’écran est le vrai : ce que le lot donne de plus que 
   B.lots.map((l) => `${l.nom} ${Math.round((l.couronnes / ((l.prixCentimes + 1) / 100 * 100) - 1) * 100)}`).join(', '));
 check('les troupes : 100, 200, 200, puis 300 — 1 700 en tout, des centaines rondes',
   egal(AVANCEES.map((t) => R.troupes[t].prix), [100, 200, 200, 300, 300, 300, 300]) && AVANCEES.reduce((s, t) => s + R.troupes[t].prix, 0) === 1700);
-check('ni fragment ni niveau à vendre dans les réglages de la boutique ; des coffres, les seuls « du jour », au contenu montré',
+check('ni fragment ni niveau à vendre dans les réglages de la boutique ; des coffres surprise, à leur prix en Couronnes',
   !/coffre|fragment|niveau|eclat/i.test(JSON.stringify({ ...B, coffres: undefined }).replace(/"coffret"|Coffret|couronnes\.coffret/g, '')) && Object.values(B.coffres).every((n) => Number.isInteger(n) && n > 0));
 check('les ventes sont ouvertes dans l’application ; la page web garde son porte-monnaie d’essai de 500 Couronnes', B.argentReel === true && B.essai.couronnes === 500 && B.parLigue === 50);
 
@@ -248,7 +248,7 @@ console.log('\n--- L’écran ---');
   check('les noms sont ceux du peuple du joueur : le Sphinx, pas l’Hydre', t.includes('Sphinx') && !/Hydre(?! aux trois glaces| fantôme)/.test(t) && t.includes('Mercenaire atlante'));
   check('une troupe déjà gagnée est dite « Débloquée », sans bouton', /Mercenaire atlante<\/b>\s*<small>Déjà à toi\.<\/small>\s*<\/span>\s*<span class="prog-acquis">Débloquée<\/span>/.test(page));
   check('les lots montrent leur prix en euros, pas encore achetables', B.lots.every((l) => page.includes(`<button class="btn small" disabled>${euros(l.prixCentimes)}</button>`)) && /arrivera avec l’application/.test(t));
-  check('la règle est dite : rien ne se vend à l’aveugle', /Rien ne se vend à l’aveugle : un coffre montre tout ce qu’il contient avant l’achat, et aucun niveau ne se vend\./.test(t));
+  check('la règle est dite : seuls les coffres surprise sont au hasard, et leurs chances se lisent avant l’achat', /Le contenu des coffres surprise est tiré au sort ; leurs chances se lisent avant l’achat\./.test(t));
   check('aucun emoji, et pas d’autre chiffre à virgule que les prix en euros : ceux des lots, et l’équivalent de chaque prix en Couronnes',
     !/\p{Extended_Pictographic}/u.test(page) && (t.match(/\d+[,.]\d+.?€?/g) || []).every((x) => /^\d+,\d\d\s€$/.test(x)), (t.match(/\d+[,.]\d+/g) || []).join(' '));
   // Acheter : deux touchers.
