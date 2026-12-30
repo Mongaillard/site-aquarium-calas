@@ -1044,10 +1044,11 @@ export const CIVILISATIONS = {
       'Technologie propre : Rites interdits, les ossements restent 40 secondes et se relèvent avec toute leur vie.',
     ],
     mods: {},
+    // (À 22 points de vie chacun, la paire encaissait trop : les autres peuples ne gagnaient plus que 38 combats sur cent, pouvoirs compris ; à 16 et 17, ils en gagnent 47.)
     // `paire` : tant à la fois pour un seul prix ; `os` : laisse des ossements ; `releve` : les relève, à tant de cases, un toutes les tant de secondes.
     troupes: {
-      militia: { paire: 2, pop: 0.5, os: true, hp: 22, attack: 4, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
-      spearman: { paire: 2, pop: 0.5, os: true, hp: 22, attack: 3, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
+      militia: { paire: 2, pop: 0.5, os: true, hp: 16, attack: 5, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
+      spearman: { paire: 2, pop: 0.5, os: true, hp: 17, attack: 4, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
       archer: { paire: 2, pop: 0.5, os: true, hp: 15, attack: 3, bonus: {}, trainTime: 20 },
       crossbowman: { os: true }, pavoisier: { os: true }, champion: { hp: 91 },
       priest: { heal: 4, releve: { portee: 5, cadence: 3 } },
