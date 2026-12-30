@@ -62,7 +62,10 @@ def centre_ville(a=0.):
     P=[(-4.75,-2.2,.44),(-4.85,-1.0,.30),(-4.8,.9,.40),(-4.75,2.3,.28),(-4.8,3.7,.42),(-3.6,-3.65,.40),(-2.95,-3.6,.26),(3.1,-3.65,.36),(3.85,-3.55,.44),(4.8,-1.6,.36),(4.85,.4,.42),(4.8,1.5,.26),(4.75,3.4,.40),(-1.5,5.1,.34),(1.8,5.1,.40)]
     O+=ici(mat_b((-4.75,-3.35,0),5.0,1.55,.68,a)+mat_b((4.75,4.85,0),6.6,1.55,.68,a),(-.35,.35,0),a)
     O+=solb(r,61)+ici(rochers(P,1)+dalles_(lambda x,y:.95 if abs(x)<1.75+.2*sin(y*3) and y<-4.75 else 0,-2.3,2.3,-6.0,-4.75,.58),(-.35,.35,0),a)+ici(touffes([(-5.0,-1.6),(-4.9,.2),(-5.0,3.0),(-3.3,-4.1),(3.5,-4.1),(2.7,-3.8),(5.05,-.6),(5.1,2.4),(-2.6,-4.9),(2.9,-4.9)]),(-.35,.35,0),a)
-    return O+neige_ciel(O,-7,7,-7,7,.55,.10,5,.06,neigeux(r,61,nu),lambda x,y:nu(x,y)*.8)+verdure(bord(5.9,5.9,60,.9,1.05,lambda x,y:nu(x,y)>0,21),.10,.22)
+    return O+neige_ciel(O,-7,7,-7,7,.55,.10,5,.06,neigeux(r,61,nu),lambda x,y:nu(x,y)*.8)+verdure(bord(5.9,5.9,60,.9,1.05,lambda x,y:nu(x,y)>0,21),.10,.22)+ici(fonds_bas_cotes(),(-.35,.35,0),a)
+def fonds_bas_cotes():
+    """le bout des bas-côtés, à l'arrière : on ne le voit que dans la vue à 360° (posé en dernier, le reste de l'image n'en bouge pas)"""
+    return madriers('bardage',[((s*x,4.36,.88),(s*x,4.36,3.76-.42*(x-2.10)),.212,.05,(0,1,0)) for s in(-1,1) for x in np.arange(1.98,3.70,.22)],X.planche,.012)+madriers('lisse',[((s*1.92,4.42,1.02),(s*3.76,4.42,1.02),.14,.12) for s in(-1,1)],X.brun,.02)
 # ======== la maison longue
 def maison_longue():
     """faîte le long de Y, pignon et porte vers -Y, long mur vers +X"""

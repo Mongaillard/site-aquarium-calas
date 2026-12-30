@@ -7,7 +7,8 @@ GENRE='remparts' if NOM.split('/')[-1]=='remparts' else NOM.split('/')[0] if NOM
 import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time()-t0),'s',flush=True)
 # ce qui est taillé dans la masse supporte d'être simplifié ; une tuile, un pavé, une moulure restent tels quels
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
-MAILLES={'dragon':.070,'neige':.19,'neigef':.19,'pilier':.19,'tresse':.18,'manche':.18,'montant':.18,'lien':.17,'ecu':.17}   # (les Boréens) la maille d'une pièce ronde ou molle, en mètres, quand ce n'est pas celle de tout le monde : une tête de proue fine, une neige large
+MAILLES={'dragon':.070,'neige':.19,'neigef':.19,'pilier':.19,'tresse':.18,'manche':.18,'montant':.18,'lien':.17,'ecu':.17,'moellons':.24,'noeud':.12,'rayon':.17,'umbo':.12,'galon':.16}   # (les Boréens) la maille d'une pièce ronde ou molle, en mètres, quand ce n'est pas celle de tout le monde : une tête de proue fine, une neige large
+if NOM=='boreens/remparts': MAILLES|={'pilier':.30,'neige':.25,'bannb':.24,'baguette':.24,'poteau':.24,'chevron':.24}; ALLEGE|={'moellons':.40,'poteau':.5,'pilier':.4}   # deux mille mètres de pièces rondes sur une seule image : un rempart se tient plus loin de l'œil
 def image_plaquee(me): return any(m and m.node_tree and any(n.type=='TEX_IMAGE' and n.image for n in m.node_tree.nodes) for m in me.materials)
 def frontieres(me):
     """les points qu'on peut déplacer sans salir une couleur : tous, sauf ceux où deux matières se touchent (bande d'un drapeau, galon d'une bannière) et ceux où se coud une image plaquée. None : aucun à protéger"""
@@ -22,16 +23,16 @@ def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
-    if n=='equipier' or GENRE=='remparts' and k==1: return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
+    if n=='equipier' or GENRE=='remparts' and k==1 and not NOM.startswith('boreens/'): return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
     taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=(n.startswith('m-') or n=='dragon') and len(me.polygons)>200
     if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
-        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=((.036 if n=='dragon' else .050) if GENRE=='navire' else MAILLES.get(n,.050 if sculpture else .13) if NOM.startswith('boreens/') else .050 if sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
+        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=((.036 if n=='dragon' else .050) if GENRE=='navire' else MAILLES.get(n,.050 if sculpture else .13)*(.72 if GENRE=='remparts' and n!='dragon' else 1) if NOM.startswith('boreens/') else .050 if sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
-        t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
+        banc=bpy.data.scenes.get('etabli') or bpy.data.scenes.new('etabli'); t=bpy.data.objects.new('t',me); banc.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
         if g is not None: t.vertex_groups.new(name='libre').add(g,1.,'REPLACE'); d.vertex_group='libre'
-        bpy.context.view_layer.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t); return r
+        vl=banc.view_layers[0]; vl.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(vl.depsgraph)); bpy.data.objects.remove(t); return r   # (sur un établi à part : dans la scène, chaque pièce ferait recompter les milliers d'autres)
     return me
 def endroit(me):
     """tuiles et faîtières : des demi-tuyaux de 12 points, dont l'extérieur doit regarder dehors (l'envers d'un toit s'enlève)"""
@@ -43,6 +44,24 @@ def dehors(me):
     if not len(e) or (np.bincount(e,minlength=len(me.edges))!=2).mean()>.004: return   # (une ou deux facettes peuvent manquer au bord du calcul)
     c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); c=c-c.mean(0); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); t=t.reshape(-1,3)
     if np.einsum('ij,ij->i',c[t[:,0]],np.cross(c[t[:,1]],c[t[:,2]])).sum()<0: me.flip_normals(); me.update()
+PORTE={'FLOAT':('value',1,np.float32),'INT':('value',1,np.int32),'BOOLEAN':('value',1,bool),'FLOAT_VECTOR':('vector',3,np.float32),'FLOAT2':('vector',2,np.float32),'FLOAT_COLOR':('color',4,np.float32),'BYTE_COLOR':('color',4,np.float32)}
+def fusionne(P):
+    """des milliers de pièces en un maillage, tableau par tableau : `join` de Blender, pour chacune, relit toutes les autres (dix minutes pour un rempart)"""
+    lit=lambda q,ch,n,t:(lambda a:(q.foreach_get(ch,a),a)[1])(np.empty(n,t)); mats=[]; rang={}; C=[];A=[];LV=[];LE=[];DB=[];MI=[]; nv=na=nl=0; Q={}; N=[]
+    for o in P:
+        me=o.data; v,a,l,p=len(me.vertices),len(me.edges),len(me.loops),len(me.polygons); W=np.array(o.matrix_world); C.append(lit(me.vertices,'co',v*3,np.float32).reshape(-1,3)@W[:3,:3].T+W[:3,3]); A.append(lit(me.edges,'vertices',a*2,np.int32)+nv)
+        s=lit(me.polygons,'loop_start',p,np.int32); lv,le=lit(me.loops,'vertex_index',l,np.int32),lit(me.loops,'edge_index',l,np.int32); assert np.linalg.det(W[:3,:3])>0,o.name
+        LV.append(lv+nv); LE.append(le+na); DB.append(s+nl); k=[rang.setdefault(x,len(rang)) for x in me.materials] or [rang.setdefault(None,len(rang))]; MI.append(np.array(k)[np.minimum(lit(me.polygons,'material_index',p,np.int32),len(k)-1)])
+        for x in me.attributes:
+            if x.data_type in PORTE and x.name[0]!='.' and x.name not in('position','material_index') and not(x.data_type=='FLOAT2' and x.domain=='CORNER'): Q.setdefault((x.name,x.data_type,x.domain),[]).append((len(N),lit(x.data,PORTE[x.data_type][0],len(x.data)*PORTE[x.data_type][1],PORTE[x.data_type][2])))
+        N.append(dict(POINT=v,EDGE=a,CORNER=l,FACE=p)); nv+=v; na+=a; nl+=l
+    r=bpy.data.meshes.new('bloc'); r.vertices.add(nv); r.vertices.foreach_set('co',np.concatenate(C).astype(np.float32).reshape(-1)); r.edges.add(na); r.edges.foreach_set('vertices',np.concatenate(A)); r.loops.add(nl); r.loops.foreach_set('vertex_index',np.concatenate(LV)); r.loops.foreach_set('edge_index',np.concatenate(LE)); D=np.concatenate(DB); r.polygons.add(len(D)); r.polygons.foreach_set('loop_start',D)
+    [r.materials.append(x) for x in rang]; r.polygons.foreach_set('material_index',np.concatenate(MI).astype(np.int32)); debut={d:np.cumsum([0]+[n[d] for n in N]) for d in('POINT','EDGE','CORNER','FACE')}
+    for (nom,t,d),L_ in Q.items():
+        ch,k,ty=PORTE[t]; tout=np.zeros(debut[d][-1]*k,ty)
+        for i,x in L_: tout[debut[d][i]*k:debut[d][i]*k+len(x)]=x
+        at=r.attributes.get(nom) or r.attributes.new(nom,t,d); at.data.foreach_set(ch,tout)
+    r.update(); r.validate(); b=bpy.data.objects.new('bloc',r); bpy.data.batch_remove(P); bpy.context.collection.objects.link(b); bpy.context.view_layer.objects.active=b; b.select_set(True); return b
 def rassemble(O):
     """tout en un maillage ; chaque point garde ses coordonnées d'origine, dont les matières se servent"""
     dg=bpy.context.evaluated_depsgraph_get(); P=[];N0=[]
@@ -57,7 +76,9 @@ def rassemble(O):
         if me.uv_layers.active and image_plaquee(me):   # une image plaquée garde ses repères : le dépliage pour la cuisson les remplacerait
             uv=np.zeros((len(me.loops),3),np.float32); d=np.empty(len(me.loops)*2,np.float32); me.uv_layers.active.data.foreach_get('uv',d); uv[:,:2]=d.reshape(-1,2); me.attributes.new('uv0','FLOAT_VECTOR','CORNER').data.foreach_set('vector',uv.reshape(-1))
         q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q)
-    for o in O: bpy.data.objects.remove(o)
+    bpy.data.batch_remove(O)
+    bpy.context.view_layer.update()
+    if len(P)>500: return fusionne(P)
     bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in P]; bpy.context.view_layer.objects.active=P[0]; bpy.ops.object.join(); return bpy.context.view_layer.objects.active
 def rattache(m):
     """les matières lisent les coordonnées d'origine au lieu de celles du bloc"""
