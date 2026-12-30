@@ -68,9 +68,11 @@ async function combattre({ peuples, armee, terrains, retouche }) {
           const troupes = [], sens = camp === 0 ? -1 : 1;
           let n = 0;
           for (const [type, combien] of Object.entries(ARMEES[armee])) {
-            for (let i = 0; i < combien; i++, n++) {
+            // (Les squelettes des Sans-Repos vont par deux pour un seul prix : `paire`, js/config.js.)
+            const paire = monde.defTroupe(type, camp).paire || 1;
+            for (let i = 0; i < combien * paire; i++, n++) {
               const u = monde.spawnUnit(camp, type, (cx + 0.5 + sens * (8 + Math.floor(n / 8) * 1.1)) * TILE, (cy + 0.5 + ((n % 8) - 3.5) * 1.1) * TILE);
-              troupes.push(u); valeur[camp] += prixDe(type);
+              troupes.push(u); valeur[camp] += prixDe(type) / paire;
             }
           }
           return troupes;
@@ -83,8 +85,10 @@ async function combattre({ peuples, armee, terrains, retouche }) {
           monde.update(1 / 20);
           if (pas % 14 === 0) for (const camp of pas % 28 ? [0, 1] : [1, 0]) if (userDuPouvoir(monde, camp)) bilan[k].gestes[ordre[camp]]++;
           if (pas % 20) continue;
-          const debout = armees.map((t) => t.filter((u) => !u.dead && !u.def.heal));
-          reste = armees.map((t, camp) => t.reduce((s, u) => s + (u.dead ? 0 : (prixDe(u.type) * u.hp) / u.maxHp), 0) / valeur[camp]);
+          // (Avec ceux qu'un nécromancien a relevés ; un squelette de passage se bat, mais ne vaut rien.)
+          const enPlus = [0, 1].map((camp) => monde.units.filter((u) => u.playerIndex === camp && (u.relevee || u.jusque)));
+          const debout = armees.map((t, camp) => [...t, ...enPlus[camp]].filter((u) => !u.dead && !u.def.heal));
+          reste = armees.map((t, camp) => [...t, ...enPlus[camp]].reduce((s, u) => s + (u.dead || u.jusque ? 0 : (prixDe(u.type) * u.hp) / u.maxHp / (u.def.paire || 1)), 0) / valeur[camp]);
           if (!debout[0].length || !debout[1].length) { bilan[k].duree += pas / 20; break; }
           // (Quelques-uns restés en arrière, le combat fini devant : on les renvoie se battre.)
           if (pas % 200 === 0) debout.forEach((t, camp) => { const but = debout[1 - camp][0], oisifs = t.filter((u) => u.state === 'idle'); if (oisifs.length) monde.formationMove(oisifs, but.x, but.y, true); });

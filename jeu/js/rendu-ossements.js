@@ -12,9 +12,20 @@ import { lueur, objetRendu, alea, TOUR } from './rendu-pouvoirs.js';
 import { clamp } from './utils.js';
 
 export const VERT = '#5dff8e', VERT_VIF = '#d2ffe0';
-const TERRE = '#1a120a';
 /** Le côté du tas d'os sur la carte, en points du monde. */
-const COTE = TILE * 1.15;
+const COTE = TILE * 1.3;
+
+let tas = null;
+/** Le tas d'os et son ombre, sur une seule toile (la vue à 360° la pose à plat) ; null tant que la planche n'est pas arrivée. */
+function imageDuTas() {
+  const im = tas ? null : objetRendu('ossements');
+  if (!im) return tas;
+  tas = document.createElement('canvas'); tas.width = tas.height = 192;
+  const g = tas.getContext('2d');
+  g.shadowColor = 'rgba(12,8,4,.85)'; g.shadowBlur = 12; g.shadowOffsetX = 5; g.shadowOffsetY = 7;   // (pas de `filter` : Safari l'ignore)
+  g.drawImage(im, 10, 10, 172, 172);
+  return tas;
+}
 
 export class RenduOssements {
   constructor(rendu) { this.rendu = rendu; this.fentes = new Map(); }
@@ -45,19 +56,31 @@ export class RenduOssements {
     if (c) return c;
     if (this.fentes.size > 3) this.fentes.clear();
     c = document.createElement('canvas'); c.width = c.height = 256;
-    const g = c.getContext('2d'), traits = [];
-    for (let i = 0; i < 9; i++) {
-      let a = (i / 9) * TOUR + alea(z.id + i) * 0.5, x = 128 + Math.cos(a) * 9, y = 128 + Math.sin(a) * 9, l = 9;
-      const loin = 78 + 40 * alea(z.id * 3 + i), p = [[x, y]];
-      while (l < loin) { a += (alea(l + i * 7.3 + z.id) - 0.5) * 1.1; x += Math.cos(a) * 11; y += Math.sin(a) * 11; l = Math.hypot(x - 128, y - 128); p.push([x, y]); if (p.length > 16) break; }
+    const g = c.getContext('2d'), traits = [], n0 = z.id * 13.7;
+    // Une crevasse : des pas courts qui zigzaguent sans perdre leur cap, plus fins vers le bout ; quelques branches.
+    const tracer = (x, y, cap, long, large, graine) => {
+      const p = [[x, y, large]];
+      for (let l = 0, i = 0; l < long; i++) {
+        const a = cap + (alea(graine + i * 3.1) - 0.5) * 1.7, d = 4 + 5 * alea(graine + i * 7.7);
+        cap += (alea(graine + i * 1.3) - 0.5) * 0.24;
+        x += Math.cos(a) * d; y += Math.sin(a) * d; l += d;
+        p.push([x, y, large * (1 - l / (long + 8)) * (0.55 + 0.7 * alea(graine + i * 5.3))]);
+        if (large > 4 && i > 1 && alea(graine + i * 9.1) < 0.24) tracer(x, y, cap + (alea(graine + i) < 0.5 ? 0.8 : -0.8), long * 0.32, p[p.length - 1][2] * 0.75, graine + 40 + i);
+      }
       traits.push(p);
-      if (p.length > 4) { const m = p[p.length >> 1], b = a + (alea(i + z.id) < 0.5 ? 0.9 : -0.9); traits.push([m, [m[0] + Math.cos(b) * 15, m[1] + Math.sin(b) * 15], [m[0] + Math.cos(b + 0.4) * 27, m[1] + Math.sin(b + 0.4) * 27]]); }
-    }
-    g.lineCap = g.lineJoin = 'round';
-    for (const [couleur, large, force, flou] of [['#0d0805', 9, 0.55, 0], [VERT, 5.4, 0.8, 10], ['#0a2414', 5, 0.9, 0], [VERT, 2.2, 1, 6], [VERT_VIF, 0.9, 1, 0]]) {
-      g.strokeStyle = couleur; g.globalAlpha = force; g.shadowColor = VERT; g.shadowBlur = flou;
-      for (const p of traits) for (let i = 1; i < p.length; i++) { g.lineWidth = large * (1 - 0.8 * (i / p.length)); g.beginPath(); g.moveTo(...p[i - 1]); g.lineTo(...p[i]); g.stroke(); }
-    }
+    };
+    for (let i = 0; i < 8; i++) tracer(128, 128, (i / 8) * TOUR + (alea(n0 + i) - 0.5) * 0.4, 72 + 44 * alea(n0 + i * 2.7), 8.5, n0 + i * 61);
+    const peindre = (couleur, k, force, flou) => {
+      g.fillStyle = couleur; g.globalAlpha = force; g.shadowColor = VERT; g.shadowBlur = flou;
+      for (const p of traits) {
+        const bord = (cote) => p.map(([x, y, l], i) => { const [ax, ay] = p[Math.max(0, i - 1)], [bx, by] = p[Math.min(p.length - 1, i + 1)], q = Math.hypot(bx - ax, by - ay) || 1; return [x - ((by - ay) / q) * l * k * cote, y + ((bx - ax) / q) * l * k * cote]; });
+        g.beginPath(); for (const [x, y] of [...bord(0.5), ...bord(-0.5).reverse()]) g.lineTo(x, y); g.closePath(); g.fill();
+      }
+    };
+    peindre('#1d120a', 1.35, 0.45, 0);
+    peindre('#070a05', 1, 0.92, 0);
+    peindre('#2fae5c', 0.42, 0.85, 7);
+    peindre(VERT, 0.16, 0.9, 3);
     this.fentes.set(z.id, c);
     return c;
   }
@@ -65,16 +88,14 @@ export class RenduOssements {
   // --- La vue classique : au sol, sous les troupes -------------------------------------
 
   sous(ctx) {
-    const im = this.monde.ossements.tas.length ? objetRendu('ossements') : null;
+    const im = this.monde.ossements.tas.length ? imageDuTas() : null;
     ctx.save();
     for (const [z, f] of this.levees()) {
       const c = this.fente(z), k = z.rayon * 2.1 * (0.55 + 0.45 * f);
       lueur(ctx, z.x, z.y, z.rayon * 1.15, VERT, 0.42 * f);
       ctx.globalAlpha = Math.min(1, f * 1.6); ctx.drawImage(c, z.x - k / 2, z.y - k / 2, k, k);
     }
-    for (const [o, f] of this.vus()) {
-      lueur(ctx, o.x, o.y + 3, COTE * 0.62, TERRE, 0.5 * f, 0.6);
-      if (!im) continue;
+    if (im) for (const [o, f] of this.vus()) {
       ctx.globalAlpha = f;
       ctx.save(); ctx.translate(o.x, o.y + 3); if (o.id % 2) ctx.scale(-1, 1); ctx.drawImage(im, -COTE / 2, -COTE / 2, COTE, COTE); ctx.restore();
     }
@@ -84,15 +105,12 @@ export class RenduOssements {
   // --- La vue à 360° : les mêmes choses, posées au sol ---------------------------------
 
   marques(vue) {
-    const im = this.monde.ossements.tas.length ? objetRendu('ossements') : null;
+    const im = this.monde.ossements.tas.length ? imageDuTas() : null;
     for (const [z, f] of this.levees()) {
       vue.marquer(0, z.x, z.y, z.rayon * 1.15, z.rayon * 1.15, 0, [0.36, 1, 0.56], 0.42 * f);
       vue.poserAPlat(this.fente(z), 1, z.x, z.y, z.rayon * 2.1 * (0.55 + 0.45 * f), Math.min(1, f * 1.6));
     }
-    for (const [o, f] of this.vus()) {
-      vue.marquer(0, o.x, o.y + 2, COTE * 0.55, COTE * 0.4, 0, [0.10, 0.07, 0.04], 0.5 * f);
-      if (im) vue.poserAPlat(im, 1, o.x, o.y, COTE, f);
-    }
+    if (im) for (const [o, f] of this.vus()) vue.poserAPlat(im, 1, o.x, o.y, COTE, f);
   }
 
   // --- Par-dessus les troupes, dans les deux vues --------------------------------------

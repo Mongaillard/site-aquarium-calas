@@ -30,7 +30,7 @@ for l,(a,b) in dict(en=('"{0} astréen": ','  "{0} boréen": "Borean {0}",\n'),e
     f=f'js/langues/{l}/partie.js'; s=lire(f); i=s.index(a); k=s.index('\n',i)+1; E[f]=s[:k]+b+s[k:]
 p=[f"{nor(t)}: 'nor-{n}'" for t,n in U.items()]; change('js/modele3d.js',"magHydra: 'mage-dragon',\n","magHydra: 'mage-dragon',\n"+'\n'.join('  '+', '.join(p[i:i+4])+',' for i in range(0,16,4))+'\n')
 change('js/modele3d.js',"et les Astréens (mages*.py, cavaliers_mages.py, dragon.py) :","les Astréens (mages*.py, cavaliers_mages.py, dragon.py) et les Boréens (boreens*.py, engins_nor.py) :")
-change('js/debords.js',"boreen: 'atlantes' };","boreen: 'boreens' };")
+change('js/debords.js',"boreen: 'atlantes',","boreen: 'boreens',"); change('js/debords.js',"(les Boréens empruntent","(les Sans-Repos empruntent")
 s=E['js/debords.js']; E['js/debords.js']=re.sub(r"   // \(les Boréens empruntent[^\n]*","",s)
 change('js/devant.js','(solariens|orques|mages)','(solariens|orques|mages|boreens)')
 change('js/vue360.js',"mage: 'mages-' }","mage: 'mages-', boreen: 'boreens-' }")
