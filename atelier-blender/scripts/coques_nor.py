@@ -86,7 +86,7 @@ def bon_cote(O):
 def coque_nor(c,n=7,mats=None,e=.018,m=44,membres=11,lisse=True):
     """le bordé à clins, l'intérieur, les membrures, le plat-bord et ses rivets"""
     mats=mats or [X.brai,X.clin,X.bord]; M_=[mats[j%len(mats)] for j in range(n)]; O=NV.virures(c,n,M_,e,m,.04)+NV.dedans(c,X.clin,.08,30,membres)
-    if getattr(getattr(NV,'ALLEGEUR',None),'__name__','')=='leger': bon_cote(O)
+    if os.path.basename(getattr(sys.modules['__main__'],'__file__','') or '')=='maquette.py': bon_cote(O)   # (navires et barques des ports ; les images 2D gardent leurs faces)
     for o in O:   # le fil du bois court le long du bordé
         if o.type!='MESH' or 'fil' in o.data.attributes: continue
         a=o.data.attributes.new('fil','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.array([(v.co.y*1.2+7*abs(v.co.x),v.co.x,v.co.z) for v in o.data.vertices],np.float32).ravel())
