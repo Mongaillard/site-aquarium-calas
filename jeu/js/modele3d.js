@@ -194,11 +194,11 @@ export function rendreEtoffe(p, etoffe) {
  */
 export async function lirePlanches(cle, echec) {
   const m = MODELES[cle], fiche = await lireFichier(m.src, 'json', { echec });
-  // Un hébergement qui compte les fichiers reçoit les images d'une troupe dans sa fiche même (outils/artefact.mjs) : `images`.
+  // Un hébergement qui compte les fichiers reçoit les images d'une troupe dans sa fiche même (outils/artefact.mjs) : `images` ; les plus lourdes restent à part.
   // L'étoffe du camp y est en gris : `etoffe` dit la couleur de chacun des 256.
   const { images: jointes, etoffe } = fiche;
   delete fiche.images; delete fiche.etoffe;   // (relues ici, elles n'ont pas à rester en mémoire avec la fiche)
-  const image = async (suite) => (jointes ? new Blob([deBase64(jointes[suite])], { type: 'image/webp' }) : lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec }));
+  const image = async (suite) => (jointes?.[suite] ? new Blob([deBase64(jointes[suite])], { type: 'image/webp' }) : lireFichier(`${m.planches}-${suite}.webp`, 'blob', { echec }));
   await Promise.all(m.gestes.map(async (geste) => {
     const c = fiche.clips[geste];
     if (!c) throw new Error(txt`animation « ${geste} » absente de ${m.src}`);

@@ -90,7 +90,7 @@ const alleger = async (planches) => {   // { geste: webp } → les mêmes en qua
   }
   return { images, etoffe: etoffe || undefined };
 };
-const fiches = fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('.json')), aFaire = [...fiches];
+const fiches = fichiers.filter((x) => x.startsWith(TROUPES) && x.endsWith('.json')), aFaire = [...fiches], troupes = [];   // (écrites tout à la fin : on sait alors combien de fichiers il reste)
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let fiche; (fiche = aFaire.shift());) {
     const nom = fiche.slice(0, -5), siennes = fichiers.filter((x) => x.startsWith(`${nom}-`) && x.endsWith('.webp') && !fiches.some((y) => y.length > fiche.length && y.startsWith(`${nom}-`) && x.startsWith(`${y.slice(0, -5)}-`)));
@@ -98,7 +98,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
     const { images, etoffe } = await alleger(planches);
     if (ombre) images.ombre = ombre;
     for (const f of siennes) { retires.add(f); fs.rmSync(path.join(base, f)); }
-    fs.writeFileSync(path.join(base, fiche), JSON.stringify({ ...JSON.parse(lire(fiche)), etoffe, images: Object.fromEntries(Object.entries(images).map(([g, o]) => [g, enTexte(o, 'webp')])) }));
+    troupes.push({ nom, fiche, contenu: { ...JSON.parse(lire(fiche)), etoffe }, images });
   }
 }));
 // (L'ordre du registre est celui du téléchargement : la nature et le bourg des Atlantes d'abord, les autres peuples ensuite.)
@@ -110,7 +110,7 @@ for (const [n, p] of Object.entries(paquets).sort(([a], [b]) => /solariens|orque
 fs.writeFileSync(path.join(base, VUE, 'modeles.json'), JSON.stringify({ ...registre, paquets: { ou, poids } }));
 fichiers.splice(0, fichiers.length, ...[...fichiers.filter((f) => !f.startsWith(VUE) && !retires.has(f)), `${VUE}modeles.json`, ...Object.keys(paquets).map((n) => VUE + n)].sort());
 // Les petits fichiers que le jeu lit par `fetch` — les sons, les voix — tiennent dans deux paquets : js/paquets.js, lancé avant
-// le jeu, répond à leur place. (Rien d'autre du jeu n'en sait quoi que ce soit.) En WAV et en MP3, les formats de son qu'une page ouverte à tous admet.
+// le jeu, répond à leur place. Les bâtiments d'un peuple aussi, en deux paquets : ce qui sert toujours ; ses ports et ses remparts. (Du jeu, seul `chargerImage`, js/chargement.js, le sait.) En WAV et en MP3, les formats de son qu'une page ouverte à tous admet.
 const reunis = {}, SONS = { wav: ['-c:a', 'pcm_s16le', '-f', 'wav'], mp3: ['-c:a', 'libmp3lame', '-b:a', '64k', '-f', 'mp3'] };
 for (const [paquet, tri, genre] of [['assets/paquet-sons.json', /^assets\/sons\/.*\.mp4$/, 'wav'], ['assets/paquet-voix.json', /^assets\/voix\/.*\.mp4$/, 'mp3']]) {
   const contenu = {};
@@ -124,10 +124,19 @@ for (const [paquet, tri, genre] of [['assets/paquet-sons.json', /^assets\/sons\/
   }));
   fs.writeFileSync(path.join(base, paquet), JSON.stringify(contenu));
 }
+const murs = {};
+for (const f of fichiers) {
+  const [, peuple, image] = f.match(/^assets\/(solariens|orques|mages)\/([\w-]+)\.webp$/) ?? [];
+  if (!peuple) continue;
+  const paquet = `assets/paquet-${peuple}${/^(port-|remparts)/.test(image) ? '-rives' : ''}.json`;
+  (murs[paquet] ||= {})[f] = enTexte(fs.readFileSync(path.join(base, f)), 'webp'); reunis[f] = [paquet]; fs.rmSync(path.join(base, f));
+}
+for (const [paquet, contenu] of Object.entries(murs)) fs.writeFileSync(path.join(base, paquet), JSON.stringify(contenu));
 fs.writeFileSync(path.join(base, 'js/paquets.js'), `(() => {
   const OU = ${JSON.stringify(Object.fromEntries(Object.entries(reunis).map(([f, [p]]) => [f, p])))}, ouverts = {}, vrai = window.fetch.bind(window), racine = new URL('./', document.baseURI).pathname;
   const ouvrir = (p) => (ouverts[p] ||= vrai(p).then((r) => { if (!r.ok) throw new Error(p + ' : ' + r.status); return r.json(); }).catch((e) => { delete ouverts[p]; throw e; }));
   window.MODELES_EN_PAQUETS = true;   // (js/main.js : à la première ouverture, proposer de les télécharger)
+  window.EN_PAQUET = (src) => Object.hasOwn(OU, src);   // (js/chargement.js : une image à lire par fetch)
   window.fetch = async (quoi, options) => {
     const chemin = typeof quoi === 'string' ? new URL(quoi, document.baseURI).pathname.replace(racine, '') : '';
     if (!Object.hasOwn(OU, chemin)) return vrai(quoi, options);
@@ -161,6 +170,11 @@ page = page.replace('<script type="module" src="js/main.js"></script>', '<script
 if (!page.includes('js/paquets.js')) { console.error('index.html : où lancer le jeu ?'); process.exit(1); }
 fs.writeFileSync(path.join(base, 'index.html'), page);
 fichiers.splice(0, fichiers.length, ...new Set([...fichiers.filter((f) => !reunis[f]), ...scripts, ...Object.values(reunis).map(([p]) => p).filter((p) => !p.startsWith('js/'))].sort()));
+// Les planches des troupes : dans leur fiche, sauf les plus lourdes, laissées à part tant qu'il reste des places — un fichier d'image pèse un quart de moins que ses lettres.
+const lourdes = troupes.flatMap((t) => Object.entries(t.images).map(([geste, octets]) => ({ t, geste, octets }))).sort((a, b) => b.octets.length - a.octets.length).slice(0, Math.max(0, LIMITE - 1 - fichiers.length));
+for (const { t, geste, octets } of lourdes) { const f = `${t.nom}-${geste}.webp`; fs.writeFileSync(path.join(base, f), octets); delete t.images[geste]; fichiers.push(f); }
+for (const { fiche, contenu, images } of troupes) fs.writeFileSync(path.join(base, fiche), JSON.stringify({ ...contenu, images: Object.fromEntries(Object.entries(images).map(([g, o]) => [g, enTexte(o, 'webp')])) }));
+fichiers.sort();
 if (fichiers.length + 1 > LIMITE) { console.error(`${fichiers.length + 1} fichiers : une version n'en tient que ${LIMITE}`); process.exit(1); }
 
 // Répartis en envois ; la page est dans le premier, qui crée l'artefact.

@@ -97,6 +97,7 @@ E['test/sansrepos.test.js']=s[:i]+"""  const types = ['villager', 'militia', 'sp
     && types.every((t) => /^mor/.test(ficheCiv(t, 'mort').modele) && /portrait-mor-/.test(portraitDe(t, 'mort')) && fs.existsSync(path.join(RACINE, portraitDe(t, 'mort'))) && lire('sw.js').includes(portraitDe(t, 'mort'))));
 """+s[k:]
 change('test/sansrepos.test.js','nomDe, textesDesTables } from','nomDe, portraitDe, textesDesTables } from'); change('test/sansrepos.test.js',"import { World } from '../js/game.js';\n","import { World } from '../js/game.js';\nimport { ficheCiv } from '../js/sprites.js';\n")
+change('test/da-desert.test.js','accord && lus === 65','accord && lus === 78')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

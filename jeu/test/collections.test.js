@@ -415,7 +415,11 @@ console.log('\n--- La route ---');
     && recompenseDePalier(1, 'gratuit', 31) === null && recompenseDePalier(1, 'autre', 1) === null);
 
   // Les points.
-  const J = '2026-10-09';
+  // (Un jour dont les objectifs ne rapportent rien à ces parties-là — ils changent quand un peuple s'ajoute.)
+  const J = [...Array(20).keys()].map((n) => `2026-10-${String(n + 8).padStart(2, '0')}`).find((jour) => {
+    const v = appliquerResultat(rode(profilNeuf()), partie('victoire', jour)), w = appliquerResultat(v.profil, partie('victoire', jour)), x = appliquerResultat(w.profil, partie('defaite', jour));
+    return [v, w, x, appliquerResultat(rode(profilNeuf()), partie('egalite', jour)), appliquerResultat(rode(enRoute(1)), partie('defaite', jour))].every((r) => pointsDesObjectifs(r.evenements) === 0);
+  }), apresJ = (n) => `2026-10-${String(Number(J.slice(8)) + n).padStart(2, '0')}`;
   const v1 = appliquerResultat(rode(profilNeuf()), partie('victoire', J));
   check('une victoire, la première du jour : 20 + 20 + 40 = 80 points de saison',
     v1.profil.route.points === 80 && egal(parType(v1.evenements, 'pointsDeSaison'), [{ type: 'pointsDeSaison', variation: 80, total: 80, palier: 0, paliersGagnes: 0, premiereVictoireDuJour: true }]));
@@ -426,13 +430,13 @@ console.log('\n--- La route ---');
   const d = appliquerResultat(v2.profil, partie('defaite', J));
   check('une défaite jouée jusqu’au bout : 20 points', d.profil.route.points === 140);
   check('une défaite d’avant deux minutes : rien', appliquerResultat(v2.profil, partie('defaite', J, { duree: 60 })).profil.route.points === 120);
-  const lendemain = appliquerResultat(d.profil, partie('victoire', '2026-10-10'));
+  const lendemain = appliquerResultat(d.profil, partie('victoire', apresJ(1)));
   check('le lendemain, la première victoire rapporte de nouveau son supplément', lendemain.profil.route.points - pointsDesObjectifs(lendemain.evenements) === 220);
   check('une égalité : 20 points, sans entamer la première victoire du jour',
     appliquerResultat(rode(profilNeuf()), partie('egalite', J)).profil.route.points === 20 && appliquerResultat(appliquerResultat(rode(profilNeuf()), partie('egalite', J)).profil, partie('victoire', J)).profil.route.points === 100);
   const plein = appliquerResultat(enRoute(S.paliers * S.pointsParPalier - 10), partie('victoire', J));
   check('au bout de la route, les points s’arrêtent', plein.profil.route.points === S.paliers * S.pointsParPalier && parType(plein.evenements, 'pointsDeSaison')[0].variation === 10
-    && appliquerResultat(plein.profil, partie('victoire', '2026-10-11')).profil.route.points === S.paliers * S.pointsParPalier);
+    && appliquerResultat(plein.profil, partie('victoire', apresJ(2))).profil.route.points === S.paliers * S.pointsParPalier);
   check('des chiffres ronds partout : les points, les prix, les Éclats', [...Object.values(S.points), S.pointsParPalier, S.passe.prix, ...Object.values(C.eclats.parCoffre), ...Object.values(C.eclats.doublon), ...Object.values(C.eclats.prix)].every((n) => Number.isInteger(n) && n % 5 === 0));
 
   // Prendre.

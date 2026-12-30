@@ -71,12 +71,12 @@ async function adresseNeuve(src, essai) {
 /** Charge une image : `prete(image)` quand elle est là, `ratee(erreur)` au premier raté, puis si elle est introuvable. */
 export function chargerImage(src, { prete, ratee, prioritaire = false }) {
   insister(async (essai) => {
-    const adresse = essai ? await adresseNeuve(src, essai) : src, image = new Image();
+    const lue = essai || window.EN_PAQUET?.(src), adresse = lue ? await adresseNeuve(src, essai) : src, image = new Image();   // (EN_PAQUET : l'hébergement qui réunit les images, outils/artefact.mjs)
     image.decoding = 'async';
     if (prioritaire) image.fetchPriority = 'high';
     try {
       await new Promise((ok, non) => { image.onload = ok; image.onerror = () => non(new Error(`${src} : image non reçue`)); image.src = adresse; });
-    } finally { if (essai) URL.revokeObjectURL(adresse); }
+    } finally { if (lue) URL.revokeObjectURL(adresse); }
     recus++;
     return image;
   }, { echec: ratee }).then(prete, (erreur) => ratee?.(erreur, true));

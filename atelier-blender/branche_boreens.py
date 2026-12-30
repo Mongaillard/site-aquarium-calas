@@ -62,7 +62,7 @@ for n,l in enumerate(('en','es')): f=f'js/langues/{l}/fiches.js'; s=lire(f); i=s
 change('js/fiches-troupes.js',"tire de loin.\n","tire de loin ; le Géant des Boréens rend cassant ce qu'il frappe.\n")
 for f in('js/ui.js','js/langues/en/ecran.js','js/langues/es/ecran.js'): change(f,'des quatre peuples — modelés','de tous les peuples — modelés')
 change('js/langues/en/ecran.js','of the four peoples — modelled','of all the peoples — modelled'); change('js/langues/es/ecran.js','de los cuatro pueblos — modelados','de todos los pueblos — modelados')
-change('outils/artefact.mjs','l’un des quatre peuples','l’un des cinq peuples'); change('outils/artefact.mjs','(solariens|orques|mages)-','(solariens|orques|mages|boreens)-'); change('outils/artefact.mjs','/solariens|orques|mages/','/solariens|orques|mages|boreens/',9)
+change('outils/artefact.mjs','l’un des quatre peuples','l’un des cinq peuples'); change('outils/artefact.mjs','solariens|orques|mages','solariens|orques|mages|boreens',9)
 change('outils/origines-teintures.py',"('mage','mage-garde')","('mage','mage-garde'),('boreen','nor-guerrier')"); change('outils/vignettes-teintures.py',"('mage', 'magMilitia')","('mage', 'magMilitia'), ('boreen', 'norMilitia')")
 # les teintures : chez les Boréens, la fourrure grise et le fer prennent la matière ; sur l'élan et le renne, les bois
 change('js/teintures.js',"  orcRam: [], orcCatapult: [], magRam: [], magCatapult: [],\n","  orcRam: [], orcCatapult: [], magRam: [], magCatapult: [],\n  // Boréens : ni leur peau, ni leur barbe, ni leur cuir ; sur l'élan et le renne, les bois ; ailleurs, la fourrure grise et le fer (EN_FOURRURE).\n  ...Object.fromEntries(['norHorseArcher', 'norScout'].map((m) => [m, BOIS])),\n  norRam: [], norCatapult: [], norHydra: [], norKnight: [],\n  ...Object.fromEntries(EN_FOURRURE.map((m) => [m, []])),\n")
@@ -107,6 +107,7 @@ E['test/boreens.test.js']=s[:i]+"""console.log('--- Un peuple comme les autres -
 }
 
 """.replace('\\\\','\\')+s[j:]
+change('test/da-desert.test.js','accord && lus === 52','accord && lus === 65')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

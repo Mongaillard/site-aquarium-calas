@@ -87,7 +87,7 @@ const photo = (page, nom) => (PHOTOS ? page.screenshot({ path: `${PHOTOS}/artefa
 const premiereVisite = async () => {
   const v = await visiteur(0, () => null), page = await v.ouvrir();
   await attendreEcran(page); await page.waitForTimeout(600);
-  const avant = await ecran(page), rien = v.serveur.demandes.filter((d) => /paquet-(?!sons|voix)/.test(d)).length;
+  const avant = await ecran(page), rien = v.serveur.demandes.filter((d) => /vue360\/paquet/.test(d)).length;
   check('première ouverture : on propose de télécharger, sans rien prendre d’office', /\d+ Mo/.test(avant.texte) && !rien, `${avant.texte} (${rien} paquets demandés)`);
   await photo(page, '1-propose');
   await page.click('#telechargement [data-oui]');
