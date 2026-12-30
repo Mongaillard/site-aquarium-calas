@@ -7,7 +7,7 @@ Prépare la machine (Blender en module Python, corps humain CC0, os sculptés), 
 FILS à la fois, sur la carte graphique s'il y en a une. Chaque travail fini est rangé dans <sortie>/<travail>.tgz (chemins depuis la
 racine du dépôt) : relancé, il reprend où il s'était arrêté. <sortie>/journal.txt dit où il en est.
 
-Travaux : troupe:<nom>  portrait:<nom>  batiment:<peuple>/<nom>  remparts:<peuple>  maquette:<peuple>/<nom>[:texture[:rayons]]
+Travaux : troupe:<nom>  portrait:<nom>  batiment:<peuple>/<nom>  remparts:<peuple>  maquette:<peuple>/<nom>[:texture[:rayons]]  navire:<nom>:<geste propre>
 """
 import glob, os, shutil, subprocess as sp, sys, tarfile, time
 from concurrent.futures import ThreadPoolExecutor
@@ -61,6 +61,9 @@ def travail(q):
     if g == 'affiche': return [f'AFFICHE=1.35 TAILLE=900 {PY} portrait.py {n} ../sortie/affiches 64'], [f'{A}/sortie/affiches/portrait-{n}*.png']
     if g == 'batiment': return [f'NET=1 {PY} batiments.py {n} 96 3 2'], [f'{A}/sortie/batiments/{n}.png', f'{A}/sortie/batiments/{n}-equipe.png', f'{A}/sortie/batiments/plans.json']
     if g == 'remparts': return [f'{PY} remparts.py {n} 2 64'], [f'{A}/sortie/remparts/*/*']
+    if g == 'navire':
+        n, x = n.split(':'); v = '0.1.2.3.4'; h = '0h.1h.2h.3h'; k = f'{PY} navires.py {n}'
+        return [f'ECH=14 {k} rendu "marche:{v};repos:{v};{x}:{v}"', f'ECH=14 {k} rendu "marche:{h}"', f'{k} reflet marche {v}', f'{k} reflet marche {h}', f'{k} ombre', f'VIRAGE=1 {k} ombre'], [f'{A}/sortie/troupes/{n}/*', f'{A}/sortie/ombres/{n}*']
     if g == 'maquette':
         n, *r = n.split(':'); t, e = (r + ['1536', '16'][len(r):])[:2]
         return [f'{PY} maquette.py {n} {t} {e} 2'], [f'{A}/sortie/maquettes/{n}.npz', f'{A}/sortie/maquettes/{n}.png', f'{A}/sortie/maquettes/{n}-ombre.png']
