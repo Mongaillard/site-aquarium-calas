@@ -1,7 +1,7 @@
 # attente.py : les planches d'attente du jeu (jeu/assets/troupes/attente-<peuple>.webp et jeu/js/attente-planche.js).
 # Une seule image au repos par troupe et par direction, prise dans sa propre planche : c'est elle qu'on voit le temps que
 # la planche complète arrive ou revienne du cache. À relancer dès qu'une planche « repos » change.
-#   python3 attente.py [peuples à laisser de côté, tant qu'ils ne sont pas branchés dans le jeu…]
+#   python3 attente.py [peuples à laisser de côté, tant qu'ils ne sont pas branchés dans le jeu : « mort »…]
 import json, os, sys
 from PIL import Image
 
