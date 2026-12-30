@@ -27,9 +27,12 @@ check('elle tient dans une version (512 fichiers, 256 Mio)', tous.length <= 512 
   const { rendreEtoffe } = await import('../js/modele3d.js'), fiches = tous.filter((f) => /^assets\/troupes\/.*\.json$/.test(f)), ratees = [];
   let teintes = 0;
   for (const f of fiches) {
-    const { images, etoffe, clips } = JSON.parse(fs.readFileSync(path.join(COPIE, f), 'utf8'));
-    for (const g of Object.keys(clips)) if (!images[g]) ratees.push(`${f} ${g} : absente`);
-    for (const [g, x] of Object.entries(images)) { const o = Buffer.from(x.split(',')[1], 'base64'); if (o.toString('latin1', 0, 4) !== 'RIFF' || o.readUInt32LE(4) + 8 !== o.length) ratees.push(`${f} ${g}`); }
+    const { images, etoffe, clips } = JSON.parse(fs.readFileSync(path.join(COPIE, f), 'utf8')), aPart = (g) => f.replace(/\.json$/, `-${g}.webp`);   // (les plus lourdes, dans leur propre fichier)
+    for (const g of new Set([...Object.keys(clips), ...Object.keys(images)])) {
+      if (!images[g] && !tous.includes(aPart(g))) { ratees.push(`${f} ${g} : absente`); continue; }
+      const o = images[g] ? Buffer.from(images[g].split(',')[1], 'base64') : fs.readFileSync(path.join(COPIE, aPart(g)));
+      if (o.toString('latin1', 0, 4) !== 'RIFF' || o.readUInt32LE(4) + 8 !== o.length) ratees.push(`${f} ${g}`);
+    }
     if (etoffe) { teintes++; if (etoffe.length !== 256 || etoffe.some((c) => !(c >= 0 && c <= 0xffffff))) ratees.push(`${f} : étoffe`); }
   }
   check('les planches de chaque troupe sont entières', fiches.length > 60 && teintes > 50 && !ratees.length, `${fiches.length} fiches, ${teintes} avec étoffe ${ratees.slice(0, 4).join(' ; ')}`);
