@@ -64,6 +64,7 @@ async function combattre({ peuples, armee, terrains, retouche }) {
         map.dirty = true;
         for (const u of monde.units.slice()) if (u.type === 'scout' || u.isAnimal) monde.killEntity(u, null, true);
         monde.time = HEURE;
+        monde.players.slice(0, 2).forEach((p) => { p.age = /deux/.test(armee) ? 1 : 2; });   // (la Levée en dépend)
         const valeur = [0, 0], armees = [0, 1].map((camp) => {
           const troupes = [], sens = camp === 0 ? -1 : 1;
           let n = 0;

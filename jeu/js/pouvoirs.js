@@ -74,7 +74,7 @@ export const POUVOIRS = {
     montee: 2, reste: 1.5,  // la terre s'ouvre (on la voit venir), puis se referme
     rayon: 4,
     appui: 7,               // comme la Marée
-    nombre: 10,             // les squelettes de passage (leur durée : OSSEMENTS.passage, js/ossements.js)
+    nombre: 8, auDebut: 4,  // les squelettes de passage, au troisième âge et avant (leur durée : OSSEMENTS.passage, js/ossements.js)
   },
 };
 
@@ -461,7 +461,7 @@ export class Pouvoirs {
     const w = this.world;
     z.levee = true;
     for (const o of w.ossements.tas.filter((t) => t.camp === z.camp && dist2(t.x, t.y, z.x, z.y) <= z.rayon ** 2)) w.ossements.relever(o);
-    w.ossements.sortir(z.camp, z.x, z.y, POUVOIRS.levee.nombre);
+    w.ossements.sortir(z.camp, z.x, z.y, w.players[z.camp].age >= 2 ? POUVOIRS.levee.nombre : POUVOIRS.levee.auDebut);
     w.pushEvent({ type: 'levee', player: z.camp, x: z.x, y: z.y });
   }
 
