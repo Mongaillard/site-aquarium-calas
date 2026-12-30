@@ -108,7 +108,7 @@ change('test/sansrepos.test.js','nomDe, textesDesTables } from','nomDe, portrait
 change('test/da-desert.test.js','accord && lus === 65','accord && lus === 78')
 change('test/simulation.test.js','faites.length === 90','faites.length === 109')
 change('test/reglages-integration.test.js','les six planches d’attente','les sept planches d’attente'); change('test/reglages-integration.test.js','planches.length === 6 &&','planches.length === 7 &&')
-change('test/tour.test.js',"'mages-remparts', 'boreens-remparts']","'mages-remparts', 'boreens-remparts', 'morts-remparts']"); change('test/tour.test.js','poids < 103e6','poids < 126e6')
+change('test/tour.test.js',"'mages-remparts', 'boreens-remparts']","'mages-remparts', 'boreens-remparts', 'morts-remparts']"); change('test/tour.test.js','poids < 126e6','poids < 131e6')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)
