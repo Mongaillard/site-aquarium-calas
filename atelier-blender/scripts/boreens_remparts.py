@@ -2,7 +2,7 @@
 # boucliers et bandes tissées ; portail à pignon gardé par ses têtes de proue. remparts.py l'ajoute à ses PEUPLES : `boreens_remparts.ajoute(globals())`. Mêmes pièces, même repère (voir son en-tête).
 import math; from math import sin,cos,pi,tau
 def ajoute(g):
-    globals().update({k:v for k,v in g.items() if not k.startswith('__')})
+    globals().update({k:v for k,v in g.items() if not k.startswith('__') and k!='battant'})   # (les battants d'ici s'accrochent à leur façon, voir plus bas)
     import boreens_bat2 as NB; globals().update({k:v for k,v in vars(NB).items() if not k.startswith('__') and (k not in g or getattr(v,'__module__','').startswith('boreens'))},NB=NB)
     g['PEUPLES'].update(boreen=dict(dossier='boreens/',matieres=NB.BB.matieres_bor,module=bor_module,joint=bor_joint,tourelle=bor_tourelle,tour_porte=bor_tour_porte,porte=bor_porte,vantail=bor_vantail,tour=bor_tour))
 SO_=1.02                              # le haut du solin de pierre
@@ -118,9 +118,9 @@ def bor_vantail(l,h):
     for s in(-1,1): O+=madriers('penture',[((.02,s*.085,h*z),(l*.90,s*.085,h*z),.030,.10,(0,0,1)) for z in(.15,.50,.85)],X.fer,.008,.002)+spheres([(l*x,s*.105,h*z) for x in(.15,.4,.65,.86) for z in(.15,.50,.85)],.032,X.ferclair,2)
     f=lambda:[o for z in(.325,.675) for o in noeud((0,-.085,h*z),l*.62,h*.24,(0,-1,0),'losange',X.sculpte,.050)]+[tube('anneau',[(l*.34+.07*cos(tau*i/12),-.13,h*.50+.08*sin(tau*i/12)) for i in range(12)],.020,X.ferclair,True,2)]
     return O+ici(f(),(l*.5,0,0))+ici(f(),(l*.5,0,0),pi)
-def bor_battant(b,h,s,o,E_):
+def battant(f,b,h,s,o,E_):
     """comme `battant` de remparts.py, mais fermé près de la façade : sous ce porche profond, vu de biais, on ne saurait pas si la porte est close"""
-    return ici(bor_vantail(b/2-.005,h),(s*b/2,-E_*.52+o*E_*1.42,0),(pi if s>0 else 0)+(o*1.88 if s<0 else -o*1.88))
+    return ici(f(b/2-.005,h),(s*b/2,-E_*.52+o*E_*1.42,0),(pi if s>0 else 0)+(o*1.88 if s<0 else -o*1.88))
 def bor_porte(l,o,e):
     """deux piles de moellons, des montants sculptés, le linteau tressé, un pignon croisé que gardent deux têtes de proue, dedans et dehors"""
     w=l-2*1.0; b=min(2.05,w-.42); h=2.72; E_=.62; zb=3.10
@@ -139,7 +139,7 @@ def bor_porte(l,o,e):
     hw=min(b/2+.12,w/2-.12); hh=1.62; O+=toit_b(-hw,hw,-E_-.34,E_+.34,ze+.02,hh,.24,.24,'bardeau',(.26,.26),341,.33,True,True,sens=3)+[x for q in(0,pi) for x in ici(pignon_b(-hw,hw,ze+.02,hh-.05,-E_-.26,None,.20,X.planche,ze-.02)+noeud((0,-E_-.33,ze+.60),.66,.66,(0,-1,0),'rond',X.sculpte,.050,True)+(dragon((0,-E_-.56,ze+hh+.04),1.12,0) if q==0 or l>5.2 else []),(0,0,0),q)]   # face à nous, la tête du revers ne montrerait que sa nuque
     O+=[x for q in(0,pi) for s in(-1,1) for x in ici(bande_b(.46,1.40) if j>.62 else bande_b(.30,1.25),(s*(b/2+.10+(j+.05)/2+.05) if j>.62 else s*(b/2+.10),-E_-.16-(0 if j>.62 else .10),h-.02),0)] if j>.62 else []
     O+=[x for q in(0,pi) for x in ici(bande_b(min(b-.10,1.86),.40,True),(0,-E_-.20,h+.02),q)]
-    return O+[x for s in(-1,1) for x in bor_battant(b,h-.02,s,o,E_)]+blocs('seuil',[((-b/2+b*(i+.5)/6,y,.0),(b/12-.006,.275,.05),0) for i in range(6) for y in(-.56,0,.56)],X.dalle,.3,.06)
+    return O+[x for s in(-1,1) for x in battant(bor_vantail,b,h-.02,s,o,E_)]+blocs('seuil',[((-b/2+b*(i+.5)/6,y,.0),(b/12-.006,.275,.05),0) for i in range(6) for y in(-.56,0,.56)],X.dalle,.3,.06)
 # ======== la tour de guet prise dans la ligne
 def bor_tour():
     a=30/MONDE; b=30/sin(ELEV)/MONDE; h=3.02; hs=1.45; O=[boite('nuit',-a+.2,a-.2,-b+.2,b-.2,0,h-.05,X.creux,0)]

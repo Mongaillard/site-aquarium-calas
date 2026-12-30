@@ -36,7 +36,7 @@ def mor_module(l,v,e):
         c=l*(.12 if v%2 else -.10); O=mur_pierre((a,0),(b,0),.46,EP+.13,.62,.44,0,X.grise)+mur_pierre((a,0) if v%2 else (c,0),(c,0) if v%2 else (b,0),.38,EP-.02,.56,.36,.45,X.noire2)+[boite('coeur',a,b,-EP+.08,EP-.08,0,.40,X.joint,0)]
         return O+(blocs('reserve',[((-.30+.42*(i%2)+.16*z,-1.12-.34*(i//2),.15+.28*z),(.20,.16,.14),U(-.12,.12)) for z,m in((0,4),(1,1)) for i in range(m)],X.taillee,.22,.10) if v%2 else tas_os((0,-1.25,0),G+.08,min(1.35,l*.5),3,.10)+[rond('motte',(.1,1.05,-.03),[(.55,0),(.42,.14),(.2,.26),(.001,.30)],X.terrem,14)])
     if e==3:   # le mur aux trois quarts, l'échafaud
-        O=mur_pierre((a,0),(b,0),.46,EP+.13,.62,.44,0,X.grise)+mur_perce(a,b,.45,lambda x:2.05+.26*sin(x*3.3+v*2)-.45,(),0,EP-.02,.56,.36,X.noire2)+[boite('coeur',a,b,-EP+.08,EP-.08,0,1.5,X.joint,0)]
+        O=mur_pierre((a,0),(b,0),.46,EP+.13,.62,.44,0,X.grise)+mur_perce(a,b,.45,lambda x:2.08+.26*sin(x*3.3+v*2),(),0,EP-.02,.56,.36,X.noire2)+[boite('coeur',a,b,-EP+.08,EP-.08,0,1.42,X.joint,0)]
         return O+etais(l,2.25)
     if e==1:   # la brèche : le mur tombé en escalier, une côte brisée, les moellons au pied
         c=l*(.06 if v%2 else -.05); w=l*.30; H=lambda x:.10+(ZC-.75)*min(1,max(0,(abs(x-c)-w*.25)/(w*.75)))**1.15; O=mor_corps(a,c-w)+mor_corps(c+w,b)+mor_parapet(a,c-w*1.05)+mor_parapet(c+w*1.05,b)+mor_cote(a,g=g)

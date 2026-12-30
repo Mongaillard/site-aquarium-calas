@@ -117,8 +117,8 @@ def _port(phi,x,y):
     a=phi*pi/180; t=M.Rotation(-TOUR,4,'Z')@V((x,y,0)); return lambda: ici(PORT.port(.1-a),tuple(t),a-TOUR)
 PLANS|={k:(_port(*q),17.4,15.6,8.7,9.0) for k,q in {'port':(10,0,.2),'port-sud-est':(50,-.67,1.04),'port-est':(80,-.75,0),'port-nord-est':(130,-.67,-1.04),'port-nord':(170,0,-.2),'port-nord-ouest':(-130,.67,-1.04),'port-ouest':(-80,.75,0),'port-sud-ouest':(-50,.67,1.04)}.items()}
 PLANS|={'orques/'+k:v for k,v in orques_bat.PLANS_ORQUES.items()}|{'mages/'+k:v for k,v in mages_bat.PLANS_MAGES.items()}|{'boreens/'+k:v for k,v in boreens_bat.PLANS_BOREENS.items()}
-PLANS|={q+'/'+k:v for q in('solariens','orques','mages') for k,v in list(PLANS.items()) if k.startswith(('chantier','port')) and q+'/'+k not in PLANS}   # les mêmes travaux, en grès
-import morts_bat, morts_bat2; PLANS|={'morts/'+k:v for k,v in morts_bat.PLANS_MORTS.items()}   # (leurs matières se préparent avec eux)
+PLANS|={q+'/'+k:v for q in('solariens','orques','mages','boreens') for k,v in list(PLANS.items()) if k.startswith(('chantier','port')) and q+'/'+k not in PLANS}   # les mêmes travaux, en grès
+import morts_bat, morts_bat2, morts_port; PLANS|={'morts/'+k:v for k,v in morts_bat.PLANS_MORTS.items()}   # (leurs matières se préparent avec eux)
 def masque(noms,mats):   # tout en noir, l'équipe en blanc : une image à part, sans lumière
     for m in list(bpy.data.materials):
         if not m.node_tree: continue

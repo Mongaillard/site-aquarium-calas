@@ -21,12 +21,12 @@ def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
-    if GENRE=='remparts' and k==1: return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
-    taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=n.startswith('m-') and len(me.polygons)>200
+    if n=='equipier' or GENRE=='remparts' and k==1: return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
+    taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=(n.startswith('m-') or n=='dragon') and len(me.polygons)>200
     if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
     if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
-        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.050 if GENRE=='navire' or sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
+        q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=(.036 if n=='dragon' and GENRE=='navire' else .050 if GENRE=='navire' or sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
         t=bpy.data.objects.new('t',me); bpy.context.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
         if g is not None: t.vertex_groups.new(name='libre').add(g,1.,'REPLACE'); d.vertex_group='libre'
@@ -75,7 +75,7 @@ def debruite(sc,im,guide,f):
 if __name__=='__main__':
     D=f'{S}/sortie/maquettes'; os.makedirs(os.path.dirname(f'{D}/{NOM}'),exist_ok=True)
     if GENRE=='navire':
-        import navires as NAV; NAV.matieres_navires(); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
+        import navires as NAV; NAV.matieres_navires(); NOM.startswith('navire/nor-') and setattr(NAV,'ALLEGEUR',__import__('navires_boreens').leger); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
         # un navire tourne : la lumière cuite vient d'en haut, de partout ; le côté du soleil se calcule en direct
         so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     else:

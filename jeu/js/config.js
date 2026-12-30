@@ -1035,8 +1035,8 @@ export const CIVILISATIONS = {
     id: 'mort', name: 'Sans-Repos', desc: 'Armée de morts-vivants', enPreparation: true,
     devise: 'Ils se relèvent.',
     traits: [
-      'Pouvoir, la Levée : là où vous touchez, dix squelettes sortent de terre pour 30 secondes, et les ossements qui s’y trouvent se relèvent.',
-      'Squelettes, Lanciers d’os et Archers d’os se forment par deux pour le prix d’un : deux fois plus nombreux, deux fois moins forts.',
+      'Pouvoir, la Levée : là où vous touchez, quatre squelettes (huit à l’Âge des Châteaux) sortent de terre pour 30 secondes, et les ossements qui s’y trouvent se relèvent.',
+      'Squelettes, Lanciers d’os et Archers d’os se forment par deux pour le prix d’un : deux fois plus nombreux, deux fois moins forts. La Marée des Atlantes ne les ralentit pas.',
       'Un squelette tombé laisse des ossements pendant 20 secondes : un Nécromancien proche le relève, une fois, avec la moitié de sa vie.',
       'Le Nécromancien soigne deux fois moins que les autres soigneurs : protégez-le, toute l’armée tient à lui.',
       'Le Dragon d’os crache son feu à 3 cases ; abattu, il laisse sortir quatre squelettes pour 30 secondes.',
@@ -1045,10 +1045,10 @@ export const CIVILISATIONS = {
     mods: {},
     // `paire` : tant à la fois pour un seul prix ; `os` : laisse des ossements ; `releve` : les relève, à tant de cases, un toutes les tant de secondes.
     troupes: {
-      militia: { paire: 2, pop: 0.5, os: true, hp: 24, attack: 4, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
-      spearman: { paire: 2, pop: 0.5, os: true, hp: 24, attack: 3, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
-      archer: { paire: 2, pop: 0.5, os: true, hp: 16, attack: 3, bonus: {}, trainTime: 20 },
-      crossbowman: { os: true, hp: 36 }, pavoisier: { os: true },
+      militia: { paire: 2, pop: 0.5, os: true, hp: 22, attack: 4, meleeArmor: 0, pierceArmor: 0, trainTime: 18 },
+      spearman: { paire: 2, pop: 0.5, os: true, hp: 22, attack: 3, bonus: { cavalry: 5, siege: 3 }, trainTime: 16 },
+      archer: { paire: 2, pop: 0.5, os: true, hp: 15, attack: 3, bonus: {}, trainTime: 20 },
+      crossbowman: { os: true }, pavoisier: { os: true }, champion: { hp: 91 },
       priest: { heal: 4, releve: { portee: 5, cadence: 3 } },
       hydra: { morsures: 1, attack: 14, attackType: 'pierce', range: 3, projectile: true, hp: 240, bonus: { building: 7 }, laisse: 4 },
     },

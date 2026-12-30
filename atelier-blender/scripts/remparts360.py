@@ -26,7 +26,7 @@ def etale(nom,sc):
         for e in(0,2,3):
             graine(800+e); Q,vus=porte_nue(p,2*l,e); a_=a+(pi if o=='ns' else 0); O+=case(f'porte{e}-{o}',ici(Q,(0,0,0),a_))
             if e: continue
-            x,y=ou(); Z=[]; R=M.Rotation(a_,4,'Z')
+            x,y=ou(); Z=[]; R=M.Rotation(a_,4,'Z'); battant=p['porte'].__globals__['battant']   # (chaque peuple peut accrocher ses battants à sa façon)
             for f,b,h,s,_,E_ in vus:
                 t=lambda k:R@battant(lambda l_,h_:[objet('temoin',[(0,0,0),(1,0,0),(0,1,0)],[(0,1,2)],X.mur,False)],b,h,s,k,E_)[0].matrix_basis; m0,m1=t(0),t(1); q=(m1@m0.inverted()).to_euler().z; GONDS[f'vantail-{o}-{"g" if s<0 else "d"}']=[round(k,4) for k in(m0.translation.x,-m0.translation.y,m1.translation.x-m0.translation.x,-(m1.translation.y-m0.translation.y),q)]; Z+=battant(f,b,h,s,0,E_)
             TEMOINS.append((p,l,a_,x,y)); O+=case(f'vantail-{o}',ici(Z,(0,0,0),a_),a_)

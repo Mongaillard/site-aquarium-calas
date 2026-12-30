@@ -114,11 +114,11 @@ def rame(p,s,lg,phase,plonge=.10,leve=.16,ouv=.34,rr=.017,mat=None,pel=None):
     a=phase%1; dans=a<.52; q=a/.52 if dans else (a-.52)/.48; b=ouv*(cos(pi*q) if dans else -cos(pi*q)); h=-plonge*sin(pi*min(1,max(0,q)))**.5 if dans else leve*sin(pi*q); p=V(p); e=V((p.x+s*lg*cos(b),p.y-lg*sin(b),h)); d=(e-p).normalized(); m=p.lerp(e,.70); dans and TRACES.append((round(e.x,3),round(e.y,3))); o=[tube('rame',[p-d*.10,m,e-d*.02],rr,mat or X.pontb,res=2)]; k=boite('pelle',-.012,.012,-.050,.050,-.0,.34*lg/1.3,X.bord if pel is X.peint else X.pontb,.008); k.matrix_basis=M.Translation(e-d*.28*lg/1.3)@d.to_track_quat('Z','X').to_matrix().to_4x4()@M.Rotation(pi/2*(0 if dans else .9),4,'Z'); return o+[k]
 def gouvernail(c,s,t=.09,lg=1.05): p=c.p(t,1,s,.05); e=V((p.x+s*.10,p.y+.42,-.10)); d=(e-p).normalized(); k=boite('pgv',-.016,.016,-.075,.075,0,.52,X.bord,.012); k.matrix_basis=M.Translation(p.lerp(e,.55))@d.to_track_quat('Z','Y').to_matrix().to_4x4(); return [tube('gov',[p-d*.38,p,e],.024,X.pontb,res=3),k,tube('brr',[p-d*.36,p-d*.34+V((-s*.20,.02,.02))],.013,X.boisc2,res=2),*[rond('lig',p-d*.02,[(.038,-.02),(.042,0),(.038,.03)],X.cordage,10)]]
 # ---- à bord
-CREW={}
+CREW={}; ALLEGEUR=None   # (maquette.py : des figures plus simples pour la vue à 360°, navires_boreens.leger)
 def homme(nom,p,a=0,s=.8):
     if nom not in CREW:
         with bpy.data.libraries.load(f'{R_}/sortie/equipage/{nom}.blend') as (d,v): v.objects=d.objects
-        CREW[nom]=list(v.objects)
+        CREW[nom]=ALLEGEUR(list(v.objects)) if ALLEGEUR else list(v.objects)
     O=[]
     for q in CREW[nom]: o=q.copy(); bpy.context.collection.objects.link(o); o.matrix_basis=M.Identity(4); O.append(o)
     return ici(O,p,a,s)
@@ -333,6 +333,8 @@ def eau_plate():
 def mer_rebond(c=(.030,.110,.135)): o=objet('mer',[(-9,-9,-.004),(9,-9,-.004),(9,9,-.004),(-9,9,-.004)],[(0,1,2,3)],m_uni('mer',c,.5),False); o.visible_camera=False; o.visible_glossy=False; return o
 class Navire:
     def __init__(s,nom):
+        if nom.startswith('nor-') and nom not in NAVIRES: import navires_boreens; NAVIRES.update(navires_boreens.NORD)   # la flotte des Boréens
+        if nom.startswith('mor-') and nom not in NAVIRES: import navires_morts; NAVIRES.update(navires_morts.MORTS)   # la flotte des Morts-vivants
         s.nom=nom; s.d=NAVIRES[nom]; s.avant=set(bpy.data.objects); s.c,s.fixe,s.anime=s.d['f'](); s.piv=bpy.data.objects.new('pivot',None); s.cap=bpy.data.objects.new('cap',None); sc=bpy.context.scene.collection.objects; sc.link(s.piv); sc.link(s.cap); s.piv.parent=s.cap; s.mob=[]
         perdus=[o for o in bpy.context.scene.objects if o not in s.avant and o not in set(s.fixe) and o not in(s.piv,s.cap)]; print('égarés',len(perdus),{o.name.split('.')[0] for o in perdus} or ''); [bpy.data.objects.remove(o) for o in perdus]
         for o in s.fixe: o.parent=s.piv
@@ -342,6 +344,7 @@ class Navire:
         r,t,h=s.d['roulis']; s.piv.rotation_euler=(math.radians(t)*sin(tau*x+1.1),math.radians(r)*sin(tau*x),0); s.piv.location=(0,0,h*sin(tau*x+.6)); bpy.context.view_layer.update()
     def tourne(s,k): s.cap.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
 if __name__=='__main__':
+    sys.modules['navires']=sys.modules['__main__']   # navires_boreens.py travaille sur ce module-ci, pas sur une copie
     import time; t0=time.time(); nom,mode=sys.argv[1:3]; matieres_navires(); N=Navire(nom); print('monté',round(time.time()-t0),'s',sum(len(o.data.polygons) for o in bpy.data.objects if o.type=='MESH'),'faces',flush=True)
     if mode in('essai','rendu'):
         sc=eclaire(int(os.environ.get('ECH','14')),int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); mer_rebond(); eau_plate(); sc.render.use_persistent_data=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=4; sc.cycles.use_denoising=True
@@ -383,7 +386,7 @@ if __name__=='__main__':
         for k in (sys.argv[4] if len(sys.argv)>4 else '0.1.2.3.4').split('.'): N.tourne(k); sc.render.filepath=f'{D_}/reflet-{g}_{k}.png'; bpy.ops.render.render(write_still=True)
         print('FINI reflet',round(time.time()-t0),'s')
     if mode=='ombre':
-        import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
+        import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155),'nor-barque':(180,130,80,70),'nor-drakkar':(290,220,130,120),'nor-grand-drakkar':(380,290,165,155),'mor-barque':(180,130,80,70),'mor-galere':(290,220,130,120),'mor-vaisseau':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
         def points():
             dg=bpy.context.evaluated_depsgraph_get(); Q=[]
             for o in bpy.context.scene.objects:

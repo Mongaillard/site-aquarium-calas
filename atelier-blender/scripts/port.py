@@ -73,6 +73,7 @@ def halle_mage(H):
     z=H+2.75+.54+.62+.14; O+=[cyl('sommet',(px,py,z-.06),.92,.92,.10,X.blanc,36)]+[tube('gri',[(px+.72*cos(b),py+.72*sin(b),z),(px+.88*cos(b),py+.88*sin(b),z+.55),(px+.62*cos(b),py+.62*sin(b),z+1.05)],lambda u:.075*(1.05-.85*u),X.dore,res=3) for b in np.linspace(0,tau,7)[:-1]]+MB.gemme_((px,py,z+.10),1.55,X.gemme,.26)
     return O
 def port(vent=-TOUR+.1):
+    if getattr(X,'boreal',False): import boreens_port; return boreens_port.port_b(vent)   # les Boréens ont leur propre port, sur la même emprise
     graine(77); random.seed(77); O=[]; H=.52
     # la terre, derrière ; le môle ; les pontons
     r=autour(4.75,5.0,.36,5); O+=terre_battue(lambda a:min(r(a),.55/max(.001,-sin(a))) if sin(a)<0 else r(a),.72)
@@ -100,3 +101,4 @@ def port(vent=-TOUR+.1):
     O+=verdure([q for q in bord(4.75,4.55,80,.88,1.08,lambda x,y:y<-.1,5)]); return O
 def matieres_port():
     NV.X=X; m=NV.matieres_navires; import batis as B; av=(B.matieres_batis,NV.matieres_batis,NV.matieres_vives); NV.matieres_batis=NV.matieres_vives=lambda:None; m(); NV.matieres_batis,NV.matieres_vives=av[1:]; X.mousse_eau=m_uni('mousse_eau',(.035,.075,.030),.9,0,.4,14)
+    if getattr(X,'boreal',False): import coques_nor; coques_nor.matieres_nor(); X.mousse_eau=m_uni('mousse_eaub',(.050,.062,.030),.9,0,.4,14)
