@@ -9,9 +9,11 @@ import time,collections; t0=time.time(); dit=lambda *a:print(*a,round(time.time(
 ALLEGE={'m-hoplite':.16,'m-triton':.16,'m-':.18,'roc':.10,'arc':.30,'gou':.35,'ecailles':.5,'s':.5}
 MAILLES={'dragon':.070,'neige':.19,'neigef':.19,'pilier':.19,'tresse':.18,'manche':.18,'montant':.18,'lien':.17,'ecu':.17,'moellons':.24,'noeud':.12,'rayon':.17,'umbo':.12,'galon':.16}   # (les Boréens) la maille d'une pièce ronde ou molle, en mètres, quand ce n'est pas celle de tout le monde : une tête de proue fine, une neige large
 if NOM=='boreens/remparts': MAILLES|={'pilier':.30,'neige':.25,'bannb':.24,'baguette':.24,'poteau':.24,'chevron':.24}; ALLEGE|={'moellons':.40,'poteau':.5,'pilier':.4}   # deux mille mètres de pièces rondes sur une seule image : un rempart se tient plus loin de l'œil
+COMPTE=collections.Counter()
 def maille_os(n,o):
-    """(les Sans-Repos) un crâne garde ses orbites quelle que soit sa taille ; un os long, ses deux têtes"""
-    return max(.022,.17*max(o.dimensions)) if n.startswith('os_crane') else .085 if n.startswith('os_') else {'flamme':.11,'vasque':.10,'cote':.09}.get(n,.13)
+    """(les Sans-Repos) un crâne garde ses orbites quelle que soit sa taille, un crâne de géant reste rond ; un os long, ses deux têtes. Un rempart se tient plus loin de l'œil"""
+    loin=1.45 if GENRE=='remparts' else 1; d=max(o.dimensions)
+    return max(.022,(.17 if d<.7 else .075)*d)*min(loin,1.3) if n.startswith('os_crane') else loin*(.085 if n.startswith('os_') else {'flamme':.11,'vasque':.10,'cote':.09,'moellons':.17}.get(n,.13))
 def image_plaquee(me): return any(m and m.node_tree and any(n.type=='TEX_IMAGE' and n.image for n in m.node_tree.nodes) for m in me.materials)
 def frontieres(me):
     """les points qu'on peut déplacer sans salir une couleur : tous, sauf ceux où deux matières se touchent (bande d'un drapeau, galon d'une bannière) et ceux où se coud une image plaquée. None : aucun à protéger"""
@@ -26,7 +28,7 @@ def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
-    if n=='equipier' or GENRE=='remparts' and k==1 and not NOM.startswith('boreens/'): return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
+    if n=='equipier' or GENRE=='remparts' and k==1 and not NOM.startswith(('boreens/','morts/')): return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
     taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=(n.startswith('m-') or n=='dragon') and len(me.polygons)>200
     if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
@@ -82,7 +84,7 @@ def rassemble(O):
         for nom,v in(('co0',c),('gen0',g),('no0',no.reshape(-1,3))): at=me.attributes.new(nom,'FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',v.reshape(-1).astype(np.float32))
         if me.uv_layers.active and image_plaquee(me):   # une image plaquée garde ses repères : le dépliage pour la cuisson les remplacerait
             uv=np.zeros((len(me.loops),3),np.float32); d=np.empty(len(me.loops)*2,np.float32); me.uv_layers.active.data.foreach_get('uv',d); uv[:,:2]=d.reshape(-1,2); me.attributes.new('uv0','FLOAT_VECTOR','CORNER').data.foreach_set('vector',uv.reshape(-1))
-        q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q)
+        q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q); COMPTE[o.name.split('.')[0]]+=len(me.polygons)
     bpy.data.batch_remove(O)
     bpy.context.view_layer.update()
     if len(P)>500: return fusionne(P)
@@ -121,6 +123,7 @@ if __name__=='__main__':
         else: O=PLANS[NOM][0](); ici(O,(0,0,0),TOUR)
         bpy.context.view_layer.update(); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in avant and o not in set(O)]
     dit('monté',len(O)); B=rassemble(O); me=B.data; GENRE=='remparts' and R3.coupe(B); dit('un bloc',len(me.polygons),'facettes')
+    if os.environ.get('COMPTE'): dit(COMPTE.most_common(16)); os._exit(0)   # (ce que pèse chaque sorte de pièce, sans rien cuire)
     [rattache(m) for m in {x for x in me.materials if x and x.node_tree}]
     # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
     from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=[V((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_))) for e_,k_ in((.20,12),(.46,16),(.80,14),(1.18,8),(1.5,2)) for a_ in (2*math.pi*(j_+.37*e_)/k_ for j_ in range(k_))]; R_=[R_[i_] for i_ in g_.permutation(len(R_))]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
