@@ -169,7 +169,8 @@ export default {
     if (env.DEBIT && !(await env.DEBIT.limit({ key: requete.headers.get('CF-Connecting-IP') || 'inconnue' })).success) return refus(429, 'Trop de connexions, réessayez dans une minute');
 
     if (demande) {
-      const code = lireCode(decodeURIComponent(demande[1]));
+      let code = null;
+      try { code = lireCode(decodeURIComponent(demande[1])); } catch { /* une adresse mal écrite */ }
       if (!code) return refus(404, 'Ce n’est pas un code');
       return env.SALON.getByName(code).fetch(new Request(new URL(`/salon/${code}`, url), requete));
     }

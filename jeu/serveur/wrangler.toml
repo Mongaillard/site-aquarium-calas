@@ -2,7 +2,7 @@
 #   npx wrangler dev       l'essaie sur cet ordinateur, sans compte
 #   npx wrangler deploy    le met en ligne, sur le compte Cloudflare connecté
 
-name = "relais"
+name = "au-doigt-relais"
 main = "worker.js"
 compatibility_date = "2026-12-24"
 
@@ -18,7 +18,7 @@ new_sqlite_classes = ["Salon"]
 # Au plus soixante connexions par minute et par adresse (à peu près : le compte se tient dans chaque centre de Cloudflare).
 [[ratelimits]]
 name = "DEBIT"
-namespace_id = "1001"
+namespace_id = "7301"
 
   [ratelimits.simple]
   limit = 60

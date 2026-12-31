@@ -95,7 +95,7 @@ function plateforme(plus = {}) {
 console.log('=== Le relais chez Cloudflare ===\n--- À l’entrée ---');
 {
   const p = plateforme({ ORIGINES: 'capacitor://localhost, https://jeu.exemple', DEBIT: { limit: async ({ key }) => ({ success: key !== '6.6.6.6' }) } });
-  check('ce qui n’est pas une connexion au jeu est renvoyé', (await p.demander('/')).status === 200 && (await p.demander('/autre')).status === 404 && (await p.demander('/nouveau', { 'x-upgrade': 'non' })).status === 426 && (await p.demander('/salon/OOO')).status === 404);
+  check('ce qui n’est pas une connexion au jeu est renvoyé', (await p.demander('/')).status === 200 && (await p.demander('/autre')).status === 404 && (await p.demander('/nouveau', { 'x-upgrade': 'non' })).status === 426 && (await p.demander('/salon/OOO')).status === 404 && (await p.demander('/salon/%')).status === 404);
   check('une autre page ne peut pas s’en servir ; l’application, si', (await p.demander('/nouveau', { origin: 'https://ailleurs.exemple' })).status === 403 && (await p.demander('/nouveau', { origin: 'capacitor://localhost' })).status === 101);
   check('trop de connexions de la même adresse : non', (await p.demander('/nouveau', { 'cf-connecting-ip': '6.6.6.6' })).status === 429);
   const c = await p.entrer('/salon/BCDFG', 'ana');

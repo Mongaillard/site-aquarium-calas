@@ -54,7 +54,7 @@ Dans le vrai moteur de Cloudflare, toujours sur cet ordinateur et sans compte :
 
 1. Un compte Cloudflare (le gratuit suffit pour commencer).
 2. `cd jeu/serveur && npx wrangler login && npx wrangler deploy`. La commande donne l'adresse :
-   `https://relais.<compte>.workers.dev`, donc `wss://relais.<compte>.workers.dev` pour le jeu. Un nom de domaine à soi est
+   `https://au-doigt-relais.<compte>.workers.dev`, donc `wss://au-doigt-relais.<compte>.workers.dev` pour le jeu. Un nom de domaine à soi est
    préférable : l'adresse est inscrite dans chaque application installée.
 3. L'essayer : `node test/relais.test.mjs wss://…`
 4. La mettre dans `js/en-ligne-config.js` (`RELAIS`), avec l'adresse publique du jeu (`PAGE_DU_JEU`) pour les liens
