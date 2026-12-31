@@ -75,6 +75,11 @@ def pan_(A,X,G,bas,zc,mat,w=.075,z1=.26,etoile=True,bord=None):
     for k in(0,1): O.append(drape(A,'lisere',[[(l[-k][0]*1.0+(-1 if k==0 else 1)*e,l[-k][1]-.006,l[-k][2]) for e in(-.007,.007)] for l in pan],b,bas,.008))
     if etoile: l=pan[12]; O.append(cousu(etoile_((0,min(p[1] for p in l)-.014,l[0][2]),(0,-1,.1),.046,X.or_),A,bas(np.array([0,-.15,l[0][2]]))))
     return O
+def sous_ceinture(O,zc):   # le bas de la cuirasse s'arrête derrière le jonc du haut : elle ne perce plus la ceinture
+    import bmesh
+    for o in O:
+        if o.name.startswith('cuirasse'): bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,zc+.046),plane_no=(0,.06,1),clear_inner=True); bm.to_mesh(o.data); bm.free()
+    return []
 def ceinture_m(A,X,zc,d=.040,gemme=True,mat=None,bord=None):
     gd=lambda C,D:(C[:,2]>zc-.12)&(C[:,2]<zc+.14)&(np.abs(C[:,0])<.28); O=[bande(A,'ceinture',(0,0,zc+.022),(0,.06,1),.070,mat or X.cuir,d,gd,epais=.012,lisse=1)]; yb=_devant(O[0],zc+.018); O+=[bande(A,'jonc',(0,0,zc+.022+z),(0,.06,1),.011,bord or X.or_,d+.006,gd,epais=.010,lisse=1) for z in(-.032,.032)]
     if gemme: O+=[rosace(A,X,zc+.018,yb-.004,'pelvis',1.0),lie(boule_('gemme',(0,yb-.028,zc+.018),.021,X.cristal,(1,.6,1),3),A['arm'],'pelvis')]
@@ -234,7 +239,7 @@ def arbalete_astrale(X):
 # ---- le garde runique : cuirasse d'argent, jupe de la robe fendue, épée et écu gravés de runes qui luisent
 def garde_runique(X):
     matieres_mages2(X); A=corps_mage(X,.78,.46,ref='soldat'); zc=A['mes']['zc']; O=peau_m(A,X)+tunique_m(A,X,X.violet,zc,X.or_,.92,.640,1.50)+braies_m(A,X,X.nuit)+bottes_(A,X,.38,X.violetc,X.argent)+cuirasse_m(A,X); O+=[peau(A,'pagne',lambda C,D:(C[:,2]>.36)&(np.abs(C[:,0])<.110),X.manteau,.036,1,.008,[((0,0,.480),(0,0,1)),((0,0,zc+.01),(0,0,-1))],forme=jupe_(zc,.040,.13,7,.42),groupes=('helper-skirt',)),peau(A,'galon-pagne',lambda C,D:(C[:,2]>.36)&(np.abs(C[:,0])<.110),X.or_,.040,1,.008,[((0,0,.462),(0,0,1)),((0,0,.492),(0,0,-1))],forme=jupe_(zc,.040,.13,7,.42),groupes=('helper-skirt',))]
-    panneau(O[-2],X,-.125,.125,.478,zc+.01,X.m_panc); O+=[peau(A,'tassette',lambda C,D:(C[:,2]>.5)&(np.abs(C[:,0])>.100),X.plate,.036,1,.010,[((0,0,.830),(0,0,1)),((0,0,zc+.01),(0,0,-1))],forme=jupe_(zc,.012,.12,7),groupes=('helper-skirt',))]; grave(A,X,O); O+=ceinture_m(A,X,zc,.056)+plaques_m(A,X)+cape_m(A,X,X.manteau,X.or_,bas=.50)+heaume_m(A,X,crin=X.crin)+visage(A,X,SOURCILS); A['outils']={'epee':epee_runique(X),'bouclier':ecu_lune(X)}; A['O']=O; return A
+    panneau(O[-2],X,-.125,.125,.478,zc+.01,X.m_panc); O+=[peau(A,'tassette',lambda C,D:(C[:,2]>.5)&(np.abs(C[:,0])>.100),X.plate,.036,1,.010,[((0,0,.830),(0,0,1)),((0,0,zc+.01),(0,0,-1))],forme=jupe_(zc,.012,.12,7),groupes=('helper-skirt',))]; grave(A,X,O); O+=sous_ceinture(O,zc)+ceinture_m(A,X,zc,.056)+plaques_m(A,X)+cape_m(A,X,X.manteau,X.or_,bas=.50)+heaume_m(A,X,crin=X.crin)+visage(A,X,SOURCILS); A['outils']={'epee':epee_runique(X),'bouclier':ecu_lune(X)}; A['O']=O; return A
 # ---- le hallebardier : longue robe serrée sous une cuirasse courte, capuche, croissant d'argent
 def hallebardier(X):
     matieres_mages2(X); A=corps_mage(X,.70,.42,ref='sol-soldat',nue=True); zc=A['mes']['zc']; ep=A['mes']['ep']; O=peau_m(A,X,True)+corsage_(A,X.manteau,zc,ep); r,G,bas=robe_longue(A,X,X.manteau,X.or_,zc,.110,14,.040,.20,filet=False); O+=r+pan_(A,X,G,bas,zc,X.violet,.080,.24)+cuirasse_m(A,X,signe=True,cou=False)+ceinture_m(A,X,zc,.050)+manches_(A,X.manteau,.95,.020,None,1.50)+plaques_m(A,X)+capuche_(A,X,X.violet,X.or_,leve=.016)+visage(A,X,SOURCILS)
@@ -265,7 +270,7 @@ def guerisseuse(X):
     O+=[lie(o,A['arm'],'head') for o in t.pose([maille(o) for o in cs])]; O+=visage(A,X,((-.024,-.004),(-.010,.0035),(.008,.0065),(.030,-.004)),.0026,1.05); A['outils']={'trident':baton_cristal(X,1.90)}; A['O']=O; return A
 # ---- le porte-égide : lourde armure d'argent, pavois de cristal
 def porte_egide(X):
-    matieres_mages2(X); A=corps_mage(X,.95,.60,ref='atl-soldat',nue=True); zc=A['mes']['zc']; O=peau_m(A,X)+tunique_m(A,X,X.manteau,zc,X.or_,.92,.560)+braies_m(A,X,X.mailles)+cuirasse_m(A,X)+ceinture_m(A,X,zc,.066); O+=[peau(A,'faude',lambda C,D:C[:,2]>.5,X.plate,d,1,.010,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1))],forme=jupe_(zc,.0,.11),groupes=('helper-skirt',)) for z0,z1,d in((.930,1.030,.034),(.860,.950,.044),(.790,.880,.052))]
+    matieres_mages2(X); A=corps_mage(X,.95,.60,ref='atl-soldat',nue=True); zc=A['mes']['zc']; O=peau_m(A,X)+tunique_m(A,X,X.manteau,zc,X.or_,.92,.560)+braies_m(A,X,X.mailles)+cuirasse_m(A,X); O+=sous_ceinture(O,zc)+ceinture_m(A,X,zc,.066)+[peau(A,'faude',lambda C,D:C[:,2]>.5,X.plate,d,1,.010,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1))],forme=jupe_(zc,.0,.11),groupes=('helper-skirt',)) for z0,z1,d in((.930,1.030,.034),(.860,.950,.044),(.790,.880,.052))]
     O+=plaques_m(A,X); from cavaliers import plaques_jambes; ac=X.acier; X.acier=X.plate; O+=plaques_jambes(A,X); X.acier=ac; grave(A,X,O); O+=heaume_m(A,X,ailes=True,croissant=True)+poils_m(A,X,True)+visage(A,X,SOURCILS)+cape_m(A,X,X.violet,X.or_,bas=.46); A['outils']={'epee':epee_runique(X,.60,.074),'pavois':pavois_egide(X)}; A['O']=O; return A
 # ---- l'apprenti : un gamin en robe trop grande, bonnet mou, il lance des boules d'étoile à la fronde
 def apprenti(X):

@@ -27,7 +27,7 @@ T_.update({'orc-cogneur':comme('milicien','cogneur',echelle=1.10),
  'orc-gros-bouclier':comme('pavoisier','grosbouclier',echelle=1.12),'orc-caillasseur':comme('frondeur','caillasseur',echelle=.88),'orc-artificier':comme('sapeur','artificier',echelle=.92),'orc-briseur':comme('sapeur','briseur',echelle=1.20,cadre=(520,580,250,370)),
  'orc-chamane':comme('pretresse','chamane',echelle=1.02),'orc-troll':comme('milicien','troll',echelle=1.95,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(780,860,390,580)),
  'mage-novice':comme('villageois','novice'),'mage-garde':comme('milicien','garde_runique',echelle=1.02),'mage-hallebardier':comme('lancier','hallebardier',echelle=1.02),'mage-arcaniste':comme('arbaletrier','arcaniste'),
- 'mage-guerisseuse':comme('pretresse','guerisseuse'),'mage-egide':comme('pavoisier','porte_egide',echelle=1.05),'mage-apprenti':comme('frondeur','apprenti',echelle=.92),'mage-alchimiste':comme('sapeur','alchimiste',cadre=(400,440,200,290)),
+ 'mage-guerisseuse':comme('pretresse','guerisseuse',portrait=(dict(MV._R0,dos=(-1,0,-2),regard=(-4,2,-8),main=(-.455,-.270,1.105),prise_r=1.105,coude_r=(-.60,.45,-.70),main_l=('pend',14,4,16)),(1.42,.66,16,8))),'mage-egide':comme('pavoisier','porte_egide',echelle=1.05),'mage-apprenti':comme('frondeur','apprenti',echelle=.92),'mage-alchimiste':comme('sapeur','alchimiste',cadre=(400,440,200,290)),
  'mage-golem':comme('milicien','golem',echelle=1.30,gestes={**T_['milicien']['gestes'],**GESTES_TROLL},cadre=(520,580,250,370)),
  'mage-mage':comme('pretresse','mage',portrait=(MV._R0,(1.50,.80,16,6)))})
 # ---- les Solariens (soleil.py)
