@@ -61,7 +61,7 @@ def fige(o,q):
     o.data.vertices.foreach_set('co',np.asarray(q,'f4').ravel()); o.data.update()
 # ---- toute la garde-robe d'un personnage, de la première couche à la dernière
 RANG=dict(braies=0,tunique=1,corsage=1,manches=1,jupe=2,robe=2,gilet=3,basque=3,tablier=4,bavette=4,pagne=5,pan=5,etole=5,manche=5,col=6,echarpe=6,camail=6,mantelet=6,capuche=7,cape=8,manteau=6,houppelande=6,grandcape=8)
-LARGEUR={'galon':.024,'jupe':.028,'galon-bas':.070,'ourlet-m':.022,'galon-camail':.022,'bord-etole':.016,'bord-pan':.016,'lisere':.016,'galon-pagne':.022,'ourlet-cape':.022,'galon-manche':.024,'ourlet':.012,'pan':.024}
+LARGEUR={'galon':.024,'lisere-m':.009,'jupe':.028,'galon-bas':.070,'ourlet-m':.022,'galon-camail':.022,'bord-etole':.016,'bord-pan':.016,'lisere':.016,'galon-pagne':.022,'ourlet-cape':.022,'galon-manche':.024,'ourlet':.012,'pan':.024}
 RIGIDES=('cuirasse','besace','chapeau','ruban','ceinture','spalliere','brassard','selle','tapis','caparacon','robe-cheval','chanfrein','bandouliere')
 FOURRURES=('loup','fourrure','ours','fondpoil','noirci','argent','mailles')
 def pts(o): P=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('co',P); return P.reshape(-1,3)
@@ -275,7 +275,7 @@ def pas_dans_les_tissus(A,X,V2):
         m=c.modifiers.new('os','ARMATURE'); m.object=A['arm']; o_=[m_ for m_ in L[0].modifiers if m_.type=='ARMATURE'][0]; m.use_deform_preserve_volume=o_.use_deform_preserve_volume; m=c.modifiers.new('large','DISPLACE'); m.strength=e; m.mid_level=0; A['O'].append(c); return c
     j=peau(A,'jambes',lambda C,D:(C[:,2]<1.0*kz)&(np.abs(C[:,0])<.34)&(D['hand_l']+D['hand_r']+D['lowerarm_l']+D['lowerarm_r']<.2),X.chair,.010,0,lisse=3); j.hide_render=True; A['O'].append(j); j_=sans_pied(j)
     dur=[(o,pts(o)) for o in A['O'] if o not in(j,j_) and o not in V2 and arme(o) and base(o) not in('poils','frange','galon','etoile','rune','surpiqure','lisere','peau','manche','manches') and not base(o).startswith('ourlet')]
-    dur=[(o,P[P[:,2]<.95*kz][::3]) for o,P in dur if P[:,2].min()<.86*kz and np.ptp(P,0).max()>.05]; T={}
+    dur=[(o,P[P[:,2]<.95*kz][::3]) for o,P in dur if len(P) and P[:,2].min()<.86*kz and np.ptp(P,0).max()>.05]; T={}
     for o in V2: n=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('normal',n); T[o]=(cKDTree(pts(o)),n.reshape(-1,3))
     rang=lambda o:sum(dedans((lambda P:P[P[:,2]<.9*kz][::5])(pts(u)),o,*T[o])>.6 for u in V2 if u is not o)
     faits=[]; avant_={o:fige_(o,0) for o in V2}

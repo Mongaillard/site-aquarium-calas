@@ -186,9 +186,9 @@ def genouilleres(A,X,mat,z0=.375,z1=.560,large=1.15,ec=.020):
     for s in(1,-1):
         o=peau(A,'genouillere',lambda C,D:j_(C,D)&(C[:,2]>z0-.06)&(C[:,2]<z1+.06)&(C[:,0]*s>0),mat,lambda Q:ec+.010*np.exp(-((Q[:,2]-JAMBE*kz)/.045)**2),1,.008,[((0,0,z0),(0,0,1)),((0,0,z1),(0,0,-1)),((0,.012,0),(0,-1,0))],lisse=4,groupes=('body',)); Q=np.array([v.co for v in o.data.vertices]); cx=Q[:,0].mean(); a=np.arctan2(Q[:,0]-cx,-(Q[:,1]-.045)); bro_(o,np.stack([.5+a/(2*large),(Q[:,2]-z0)/(z1-z0)],1)); O.append(o)
     return O+[bande(A,'filet',(0,0,z),(0,0,1),.011,X.or_,ec+.008,lambda C,D:j_(C,D)&(C[:,1]<.028),groupes=('body',),epais=.005) for z in(z0+.004,z1-.004)]+[bande(A,'bride',(0,0,(z0+z1)/2-.03),(0,0,1),.020,X.cuirn,.011,lambda C,D:j_(C,D)&(C[:,1]>-.03),groupes=('body',),epais=.005)]
-def bandeau_a(A,X,z=.042,h=.029):
+def bandeau_a(A,X,z=.042,h=.029,f='atl-vague-or'):
     """le bandeau du camp, brodé de vagues claires, noué derrière"""
-    q=mesures_tete(A); Rx,Ry,cy=q['x']+.009,q['ry']+.010,q['cy']; X.b_bandeau=equipe_(X,borde_uv(drap_a('b_bandeau'),'atl-vague-or')); T=np.linspace(0,2*pi,73); g=[[(Rx*(1+e*.02)*sin(a),cy-Ry*(1+e*.02)*cos(a),q['yeux']+z+h*(k/3-.5)+.010*cos(a)*-1) for a in T] for k,e in((0,0),(1,1),(2,1),(3,0))]; o=maille(grille('bandeau',g,X.b_bandeau)); bro_(o,[(a/(2*pi)*4,k/3*.96+.02) for k in range(4) for a in T]); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.004; m.offset=1; O=[maille(o)]
+    q=mesures_tete(A); Rx,Ry,cy=q['x']+.009,q['ry']+.010,q['cy']; X.b_bandeau=equipe_(X,borde_uv(drap_a('b_bandeau'),f)); T=np.linspace(0,2*pi,73); g=[[(Rx*(1+e*.02)*sin(a),cy-Ry*(1+e*.02)*cos(a),q['yeux']+z+h*(k/3-.5)+.010*cos(a)*-1) for a in T] for k,e in((0,0),(1,1),(2,1),(3,0))]; o=maille(grille('bandeau',g,X.b_bandeau)); bro_(o,[(a/(2*pi)*4,k/3*.96+.02) for k in range(4) for a in T]); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.004; m.offset=1; O=[maille(o)]
     for s in(-1,1): P=[(s*(.006+.026*t),cy+Ry*1.04+.018*sin(t*3),q['yeux']+z-.015-.115*t) for t in np.linspace(0,1,8)]; O.append(objet('noeud',[(x+d,y,zz) for x,y,zz in P for d in(-.009,.009)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(7)],X.bleu,True))
     return [lie(_joint('bandeau',O),A['arm'],'head')]
 def pan_frise(A,X,B,bas,w,x0=0.,zh=None,ec=.022,h=.062,nom='pan',**k):

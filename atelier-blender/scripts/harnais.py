@@ -54,7 +54,7 @@ def tete_uw(H):
 def bridon(H,X,cuir=None,metal=None,larg=.022,pompon=None):
     """muserolle, frontal, têtière, montants, sous-gorge, mors et ses anneaux"""
     cuir=cuir or X.bride; metal=metal or X.or_; u,w,hh,d,n=tete_uw(H); t=lambda C:(C[:,1]<-1.0)&(C[:,2]>1.40); O=[]; b=lambda nom,p,nn,l,q,mt=cuir,dec=.007:O.append(bande(H,nom,(0,-p[0],p[1]),(0,-nn[0],nn[1]),l,mt,dec,q,groupes=('body',),epais=.006))
-    b('muserolle',hh(.64,0),d,larg*1.25,lambda C,D:t(C)&(u(C)>.5)&(u(C)<.8)); inc=np.array(hh(.86,-.03))-np.array(hh(.10,-.012)); inc/=np.linalg.norm(inc); pn=np.array([-inc[1],inc[0]]); b('montant',hh(.10,-.012),pn,larg,lambda C,D:t(C)&(u(C)>.02)&(u(C)<.85)&(np.abs(C[:,0])>.025)&(D['tete']>.4)); b('frontal',hh(.105,.05),d,larg*1.1,lambda C,D:t(C)&(u(C)<.25)&(w(C)>.0),metal if pompon else cuir,.009)
+    b('muserolle',hh(.64,0),d,larg*1.25,lambda C,D:t(C)&(u(C)>.5)&(u(C)<.8)&(D['tete']>.5)); inc=np.array(hh(.86,-.03))-np.array(hh(.10,-.012)); inc/=np.linalg.norm(inc); pn=np.array([-inc[1],inc[0]]); b('montant',hh(.10,-.012),pn,larg,lambda C,D:t(C)&(u(C)>.02)&(u(C)<.85)&(np.abs(C[:,0])>.025)&(D['tete']>.4)); b('frontal',hh(.105,.05),d,larg*1.1,lambda C,D:t(C)&(u(C)<.25)&(w(C)>.0),metal if pompon else cuir,.009)
     q=np.array(hh(.075,-.02)); g=np.array(hh(.34,-.150))-q; g/=np.linalg.norm(g); b('sous-gorge',q,np.array([-g[1],g[0]]),larg*.8,lambda C,D:t(C)&(u(C)>-.06)&(u(C)<.42)&(w(C)<-.01)&(D['tete']>.4))
     for k in(1,-1):
         s,z=hh(.865,-.030); h=H['bv'].ray_cast(V((.4*k,-s,z)),V((-k,0,0)))[0]; x=h.x+k*.008; O.append(lie(maille(tube('anneau',[(x,-s+.024*cos(a),z-.012+.024*math.sin(a)) for a in np.linspace(0,2*pi,15)[:-1]],.0052,metal,ferme=True,res=2)),H['arm'],'tete')); H.setdefault('mors',{})[k]=np.array([x,-s,z-.030])

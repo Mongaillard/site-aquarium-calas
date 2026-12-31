@@ -84,10 +84,14 @@ def chapeau_(A,X,mat,bord,h=.36,larg=.205,plie=.55,penche=-13,zf=.040):
             if hz<zs+.02: c=max(c,min(b,t.peau(a,min(hz,t.zt-.002))+.008) if hz<t.zt else 0)   # la calotte ne traverse jamais le crâne
             f=1+(.030*sin(3*a+u*8+ph[5])+.018*sin(5*a-u*13))*sin(pi*min(1,u*1.05))+froisse*(1+.8*sin(a+.5))*(.5+.5*sin(2*a+ph[0])); c*=f; l.append((cos(a)*c,yy+sin(a)*c*cos(ax),zf+zz-sin(a)*c*sin(ax)))
         G.append(l)
-    A['coiffe']=(t,zf); o=grille('chapeau',G,mat); md=o.modifiers.new('e','SOLIDIFY'); md.thickness=.0065; md.offset=1; sb=o.modifiers.new('s','SUBSURF'); sb.levels=sb.render_levels=1; O=[maille(o)]
+    A['coiffe']=(t,zf); o=grille('chapeau',G,mat); md=o.modifiers.new('e','SOLIDIFY'); md.thickness=.0065; md.offset=1; sb=o.modifiers.new('s','SUBSURF'); sb.levels=sb.render_levels=1; 
+    bro={getattr(X,'manteau',0):getattr(X,'m_chap',0),getattr(X,'violet',0):getattr(X,'v_chap',0)}.get(mat)
+    if bro:      # le ciel brodé tout autour du cône, le côté gauche en miroir du droit : aucune couture à cacher
+        K=len(o.data.vertices)//len(G); a=np.repeat(np.arange(len(G)),K); j=np.tile(np.arange(K),len(G)); u=1-np.abs((j/K*2*pi+pi/2+pi)%(2*pi)-pi)/pi; v=np.where(a>9,(a-9-1.6)/(n-1.6),-1.); o.data.attributes.new('bro','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.stack([u,v,v*0],1).astype('f4').ravel()); o.data.materials[0]=bro
+    O=[maille(o)]
     def ruban(z,d): a_,r,_=t.cercle(z,.0075+d,64); w=max(0,(z-zf)/h); return [(cos(a)*max(k,b*(1-w)**.95+.0065+d),sin(a)*max(k,b*(1-w)**.95+.0065+d),z) for a,k,b in zip(a_,r,r0)]
     O.append(grille('ruban',[ruban(zf+.007,.001),ruban(zf+.009,.0045),ruban(zf+.022,.0045),ruban(zf+.034,.0045),ruban(zf+.036,.001)],bord)); O.append(maille(tube('ourlet',G[0],.0050,bord,ferme=True,res=2)))
-    y=ruban(zf+.022,.0045)[48][1]; O.append(etoile_((0,y-.004,zf+.022),(0,-1,.18),.026,X.or_,ep=.006)); return [lie(o,A['arm'],'head') for o in t.pose(O)]
+    y=ruban(zf+.034,.0045)[48][1]; O.append(etoile_((0,y-.010,zf+.034),(0,-1,.30),.026,X.or_,ep=.006)); return [lie(o,A['arm'],'head') for o in t.pose(O)]
 def foulard_(A,X,mat,tours=((.000,.016,.026),(.030,.008,.022),(-.030,.030,.024)),z0=None,bouts=True):
     """un foulard enroulé autour du cou : trois tours tordus, les bouts qui pendent sur la poitrine"""
     P=A['P']; F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); n0=np.array(A['B']['neck_01'][0],float); z0=z0 or n0[2]+.012; R=random.Random(5); O=[]; n=84; m=16
