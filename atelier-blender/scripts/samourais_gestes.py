@@ -23,10 +23,11 @@ def touche_sabre(C,t,f=courbe(_T,False)): return _s(C,f(t))
 GESTES_SABRE={'marche':dict(n=16,duree=1.0,f=marche_sabre,foulee=1.32),'repos':dict(n=12,duree=2.4,f=garde_sabre),'attaque':dict(n=14,duree=1.0,f=couper),'touche':dict(n=5,duree=.4,f=touche_sabre,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir(('epee',)),boucle=False)}
 # ---- l'arquebuse : il épaule, tire, encaisse ; la crosse au sol, il verse la charge et la bourre à la baguette
 import mouvements4 as M4
+_ARB=M4.arbalete
 BOUCHE=.800
 def arquebuse(C,p,bag=0):
     """comme l'arbalète (M4.arbalete), la main droite peut glisser le long du canon : recul_r, sa place ; bag 0 : la baguette sous le canon, 1 : dans la main droite, bourre = ce qui en est entré"""
-    p=dict(p); rr=p.pop('recul_r',0.); bo=p.pop('bourre',0.); av=p['avance']; G=np.array(p['G'],float); r=M4.arbalete(C,p,1); q=r[0]
+    p=dict(p); rr=p.pop('recul_r',0.); bo=p.pop('bourre',0.); av=p['avance']; G=np.array(p['G'],float); r=_ARB(C,p,1); q=r[0]
     if rr>0:
         p2=dict(p); k=p2.pop('tient_r'); w,f,n=(np.array(p2.pop(x),float) for x in('wr','fr','nr')); fer=p2.pop('ferme_r')
         if k>.999: q['prise_r']=rr; q.pop('main_r',None)

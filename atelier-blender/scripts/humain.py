@@ -92,6 +92,7 @@ def habille(o,arm,mat,sub=1,epais=0):
 def lie(o,arm,os_,mat=None):
     """objet rigide, posé en repère du monde (pose de repos), qui suit un os"""
     if mat: o.data.materials.clear(); o.data.materials.append(mat)
+    if o.type=='CURVE': from tenues import maille; o=maille(o)      # une courbe n'aurait suivi aucun os : elle devient un maillage
     mw=o.matrix_world.copy()
     if o.type=='MESH': o.data.transform(mw); o.matrix_world=M.Identity(4); g=o.vertex_groups.new(name=os_); g.add(range(len(o.data.vertices)),1,'REPLACE'); a=o.data.attributes.new('repos','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',np.array([v.co for v in o.data.vertices],dtype='f4').ravel()); m=o.modifiers.new('os','ARMATURE'); m.object=arm
     return o

@@ -134,7 +134,7 @@ def mon(N=512):
 def robe(W=1536,H=620):
     """le bas de la robe de la prêtresse : des vagues d'or et de bleu sur la soie ivoire, des rameaux fleuris au-dessus ; le fond reste nu"""
     T=Toile(W,H,CREME,rx=True)
-    for x,k,s,g in((230,250,1,2),(640,170,-1,5),(1010,235,1,8),(1370,150,-1,11)): vague(T,x,H-60,k,s,10,7,fond=NUIT*1.6,graine=g)
+    for x,k,s,g in((230,250,1,2),(640,170,-1,5),(1010,235,1,8),(1370,150,-1,11)): vague(T,x,H-60,k,s,10,7,fond=np.array([.030,.110,.46]),graine=g)
     for x0,x1,p in((330,560,70),(1120,1300,62),(720,860,56)): ecailles(T,H-96,H-56,p,OR*.9,x0,x1)
     rameau(T,[(60,300),(170,210),(300,170),(420,60)],((.12,-22,26),(.32,26,38),(.50,-30,30),(.70,22,42),(.88,-20,26),(1.,0,8)),7,2.5,2); rameau(T,[(780,270),(880,180),(1010,140),(1120,50)],((.14,22,28),(.36,-26,40),(.56,28,30),(.76,-22,38),(.92,14,24),(1.,0,8)),7,2.5,8)
     R=np.random.default_rng(7); [bouton(T,R.uniform(0,W),R.uniform(60,H-250),R.uniform(6,10),R.uniform(0,6.3)) for _ in range(12)]

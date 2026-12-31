@@ -219,10 +219,10 @@ def archere(X):
     # l'avant-bras lacé de cuir
     O+=[bande(A,'brassard',*avantbras(A,c,.58,.95),X.cuir2,.0085,(lambda c:lambda C,D:D['lowerarm_'+c]+D['hand_'+c]>.5)(c),groupes=('body',),epais=.006) for c in 'lr']+[bande(A,'lien-r',avantbras(A,c,k,k)[0],avantbras(A,c,k,k)[1],.010,X.rouge,.0145,(lambda c:lambda C,D:D['lowerarm_'+c]+D['hand_'+c]>.5)(c),groupes=('body',),epais=.005) for c in 'lr' for k in(.66,.88)]
     O+=visage(A,X)+cheveux_s(A,X)+fleurs_cheveux(A,X); A['outils']=arc_s(X); A['O']=O; return A
-def laniere(A,X,objs,x0,x1,mat,w=.026,z0=None,d=.004,dos=1.10,nom='bretelle'):
+def laniere(A,X,objs,x0,x1,mat,w=.026,z0=None,d=.004,dos=1.10,nom='bretelle',cotes=(1,-1)):
     """une bretelle posée sur l'habit : de la ceinture à l'épaule, puis dans le dos ; elle s'écarte du cou en montant"""
     dz,zc=A['dz'],A['mes']['zc']; B=appui(objs); O=[]; ce=1.235+dz; w_=poids_buste(A)
-    for k in(1,-1):
+    for k in cotes:
         P=[]
         for a in np.linspace(-62,232,46):
             t=math.sin(rad(max(0,min(180,a)))) if 0<=a<=180 else 0.; x=k*(x0+(x1-x0)*t); u=np.array([0,-cos(rad(a)),sin(rad(a))]); o=np.array([x,0,ce])+u*.5; h=[b.ray_cast(V(o),V(-u))[0] for b in B]; h=[np.array(q) for q in h if q is not None]
