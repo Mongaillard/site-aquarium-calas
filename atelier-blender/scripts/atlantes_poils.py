@@ -68,7 +68,7 @@ def tresses(A,X,mat,court=False,graine=3):
     O.append(brins(A,'folles',L_,mat)); return O
 def chevelure(A,X,casque=None,court=False,barbe_=True,heros=False):
     nom=A['vis']['nom']
-    if nom[:4] in('mag-','sam-'): import poils_neufs; return poils_neufs.chevelure(A,X,casque,barbe_)
+    if nom[:4] in('mag-','sam-','jun-'): import poils_neufs; return poils_neufs.chevelure(A,X,casque,barbe_)
     mat=poil_(*COULEUR[nom])
     if nom=='atl-soldat' and heros:      # le champion : les mêmes cheveux bruns, longs et ondulés, une barbe courte
         return boucles(A,[mat],*((680,22) if FIN else (210,6)),.068,.0130,.0052,1.3,casque,poids=.8,ray=.00038 if FIN else .0015,ecart=.0017 if FIN else .0024,front=.15)+barbe(A,[mat],(1.,),dy=31,court=.45)

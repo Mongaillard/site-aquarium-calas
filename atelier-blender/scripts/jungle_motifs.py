@@ -35,6 +35,9 @@ def grecque_b(c=14):
 def grecque_c(c=14):
     """la ceinture : la clé écrue sur le cuir rouge"""
     T=T_(8*c*8,11*c,ROUGE*.72,rx=True); T.m[:]=1; T.h[:]=.3; T.px(CLE,0,2*c,c,CREME*.94,repete=True); [T.px(['#.'],0,y,c//2,OR,repete=True) for y in(4,11*c-4-c//2)]; T.ecrit('grecque-c')
+def grecque_n(c=14):
+    """la clé noire sur l'écru, aux mollets du colosse"""
+    T=T_(8*c*8,13*c,CREME,rx=True); T.m[:]=1; T.h[:]=.3; T.px(['#'],0,0,c,NOIR,repete=True); T.px(CLE,0,3*c,c,NOIR,repete=True); T.px(['#'],0,12*c,c,NOIR,repete=True); T.ecrit('grecque-n')
 def degres(c=13):
     """l'escalier rouge et bleu, au bas des robes et des manches ; se répète en largeur"""
     T=T_(16*c*4,15*c,CREME,rx=True); T.px(DEGRE,0,1*c,c,ROUGE,repete=True); T.px(DEGRE[4:6]+DEGRE[4:5],8*c,8*c,c,NUIT,repete=True); T.px(['#'],0,11*c,c,ROUGE,repete=True); T.px(['#'],0,13*c,c,NUIT,repete=True); T.ecrit('degres')
@@ -140,4 +143,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tatouage=tatouage,carquois=carquois); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tatouage=tatouage,carquois=carquois); [F[k]() for k in(sys.argv[1:] or F)]

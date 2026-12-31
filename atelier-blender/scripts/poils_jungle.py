@@ -9,7 +9,7 @@ LISIERE.update({
  'jun-chaman':(P_('1322,100 1345,108 1385,120 1400,150 1400,200 1412,240 1430,268 1448,298 1466,314 1490,318 1510,314 1535,308 1560,304 1600,320 1625,350 1622,400 1605,440 1600,480 1605,540 1620,580 1660,600 1900,600 1900,-90 1200,-90'),([0,40,80,115,140,155,166,176,190],[102,104,110,122,144,194,264,350,520]),1470)})
 COULEUR.update({'jun-guerrier':('jais_j',(.013,.011,.011)),'jun-chasseresse':('jais_k',(.015,.012,.012)),'jun-chaman':('gris_j',(.520,.505,.480))})
 def jade_():
-    m,t,p=nt('jade'); n=bruitr(t,38,5,rug=.6); k=ramp(t,n,[(.28,(.020,.060,.040)),(.48,(.060,.150,.095)),(.66,(.150,.270,.170)),(.86,(.330,.400,.270))]); L(t,creuse(t,k,.010,.5,(.02,.04,.03)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.24; p.inputs['Subsurface Weight'].default_value=.15; p.inputs['Subsurface Radius'].default_value=(.004,.010,.006); p.inputs['Coat Weight'].default_value=.4; p.inputs['Coat Roughness'].default_value=.08; return m
+    m,t,p=nt('jade'); n=bruitr(t,38,5,rug=.6); k=ramp(t,n,[(.28,(.008,.046,.026)),(.48,(.024,.125,.066)),(.66,(.070,.225,.120)),(.86,(.215,.350,.200))]); L(t,creuse(t,k,.010,.5,(.02,.04,.03)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.24; p.inputs['Subsurface Weight'].default_value=.15; p.inputs['Subsurface Radius'].default_value=(.004,.010,.006); p.inputs['Coat Weight'].default_value=.4; p.inputs['Coat Roughness'].default_value=.08; return m
 def chanvre_():
     m,t,p=nt('chanvre'); n=bruitr(t,160,3,(1,1,.2)); L(t,creuse(t,ramp(t,n,[(.3,(.150,.100,.048)),(.55,(.330,.240,.130)),(.8,(.480,.370,.220))]),.004,.7,(.05,.03,.015)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.85; return m
 def plume_v():

@@ -199,6 +199,8 @@ def vieux_maitre(A,X,mat,barbe_=True):
     C=[q_(0,b,c) for b,c in((556,1222),(580,1222),(620,1216),(670,1212),(730,1216),(800,1226))]; r=lambda u:s*float(np.interp(u,[0,.10,.3,.55,.85,1],[9,20,36,30,14,2])); O+=faisceau(A,[mat],np.array(C),r,den(1700,190),graine=3,depart=(0,.30),long_=(.40,1.),nom='barbiche',vague=.0010,plat=.8)
     return O+sourcils(A,mat,((34,306),(60,300),(100,293),(140,287),(172,292)),11,den(800,100),(.012,.024),(.75,.9))
 def chevelure(A,X,casque=None,barbe_=True):
-    nom=A['vis']['nom']; mat=poil_(*COULEUR[nom])
+    nom=A['vis']['nom']
+    if nom[:4]=='jun-': import poils_jungle; return poils_jungle.chevelure(A,X,casque,barbe_)
+    mat=poil_(*COULEUR[nom])
     if nom[:4]=='mag-': return {'mag-garde':blond,'mag-arcaniste':roux,'mag-messagere':tressee,'mag-alchimiste':moustachu}[nom](A,X,mat,casque,barbe_)
     return vieux_maitre(A,X,mat,barbe_) if nom=='sam-maitre' else (chignon_haut if nom=='sam-samourai' else queue_haute)(A,X,mat)

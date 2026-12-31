@@ -49,11 +49,11 @@ def noeud_obi(A,X,T,zc,a0,mat,longs_=(.20,.30),w=.026,k=1.,ec=.016,frange=None,b
             if frange: O.append(gland(X,P[-1],(0,0,-1),.075,.016,frange,False))
     return [g]+[coud(o,A,f) for o in O]
 # ---- le haut du kimono et ses manches
-def haut_s(A,X,mat,k=-.45,d=.016,amp=.012,ouvre=True,bas=-.10,creux=1.330,larg=.80):
+def haut_s(A,X,mat,k=-.45,d=.016,amp=.012,ouvre=True,bas=-.10,creux=1.330,larg=.80,col=(1.50,-.35)):
     """le buste du kimono, croisé en V, et le départ des manches ; k : où s'arrête la manche (négatif : sur le haut du bras)"""
     dz=A['dz']; zc=A['mes']['zc']; V_=[((0,-.1,creux+dz),(s*larg,0,-.50),(lambda s:lambda q:(q.y<-.01)and(q.x*s>=-.0005)and(q.x*s<.11)and(q.z>creux-.05+dz))(s)) for s in(1,-1)] if ouvre else []; C_=[]
     for c,s in(('l',1),('r',-1)): a,e,h,k_,l=axe_bras(A,c,'upperarm_' if k<0 else 'lowerarm_'); C_.append((a+e*l*(1+k if k<0 else k),-e,(lambda s:lambda q:q.x*s>.17)(s)))
-    o=peau(A,'corsage',lambda C,D:(tors_(D)+bras_(D)>.45)&(C[:,2]>zc+bas),mat,lambda Q:d+amp*st(np.abs(Q[:,0]),.20,.36)+plis(Q,18,.010,(1,1,.35)),1,.006,C_+[((0,0,1.50+dz),(0,-.35,-1))]+V_,groupes=('helper-tights',)); return [uv_manches(A,o)]
+    o=peau(A,'corsage',lambda C,D:(tors_(D)+bras_(D)>.45)&(C[:,2]>zc+bas),mat,lambda Q:d+amp*st(np.abs(Q[:,0]),.20,.36)+plis(Q,18,.010,(1,1,.35)),1,.006,C_+[((0,0,col[0]+dz),(0,col[1],-1))]+V_,groupes=('helper-tights',)); return [uv_manches(A,o)]
 def double_(o,mat):
     """la doublure : l'envers de l'étoffe prend une autre matière, et bouge avec elle"""
     o.data.materials.append(mat); o['double']=1

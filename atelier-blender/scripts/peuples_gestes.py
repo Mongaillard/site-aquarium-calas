@@ -52,6 +52,9 @@ T_.update({'mor-nu':comme('milicien','squelette_nu'),'mor-soldat':comme('milicie
 # ---- les Samouraïs (samourais.py)
 from samourais_gestes import GESTES_SABRE,GESTES_ARQ
 T_.update({'sam-general':comme('sapeur','general',echelle=1.06,cadre=(560,600,280,380)),'sam-samourai':comme('milicien','samourai',echelle=1.02,gestes=GESTES_SABRE),'sam-lancier':comme('lancier','lancier_sam'),'sam-archere':comme('archer','archere_sam'),'sam-paysanne':comme('villageois','paysanne'),'sam-arquebusier':comme('arbaletrier','arquebusier',gestes=GESTES_ARQ),'sam-pavois':comme('pavoisier','pavesier',echelle=1.05),'sam-pretresse':comme('pretresse','pretresse_s'),'sam-colosse':comme('sapeur','colosse',echelle=1.22,cadre=(620,680,310,470)),'sam-ninja':comme('milicien','ninja',gestes=GESTES_HACHE),'sam-cavalier':comme('cavalier','cavalier_s'),'sam-archere-montee':comme('archer-monte','archere_montee')})
+# ---- les Océlans (jungle.py)
+from jungle_gestes import GESTES_SARB
+T_.update({'jun-lancier':comme('lancier','lancier_j'),'jun-chasseresse':comme('archer','chasseresse_j',gestes=GESTES_SARB),'jun-colosse':comme('sapeur','colosse_j',echelle=1.24,cadre=(620,680,310,470))})
 from fauves_gestes import FAUVES
 T_.update(FAUVES)
 # le renard à neuf queues : les gestes du chacal, l'éventail en plus (repli, montée, ampleur, phase : samourais_renard.py)
