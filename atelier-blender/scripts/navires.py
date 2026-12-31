@@ -335,6 +335,7 @@ class Navire:
     def __init__(s,nom):
         if nom.startswith('nor-') and nom not in NAVIRES: import navires_boreens; NAVIRES.update(navires_boreens.NORD)   # la flotte des Boréens
         if nom.startswith('mor-') and nom not in NAVIRES: import navires_morts; NAVIRES.update(navires_morts.MORTS)   # la flotte des Morts-vivants
+        if nom.startswith('sam-') and nom not in NAVIRES: import navires_samourais; NAVIRES.update(navires_samourais.SAM)   # la flotte des Samouraïs
         s.nom=nom; s.d=NAVIRES[nom]; s.avant=set(bpy.data.objects); s.c,s.fixe,s.anime=s.d['f'](); s.piv=bpy.data.objects.new('pivot',None); s.cap=bpy.data.objects.new('cap',None); sc=bpy.context.scene.collection.objects; sc.link(s.piv); sc.link(s.cap); s.piv.parent=s.cap; s.mob=[]
         perdus=[o for o in bpy.context.scene.objects if o not in s.avant and o not in set(s.fixe) and o not in(s.piv,s.cap)]; print('égarés',len(perdus),{o.name.split('.')[0] for o in perdus} or ''); [bpy.data.objects.remove(o) for o in perdus]
         for o in s.fixe: o.parent=s.piv
@@ -390,7 +391,7 @@ if __name__=='__main__':
         for k in (sys.argv[4] if len(sys.argv)>4 else '0.1.2.3.4').split('.'): N.tourne(k); sc.render.filepath=f'{D_}/reflet-{g}_{k}.png'; bpy.ops.render.render(write_still=True)
         print('FINI reflet',round(time.time()-t0),'s')
     if mode=='ombre':
-        import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155),'nor-barque':(180,130,80,70),'nor-drakkar':(290,220,130,120),'nor-grand-drakkar':(380,290,165,155),'mor-barque':(180,130,80,70),'mor-galere':(290,220,130,120),'mor-vaisseau':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
+        import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155),'nor-barque':(180,130,80,70),'nor-drakkar':(290,220,130,120),'nor-grand-drakkar':(380,290,165,155),'mor-barque':(180,130,80,70),'mor-galere':(290,220,130,120),'mor-vaisseau':(380,290,165,155),'sam-barque':(180,130,80,70),'sam-jonque':(290,220,130,120),'sam-chateau-flottant':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
         def points():
             dg=bpy.context.evaluated_depsgraph_get(); Q=[]
             for o in bpy.context.scene.objects:
