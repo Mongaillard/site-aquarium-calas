@@ -62,8 +62,12 @@ def plumes(nom,L_,mat,graine=1,poids=None,A=None,os_=None,pointue=False):
     if pointue=='feuille': w_=np.where(T<.05,.10,np.sin(np.clip((T-.05)/.95,0,1)**1.08*pi)**.82*.97+.05)*np.where(T>.985,.25,1.)      # la longue feuille : large jusqu'aux trois quarts, la pointe fine
     elif pointue: w_=np.where(T<.10,.07,0)+np.where(T>=.10,np.sin(np.clip((T-.10)/.90,0,1)**.62*pi)**.80+.05,0)*np.where(T>.985,.25,1.); w_=np.where(T<.10,.07,w_)
     for p,d,f,l,w,c in L_:
-        c,pl=c if isinstance(c,tuple) else (c,0.); z=nzv(np.array(d,float)); f=np.array(f,float); f=nzv(f-z*(f@z)); x=np.cross(f,z); b=len(vs); de=1-.16*R.random((n,2))*(T[:,None]>.2)*(1 if FIN else 0); v_=R.uniform(-.06,.06)+pl
+        arc=c[2] if isinstance(c,tuple) and len(c)>2 else 0.; c,pl=c[:2] if isinstance(c,tuple) else (c,0.); z=nzv(np.array(d,float)); f=np.array(f,float); f=nzv(f-z*(f@z)); x=np.cross(f,z); b=len(vs); de=1-.16*R.random((n,2))*(T[:,None]>.2)*(1 if FIN else 0); v_=R.uniform(-.06,.06)+pl
         for i,t in enumerate(T):
+            if arc:      # la plume se recourbe en arc de cercle dans son plan, d'un angle « arc » du pied à la pointe
+                g=arc*t; a_=nzv(z*np.cos(g)+x*np.sin(g)); l_=x*np.cos(g)-z*np.sin(g); q_=np.array(p)+z*l*np.sin(g)/arc+x*l*(1-np.cos(g))/arc
+                for u in U: vs.append(tuple(q_+f*(c*l*t*t-.16*w*abs(u)*w_[i])+l_*(u*w*w_[i]*de[i,int(u>0)]))); br.append((u,t))
+                continue
             for u in U: vs.append(tuple(np.array(p)+z*l*(t-.10*c*c*t**3)+f*(c*l*t*t-.16*w*abs(u)*w_[i])+x*(u*w*w_[i]*de[i,int(u>0)]+v_*l*t*t))); br.append((u,t))
         fs+=[(b+i*m+j,b+i*m+j+1,b+(i+1)*m+j+1,b+(i+1)*m+j) for i in range(n-1) for j in range(m-1)]
     o=bro_(objet(nom,vs,fs,mat),br)

@@ -294,6 +294,32 @@ def echarpe_u(W=360,H=1500):
     for i in range(3):
         q=lambda L:[(28+(i*102)+a*10.2,b+k*11) for a,k in L]; _trait(T,q([(0,1),(0,15),(4.2,15),(4.2,5)]),13,o_); _trait(T,q([(4.2,5),(8.6,5),(8.6,15)]),13,o_)
     _trait(T,[(18,H-46),(W-18,H-46)],14,o_); _trait(T,[(18,H-20),(W-18,H-20)],8,o_); T.ecrit('echarpe-u',.18)
+TAN=np.array([.715,.585,.400])
+def mante_t(W=640,H=352):
+    """le bas de la cape courte du lanceur (2133 points au mètre) : la lisière écrue, les degrés et les crochets, et plus haut la bande aux petits signes"""
+    T=T_(W,H,BLEUV,rx=True); T.m[:]=.4; T.h[:]=.3; _trait(T,[(-9,H-28),(W+9,H-28)],22,TAN); o_=TAN*[.97,.93,.88]
+    for i in range(3):
+        x=i*W/3+8; q=lambda L:[(x+a,H-52-b) for a,b in L]
+        if i%2==0: [_trait(T,q(L),19,o_) for L in([(8,12),(96,12),(96,66),(150,66)],[(40,44),(40,92),(8,92)])]
+        else: [_trait(T,q(L),19,o_) for L in([(10,10),(10,82),(84,82),(84,38),(52,38)],[(122,10),(122,60),(176,60)])]
+    _trait(T,[(-9,70),(W+9,70)],34,TAN); R=np.random.default_rng(4); x=10
+    while x<W-26: w=int(R.integers(6,15)); T.barre(x,61,x+w,80,BLEUV*.45,.3,2); x+=w+int(R.integers(12,24))
+    _trait(T,[(-9,40),(W+9,40)],6,TAN*.8); T.ecrit('mante-t',.24)
+def cape_t(W=1100,H=1300):
+    """la grande cape : bleu du camp ; au bas une haute grecque écrue entre deux filets, un filet le long des côtés, deux signes plus haut"""
+    T=T_(W,H,BLEUV*.92); T.m[:]=.4; T.h[:]=.3; y0=H-300; g=TAN*[.95,.90,.80]
+    for y,l in((H-26,22),(H-62,9),(y0-26,9)): _trait(T,[(-9,y),(W+9,y)],l,g)
+    for i in range(5):
+        x=i*204+46; q=lambda L:[(x+a,y0+b) for a,b in L]; _trait(T,q([(0,196),(66,196),(66,14),(178,14),(178,148),(118,148),(118,82)]),27,g)
+    for x in(22,W-22): _trait(T,[(x,-9),(x,H+9)],14,g)
+    for y in(300,620):
+        for x in(90,W-90): s=1 if x<W/2 else -1; _trait(T,[(x,y+110),(x,y),(x+s*96,y),(x+s*96,y+68),(x+s*46,y+68)],20,g)
+    T.ecrit('cape-t',.26)
+def pagne_t(W=400,H=1060):
+    """le pan de devant du lanceur : cadre écru, filet, et sur le bleu du camp les grandes clés qui se répondent"""
+    T=T_(W,H,TAN*[1.06,1.10,1.16]); T.m[:]=.2; T.h[:]=.45; T.barre(52,-20,W-52,H-60,BLEUV,.30,3,.6); g=TAN*[1.0,.98,.94]; [_trait(T,[(x,-9),(x,H-60)],6,TAN*.45,h=.2) for x in(26,W-26)]
+    L=[[(110,60),(230,60),(230,150),(290,150)],[(110,60),(110,170),(170,170)],[(110,250),(290,250),(290,340),(190,340),(190,410),(110,410)],[(290,410),(290,470)],[(110,490),(110,580),(230,580),(230,520)],[(60,640),(W-60,640)],[(110,720),(110,900),(290,900),(290,820),(200,820),(200,720),(290,720)],[(110,960),(290,960)]]
+    [_trait(T,p,30 if i!=5 else 16,g) for i,p in enumerate(L)]; T.ecrit('pagne-t',.26)
 def _peint(nom,W,H,L,flouter=1.6):
     """des traits de peinture, noirs sur rien : [(points, largeur)] ; le bord bave un peu"""
     from PIL import ImageDraw
@@ -325,4 +351,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,jupe_u=jupe_u,manche_u=manche_u,echarpe_u=echarpe_u,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(mante_t=mante_t,cape_t=cape_t,pagne_t=pagne_t,grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,jupe_u=jupe_u,manche_u=manche_u,echarpe_u=echarpe_u,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]

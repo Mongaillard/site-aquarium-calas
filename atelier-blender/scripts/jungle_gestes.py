@@ -39,3 +39,29 @@ def _sarb_tombe(C,t,D,ph,g,h,n,prise):
     """lâchée, elle bascule autour de la bouche du tube, posée à terre"""
     p,D,ph=_lance_tombee(C,t,D,ph,g,h,n,prise); o,d=(np.array(v,float) for v in p.pop('outil')); d=nz(d); o=o+d*LONG_S; d=-d; x=nz(np.cross(d,Vv(0,.3,1))); p['outil']=(tuple(o),tuple(d)); p['pose_outils']={'lance':(o,x,np.cross(d,x),d)}; p['montre']=('lance',); return p,D,ph
 GESTES_SARB={'marche':dict(n=16,duree=.95,f=marche_sarb,foulee=1.30),'repos':dict(n=12,duree=2.6,f=garde_sarb),'attaque':dict(n=20,duree=1.50,f=souffler,lacher=.96),'touche':dict(n=5,duree=.4,f=touche_sarb,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir_long(_sarb_tombe,'r',0.,.8),boucle=False)}
+# ---- le lanceur de javelots : trois javelots dans la main gauche, le propulseur dans la droite ; le javelot, calé contre le crochet, part quand le bois passe à la verticale
+from boreens_gestes import _plein,_G0 as _GJ,_J as _JJ
+from mouvements import _cles,deplie,marche,mourir
+from gestes import courbe,manche as _manche_g
+CROCHET_L,PIED_L=.455,.640      # du poing au crochet ; de la main au pied du javelot (jungle_javelots.py)
+def _dir(e,a): e,a=radians(e),radians(a); return Vv(cos(e)*sin(a),-cos(e)*cos(a),sin(e))
+def _l(C,p,charge=False):
+    p=_manche_g(p); p.setdefault('prise_r',0.); p['rayon']=.0185; h=nz(np.array(p['outil'][1],float)); t=np.cross(Vv(1,0,0),h); p.setdefault('tranchant',tuple(nz(t) if np.linalg.norm(t)>.05 else Vv(0,-1,0))); p['montre']=('epee','bouclier')+(('trait',) if charge else ()); v=p.pop('vise_t',(6,0)); r=C.pose(p)
+    if charge: d=_dir(*v); x=nz(np.array(p['tranchant'],float)); b=np.array(p['outil'][0],float)+h*CROCHET_L+x*.020; y=nz(np.cross(d,x)); p['pose_outils']={'trait':(b+d*PIED_L,nz(np.cross(y,d)),y,d)}
+    return (p,*r)
+_B0=((.235,-.330,1.090),(.05,-1,.02),(.05,-.10,1))      # la botte de javelots : la main, le devant, l'axe
+def garde_lan(C,t):
+    s=sin(2*pi*t); c=cos(2*pi*t); return _l(C,dict(_GJ,bassin=(.010*sin(2*pi*t+.6),.01,-.04-.006*s),bassin_r=(3,.6*s,-12),dos=(4+1.8*s,0,-4),regard=(4+c,0,4+6*sin(2*pi*t+1)),outil_p=(-.345,-.255,1.075+.010*s),outil_a=(98-1.2*c,-194),ecu=((.235,-.330,1.090+.010*s),_B0[1],_B0[2])))
+def marche_lan(C,t):
+    p=marche(C,t,1.28,.60); c=cos(2*pi*t); s2=sin(4*pi*t); z=p['bassin'][2]; p.update(outil_p=(-.315,-.13+.095*c,.985+z+.008*s2),outil_a=(118+8*c,-186),ecu=((.292,-.250-.040*c,1.055+z+.008*s2),(.20,-1,.02),(.02,-.26-.02*c,.96)),epaule=.12); return _l(C,p)
+LAN=[(0,dict(bassin=(0,.01,-.05),bassin_r=(3,0,-12),dos=(4,0,-4),outil_p=(-.345,-.255,1.075),outil_a=(98,-194),vise_t=(4,34),ecu=_B0)),
+ (.12,dict(bassin=(.01,.02,-.06),bassin_r=(4,0,8),dos=(9,0,14),outil_p=(-.060,-.440,1.230),outil_a=(34,-128),vise_t=(4,34),ecu=((.200,-.350,1.080),(-.05,-1,.02),(.04,-.06,1)))),
+ (.27,dict(bassin=(-.03,.10,-.07),bassin_r=(-6,0,-34),dos=(-11,0,-30),outil_p=(-.375,.170,1.560),outil_a=(10,-176),vise_t=(8,1),ecu=((.140,-.500,1.240),(-.10,-1,.10),(.06,-.12,1)))),
+ (.36,dict(bassin=(.0,-.03,-.09),bassin_r=(5,0,-10),dos=(3,0,-6),outil_p=(-.300,-.170,1.690),outil_a=(26,-178),vise_t=(6,0),ecu=((.235,-.340,1.130),(.30,-1,.10),(.04,-.10,1)))),
+ (.43,dict(bassin=(.02,-.10,-.11),bassin_r=(11,0,12),dos=(17,0,16),outil_p=(-.170,-.520,1.600),outil_a=(94,-178),vise_t=(3,0),ecu=((.300,-.170,1.060),(.70,-1,.10),(.0,-.14,1)))),
+ (.56,dict(bassin=(.03,-.13,-.13),bassin_r=(14,0,16),dos=(26,0,24),outil_p=(.030,-.560,1.000),outil_a=(196,-190),vise_t=(3,0),ecu=((.325,-.110,1.030),(.75,-1,.10),(.0,-.16,1)))),
+ (.77,dict(bassin=(.01,-.02,-.08),bassin_r=(5,0,-4),dos=(8,0,-4),outil_p=(-.270,-.300,1.020),outil_a=(138,-192),vise_t=(4,34),ecu=((.265,-.270,1.070),(.35,-1,.06),(.03,-.12,1))))]
+def lancer_l(C,t,f=courbe(_cles([(a,{**_JJ,**p}) for a,p in _plein(LAN)]))): return _l(C,deplie(f(t)),.115<=t<.42)
+_TL=[(0,{**_GJ,**LAN[0][1]}),(.28,dict(bassin=(.02,.10,-.10),bassin_r=(-9,3,-6),dos=(-16,5,-2),regard=(-10,6,18),outil_p=(-.41,-.08,1.04),outil_a=(108,-200),vise_t=(4,34),ecu=((.255,-.200,1.220),(.25,-1,.20),(.10,.05,1)))),(.6,dict(bassin=(.01,.06,-.09),bassin_r=(5,1,-12),dos=(12,2,-4),regard=(14,2,8),outil_p=(-.335,-.220,1.010),outil_a=(102,-196),vise_t=(4,34),ecu=((.215,-.330,1.080),(.10,-1,.02),(.05,-.08,1)))),(1,{**_GJ,**LAN[0][1]})]
+def touche_lan(C,t,f=courbe(_cles(_TL),False)): return _l(C,deplie(f(t)))
+GESTES_LAN={'marche':dict(n=16,duree=1.0,f=marche_lan,foulee=1.28),'repos':dict(n=12,duree=2.4,f=garde_lan),'attaque':dict(n=16,duree=1.35,f=lancer_l,lacher=.54),'touche':dict(n=5,duree=.4,f=touche_lan,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir(('epee','bouclier')),boucle=False)}

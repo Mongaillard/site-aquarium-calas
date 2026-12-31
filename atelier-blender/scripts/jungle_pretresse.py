@@ -77,11 +77,11 @@ def poids_mantelet(A):
         s='l' if q[0]>0 else 'r'; k=.80*float(st(abs(q[0]),.095*kx,.215*kx)); w={b:v*(1-k) for b,v in h_(q).items()}; w['clavicle_'+s]=k*.42; w['upperarm_'+s]=k*.58; return w
     return f
 class Mantelet:
-    """une nappe qui part du cou et descend de `larg` mètres sur la poitrine, les épaules et le dos ; p(angle, t) : le point, sa normale, le sens de la pente"""
+    """une nappe qui part du cou et descend de `larg` mètres (ou larg(angle en degrés)) sur la poitrine, les épaules et le dos ; p(angle, t) : le point, sa normale, le sens de la pente"""
     def __init__(s,A,BV,larg=.150,col=(.088,.096,.074),ec=.0110):
         dz,kx=A['dz'],A['kx']; na,nt_=(145,25); s.an=np.linspace(-pi,pi,na); tv=np.linspace(0,1,nt_); P=np.zeros((nt_,na,3)); N=np.zeros_like(P); Ta=np.zeros_like(P); s.L=np.zeros(na)
         for i,a in enumerate(s.an):
-            c,sn=cos(a),math.sin(a); av,ar=max(c,0.),max(-c,0.); q=.44+.53*abs(c)**1.3; u=np.array([sn,-c,0.]); T=nzv(u*math.sqrt(1-q*q)+np.array([0,0,-q])); n=nzv(u*q+np.array([0,0,math.sqrt(1-q*q)])); p0=np.array([col[0]*kx*sn,-.004-(col[1]*av-col[2]*ar),1.474+dz-.030*av**1.5+.012*ar]); W=s.L[i]=larg+.010*av+.030*ar+.014*sn*sn
+            c,sn=cos(a),math.sin(a); av,ar=max(c,0.),max(-c,0.); q=.44+.53*abs(c)**1.3; u=np.array([sn,-c,0.]); T=nzv(u*math.sqrt(1-q*q)+np.array([0,0,-q])); n=nzv(u*q+np.array([0,0,math.sqrt(1-q*q)])); p0=np.array([col[0]*kx*sn,-.004-(col[1]*av-col[2]*ar),1.474+dz-.030*av**1.5+.012*ar]); W=s.L[i]=float(larg(np.degrees(a))) if callable(larg) else larg+.010*av+.030*ar+.014*sn*sn
             for j,t in enumerate(tv): o=p0+T*t*W; h=[r for r in(b.ray_cast(V(tuple(o+n*.22)),V(tuple(-n)),.34) for b in BV) if r[0] is not None]; r=min(h,key=lambda r:r[3]) if h else None; P[j,i]=np.array(r[0]) if r else o; N[j,i]=n; Ta[j,i]=T
         for _ in range(20): P[:,1:-1]=(P[:,:-2]+2*P[:,1:-1]+P[:,2:])/4; m=(P[:,0]+P[:,-1]+P[:,1]+P[:,-2])/4; P[:,0]=P[:,-1]=m; P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4
         du=np.roll(P[:,:-1],-1,1)-np.roll(P[:,:-1],1,1); dv=np.gradient(P[:,:-1],axis=0); G=np.cross(dv,du); G/=np.maximum(np.linalg.norm(G,axis=2,keepdims=True),1e-9); G=np.where((G*N[:,:-1]).sum(2,keepdims=True)<0,-G,G); N=np.concatenate([G,G[:,:1]],1)
