@@ -1534,15 +1534,16 @@ const interfaceRelue = await page.evaluate(async () => {
   const i = loin.ty * map.w + loin.tx;
   w.fog.explored[i] = 1; w.fog.visible[i] = 0; w.fog.dirty = true;
   R.particles.length = 0;   // (d'anciens éclats qui s'éteignent fausseraient le compte)
-  const p0 = R.particles.length;
+  // (On ne compte que ce qui naît à cet endroit : pendant la même image, une cheminée fume et un villageois soulève sa poussière.)
+  const pres = (x, y) => R.particles.filter((p) => Math.hypot(p.x - x, p.y - y) < 3 * T).length;
   w.effects.push({ kind: 'death', x: loin.tx * T + 16, y: loin.ty * T + 16, life: 1.2, max: 1.2, color: '#c33' },
     { kind: 'hit', x: loin.tx * T + 16, y: loin.ty * T + 16, life: 0.3, max: 0.3 });
   R.render(1 / 60);
-  const cache = R.particles.length - p0;
-  const p1 = R.particles.length;
+  const cache = pres(loin.tx * T + 16, loin.ty * T + 16);
+  R.particles.length = 0;
   w.effects.push({ kind: 'death', x: tc.x, y: tc.y + 60, life: 1.2, max: 1.2, color: '#c33' });
   R.render(1 / 60);
-  r.brouillard = { cache, vu: R.particles.length - p1 };
+  r.brouillard = { cache, vu: pres(tc.x, tc.y + 60) };
   w.effects.length = 0;
   // Au bord de la carte, dans un coin inexploré : rien du sol ne déborde.
   const coinX = tc.x < map.pixelWidth / 2 ? map.pixelWidth : 0, coinY = tc.y < map.pixelHeight / 2 ? map.pixelHeight : 0;
