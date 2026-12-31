@@ -6,7 +6,7 @@ _q=(0,)*4
 POSES={'debout':dict(oreille=4,cou=(8,6,4),tete=4,cou_l=(4,6,8),tete_l=16,queue=(10,14,-20,-34)),
  'marche':dict(oreille=2,cou=(16,10,4),tete=-4,cou_l=(2,3,4),tete_l=6,queue=(6,12,-26,-38),membres=dict(bras_l=-26,avbras_l=4,sabot_av_l=16,bras_r=22,avbras_r=6,sabot_av_r=-20,cuisse_l=20,jambe_l=-4,sabot_ar_l=-14,cuisse_r=-20,jambe_r=2,sabot_ar_r=16)),
  'rode':dict(oreille=-8,cou=(30,16,4),tete=-22,cou_l=(-4,-6,-8),tete_l=-10,queue=(16,10,-20,-30),membres=dict(bras_r=-26,avbras_r=4,sabot_av_r=16,bras_l=22,avbras_l=6,sabot_av_l=-20,cuisse_r=20,jambe_r=-4,sabot_ar_r=-14,cuisse_l=-20,jambe_l=2,sabot_ar_l=16)),
- 'couche':dict(oreille=2,cou=(-2,2,2),tete=8,cou_l=(8,8,8),tete_l=10,queue=(26,8,-8,-10),membres={f'{k}_{c}':v for c in 'lr' for k,v in dict(bras=52,avbras=-128,canon_av=0,paturon_av=0,sabot_av=68,cuisse=-62,jambe=118,canon_ar=-112,sabot_ar=52).items()})}
+ 'couche':dict(oreille=2,cou=(-2,2,2),tete=8,cou_l=(8,8,8),tete_l=10,queue=(-4,-8,-10,-12),membres={f'{k}_{c}':v for c in 'lr' for k,v in dict(bras=42,avbras=-126,canon_av=0,paturon_av=0,sabot_av=-4,cuisse=-62,jambe=118,canon_ar=-112,sabot_ar=52).items()})}
 def fige(nom):
     from commun import vide; import numpy as np,bpy; vide(); from engins_jungle import mat_jungle; import engins_jungle as EJ,cheval as CH,jaguar as JG,jungle_montures as JM
     from jungle import matieres_jungle; from harnais import matieres_tenues; X=matieres_tenues(); 

@@ -48,6 +48,8 @@ def maison_(g=310):
     # la tenture du flanc sur sa perche, le tapis bleu du socle
     zb=H+1.50; O+=perche((px+.10,cy-py-.32,zb),(px+.10,cy+.36,zb),.048)+[q for y in(cy-py,cy+.10) for q in tours((px,y,zb),(0,0,1),.112,.15,.021)]+ici(tenture_o(.80,1.26,barre=False,g=5,mat=X.tenture,frange=.14,r=.045),(px+.11,cy-.78,zb+.05),G)
     O+=ici(tapis_o(.90,.80,0,0.,.74,6),(1.98,y0-.045,H+.006))
+    # l'étendard du camp devant le socle, un autre derrière
+    from ocelans_bat2 import banniere_o; O+=banniere_o((2.92,y0-.62,0),3.05,.70,1.75,.05,g+1)+au_dos(g+35,lambda:banniere_o((-2.3,cy+hy+.32,0),3.2,.66,1.75,pi,g+2))
     # les jarres, les paniers
     O+=panier_o((px-.28,y0+.26,H),.24,.30,'mais',3)+jarre_o((1.38,y0+.24,H),.23,.52,1)+jarre_o((-1.36,y0+.28,H),.17,.42,2)+jarre_o((-1.86,y0+.98,H),.25,.66,0)+jarre_o((-1.74,y0+.58,H),.21,.54,0)+panier_o((-2.24,y0+.92,H),.21,.52,'feuilles',5)
     # le brasero sur son pilier, au bout de la façade
@@ -61,7 +63,7 @@ def maison(): return maison_()
 # ============ LA TOUR DE GUET
 def conque(p=(0,0,0),s=1.,a=0.,pen=0.):
     """la grande conque : une spire de six tours autour de l'axe X, sutures creuses, côtes et nœuds sur l'épaule, le canal effilé ; chaque point porte sa couleur"""
-    n=230; m=18; vs=[];C=[]; tr=6.0; base,ro,cr=ar(.640,.500,.360),ar(.500,.235,.135),ar(.700,.600,.470)
+    n=230; m=18; vs=[];C=[]; tr=6.0; base,ro,cr=ar(.560,.395,.265),ar(.440,.185,.105),ar(.640,.520,.390)
     for i in range(n+1):
         q=i/n; th=tau*tr*q; k=exp(-2.55*(1-q)); R=.235*k; r=.300*k; x=-.86+1.08*k
         for j in range(m):
@@ -96,7 +98,7 @@ def tour_guet(g=320,avec_sol=True):
     # le corps de pierre, sa porte, sa meurtrière
     Zr=[0,.44,.80,1.14,1.46,1.80,2.14,2.46,2.78,3.10,3.34,H]; Tr=[(0,xd-.27,xd+.27,zd,1.44),(1,-.14,.12,2.14,2.78),(3,-.14,.12,2.14,2.78),(0,.42,.62,2.46,2.76)]
     O+=coeur(b,b,0,H-.03,ta,.29,C0)+blocs_o(assises_o(b,b,0,H,ta,11,.42,.34,g,Tr,None,C0,zr=Zr),g+1,.040,mousse=lambda c:.36+.45*max(0,1-c[2]/1.3)+.22*(c[0]>.4)*(c[1]<0))+[boite('noird',xd-.26,xd+.26,y(zd)+.20,y(zd)+.7,zd,1.44,X.noir,0),boite('noirm',.6,fa(2.4)-.18,cy-.13,cy+.11,2.14,2.78,X.noir,0)]
-    O+=blocs_o([pv(xd-.42,xd+.42,y(1.5)-.075,y(1.5)+.28,1.43,1.66)],g+2,.035,DALLE,mousse=.5); B,C=marches_o(1.12,4,zd,.235,g+4,.5); O+=ici(blocs_o(B,g+5,.018,PIERRE*.72,mousse=.62,joint=.008,use=.008)+blocs_o(C,g+6,.018,DALLE*1.1,.08,mousse=.50,joint=.008,use=.010),(xd,y(0)+.06,0)); O+=blocs_o([pv(xd+s*.72-.17,xd+s*.72+.17,y(0)-.62,y(0)+.05,0,.42) for s in(-1,1)],g+7,.05,mousse=.7)
+    O+=blocs_o([pv(xd-.42,xd+.42,y(1.5)-.075,y(1.5)+.28,1.43,1.66)],g+2,.035,DALLE,mousse=.5); B,C=marches_o(1.12,4,zd,.235,g+4,.5); O+=ici(blocs_o(B,g+5,.018,PIERRE*.72,mousse=.34,joint=.008,use=.008)+blocs_o(C,g+6,.018,DALLE*1.1,.08,mousse=.22,joint=.008,use=.010),(xd,y(0)+.06,0)); O+=blocs_o([pv(xd+s*.72-.17,xd+s*.72+.17,y(0)-.62,y(0)+.05,0,.42) for s in(-1,1)],g+7,.05,mousse=.36)
     # la plate-forme et son toit
     w=1.36; hp=2.72; q_=1.66; O+=ici(plateforme(zp,w,hp,g),(*C0,0))+sabliere(w,w,zp+hp-.02,C0,.075,.14); zt=zp+hp-.06; hr=1.24; O+=toit_maison(q_,q_,zt,hr,.03,C0,3,g+30,vert=.08,noeuds=0,recouvre=1.22); zf=zt+hr+.14
     O+=perche((-.42,cy-.10,zf-.02),(.42,cy+.10,zf+.10),.070,X.boisb_)+perche((-.10,cy+.36,zf+.02),(.10,cy-.40,zf+.14),.066,X.boisb_)+perche((0,cy,zf-.4),(0,cy,zf+.32),.070,X.boisb_)+croise((0,cy,zf+.08),(1,0,0),(0,1,0),.085,.024)+tours((0,cy,zf+.02),(0,0,1),.10,.16,.024)
@@ -107,16 +109,17 @@ def tour_guet(g=320,avec_sol=True):
     O+=au_dos(g+40,lambda:ici(penche(tenture_o(.80,1.9,barre=False,g=g+4,frange=.22,r=.07,vent=.02),(0,0,0),'X',-math.atan2(ta,H)*.86),(0,cy+w+.03,zp+.50),pi))+ici(penche(tenture_o(.62,1.25,barre=False,g=g+5,frange=.18,r=.07,vent=.02),(0,0,0),'X',-math.atan2(ta,H)*.86),(w+.03,cy-.62,zp+.55),G)
     # les lianes, les braseros sur leurs piliers, les fanions
     O+=lierre_o([((fa(z)-.04,cy-fa(z)+.04,z),(.7,-.7,0),l,.50) for z,l in((3.52,.9),(2.85,1.0),(2.1,.95),(1.4,.9),(.8,.6))]+[((-fa(1.6)+.1,y(1.6),1.6),(0,-1,0),1.1,.35),((-fa(.8)+.12,y(.8),.8),(0,-1,0),.6,.45),((fa(1.2),cy+.9,1.2),(1,0,0),.8,.5),((.75,y(1.1),1.05),(0,-1,0),.6,.4)],g+8,1.25,1.1)
+    if not avec_sol: return O
     O+=brasero_o((2.32,cy-1.46,0),1.10,1.12,.42,g+9,talus=.10)+brasero_o((-2.05,y(0)-.12,0),1.05,.86,.38,g+11,talus=.08)+fanion_o((2.42,cy-.86,0),2.75,G*.15,1,g+12)+fanion_o((-2.42,cy-1.00,0),2.45,.0,1,g+13)
     O+=massif((1.42,y(0)-.62,0),.86,g+1,2)+massif((2.45,cy+.35,0),.95,g+2,1)+massif((-1.38,y(0)-.62,0),.60,g+3,1)+massif((-2.45,cy+.2,0),.62,g+4,1)+massif((.62,y(0)-.86,0),.42,g+5,0)+au_dos(g+41,lambda:massif((-1.2,cy+2.1,0),.8,g+6,1)+massif((1.5,cy+2.15,0),.9,g+7,1))
     O+=rochers_o([(.72,y(0)-.38,.40),(1.62,y(0)-1.02,.22),(2.62,cy-2.05,.18),(2.82,cy+1.0,.32),(-2.56,cy-2.02,.20),(-2.7,cy+.9,.26),(-1.55,y(0)-1.0,.16),(1.0,y(0)-1.16,.12)],g)+mousse_bord(couronne_o(b+.02,b+.02,0,C0),g+1,.12,.85,(1.,2.2))
-    return O+(sol_o((3.05,3.00),g,.86,lambda x,q:abs(x-xd)<.55 and q<y(0)-.8,40,30) if avec_sol else [])
+    return O+sol_o((3.05,3.00),g,.86,lambda x,q:abs(x-xd)<.55 and q<y(0)-.8,40,30)
 # ============ LA FORGE D'OBSIDIENNE
 def obsidienne(p,s=(.62,.50,.56),g=1,n=30):
     """un gros bloc d'obsidienne : de grandes cassures nettes, des vagues de verre dans les creux"""
     q=R_(g); bm=bmesh.new(); 
     for _ in range(n): v=q.normal(size=3); v/=np.linalg.norm(v); v*=q.uniform(.84,1.); bm.verts.new((v[0]*s[0],v[1]*s[1],max(v[2],-.55)*s[2]))
-    r=bmesh.ops.convex_hull(bm,input=bm.verts[:]); bmesh.ops.delete(bm,geom=[e for e in r['geom_interior'] if isinstance(e,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.bevel(bm,geom=bm.edges[:],offset=.012,segments=1,affect='EDGES'); me=bpy.data.meshes.new('obs'); bm.to_mesh(me); bm.free(); me.materials.append(X.obs); o=bpy.data.objects.new('obs',me); bpy.context.collection.objects.link(o); z=min(v.co.z for v in me.vertices); return ici([o],(p[0],p[1],p[2]-z-.02))
+    r=bmesh.ops.convex_hull(bm,input=bm.verts[:]); bmesh.ops.delete(bm,geom=[e for e in r['geom_interior'] if isinstance(e,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.dissolve_limit(bm,angle_limit=.16,verts=bm.verts[:],edges=bm.edges[:]); bmesh.ops.split_edges(bm,edges=bm.edges[:]); me=bpy.data.meshes.new('obs'); bm.to_mesh(me); bm.free(); me.materials.append(X.obs); o=bpy.data.objects.new('obs',me); bpy.context.collection.objects.link(o); z=min(v.co.z for v in me.vertices); return ici([o],(p[0],p[1],p[2]-z-.02))
 def table_o(p,l,d,h,a=0.,g=1,ep=.17):
     """une table de pierre : la dalle épaisse, deux jambages"""
     return ici(blocs_o([pv(-l/2,l/2,-d/2,d/2,h-ep,h)],g,.045,DALLE,mousse=.38,use=.05)+blocs_o([pv(s*l*.33-.13,s*l*.33+.13,-d*.36,d*.36,0,h-ep+.02) for s in(-1,1)],g+1,.04,mousse=.55),p,a)
@@ -144,7 +147,7 @@ def halle_toit(hx,y0,y1,z,H,g=1,rangs=4,vert=.09,pannes=(.52,),noeuds=4,bois=Non
     return O
 def guirlande(a,b,fleche,l=.42,g=1,mat=None):
     """une draperie du camp, pendue entre deux points : ses filets d'or, ses plis"""
-    a,b=ar(*a),ar(*b); L_=float(np.linalg.norm(b-a)); d=nz_(b-a); w=nz_(np.cross(d,ar(0,0,1))); f=lambda u,v:a+(b-a)*u-ar(0,0,1)*(fleche*4*u*(1-u)*(1+.25*v)+v*l*(.42+.58*sin(pi*min(1,max(0,u)))**.6))+w*(.05*sin(v*9+u*3)*(.3+sin(pi*u))+.05*v); return [EJ.grille('drape',f,40,12,mat or X.draperie,lambda u,v:(u*L_/(l*4.6),1-v),ep=.014)]+frange_o([f(i/50,1) for i in range(51)],.075,g,pas=.022)
+    a,b=ar(*a),ar(*b); L_=float(np.linalg.norm(b-a)); d=nz_(b-a); w=nz_(np.cross(d,ar(0,0,1))); f=lambda u,v:a+(b-a)*u-ar(0,0,1)*(fleche*4*u*(1-u)*(1+.25*v)+v*l*(.42+.58*sin(pi*min(1,max(0,u)))**.6))+w*(.05*sin(v*9+u*3)*(.3+sin(pi*u))+.05*v); return [EJ.grille('drape',f,*((14,4) if LEGER else (40,12)),mat or X.draperie,lambda u,v:(u*L_/(l*4.6),1-v),ep=.014)]+frange_o([f(i/50,1) for i in range(51)],.075,g,pas=.022)
 def forge_(g=330):
     graine(g); random.seed(g); O=[]; H=.32; hx,hy=3.72,2.86; cy=.30; c=(0,cy); y0,y1=cy-hy,cy+hy
     O+=socle_o(hx,hy,H,c,1,.52,g,.03,.62,None,.62); px=2.95; py0,py1=y0+1.22,y1-.50; ym=(py0+py1)/2+.1; ze=H+2.92; ht=1.80
@@ -166,12 +169,12 @@ def forge_(g=330):
     O+=halle_toit(px+.66,py0-.40,py1+.46,ze-.20,ht+.55,g+50,5,.06)
     # les draperies du pignon, les bannières des poteaux
     for s in(-1,1): O+=guirlande((s*.08,yk-.06,pe(0)-.80),(s*(px-.70),py0-.20,pe(px-.70)-.06),.22,.42,g+5+s)
-    for s in(-1,1): xb=s*(px+.06); yb=py0-.18; O+=perche((xb-.50,yb,H+2.10),(xb+.50,yb,H+2.10),.036,X.boisc2)+croise((xb,yb+.02,H+2.10),(1,0,0),(0,0,1),.07,.018,2)+ici(tenture_o(.62,1.36,.16,False,g+8+s,.03,.17,r=.036),(xb,yb,H+2.10))
-    O+=ici(tenture_o(.62,1.30,.16,True,g+11,.03,.17,r=.036),(px+.14,ym+.1,H+2.12),G)+ici(tenture_o(.62,1.30,.16,True,g+12,.03,.17,r=.036),(-px-.14,ym+.1,H+2.12),-G)+au_dos(g+60,lambda:ici(tenture_o(.62,1.30,.16,True,g+13,.03,.17,r=.036),(1.6,py1+.16,H+2.12),pi))
+    for s in(-1,1): xb=s*(px+.06); yb=py0-.18; O+=perche((xb-.50,yb,H+2.10),(xb+.50,yb,H+2.10),.036,X.boisc2)+croise((xb,yb+.02,H+2.10),(1,0,0),(0,0,1),.07,.018,2)+ici(tenture_o(.84,1.66,.16,False,g+8+s,.03,.19,r=.036),(xb,yb,H+2.14))
+    O+=ici(tenture_o(.80,1.50,.16,True,g+11,.03,.17,r=.036),(px+.14,ym+.1,H+2.12),G)+ici(tenture_o(.80,1.50,.16,True,g+12,.03,.17,r=.036),(-px-.14,ym+.1,H+2.12),-G)+au_dos(g+60,lambda:ici(tenture_o(.80,1.50,.16,True,g+13,.03,.17,r=.036),(1.6,py1+.16,H+2.12),pi))
     # le four, l'établi, l'étagère
     O+=four_o((-.20,cy+1.02,H),g+20,3.35)+ici(etagere_o(g+21),(-2.0,cy+1.95,H),.12)+ici(etabli_o(g+22),(px-.42,cy+.95,H),G)
     # le bloc d'obsidienne sur ses pierres, la table et ses lames, le banc, la corbeille
-    xo,yo=1.86,y0+.84; O+=blocs_o([pv(xo-.78,xo-.02,yo-.56,yo+.02,H,H+.62),pv(xo-.02,xo+.76,yo-.56,yo+.08,H,H+.60),pv(xo-.78,xo+.10,yo+.02,yo+.62,H,H+.61),pv(xo+.10,xo+.76,yo+.08,yo+.62,H,H+.62)],g+23,.05,mousse=.60)+obsidienne((xo+.06,yo+.06,H+.60),(.74,.54,.66),g+4,54)+eclats([(xo-.52,yo-.34,H+.65),(xo+.50,yo-.36,H+.65),(xo-.60,yo+.1,H+.66),(xo+.62,yo+.3,H+.66)],.10,g)
+    xo,yo=1.86,y0+.84; O+=blocs_o([pv(xo-.78,xo-.02,yo-.56,yo+.02,H,H+.62),pv(xo-.02,xo+.76,yo-.56,yo+.08,H,H+.60),pv(xo-.78,xo+.10,yo+.02,yo+.62,H,H+.61),pv(xo+.10,xo+.76,yo+.08,yo+.62,H,H+.62)],g+23,.05,mousse=.60)+obsidienne((xo+.06,yo+.06,H+.60),(.76,.56,.68),g+4,30)+eclats([(xo-.52,yo-.34,H+.65),(xo+.50,yo-.36,H+.65),(xo-.60,yo+.1,H+.66),(xo+.62,yo+.3,H+.66)],.10,g)
     xt,yt=-.45,y0+1.05; O+=table_o((xt,yt,H),2.05,1.10,.78,.06,g+24)+ici(natte_o(1.36,.78,g+25),(xt,yt,H+.785),.06)+[q for i in range(4) for q in ici(lame_obs((0,0,0),.60,.092,.045,g=g+i),(xt-.45+.30*i,yt+.02*(-1)**i,H+.83),.24+.06*i+.06)]+eclats([(xt+.86,yt-.3,H+.81),(xt+.84,yt+.22,H+.81),(xt-.88,yt+.28,H+.81)],.055,g+5)
     O+=table_o((-2.12,cy+.30,H),1.35,.72,.66,.10,g+26,.15)+ici([roc((0,0,.10),(.30,.13,.10),g+27,X.stuc,0.,.5)]+ici(lame_obs((0,0,0),.40,.075,.04,g=g+9),(.44,.05,.04),.5)+eclats([(-.45,.1,.04),(-.52,-.12,.04),(.52,-.18,.04)],.075,g+6),(-2.12,cy+.30,H+.66),.10)+panier_o((-2.30,y0+.72,H),.34,.36,'obs',g+28)+eclats([(xt-.35+.62*u,y0+.42+.26*v,H+.03+.05*(1-abs(2*u-1))) for u,v in R_(g).uniform(0,1,(15,2))],.095,g+7)
     # la perche aux lames, sur le côté ouvert
@@ -180,7 +183,8 @@ def forge_(g=330):
     # les braseros des deux coins, la verdure
     O+=brasero_o((hx-.02,y0+.02,0),1.15,1.02,.46,g+31)+brasero_o((-hx+.02,y0+.05,0),1.15,.86,.44,g+33)+massif((hx+.30,cy+1.15,0),1.05,g+1,2)+massif((hx+.32,cy-1.35,0),.62,g+2,0)+massif((2.70,y0-.26,0),.60,g+3,1)+massif((-2.65,y0+.42,H),.50,g+4,1)+massif((-.9,y0-.16,0),.36,g+5,0)+massif((.85,y0+1.1,H),.30,g+6,0)+massif((-hx-.3,cy+.9,0),.75,g+7,1)+au_dos(g+61,lambda:massif((2.,y1+.3,0),1.0,g+8,1)+massif((-1.5,y1+.3,0),.9,g+9,1))
     O+=rochers_o([(3.05,y0-.46,.26),(hx+.42,cy-.45,.22),(1.55,y0-.30,.12),(-3.15,y0-.36,.15),(hx+.35,cy+2.1,.26),(-.2,y0-.28,.10)],g)+mousse_bord(couronne_o(hx+.03,hy+.03,0,c),g+1,.12,.85,(.9,2.))+mousse_bord(couronne_o(hx-.05,hy-.05,H-.01,c),g+2,.15,.5,(.6,1.2))+lierre_o([((hx+.05,cy+.2,H+.6),(1,0,0),.7,.5),((hx+.05,cy-.9,H+.6),(1,0,0),.6,.4),((hx-.1,y0-.40,.95),(0,-1,0),.5,.3)],g+3)
-    return O+sol_o((4.42,4.05),g,.87,lambda x,y:False,50,34)
+    from ocelans_bat2 import banniere_o; O+=banniere_o((3.62,cy+hy+.10,0),4.35,.78,2.0,-19*pi/180,g+16)+au_dos(g+62,lambda:banniere_o((-2.9,cy+hy+.28,0),3.4,.70,1.8,pi,g+17))
+    return O+sol_o((4.25,3.88),g,.87,lambda x,y:False,50,34)
 def natte_o(l,d,g=1):
     f=lambda u,v:A3((u-.5)*l*(1+.02*sin(v*7)),(v-.5)*d,.010+.006*sin(u*9+v*5)); O=[EJ.grille('natte',f,20,12,X.natte,lambda u,v:(u*l/1.3,v*d/1.3),ep=.018)]
     for s in(-1,1): O+=[EJ.grille('galon',lambda u,v:A3(s*l*(.5-.09*v),(u-.5)*d*(1 if s>0 else -1),.026+.006*sin(u*9)),12,3,X.tapis_,lambda u,v:(v*.35,u),ep=.012)]
@@ -204,7 +208,7 @@ def merlons(hx,hy,z,centre=(0,0),g=1,n=4,m=4,s=1.):
     R=R_(g); L_=[]
     for k,(l,h,c) in enumerate(((hx,hy,n),(hy,hx,m),(hx,hy,n),(hy,hx,m))):
         for i in range(c+1 if k%2==0 else c-1):
-            q=(i/c if k%2==0 else (i+1)/c); gros=(q in(0.,1.)) or (i%2==0); u=(q*2-1)*(l-.14*s); a=(.23 if gros else .15)*s*R.uniform(.92,1.1); hh=(.50 if gros else .35)*s*R.uniform(.92,1.08); d=.17*s; P=[(u-a,-h,z),(u+a,-h,z),(u+a,-h+2*d,z),(u-a,-h+2*d,z),(u-a*.80,-h+.03,z+hh),(u+a*.80,-h+.03,z+hh),(u+a*.80,-h+2*d-.03,z+hh),(u-a*.80,-h+2*d-.03,z+hh)]; L_+=tourne_([P],k*G,(*centre,0))
+            q=(i/c if k%2==0 else (i+1)/c); gros=(q in(0.,1.)) or (i%2==0); u=(q*2-1)*(l-.14*s); a=(.205 if gros else .135)*s*R.uniform(.92,1.1); hh=(.64 if gros else .45)*s*R.uniform(.92,1.08); d=.15*s; P=[(u-a,-h,z),(u+a,-h,z),(u+a,-h+2*d,z),(u-a,-h+2*d,z),(u-a*.80,-h+.03,z+hh),(u+a*.80,-h+.03,z+hh),(u+a*.80,-h+2*d-.03,z+hh),(u-a*.80,-h+2*d-.03,z+hh)]; L_+=tourne_([P],k*G,(*centre,0))
     return blocs_o(L_,g,.045,DALLE,mousse=.45)
 def temple_rouge(tx,ty,z,h,centre=(0,0),g=1,porte=(.62,1.02),hf=.56,cote=True,creneaux=True):
     """le temple peint : murs rouges écaillés, porte à linteau de pierre, corniche, attique penché à clés claires, créneaux"""
@@ -221,7 +225,7 @@ def serpent_o(p,a=0.,s=1.5,socle=.42,g=1):
     t=pierre_('serpent',.0110); eclaircit(t,(1.02,.98,.94)); O=ici([t],(0,0,socle+.33*s),0,s); return ici(O+blocs_o([pv(-.36*s,.36*s,-.62*s,.06*s,0,socle),pv(-.36*s,.0,.06*s,.50*s,0,socle),pv(0,.36*s,.06*s,.50*s,0,socle)],g,.045,DALLE*.95,mousse=.60),p,a)
 def eclaircit(o,f):
     c=o.data.color_attributes['robe'].data; v=np.empty(len(c)*4,'f4'); c.foreach_get('color',v); v=v.reshape(-1,4); v[:,:3]*=np.asarray(f,'f4'); c.foreach_set('color',np.clip(v,0,1).ravel()); return o
-def degre(hx,hy,z0,h,centre,g,talus=.17,cap=.20,saute=None,rangs=2,lb=.62,mousse=.46,suivant=None,peint=0.):
+def degre(hx,hy,z0,h,centre,g,talus=.17,cap=.20,saute=None,rangs=2,lb=.88,mousse=.46,suivant=None,peint=0.):
     """un degré de la pyramide : le mur en talus, la grosse dalle de rive qui déborde, la terrasse"""
     cx,cy=centre; O=coeur(hx,hy,z0-.05,z0+h-.03,talus,.16,centre)+blocs_o(assises_o(hx,hy,z0,z0+h-cap,talus,rangs,lb,.34,g,saute=saute,centre=centre),g,.045,PIERRE*.86,.13,mousse=lambda c:mousse+.18*perlin.noise(V(c)*.9),peint=peint); a,b=hx-talus+.07,hy-talus+.07; O+=blocs_o(assises_o(a,b,z0+h-cap,z0+h,.03,1,.74,.50,g+1,saute=saute,centre=centre),g+1,.040,DALLE*1.10,.12,mousse=mousse*.80,peint=peint)
     nx,ny=suivant or (0,0); O+=blocs_o(dalles_o(cx-a+.46,cx+a-.46,cy-b+.46,cy+b-.46,z0+h-.015,.10,.60,g+2,lambda q:abs(q[0]-cx)<nx-.45 and abs(q[1]-cy)<ny-.45),g+2,.030,DALLE*.9,mousse=mousse*.8); return O
@@ -255,8 +259,8 @@ def centre_ville(g=300):
         zc_=T(i)-.06; a,b=hx[i]-.17+.09,hy[i]-.17+.09
         for q in R.uniform(-.92,.92,7):
             if abs(q*a)>sw/2+sr+.10: Li.append(((q*a,cy-b,zc_),(0,-1,0),R.uniform(.30,.85),R.uniform(.18,.55)))
-        for q in R.uniform(-.95,.95,7):
-            if abs(cy+q*b-yf)>fx/2+fr+.08: Li.append(((a,cy+q*b,zc_),(1,0,0),R.uniform(.30,.85),R.uniform(.18,.55)))
+        for q in R.uniform(-.95,.95,10):
+            if abs(cy+q*b-yf)>fx/2+fr+.08: Li.append(((a,cy+q*b,zc_),(1,0,0),R.uniform(.35,1.05),R.uniform(.20,.60)))
         for q in R.uniform(-.9,.9,3): Li+=[((-a,cy+q*b,zc_),(-1,0,0),.6,.4),((q*a,cy+b,zc_),(0,1,0),.6,.4)]
         O+=mousse_bord(couronne_o(a-.10,b-.10,T(i)-.01,c),g+30+i,.15,.55,(.7,1.4))
     ht_=zz+ht+.17+.60+.17; Li+=[((tx-.1,ct[1]-ty-.05,ht_),(0,-1,0),.45,.3),((tx+.07,ct[1]-.4,ht_),(1,0,0),.75,.45),((tx+.07,ct[1]+.6,ht_),(1,0,0),.55,.5),((-tx+.1,ct[1]-ty-.05,ht_-.7),(0,-1,0),.6,.22)]; O+=lierre_o(Li,g+8,1.,1.1)
@@ -266,5 +270,5 @@ P2=(12.2,12.6,5.4,8.7); P3=(17.0,15.4,7.2,9.8)
 PLANS_OCE={'maison':(avec(maison),*P2),'tour-guet':(avec(tour_guet),13.6,14.8,5.4,11.0),'forge':(avec(forge),*P3),'centre-ville':(avec(centre_ville),17.4,17.0,8.2,10.9)}
 
 if __name__!='__main__':
-    import ocelans_bat2
-    PLANS_OCE|=ocelans_bat2.PLANS2
+    import ocelans_bat2, ocelans_port
+    PLANS_OCE|=ocelans_bat2.PLANS2|ocelans_port.PLANS_PO
