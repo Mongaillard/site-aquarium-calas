@@ -29,6 +29,7 @@ En ligne, toutes les troupes sont au même niveau et aucun bonus de progression 
 |---|---|
 | `serveur/salon.js` | toute la logique d'un salon, sans réseau ni horloge |
 | `serveur/worker.js`, `wrangler.toml` | son habit chez Cloudflare : un « Durable Object » par salon |
+| `serveur/page/` | la page du jeu chez Cloudflare, à côté du relais |
 | `serveur/local.mjs`, `prises.mjs` | son habit sur un ordinateur, pour essayer |
 | `serveur/dossier.js`, `rejouer.mjs` | le dossier signé d'une partie, et son rejeu |
 | `js/salon-forme.js`, `js/ordres-forme.js` | le protocole, et ce qu'un ordre a le droit de contenir |
@@ -59,6 +60,26 @@ Dans le vrai moteur de Cloudflare, toujours sur cet ordinateur et sans compte :
 3. L'essayer : `node test/relais.test.mjs wss://…`
 4. La mettre dans `js/en-ligne-config.js` (`RELAIS`), avec l'adresse publique du jeu (`PAGE_DU_JEU`) pour les liens
    d'invitation, puis publier le jeu. Si le jeu se joue aussi sur le web, ajouter son adresse à `ORIGINES` (`wrangler.toml`).
+
+Le compte porte un nom et ce dépôt est public : l'adresse du relais en ligne n'y est pas écrite. Elle se pose dans la copie que
+l'on met en ligne, juste avant.
+
+### La page du jeu
+
+`serveur/page` met le jeu entier sur le même compte, à côté du relais : de quoi essayer à deux téléphones sans passer par un
+magasin d'applications. Les fichiers livrés ne coûtent rien. `jeu/.assetsignore` dit ce qui part (le jeu, sans ses essais ni ses
+outils), `jeu/_headers` demande aux moteurs de recherche de l'ignorer.
+
+    cd jeu/serveur/page && npx wrangler dev          # l'essaie ici
+
+Pour la mettre en ligne, dans une copie du dépôt :
+
+1. `js/en-ligne-config.js` : `RELAIS`, l'adresse du relais ;
+2. `serveur/wrangler.toml` : l'adresse de la page dans `ORIGINES`, puis `npx wrangler deploy` depuis `serveur` ;
+3. `npx wrangler deploy` depuis `serveur/page`.
+
+À chaque mise à jour du jeu, hausser d'abord `CACHE` (`sw.js`), et `VUE_360` si des modèles ont changé : sans cela, les téléphones
+gardent les anciens fichiers.
 
 À savoir :
 

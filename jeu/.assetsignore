@@ -1,0 +1,12 @@
+# Ce que la page du jeu livre (serveur/page) : le jeu, et rien d'autre — ni essais, ni outils, ni serveur.
+/*
+!/index.html
+!/manifest.webmanifest
+!/sw.js
+!/css
+!/icons
+!/js
+!/assets
+.DS_Store
+*.md
+*.py
