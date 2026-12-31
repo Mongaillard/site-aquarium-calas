@@ -230,6 +230,7 @@ class Engin:
             dep=.30*min(1,max(0,1-c.z/2.4))*r.random(); t=max(0,min(1,(x-dep)/(1-dep))); ch=min(1,(t*1.35)**2); bas=plat+.02+(.05+.30*r.random())*min(1,c.z/1.6); z=c.z+(min(c.z,bas)-c.z)*ch; ec=1+.30*ch*min(1,c.z)
             roue=max(g.y,g.z)<1.0 and g.x<.45 and abs(g.y-g.z)<.05   # une roue se couche à plat
             a=V((0,(1 if c.x>0 else -1)*(1.35+.2*r.random()),r.uniform(-.5,.5)))*ch if roue else V((r.uniform(-1,1)*(.9 if c.z>1.2 else .35),r.uniform(-1,1)*(.55 if c.z>1.2 else .30),r.uniform(-.6,.6)))*ch
+            if any(o.get('calme') for o in L_): a=a*.24; Q_=__import__('mathutils').Euler(a).to_matrix(); z=max(z,.015-min((Q_@(p-c)).z for p in P_))      # un grand pan de toit s'affaisse d'une pièce, sans s'enfoncer dans le sol
             m_=M.Translation((c.x*ec,c.y*(1+.12*ch),z))@__import__('mathutils').Euler(a).to_matrix().to_4x4()@M.Translation(-c)
             for o in L_: o.matrix_basis=m_@o.matrix_basis
     def tourne(s,k): s.cap.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()

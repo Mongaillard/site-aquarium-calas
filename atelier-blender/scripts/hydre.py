@@ -58,7 +58,7 @@ def peau(L_,lo,hi,pas=PAS):
     c=L_[0]
     if c.poitrail:   # le poitrail, de face, prolonge le plastron du ventre
         m=np.where(j==0)[0]; q=V_[m]-c.C[0]; av=-(q*c.T[0]).sum(1); la=np.abs((q*c.S[0]).sum(1)); f=np.clip((av+.22)/.08,0,1)*np.clip((.235-la)/.05,0,1); W[m]=np.maximum(W[m],f); k=f>.42; U_[m[k],0]=(q[k]*c.D[0]).sum(1)/c.ech
-    return V_,Fa,U_,W,Ta
+    peau.quoi=j; return V_,Fa,U_,W,Ta      # quoi : la chaîne à laquelle appartient chaque sommet
 def maille_peau(V_,Fa,U_,W,Ta):
     me=bpy.data.meshes.new('peau'); me.vertices.add(len(V_)); me.vertices.foreach_set('co',V_.astype('f4').ravel()); me.loops.add(3*len(Fa)); me.loops.foreach_set('vertex_index',Fa[:,::-1].astype('i4').ravel()); me.polygons.add(len(Fa)); me.polygons.foreach_set('loop_start',np.arange(0,3*len(Fa),3,dtype='i4')); me.polygons.foreach_set('use_smooth',np.ones(len(Fa),bool)); me.update()
     for n,ty,d,w in(('uv','FLOAT_VECTOR','vector',U_),('ventre','FLOAT','value',W),('tache','FLOAT','value',Ta)): a=me.attributes.new(n,ty,'POINT'); a.data.foreach_set(d,np.asarray(w,'f4').ravel())

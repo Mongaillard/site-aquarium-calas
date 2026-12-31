@@ -151,5 +151,31 @@ def pavois(W=720,H=1320):
     for x in(.36,.50,.64): x*=W; T.aire([[(x-15,H*.075),(x+15,H*.075),(x+15,H*.165),(x-15,H*.165)]],OR*.8,.8,3.); T.aire([[(x-9,H*.080),(x+9,H*.080),(x+9,H*.160),(x-9,H*.160)]],LAQUE*.2,.0,0)
     n=8; T.traits([[(W*i/n+R.uniform(-1,1)*2,y) for y in range(0,H+1,2)] for i in range(1,n)],LAQUE*.25,5,h=0.)
     N_=R.normal(0,1,(H,W)); N_=flou(N_,(34,1.1)); N_/=N_.std(); us=np.clip(flou(R.normal(0,1,(H,W)),(16,3.)),-1,1); us/=us.std(); T.c*=(1+.10*N_)[...,None]; k=np.clip((us-1.7)/.5,0,1)[...,None]*.6; T.c=T.c*(1-k)+BRUN*.45*k; T.h=np.clip(T.h+.05*N_,0,1); T.ecrit('pavois',fil=.03,brut=True)
+def nuage(T,x,y,k,s=1,c=OR):
+    """un petit nuage en volutes, au trait d'or"""
+    for dx,r,t in((0,.34,1.),(.55,.26,-1.),(-.50,.24,1.)): a=np.linspace(0,2*pi*1.35,60); q=r*(1-.62*a/a[-1]); T.traits([np.stack([x+s*k*(dx+t*q*np.cos(a+1.2)),y-k*(q*np.sin(a+1.2)+.10*r)],1)],c,k*.050,k*.030,h=.85)
+    T.traits([sp([(x-s*k*1.05,y+k*.20),(x-s*k*.3,y+k*.30),(x+s*k*.4,y+k*.24),(x+s*k*1.15,y+k*.32)],60)],c,k*.045,k*.015,h=.8)
+def tenture(W=560,H=880):
+    """la tenture des engins : un dragon d'or qui se tord parmi les nuages, sur le bleu du camp"""
+    T=Toile(W,H,NUIT*1.05); C=sp([(286,196),(196,236),(128,322),(196,408),(330,428),(424,494),(396,592),(270,622),(158,660),(150,742),(236,786),(330,752),(392,700)],520); n=len(C); u=np.linspace(0,1,n); t=np.gradient(C,axis=0); t/=np.hypot(*t.T)[:,None]; N=np.stack([-t[:,1],t[:,0]],1); w=np.interp(u,[0,.06,.22,.55,.80,1],[21,27,37,34,20,3])
+    for x,y,k,s in((110,150,58,1),(452,300,62,-1),(96,540,52,1),(458,660,50,-1),(420,120,44,1)): nuage(T,x,y,k,s,OR*.80)
+    cr=[]      # la crête : des flammes couchées le long du dos
+    for i in range(16,n-40,13): p=C[i]+N[i]*w[i]*.86; cr.append(sp([p-t[i]*9,p+N[i]*17+t[i]*7,p+N[i]*20+t[i]*24,p+N[i]*7+t[i]*14,p+t[i]*7],24))
+    T.aire(cr,CREME,.75,3.); T.traits(cr,OR,3.,h=.8); A=C+N*w[:,None]; B=C-N*w[:,None]; T.aire([np.concatenate([A,B[::-1]])],OR*.72,.75,7.); V=C-N*(w*.42)[:,None]; T.aire([np.concatenate([V,B[::-1]])],CREME*.94,.8,4.)
+    T.traits([[V[i],B[i]] for i in range(6,n-20,9)],ORS*.8,3.,h=.5)
+    ec=[]
+    for i in range(10,n-30,11):
+        for j in range(3):
+            q=C[min(n-1,i+5*(j%2))]+N[i]*w[i]*(-.18+.40*j); r=w[i]*.27; a=np.linspace(-1.9,1.9,16); ec.append(np.stack([q[0]+r*(np.cos(a)*t[i][0]-np.sin(a)*N[i][0]),q[1]+r*(np.cos(a)*t[i][1]-np.sin(a)*N[i][1])],1))
+    T.traits(ec,OR*1.12,2.6,h=.95); T.traits([A,B],OR*1.05,6.,3.,h=1.)
+    for i,s,k in((150,-1,1.),(172,1,.9),(330,-1,.95),(352,1,.85)):      # les pattes, les griffes ouvertes
+        p=C[i]+N[i]*s*w[i]*.7; d=N[i]*s*.8-t[i]*.6; g=p+d*46*k; f=g+(N[i]*s*.35-t[i]*.95)*36*k; T.traits([sp([p,g,f],30)],OR*.9,25*k,14*k,h=.8); b=np.arctan2(*(f-g)[::-1]); T.traits([sp([f,f+20*k*np.array([cos(b+e),sin(b+e)]),f+37*k*np.array([cos(b+e*.6),sin(b+e*.6)])],14) for e in(-.95,-.32,.32,.95)],OR*1.1,8*k,2.,h=1.)
+    q=lambda P:[(292+x*1.12,186+y*1.12) for x,y in P]      # la tête, de profil, tournée vers la droite
+    T.aire([sp(q([(-34,6),(-52,-22),(-78,-28),(-60,-44),(-86,-62),(-56,-66),(-66,-92),(-34,-80),(-14,-60)]),60),sp(q([(-30,20),(-62,14),(-92,24),(-70,34),(-88,52),(-54,50),(-40,66),(-20,40)]),60)],CREME,.7,4.); T.aire([sp(q([(-30,24),(-36,-10),(-14,-44),(22,-46),(46,-32),(84,-36),(106,-24),(104,-4),(70,2),(34,4),(62,16),(92,16),(88,32),(50,38),(10,36),(-30,24)]),120)],OR*.80,.9,8.)
+    T.traits([sp(q([(-10,-50),(-28,-86),(-56,-112),(-60,-140)]),40),sp(q([(-34,-92),(-20,-116),(-24,-138)]),24),sp(q([(8,-50),(0,-90),(-18,-124)]),30)],OR*1.1,10,3.,h=1.); T.traits([sp(q([(98,-8),(134,8),(146,44),(122,74),(136,104)]),50),sp(q([(92,-2),(112,30),(94,66),(104,92)]),40)],CREME,5.,2.,h=1.); T.traits([sp(q([(-30,24),(-36,-10),(-14,-44),(22,-46),(46,-32),(84,-36),(106,-24),(104,-4),(70,2),(34,4)]),100)],OR*1.15,4.,h=1.); T.aire([sp(q([(20,-30),(34,-34),(42,-26),(30,-22),(20,-30)]),20)],CREME,.6,2.); T.traits([q([(32,-28)])],LAQUE,7,h=0.); T.aire([q([(52+9*i,3),(60+9*i,3),(56+9*i,13)]) for i in range(5)],CREME,.9,2.)
+    T.traits([q([(158,-62)])],CREME,34,h=1.); T.traits([[(q([(158,-62)])[0][0]+22*cos(a),q([(158,-62)])[0][1]+22*sin(a)) for a in np.linspace(0,6.29,60)]],OR,5,h=.9)      # la perle
+    for x,l in((12,9),(26,3.5),(W-12,9),(W-26,3.5)): T.traits([[(x,y) for y in range(0,H+1,2)]],OR,l,h=1.)
+    for y,l in((H-13,10),(H-28,3.5),(12,8)): T.traits([[(x,y) for x in range(10,W-10,2)]],OR,l,h=1.)
+    T.ecrit('tenture')
 if __name__=='__main__':
-    F=dict(galon=galon,pan=pan,fleurs=fleurs,laque=laque,orne=orne,lames=lames,mon=mon,robe=robe,pavois=pavois); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(tenture=tenture,galon=galon,pan=pan,fleurs=fleurs,laque=laque,orne=orne,lames=lames,mon=mon,robe=robe,pavois=pavois); [F[k]() for k in(sys.argv[1:] or F)]
