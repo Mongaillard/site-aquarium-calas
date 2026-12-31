@@ -69,6 +69,14 @@ export function userDuPouvoir(world, i) {
     const amas = amasDEnnemis(world, i, miens, POUVOIRS.levee.rayon * TILE);
     return amas && amas.compte >= 3 && p.lancer(i, 'levee', amas.x, amas.y) ? 'levee' : null;
   }
+  if (c.genre === 'petales') {
+    // Sur le gros de sa troupe au contact : surtout si on lui tire dessus, sinon pour ce qu'y valent les coups de sabre.
+    const loin = (POUVOIRS.petales.rayon * TILE) ** 2;
+    let mieux = null, n = 0;
+    for (const u of miens) { const autour = miens.filter((v) => dist2(u.x, u.y, v.x, v.y) <= loin).length; if (autour > n) { n = autour; mieux = u; } }
+    const menace = ennemisPres(world, i, mieux.x, mieux.y, TILE * 9), tirs = menace.tireurs + menace.tours * 2;
+    return n >= (tirs >= 2 ? 3 : 5) && p.lancer(i, 'petales', mieux.x, mieux.y) ? 'petales' : null;
+  }
   // Les Astréens : un dôme quand les traits pleuvent sur leur troupe, sinon une pluie sur le gros de l'ennemi.
   const E = POUVOIRS.etoiles;
   if (c.poussiere >= E.dome.cout && !world.pouvoirs.zones.some((z) => z.genre === 'dome' && z.camp === i)) {

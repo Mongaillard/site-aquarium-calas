@@ -304,4 +304,8 @@ export default {
   "Touchez l’endroit d’où vos morts doivent sortir": "Tap the place your dead should rise from",
   "La terre remue : {0} %. La Levée se prépare toute seule": "The earth is stirring: {0}%. The Rising builds up on its own",
   "Le froid revient : {0} %. Le Grand Gel se prépare tout seul": "The cold is returning: {0}%. The Great Freeze builds up on its own",
+  "Vent des pétales": "Petal Wind",
+  "Un tourbillon de pétales se lève 25 secondes où vous touchez : une flèche ennemie sur deux s’y perd, les vôtres y courent, et chaque coup de sabre y vaut un premier coup": "A whirl of petals rises for 25 seconds where you tap: every second enemy arrow is lost in it, your troops run inside, and every sword strike counts as a first strike",
+  "Touchez les soldats à protéger": "Tap the soldiers to protect",
+  "Les cerisiers fleurissent : {0} %. Le Vent des pétales se prépare tout seul": "The cherry trees are blooming: {0}%. The Petal Wind builds up on its own",
 };

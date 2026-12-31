@@ -34,6 +34,8 @@ import { repartir, tenirLesParts } from './parts.js';
 
 const PATHS_PER_TICK = 10;
 const FOG_INTERVAL = 0.25;
+/** Kazéens : tant de secondes sans frapper, et le sabre est rentré au fourreau — le coup d'après porte bien plus fort (World.premierCoup). */
+export const FOURREAU = 8;
 /** La plus longue vue d'une troupe, en pixels : rayon où chercher qui voit un camarade frappé. */
 const VUE_MAX = Math.max(...Object.values(UNIT_TYPES).map((d) => d.los || 0)) * TILE;
 
@@ -1200,7 +1202,8 @@ export class World {
     }
     // (La Rage des Gorvaks : au corps à corps, une troupe sous la moitié de sa vie cogne plus fort.)
     const rage = attacker.kind === 'unit' && !attacker.def.projectile && attacker.hp * 2 < attacker.maxHp ? attacker.player.mods.rage || 0 : 0;
-    const damage = computeDamage(attacker.def, attacker.player, target) + rage;
+    const sabre = attacker.def.premierCoup && target.kind === 'unit' && this.premierCoup(attacker);
+    const damage = (computeDamage(attacker.def, attacker.player, target, sabre && attacker.player.mods.lamesPliees) + rage) * (sabre ? attacker.def.premierCoup / 100 : 1);
     // Un coup entre deux camps, pas une chasse ni une bête qui mord : la musique de bataille s'y fie (js/musique.js).
     const combat = !attacker.isAnimal && !target.isAnimal;
     if (attacker.def.projectile) {
@@ -1210,10 +1213,38 @@ export class World {
       target.takeDamage(damage, attacker);
       // (Le Géant de givre : qui survit à son coup reste cassant un moment. Ni un bâtiment, ni un navire, ni une bête : Pouvoirs.cassante.)
       if (attacker.def.coupCassant && target.kind === 'unit' && !target.dead) target.cassantJusque = this.time + attacker.def.coupCassant;
-      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ });
+      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ, ...(sabre ? { sabre: Math.atan2(target.y - attacker.y, target.x - attacker.x) } : {}) });
       this.pushEvent({ type: 'melee', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat });
       if (attacker.def.morsures > 1) this.morsuresVoisines(attacker, target);
       else if (attacker.def.balayage) this.balayer(attacker, target);
+    }
+  }
+
+  /**
+   * Le premier coup des Kazéens (`premierCoup`, js/config.js) : qui n'a pas frappé depuis un moment tire son sabre du fourreau, et ce
+   * coup-là porte bien plus fort. L'attente : FOURREAU secondes, moins avec les Lames pliées. Sous leurs pétales, chaque coup en est un.
+   */
+  premierCoup(u) {
+    const oui = this.time - u.sabreTire >= FOURREAU - (u.player.mods.lamesPliees || 0) || (this.pouvoirs.zones.length > 0 && !!this.pouvoirs.sousLesPetales(u));
+    u.sabreTire = this.time;
+    return oui;
+  }
+
+  /**
+   * Le souffle en ligne du Dragon à la perle (`ligne`, js/config.js) : il file droit et brûle en passant tout ce qui s'y trouve d'ennemi, une
+   * fois chacun, avec son armure. Ni les siens, ni les bêtes, ni qui se tient sous un dôme.
+   */
+  brulerEnPassant(pr) {
+    const s = pr.source, joueur = this.players[s.playerIndex], touches = [];
+    this.grid.forEachNear(pr.x, pr.y, TILE * 2.6, (e) => {
+      if (e.dead || e.garrisonedIn || e.isAnimal || this.allies(e.playerIndex, s.playerIndex) || pr.brules.includes(e.id)) return;
+      if (e.edgeDistanceTo(pr.x, pr.y) <= TILE * 0.55 && !this.pouvoirs.sousUnDome(e)) touches.push(e);
+    });
+    touches.sort((a, b) => a.id - b.id);
+    for (const e of touches) {
+      pr.brules.push(e.id);
+      e.takeDamage(computeDamage(s.def, joueur, e), s);
+      this.effects.push({ kind: 'brule', x: e.x, y: e.y - 6, life: 0.25, max: 0.25 });
     }
   }
 
@@ -1713,6 +1744,8 @@ export class World {
       case 'haches': mods.perceArmure += 2; break;
       // Sans-Repos : les os attendent plus longtemps, et se relèvent entiers (js/ossements.js).
       case 'rites': mods.osDurables = 20; mods.vieRelevee = 100; break;
+      // Kazéens : leur premier coup revient plus vite, et passe l'armure (premierCoup, performAttack).
+      case 'lames': mods.lamesPliees = 3; break;
     }
   }
 

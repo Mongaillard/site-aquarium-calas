@@ -83,8 +83,8 @@ export function villagerTask(unit) {
   return 'move';
 }
 
-/** Dégâts infligés par `attackerDef` (appartenant à `player`) à `target`. */
-export function computeDamage(attackerDef, player, target) {
+/** Dégâts infligés par `attackerDef` (appartenant à `player`) à `target`. `sansArmure` : un coup qui la traverse. */
+export function computeDamage(attackerDef, player, target, sansArmure = false) {
   const type = attackerDef.attackType || 'melee';
   const mods = player.mods;
   let atk = (attackerDef.attack || 0) + (type === 'melee' ? mods.attackMelee : mods.attackPierce);
@@ -100,6 +100,7 @@ export function computeDamage(attackerDef, player, target) {
   let armor = type === 'melee' ? target.meleeArmor() : target.pierceArmor();
   // (Les haches des Boréens : au corps à corps, leurs troupes ignorent un peu de l'armure des troupes — pas des bâtiments.)
   if (mods.perceArmure && type === 'melee' && attackerDef.class && target.kind === 'unit' && armor > 0) armor = Math.max(0, armor - mods.perceArmure);
+  if (sansArmure) armor = Math.min(armor, 0);
   // (Des squelettes vont à plusieurs pour un seul prix — `paire` : contre un bâtiment, la paire cogne comme un seul soldat. Au moins un point
   // chacun, quoi qu'il arrive, et ils rasaient un Centre-Ville deux fois plus vite que les autres : neuf parties gagnées sur dix, à armées plus faibles.)
   const paire = attackerDef.paire || 1;
@@ -208,6 +209,7 @@ export class Unit extends Entity {
     this.fleeUntil = 0;     // mise à l'abri en cours (piloté par l'IA)
     this.rallyAfterFight = null;  // destination d'un déplacement interrompu par un combat
     this.cassantJusque = 0;       // frappée par un Géant de givre : cassante jusqu'à cette heure (Pouvoirs.cassante)
+    this.sabreTire = -99;         // l'heure de son dernier coup de sabre (World.premierCoup)
     this.jusque = 0; this.relevee = false; this.repriseDuRite = 0; this.repriseDeLAppel = 0; this.leve = 0; this.rite = -9;   // un squelette de passage, un squelette relevé, un nécromancien (js/ossements.js)
     this.breche = null;           // mur que l'on perce pour atteindre sa cible : { cible, auto, revoir } (voir percer)
     this.reprise = null;          // bâtiment délaissé le temps d'une riposte : { batiment, auto, x, y }
@@ -2013,6 +2015,9 @@ export class Projectile {
     // seul un cheval au galop l'esquivait).
     this.splash = (source.def && source.def.splash) || 0;
     if (this.splash) { this.sol = { x: target.x, y: target.y }; this.speed = 4 * TILE; }
+    // Un souffle en ligne (`ligne`, en cases) file droit sur sa cible et ne s'arrête qu'au bout : World.brulerEnPassant.
+    this.ligne = (source.def && source.def.ligne) || 0;
+    if (this.ligne) { this.sol = { x: source.x + ((target.x - source.x) / this.totalDist) * this.ligne * TILE, y: source.y + ((target.y - source.y) / this.totalDist) * this.ligne * TILE }; this.speed = 8 * TILE; this.brules = []; }
   }
 
   update(dt) {
@@ -2024,12 +2029,13 @@ export class Projectile {
       if (d <= step) {
         this.x = this.sol.x; this.y = this.sol.y;
         this.dead = true;
-        this.world.impactDeZone(this);
+        if (this.ligne) this.world.brulerEnPassant(this); else this.world.impactDeZone(this);
         return;
       }
       this.x += (dx / d) * step;
       this.y += (dy / d) * step;
       this.angle = Math.atan2(dy, dx);
+      if (this.ligne) this.world.brulerEnPassant(this);
       return;
     }
     // Une cible entrée dans un abri a quitté la carte : la flèche finit sa
@@ -2047,6 +2053,10 @@ export class Projectile {
       this.dead = true;
       if (enJeu && this.world.pouvoirs.sousUnDome(this.target)) {   // (le trait s'éteint sur le dôme)
         this.world.effects.push({ kind: 'pare', x: tx, y: ty, life: 0.3, max: 0.3 });
+        return;
+      }
+      if (enJeu && this.world.pouvoirs.emporte(this.target)) {   // (le vent des pétales l'emporte)
+        this.world.effects.push({ kind: 'petale', x: tx, y: ty, life: 0.6, max: 0.6 });
         return;
       }
       if (enJeu) {

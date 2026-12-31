@@ -145,9 +145,10 @@ if (!isMainThread) {
       console.log(`    ${armee.padEnd(14)} ${cases.join('  ·  ')}`);
     }
   });
-  if (rencontres.length > 1 && CAS.length === 4) {
-    console.log('\n  En tout          sans pouvoir   les deux');
-    for (const id of tous) if (somme[id][0][1]) console.log(`  ${nom(id).padEnd(12)} ${[0, 3].map((k) => `${Math.round((100 * somme[id][k][0]) / somme[id][k][1])} %`.padStart(11)).join('')}`);
+  if (rencontres.length > 1) {
+    const montres = CAS.flatMap(([titre, [un, autre]], k) => (un === autre ? [[titre, k]] : []));   // (les deux armées à égalité)
+    if (montres.length) console.log(`\n  En tout     ${montres.map(([titre]) => titre.padStart(15)).join('')}`);
+    for (const id of tous) if (montres.length && somme[id][0][1]) console.log(`  ${nom(id).padEnd(12)}${montres.map(([, k]) => `${Math.round((100 * somme[id][k][0]) / somme[id][k][1])} %`.padStart(15)).join('')}`);
   }
   console.log(`  ${Math.round((Date.now() - debut) / 1000)} s de calcul`);
 }

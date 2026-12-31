@@ -561,4 +561,6 @@ export default {
   "La glace craque ! Ramenez vos troupes à terre": "The ice is cracking! Bring your troops back to land",
   "La glace a cédé sous {0} des vôtres": "The ice gave way under {0} of yours",
   "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Enemy Great Freeze: get your soldiers out of the frost, they take more damage in it",
+  "Le Vent des pétales est prêt : touchez son bouton, puis les soldats à protéger": "The Petal Wind is ready: tap its button, then the soldiers to protect",
+  "Des pétales protègent l’ennemi : la moitié de vos tirs s’y perdent. Attirez-le dehors": "Petals shield the enemy: half your shots are lost in them. Lure them out",
 };

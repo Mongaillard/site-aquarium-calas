@@ -187,11 +187,11 @@ const inversees = mal((cle, v) => !/dpr=/.test(cle) && ((/\?/.test(v) && !/¿/.t
 check('chaque ? et chaque ! est ouvert par ¿ et ¡ (sauf l’adresse « ?dpr= »)', inversees.length === 0, inversees.slice(0, 3).join(' | '));
 const restesFrancais = mal((cle, v) => /[ÀÂÇÈÊËÎÏÔÙÛÜŒœ]|[èêçùûîô]/.test(sansHtml(v).replace(/\{[^}]*\}/g, '')));
 check('aucune lettre française dans une traduction (è ê ç ù û î ô œ)', restesFrancais.length === 0, restesFrancais.slice(0, 3).join(' | '));
-const anglais = mal((cle, v) => /\b(the|and|your|you|of|with|for|is|are)\b/i.test(sansHtml(v).replace(/\{[^}]*\}/g, '')) && !/Cinzel|Alegreya|Project|KayKit|Minstrel|Harvest|Determined|Pursuit/.test(v));
+const anglais = mal((cle, v) => /(?<!\p{L})(the|and|your|you|of|with|for|is|are)(?!\p{L})/iu.test(sansHtml(v).replace(/\{[^}]*\}/g, '')) && !/Cinzel|Alegreya|Project|KayKit|Minstrel|Harvest|Determined|Pursuit/.test(v));
 check('aucun mot anglais resté au milieu d’une traduction', anglais.length === 0, anglais.slice(0, 3).join(' | '));
 const vous = mal((cle, v) => /\b(vosotros|vuestr[oa]s?|usted(es)?|vos)\b/i.test(sansHtml(v)));
 check('on tutoie le joueur (tú) : ni « vosotros », ni « vuestro », ni « usted »', vous.length === 0, vous.slice(0, 3).join(' | '));
-const identiques = traductions.filter(([cle, v]) => cle === v && !/^(Atlantes|Gorvaks|\{0\} gorvak|Fellah|Sphinx|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
+const identiques = traductions.filter(([cle, v]) => cle === v && !/^(Atlantes|Gorvaks|\{0\} gorvak|Fellah|Sphinx|Ninja|Dojo|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
 check('pas de phrase restée en français par oubli : une traduction n’est jamais égale à sa clé (sauf les noms qui ne changent pas)', identiques.length === 0, identiques.slice(0, 3).join(' | '));
 const emblèmes = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => dictionnaire[p.nom]);
 check(`deux emblèmes ne portent jamais le même nom espagnol (${emblèmes.length} emblèmes)`, new Set(emblèmes).size === emblèmes.length);

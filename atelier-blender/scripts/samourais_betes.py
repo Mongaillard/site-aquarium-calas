@@ -131,7 +131,7 @@ def croissant(A,X,r=.150,e=.034):
     o=objet('croissant',P,F,X.or_c); b=o.modifiers.new('b','BEVEL'); b.width=.0025; b.segments=2; b.limit_method='ANGLE'; cs=[maille(o),boule_('pied',(0,-.004,-r+.004),.022,X.or_,(1.3,.6,.9),3)]; c=_joint('croissant',cs); c.data.transform(I); return [lie(c,A['arm'],'head')]
 def cavalier_s(X):
     """le samouraï à cheval : la grande armure, le casque au croissant d'or"""
-    matieres_samourais(X); matieres_legeres(X); A=corps_sam(X,.84,.46); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_s(A,X)+manches_s(A,X)+col_s(A,X)+cuirasse_s(A,X); T=A['tronc']; J=jupe_s(A,X,.660,d=.028,evase=.16); O+=J+tassettes_s(A,X,((0,.066),(66,.080),(-66,.080),(122,.076),(-122,.076),(180,.080)),.235,4,sur=J[0])
+    matieres_samourais(X); matieres_legeres(X); A=corps_sam(X,.84,.46); zc=A['mes']['zc']; O=peau_m(A,X)+braies_s(A,X)+manches_s(A,X)+col_s(A,X)+cuirasse_s(A,X); T=A['tronc']; J=jupe_s(A,X,.660,d=.028,evase=.16); O+=J+tassettes_s(A,X,((0,.066),(66,.080),(-66,.080),(122,.076),(-122,.076),(180,.080)),.235,4,sur=J[0])
     O+=epaules_s(A,X)+canons_s(A,X)+jambieres_s(A,X)+sandales_s(A,X)+ceinture_corde(A,X,T,zc-.004,longs=(.08,.12))+visage(A,X)+cheveux_s(A,X,True)+casque_s(A,X,cornes=0)+croissant(A,X); A['outils']={'epee':sabre(X,.86,.036,.27,.085,'epee')}; A['O']=O; matieres_sellerie(X); return finit_(A,X)
 def archere_montee(X):
     A=archere(X); matieres_sellerie(X); return finit_(A,X,masque=False)

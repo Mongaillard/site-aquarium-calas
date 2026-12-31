@@ -42,29 +42,33 @@ const LANCEURS = {
   'mort:priest': { sort: 'soinSpectral', duree: 1.5, lacher: 0.75, bouts: GESTE_NECROMANCIEN },
   'mort:frondeur': { sort: 'follet', duree: 1.5, lacher: 0.75, bouts: GESTE_SORCIERE },
   'mort:hydra': { sort: 'feuVert', duree: 1.5, lacher: 0.62, bouts: GUEULE_OS },
+  'samourai:priest': { sort: 'soinPetales', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
+  'samourai:hydra': { sort: 'feuPerle', duree: 1.5, lacher: 0.62, bouts: fixe(0, 195, 150) },
 };
-const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre', mort: 'soinSpectral' };
+const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre', mort: 'soinSpectral', samourai: 'soinPetales' };
 
 /** Le cœur et le halo de chaque magie. */
 const COULEURS = {
   eclair: ['#eaf7ff', '#3f9dff'], rayon: ['#fffbe6', '#ffc648'], etoile: ['#fbefff', '#a761ff'], comete: ['#effcff', '#39bdf5'],
   feu: ['#ffe9ff', '#8a4dff'], globe: ['#f2fdff', '#41c4ff'], soinOr: ['#fffdf0', '#ffd257'], soinVert: ['#f0ffe6', '#58e04c'], soinEau: ['#f0feff', '#4fd3ea'], soinGivre: ['#f4fbff', '#7fb4ff'],
   soinSpectral: ['#eefff6', '#52e0a4'], follet: ['#f2ffee', '#4be38c'], feuVert: ['#f4ffe0', '#3fdc78'],
+  soinPetales: ['#fff6fa', '#ff9cc0'], feuPerle: ['#f2fcff', '#4cb4ff'],
 };
 /** Les autres teintes d'un feu de dragon : sa flamme, son souffle, son cœur de braise, ses étincelles, sa fumée. */
-const FEUX = { feu: ['#ff7ad9', '#ff6fd2', '#c06bff', '#ffe39a', '#3a3048'], feuVert: ['#b6f56a', '#9df07a', '#23b58c', '#eaffb0', '#24302a'] };
-/** Le souffle du dragon d'os n'est pas un sort lancé mais un vrai jet de feu : la teinte de chaque flammèche, de la gueule à la fumée. */
-const SOUFFLES = { feuVert: ['#efffc0', '#a6ff62', '#3fe05f', '#149a55', '#22372e'] };
+const FEUX = { feu: ['#ff7ad9', '#ff6fd2', '#c06bff', '#ffe39a', '#3a3048'], feuVert: ['#b6f56a', '#9df07a', '#23b58c', '#eaffb0', '#24302a'], feuPerle: ['#9fe4ff', '#7fd0ff', '#2f7dff', '#fff2c0', '#262c3a'] };
+/** Le souffle du dragon d'os et celui du dragon à la perle ne sont pas des sorts lancés mais de vrais jets de feu : la teinte de chaque flammèche, de la gueule à la fumée. */
+const SOUFFLES = { feuVert: ['#efffc0', '#a6ff62', '#3fe05f', '#149a55', '#22372e'], feuPerle: ['#f4feff', '#a4ecff', '#45aeff', '#1f55d8', '#232a3c'] };
 const JET = { duree: 0.52, debit: 130, vite: 250 };   // secondes, flammèches par seconde, pixels monde par seconde
 /** Ce que les Boréens jettent à la main : la hache tourne en vol, le javelot file droit. */
-const LANCES = { crossbowman: 'hache', frondeur: 'javelot' };
+const LANCES = { boreen: { crossbowman: 'hache', frondeur: 'javelot' }, samourai: { crossbowman: 'balle', frondeur: 'shuriken' } };
 /** De quoi est fait ce tir ? Le peuple et la troupe le disent ; un navire tire du bois, chez tous. */
 export function natureDuTir(p) {
   const s = p.source || {}, civ = p.world?.players?.[s.playerIndex]?.civ || s.player?.civ, naval = !!s.def?.naval;
   if (civ === 'mage' && !naval) return LANCEURS[`mage:${s.type}`]?.sort || (p.sol ? 'globe' : s.type === 'tower' ? 'rayon' : 'etoile');
   if (civ === 'mort' && !naval && LANCEURS[`mort:${s.type}`]) return LANCEURS[`mort:${s.type}`].sort;
+  if (p.ligne) return LANCEURS[`${civ}:${s.type}`]?.sort || 'feuPerle';
   if (p.sol) return naval ? 'roc' : { boreen: 'glace', mort: 'crane' }[civ] || 'roc';
-  if (civ === 'boreen' && !naval && LANCES[s.type]) return LANCES[s.type];
+  if (!naval && LANCES[civ]?.[s.type]) return LANCES[civ][s.type];
   return s.type === 'frondeur' ? 'pierre' : 'trait';   // une flèche, un carreau : un trait clair
 }
 const enLumiere = (n) => n in COULEURS;
@@ -148,7 +152,7 @@ export class Sorts {
     this.monde = monde; this.temps = -1; this.horloge = 0;
     this.vols = new Map();     // projectile → sa nature, d'où il part, ce qu'il a semé
     this.grains = [];          // lueurs, étoiles, fumées, éclats
-    this.flashs = []; this.arcs = []; this.ondes = []; this.rubans = []; this.jets = [];
+    this.flashs = []; this.arcs = []; this.ondes = []; this.rubans = []; this.jets = []; this.taillades = [];
     this.charges = [];         // les bâtons qui s'allument, à cette image
   }
 
@@ -175,7 +179,7 @@ export class Sorts {
 
   vieillir(d) {
     if (!d) return;
-    for (const l of [this.flashs, this.arcs, this.ondes, this.rubans]) for (let i = l.length - 1; i >= 0; i--) { l[i].vie -= d; if (l[i].vie <= 0) l.splice(i, 1); }
+    for (const l of [this.flashs, this.arcs, this.ondes, this.rubans, this.taillades]) for (let i = l.length - 1; i >= 0; i--) { l[i].vie -= d; if (l[i].vie <= 0) l.splice(i, 1); }
     const G = this.grains;
     for (let i = G.length - 1; i >= 0; i--) {
       const g = G[i];
@@ -258,11 +262,15 @@ export class Sorts {
     const s = p.source || {}, nature = natureDuTir(p), neuf = p.travel < 40, total = p.sol ? Math.max(1, dist(p.startX, p.startY, p.sol.x, p.sol.y)) : p.totalDist;
     const mur = s.kind === 'building', b = mur ? { dx: 0, dy: 0, h: s.type === 'tower' ? 74 : 46 } : s.def?.naval ? { dx: 0, dy: 0, h: 30 * TAILLE_NAVIRES } : s.def?.splash && !enLumiere(nature) ? { dx: 0, dy: 0, h: 34 * TAILLE_TROUPES } : this.bout(s);
     const but = p.target, h1 = p.sol ? 0 : but?.kind === 'building' ? 16 + Math.random() * 14 : but?.def?.naval ? 14 * TAILLE_NAVIRES : (but?.isAnimal ? 9 : 19) * TAILLE_TROUPES;
-    const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' || nature === 'follet' || nature === 'hache' || nature === 'javelot' ? clamp(total * 0.12, 3, 20) : 0;
+    const arc = p.sol ? Math.min(74, total * 0.34) : nature === 'etoile' || nature === 'pierre' || nature === 'follet' || nature === 'hache' || nature === 'javelot' || nature === 'shuriken' ? clamp(total * 0.12, 3, 20) : 0;
     const v = { nature, total, dx: neuf ? b.dx : 0, dy: neuf ? b.dy : 0, h0: b.h, h1, arc, seme: p.travel, graine: Math.random() * 100 };
     this.vols.set(p, v);
     v.jet = nature in SOUFFLES;
-    if (v.jet && neuf && this.monde.isVisible(p.x, p.y) && this.jets.length < 12) this.jets.push({ source: s, cible: but || p, nature, vie: JET.duree, max: JET.duree, reste: 0 });
+    if (v.jet && neuf && this.monde.isVisible(p.x, p.y) && this.jets.length < 12) this.jets.push({ source: s, cible: p.ligne ? p.sol : but || p, nature, vie: JET.duree, max: JET.duree, reste: 0 });
+    if (nature === 'balle' && neuf && this.monde.isVisible(p.x, p.y)) {   // l'arquebuse : un éclair au bout du canon, et sa fumée
+      const x = p.x + v.dx, y = p.y + 6 + v.dy; this.flash(x, y, v.h0, 9, '#ffb347', 0.12, 7);
+      this.gerbe('fumee', 4, x, y, v.h0, { v: 14, haut: 12, vie: 0.7, r: 2.6, enfle: 8, frein: 2, force: 0.42, couleurs: ['#d9d4c8', '#b8b2a6'] });
+    }
     if (!v.jet && neuf && enLumiere(nature) && this.monde.isVisible(p.x, p.y)) {
       const [clair, vif] = COULEURS[nature], x = p.x + v.dx, y = p.y + 6 + v.dy, gros = nature === 'globe' ? 2 : nature in FEUX ? 1.6 : 1;
       this.flash(x, y, v.h0, 17 * gros, vif, 0.2, 11 * gros); this.flash(x, y, v.h0, 8 * gros, clair, 0.14);
@@ -296,7 +304,7 @@ export class Sorts {
     const n = v.nature;
     if (p.sol || !this.monde.isVisible(p.x, p.y)) return;   // (Le globe et le rocher éclatent avec l'effet « impact » du jeu, qui connaît leur rayon.)
     const x = p.x, y = p.y, h = v.h1;
-    if (n === 'trait' || n === 'hache' || n === 'javelot') return;
+    if (n === 'trait' || n === 'hache' || n === 'javelot' || n === 'balle' || n === 'shuriken') return;
     if (n === 'pierre') { this.gerbe('eclat', 4, x, y, h, { v: 42, haut: 34, vie: 0.35, r: 1.2, poids: 170, couleurs: ['#a39a8c', '#6d665b'] }); this.grain('fumee', x, y, h, { r: 3, enfle: 9, vie: 0.35, couleur: '#c8baa0', force: 0.4 }); return; }
     const [clair, vif] = COULEURS[n];
     if (n in SOUFFLES) {   // le jet s'écrase : les flammes montent le long de la cible, quelques braises retombent
@@ -370,7 +378,13 @@ export class Sorts {
       return true;
     }
     if (fx.kind === 'eclair') { this.flash(fx.x2, fx.y2, 6, 18, COULEURS.eclair[1], 0.22, 11); this.gerbe('lueur', 4, fx.x2, fx.y2, 6, { v: 40, haut: 34, vie: 0.3, r: 1.9, poids: 110, couleurs: COULEURS.eclair }); return false; }
+    if (fx.kind === 'brule') {   // le souffle en ligne passe sur quelqu'un
+      this.flash(x, y, 10, 17, SOUFFLES.feuPerle[2], 0.3);
+      this.gerbe('flamme', 6, x, y, 3, { v: 22, haut: 38, vie: 0.6, r: 3.4, enfle: 7, frein: 2, poids: -30, couleurs: ['feuPerle'] });
+      return true;
+    }
     if (fx.kind !== 'hit') return false;
+    if (fx.sabre !== undefined) this.flashs.length < 60 && this.taillades.push({ x, y, angle: fx.sabre, vie: 0.26, max: 0.26 });
     const lourd = par === 'ram' || (par === 'hydra' && (civ === 'orque' || civ === 'boreen')) || (par === 'champion' && civ === 'mage');
     if (par === 'sapeur' && civ === 'orque') {   // la charge de l'artificier
       this.flash(x, y, 12, 34, '#ff8a2a', 0.26); this.flash(x, y, 12, 15, '#fff0c0', 0.16, 16);
@@ -401,7 +415,7 @@ export class Sorts {
     eclat = this.a360 ? 0.72 : 1;
     ctx.save();
     for (const [p, v] of this.vols) {
-      if (enLumiere(v.nature) || v.nature === 'trait' || !w.isVisible(p.x, p.y)) continue;
+      if (enLumiere(v.nature) || v.nature === 'trait' || v.nature === 'balle' || !w.isVisible(p.x, p.y)) continue;
       const a = this.place(p, v), s = P(a.x, a.y, 0);
       if (!s) continue;
       const r = (v.nature === 'roc' || v.nature === 'glace' || v.nature === 'crane' ? 5 : 2.6) * s.k;
@@ -443,6 +457,7 @@ export class Sorts {
     for (const g of this.grains) if (g.genre === 'flamme') this.dessinerFlamme(ctx, P, g, true);
     for (const g of this.grains) if (g.genre === 'lueur' || g.genre === 'etoile' || g.genre === 'filante') this.dessinerGrain(ctx, P, g);
     for (const r of this.rubans) this.dessinerRuban(ctx, P, r);
+    for (const c of this.taillades) this.dessinerTaillade(ctx, P, c);
     for (const [p, v] of this.vols) if (enLumiere(v.nature) && !v.jet && w.isVisible(p.x, p.y)) this.dessinerMagie(ctx, P, p, v);
     for (const c of this.charges) this.dessinerCharge(ctx, P, c);
     for (const a of this.arcs) { const s = P(a.x, a.y, a.h), t = P(a.x2, a.y2, a.h2); if (s && t) { ctx.globalAlpha = 1; dessinerEclair(ctx, s.x, s.y, t.x, t.y, clamp(a.vie / a.max, 0, 1), 0.62 * s.k, a.graine); } }
@@ -486,6 +501,19 @@ export class Sorts {
     }
   }
 
+  /** Le premier coup d'un sabre : un trait de lumière en arc, qui file de l'épaule à la hanche et s'éteint. */
+  dessinerTaillade(ctx, P, c) {
+    const u = 1 - c.vie / c.max, fin = Math.min(1, u / 0.45), debut = clamp((u - 0.35) / 0.65, 0, 1), d = c.angle, pts = [];
+    for (let i = 0; i <= 10; i++) {
+      const s = lerp(debut, fin, i / 10), a = d + (s - 0.5) * 2.1, q = P(c.x + Math.cos(a) * 15 - Math.cos(d) * 11, c.y + Math.sin(a) * 15 - Math.sin(d) * 11, 34 - 27 * s);
+      if (!q) return;
+      pts.push(q);
+    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.92 * (1 - u * u);
+    const g = (sens) => pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(10, i + 1)], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, e = 1.5 * q.k * Math.sin((i / 10) * Math.PI) * sens; return [q.x - ((b.y - a.y) / l) * e, q.y + ((b.x - a.x) / l) * e]; });
+    ctx.beginPath(); for (const [x, y] of [...g(1), ...g(-1).reverse()]) ctx.lineTo(x, y); ctx.closePath(); ctx.fill();
+  }
+
   dessinerMatiere(ctx, P, p, v) {
     const n = v.nature, o = this.place(p, v), b = P(o.x, o.y, o.h);
     if (!b) return;
@@ -493,6 +521,17 @@ export class Sorts {
       const z = this.place(p, v, 12), a = P(z.x, z.y, z.h);
       if (!a) return;
       ctx.globalAlpha = 1; ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = 2 * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      return;
+    }
+    if (n === 'balle') {   // un trait plus court et plus vif que la flèche
+      const z = this.place(p, v, 9), a = P(z.x, z.y, z.h);
+      if (!a) return;
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = '#fff0cf'; ctx.lineWidth = 1.7 * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      return;
+    }
+    if (n === 'shuriken') {   // l'étoile de fer du ninja, qui tourne vite
+      const tour = p.travel * 0.16 + v.graine;
+      ctx.globalAlpha = 1; ctx.fillStyle = '#14181d'; etoile(ctx, b.x, b.y, 5.6 * b.k, tour, 0.36); ctx.fillStyle = '#c9d2da'; etoile(ctx, b.x, b.y, 4.2 * b.k, tour, 0.30);
       return;
     }
     if (n === 'javelot') {   // la hampe, puis le fer

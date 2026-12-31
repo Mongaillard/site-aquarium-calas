@@ -38,7 +38,7 @@ export const BANQUE = {
 };
 
 /** Les sons de la magie, et l'arbre qu'on abat, n'ont pas d'échantillon : toujours de synthèse, et pas plus d'un par intervalle (ms). */
-export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400, gel: 400, levee: 400, releve: 260 };
+export const ECART_DES_SORTS = { sort: 140, soin: 420, craque: 500, tombe: 350, maree: 400, cor: 400, midi: 400, etoiles: 120, portail: 400, gel: 400, levee: 400, petales: 400, releve: 260 };
 
 /** Le chemin d'un échantillon. */
 export const cheminDuSon = (nom) => `assets/sons/${nom}.mp4`;
@@ -285,6 +285,10 @@ export class AudioEngine {
         this.tone({ freq: 62, type: 'sawtooth', duration: 1.3, gain: 0.10, slide: 24 });
         this.noise({ duration: 1.2, gain: 0.20, filter: 260 });
         [0.5, 0.62, 0.71, 0.86, 0.94, 1.07, 1.15, 1.3].forEach((d, i) => this.tone({ freq: 640 + ((i * 37) % 5) * 130, type: 'triangle', duration: 0.05, gain: 0.10, slide: -180, delay: d }));
+        break;
+      case 'petales':   // le vent qui se lève, puis quatre notes pincées, comme sur une cithare
+        [0, 0.28, 0.6].forEach((d, i) => this.noise({ duration: 0.9, gain: 0.07 + 0.02 * i, filter: 1500 + 500 * i, delay: d }));
+        [587, 622, 880, 784].forEach((f, i) => this.tone({ freq: f, type: 'triangle', duration: 0.55 - i * 0.05, gain: 0.11, slide: -9, delay: 0.12 + i * 0.17 }));
         break;
       case 'releve':   // un squelette se remet debout : quatre petits chocs d'os
         [0, 0.07, 0.15, 0.26].forEach((d, i) => this.tone({ freq: 560 + i * 120, type: 'triangle', duration: 0.045, gain: 0.07, slide: -150, delay: d }));

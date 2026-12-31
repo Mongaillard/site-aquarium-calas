@@ -434,7 +434,7 @@ export const BUILDING_TYPES = {
     id: 'blacksmith', name: 'Forge', icon: 'blacksmith', fem: true,
     cost: { wood: 150 }, buildTime: 40, hp: 800, size: 3,
     meleeArmor: 2, pierceArmor: 7, los: 6, age: 1,
-    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches', 'rites'],
+    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches', 'rites', 'lames'],
     desc: 'Améliore l’armement et l’armure de toutes vos troupes.',
   },
   temple: {
@@ -532,6 +532,11 @@ export const TECHS = {
     id: 'rites', name: 'Rites interdits', icon: 'rites', civ: 'mort',
     cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
     desc: 'Les ossements restent deux fois plus longtemps à terre, et les squelettes relevés retrouvent toute leur vie.',
+  },
+  lames: {
+    id: 'lames', name: 'Lames pliées', icon: 'lames', civ: 'samourai',
+    cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
+    desc: 'Le premier coup de sabre revient après 5 secondes au lieu de 8, et passe à travers l’armure.',
   },
 };
 
@@ -759,7 +764,9 @@ export const DEFAULT_CIV = 'atlante';
  *   troupes : ce qui change dans la définition d'une troupe (voir troupeDe) —
  *             `regen` (points de vie rendus par seconde hors du combat),
  *             `balayage` (le coup touche tous les ennemis devant elle),
- *             `coupCassant` (secondes où sa cible reste cassante — js/pouvoirs.js) ;
+ *             `coupCassant` (secondes où sa cible reste cassante — js/pouvoirs.js),
+ *             `premierCoup` (ce que vaut un coup donné après un moment sans frapper, en pour cent — World.premierCoup),
+ *             `ligne` (son tir file droit sur tant de cases et touche tout en passant — World.brulerEnPassant) ;
  *   tech    : sa technologie propre (TECHS) ;
  *   armee, prefere : ce que son ordinateur forme, âge par âge, et le bâtiment
  *             militaire qu'il bâtirait d'abord (js/ai.js) — absents, il joue comme toujours ;
@@ -1127,6 +1134,53 @@ export const CIVILISATIONS = {
       trireme: 'assets/portrait-mor-galere.webp',
       grandNavire: 'assets/portrait-mor-vaisseau.webp',
     },
+  },
+  // Les samouraïs. (Leur idée et leurs images : atelier-blender/samourais-consignes.md ; leur premier coup : World.premierCoup, js/game.js.)
+  samourai: {
+    id: 'samourai', name: 'Kazéens', desc: 'Armée de samouraïs', enPreparation: true,
+    devise: 'Le premier coup décide.',
+    traits: [
+      'Pouvoir, le Vent des pétales : un tourbillon de pétales se lève 25 secondes là où vous touchez. Un trait ennemi sur deux s’y perd, et vos troupes y vont 25 % plus vite.',
+      'Le premier coup : un Samouraï, un Cavalier samouraï ou un Maître d’armes qui n’a pas frappé depuis 8 secondes tire son sabre et frappe deux fois plus fort.',
+      'Dans les pétales, chaque coup de sabre vaut un premier coup.',
+      'L’Esprit renard court plus vite et voit plus loin que les autres éclaireurs.',
+      'Le Dragon à la perle souffle droit devant lui, à 4 cases : son feu touche tous les ennemis qui s’y trouvent.',
+      'Technologie propre : Lames pliées, le premier coup revient après 5 secondes et passe à travers l’armure.',
+    ],
+    mods: {},
+    troupes: {
+      militia: { premierCoup: 200 }, knight: { premierCoup: 200 }, champion: { premierCoup: 200 },
+      scout: { speed: 1.95, los: 11 },
+      hydra: { morsures: 1, attack: 12, attackType: 'pierce', range: 3, projectile: true, ligne: 4.5, hp: 250, speed: 1.05, bonus: { building: 7 } },
+    },
+    tech: 'lames',
+    noms: {
+      villager: { name: 'Paysanne', fem: true },
+      militia: { name: 'Samouraï', desc: 'Fantassin au sabre, et bon marché : son premier coup frappe deux fois plus fort.' },
+      spearman: { name: 'Lancier au chapeau', pluriel: 'Lanciers au chapeau' },
+      archer: { name: 'Archère au grand arc', pluriel: 'Archères au grand arc' },
+      crossbowman: { name: 'Arquebusier', desc: 'Sa balle de plomb porte plus loin que la flèche et perce l’armure de l’infanterie. Très lent à recharger.' },
+      horseArcher: { name: 'Archère montée', pluriel: 'Archères montées', desc: 'Tireuse sur un cheval noir : rapide, elle tire puis s’esquive — idéale pour harceler. Craint les lances.' },
+      scout: { name: 'Esprit renard', pluriel: 'Esprits renards', desc: 'Un renard blanc à neuf queues : le plus rapide des éclaireurs, et celui qui voit le plus loin.' },
+      knight: { name: 'Cavalier samouraï', pluriel: 'Cavaliers samouraïs', desc: 'Un cheval au masque de dragon et son cavalier. Fonce sur les tireurs et les ouvriers ; son premier coup frappe deux fois plus fort.' },
+      champion: { name: 'Maître d’armes', pluriel: 'Maîtres d’armes', desc: 'Un vieux maître en grande armure à cornes dorées : il tient la ligne là où le Samouraï plie, et son premier coup frappe deux fois plus fort.' },
+      priest: { name: 'Prêtresse des cerisiers', pluriel: 'Prêtresses des cerisiers' },
+      ram: { name: 'Bélier-dragon', pluriel: 'Béliers-dragons' },
+      catapult: { name: 'Catapulte de bambou', pluriel: 'Catapultes de bambou' },
+      pavoisier: { name: 'Porte-pavois', pluriel: 'Porte-pavois' },
+      frondeur: { name: 'Ninja', desc: 'Tireur bon marché : ses étoiles de métal abattent les archers et les archers montés. Portée courte, et rien pour se défendre au corps à corps.' },
+      sapeur: { name: 'Colosse au masque', pluriel: 'Colosses au masque' },
+      triton: { name: 'Mercenaire atlante', pluriel: 'Mercenaires atlantes' },
+      hydra: { name: 'Dragon à la perle', pluriel: 'Dragons à la perle', desc: 'Un long dragon éveillé au Sanctuaire : il encaisse comme une escouade, et son feu touche tous les ennemis alignés devant lui, à 4 cases. Occupe 3 places de population.' },
+      trireme: { name: 'Jonque de guerre', pluriel: 'Jonques de guerre' },
+      grandNavire: { name: 'Château flottant', pluriel: 'Châteaux flottants' },
+      towncenter: { name: 'Château', desc: 'Forme les paysannes, stocke les ressources et permet de passer à l’âge suivant.' },
+      barracks: { name: 'Dojo', fem: false },
+      archery: { name: 'Archerie', desc: 'Entraîne Archères au grand arc, Ninjas, Arquebusiers et Archères montées.' },
+      temple: { name: 'Sanctuaire', desc: 'Forme les Prêtresses des cerisiers, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Dragon à la perle.' },
+      tower: { name: 'Pagode de guet', pluriel: 'Pagodes de guet' },
+    },
+    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
   },
 };
 

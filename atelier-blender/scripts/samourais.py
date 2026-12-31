@@ -171,13 +171,17 @@ def epaules_s(A,X,L_=.262,W=.232,nr=6,R=.092,mat=None,haut=-.050):
     return O
 def uv_manches(A,o,ech=2.4,bout=None,haut=.13,tours=3):
     """la place dans le motif : à plat sur le buste, autour du bras ensuite ; bout : la part de l'avant-bras où finit la manche, pour la bande du bord"""
-    Q=np.array([v.co for v in o.data.vertices]); U=np.stack([Q[:,0]*ech,Q[:,2]*ech],1); E=np.full((len(Q),3),-1.)
+    Q=np.array([v.co for v in o.data.vertices]); U=np.stack([Q[:,0]*ech,Q[:,2]*ech],1); E=np.full((len(Q),3),6.)   # (le buste est loin AU-DESSUS de la bande : mis en dessous, elle se redessinait en liseré là où la manche le rejoint)
     for c,s in(('l',1),('r',-1)):
         a,d,h,k,l=axe_bras(A,c); b,d2,h2,k2,l2=axe_bras(A,c,'lowerarm_'); t=(Q-a)@d; m=(Q[:,0]*s>.17)&(t>-.03); th=np.arctan2(Q@k-a@k,Q@h-a@h); t2=np.maximum(0,(Q-b)@d2); T=np.where(t<l,t,l+t2); U[m]=np.stack([th*.085*ech,-T*ech],1)[m]
         if bout is not None: f=l+l2*bout if bout>=0 else l*(1+bout); E[m]=np.stack([(th/(2*pi)+.5)*tours,(f-.016-T)/haut,0*T],1)[m]
     bro_(o,U)
     if bout is not None: o.data.attributes.new('cuf','FLOAT_VECTOR','POINT').data.foreach_set('vector',E.astype('f4').ravel())
     return o
+def peau_m(A,X):
+    """la peau sous des manches_s : ni dos, ni poitrine, ni épaules, ni haut des bras — l'aisselle perçait la soie dès que le poing se posait sur la hanche"""
+    f=lambda C,D:~(((tors_(D)>.70)&(C[:,2]>1.02)&(C[:,2]<1.40)&(np.abs(C[:,0])<.165))|((np.abs(C[:,0])>.135)&(C[:,2]>1.02)&(tors_(D)+D['clavicle_l']+D['clavicle_r']+D['upperarm_l']+D['upperarm_r']>.55)))
+    return [peau(A,'peau',f,X.chair)]
 def manches_s(A,X,k=.42,mat=None,amp=.030,ouvre=True,bord=False,haut=.13):
     """les manches de soie, larges au coude, serrées dans le canon ; ouvre : le col croisé en V"""
     V_=[((0,-.1,1.352+A['dz']),(s*.86,0,-.50),(lambda s:lambda q:(q.y<-.01)and(q.x*s>=-.0005)and(q.x*s<.10)and(q.z>1.30+A['dz']))(s)) for s in(1,-1)] if ouvre else []
@@ -326,6 +330,6 @@ def au_cote(A,X,p,sens,avant,objs,os_='pelvis',poids=None):
 # ---- les troupes
 def general(X):
     """le vieux maître dans la grande armure : tout ce que le peuple sait faire de plus beau"""
-    matieres_samourais(X); A=corps_sam(X,.86,.50,'sam-maitre'); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_s(A,X)+manches_s(A,X)+col_s(A,X)+cuirasse_s(A,X); T=A['tronc']; J=jupe_s(A,X); O+=J+tassettes_s(A,X,sur=J[0])
+    matieres_samourais(X); A=corps_sam(X,.86,.50,'sam-maitre'); zc=A['mes']['zc']; O=peau_m(A,X)+braies_s(A,X)+manches_s(A,X)+col_s(A,X)+cuirasse_s(A,X); T=A['tronc']; J=jupe_s(A,X); O+=J+tassettes_s(A,X,sur=J[0])
     O+=epaules_s(A,X)+canons_s(A,X)+jambieres_s(A,X)+sandales_s(A,X)+ceinture_corde(A,X,T,zc-.004)+visage(A,X)+cheveux_s(A,X,True)+casque_s(A,X); q=T.p(np.array([58.]),zc+.01,.050)[0]; O.append(au_cote(A,X,q,(.36,.62,-.62),(0,0,1),fourreau_(X,.58,lo=.21)))
     A['outils']={'pic':sabre(X,1.00,.040,.38,.33,'pic')}; A['O']=O; return A

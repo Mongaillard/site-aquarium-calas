@@ -15,6 +15,9 @@
 //                             l'ennemi y est cassant. Elle craque avant de fondre ; qui reste dessus est perdu.
 //   Sans-Repos — la Levée   : une jauge se remplit seule ; pleine, des squelettes sortent de terre où l'on touche, pour une
 //                             demi-minute, et les os qui traînent là se relèvent avec eux (js/ossements.js).
+//   Kazéens   — le Vent des pétales : une jauge se remplit seule ; pleine, un tourbillon de pétales se lève où l'on touche.
+//                             Un trait ennemi sur deux s'y perd, les siens y courent, chacun de leurs coups de sabre
+//                             y vaut un premier coup (World.premierCoup, js/game.js).
 //
 // La même règle pour tous : un moment fort d'une demi-minute, toutes les deux à trois minutes ; l'adversaire le
 // voit venir et peut y répondre. TOUT ce qui se règle est dans POUVOIRS, ci-dessous : outils/duels.mjs (armées
@@ -78,12 +81,20 @@ export const POUVOIRS = {
     // (Un nombre fixe décidait seul des petites rencontres — cinq soldats en face, quatre renforts gratuits — et ne pesait rien dans une grande bataille.)
     part: 3, mini: 1, maxi: 12, appel: 9,
   },
+  petales: {
+    recharge: 180,
+    montee: 1.5, duree: 25, // les pétales se lèvent (sans effet encore), puis le vent tient
+    rayon: 5.5,
+    appui: 7,               // comme la Marée
+    pas: 125,               // l'allure des siens dans le vent
+    perdus: 2,              // un trait ennemi sur tant s'y perd : compté, jamais tiré au sort
+  },
 };
 
 /** Le pouvoir de chaque peuple. */
-export const POUVOIR_DE = { atlante: 'maree', solarien: 'zenith', orque: 'rage', mage: 'etoiles', boreen: 'gel', mort: 'levee' };
+export const POUVOIR_DE = { atlante: 'maree', solarien: 'zenith', orque: 'rage', mage: 'etoiles', boreen: 'gel', mort: 'levee', samourai: 'petales' };
 /** Les gestes de chaque pouvoir : ce que porte l'ordre « pouvoir » (js/ordres.js). Le soleil, lui, tourne tout seul. */
-export const GESTES = { maree: ['maree'], zenith: [], rage: ['rage'], etoiles: ['pluie', 'dome', 'portail'], gel: ['gel'], levee: ['levee'] };
+export const GESTES = { maree: ['maree'], zenith: [], rage: ['rage'], etoiles: ['pluie', 'dome', 'portail'], gel: ['gel'], levee: ['levee'], petales: ['petales'] };
 /** Ce que ramassent les ouvriers des Astréens aux puits d'étoiles : une ressource à eux seuls. */
 export const POUSSIERE = 'poussiere';
 
@@ -197,6 +208,7 @@ export class Pouvoirs {
     const c = this.camps[u.playerIndex];
     let part = c && (!u.isVillager || c.genre === 'rage') ? c.pas / 100 : 1;
     if (this.zones.length && !u.def.naval && !u.def.os && this.dansLEau(u.x, u.y, u.playerIndex)) part *= POUVOIRS.maree.pas / 100;
+    if (this.zones.length && !u.def.naval && !u.isAnimal && this.sousLesPetales(u)) part *= POUVOIRS.petales.pas / 100;
     return part;
   }
 
@@ -218,6 +230,19 @@ export class Pouvoirs {
   sousUnDome(e) {
     if (!this.zones.length || e.kind !== 'unit') return false;
     return this.zones.some((z) => z.genre === 'dome' && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2);
+  }
+
+  /** Le tourbillon de pétales des siens où se tient cette troupe, ou null. */
+  sousLesPetales(e) {
+    return this.zones.find((z) => z.genre === 'petales' && z.age >= POUVOIRS.petales.montee && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2) || null;
+  }
+
+  /** Ce trait, qui arrive sur elle, se perd-il dans les pétales ? Un sur `perdus`, compté par tourbillon — pas de hasard. Ni les boulets, ni le souffle d'un dragon. */
+  emporte(e) {
+    const z = this.zones.length && e.kind === 'unit' ? this.sousLesPetales(e) : null;
+    if (!z) return false;
+    z.traits = (z.traits || 0) + 1;
+    return z.traits % POUVOIRS.petales.perdus === 0;
   }
 
   /**
@@ -284,7 +309,7 @@ export class Pouvoirs {
    * Ce camp peut-il lancer ce geste ici ? Rend null si oui, sinon la raison :
    *   'attente'  la jauge n'est pas pleine, ou la réserve ne suffit pas ;
    *   'lieu'     hors de la carte, ou un endroit que l'on n'a pas exploré ;
-   *   'appui'    la Marée, le Grand Gel, la Levée : aucun des siens à proximité ;
+   *   'appui'    la Marée, le Grand Gel, la Levée, le Vent des pétales : aucun des siens à proximité ;
    *   'ennemi'   le Portail : trop près d'un bâtiment ennemi ;
    *   'sol'      le Portail, la Levée : on ne peut pas s'y tenir ;
    *   'proche'   le Portail : l'arrivée touche le départ ;
@@ -297,7 +322,7 @@ export class Pouvoirs {
       && (i !== w.humanIndex || w.isExplored(Math.floor(px / TILE), Math.floor(py / TILE)));
     if (!dedans(x, y)) return 'lieu';
     if (geste === 'levee' && !w.map.isOpenTile(Math.floor(x / TILE), Math.floor(y / TILE))) return 'sol';
-    if (geste === 'maree' || geste === 'gel' || geste === 'levee') return this.appuyee(i, x, y, POUVOIRS[geste].appui) ? null : 'appui';
+    if (geste === 'maree' || geste === 'gel' || geste === 'levee' || geste === 'petales') return this.appuyee(i, x, y, POUVOIRS[geste].appui) ? null : 'appui';
     if (geste !== 'portail') return null;
     const depart = this.boucheEn(i, x, y);
     if (depart) return depart;
@@ -346,6 +371,9 @@ export class Pouvoirs {
       const l = POUVOIRS.levee;
       c.jauge = 0;
       this.poser({ genre: 'levee', camp: i, x, y, rayon: l.rayon * TILE, vie: l.montee + l.reste, levee: false });
+    } else if (geste === 'petales') {
+      c.jauge = 0;
+      this.poser({ genre: 'petales', camp: i, x, y, rayon: POUVOIRS.petales.rayon * TILE, vie: POUVOIRS.petales.montee + POUVOIRS.petales.duree, traits: 0 });
     } else if (geste === 'rage') {
       c.jauge = 0;
       c.jusque = w.time + POUVOIRS.rage.duree;
@@ -395,7 +423,7 @@ export class Pouvoirs {
         for (const u of w.units) if (u.playerIndex === i && u.def.peche && !u.dead && (u.state === STATE.GATHER || u.state === STATE.RETURN)) bateaux++;
         c.jauge = Math.min(1, c.jauge + (dt * vite * (1 + (Math.min(bateaux, m.bateaux) * m.parBateau) / 100)) / m.recharge);
         if (etait < 1 && c.jauge >= 1) w.pushEvent({ type: 'pouvoirPret', geste: 'maree', player: i });
-      } else if (c.genre === 'gel' || c.genre === 'levee') {
+      } else if (c.genre === 'gel' || c.genre === 'levee' || c.genre === 'petales') {
         const etait = c.jauge;
         c.jauge = Math.min(1, c.jauge + (dt * vite) / POUVOIRS[c.genre].recharge);
         if (etait < 1 && c.jauge >= 1) w.pushEvent({ type: 'pouvoirPret', geste: c.genre, player: i });

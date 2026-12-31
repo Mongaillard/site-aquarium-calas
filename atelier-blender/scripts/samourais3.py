@@ -31,7 +31,7 @@ def cartouches(A,X,T,z,a0=-62,a1=62,n=7):
 def arquebusier(X):
     """l'arquebusier : chapeau rond laqué aux fleurs d'or, cuirasse lacée, culotte de soie du camp, les charges de bambou à la ceinture"""
     matieres_samourais(X); matieres_legeres(X); X.bois_r=bois_('bois_r',(.120,.036,.016),.28,.5); X.fer_n=metal_('fer_n',(.150,.150,.158),.30,.35,patine=(.050,.040,.036),martele=.10,vieux=.7); X.braise=m_uni('braise',(1.,.16,.02),.6,0,.2); principe(X.braise).inputs['Emission Color'].default_value=(1.,.20,.03,1); principe(X.braise).inputs['Emission Strength'].default_value=3.; X.bambou=bois_('bambou',(.36,.235,.095),.42,.35)
-    A=corps_sam(X,.78,.42); zc=A['mes']['zc']; X.soie_p=soie_('soie_p',tuple(x*.8 for x in BLEU_S)); X.equipe+=[X.soie_p]; O=peau_s(A,X,True)+braies_s(A,X,.452,X.soie_p,.066)+manches_s(A,X)+col_s(A,X); Cu=cuirasse_s(A,X,glands=False,nl=56); O+=Cu; J=jupe_s(A,X,.665,d=.030,evase=.15); O+=J
+    A=corps_sam(X,.78,.42); zc=A['mes']['zc']; X.soie_p=soie_('soie_p',tuple(x*.8 for x in BLEU_S)); X.equipe+=[X.soie_p]; O=peau_m(A,X)+braies_s(A,X,.452,X.soie_p,.066)+manches_s(A,X)+col_s(A,X); Cu=cuirasse_s(A,X,glands=False,nl=56); O+=Cu; J=jupe_s(A,X,.665,d=.030,evase=.15); O+=J
     O+=tassettes_s(A,X,((0,.074),(74,.082),(-74,.082),(148,.078),(-148,.078)),.170,3,sur=J[0])+epaules_s(A,X,.165,.185,3,.084)+canons_s(A,X)+guetres_s(A,X,.475,X.cuirn,X.rouge)+sandales_s(A,X)
     Ta=Taille(prends(Cu,'lamelles')+J,zc-.12,zc+.12); O+=obi(A,X,Ta,zc+.016,.052,X.rouge_s,ec=.010)+noeud_obi(A,X,Ta,zc+.016,-86,X.rouge_s,(.14,.20),.020,.9)+cartouches(A,X,Ta,zc+.004)+[pose_taille(A,poche_s(X,.092,.092,.046,X.cuirn),Ta,96.,zc-.030,.040,-4),pose_taille(A,poche_s(X,.070,.070,.036),Ta,-112.,zc-.030,.036,4)]
     O+=visage(A,X)+cheveux_s(A,X,True)+chapeau_s(A,X,.196,.098,.026,-4,bord=X.laquer,bombe=.046,lien=X.rouge,mat=X.laque,cotes=8,ors=((-22,.60,.030),(35,.62,.026),(100,.60,.028),(180,.60,.030),(-100,.60,.028))); A['outils']=arquebuse_(X); A['O']=O; return A
@@ -69,7 +69,7 @@ def pavois_s(X):
 def pavesier(X):
     """le porteur du grand pavois : bandeau noué, chignon, cuirasse lacée, kimono à vagues, ceinture rouge ; un sabre court"""
     matieres_samourais(X); matieres_legeres(X); X.g_pavois=grave_('g_pavois','sam-pavois',0.,.34,prof=.0035,vieux=.5); principe(X.g_pavois).inputs['Coat Weight'].default_value=.18; X.bandeau=soie_('bandeau',BLEU_S); X.equipe+=[X.bandeau]
-    A=corps_sam(X,.92,.52); zc=A['mes']['zc']; O=peau_s(A,X,True)+braies_s(A,X,.452,X.noir,.040)+manches_s(A,X,.34)+col_s(A,X); Cu=cuirasse_s(A,X,nl=58); O+=Cu; J=jupe_s(A,X,.560,d=.030,evase=.15); O+=J
+    A=corps_sam(X,.92,.52); zc=A['mes']['zc']; O=peau_m(A,X)+braies_s(A,X,.452,X.noir,.040)+manches_s(A,X,.34)+col_s(A,X); Cu=cuirasse_s(A,X,nl=58); O+=Cu; J=jupe_s(A,X,.560,d=.030,evase=.15); O+=J
     O+=tassettes_s(A,X,((0,.070),(68,.080),(-68,.080),(140,.080),(-140,.080)),.200,4,sur=J[0])+epaules_s(A,X,.205,.200,4,.090)+canons_s(A,X)+jambieres_s(A,X,.455,False)+sandales_s(A,X,X.rouge); Ta=Taille(prends(Cu,'lamelles')+J,zc-.10,zc+.10)
     O+=obi(A,X,Ta,zc+.010,.062,X.rouge_s,ec=.012)+noeud_obi(A,X,Ta,zc+.010,-20,X.rouge_s,(.24,.33),.024,1.1); q=Ta.p(56.,zc+.004,.034)[0]; O.append(au_cote(A,X,q,(.40,.62,-.60),(0,0,1),fourreau_(X,.56,poignee=False)))
     H=cheveux_s(A,X); O+=visage(A,X)+H+bandeau_(A,X,X.bandeau,[o for o in H if o.name.split('.')[0]=='cheveux'] or None,z=.050,larg=.036); A['outils']={'epee':sabre(X,.58,.036,.24,.080,'epee'),'pavois':pavois_s(X)}; A['O']=O; return A

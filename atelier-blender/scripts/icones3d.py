@@ -381,6 +381,25 @@ def _(X):   # le grimoire des nécromanciens : cuir noir, coins de fer, un crân
     for sx,sz in((1,1),(1,-1),(-1,1),(-1,-1)): O.append(taille('coin',[(sx*.292,sz*.352),(sx*.292,sz*.225),(sx*.165,sz*.352)],.040,.006,X.rouille2)); O[-1]=met(O[-1],(0,-.072,0))
     O+=[met(tube('filet',[(-.215,0,-.275),(.215,0,-.275),(.215,0,.275),(-.215,0,.275)],.008,X.rouille,ferme=True,res=2),(0,-.084,0))]+[met(boite('fermoir',.225,.305,-.030,.030,-.030,.030,X.rouille2,.008),(0,-.075,z)) for z in(-.14,.14)]
     O+=M3.crane_objet(X,(0,-.105,.02),.33,(0,-1,.05),yeux=1.9); return [met(J('rites',[o if o.type=='MESH' else maille(o) for o in O]),(0,0,0),(-8,0,-16))]
+# ---- les Kazéens : leurs sabres et leurs fleurs de cerisier (samourais.py, samourais2.py)
+def _sam(X):
+    import samourais as S1,samourais2 as S2; S1.matieres_samourais(X); S2.matieres_legeres(X); return S1,S2
+@icone('petales',az=0,el=4)
+def _(X):   # une grande fleur de cerisier, une petite, et trois pétales que le vent emporte
+    S1,S2=_sam(X); m,t,p=nt('petale_i'); c=t.nodes.new('ShaderNodeTexCoord'); g=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,c.outputs['Object'],g.inputs[0]); k=ramp(t,bruitr(t,6,3),[(.3,(.80,.12,.26)),(.7,(.93,.36,.52))]); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.42; p.inputs['Subsurface Weight'].default_value=.35; p.inputs['Subsurface Scale'].default_value=.05; p.inputs['Subsurface Radius'].default_value=(.05,.02,.02)
+    from tenues2 import grille; O=[met(S2.fleur(X,.330,m,(0,-1,0),(0,0,0),12),(-.055,0,-.035)),met(S2.fleur(X,.165,m,(0,-1,0),(0,0,0),40),(.290,-.05,.270))]
+    for o in [q for l in O for q in(l if isinstance(l,list) else [l]) if q.type=='MESH']: s_=o.modifiers.new('s','SUBSURF'); s_.levels=s_.render_levels=2
+    for x,z,a,r in((.350,-.080,35,.30),(.235,-.335,100,.26),(-.330,.350,-50,.24)):
+        G=[]
+        for u in np.linspace(.03,1,9):
+            w=.42*math.sin(pi*(u*.74+.05))**.62; G.append([(r*w*v,-r*(.16*v*v+.22*u*u),r*(u*(1-.16*max(0,1-abs(v)*2.4)*float(u>.80)*(u-.80)/.2)-.5)) for v in np.linspace(-1,1,9)])
+        o=grille('petale',G,m,False); e=o.modifiers.new('e','SOLIDIFY'); e.thickness=.006; s_=o.modifiers.new('s','SUBSURF'); s_.levels=s_.render_levels=2; O.append(met(maille(o),(x,-.03,z),(0,a,0)))
+    return [J('petales',[q if q.type=='MESH' else maille(q) for o in O for q in(o if isinstance(o,list) else [o])])]
+@icone('lames',az=0,el=4)
+def _(X):   # le sabre et son fourreau croisés, l'acier plié en vagues le long du tranchant
+    S1,S2=_sam(X); a=S1.sabre(X,l=.40,w=.052,poignee=.145,main=.060); b=J('g',[o if o.type=='MESH' else maille(o) for o in S1.fourreau_(X,.42,poignee=False)])
+    a=met(a,(0,0,0),(90,0,0),1.62) if False else met(a,(0,0,-.155),(0,0,0),1.0); b=met(b,(0,.055,.20),(0,0,0),1.0)
+    return [J('lames',[met(a,(0,-.03,0),(0,40,0),1.62),met(b,(0,.05,0),(0,-40,0),1.62)])]
 # ---- posé sur la carte, pas dans l'interface : vu de haut comme en jeu (icones_vers_jeu.py le range au bas de la planche)
 GRANDS={}
 def _puits(X):   # un puits d'étoiles : une margelle de vieilles pierres, huit bornes gravées d'or, l'eau de lumière au milieu
