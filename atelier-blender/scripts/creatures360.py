@@ -1,8 +1,8 @@
 # creatures360.py : l'hydre et les dragons pour releve360.py. Leurs scripts refont la bête à chaque image, d'un jet : une peau sculptée autour de chaînes de points (jamais
-# deux fois les mêmes sommets), des vertèbres dont le nombre change avec la longueur du cou. Ici la peau de la première image est gardée et suit les chaînes ; les vertèbres gardent leur nombre.
+# deux fois les mêmes sommets), des vertèbres dont le nombre change avec la longueur du cou. Ici la peau de la première image est gardée et suit les chaînes ; les vertèbres gardent leur nombre ; les gueules, dans la pose de base, sont ouvertes.
 import numpy as np, sys
 NOMS=('hydre','mage-dragon','mor-dragon')
-FEU=('halo','souffle','flamme','feu','jet','lgu','lgf')      # (le feu, c'est le jeu qui le peint ; une lueur n'a pas de peau)
+FEU=('halo','souffle','feu','jet','lgu','lgf')      # (le feu, c'est le jeu qui le peint ; une lueur n'a pas de peau. Mais les flammes qui couvent dans la cage du dragon d'os en sont : releve360.py)
 class Suivi:
     """les chaînes de l'image courante, et la peau de la première accrochée à elles"""
     def __init__(s,vraie): s.vraie=vraie; s.base=None; s.reperes=None
@@ -40,6 +40,20 @@ def vertebres(O_):
             s_=p_*l[-1]; e=e_*l[-1]; at=lambda q:np.array([np.interp(s_,l,q[:,k]) for k in range(3)]); w=larg(np.interp(s_,l,c.rs)); T=nz(at(c.T))*sens; D=at(c.D); D=nz(D-T*(D@T)); O.append(O_._pose(me,O_._axes(np.cross(T,D),T,D,at(c.C),(w,e,w)),'vert'))
         return O
     return file_
+BAILLE=[None]      # (l'angle des mâchoires dans la pose de base : grandes ouvertes, que la peau descende au fond des gueules et que la lumière y entre ; fermées, elles se cousaient l'une à l'autre, et l'on étirait un voile rose entre les crocs)
+def langues(H_,t):
+    """la tête de l'hydre, sa langue toujours là : tirée quand la gueule s'ouvre, rentrée dans le cou quand elle se ferme (l'atelier, lui, l'ôte). Une pièce par tête, qui bouge d'un bloc"""
+    rang=[0]
+    def f(M0,o,_=False):
+        o=BAILLE[0] or o; O=[]; j=rang[0]%7; rang[0]+=1
+        for x in t(M0,o,False):
+            if x.name.startswith(('lgu','lgf')): H_.bpy.data.objects.remove(x)
+            else: O.append(x)
+        q=M0@H_.M.Translation((0,.045,-.048))@H_.M.Rotation(o,4,'X')@H_.M.Translation((0,-.045+.36*(1-H_.lis(.08,.30,o)),.048))
+        L=[H_.tube(f'langue{j}',[(0,-.12,-.034),(0,-.26,-.022),(0,-.36,-.040),(0,-.43,-.030)],lambda u:.013*(1-u*.6),H_.X.gueule,res=2)]+[H_.tube(f'langue{j}',[(0,-.425,-.031),(k*.022,-.475,-.022),(k*.034,-.515,-.032)],lambda u:.007*(1-u)+.001,H_.X.gueule,res=1) for k in(-1,1)]
+        for x in L: x.matrix_basis=q@x.matrix_basis
+        return O+L
+    return f
 def monte(nom):
     """la bête prête à prendre ses poses : (elle, ses gestes, les matières du camp, son suivi)"""
     import hydre as H_
@@ -47,11 +61,11 @@ def monte(nom):
     elif nom=='mage-dragon': import dragon as mod; mod.matieres_dragon(); H_.monte=mod.monte_d; N=mod.Dragon()
     else: import dragon_os as mod; mod.matieres_os_d(); mod.file_=vertebres(mod); H_.monte=lambda g,x:list(mod.attr_reste(mod.monte_o(g,x))); N=mod.DragonOs()
     # toujours les mêmes pièces dans le même ordre : ni souffle, ni paupières closes
-    if nom=='hydre': t=H_.tete; H_.tete=lambda m,o,f=False:t(m,o,False)
+    if nom=='hydre': H_.tete=langues(H_,H_.tete)
     else:
         e=mod.etat_d; mod.etat_d=lambda g,x:{**e(g,x),'feu':0.}
-        if nom=='mage-dragon': t=mod.tete_d; mod.tete_d=lambda m,o,f=False:t(m,o,False)
-        else: t=mod.tete_o; mod.tete_o=lambda m,o,f=0:t(m,o,0.)
+        if nom=='mage-dragon': t=mod.tete_d; mod.tete_d=lambda m,o,f=False:t(m,BAILLE[0] or o,False)
+        else: t=mod.tete_o; mod.tete_o=lambda m,o,f=0:t(m,BAILLE[0] or o,0.)
     s=None
     if nom!='mor-dragon': s=mod.peau=Suivi(mod.peau)      # (après la montée : les têtes se sculptent avec la vraie)
     return N,H_.GESTES[nom],list(getattr(H_.X,'equipe',())),s

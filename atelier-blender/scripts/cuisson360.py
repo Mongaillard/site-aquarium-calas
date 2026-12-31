@@ -101,10 +101,37 @@ def temoin(M,equipe):
             u=t.nodes.new('ShaderNodeMath'); u.operation='SUBTRACT' if tr[1] else 'MULTIPLY'; u.inputs[0].default_value=1; u.inputs[1].default_value=1; t.links.new(tr[0],u.inputs[1 if tr[1] else 0]); t.links.new(u.outputs[0],c.inputs[2])
         t.links.new(c.outputs[0],e.inputs[0]); t.links.new(e.outputs[0],s.inputs[0]); R.append((t,av,s,e)); R[-1][0].nodes[c.name]['temoin']=1
     return R
+def perce(q,pas):
+    """une voilure en loques (dechire_) n'est trouée que dans sa matière : les points qu'on sème sur elle, sans ceux qui tombent dans un trou. Rend (points, parts), ou None si rien n'y est troué"""
+    m=q.mats[0] if len(q.mats)==1 else None; s=next((n for n in m.node_tree.nodes if n.type=='OUTPUT_MATERIAL' and n.is_active_output),None) if m and m.use_nodes else None
+    if not s or not s.inputs[0].links or not ajoure(m.node_tree,s.inputs[0].links[0].from_socket): return None
+    from coque360 import semis
+    i,w=semis(q.Y[0],q.T,pas); n=len(i); h=q.haut.data; P=(q.Y[0][i]*w[...,None]).sum(1).repeat(3,0)+np.tile([[0,0,0],[2e-4,0,0],[0,2e-4,0]],(n,1)); me=bpy.data.meshes.new('perce'); me.from_pydata(P.tolist(),[],np.arange(3*n).reshape(-1,3).tolist()); me.materials.append(m)      # (une facette minuscule par point, qui dira ce que la matière y laisse voir)
+    for a in h.attributes:
+        k={'FLOAT_VECTOR':('vector',3),'FLOAT':('value',1)}.get(a.data_type)
+        if a.domain!='POINT' or not k or a.name=='position': continue
+        x=np.empty(len(h.vertices)*k[1],'f4'); a.data.foreach_get(k[0],x); x=(x.reshape(-1,k[1])[i]*w[...,None]).sum(1).repeat(3,0); (me.attributes.get(a.name) or me.attributes.new(a.name,a.data_type,'POINT')).data.foreach_set(k[0],x.astype('f4').ravel())
+    c=me.color_attributes.new('trou','FLOAT_COLOR','CORNER'); me.color_attributes.active_color=c; o=bpy.data.objects.new('perce',me); sc=bpy.context.scene; sc.collection.objects.link(o); sc.render.engine='CYCLES'; sc.cycles.device='CPU'; sc.cycles.samples=1; sc.render.threads_mode='FIXED'; sc.render.threads=int(os.environ.get('FILS','2')); [x.select_set(False) for x in bpy.context.view_layer.objects]; o.select_set(True); bpy.context.view_layer.objects.active=o
+    R=temoin([m],set()); bpy.ops.object.bake(type='EMIT',target='VERTEX_COLORS',use_selected_to_active=False); x=np.empty(12*n,'f4'); o.data.color_attributes['trou'].data.foreach_get('color',x); trou=x.reshape(n,3,4)[:,:,2].mean(1)>.5
+    for t,av,s,e in R: t.links.new(av,s.inputs[0]); t.nodes.remove(e)
+    bpy.data.objects.remove(o); bpy.data.meshes.remove(me); dit('voilure percée :',q.nom,round(float(trou.mean()),2)); return i[~trou],w[~trou]
 def genere(m):
     """cette matière prend-elle la boîte de sa pièce pour repère ? (alors la pièce ne peut pas se joindre à une autre)"""
     def vus(t): return any(n.type=='TEX_COORD' and n.outputs['Generated'].links or n.type.startswith('TEX_') and n.type not in('TEX_COORD','TEX_IMAGE','TEX_WHITE_NOISE') and 'Vector' in n.inputs and not n.inputs['Vector'].links or n.type=='GROUP' and n.node_tree and vus(n.node_tree) for n in t.nodes)
     return bool(m and m.node_tree and vus(m.node_tree))
+def au_repere(M_):
+    """les matières d'un engin, d'une grande créature, se repèrent sur l'objet et sur sa boîte ; or toutes ses pièces sont ici ramenées au repère du monde et jointes : le grain, la rouille, les veines s'y brouillaient. Chacune lit désormais la place que releve360.py a gardée pour chaque point. Et les morceaux qu'au_jour retourne changent leurs arêtes en creux, leurs creux en arêtes : l'usure couvrait de gris clair des jantes de fer noir ; on lit pour eux le contraire"""
+    for m in M_:
+        t=m.node_tree if m and m.use_nodes else None
+        if not t: continue
+        def at(n): a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name=n; return a.outputs['Vector']
+        for n in list(t.nodes):
+            if n.type=='NEW_GEOMETRY' and n.outputs['Pointiness'].links:
+                l_=[l.to_socket for l in n.outputs['Pointiness'].links]; a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='envers'; u,w=(t.nodes.new('ShaderNodeMath') for _ in range(2)); u.operation=w.operation='MULTIPLY_ADD'; t.links.new(n.outputs['Pointiness'],u.inputs[0]); u.inputs[1].default_value=-2.; u.inputs[2].default_value=1.; t.links.new(u.outputs[0],w.inputs[0]); t.links.new(a.outputs['Fac'],w.inputs[1]); t.links.new(n.outputs['Pointiness'],w.inputs[2]); [t.links.new(w.outputs[0],x) for x in l_]
+            elif n.type=='TEX_COORD' and not n.object:
+                for s_,q in(('Object','rep'),('Generated','gen')):
+                    if n.outputs[s_].links: o=at(q); [t.links.new(o,x) for x in [l.to_socket for l in n.outputs[s_].links]]
+            elif n.type.startswith('TEX_') and n.type not in('TEX_IMAGE','TEX_WHITE_NOISE','TEX_ENVIRONMENT','TEX_SKY') and 'Vector' in n.inputs and not n.inputs['Vector'].links: t.links.new(at('gen'),n.inputs['Vector'])
 def reunit(L):
     """les pièces fines d'une même peau, jointes : pour chaque point de l'image, Blender n'a plus qu'une forme à sonder au lieu de cent"""
     a=[o for o in L if not any(genere(s.material) for s in o.material_slots)]; b=[o for o in L if o not in a]
@@ -117,12 +144,13 @@ def sobre(sc,cote):
 def memoire(): import resource; return f'{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1048576:.1f} Go au plus'
 def mailles_de(o):
     me=o.data; v=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',v); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); p=np.empty(len(me.loop_triangles),np.int32); me.loop_triangles.foreach_get('polygon_index',p); return v.reshape(-1,3).astype(float),t.reshape(-1,3),p
-def au_jour(L,rayons=5,facettes=6):
-    """une facette qui regarde vers le dedans sort noire à la cuisson (le rendu ordinaire, lui, s'en moque). Chaque morceau d'un seul tenant est mis du bon côté : fermé, son volume le dit ; ouvert, c'est le côté qui voit le plus de ciel"""
+def au_jour(L,rayons=5,facettes=6,trace=False):
+    """une facette qui regarde vers le dedans sort noire à la cuisson (le rendu ordinaire, lui, s'en moque). Chaque morceau d'un seul tenant est mis du bon côté : fermé, son volume le dit ; ouvert, c'est le côté qui voit le plus de ciel. trace : chaque point retient (« envers ») qu'on l'a retourné"""
     import bmesh; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     Q=[mailles_de(o) for o in L]; d=np.cumsum([0]+[len(v) for v,_,_ in Q]); V=np.concatenate([v for v,_,_ in Q]); T=np.concatenate([t+d[i] for i,(_,t,_) in enumerate(Q)]); b=BVHTree.FromPolygons(V.tolist(),T.tolist()); n=len(V); c=connected_components(coo_matrix((np.ones(2*len(T)),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(n,n)),directed=False)[1]; c=np.unique(c[T[:,0]],return_inverse=True)[1]; K=c.max()+1
     A,B,C=(V[T[:,i]] for i in range(3)); N=np.cross(B-A,C-A); ar=np.linalg.norm(N,axis=1); N/=np.maximum(ar,1e-15)[:,None]; ce=(A+B+C)/3; o=np.stack([np.bincount(c,ce[:,i]) for i in range(3)],1)/np.bincount(c)[:,None]; vol=np.bincount(c,((ce-o[c])*N).sum(1)*ar)
     e=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1); k=e[:,0].astype(np.int64)*n+e[:,1]; _,j,nb=np.unique(k,return_inverse=True,return_counts=True); ouvert=np.bincount(np.tile(c,3),nb[j]==1,K)>0; envers=~ouvert&(vol<0); rng=np.random.default_rng(0); ordre=np.argsort(c,kind='stable'); deb=np.searchsorted(c[ordre],np.arange(K+1)); D=rng.normal(size=(64,3)); D[:,2]=np.abs(D[:,2])*.8+D[:,2]*.2; D/=np.linalg.norm(D,axis=1,keepdims=True); h=0
+    if trace and ouvert.sum()>20000: rayons,facettes=2,3      # (cent soixante-dix mille brins : au plus court)
     for k in np.nonzero(ouvert)[0]:
         l=ordre[deb[k]:deb[k+1]]; l=l if len(l)<=facettes else rng.choice(l,facettes,False,ar[l]/max(ar[l].sum(),1e-15)) if (ar[l]>0).sum()>=facettes else l[:facettes]; vu=[0,0]
         for f in l:
@@ -132,9 +160,10 @@ def au_jour(L,rayons=5,facettes=6):
         envers[k]=vu[1]>vu[0]
     z=0
     for o,(v,t,p) in zip(L,Q):
-        m=np.unique(p[envers[c[z:z+len(t)]]]); z+=len(t); me=o.data
+        re=envers[c[z:z+len(t)]]; m=np.unique(p[re]); z+=len(t); me=o.data
         if me.attributes.get('custom_normal'): me.attributes.remove(me.attributes['custom_normal'])
         if len(m): g=bmesh.new(); g.from_mesh(me); g.faces.ensure_lookup_table(); [g.faces[int(i)].normal_flip() for i in m]; g.to_mesh(me); g.free()
+        if trace: x=np.zeros(len(v),'f4'); x[np.unique(t[re])]=1; me.attributes.new('envers','FLOAT','POINT').data.foreach_set('value',x)
     return int(envers.sum()),int(K)
 def places(uv,V,T,N):
     """le point du modèle que montre chaque point d'une image de N de côté (origine en bas) : facette, ou -1, et position"""
@@ -146,16 +175,30 @@ def places(uv,V,T,N):
         if abs(d)<1e-9: continue
         v=((x-p[0,0])*(p[2,1]-p[0,1])-(y-p[0,1])*(p[2,0]-p[0,0]))/d; w=((p[1,0]-p[0,0])*(y-p[0,1])-(p[1,1]-p[0,1])*(x-p[0,0]))/d; m=(v>-.02)&(w>-.02)&(v+w<1.02); F[y[m],x[m]]=f; X[y[m],x[m]]=((1-v-w)[...,None]*V[T[f,0]]+v[...,None]*V[T[f,1]]+w[...,None]*V[T[f,2]])[m]
     return F,X
-def jour(M,rayons=26,poses=11):
-    """combien chaque sommet voit de ciel dans la pose de base, et combien quand il se montre le mieux au fil des gestes. Rend de quoi multiplier la lumière cuite : l'aisselle, le dessous d'une pèlerine, l'entrejambe se découvrent en bougeant et n'ont pas à rester noirs"""
+def ciel(M,rayons=26,poses=11):
+    """combien de ciel voit chaque sommet, dans la pose de base et au fil des gestes : (les images, E (images, sommets), les sommets qui comptent)"""
     from mathutils.bvhtree import BVHTree; from mathutils import Vector
     n=len(M.V); g=M.R.gestes; ts=[0]+sorted({d+int(k) for d,m,_,_ in g.values() for k in np.linspace(0,m-1,max(2,poses//len(g)+1))}); k=np.concatenate([np.arange(M.deb[i],M.deb[i+1]) for i,q in enumerate(M.peaux) if not q.outil]); f=np.isin(M.piece,[i for i,q in enumerate(M.peaux) if not q.outil]); D=np.random.default_rng(5).normal(size=(rayons,3)); D/=np.linalg.norm(D,axis=1,keepdims=True); E=np.zeros((len(ts),n))
     for a,t in enumerate(ts):
         Y=M.Y[t]; N=np.zeros((n,3)); c=np.cross(Y[M.T[:,1]]-Y[M.T[:,0]],Y[M.T[:,2]]-Y[M.T[:,0]]); [np.add.at(N,M.T[:,i],c) for i in range(3)]; N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12); b=BVHTree.FromPolygons(Y.tolist(),M.T[f].tolist())
         for v in k:
             x=D+N[v]*1.02; x/=np.linalg.norm(x,axis=1,keepdims=True); w=np.where(x[:,2]>-.1,1.,.3); p=Vector(Y[v]+N[v]*.022); E[a,v]=sum(w[i] for i in range(rayons) if b.ray_cast(p,Vector(x[i]),2.)[2] is None)/rayons
-    j=((np.sort(E,0)[-2]+.06)/(np.maximum(E[0],0)+.06))**.8; j=np.where(E[0]>.30,1+(j-1)*np.clip((.45-E[0])/.15,0,1),j);      # (le jour de la pose où on le voit, pas la moyenne : le dessous d'une manche ne se montre qu'à l'attaque)
-    j[np.setdiff1d(np.arange(n),k)]=1; A=np.concatenate([M.T[:,[0,1]],M.T[:,[1,2]],M.T[:,[2,0]]]); nb=np.maximum(np.bincount(A.ravel(),minlength=n),1); j=.5*j+.5*np.bincount(A.ravel(),j[A[:,::-1].ravel()],n)/nb; return np.clip(j,1,3.2)      # (départ des rayons à 22 mm de la peau : deux plaques d'armure qui se chevauchent ne se cachent pas le ciel ; et ce qui voit déjà le jour garde sa lumière)
+    return ts,E,k
+def choisit_jours(M,maxi=3,utile=.007):
+    """un engin, une grande créature : les deux ou trois images des gestes où se découvre le plus de ce que la pose de base cache (le dessous du bras d'une catapulte, le ventre d'une bête) ; on l'y photographiera une seconde fois. Une troupe n'en a pas besoin. À faire avant d'alléger : M.jours, et ce que chaque sommet voit de ciel, M.ciel"""
+    M.jours=[]; M.ciel=None
+    if getattr(M.R,'sorte','troupe') not in('engin','creature'): return
+    ts,E,k=M.ciel=ciel(M,poses=22); a=np.zeros(len(M.V)); q=np.linalg.norm(np.cross(M.V[M.T[:,1]]-M.V[M.T[:,0]],M.V[M.T[:,2]]-M.V[M.T[:,0]]),axis=1); [np.add.at(a,M.T[:,i],q) for i in range(3)]; m=np.isin(np.arange(len(a)),k); a=a*m/max((a*m).sum(),1e-12); b=np.minimum(E[0],.5)
+    while len(M.jours)<maxi:      # (au-delà d'une demi-voûte, on n'y gagne plus rien)
+        g=(np.maximum(np.minimum(E,.5)-b,0)*a).sum(1); i=int(g.argmax())
+        if g[i]<utile: break
+        M.jours.append(ts[i]); b=np.maximum(b,np.minimum(E[i],.5)); dit('à photographier aussi : image',ts[i],next((f'{n} {ts[i]-d}' for n,(d,m,_,_) in M.R.gestes.items() if d<=ts[i]<d+m),''),'y gagne',round(float(g[i]),3))
+def jour(M,rayons=26,poses=11):
+    """ce que chaque sommet voit de ciel dans la pose de base, et ce qu'il en voit quand il se montre le mieux au fil des gestes. Rend de quoi multiplier la lumière cuite : l'aisselle, le dessous d'une pèlerine, l'entrejambe se découvrent en bougeant et n'ont pas à rester noirs ; et la part de chaque photographie (la base, puis M.jours), pour chaque sommet"""
+    n=len(M.V); ts,E,k=getattr(M,'ciel',None) or ciel(M,rayons,poses); H=E[[0]+[ts.index(t) for t in getattr(M,'jours',())]]; W=np.exp(12*np.minimum(H,.6)); [W[a+1:a+2,M.deb[i]:M.deb[i+1]].fill(0) for a in range(len(H)-1) for i in range(len(M.peaux)) if (np.minimum(H[a+1],.5)-np.minimum(H[0],.5)>.06)[M.deb[i]:M.deb[i+1]].mean()<.04]; W/=W.sum(0);      # (une peau qui n'y gagne rien n'est pas reprise)
+    e0=(W*H).sum(0) if len(H)>1 else E[0]
+    j=((np.sort(E,0)[-2]+.06)/(np.maximum(e0,0)+.06))**.8; j=np.where(e0>.30,1+(j-1)*np.clip((.45-e0)/.15,0,1),j);      # (le jour de la pose où on le voit, pas la moyenne : le dessous d'une manche ne se montre qu'à l'attaque)
+    m=np.setdiff1d(np.arange(n),k); j[m]=1; W[:,m]=0; W[0,m]=1; A=np.concatenate([M.T[:,[0,1]],M.T[:,[1,2]],M.T[:,[2,0]]]); nb=np.maximum(np.bincount(A.ravel(),minlength=n),1); j=.5*j+.5*np.bincount(A.ravel(),j[A[:,::-1].ravel()],n)/nb; return np.clip(j,1,3.2),W      # (départ des rayons à 22 mm de la peau : deux plaques d'armure qui se chevauchent ne se cachent pas le ciel ; et ce qui voit déjà le jour garde sa lumière)
 def recul(q,v,t,lo,hi):
     """d'où partir, au-dessus de chaque sommet léger, pour photographier la forme fine : la peau d'origine passe parfois quatre centimètres au-dessus d'une grande facette (une crinière, un pli), et l'on partirait de dessous"""
     from scipy.spatial import cKDTree
@@ -166,52 +209,102 @@ def recul(q,v,t,lo,hi):
     return np.clip(r,lo,hi)
 def cuit(M,TEX=512,GR=None,garde=None):
     """rend les places dans l'image (nT,3,2, origine en haut à gauche) et l'image RVBA"""
-    GR=GR or int(os.environ.get('GR','4')); ECH=int(os.environ.get('ECH','2')); FILS=int(os.environ.get('FILS','2')); R=M.R; sc=bpy.context.scene; parts=M.peaux; rep=__import__('anime360').reperes(R); vis=np.concatenate([np.full(len(v),.5) if q.outil else q.vis[np.argmin(((q.V[None]-v[:,None])**2).sum(2),1)] if len(q.V)<20 else plus_pres(q,v) for q,v,_ in M.parts])
+    GR=GR or int(os.environ.get('GR','4')); R=M.R; grand=getattr(R,'sorte','troupe') in('engin','creature'); ECH=int(os.environ.get('ECH','1' if grand else '2')); FILS=int(os.environ.get('FILS','2')); sc=bpy.context.scene; parts=M.peaux; rep=__import__('anime360').reperes(R); vis=np.concatenate([np.full(len(v),.5) if q.outil else q.vis[np.argmin(((q.V[None]-v[:,None])**2).sum(2),1)] if len(q.V)<20 else plus_pres(q,v) for q,v,_ in M.parts])
     fi=np.clip(vis/.16,.12,1)**.5
     for c,r,k in rep: fi=fi*(1+(min(k,4.5)**.62-1)*np.clip(1.5-np.linalg.norm(M.V-c,axis=1)/r,0,1))
-    fi=fi*np.concatenate([np.full(len(v),1.15 if q.outil else 1.) for q,v,_ in M.parts]); uv,o=patron(M.V,M.T,fi[M.T].mean(1),TEX); bpy.data.objects.remove(o)
+    fi=fi*np.concatenate([np.full(len(v),1.15 if q.outil else 1.) for q,v,_ in M.parts]); uv,o=patron(M.V,M.T,fi[M.T].mean(1),TEX,maxi=900 if grand else 170); bpy.data.objects.remove(o)
     # le décor : le sol (un peu bas : la semelle, qu'on voit à chaque pas, reçoit la lumière qui en remonte), le ciel, et chaque arme à sa place, loin des autres
     for x in [x for x in sc.objects if x.type in('LIGHT','CAMERA')]: bpy.data.objects.remove(x)
     eclaire(ECH,FILS,True); reflets(sc); so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=3.0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95; sc.cycles.max_bounces=4; sc.render.threads_mode='FIXED'; sc.render.threads=FILS; sc.cycles.use_adaptive_sampling=False; sobre(sc,1024)
+    if grand: sc.world.cycles.sampling_method='MANUAL'; sc.world.cycles.sample_map_resolution=256      # (Cycles remesure le ciel à chaque lot : en grand, il y passait plus de temps qu'à photographier)
     bs=R.sol-.28; objet('presol',[(-60,-60,bs),(60,-60,bs),(60,60,bs),(-60,60,bs)],[(0,1,2,3)],m_uni('pre',(.105,.105,.055),.95),False)
     mats={m for q in parts for i in q.pieces for m in R.pieces[i].mats if m}
     for q in R.pieces: q.haut.hide_render=True
-    dep=[]; na=0
+    if grand: au_repere(mats)
+    for m in mats if grand else():      # (un bronze poli, photographié facette par facette, montre à chacune un autre coin du ciel : un cuilleron tout en taches. Dépoli, il a une couleur ; ses éclats lui reviennent des planches, couleurs360.py)
+        for p in m.node_tree.nodes:
+            if p.type=='BSDF_PRINCIPLED' and not p.inputs['Metallic'].links and p.inputs['Metallic'].default_value>.5 and not p.inputs['Roughness'].links: p.inputs['Roughness'].default_value=max(.62,p.inputs['Roughness'].default_value)
+    dep=[]; na=0; jours=list(getattr(M,'jours',()))
     for q in parts:
         d=np.zeros(3)
         if q.outil: na+=1; d=np.array([4.*na,0,0]); d[2]=max(0,R.sol+.05-float(q.V[:,2].min()))
         dep.append(d)
+        for i in q.pieces if jours and not q.outil else():      # (où est chaque point de la pièce fine aux images qu'on photographiera aussi : la réunion les garde)
+            me=R.pieces[i].haut.data; c=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',c)
+            for k_,y in enumerate(R.pieces[i].Y[1:]): me.attributes.new(f'jour{k_}','FLOAT_VECTOR','POINT').data.foreach_set('vector',y.astype('f4').ravel() if y.size==c.size else c)
         q.fins=reunit([R.pieces[i].haut for i in q.pieces if R.pieces[i].haut])
-        r=au_jour(q.fins); dit('  remis du bon côté :',r[0],'morceaux sur',r[1])
+        r=au_jour(q.fins,trace=grand); dit('  remis du bon côté :',r[0],'morceaux sur',r[1])
         for h in q.fins: h.location=tuple(d); h.hide_render=False
-    N=TEX*GR; bas=[]; cages=[]; larg=[]; moitie=2 if GR>=2 else 1
+    N=TEX*GR; bas=[]; cages=[]; larg=[]; reculs=[]; moitie=2 if GR>=2 else 1
     for j,(q,v,t) in enumerate(M.parts):
-        b=maille_('bas',v+dep[j],t); b.data.uv_layers.new(name='plan').uv.foreach_set('vector',uv[M.piece==j].astype('f4').ravel()); b.data.materials.append(m_uni('bas',(.5,.5,.5),.9)); lo,hi=(.008,.030) if q.outil else (.022,.075); e=recul(q,v,t,lo,hi); no=np.zeros((len(v),3)); c_=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); [np.add.at(no,t[:,i],c_) for i in range(3)]; no/=np.maximum(np.linalg.norm(no,axis=1,keepdims=True),1e-12); cg=maille_('cage',v+dep[j]+no*e[:,None],t); cg.hide_render=True; cages.append(cg); larg.append(float((e>lo*1.5).mean())); [setattr(b,'visible_'+x,False) for x in('diffuse','glossy','transmission','shadow','camera')]; bas.append(b); b.hide_render=True
+        b=maille_('bas',v+dep[j],t); b.data.uv_layers.new(name='plan').uv.foreach_set('vector',uv[M.piece==j].astype('f4').ravel()); b.data.materials.append(m_uni('bas',(.5,.5,.5),.9)); lo,hi=(.008,.030) if q.outil else (.022,.075); e=recul(q,v,t,lo,hi)
+        x=[r['crete'] for r in getattr(M,'reliefs',()) if not q.outil and r['i'] in q.pieces]+[R.pieces[i].Y[0] for i in q.pieces if i in getattr(M,'plats',())]      # (partir de sous une tuile qui dépasse de la dalle, c'est photographier la suivante dans son ombre ; de sous un ornement, ne pas le voir)
+        if x: e=np.maximum(e,recul(__import__('types').SimpleNamespace(V=np.concatenate(x)),v,t,lo,.13))
+        no=np.zeros((len(v),3)); c_=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]); [np.add.at(no,t[:,i],c_) for i in range(3)]; no/=np.maximum(np.linalg.norm(no,axis=1,keepdims=True),1e-12); cg=maille_('cage',v+dep[j]+no*e[:,None],t); cg.hide_render=True; cages.append(cg); reculs.append(e); larg.append(float((e>lo*1.5).mean())); [setattr(b,'visible_'+x,False) for x in('diffuse','glossy','transmission','shadow','camera')]; bas.append(b); b.hide_render=True
     dit('photographiée de plus haut :',[round(x,2) for x in larg])
     vus=[m for b in bas for m in b.data.materials]; bk=sc.render.bake; bk.view_from='ABOVE_SURFACE'
-    def passe(genre,ech,seule=False,div=1):
+    def lots(Y,parmi=None):
+        """les peaux à photographier d'un même coup : un engin en a soixante, qu'on ne prend pas une à une ; celles qui sont à plus de neuf centimètres l'une de l'autre vont ensemble, un rayon parti de l'une ne rencontre pas l'autre. Une troupe : chacune à part"""
+        L=[j for j in range(len(parts)) if parmi is None or j in parmi]
+        if not jours: return [[j] for j in L]
+        from scipy.spatial import cKDTree; from coque360 import semis; o=[j for j in L if parts[j].outil]; L=[j for j in L if not parts[j].outil]; X={}
+        for j in L: y,t=Y[M.deb[j]:M.deb[j+1]],M.parts[j][2]; a,b=semis(y,t,.03); X[j]=(y[a]*b[...,None]).sum(1)
+        A={j:cKDTree(X[j]) for j in L}; pres=lambda a,b:(X[a].min(0)-.09<X[b].max(0)).all() and (X[b].min(0)-.09<X[a].max(0)).all() and np.isfinite(A[a].query(X[b],distance_upper_bound=.09)[0]).any(); V={j:set() for j in L}
+        for a in L:
+            for b in L:
+                if a<b and pres(a,b): V[a].add(b); V[b].add(a)
+        G=[]
+        for j in sorted(L,key=lambda j:-len(V[j])):
+            g=next((g for g in G if not V[j]&set(g)),None)
+            if g is None: G.append([j])
+            else: g.append(j)
+        return ([o] if o else [])+G
+    def ensemble(L):
+        """la forme légère et la cage d'un lot"""
+        if len(L)==1: return bas[L[0]],cages[L[0]]
+        co=lambda O:np.concatenate([(lambda c:(O[j].data.vertices.foreach_get('co',c),c.reshape(-1,3))[1])(np.empty(3*len(O[j].data.vertices),'f4')) for j in L]); d=np.cumsum([0]+[len(M.parts[j][1]) for j in L]); T=np.concatenate([M.parts[j][2]+a for j,a in zip(L,d)]); b=maille_('bas',co(bas),T); b.data.uv_layers.new(name='plan').uv.foreach_set('vector',np.concatenate([uv[M.piece==j] for j in L]).astype('f4').ravel()); b.data.materials.append(bas[L[0]].data.materials[0]); [setattr(b,'visible_'+x,False) for x in('diffuse','glossy','transmission','shadow','camera')]; c=maille_('cage',co(cages),T); c.hide_render=True; return b,c
+    def passe(genre,ech,seule=False,div=1,groupes=None):
         sc.cycles.samples=ech; n=N//div; im=bpy.data.images.new('cuit',n,n,alpha=True,float_buffer=True); im.colorspace_settings.name='Linear Rec.709'; cible(vus,im)
-        for j,(q,b) in enumerate(zip(parts,bas)):
+        for r,L in enumerate(groupes or [[j] for j in range(len(parts))]):
             for p in parts:
-                for h in p.fins: h.hide_render=seule and p is not q
-            H=q.fins; [x.hide_set(False) for x in H]; b.hide_render=False; b.hide_set(False); seul(*H,b); l=.045 if q.outil else .105; bpy.ops.object.bake(type=genre,use_clear=j==0,margin=0,use_selected_to_active=True,use_cage=True,cage_object=cages[j].name,max_ray_distance=l); b.hide_render=True; b.hide_set(True); [x.hide_set(True) for x in H]
+                for h in p.fins: h.hide_render=seule and p is not parts[L[0]] or bool(jours) and genre=='EMIT' and not any(p is parts[j] for j in L)      # (repérer l'étoffe ne demande pas le décor)
+            b,cg=ensemble(L); H=[h for j in L for h in parts[j].fins]; [x.hide_set(False) for x in H]; b.hide_render=False; b.hide_set(False); seul(*H,b); l=.045 if parts[L[0]].outil else max(.105,.07+max(float(reculs[j].max()) for j in L)) if grand else .105; bpy.ops.object.bake(type=genre,use_clear=r==0,margin=0,use_selected_to_active=True,use_cage=True,cage_object=cg.name,max_ray_distance=l); b.hide_render=True; b.hide_set(True); [x.hide_set(True) for x in H]
+            if len(L)>1: [bpy.data.objects.remove(x) for x in(b,cg)]
         a=lit_(im); bpy.data.images.remove(im); return a.repeat(div,0).repeat(div,1)
-    if garde and os.path.exists(garde): z=np.load(garde); P,S,K=(z[q].astype('f4') for q in 'PSK'); dit('cuisson reprise')
+    def installe(k_):
+        """tout, forme fine et forme légère, à l'image jours[k_] ; les armes ne bougent pas"""
+        for j,(q,v,t) in enumerate(M.parts):
+            if q.outil: continue
+            y=M.Y[jours[k_]][M.deb[j]:M.deb[j+1]]; no=np.zeros((len(y),3)); c_=np.cross(y[t[:,1]]-y[t[:,0]],y[t[:,2]]-y[t[:,0]]); [np.add.at(no,t[:,i],c_) for i in range(3)]; no/=np.maximum(np.linalg.norm(no,axis=1,keepdims=True),1e-12)
+            for o,x in((bas[j],y),(cages[j],y+no*reculs[j][:,None])): o.data.vertices.foreach_set('co',x.astype('f4').ravel()); o.data.update()
+            for h in q.fins: c=np.empty(len(h.data.vertices)*3,'f4'); h.data.attributes[f'jour{k_}'].data.foreach_get('vector',c); h.data.vertices.foreach_set('co',c); h.data.update()
+    if garde and os.path.exists(garde): z=np.load(garde); P,S,K=(z[q].astype('f4') for q in 'PSK'); PJ=list(z['J'].astype('f4')) if 'J' in z else []; dit('cuisson reprise')
     else:
-        P=passe('COMBINED',ECH); S=passe('COMBINED',ECH,True,moitie); dit('lumière cuite,',memoire())
+        G_=lots(M.V); P=passe('COMBINED',ECH,groupes=G_); S=passe('COMBINED',ECH,True,moitie) if not jours else np.zeros_like(P); dit(len(G_),'lots,','lumière cuite,',memoire())
         # ce qu'une autre peau enferme dans la pose de base (les braies sous la cotte) se découvre en marchant : il garde un peu de la lumière qu'il aurait seul
-        re=temoin(mats,set(R.equipe)); sc.cycles.max_bounces=0; K=passe('EMIT',1,False,moitie); dit('étoffe repérée')
+        re=temoin(mats,set(R.equipe)); mb=sc.cycles.max_bounces; sc.cycles.max_bounces=0; K=passe('EMIT',1,False,moitie,G_); dit('étoffe repérée'); part_=jour(M)[1]
         for t,av,s,e in re: t.links.new(av,s.inputs[0]); t.nodes.remove(e)
-        if garde: np.savez(garde,P=P.astype('f2'),S=S.astype('f2'),K=K.astype('f2'))      # (pour régler la suite sans recuire)
-    P[...,:3]=np.maximum(P[...,:3],.62*S[...,:3])
+        sc.cycles.max_bounces=mb; PJ=[]
+        for k_ in range(len(jours)): installe(k_); PJ.append(passe('COMBINED',2*ECH,False,moitie,lots(M.Y[jours[k_]],{j for j,q in enumerate(parts) if not q.outil and part_[k_+1,M.deb[j]:M.deb[j+1]].max()>0}))); dit('lumière de l\'image',jours[k_],'cuite')
+        if garde: np.savez(garde,P=P.astype('f2'),S=S.astype('f2'),K=K.astype('f2'),J=np.array(PJ,'f2'))      # (pour régler la suite sans recuire)
     # photographié en grand, puis réduit ; ce qui est du camp se reconnaît comme sur les planches : au bleu franc
-    P=np.minimum(P,1.4); poil=np.concatenate([plus_pres(q,v,q.poil.astype(float)) if getattr(q,'poil',None) is not None and len(q.V) else np.zeros(len(v)) for q,v,_ in M.parts]); F,X=places(uv,np.concatenate([M.V,(np.minimum(jour(M),np.where(poil>.5,1.25,9))*(1-.24*poil))[:,None]],1),M.T,TEX);      # (un pelage se fait de l'ombre à lui-même, ce que la cuisson, qui regarde chaque brin de face, ne voit pas)
-    gain=np.where(X[...,3:]>0,X[...,3:],1).repeat(GR,0).repeat(GR,1); X=X[...,:3]; dit('se découvrent en bougeant :',round(float((gain>1.4).mean()/max(1e-6,(F>=0).mean())),2)); P[...,:3]*=gain; trou=K[...,2:3]>.5; P[...,:3]=np.where(trou,np.clip(P[...,:3]*.3,(.0075,.006,.0048),(.024,.019,.015)),P[...,:3]); a=((P[...,3:]>.5)&(P[...,:3].max(-1,keepdims=True)>5e-5))*1.; dit('trouée :',round(float(trou.mean()/max(1e-6,(F>=0).mean())),3));      # (là où une loque est trouée, on voit le noir du dedans : ce n'est pas un envers à repeindre)
+    poil=np.concatenate([plus_pres(q,v,q.poil.astype(float)) if getattr(q,'poil',None) is not None and len(q.V) else np.zeros(len(v)) for q,v,_ in M.parts]); j_,part=jour(M); F,X=places(uv,np.concatenate([M.V,(np.minimum(j_,np.where(poil>.5,1.25,9))*(1-.24*poil))[:,None],part.T,poil[:,None]],1),M.T,TEX); toison=X[...,-1];      # (un pelage se fait de l'ombre à lui-même, ce que la cuisson, qui regarde chaque brin de face, ne voit pas)
+    if PJ:      # (chaque point prend sa lumière dans la photographie où il voit le mieux le ciel)
+        w=[X[...,4+k_:5+k_].repeat(GR,0).repeat(GR,1)*(p[...,3:]>.5) for k_,p in enumerate([P]+PJ)]; t_=sum(w); P=np.concatenate([np.where(t_>1e-3,sum(a*p[...,:3] for a,p in zip(w,[P]+PJ))/np.maximum(t_,1e-3),P[...,:3]),np.maximum(P[...,3:],(t_>1e-3)*1.)],2); del PJ
+    P[...,:3]=np.minimum(np.maximum(P[...,:3],.62*S[...,:3]),1.4)
+    gain=np.where(X[...,3:4]>0,X[...,3:4],1).repeat(GR,0).repeat(GR,1); X=X[...,:3]; dit('se découvrent en bougeant :',round(float((gain>1.4).mean()/max(1e-6,(F>=0).mean())),2)); P[...,:3]*=gain; trou=K[...,2:3]>.5; bete=getattr(R,'sorte','')=='creature'; P[...,3:]*=~(trou&bete); trou&=not bete; P[...,:3]=np.where(trou,np.clip(P[...,:3]*.3,(.0075,.006,.0048),(.024,.019,.015)),P[...,:3]); a=((P[...,3:]>.5)&(P[...,:3].max(-1,keepdims=True)>5e-5))*1.; dit('trouée :',round(float(trou.mean()/max(1e-6,(F>=0).mean())),3));      # (là où une loque est trouée, on voit le noir du dedans : ce n'est pas un envers à repeindre)
+    if grand and not bete and getattr(M,'ciel',None) is not None:      # (une feuille simple, le fond doré d'un bouclier, ne se cuit que de face : au dos du bouclier tombé, c'est la face enfermée sous le bombé que l'on photographiait, noire et semée de grains clairs. Ce qui voit bien le ciel et sort noir tout alentour est un envers : au plus proche, comme les autres)
+        vu_=places(uv,M.ciel[1].max(0)[:,None],M.T,TEX)[1][...,0]; b_=P[...,3]>.5; som=lambda z:nd.uniform_filter(z.reshape(TEX,GR,TEX,GR).sum((1,3)).astype(float),5); nb_=som(b_); nuit=(vu_>.25)&(nb_>1e-3)&(som(b_&(P[...,:3].max(-1)<.004)&~trou[...,0])>.72*nb_); a*=~nuit.repeat(GR,0).repeat(GR,1)[...,None]; dit('envers repris :',round(float(nuit.mean()/max(1e-6,(F>=0).mean())),4))
+    for r in getattr(M,'reliefs',()):      # (un toit de tuiles n'est plus qu'une dalle : photographiées de face sous un ciel large, ses tuiles n'ont ni flancs ni joints ; on les leur rend)
+        t=np.nonzero(M.piece==next(j for j,q in enumerate(parts) if not q.outil and r['i'] in q.pieces))[0]; F2,X2=places(uv[t],M.V,M.T[t],N); m=F2>=0; x=X2[m]-r['c']; u=((x@r['B']-r['lo'])/r['pas']-.5).T; lit2=lambda z:nd.map_coordinates(z,u,order=1,mode='nearest'); no=np.cross(M.V[M.T[t][:,1]]-M.V[M.T[t][:,0]],M.V[M.T[t][:,2]]-M.V[M.T[t][:,0]]); no/=np.maximum(np.linalg.norm(no,axis=1,keepdims=True),1e-12); k_=np.clip(2.4-np.abs(x@r['n']-lit2(r['e']))/.05,0,1)*np.clip(((no@r['n'])[F2[m]]-.6)/.2,0,1); P[m,:3]*=(1+(np.clip(lit2(r['l']),.15,1.6)-1)*k_)[:,None]; dit('relief rendu à un pan de toit')
     dv=developpe(np.where(a>0,P,0),f'/tmp/dev-{os.getpid()}.png',sc); eq=du_camp(dv)&(K[...,0]>.5)&~trou[...,0]; eq=eq[...,None]*a; red=lambda x:x.reshape(TEX,GR,TEX,GR,-1).sum((1,3)); n=red(a); c=red(P[...,:3]*a)/np.maximum(n,1e-6); k=(red(eq)/np.maximum(n,1e-6))[...,0]; fer=(red(np.clip(K[...,1:2],0,1)*a)/np.maximum(n,1e-6))[...,0]; plein=n[...,0]>=GR*GR*.12
+    if grand and (toison>.5).any():      # (un rayon tombe sur un brin clair ou dans le creux d'à côté : le pelage d'une grande bête sortait moucheté, quand les planches le montrent lisse)
+        m=plein&(toison>.5); fl=lambda z:nd.gaussian_filter(z.astype(float),1.6); q=np.stack([fl(c[...,e]*m) for e in range(3)],2)/np.maximum(fl(m),1e-6)[...,None]; c[m]+=.9*(q-c)[m]
     im2=developpe(c,f'/tmp/dev-{os.getpid()}.png',sc); from scipy.spatial import cKDTree; trous=0
+    Q_=X if not grand or bete else np.concatenate([X]+[.3*red(z.astype(float))/GR**2 for z in(K[...,:1]>.5,np.clip(K[...,1:2],0,1))],2)      # (d'un engin, l'envers prend au plus proche de même nature, métal à métal, étoffe à étoffe : au dos doré d'un bouclier, le plus proche est le bleu de sa face, trois centimètres devant)
     for g in range(len(parts)):      # (l'envers d'une étoffe reste noir : il prend la couleur du point éclairé le plus proche sur le modèle, un peu assombrie)
         m=(F>=0)&(np.where(F>=0,M.piece[F],-1)==g); a_,b_=m&plein,m&~plein
-        if a_.any() and b_.any(): q=cKDTree(X[a_]).query(X[b_],4,workers=2)[1].reshape(int(b_.sum()),-1)%int(a_.sum()); im2[b_]=im2[a_][q].mean(1)*.8; k[b_]=k[a_][q].mean(1); fer[b_]=fer[a_][q].mean(1); trous+=int(b_.sum())
+        if a_.any() and b_.any(): q=cKDTree(Q_[a_]).query(Q_[b_],4,workers=2)[1].reshape(int(b_.sum()),-1)%int(a_.sum()); im2[b_]=im2[a_][q].mean(1)*.8; k[b_]=k[a_][q].mean(1); fer[b_]=fer[a_][q].mean(1); trous+=int(b_.sum())
     plein|=F>=0; dit('repris au plus proche :',round(trous/max(1,int((F>=0).sum())),3),'de l\'image'); j=nd.distance_transform_edt(~plein,return_distances=False,return_indices=True); im2=im2[tuple(j)]; k=k[tuple(j)]; fer=fer[tuple(j)]; f=vif(im2.reshape(-1,3),'troupe').reshape(im2.shape); m=f.max(-1,keepdims=True); b_=np.clip((m-.10)/.22,0,1); f=f*(.96+.30*b_*b_*(3-2*b_)-.35*m*m);      # (le jeu éclaire encore par-dessus, et assombrit les côtés : on rend d'avance aux tons moyens ce qu'il leur prendra, et l'on retient les blancs ; les noirs, un crin, une nuit d'armure, restent noirs. Mesuré contre les planches.)
     m=f.max(-1,keepdims=True); f=f*(1-fer[...,None]*(1-(.58+.42*np.clip((m-.45)/.5,0,1)**1.6)))      # (cuit de face sous un ciel large, un métal poli n'en montre que le reflet, partout le même gris clair ; sur les planches, vu de biais, il est sombre et n'a que des éclats : on assombrit ses demi-teintes, pas ses éclats)
     f=franc(f,np.ones(k.shape,bool))*k[...,None]+franc(f,np.zeros(k.shape,bool))*(1-k[...,None]); k=np.where(k<.08,0,np.where(k>.92,1,k)); A=np.round(255-127*k).astype(np.uint8); I=np.concatenate([np.round(np.clip(f,0,1)*255).astype(np.uint8),A[...,None]],2)[::-1]

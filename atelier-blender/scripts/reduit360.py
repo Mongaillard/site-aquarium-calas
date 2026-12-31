@@ -5,8 +5,8 @@ import heapq
 import numpy as np
 def aretes(T): e=np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1); return np.unique(e,axis=0,return_counts=True)
 def compacte(T): v,t=np.unique(T,return_inverse=True); return v,t.reshape(-1,3)
-def reduit(V,T,but,poids=None,bord=2.,forme=2e-3,puissance=.0,maxi=None):
-    """V : (P,n,3), la même peau dans P poses (la première est la pose de base) ; but : nombre de facettes. maxi : longueur d'arête à ne pas dépasser. Rend V' (P,m,3), T'."""
+def reduit(V,T,but,poids=None,bord=2.,forme=2e-3,puissance=.0,maxi=None,fil=None):
+    """V : (P,n,3), la même peau dans P poses (la première est la pose de base) ; but : nombre de facettes. maxi : longueur d'arête à ne pas dépasser. fil : une facette dix-sept fois plus longue que large est refusée ; ici, seulement si elle est aussi plus étroite que cela (en mètres). Rend V' (P,m,3), T'."""
     V=np.array(V,float); P,n,_=V.shape; T=np.array(T,np.int64); w=np.ones(n) if poids is None else np.asarray(poids,float); wf=w[T].mean(1)
     a,b,c=(V[:,T[:,i]] for i in range(3)); N=np.cross(b-a,c-a); ar=np.linalg.norm(N,axis=2)/2; N/=np.maximum(2*ar,1e-15)[...,None]; ar0=ar[0]; k=ar*wf[None]/P; d=-(N*a).sum(2); A_=np.einsum('pf,pfi,pfj->pfij',k,N,N); b_=(k*d)[...,None]*N; c_=k*d*d
     QA=np.zeros((n,P,3,3)); Qb=np.zeros((n,P,3)); Qc=np.zeros((n,P)); S=np.zeros(n)
@@ -48,7 +48,7 @@ def reduit(V,T,but,poids=None,bord=2.,forme=2e-3,puissance=.0,maxi=None):
             e2=np.maximum(np.maximum(((A1[0,:,1]-A1[0,:,0])**2).sum(1),((A1[0,:,2]-A1[0,:,1])**2).sum(1)),((A1[0,:,0]-A1[0,:,2])**2).sum(1)); fin=l1[0]/np.maximum(e2,1e-20)      # (ni retournée, ni réduite à un fil)
             f0=l0[0]/np.maximum(np.maximum(np.maximum(((A0[0,:,1]-A0[0,:,0])**2).sum(1),((A0[0,:,2]-A0[0,:,1])**2).sum(1)),((A0[0,:,0]-A0[0,:,2])**2).sum(1)),1e-20)
             na=np.where(m[...,None],(NA[u]+NA[v])[None,None],NA[t]).sum(1); sa=np.where(m,SA[u]+SA[v],SA[t]).sum(1); ln=np.linalg.norm(na,axis=1); dos=(ln>.45*sa)&((n1[0]*na).sum(1)<.12*l1[0]*ln)      # (jamais tournée le dos à la peau d'origine)
-            if dos.any() or (co[0]<.25).any() or (co<-.1).any() or ((fin<.06)&(fin<f0)).any(): rates+=1; continue
+            if dos.any() or (co[0]<.25).any() or (co<-.1).any() or ((fin<.06)&(fin<f0)&(fil is None or l1[0]<fil*np.sqrt(e2))).any(): rates+=1; continue
         for f in com:
             for x in F[f]: VF[x].discard(f)
             vif[f]=False

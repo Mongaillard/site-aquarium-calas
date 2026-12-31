@@ -71,14 +71,14 @@ def monte_engin(nom):
 def releve_engin(nom):
     """même résultat que releve, pour ce qui n'a pas de squelette : chaque ensemble de pièces qui bouge d'un bloc devient un os"""
     import json
-    import creatures360 as CR; bete=nom in CR.NOMS; N,G,eq,sv=CR.monte(nom) if bete else (*monte_engin(nom),None); cad=[]; J=json.load(open(f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/../jeu/assets/troupes/{nom}.json'))['clips']; N.tourne(0); dit('monté',nom)
-    R=Piece(nom=nom,echelle=1,gestes={},images=[('base',0,0.)],equipe=eq,parents={}); suite=[]
+    import creatures360 as CR; bete=nom in CR.NOMS; N,G,eq,sv=CR.monte(nom) if bete else (*monte_engin(nom),None); cad=[]; import engins; sorte='creature' if bete else 'engin' if nom in engins.ENGINS else 'navire'; J=json.load(open(f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/../jeu/assets/troupes/{nom}.json'))['clips']; N.tourne(0); dit('monté',nom)
+    R=Piece(nom=nom,sorte=sorte,echelle=1,gestes={},images=[('base',0,0.)],equipe=eq,parents={}); suite=[]
     for g in J:
         if g.endswith('-virage') or g not in G: continue
         n=G[g]['n']; assert n==J[g]['images'],(g,n,J[g]['images']); R.gestes[g]=(len(suite)+1,n,J[g]['duree'],bool(J[g].get('boucle',True))); suite+=[(g,i) for i in range(n)]
     R.images+=[(g,i,0.) for g,i in suite]; n=len(suite)+1; D={}; ordre=[]
     for t,(g,i) in enumerate([suite[R.gestes['repos'][0]-1 if 'repos' in R.gestes else 0]]+suite):
-        N.pose(g,i); dg=bpy.context.evaluated_depsgraph_get(); C={}; L=[o for o in list(getattr(N,'fixe',()))+list(N.mob) if o.type in('MESH','CURVES','CURVE') and not o.hide_render and o.name in bpy.context.view_layer.objects and not(bete and o.name.startswith(CR.FEU))]
+        CR.BAILLE[0]=.72 if bete and not t else None; N.pose(g,i); dg=bpy.context.evaluated_depsgraph_get(); C={}; L=[o for o in list(getattr(N,'fixe',()))+list(N.mob) if o.type in('MESH','CURVES','CURVE') and not o.hide_render and o.name in bpy.context.view_layer.objects and not(bete and o.name.startswith(CR.FEU) or sorte=='engin' and o.name.startswith('halo'))]      # (une lueur n'a pas de peau)
         if sv: cad.append(sv.cadres(N.cap.matrix_world))
         def rang(o): a,_,b=o.name.rpartition('.'); return (a,int(b)) if b.isdigit() and a else (o.name,0)
         for o in sorted(L,key=rang):
@@ -93,37 +93,74 @@ def releve_engin(nom):
                 q.Y=np.empty((n,)+(Y[q.choix].reshape(-1,3) if poil else Y).shape,'f4')
             q=D[k]; q.Y[t]=Y[q.choix].reshape(-1,3) if poil else Y; q.vu[t]=True
         if t%20==0: dit('image',t,'/',n,len(D),'pièces')
-    P=[D[k] for k in ordre]; B=[]
+    P=[D[k] for k in ordre]; B=[]; from attache360 import rigides,applique_
+    vifs=[t for g,(d,m,_,_) in R.gestes.items() if g!='mort' for t in range(d,d+m)]
     for a,q in enumerate(P):
         if q.vu.mean()<(.6 if bete else .98):      # (ce qui ne se montre que par moments — un boulet, une corde retendue — est traité comme une arme : à part, réduit à un point quand il n'est pas là)
             q.outil=f'piece{a}'; q.ref=q.ne; q.Y[0]=q.Y[q.ne]; q.vu[0]=False
         for t in range(1,n):
             if not q.vu[t]: q.Y[t]=q.Y[t-1]
+        if bete and q.nom.startswith('langue'): q.outil=q.nom; q.vu[0]=False      # (une langue tient à part, dans sa bouche)
         if q.outil: continue
         # le mouvement d'ensemble de la pièce : tout d'un bloc, ou souple (un cordage qui se tend)
-        from attache360 import rigides,applique_; j=np.random.default_rng(0).permutation(q.Y.shape[1])[:60]; X=q.Y[0][j]; b=rigides(np.broadcast_to(X,(n,len(j),3)),q.Y[:,j]); q.bloc=b if np.percentile(np.linalg.norm(applique_(b,X)-q.Y[:,j],axis=2),98)<.012 else None
-    R.pieces=P; R.n=n; b_=R.blocs=blocs(P,n); g=sorted(set(b_.values())); B=[next(P[i].bloc for i in sorted(b_,key=lambda i:-np.ptp(P[i].Y[0],0).max()) if b_[i]==c and P[i].bloc is not None) for c in g if c<1000]
+        j=np.random.default_rng(0).permutation(q.Y.shape[1])[:60]; X=q.Y[0][j]; b=rigides(np.broadcast_to(X,(n,len(j),3)),q.Y[:,j]); e=np.percentile(np.linalg.norm(applique_(b,X)-q.Y[:,j],axis=2),98); l=np.ptp(q.Y[vifs],1); l=np.linalg.norm(l,axis=1); q.bloc=b if e<.012 else None; q.vrille=sorte=='engin' and e<.07 and l.min()>.25 and l.max()<1.06*l.min()      # (l'os d'une cage est retracé à chaque image autour de la cuillère : il vrille sur lui-même, sans se plier : qu'il la suive)
+        if q.bloc is not None or sorte!='engin' or q.genre=='poil': continue
+        # une corde qui s'allonge (celles du treuil, courtes et cachées sous le bras au repos, cinq fois plus longues quand il se dresse) : à part elle aussi, et figée là où elle est la plus longue, sans quoi sa peau n'aurait ni facettes ni image
+        e=np.array([np.linalg.norm(np.ptp(q.Y[t],0)) for t in vifs])
+        if e.max()>.25 and e.max()>1.12*max(e.min(),1e-6): q.outil=f'corde{a}'; q.ref=vifs[int(e.argmax())]; q.Y[0]=q.Y[q.ref]; q.vu[0]=False; me=q.haut.data; me.vertices.foreach_set('co',q.Y[0].ravel()); me.update()
+    # ce qui paraît et disparaît ensemble (l'éclair d'un canon et ses rayons, le crâne en feu dans la cuillère des Morts) ne fait qu'une pièce à part, prise à l'image où elle est la plus grande
+    E_={}
+    for q in P:
+        if sorte=='engin' and q.outil and q.outil.startswith('piece') and q.genre=='maille': E_.setdefault((q.ne,q.vu.tobytes()),[]).append(q)
+    for l in E_.values():
+        ts=np.nonzero(l[0].vu)[0]; r=ts[int(np.argmax([np.linalg.norm(np.ptp(np.concatenate([q.Y[t] for q in l]),0)) for t in ts]))]; n_=l[0].outil
+        for q in l:
+            q.outil=n_; q.ref=int(r); q.Y[0]=q.Y[r]; me=q.haut.data
+            if len(me.vertices)==q.Y.shape[1]: me.vertices.foreach_set('co',q.Y[0].ravel()); me.update()
+        F=[q for q in l if q.nom.startswith('flamme')]
+        if F:      # (les langues du feu changent à chaque image : elles gardent ici une seule forme, et se tordent un peu avec la cuillère)
+            X=np.concatenate([q.Y[0] for q in F]); b=rigides(np.broadcast_to(X,(n,len(X),3)),np.concatenate([q.Y for q in F],1))
+            for q in F: q.Y=applique_(b,q.Y[0]).astype('f4')
+    F=[q for q in P if bete and q.nom.startswith('flamme')]
+    if F:      # (le feu vert qui couve entre les côtes : ses langues changent à chaque image ; elles gardent une seule forme, suivent les os qui les entourent et s'éteignent avec la bête)
+        from scipy.spatial import cKDTree; Z=np.concatenate([q.Y for q in F],1); vu=F[0].vu; C=np.concatenate([q.Y[:,::3] for q in P if not q.outil and q not in F],1); j=np.unique(cKDTree(C[0]).query(Z[0][::9],6)[1]); b=rigides(np.broadcast_to(C[0][j],(n,len(j),3)),C[:,j]); c0=Z[0].mean(0); e=np.linalg.norm(Z-Z.mean(1,keepdims=True),axis=2).mean(1); s=np.clip(e/np.mean(e[vifs]),.02,1); s[vifs]=1; s[0]=1; s[~vu]=.02; s[0]=1
+        for q in F: y=c0+(q.Y[0]-c0)*s[:,None,None]; q.Y=(np.einsum('tij,tnj->tni',b[:,:,:3],y)+b[:,None,:,3]).astype('f4'); q.outil='feu0'; q.vu=np.ones(n,bool); q.vu[0]=False
+    R.pieces=P; R.n=n; b_=R.blocs=blocs(P,n,int(os.environ.get('BLOCS','110')),np.array([1. if g=='mort' else 5. for g,*_ in R.images])) if sorte=='engin' else blocs(P,n); g=sorted(set(b_.values())); B=[next(P[i].bloc for i in sorted(b_,key=lambda i:-meneur(P[i])) if b_[i]==c and P[i].bloc is not None) for c in g if c<1000]
+    if sorte=='engin':      # (un clou que la chute fait disparaître se réduit au centre du monde, et tirait à lui la peau et l'os de sa poutre : il suit désormais son bloc)
+        for i,c in b_.items():
+            if c<1000 and P[i].bloc is None and P[i].genre=='maille': P[i].Y[1:]=applique_(B[[x for x in g if x<1000].index(c)],P[i].Y[0])[1:]
     R.os={('piece',f'piece{i}'):np.concatenate([b,np.broadcast_to([[0,0,0,1.]],(n,1,4))],1) for i,b in enumerate(B)}; 
     if bete: R.blocs=None; R.os.update({('chaine',f'chaine{i}'):np.array([c[i] for c in cad]) for i in range(len(cad[0]) if cad else 0)})      # (une bête a une peau d'un seul tenant, et ses os où il en faut)
-    R.parents={k:None for k in R.os}; R.sol=min(float(q.Y[0][:,2].min()) for q in P if not q.outil); dit('relevé',len(P),'pièces dont',sum(bool(q.outil) for q in P),'par moments,',len(B),'blocs,',sum(c>=1000 for c in g),'souples,',n,'images'); return R
-def blocs(P,n,K=int(os.environ.get('BLOCS','34'))):
-    """les pièces qui vont ensemble : {pièce: bloc}, au plus K blocs, chacun sa peau et son os, que rien ne s'étire entre deux poutres qui se séparent ; les pièces souples (1000 et plus) ont la leur"""
-    from attache360 import applique_; from scipy.cluster.hierarchy import linkage,fcluster; L=[i for i,q in enumerate(P) if not q.outil and q.bloc is not None]; S={i:1000+k for k,i in enumerate(i for i,q in enumerate(P) if not q.outil and q.bloc is None)}
+    R.parents={k:None for k in R.os}; R.sol=min(float(q.Y[0][:,2].min()) for q in P if not q.outil); dit('relevé',len(P),'pièces dont',sum(bool(q.outil) for q in P),'à part (par moments, cordes),',len(B),'blocs,',sum(c>=1000 for c in g),'souples,',n,'images'); return R
+def meneur(q): return float(np.ptp(q.Y[0],0).max())      # (dans un bloc, tous suivent la plus grande pièce)
+def blocs(P,n,K=None,poids=None):
+    """les pièces qui vont ensemble : {pièce: bloc}, au plus K blocs, chacun sa peau et son os, que rien ne s'étire entre deux poutres qui se séparent ; les pièces souples (1000 et plus) ont la leur. poids (un engin) : ce que compte chaque image ; une roue qui tourne passe avant un débris qui tombe"""
+    K=K or int(os.environ.get('BLOCS','34')); from attache360 import applique_; from scipy.cluster.hierarchy import linkage,fcluster; L=[i for i,q in enumerate(P) if not q.outil and q.bloc is not None]; S={i:1000+k for k,i in enumerate(i for i,q in enumerate(P) if not q.outil and q.bloc is None)}
     c=[]
     for i in L: X=P[i].Y[0]; a,b=X.min(0),X.max(0); c.append(np.array([[(a,b)[(k>>e)&1][e] for e in range(3)] for k in range(8)]))
     c=np.array(c); t=np.array([np.linalg.norm(np.ptp(x,0)) for x in c]); m=len(L); D=np.zeros((m,m)); A=np.array([applique_(P[i].bloc,c.reshape(-1,3)).reshape(n,m,8,3) for i in L]).astype('f4') if m<420 else None
     for a in range(m):
-        ya=A[a] if A is not None else applique_(P[L[a]].bloc,c.reshape(-1,3)).reshape(n,m,8,3); vrai=np.stack([ya[:,b] for b in range(m)],1); propre=np.stack([(A[b][:,b] if A is not None else applique_(P[L[b]].bloc,c[b])) for b in range(m)],1); D[a]=np.linalg.norm(vrai-propre,axis=3).mean(2).max(0)*(.05+t)      # (ce que b perd à suivre a : un clou peu, une poutre beaucoup)
-    D=np.minimum(D,D.T); np.fill_diagonal(D,0); 
+        ya=A[a] if A is not None else applique_(P[L[a]].bloc,c.reshape(-1,3)).reshape(n,m,8,3); vrai=np.stack([ya[:,b] for b in range(m)],1); propre=np.stack([(A[b][:,b] if A is not None else applique_(P[L[b]].bloc,c[b])) for b in range(m)],1); e=np.linalg.norm(vrai-propre,axis=3).mean(2); D[a]=(e if poids is None else e*poids[:,None]).max(0)*(.05+t)      # (ce que b perd à suivre a : un clou peu, une poutre beaucoup)
+    D=np.minimum(D,D.T) if poids is None else (lambda h:np.where(h&h.T,np.minimum(D,D.T),np.where(h,D,D.T)))((lambda u:u[:,None]>=u[None])(np.array([meneur(P[i]) for i in L]))); np.fill_diagonal(D,0); 
     if m<2: G={i:0 for i in L}
-    else: from scipy.spatial.distance import squareform; Z=linkage(squareform(D,checks=False),'average'); f=fcluster(Z,.0004,'distance'); f=fcluster(Z,K,'maxclust') if len(set(f))>K else f; G={i:int(x) for i,x in zip(L,f)}
+    else:      # (un engin : dans un bloc, chacun doit pouvoir suivre le plus grand ; à la moyenne, douze clous de roue y faisaient entrer une bannière)
+        from scipy.spatial.distance import squareform; Z=linkage(squareform(D,checks=False),'average' if poids is None else 'complete'); f=fcluster(Z,.0004*(1 if poids is None else 2),'distance'); f=fcluster(Z,K,'maxclust') if len(set(f))>K else f; G={i:int(x) for i,x in zip(L,f)}
     if G:      # (un clou qui disparaît, une petite boucle : avec le bloc le plus proche ; seules les grandes pièces souples ont leur peau à elles)
         from scipy.spatial import cKDTree; X=np.concatenate([P[i].Y[0][::3] for i in L]); g=np.concatenate([np.full(len(P[i].Y[0][::3]),G[i]) for i in L]); t_=cKDTree(X); pt=sorted(S,key=lambda i:-np.ptp(P[i].Y[0],0).max())
         for r,i in enumerate(pt):
-            if r>=5 or np.ptp(P[i].Y[0],0).max()<.15: S[i]=int(np.bincount(g[t_.query(P[i].Y[0][::3])[1]]).argmax())
+            if r>=5 or np.ptp(P[i].Y[0],0).max()<.15 or getattr(P[i],'vrille',False): S[i]=int(np.bincount(g[t_.query(P[i].Y[0][::3])[1]]).argmax())
+            if poids is not None and S[i]<1000:      # (parmi les blocs qu'il touche, celui dont il suit le mouvement tant qu'il se montre)
+                y=P[i].Y; d_,k_=t_.query(y[0][::3],24); C_=sorted(set(g[k_[d_<.06]].tolist())); l=np.linalg.norm(np.ptp(y,1),axis=1); ok=l>.5*l[0]
+                if len(C_)>1: S[i]=min(C_,key=lambda c_:float(np.linalg.norm(applique_(P[max((j for j in L if G[j]==c_),key=lambda j:meneur(P[j]))].bloc[ok],y[0])-y[ok],axis=2).mean()))
     return {**G,**S}
 def fige_(o,dg,nom):
-    """comme fige, et les courbes gonflées (tubes, cordages) en facettes"""
+    """comme fige, et les courbes gonflées (tubes, cordages) en facettes. Chaque point garde sa place au repère de sa pièce (« rep ») et dans la boîte de celle-ci (« gen ») : le grain d'une poutre, les plaques de rouille d'une jante y sont peints, et non au repère du monde (cuisson360.py : au_repere)"""
+    h=figee_(o,dg,nom)
+    if h.type=='MESH' and len(h.data.vertices):
+        me=h.data; W=np.array(o.matrix_world,float); c=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',c); c=(c.reshape(-1,3)-W[:3,3])@np.linalg.pinv(W[:3,:3]).T; a,b=c.min(0),c.max(0); e=np.where(b-a>1e-6,b-a,2.)
+        for n_,x in(('rep',c),('gen',(c-(a+b)/2)/e+.5)): (me.attributes.get(n_) or me.attributes.new(n_,'FLOAT_VECTOR','POINT')).data.foreach_set('vector',x.astype('f4').ravel())
+    return h
+def figee_(o,dg,nom):
     return fige(o,dg,nom) if o.type=='MESH' or o.type=='CURVES' else (lambda me:(me.transform(o.matrix_world),(lambda n:(bpy.context.scene.collection.objects.link(n),n)[1])(bpy.data.objects.new(nom,me)))[1])(bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg))
 def defait(o,dg,T,mi):
     """l'étoffe d'un spectre se défait en fumée vers le bas : là où l'image la montre transparente, le modèle n'a plus de facette, et l'ourlet reste en lambeaux"""
@@ -185,7 +222,7 @@ def garde(R,f):
     garde_={q.haut for q in R.pieces if q.haut}; mats=[[m.name if m else None for m in q.mats] for q in R.pieces]; eq=[m.name for m in R.equipe]; [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in garde_]
     for _ in range(3): bpy.data.orphans_purge(do_recursive=True)
     bpy.ops.wm.save_as_mainfile(filepath=f+'.blend',compress=False); L_=[{k:v for k,v in q.__dict__.items() if k not in('o','haut','mats')}|{'haut':q.haut.name if q.haut else None,'mats':mats[i]} for i,q in enumerate(R.pieces)]
-    pickle.dump(dict(parents=getattr(R,'parents',{}),blocs=getattr(R,'blocs',None),nom=R.nom,echelle=R.echelle,gestes=R.gestes,images=R.images,os=R.os,n=R.n,sol=R.sol,equipe=eq,pieces=L_),open(f+'.pkl','wb'),4); dit('rangé',round(os.path.getsize(f+'.pkl')/1e6),'+',round(os.path.getsize(f+'.blend')/1e6),'Mo')
+    pickle.dump(dict(parents=getattr(R,'parents',{}),blocs=getattr(R,'blocs',None),sorte=getattr(R,'sorte','troupe'),nom=R.nom,echelle=R.echelle,gestes=R.gestes,images=R.images,os=R.os,n=R.n,sol=R.sol,equipe=eq,pieces=L_),open(f+'.pkl','wb'),4); dit('rangé',round(os.path.getsize(f+'.pkl')/1e6),'+',round(os.path.getsize(f+'.blend')/1e6),'Mo')
 def reprend(f,blend=True):
     import pickle
     d=pickle.load(open(f+'.pkl','rb')); R=Piece(**d); R.pieces=[Piece(**q) for q in d['pieces']]

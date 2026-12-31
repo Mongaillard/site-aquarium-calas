@@ -157,6 +157,7 @@ def archer_blanc(X):
     H=CH.cheval(X,'blanc',long=.95); lo=lambda u:.70-.06*abs(2*u-1)**3; H['O']+=[housse_(H,X,-.40,.42,lo,X.housse,X.galon,larg=2)]+glands(dos_(H),X,(-.40,.42),lo,15,.085)+selle(H,X,X.cuirb,X.or_,haut=.50,siege=X.bleu,quartier=.13)+sangles(H,X,X.cuirn,X.or_,avaloire=True,pampilles=4)+bridon(H,X,X.cuirn,X.or_)+collier_b(H,X,.690,1.430,(.62,.78),[(X.or_,.034),(X.bleu,.052),(X.or_,.024),(X.turquoise if hasattr(X,'turquoise') else X.cristal,.036),(X.or_,.034)],.024,.038)+panache_(H,X)+[au_flanc(dos_(H),X,disque_(X,.110),k,-.24,1.18,.040) for k in(1,-1)]; return monte_(A,H,X,O)
 # ---- une bête seule, comme une troupe : troupe.py et ombres.py la montent d'ici
 class Seule(AL.Squelette):
+    ecarts={}      # (une bête seule ne tient pas de bouclier : troupe.geste n'a rien à écarter)
     def __init__(s,H,nom): s.B=H['sq'].B; s.H=H; s.ray={**M3.RAY,**RAYONS.get(nom,{})}
     def poils(s): s.H['soies'].pose()
 CORPS=dict(chacal=chacal,lion=sphinx)
