@@ -18,6 +18,7 @@ AL.VOL_AV['pas']=[(.20,dict(om=3,bras=2,avbras=12,canon_av=34,paturon_av=30,sabo
 AL.VOL_AR['pas']=[(.22,dict(cuisse=4,jambe=26,canon_ar=-28,paturon_ar=32,sabot_ar=12)),(.45,dict(cuisse=-12,jambe=36,canon_ar=-38,paturon_ar=28,sabot_ar=10)),(.70,dict(cuisse=-22,jambe=24,canon_ar=-24,paturon_ar=12,sabot_ar=5)),(.88,dict(cuisse=-21,jambe=7,canon_ar=-7,paturon_ar=3,sabot_ar=1))]
 _tronc_cheval=AL.tronc
 def tronc(nom,t):
+    if BETE is None: return _tronc_cheval(nom,t)      # (tant qu'aucune bête n'est installée, le cheval garde son trot et son galop : ce fichier peut n'être chargé que pour ses poils)
     w=2*pi*t; c=BETE=='cochon'
     if nom=='pas':
         if c: return dict(z=-.016+.008*cos(2*w),s=0.,tangage=1.0*sin(2*w+.4),roulis=2.6*sin(w+.3),lacet=1.2*sin(w),rein=0.,bassin=1.4*sin(2*w+1.6),cou=(5+1.5*cos(2*w-.9),2,0),tete=3+2.4*cos(2*w-1.3),tete_l=2.0*sin(w+.6),queue=(6*sin(2*w),0,0,0),queue_l=(16*sin(2*w),0,0,0),oreille=6*cos(2*w-1.5))
