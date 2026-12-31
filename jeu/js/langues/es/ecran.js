@@ -305,7 +305,7 @@ export default {
   "La terre remue : {0} %. La Levée se prépare toute seule": "La tierra se mueve: {0}%. El Alzamiento se prepara solo",
   "Le froid revient : {0} %. Le Grand Gel se prépare tout seul": "El frío regresa: {0}%. La Gran Helada se prepara sola",
   "Vent des pétales": "Viento de pétalos",
-  "Un tourbillon de pétales se lève 25 secondes où vous touchez : une flèche ennemie sur deux s’y perd, les vôtres y courent, et chaque coup de sabre y vaut un premier coup": "Un torbellino de pétalos se alza 25 segundos donde tocas: una de cada dos flechas enemigas se pierde en él, los tuyos corren dentro, y cada golpe de sable vale como un primer golpe",
+  "Un tourbillon de pétales se lève 20 secondes où vous touchez : une flèche ennemie sur quatre s’y perd, les vôtres y courent, et un coup de sabre sur deux y vaut un premier coup": "Un torbellino de pétalos se alza 20 segundos donde tocas: una de cada cuatro flechas enemigas se pierde en él, los tuyos corren dentro, y uno de cada dos golpes de sable vale como un primer golpe",
   "Touchez les soldats à protéger": "Toca a los soldados que quieres proteger",
   "Les cerisiers fleurissent : {0} %. Le Vent des pétales se prépare tout seul": "Los cerezos florecen: {0}%. El Viento de pétalos se prepara solo",
 };

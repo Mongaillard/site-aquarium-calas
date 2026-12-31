@@ -10,12 +10,13 @@ COMMUN = ['cerf', 'biche', 'cochon', 'bateau-peche', 'trireme', 'grand-navire']
 noms = sorted(f[:-5] for f in os.listdir(D) if f.endswith('.json'))
 groupes = {
     'commun': COMMUN,
-    'atlante': [n for n in noms if n not in COMMUN and not n.startswith(('sol-', 'orc-', 'mage-', 'nor-', 'mor-'))],
+    'atlante': [n for n in noms if n not in COMMUN and not n.startswith(('sol-', 'orc-', 'mage-', 'nor-', 'mor-', 'sam-'))],
     'solarien': [n for n in noms if n.startswith('sol-')],
     'orque': [n for n in noms if n.startswith('orc-')],
     'mage': [n for n in noms if n.startswith('mage-')],
     'boreen': [n for n in noms if n.startswith('nor-')],
     'mort': [n for n in noms if n.startswith('mor-')],
+    'samourai': [n for n in noms if n.startswith('sam-')],
 }
 LARGE = 1024
 fiches = {}

@@ -16,7 +16,7 @@
 //   Sans-Repos — la Levée   : une jauge se remplit seule ; pleine, des squelettes sortent de terre où l'on touche, pour une
 //                             demi-minute, et les os qui traînent là se relèvent avec eux (js/ossements.js).
 //   Kazéens   — le Vent des pétales : une jauge se remplit seule ; pleine, un tourbillon de pétales se lève où l'on touche.
-//                             Un trait ennemi sur deux s'y perd, les siens y courent, chacun de leurs coups de sabre
+//                             Un trait ennemi sur quatre s'y perd, les siens y courent, un de leurs coups de sabre sur deux
 //                             y vaut un premier coup (World.premierCoup, js/game.js).
 //
 // La même règle pour tous : un moment fort d'une demi-minute, toutes les deux à trois minutes ; l'adversaire le
@@ -83,11 +83,11 @@ export const POUVOIRS = {
   },
   petales: {
     recharge: 180,
-    montee: 1.5, duree: 25, // les pétales se lèvent (sans effet encore), puis le vent tient
+    montee: 1.5, duree: 20, // les pétales se lèvent (sans effet encore), puis le vent tient
     rayon: 5.5,
     appui: 7,               // comme la Marée
     pas: 125,               // l'allure des siens dans le vent
-    perdus: 2,              // un trait ennemi sur tant s'y perd : compté, jamais tiré au sort
+    perdus: 4,              // un trait ennemi sur tant s'y perd : compté, jamais tiré au sort
   },
 };
 

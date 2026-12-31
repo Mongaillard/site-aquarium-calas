@@ -1222,11 +1222,11 @@ export class World {
 
   /**
    * Le premier coup des Kazéens (`premierCoup`, js/config.js) : qui n'a pas frappé depuis un moment tire son sabre du fourreau, et ce
-   * coup-là porte bien plus fort. L'attente : FOURREAU secondes, moins avec les Lames pliées. Sous leurs pétales, chaque coup en est un.
+   * coup-là porte bien plus fort. L'attente : FOURREAU secondes, moins avec les Lames pliées. Sous leurs pétales, un coup sur deux en est un.
    */
   premierCoup(u) {
-    const oui = this.time - u.sabreTire >= FOURREAU - (u.player.mods.lamesPliees || 0) || (this.pouvoirs.zones.length > 0 && !!this.pouvoirs.sousLesPetales(u));
-    u.sabreTire = this.time;
+    const oui = this.time - u.sabreTire >= FOURREAU - (u.player.mods.lamesPliees || 0);
+    u.sabreTire = !oui && this.pouvoirs.zones.length > 0 && this.pouvoirs.sousLesPetales(u) ? -99 : this.time;   // (dans les pétales : un coup ordinaire, et le sabre est déjà rengainé)
     return oui;
   }
 

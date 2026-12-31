@@ -46,8 +46,9 @@ console.log('--- Le peuple ---');
   check('chaque troupe a son nom', ['villager', 'militia', 'spearman', 'archer', 'crossbowman', 'horseArcher', 'scout', 'knight', 'priest', 'pavoisier', 'frondeur', 'sapeur', 'ram', 'catapult', 'hydra', 'champion', 'trireme', 'grandNavire'].every((t) => nomDe(t, 'samourai') !== UNIT_TYPES[t].name));
   check('son pouvoir, son geste, sa technologie', POUVOIR_DE.samourai === 'petales' && GESTES.petales.join() === 'petales' && techDe('samourai') === 'lames');
   check('une partie et une sauvegarde le connaissent', civDe('samourai') === 'samourai' && partie().players[0].civ === 'samourai');
-  check('les textes disent les chiffres du jeu', K.traits[0].includes(`${V.duree} secondes`) && K.traits[0].includes(`${V.pas - 100} % plus vite`) && V.perdus === 2 && K.traits[1].includes(`depuis ${FOURREAU} secondes`)
-    && ['militia', 'knight', 'champion'].every((t) => T(t).premierCoup === 200) && Math.floor(T('hydra').ligne) === 4 && K.traits[4].includes('à 4 cases') && TECHS.lames.desc.includes(`au lieu de ${FOURREAU}`));
+  check('les textes disent les chiffres du jeu', K.traits[0].includes(`${V.duree} secondes`) && K.traits[0].includes(`${V.pas - 100} % plus vite`) && V.perdus === 4 && K.traits[0].includes('sur quatre s’y perd') && K.traits[1].includes(`depuis ${FOURREAU} secondes`)
+    && ['militia', 'knight', 'champion'].every((t) => T(t).premierCoup === 200) && Math.floor(T('hydra').ligne) === 4 && K.traits.some((t) => t.includes('à 4 cases'))
+    && K.traits.some((t) => t.includes('10 % de points de vie en moins')) && ['militia', 'knight', 'champion'].every((t) => Math.abs(T(t).hp / UNIT_TYPES[t].hp - 0.9) < 0.015) && TECHS.lames.desc.includes(`au lieu de ${FOURREAU}`));
   check('l’Esprit renard va plus vite et voit plus loin que les autres éclaireurs', T('scout').speed > UNIT_TYPES.scout.speed && T('scout').los > UNIT_TYPES.scout.los);
   check('en préparation, l’accueil ne le propose pas ; une partie peut le jouer', K.enPreparation === true && !peuplesOfferts().includes(K));
 }
@@ -113,14 +114,14 @@ console.log('--- Le Vent des pétales ---');
   avancer(w, V.montee + 0.1);
   check('les siens y vont plus vite, l’ennemi non', Math.abs(moi.u.speedPx() / pas - V.pas / 100) < 1e-9 && w.pouvoirs.pas(lui.u) === 1 && w.pouvoirs.pas(dehors.u) === 1);
   const touches = tirer(moi, 10);
-  check('un trait ennemi sur deux s’y perd', touches === 5, `${touches}`);
+  check('un trait ennemi sur quatre s’y perd', touches === 8, `${touches}`);
   check('… pas hors du vent', tirer(dehors, 6) === 6);
   const sien = poser(w, 0, 'archer', O.x, O.y - 3 * TILE), avantLui = lui.coups.length;
   for (let k = 0; k < 6; k++) w.projectiles.push(new Projectile(w, sien, lui.u, 3)); avancer(w, 1.5);
   check('… et pas les siens, sur un ennemi entré dedans', lui.coups.length - avantLui === 6);
   const h = cible(w, 1, 'champion', O.x + 14, O.y + 10), s = poser(w, 0, 'champion', O.x, O.y + 10);
   w.performAttack(s, h.u); w.performAttack(s, h.u); w.performAttack(s, h.u);
-  check('chaque coup de sabre y vaut un premier coup', h.coups.length === 3 && h.coups.every((n) => n === 2 * computeDamage(s.def, s.player, h.u)), h.coups.join());
+  check('un coup de sabre sur deux y vaut un premier coup', ((n) => h.coups.join() === [2 * n, n, 2 * n].join())(computeDamage(s.def, s.player, h.u)), h.coups.join());
   const milieu = restoreWorld(JSON.parse(etat(w)));
   check('la sauvegarde garde le tourbillon et son compte', etat(milieu) === etat(w) && milieu.pouvoirs.zones[0].traits === w.pouvoirs.zones[0].traits && w.pouvoirs.zones[0].traits > 0);
   avancer(w, V.duree);
