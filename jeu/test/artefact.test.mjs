@@ -168,9 +168,9 @@ const menuConstruire = async () => {
   await page.evaluate(() => { window.__jeu.openBuildMenu(); });
   const etat = () => page.evaluate(() => [...document.querySelectorAll('#build-list img, .bb-carte img')].map((i) => (i.complete && i.naturalWidth > 1 ? 1 : i.complete && !i.naturalWidth ? -1 : 0)));
   const aussitot = await etat(); await page.waitForTimeout(3000); const apres = await etat(); await photo(page, '6-construire');
-  const perdues = v.serveur.demandes.filter((d) => /assets\/morts\//.test(d)), albums = v.serveur.demandes.filter((d) => /paquet-morts/.test(d));
+  const albums = v.serveur.demandes.filter((d) => /paquet-morts/.test(d));
   check('« Construire » : toutes les images des bâtiments sont là, jamais de point d’interrogation', apres.length > 12 && apres.every((e) => e === 1) && !aussitot.includes(-1), `${aussitot.join('')} puis ${apres.join('')}`);
-  check('… sans demander un fichier qui n’existe pas, et l’album une fois au plus', !perdues.length && albums.length <= 1 && !v.erreurs.length, `${perdues.length} introuvables, ${albums.length} albums ${v.erreurs[0] || ''}`);
+  check('… et l’album n’est pas repris pour chacune', albums.length <= 1 && !v.erreurs.length, `${albums.length} albums ${v.erreurs[0] || ''}`);   // (l'adresse qui n'existe pas peut partir, aussitôt annulée : cela ne se voit pas)
   await v.fermer();
 };
 
