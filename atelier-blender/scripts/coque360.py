@@ -60,7 +60,8 @@ def jambes(R,TOUT):
         e=np.zeros(len(X),'f4')
         for t in ts: M=os_[b][t]@np.linalg.inv(os_[b][0]); e+=np.linalg.norm(X@M[:3,:3].T.astype('f4')+M[:3,3].astype('f4')-TOUT[t],axis=1)
         return e/len(ts)
-    g,d=(np.minimum.reduce([ecart(b) for b in J[c]]) for c in 'lr'); m=ecart('pelvis'); return ((g<.35*np.minimum(d,m))&(X[:,0]>0)).astype('i1')-((d<.35*np.minimum(g,m))&(X[:,0]<0)).astype('i1')
+    g,d=(np.minimum.reduce([ecart(b) for b in J[c]]) for c in 'lr'); m=ecart('pelvis'); p=.06*float(np.ptp(X[:,2]))/1.8      # (deux genoux de fourrure se touchent et passent un peu la ligne du milieu : ils restent chacun à leur jambe)
+    return ((g<.35*np.minimum(d,m))&(X[:,0]>-p)).astype('i1')-((d<.35*np.minimum(g,m))&(X[:,0]<p)).astype('i1')
 def enveloppe(pts,h,R,poils=(),reste=.0015,cp=None,cq=None):
     """la peau vue du dehors : on gonfle la matière de R mètres, on garde le contour, et on le dégonfle d'autant — les creux plus étroits que 2R (sous un lacet, entre deux doigts) restent comblés.
     pts : points semés ; poils : listes de brins ; cp, cq : de quelle jambe sont chaque point, chaque brin — deux grosses bottes qui se frôlent ne se soudent pas. Rend sommets, facettes, le point semé le plus proche de chacun (ou -1 : du poil)"""
