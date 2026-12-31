@@ -49,7 +49,8 @@ console.log('--- Le peuple ---');
   check('son pouvoir, son geste, sa technologie', POUVOIR_DE.ocelan === 'jungle' && GESTES.jungle.join() === 'jungle' && techDe('ocelan') === 'venin');
   check('une partie et une sauvegarde le connaissent', civDe('ocelan') === 'ocelan' && partie().players[0].civ === 'ocelan');
   check('les textes disent les chiffres du jeu', O_.traits[0].includes(`${J.duree} secondes`) && O_.traits[1].includes(`pendant ${T('archer').poison} secondes`) && T('horseArcher').poison === T('archer').poison
-    && O_.traits.some((t) => t.includes('10 % de points de vie en moins')) && ['militia', 'knight', 'champion'].every((t) => Math.abs(T(t).hp / UNIT_TYPES[t].hp - 0.9) < 0.015));
+    && O_.traits.some((t) => t.includes('10 % de points de vie en moins')) && ['militia', 'knight', 'champion'].every((t) => Math.abs(T(t).hp / UNIT_TYPES[t].hp - 0.9) < 0.015)
+    && O_.traits.some((t) => t.includes('la Tireuse montée 15 % et la Chasseresse à la sarbacane 20 %')) && T('horseArcher').hp === UNIT_TYPES.horseArcher.hp * 0.85 && T('archer').hp === UNIT_TYPES.archer.hp * 0.8);
   check('en préparation, l’accueil ne le propose pas ; une partie peut le jouer', O_.enPreparation === true && !peuplesOfferts().includes(O_));
 }
 

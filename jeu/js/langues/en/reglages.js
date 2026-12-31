@@ -591,7 +591,7 @@ export default {
   "Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y ralentit plus personne.": "Power, the Jungle Advances: ferns and vines grow for 25 seconds where you tap. The enemy can no longer see or target your troops inside, except for a brief moment after each of their attacks. Tides slow no one there.",
   "Les fléchettes de leurs tireuses sont empoisonnées : la blessure fait encore mal pendant 5 secondes, quelle que soit l’armure. Un soin l’arrête.": "Their shooters’ darts are poisoned: the wound keeps hurting for 5 seconds, whatever the armor. Healing stops it.",
   "Le Serpent à plumes vole : il passe par-dessus les murs, les arbres et les rivières.": "The Feathered Serpent flies: it passes over walls, trees and rivers.",
-  "Leur armure est légère : Guerrier-jaguar, Cavalier-jaguar et Colosse ont 10 % de points de vie en moins.": "Their armor is light: Jaguar Warrior, Jaguar Rider and Colossus have 10% fewer hit points.",
+  "Leur armure est légère : Guerrier-jaguar, Cavalier-jaguar et Colosse ont 10 % de points de vie en moins, la Tireuse montée 15 % et la Chasseresse à la sarbacane 20 %.": "Their armor is light: Jaguar Warrior, Jaguar Rider and Colossus have 10% fewer hit points, the Mounted Huntress 15% and the Blowgun Huntress 20%.",
   "Technologie propre : Venin de grenouille, le poison dure deux fois plus longtemps, et les javelots en portent aussi.": "Unique technology: Frog Venom, poison lasts twice as long, and javelins carry it too.",
   "Cueilleuse": "Gatherer",
   "Guerrier-jaguar": "Jaguar Warrior",
