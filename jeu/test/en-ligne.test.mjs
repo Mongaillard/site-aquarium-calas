@@ -3,6 +3,7 @@
 // Léger : vue classique, petite carte, écrans d'un pixel par point.
 //
 // Lancement : node jeu/test/en-ligne.test.mjs   (nécessite playwright ; SHOT_DIR=… garde des photos)
+//             PAGE=https://… : la même partie sur la page mise en ligne (serveur/page) et son relais, au lieu de ceux d'ici.
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -24,9 +25,10 @@ const serveur = http.createServer((q, r) => {
   fs.createReadStream(f).pipe(r);
 });
 await new Promise((ok) => serveur.listen(0, ok));
-const relais = await ouvrirLeRelais(), page = (plus = '') => `http://localhost:${serveur.address().port}/index.html?relais=ws://localhost:${relais.port}${plus}`;
+const DEHORS = process.env.PAGE || '', relais = DEHORS ? null : await ouvrirLeRelais();
+const page = (plus = '') => (DEHORS ? `${DEHORS}/${plus.replace('&', '?')}` : `http://localhost:${serveur.address().port}/index.html?relais=ws://localhost:${relais.port}${plus}`);
 
-const navigateur = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'] });
+const navigateur = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '--disable-dev-shm-usage'], ...(DEHORS && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {}) });
 const erreurs = [];
 const telephone = async (nom, civ) => {
   const contexte = await navigateur.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: PHOTOS ? 2 : 1, isMobile: true, hasTouch: true, locale: { fr: 'fr-FR', en: 'en-US', es: 'es-ES' }[LANGUE], serviceWorkers: 'block' });
@@ -41,7 +43,7 @@ const toucher = (p, quoi) => p.locator(`[data-act="${quoi}"]`).first().click();
 const attendre = (p, f, limite = 60000, arg = null) => p.waitForFunction(f, arg, { timeout: limite, polling: 200 }).then(() => true, () => false);
 
 const ana = await telephone('Ana', 'atlante'), bo = await telephone('Bo', 'orque');
-if (!RELAIS) {
+if (!RELAIS && !DEHORS) {
   let prises = 0; ana.on('websocket', () => { prises++; });
   await ana.goto(page().split('?')[0], { waitUntil: 'domcontentloaded' });
   await ana.waitForSelector('#btn-play:visible'); await ana.waitForTimeout(2000);
@@ -130,6 +132,6 @@ await toucher(bo, 'ligneQuitter');
 check('Bo s’en va : Ana le voit', await attendre(ana, () => document.querySelectorAll('.ligne-place:not(.vide)').length === 1, 20000));
 check('aucune erreur dans les pages', erreurs.length === 0, erreurs.slice(0, 3).join(' | '));
 
-await navigateur.close(); serveur.close(); relais.fermer();
+await navigateur.close(); serveur.close(); relais?.fermer();
 console.log(echecs ? `\n${echecs} test(s) en échec` : '\nTout est bon');
 process.exit(echecs ? 1 : 0);
