@@ -24,7 +24,7 @@ def chateau():
             return fenetres(X_,z0+(.34 if k==0 else .24),.44 if k==0 else .38,(.40,.36,.34,.32,.30)[k])
         O+=quatre_faces(garni,0,cy,dx,dy)
         if deb: a,b=ET[k+1][:2]; O+=toit_s(-dx-deb,dx+deb,cy-dy-deb,cy+dy+deb,z1-.06,H,'etage',(-a,a,cy-b,cy+b),rel=.22-.015*k,st=st,volutes=.86-.05*k)
-        else: O+=toit_s(-dx-.48,dx+.44,cy-dy-.44,cy+dy+.44,z1-.06,1.06,'irimoya',dx=.72,tg=.38,rel=.24,st=style(hafuh=.13),volutes=.70,poissons=.80,pignon=lambda l,h:ici(fentes(l*.26,.18),(0,0,.12)))
+        else: O+=toit_s(-dx-.48,dx+.44,cy-dy-.44,cy+dy+.44,z1-.06,1.06,'irimoya',dx=.72,tg=.38,rel=.24,st=style(hafuh=.13),volutes=.70,poissons=.92,pignon=lambda l,h:ici(fentes(l*.26,.18),(0,0,.12)))
     gar=lambda n=1:(lambda l,h:ici(fentes(l*.25,h*.22),(0,0,h*.14))+medaillon((0,0,h*.55),h*.085))
     # les grands pignons triangulaires, posés sur les toits
     lu=lambda l,h,k,cote:ici(lucarne(l,h,l*.62,st,gar(),vol=.30+.10*l),((0,cy-ET[k][1]-ET[k][4]+.10,ET[k][3]-.02),(ET[k][0]+ET[k][4]-.10,cy,ET[k][3]-.02),(0,cy+ET[k][1]+ET[k][4]-.10,ET[k][3]-.02),(-ET[k][0]-ET[k][4]+.10,cy,ET[k][3]-.02))[cote],(0,G,pi,-G)[cote])
@@ -97,7 +97,7 @@ def tour_guet(complet=True):
     z2=zt+.70; e2=.98; O+=plancher_s(-e2,e2,-e2,e2,z2+.08,.08,.20)+madriers('ceinture',[((-e2-.04,s*e2,z2+.04),(e2+.04,s*e2,z2+.04),.08,.11) for s in(-1,1)]+[((s*e2,-e2,z2+.04),(s*e2,e2,z2+.04),.08,.11) for s in(-1,1)],X.boiss,.012)+garde_corps([(-e2+.04,-e2+.04,z2+.08),(e2-.04,-e2+.04,z2+.08),(e2-.04,e2-.04,z2+.08),(-e2+.04,e2-.04,z2+.08)],.32,ferme=True,pas=.50)+[boite('corpse',-.62,.62,-.62,.62,zt+.2,z2,X.boisf,0)]
     for k in range(4): O+=ici(consoles([(x,-.60,z2-.05) for x in(-.42,.42)],(0,-1),.95),(0,0,0),k*G)
     w=.68; z3=z2+1.72; O+=madriers('poteau',[((sx*w,sy*w,z2+.08),(sx*w,sy*w,z3),.12,.12) for sx in(-1,1) for sy in(-1,1)]+[((-w-.12,s*w,z3-.05),(w+.12,s*w,z3-.05),.10,.13) for s in(-1,1)]+[((s*w,-w-.12,z3-.05),(s*w,w+.12,z3-.05),.10,.13) for s in(-1,1)]+[((-w,0,z3-.02),(w,0,z3-.02),.09,.11)]+[((sx*w,sy*w,z3-.40),(sx*(w-.30) if a else sx*w,sy*w if a else sy*(w-.30),z3-.10),.055,.055) for sx in(-1,1) for sy in(-1,1) for a in(0,1)],X.boiss,.012)
-    bx,by=.20,-.26; O+=ici([rond('cloche',(0,0,z2+.30),[(.270,0),(.282,.04),(.255,.09),(.238,.28),(.220,.45),(.15,.55),(.06,.59),(.04,.65)],X.bronze,22),tube('anse',[(0,0,z2+.92),(0,0,z3)],.018,X.chanvre,res=2)]+[tube('cerclec',[(r_*cos(tau*i/20),r_*sin(tau*i/20),z2+.30+zz) for i in range(20)],.014,X.bronze,True,1) for r_,zz in((.258,.13),(.242,.34))],(bx,by,0))+madriers('poutrec',[((-w,by,z3-.10),(w,by,z3-.10),.10,.12)],X.boiss,.012)
+    bx,by=-.34,-.30; O+=ici([rond('cloche',(0,0,z2+.24),[(.300,0),(.315,.04),(.285,.10),(.265,.32),(.245,.50),(.165,.61),(.065,.66),(.045,.72)],X.bronze,22),tube('anse',[(0,0,z2+.93),(0,0,z3)],.018,X.chanvre,res=2)]+[tube('cerclec',[(r_*cos(tau*i/20),r_*sin(tau*i/20),z2+.24+zz) for i in range(20)],.016,X.bronze,True,1) for r_,zz in((.287,.14),(.268,.38))],(bx,by,0))+madriers('poutrec',[((-w,by,z3-.10),(w,by,z3-.10),.10,.12)],X.boiss,.012)
     d2=w+.52; O+=toit_s(-d2,d2,-d2,d2,z3+.0,.92,'pyramide',rel=.26,f=CREUX2,st=st,volutes=.72,boule=.78)
     # les étoffes : deux pans sur le fût, une longue bannière au bout d'une potence
     for k in(0,1,2,3): O+=ici(penche(oriflamme(.56,1.62,.09,True,k,3),(0,0,0),'X',-.10),((t+.20)*sin(k*G)+(.0 if k else .0),-(t+.20)*cos(k*G),h1-.12),k*G) if (k or not complet) else ici(penche(oriflamme(.44,1.55,.09,True,k,3),(0,0,0),'X',-.10),(-.72,-(t+.17),h1-.12))+ici(penche(oriflamme(.44,1.55,.09,True,9,3),(0,0,0),'X',-.10),(.72,-(t+.17),h1-.12))
@@ -121,7 +121,7 @@ def four_s(h=4.4):
 def enclume_s(p,a=0.):
     """l'enclume sur son billot, un sabre rougi dessus"""
     O=[tube('billot',[(0,0,0),(0,0,.40)],.27,X.tronc,res=5),rond('bout_b',(0,0,.40),[(.262,0),(.001,.012)],X.bout,22),rond('cercb',(0,0,.08),[(.275,0),(.292,.01),(.292,.05),(.275,.06)],X.fer,24)]
-    O+=[biseaute('enclume',[(x*l,y*w,z) for l,w,z in((.17,.11,.41),(.17,.11,.47),(.09,.065,.53),(.09,.065,.58),(.30,.10,.64),(.30,.10,.72)) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],[(4*k+j,4*k+(j+1)%4,4*k+4+(j+1)%4,4*k+4+j) for k in range(5) for j in range(4)]+[(3,2,1,0),(20,21,22,23)],X.ferclair,.012),rond('corne',(0,0,0),[(.085,0),(.07,.09),(.035,.19),(.004,.25)],X.ferclair,12)]; O[-1].matrix_basis=M.Translation((.29,0,.67))@M.Rotation(G,4,'Y')
+    O+=[biseaute('enclume',[(x*l,y*w,z) for l,w,z in((.17,.11,.41),(.17,.11,.47),(.13,.080,.51),(.13,.080,.57),(.30,.10,.64),(.30,.10,.72)) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],[(4*k+j,4*k+(j+1)%4,4*k+4+(j+1)%4,4*k+4+j) for k in range(5) for j in range(4)]+[(3,2,1,0),(20,21,22,23)],X.ferclair,.012),rond('corne',(0,0,0),[(.085,0),(.07,.09),(.035,.19),(.004,.25)],X.ferclair,12)]; O[-1].matrix_basis=M.Translation((.29,0,.67))@M.Rotation(G,4,'Y')
     O+=ici(lame_s(.72,rouge=True),(-.26,.02,.735),.25)+madriers('manche',[((.05,-.05,.735),(.34,-.22,.75),.03,.03)],X.boisb,.006,.001)+[boite('masse',.0,.12,-.10,.0,.72,.80,X.fer,.012)]; return ici(O,p,a)
 def lame_s(l=.86,rouge=False,garde=True):
     """un sabre couché le long de X, à peine courbe : lame, garde d'or, poignée tressée (z=0 : son dessous)"""
@@ -150,7 +150,7 @@ def forge_():
     O+=ici(four_s(4.40),(.52,.62,0))+ici(ratelier_s(1.25,4,1.55),(-1.22,.72,0))+ici(lanterne_c((0,0,0),1.0,.06,5.),(x0+.34,y0-.02,zt+.02))
     O+=ici(rideau(2.60,.56,6,False),(-.45,y0-.10,zt-.13))+ici(fleur_or(.235,.022),(-.45,y0-.215,zt-.43))
     O+=ici(rideau(1.10,.52,3),(x1+.10,.30,zt-.14),G)+ici(oriflamme(.56,1.45,.1),(x1+.10,1.55,zt-.14),G)+au_dos(42,lambda:ici(rideau(1.10,.52,3),(x0-.10,.30,zt-.14),-G)+ici(oriflamme(.62,1.35,.1),(-.95,y1+.08,zt-.08),pi)+ici(oriflamme(.62,1.35,.1),(.35,y1+.08,zt-.08),pi))
-    O+=enclume_s((.95,-1.25,0),.45)+meule_s((-1.55,-1.05,0),.35)+table_b((-.55,-.55,0),.06,1.05,.46,.52)+ici(lame_s(.80),(-.98,-.62,.56),.14)+ici(lame_s(.62),(-.86,-.46,.56),-.06)+baquet((1.75,-.95,0),.29,.44)+panier((1.62,.12,0),.24,.30)
+    O+=ici(enclume_s((0,0,0),.45),(.95,-1.25,0),0,1.18)+meule_s((-1.55,-1.05,0),.35)+table_b((-.55,-.55,0),.06,1.05,.46,.52)+ici(lame_s(.80),(-.98,-.62,.56),.14)+ici(lame_s(.62),(-.86,-.46,.56),-.06)+baquet((1.75,-.95,0),.29,.44)+panier((1.62,.12,0),.24,.30)
     return O
 def forge():
     graine(1604); O=ici(forge_(),(.45,.35,0),-.10)

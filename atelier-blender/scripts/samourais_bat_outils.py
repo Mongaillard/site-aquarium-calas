@@ -20,7 +20,7 @@ def _etire(t,ech): mp=t.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].defau
 def m_laque(nom,c,rug=.34):
     """bois laqué : couleur pleine, arêtes un peu écaillées, creux sombres"""
     m,t,p=nt(nom); f=lambda k:tuple(min(1,x*k) for x in c); n=bruit(t,3.2,6).outputs[0]; k=ramp(t,n,[(.28,f(.62)),(.50,c),(.74,f(1.35))]); r=ile(t); h=t.nodes.new('ShaderNodeHueSaturation'); L(t,k,h.inputs['Color']); L(t,plage(t,r,0,1,.84,1.14),h.inputs['Value']); k=mixc(t,_calc(t,'MULTIPLY',_arete(t,.030),plage(t,bruit(t,16,4).outputs[0],.48,.62,.0,.75)),h.outputs[0],(min(1,c[0]*1.5+.05),c[1]*3+.03,c[2]*2.6+.02)); L(t,creuse(t,k,.16,.65,f(.18)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=rug; p.inputs['Specular IOR Level'].default_value=.5; bosse(t,p,n,.25,.02); return m
-def m_or_s(nom,c=(.86,.50,.115),rug=.33):
+def m_or_s(nom,c=(.88,.545,.125),rug=.33):
     """or des toits : patiné dans les creux, poli sur les bosses ; pas tout à fait métal, pour rester doré à l'ombre"""
     m,t,p=nt(nom); n=bruit(t,7,5).outputs[0]; f=lambda k:tuple(min(1,x*k) for x in c); k=ramp(t,n,[(.28,f(.55)),(.50,c),(.74,f(1.25))]); L(t,creuse(t,k,.10,.80,(.14,.062,.012)),p.inputs['Base Color']); p.inputs['Metallic'].default_value=.62; p.inputs['Roughness'].default_value=rug; bosse(t,p,n,.30,.02); p.inputs['Emission Color'].default_value=(.90,.46,.09,1); p.inputs['Emission Strength'].default_value=.055; return m
 def m_papier(nom,c,lueur,coul=(1.,.66,.30)):
@@ -34,9 +34,9 @@ def matieres_samb():
     if getattr(X,'samourai',False): return X
     matieres_bor(); X.boreal=False; X.samourai=True
     X.tuile=m_tuile_s('tuile_s',(.038,.046,.064)); X.tuile2=m_tuile_s('tuile_s2',(.024,.029,.041)); X.faite=X.tuile; X.sous_t=m_uni('sous_ts',(.030,.034,.044),.8,0,.3,5)
-    X.chaux=m_chaux('chaux_s',(.80,.765,.690)); X.or_s=m_or_s('or_s'); X.dore=X.or_s; X.or_fil=m_or_s('or_fil',(.80,.50,.135),.55); X.or_fil.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.15
+    X.chaux=m_chaux('chaux_s',(.90,.825,.700)); X.or_s=m_or_s('or_s'); X.dore=X.or_s; X.or_fil=m_or_s('or_fil',(.80,.50,.135),.55); X.or_fil.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.15
     X.boiss=m_vieux('bois_s',(.225,.136,.068),.26,.55,0,.10); X.boisf=m_vieux('boisf_s',(.125,.074,.040),.26,.45,0,.08); X.boisb=m_vieux('boisb_s',(.330,.205,.112),.24,.45,0,.08); X.brun=X.poutre=X.boiss; X.planche=X.boisf; X.boisc2=X.boisb; X.mortbois=X.boisf; X.tronc=X.pieu=m_vieux('tronc_s',(.180,.108,.062),.30,.5); X.sombre_=X.boisf
-    X.laquer=m_laque('laquer_s',(.400,.026,.017)); X.laquen=m_laque('laquen_s',(.036,.027,.027),.28); X.bambou=m_vieux('bambou_s',(.420,.315,.120),.24,.3,0,.0,4); X.bambouv=m_vieux('bambouv_s',(.230,.270,.090),.24,.3,0,.0,4)
+    X.bardeau_s=m_vieux('bardeau_s',(.235,.185,.140),.34,.50,0,.12); X.or_dr=m_or_s('or_dr',(.60,.345,.085),.44); X.laquer=m_laque('laquer_s',(.400,.026,.017)); X.laquen=m_laque('laquen_s',(.036,.027,.027),.28); X.bambou=m_vieux('bambou_s',(.420,.315,.120),.24,.3,0,.0,4); X.bambouv=m_vieux('bambouv_s',(.230,.270,.090),.24,.3,0,.0,4)
     X.pierre=m_roc_gris('pierre_s',(.190,.186,.182),.32,.36); X.taillee=m_roc_gris('taillee_s',(.250,.226,.186),.16,.36); X.dalle=m_roc_gris('dalle_s',(.262,.238,.200),.30,.26); X.roche=m_roc_gris('roche_s',(.150,.146,.142),.16,.60); X.moellon=X.pierre; X.mur=X.mur2=X.pierre; X.pave=X.pave2=X.dalle; X.joint=m_uni('joint_s',(.060,.054,.046),.95)
     X.papier=m_papier('papier_s',(.70,.655,.555),.10); X.papierl=m_papier('papierl_s',(.62,.46,.24),.95,(1.,.60,.215)); X.ambre=X.papierl; X.lueur_=m_papier('lueur_s',(.42,.25,.10),.42,(1.,.52,.16))
     X.chaume=m_vieux('chaume_s',(.285,.182,.082),.42,.0,0,.10,3.2,None,.55,.35); X.chaume2=m_vieux('chaume_s2',(.165,.103,.048),.36,.0,0,.10,3.2,None,.7,.35); X.tatami=m_vieux('tatami_s',(.52,.42,.17),.12,.2,0,0,14,None,.5,.2); X.natte=X.chaume
@@ -207,15 +207,15 @@ def volute(p,d,s=1.,mat=None,ep=.085):
     O=decoupe_('volute',[(x*s,z*s) for x,z in _VOLUTE],ep*s,mat or X.or_s,.014*s); O+=[rond('voluteb',(0,0,0),[(.075*s,-.04*s),(.105*s,0),(.075*s,.035*s),(.0,.05*s)],mat or X.or_s,10)]; O[-1].matrix_basis=M.Translation((-.03*s,0,.07*s)); return vers(O,p,d)
 def poisson(p,d,s=1.,mat=None):
     """le grand poisson d'or des faîtes : la gueule sur la tuile, le corps cabré, la queue en éventail ; d : vers le dehors"""
-    m=mat or X.or_s; C=[(-.10,.02),(.05,.13),(.17,.27),(.215,.44),(.17,.60),(.07,.73),(-.02,.82)]; C=[(x*s,0,z*s) for x,z in C]; O=[tube('poisson',C,lambda q:s*(.115*(1-.62*q)*(1.10 if q<.25 else 1)),m,res=4)]
+    m=mat or X.or_s; C=[(-.10,.02),(.05,.13),(.17,.27),(.215,.44),(.17,.60),(.07,.73),(-.02,.82)]; C=[(x*s,0,z*s) for x,z in C]; O=[tube('poisson',C,lambda q:s*(.165*(1-.66*q)*(1.08 if q<.25 else 1)),m,res=4)]
     ec=[]; n=13   # les écailles du dos et des flancs, en rangs
     for i in range(1,n):
-        q=i/n; k=q*(len(C)-1); j=min(len(C)-2,int(k)); f=k-j; a=V(C[j]).lerp(V(C[j+1]),f); u=(V(C[j+1])-V(C[j])).normalized(); w=V((0,1,0)); t=u.cross(w); r=s*(.118*(1-.62*q)); ec+=[(a+w*(r*cos(b))+t*(r*sin(b)),r*.36) for b in np.linspace(-.5+(i%2)*.35,pi+.5,6)]
+        q=i/n; k=q*(len(C)-1); j=min(len(C)-2,int(k)); f=k-j; a=V(C[j]).lerp(V(C[j+1]),f); u=(V(C[j+1])-V(C[j])).normalized(); w=V((0,1,0)); t=u.cross(w); r=s*(.168*(1-.66*q)); ec+=[(a+w*(r*cos(b))+t*(r*sin(b)),r*.34) for b in np.linspace(-.5+(i%2)*.35,pi+.5,6)]
     O+=boules([(tuple(q),r) for q,r in ec],m,1)
-    q=[(-.02,.78),(-.20,.92),(-.26,1.10),(-.14,1.03),(-.09,1.18),(.0,1.05),(.08,1.21),(.10,1.02),(.23,1.08),(.17,.90),(.06,.76)]; O+=decoupe_('queue',[(x*s,z*s) for x,z in q],.06*s,m,.012*s)
-    na=[(.20,.26),(.36,.30),(.42,.42),(.33,.40),(.36,.52),(.26,.48),(.23,.56),(.18,.46)]; O+=decoupe_('nageoire',[(x*s,z*s) for x,z in na],.045*s,m,.010*s)
-    for k in(-1,1): O+=penche(decoupe_('nageoire',[(x*s,z*s) for x,z in((.03,.20),(.18,.34),(.10,.40),(.02,.36),(-.05,.28))],.035*s,m,.008*s),(0,k*.095*s,0),'X',-k*.55)
-    O+=[rond('gueule',(0,0,0),[(.10*s,-.10*s),(.14*s,-.02*s),(.10*s,.07*s),(.0,.10*s)],m,12)]; return vers(O,p,d)
+    q=[(-.06,.74),(-.24,.86),(-.36,1.08),(-.20,1.02),(-.15,1.22),(-.02,1.06),(.07,1.26),(.13,1.03),(.30,1.10),(.22,.88),(.08,.72)]; O+=decoupe_('queue',[(x*s,z*s) for x,z in q],.11*s,m,.012*s)
+    na=[(.22,.20),(.42,.26),(.50,.40),(.40,.39),(.44,.54),(.33,.50),(.28,.62),(.20,.50)]; O+=decoupe_('nageoire',[(x*s,z*s) for x,z in na],.08*s,m,.010*s)
+    for k in(-1,1): O+=penche(decoupe_('nageoire',[(x*s,z*s) for x,z in((.03,.20),(.18,.34),(.10,.40),(.02,.36),(-.05,.28))],.035*s,m,.008*s),(0,k*.150*s,0),'X',-k*.55)
+    O+=[rond('gueule',(0,0,0),[(.13*s,-.10*s),(.185*s,-.02*s),(.14*s,.09*s),(.0,.13*s)],m,12)]; return vers(O,p,d)
 def epi_or(p,s=1.,mat=None): return [rond('epi_s',p,[(.13*s,0),(.15*s,.03*s),(.10*s,.07*s),(.085*s,.13*s),(.15*s,.17*s),(.16*s,.20*s),(.09*s,.24*s),(.14*s,.31*s),(.155*s,.38*s),(.13*s,.46*s),(.05*s,.54*s),(.001,.62*s)],mat or X.or_s,18)]
 def medaillon(p,r,a=0.,mat=None):
     """la fleur d'or dans son cercle, contre un mur (y=0 vers -Y)"""
@@ -223,7 +223,7 @@ def medaillon(p,r,a=0.,mat=None):
 def anneau_f(r,e,mat): return tube('cercle_f',[(r*cos(tau*i/28),-.02,r*sin(tau*i/28)) for i in range(28)],e,mat,True,2)
 def fleur_or(r,ep=.025,mat=None,y=None,z0=0.):
     """l'emblème : cinq pétales échancrés, bombés, et le cœur ; dans le plan (x,z) ; y(x,z) : l'étoffe qui le porte"""
-    y=y or (lambda x,z:0.); vs=[];fs=[]; C=[(.19,-.05),(.32,-.15),(.52,-.29),(.76,-.31),(.95,-.20),(1.0,-.10),(.88,0),(1.0,.10),(.95,.20),(.76,.31),(.52,.29),(.32,.15),(.19,.05)]; n=len(C)
+    y=y or (lambda x,z:0.); vs=[];fs=[]; C=[(.17,-.07),(.32,-.21),(.52,-.345),(.74,-.40),(.93,-.29),(1.0,-.13),(.90,0),(1.0,.13),(.93,.29),(.74,.40),(.52,.345),(.32,.21),(.17,.07)]; n=len(C)
     for k in range(5):
         b=pi/2+tau*k/5; b0=len(vs); T=lambda u,v:(r*(u*cos(b)-v*sin(b)),r*(u*sin(b)+v*cos(b)))
         for f,h in((1.,.004),(.97,ep*.6),(.72,ep)):
@@ -295,6 +295,24 @@ def chaume(P,ep=.40,dens=300,long_=.42,mat=None):
     for _ in range(int(P.W*230)):   # la tranche : des bouts de paille
         x=float(r.uniform(0,P.W)); p,u,w,n=P.rep(x,0); t=float(r.uniform(0,1)); q=p+Z*ep*(.08+.95*(1-t))-P.ey*(.06-.05*t+float(r.uniform(-.01,.03))); d=(-P.ey*.65-Z*.75+w*float(r.normal())*.25).normalized(); l=float(r.uniform(.05,.12)); s=.012; b=len(vb); vb+=[q-w*s,q+w*s,q+w*s+d*l,q-w*s+d*l]; fb.append((b,b+1,b+2,b+3)); o_=float(r.uniform(3,60)); ff+=[(o_,0,0),(o_,s,0),(o_+l,s,0),(o_+l,0,0)]
     O.append(_bloc('chaume_b',vb,fb,ff,[mat])); return O
+def toit_planches(x0,x1,y0,y1,z,H,rangs=4,ep=.05,rel=.0,mat=None,pierres=True,rives=True,f=None):
+    """le toit de bardeaux longs des villages (deux versants, faîte le long de X) : planches grises qui se recouvrent par rangs, tenues par des perches de bambou et de grosses pierres"""
+    f=f or (lambda t:.92*t+.08*t*t); D=(y1-y0)/2; W=x1-x0; O=[]; r=hasard(); m=mat or X.bardeau_s; B=[];K=[];S_=[]
+    for P in(Pan((x0,y0,0),(1,0,0),(0,1,0),W,D,z,H,0,0,D,D,rel,f,1.2),Pan((x1,y1,0),(-1,0,0),(0,-1,0),W,D,z,H,0,0,D,D,rel,f,1.2)):
+        O.append(objet('fond_p',[P.pt(x,y)-Z*.02 for y in(0,D/2,D) for x in(0,W)],[(0,1,3,2),(2,3,5,4)],X.boisf,False))
+        for k in range(rangs):
+            a=D*k/rangs-(.10 if k==0 else .06); b=min(D,D*(k+1)/rangs+.10); x=0
+            while x<W-.02:
+                w=min(W-x,.24*float(r.uniform(.75,1.3))); w=W-x if W-x-w<.09 else w; c=x+w/2; x+=w; e=.055+float(r.uniform(-.008,.012)); p=P.pt(c,a+float(r.uniform(-.045,.02)))+Z*(e+.045); q=P.pt(c,b)+Z*.035; B.append((p,q,w-.012,ep,tuple(P.rep(c,(a+b)/2)[3])))
+        for k in range(1,rangs+1):
+            y=D*(k-.55)/rangs; K.append((P.pt(-.12,y)+Z*.135,P.pt(W+.12,y)+Z*.135,.036,.032))
+            if pierres: n=max(2,round(W/1.25)); S_+=[P.pt(W*(i+.5+float(r.uniform(-.25,.25)))/n,y+.05)+Z*.19 for i in range(n)]
+    O+=madriers('bardeau',B,m,.007,.004,.9)+troncs_('perche_t',K,X.bambou,X.bambouv,8,.03)
+    if S_: O+=blocs('pierre_t',[((p.x,p.y,p.z),(float(r.uniform(.10,.16)),float(r.uniform(.08,.12)),float(r.uniform(.055,.085))),float(r.uniform(0,3))) for p in S_],X.roche,.7,.16,3,.008)
+    c=(y0+y1)/2; O+=madriers('faite_p',[((x0-.10,c+s*.10,z+H+.07),(x1+.10,c+s*.10,z+H+.07),.24,.05,(0,s*.55,1)) for s in(-1,1)],X.boisf,.010)+troncs_('faite_p',[((x0-.18,c,z+H+.15),(x1+.18,c,z+H+.15),.055,.050)],X.bambou,X.bambouv,9,.02)+[x for i in range(max(2,round(W/.8))+1) for x in liens((x0+W*i/max(2,round(W/.8)),c,z+H+.12),.085,2,(1,0,0),.016)]
+    if rives:
+        for x in(x0,x1): O+=[balaye('rive_p',[(x,y0+(y1-y0)*t,z-.02+H*(f(2*t) if t<=.5 else f(2-2*t))) for t in np.linspace(0,1,13)],sec_(.06,.16),X.boiss)]
+    return O
 # ======== les murs, les fenêtres, la charpente
 def fentes(l,h,n=None):
     """une fenêtre de château : des fentes sombres entre des barreaux enduits de blanc (milieu du bas en 0, contre y=0)"""
@@ -382,7 +400,7 @@ def cerisier(p,h=3.3,g=0,large=1.,dens=1.,penche_=0.,a=0.,nb=44):
         t=a0+tau*i/n+r.uniform(-.25,.25); k=r.uniform(.55,.95); b=V((cos(t)*.98*large*k*s+penche_,sin(t)*.98*large*k*s,(1.55+r.uniform(.1,.75)+(1-k)*.9)*s)); a1=T[2].lerp(T[3],float(r.uniform(.1,1))); C=courbe(a1,b,9,.10,V((0,0,-.12*s))); O.append(tube('br_c',C,lambda q:s*(.075-.050*q),X.ecorce,res=3)); N_+=[(q,.03*s) for q in C[3:]]
     c=[];ray=[]
     for i in range(nb):   # les rameaux : chacun va d'une branche vers la couronne
-        z=1-(i+.5)/nb*1.35; t=i*2.39996+r.uniform(-.3,.3); q=math.sqrt(max(0,1-z*z)); e=r.uniform(.78,1.06); b=V((cos(t)*q*1.38*large*e*s+penche_,sin(t)*q*1.38*large*e*s,(2.18+z*.98*e)*s)); a1=min(N_,key=lambda x:(x[0]-b).length*(1+.35*max(0,(x[0].z-b.z)/s)))[0]; C=courbe(a1,b,6,.12); O.append(tube('ram_c',C,lambda q:s*(.026-.017*q),X.ecorce,res=2)); N_+=[(C[3],.02)]
+        z=.93-(i+.5)/nb*1.28; t=i*2.39996+r.uniform(-.3,.3); q=math.sqrt(max(0,1-z*z)); e=r.uniform(.78,1.06); b=V((cos(t)*q*1.38*large*e*s+penche_,sin(t)*q*1.38*large*e*s,(2.18+z*.98*e)*s)); a1=min(N_,key=lambda x:(x[0]-b).length*(1+.35*max(0,(x[0].z-b.z)/s)))[0]; C=courbe(a1,b,6,.12); O.append(tube('ram_c',C,lambda q:s*(.026-.017*q),X.ecorce,res=2)); N_+=[(C[3],.02)]
         c+=[tuple(b),tuple(C[4]+V(r.normal(size=3)*.10*s)),tuple(b+V(r.normal(size=3)*.17*s))]; ray+=[s*r.uniform(.15,.24),s*r.uniform(.10,.17),s*r.uniform(.10,.16)]
     O.append(houppe(c,ray,X.petale,.050*max(.8,s),3900*dens/s**1.2,.85,.9,.30)); O.append(houppe([q for q in c[::2]],[q*.96 for q in ray[::2]],X.petale2,.036*max(.8,s),900*dens/s**1.2,.80,.8,.25)); return ici(O,p,a)
 def petales(P,n=60,mat=None):
@@ -442,7 +460,7 @@ def bassin_s(p,r=.36,a=0.):
     return ici(O,p,a)
 def baquet(p,r=.30,h=.42,eau=True):
     """un baquet cerclé de bambou, plein d'eau"""
-    O=tonneau_b((0,0,0),r,h)[:1]; [o.data.materials.clear() or o.data.materials.append(X.boisb) for o in O]
+    T_=tonneau_b((0,0,0),r,h); O=T_[:1]; [bpy.data.objects.remove(o) for o in T_[1:]]; [o.data.materials.clear() or o.data.materials.append(X.boisb) for o in O]
     return ici(O+[rond('cerclb',(0,0,h*z),[(r*k,0),(r*k+.024,.01),(r*k+.024,.035),(r*k,.045)],X.bambou,24) for z,k in((.16,.955),(.70,.985))]+[cyl('eau',(0,0,h*.86),r*.82,r*.82,.006,X.eau_s if eau else X.boisf,20)],p)
 def tonnelet(p,r=.20,h=.40,a=0.):
     """un tonnelet de saké emmailloté de paille et cordé"""
