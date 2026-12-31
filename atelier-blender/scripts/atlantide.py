@@ -1,7 +1,7 @@
 # atlantide.py : l'armée du peuple de la mer, d'après les deux planches de tenues (cinq tenues légères, cinq tenues de combat). Lin bordé de vagues bleues, draps du camp bordés d'or, bronze ancien, cuir, sandales lacées.
 # Les motifs viennent de atlantes_motifs.py, les têtes de visages.py (atl-jeune, atl-soldat, atl-veteran, atl-pretresse), les cheveux de atlantes_poils.py.
 from boreens2 import *; from boreens import _brode,_joint,_devant,_tour; from soleil import drape,_poids; import atlantes_poils as AP, couture
-from tenues2 import mesures_tete,arc_; from cavaliers import carquois_; from troupes_ligues import fronde_,pic_; from arbaletrier import arbalete_; from mages2 import capuche_
+from tenues2 import mesures_tete,arc_; from pretresse import _plus_proches; from cavaliers import carquois_; from troupes_ligues import fronde_,pic_; from arbaletrier import arbalete_; from mages2 import capuche_
 BLEU_A=(.0078,.0270,.0980) if FIN else (.012,.064,.320)      # le bleu du camp : profond de près, plus vif en jeu où l'on doit le reconnaître de loin
 # ---- les matières
 def fils_(m,k=1.):
@@ -258,13 +258,32 @@ def bottes_a(A,X,haut=.470):
             for k in(1,-1): O.append(lie(maille(tube('lacet',[p(a+(b-a)*u,k*.020*(1-2*u)) for u in(0,.25,.5,.75,1)],.0030,X.cuirn,res=2)),A['arm'],'calf_'+('l' if s>0 else 'r')))
         O+=[lie(boule_('oeillet',p(q,k*.021),.0048,X.bronze,(1,.6,1),1),A['arm'],'calf_'+('l' if s>0 else 'r')) for q in z for k in(1,-1)]
     return O
+def bourrelet_(A,o,zone,mat,r=.008,e=.005):
+    """l'ourlet roulé d'un bord : il court sur les sommets mêmes du bord, avec leurs poids, et ne le quitte donc dans aucune pose ; e : la demi-épaisseur de l'étoffe"""
+    me=o.data; n={}; [n.setdefault(k,[]).append(1) for f in me.polygons for k in f.edge_keys]; nom=[g.name for g in o.vertex_groups]; L={}
+    for (a,b),q in n.items():
+        if len(q)==1 and zone(me.vertices[a].co) and zone(me.vertices[b].co): L.setdefault(a,[]).append(b); L.setdefault(b,[]).append(a)
+    d=min((i for i in L if len(L[i])==1),default=min(L)); C=[d]; vu={d}
+    while True:
+        s=[i for i in L[C[-1]] if i not in vu]
+        if not s: break
+        C.append(s[0]); vu.add(s[0])
+    ferme=len(L[d])==2; P=[me.vertices[i].co-me.vertices[i].normal*e for i in C]; m=len(P); K=8; V_=[];F=[]
+    for i in range(m):
+        t=(P[(i+1)%m if ferme else min(i+1,m-1)]-P[i-1 if ferme or i else 0]).normalized(); u=me.vertices[C[i]].normal; u=(u-t*u.dot(t)).normalized(); w=t.cross(u); V_+=[tuple(P[i]+u*r*cos(2*pi*k/K)+w*r*sin(2*pi*k/K)) for k in range(K)]
+    for i in range(m if ferme else m-1): a,b=i*K,(i+1)%m*K; F+=[(a+k,a+(k+1)%K,b+(k+1)%K,b+k) for k in range(K)]
+    h=objet('bourrelet',V_,F,mat,True); h.data.materials.clear(); h.data.materials.append(mat)
+    for i,v in enumerate(C):
+        for g in me.vertices[v].groups: (h.vertex_groups.get(nom[g.group]) or h.vertex_groups.new(name=nom[g.group])).add(range(i*K,(i+1)*K),g.weight,'REPLACE')
+    if 'repos' not in h.data.attributes: h.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array(V_,dtype='f4').ravel())
+    x=h.modifiers.new('os','ARMATURE'); x.object=A['arm']; x.use_deform_preserve_volume=True; x=h.modifiers.new('sub','SUBSURF'); x.levels=x.render_levels=1; return h
 def arbaletrier_a(X):
     matieres_atl(X); X.gambison=pique_('gambison_a',(.560,.490,.375)); X.g_genou=bronze_grave('g_genou_b','atl-fibule',.0035,.6,(.80,.70,.58)); X.braies_=drap_a('braies_a',.42); X.or_t=etoffe('galon_or',(.42,.235,.070),.9)
     A=corps_atl(X,.84,.50,'atl-soldat'); zc=A['mes']['zc']; dz=A['dz']; kx=A['kx']; q=mesures_tete(A); O=peau_s(A,X,True); X.lin_m=lin_('lin_m'); T=lambda C,D:D['upperarm_l']+D['upperarm_r']+D['lowerarm_l']+D['lowerarm_r']>.45; la={c:(np.array(A['B']['lowerarm_'+c][0]),np.array(A['B']['lowerarm_'+c][1])) for c in 'lr'}
     O.append(peau(A,'manche-lin',T,X.lin_m,lambda Q:.016+plis(Q,17,.010,(1,1,.5)),1,.004,[(la[c][0]*.40+la[c][1]*.60,la[c][0]-la[c][1],(lambda s:lambda p:p.x*s>.2)(1 if c=='l' else -1)) for c in 'lr'],groupes=('helper-tights',))); tb=tunique_a(A,X,X.bleu_v,k=.86,larg=(.044,.054),ec=.024)[0]; coupe_(tb,lambda P:np.abs(P[:,0])>.118*kx); tb.name='manche-bleue'; O.append(tb); X.bleu_j=equipe_(X,drap_a('bleu_j')); ju=jupe_a(A,X,.545,X.bleu_j,.12,.034,.018,.066,4,'atl-vague-or',nom='jupon-bleu'); tranche_(ju[0],(0,0,.930),(0,0,-1)); O+=ju
-    G=peau(A,'gambison',lambda C,D:(tors_(D)+D['upperarm_l']*.6+D['upperarm_r']*.6>.45)&(C[:,2]>.98),X.gambison,lambda Q:.044+.008*st(Q[:,2],1.15,1.32),1,.012,[((k*.232*kx,0,1.36+dz),(-k,0,-.12)) for k in(1,-1)]+[((0,0,1.490+dz),(0,-.38,-1))],lisse=2,groupes=('helper-tights',)); F=[((0,0,zc-.12),(s,0,.10),(lambda s:lambda p:(p.y<0)and(0<=p.x*s<.12)and(p.z<zc-.10))(s)) for s in(1,-1)]; J=peau(A,'gambison-bas',lambda C,D:C[:,2]>.45,X.gambison,.048,1,.011,[((0,0,.690),(0,0,1)),((0,0,zc+.02),(0,0,-1))]+F,lisse=2,forme=jupe_(zc,.018,.17,8),groupes=('helper-skirt',)); O+=[G,J]; Bg,Bj=appui([G]),appui([J])
-    O+=[bande(A,'emmanchure',(k*.236*kx,0,1.36+dz),(k,0,.12),.018,X.lin2,.057,(lambda k:lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.4)&(C[:,2]>1.18+dz)&(C[:,0]*k>.10))(k),epais=.007,lisse=2) for k in(1,-1)]+[peau(A,'col',lambda C,D:(D['neck_01']+D['spine_03']>.45)&(C[:,2]<q['yeux']-.09),X.bleu,.020,1,.007,[((0,0,1.425+dz),(0,-.05,1)),((0,0,1.522+dz),(0,-.30,-1))],lisse=3,groupes=('helper-tights',)),bande(A,'lisere',(0,0,1.519+dz),(0,-.30,1),.010,X.or_t,.024,lambda C,D:(D['neck_01']+D['spine_03']>.45)&(C[:,2]<q['yeux']-.07),epais=.005,lisse=3)]
-    pas=.066; n=round(2*pi*.17/pas)      # une turquoise à chaque croisée des piqûres
+    G=peau(A,'gambison',lambda C,D:(tors_(D)+D['upperarm_l']*.6+D['upperarm_r']*.6>.45)&(C[:,2]>.98),X.gambison,lambda Q:.044+.008*st(Q[:,2],1.15,1.32),1,.012,[((k*.232*kx,0,1.36+dz),(-k,0,-.12)) for k in(1,-1)]+[((0,0,1.455+dz),(k*.46,-.38,-1),(lambda k:lambda c:c.x*k>0)(k)) for k in(1,-1)],lisse=2,groupes=('helper-tights',)); F=[((0,0,zc-.12),(s,0,.10),(lambda s:lambda p:(p.y<0)and(0<=p.x*s<.12)and(p.z<zc-.10))(s)) for s in(1,-1)]; J=peau(A,'gambison-bas',lambda C,D:C[:,2]>.45,X.gambison,.048,1,.011,[((0,0,.690),(0,0,1)),((0,0,zc+.02),(0,0,-1))]+F,lisse=2,forme=jupe_(zc,.018,.17,8),groupes=('helper-skirt',)); O+=[G,J]; Bg,Bj=appui([G]),appui([J])
+    O+=[bourrelet_(A,G,(lambda k:lambda p:p.x*k>.17 and p.z>1.12)(k),X.lin2,.0085,.006) for k in(1,-1)]+[peau(A,'col',lambda C,D:(D['neck_01']+D['spine_03']>.45)&(C[:,2]<q['yeux']-.09),X.bleu,.020,1,.007,[((0,0,1.425+dz),(0,-.05,1)),((0,0,1.522+dz),(0,-.30,-1))],lisse=3,groupes=('helper-tights',)),bande(A,'lisere',(0,0,1.519+dz),(0,-.30,1),.010,X.or_t,.024,lambda C,D:(D['neck_01']+D['spine_03']>.45)&(C[:,2]<q['yeux']-.07),epais=.005,lisse=3)]
+    pas=.066; n=round(2*pi*.17/pas); pg=_plus_proches(A,'helper-tights',6)      # une turquoise à chaque croisée des piqûres
     for B,z0,z1,os_ in((Bg,1.115+dz,1.440+dz,None),(Bj,.720,zc-.05,'pelvis')):
         for i in range(int(z0/(pas*1.12)*2),int(z1/(pas*1.12)*2)+1):
             z=(i+1)*pas*1.12/2
@@ -272,7 +291,7 @@ def arbaletrier_a(X):
                 a=(j+.5*((i+1)%2)+.0)*2*pi/n
                 if abs(a)>1.45 or abs(a)<.13 or not z0<z<z1: continue
                 h=B[0].ray_cast(V((1.0*sin(a),-.01-1.0*cos(a),z)),V((-sin(a),cos(a),0)))[0]
-                if h and abs(h.x)<.19: o=boule_('turquoise',tuple(h),.0062,X.turquoise,(1,1,1),1); O.append(lie(o,A['arm'],os_ or ('spine_02' if z<1.28+dz else 'spine_03')) if os_!='pelvis' else coud(o,A,bas_(A)))
+                if h and abs(h.x)<.19: o=boule_('turquoise',tuple(h),.0062,X.turquoise,(1,1,1),1); O.append(cousu(o,A,pg(tuple(h))) if os_!='pelvis' else coud(o,A,bas_(A)))      # cousue au gambison : près des aisselles, elle suit le bras avec lui
     for z in np.linspace(1.425,1.150,5)+dz:      # les brandebourgs de cuir
         y=devant_(Bg,0,z); P=[(x,devant_(Bg,x,z)-.005,z) for x in np.linspace(-.044,.044,7)]; O+=[lie(o,A['arm'],'spine_02' if z<1.28+dz else 'spine_03') for o in(maille(tube('brandebourg',P,.0068,X.cuirn,res=2)),boite('boucle',.004,.024,y-.016,y-.006,z-.0095,z+.0095,X.or_,.004),boule_('clou',(-.044,devant_(Bg,-.044,z)-.006,z),.0062,X.bronze,(1,.6,1),2))]
     O+=ceinturon_a(A,X,.060,.100,tours=1)+[bande(A,'ceinture2',(0,0,zc-.045),(.10,.05,1),.032,X.cuirn,.066,lambda C,D:(C[:,2]>zc-.2)&(C[:,2]<zc+.1)&(np.abs(C[:,0])<.30),epais=.009,lisse=1)]+carreaux_(A,X)+brassards_a(A,X); O.append(peau(A,'braies',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<.86)&(C[:,2]>.30),X.braies_,.014,1,.005,[((0,0,.40*A['kz']),(0,0,1)),((0,0,.655),(0,0,-1))],groupes=('helper-tights',)))
