@@ -36,7 +36,7 @@ def matieres_samb():
     X.tuile=m_tuile_s('tuile_s',(.038,.046,.064)); X.tuile2=m_tuile_s('tuile_s2',(.024,.029,.041)); X.faite=X.tuile; X.sous_t=m_uni('sous_ts',(.030,.034,.044),.8,0,.3,5)
     X.chaux=m_chaux('chaux_s',(.90,.825,.700)); X.or_s=m_or_s('or_s'); X.dore=X.or_s; X.or_fil=m_or_s('or_fil',(.80,.50,.135),.55); X.or_fil.node_tree.nodes['Principled BSDF'].inputs['Metallic'].default_value=.15
     X.boiss=m_vieux('bois_s',(.225,.136,.068),.26,.55,0,.10); X.boisf=m_vieux('boisf_s',(.125,.074,.040),.26,.45,0,.08); X.boisb=m_vieux('boisb_s',(.330,.205,.112),.24,.45,0,.08); X.brun=X.poutre=X.boiss; X.planche=X.boisf; X.boisc2=X.boisb; X.mortbois=X.boisf; X.tronc=X.pieu=m_vieux('tronc_s',(.180,.108,.062),.30,.5); X.sombre_=X.boisf
-    X.bardeau_s=m_vieux('bardeau_s',(.235,.185,.140),.34,.50,0,.12); X.or_dr=m_or_s('or_dr',(.60,.345,.085),.44); X.laquer=m_laque('laquer_s',(.400,.026,.017)); X.laquen=m_laque('laquen_s',(.036,.027,.027),.28); X.bambou=m_vieux('bambou_s',(.420,.315,.120),.24,.3,0,.0,4); X.bambouv=m_vieux('bambouv_s',(.230,.270,.090),.24,.3,0,.0,4)
+    X.bardeau_s=m_vieux('bardeau_s',(.235,.185,.140),.34,.50,0,.12); X.or_dr=m_or_s('or_dr',(.60,.345,.085),.44); X.rouille=X.fer; X.laquer=m_laque('laquer_s',(.400,.026,.017)); X.laquen=m_laque('laquen_s',(.036,.027,.027),.28); X.bambou=m_vieux('bambou_s',(.420,.315,.120),.24,.3,0,.0,4); X.bambouv=m_vieux('bambouv_s',(.230,.270,.090),.24,.3,0,.0,4)
     X.pierre=m_roc_gris('pierre_s',(.190,.186,.182),.32,.36); X.taillee=m_roc_gris('taillee_s',(.250,.226,.186),.16,.36); X.dalle=m_roc_gris('dalle_s',(.262,.238,.200),.30,.26); X.roche=m_roc_gris('roche_s',(.150,.146,.142),.16,.60); X.moellon=X.pierre; X.mur=X.mur2=X.pierre; X.pave=X.pave2=X.dalle; X.joint=m_uni('joint_s',(.060,.054,.046),.95)
     X.papier=m_papier('papier_s',(.70,.655,.555),.10); X.papierl=m_papier('papierl_s',(.62,.46,.24),.95,(1.,.60,.215)); X.ambre=X.papierl; X.lueur_=m_papier('lueur_s',(.42,.25,.10),.42,(1.,.52,.16))
     X.chaume=m_vieux('chaume_s',(.285,.182,.082),.42,.0,0,.10,3.2,None,.55,.35); X.chaume2=m_vieux('chaume_s2',(.165,.103,.048),.36,.0,0,.10,3.2,None,.7,.35); X.tatami=m_vieux('tatami_s',(.52,.42,.17),.12,.2,0,0,14,None,.5,.2); X.natte=X.chaume
@@ -306,7 +306,7 @@ def toit_planches(x0,x1,y0,y1,z,H,rangs=4,ep=.05,rel=.0,mat=None,pierres=True,ri
                 w=min(W-x,.24*float(r.uniform(.75,1.3))); w=W-x if W-x-w<.09 else w; c=x+w/2; x+=w; e=.055+float(r.uniform(-.008,.012)); p=P.pt(c,a+float(r.uniform(-.045,.02)))+Z*(e+.045); q=P.pt(c,b)+Z*.035; B.append((p,q,w-.012,ep,tuple(P.rep(c,(a+b)/2)[3])))
         for k in range(1,rangs+1):
             y=D*(k-.55)/rangs; K.append((P.pt(-.12,y)+Z*.135,P.pt(W+.12,y)+Z*.135,.036,.032))
-            if pierres: n=max(2,round(W/1.25)); S_+=[P.pt(W*(i+.5+float(r.uniform(-.25,.25)))/n,y+.05)+Z*.19 for i in range(n)]
+            if pierres: n=max(2,round(W/1.55)); S_+=[P.pt(W*(i+.5+float(r.uniform(-.25,.25)))/n,y+.05)+Z*.19 for i in range(n)]
     O+=madriers('bardeau',B,m,.007,.004,.9)+troncs_('perche_t',K,X.bambou,X.bambouv,8,.03)
     if S_: O+=blocs('pierre_t',[((p.x,p.y,p.z),(float(r.uniform(.10,.16)),float(r.uniform(.08,.12)),float(r.uniform(.055,.085))),float(r.uniform(0,3))) for p in S_],X.roche,.7,.16,3,.008)
     c=(y0+y1)/2; O+=madriers('faite_p',[((x0-.10,c+s*.10,z+H+.07),(x1+.10,c+s*.10,z+H+.07),.24,.05,(0,s*.55,1)) for s in(-1,1)],X.boisf,.010)+troncs_('faite_p',[((x0-.18,c,z+H+.15),(x1+.18,c,z+H+.15),.055,.050)],X.bambou,X.bambouv,9,.02)+[x for i in range(max(2,round(W/.8))+1) for x in liens((x0+W*i/max(2,round(W/.8)),c,z+H+.12),.085,2,(1,0,0),.016)]
@@ -398,10 +398,17 @@ def cerisier(p,h=3.3,g=0,large=1.,dens=1.,penche_=0.,a=0.,nb=44):
     N_=[]; n=5; a0=r.uniform(0,tau)   # les maîtresses branches
     for i in range(n):
         t=a0+tau*i/n+r.uniform(-.25,.25); k=r.uniform(.55,.95); b=V((cos(t)*.98*large*k*s+penche_,sin(t)*.98*large*k*s,(1.55+r.uniform(.1,.75)+(1-k)*.9)*s)); a1=T[2].lerp(T[3],float(r.uniform(.1,1))); C=courbe(a1,b,9,.10,V((0,0,-.12*s))); O.append(tube('br_c',C,lambda q:s*(.075-.050*q),X.ecorce,res=3)); N_+=[(q,.03*s) for q in C[3:]]
-    c=[];ray=[]
+    c=[];ray=[];RA=[]
     for i in range(nb):   # les rameaux : chacun va d'une branche vers la couronne
-        z=.93-(i+.5)/nb*1.28; t=i*2.39996+r.uniform(-.3,.3); q=math.sqrt(max(0,1-z*z)); e=r.uniform(.78,1.06); b=V((cos(t)*q*1.38*large*e*s+penche_,sin(t)*q*1.38*large*e*s,(2.18+z*.98*e)*s)); a1=min(N_,key=lambda x:(x[0]-b).length*(1+.35*max(0,(x[0].z-b.z)/s)))[0]; C=courbe(a1,b,6,.12); O.append(tube('ram_c',C,lambda q:s*(.026-.017*q),X.ecorce,res=2)); N_+=[(C[3],.02)]
+        z=.93-(i+.5)/nb*1.28; t=i*2.39996+r.uniform(-.3,.3); q=math.sqrt(max(0,1-z*z)); e=r.uniform(.78,1.06); b=V((cos(t)*q*1.38*large*e*s+penche_,sin(t)*q*1.38*large*e*s,(2.18+z*.98*e)*s)); a1=min(N_,key=lambda x:(x[0]-b).length*(1+.35*max(0,(x[0].z-b.z)/s)))[0]; C=courbe(a1,b,6,.12); RA.append(C); N_+=[(C[3],.02)]
         c+=[tuple(b),tuple(C[4]+V(r.normal(size=3)*.10*s)),tuple(b+V(r.normal(size=3)*.17*s))]; ray+=[s*r.uniform(.15,.24),s*r.uniform(.10,.17),s*r.uniform(.10,.16)]
+    # une grappe seule en l'air semblerait flotter : on ne garde que celles qui touchent la couronne
+    K_=np.array(c); q_=np.array(ray); T_=np.linalg.norm(K_[:,None]-K_[None],axis=2)<(q_[:,None]+q_[None])*1.15; e_=np.arange(len(c))
+    while True:
+        n_=np.array([e_[T_[i]].min() for i in range(len(c))])
+        if (n_==e_).all(): break
+        e_=n_
+    ok=[bool((e_==e_[3*i]).sum()>=7 or (e_==e_[3*i+1]).sum()>=7) for i in range(nb)]; c=[q for i,q in enumerate(c) if ok[i//3]]; ray=[q for i,q in enumerate(ray) if ok[i//3]]; O+=[tube('ram_c',C,lambda q:s*(.026-.017*q),X.ecorce,res=2) for C,k in zip(RA,ok) if k]
     O.append(houppe(c,ray,X.petale,.050*max(.8,s),3900*dens/s**1.2,.85,.9,.30)); O.append(houppe([q for q in c[::2]],[q*.96 for q in ray[::2]],X.petale2,.036*max(.8,s),900*dens/s**1.2,.80,.8,.25)); return ici(O,p,a)
 def petales(P,n=60,mat=None):
     """les pétales tombés : P, des (x, y, rayon)"""

@@ -46,7 +46,7 @@ def chateau():
     O+=buisson_s((-4.95,-1.65,0),.50)+buisson_s((-2.75,-2.60,0),.46)+buisson_s((2.45,-2.75,0),.46,X.feuil2)+buisson_s((4.0,-2.15,0),.44)+fougere((3.5,-3.0,0),.5)
     pave=lambda x,y:(1 if abs(x)<1.05+.12*sin(y*5) and y<yp-1.80 else 0)
     O+=pave_s(pave,-1.6,1.6,-5.25,yp-1.82,.40)
-    return O+sol_s((5.55,5.15),1,.86,lambda x,y:abs(x)<1.2 and y<-3.5,60,[(-2.4,-3.6,1.2),(3.8,-2.9,.9),(0,-4.6,1.1),(5.1,1.8,.6),(-4.4,-2.6,.6)])
+    return O+sol_s((5.55,5.15),1,.86,lambda x,y:abs(x)<1.2 and y<-3.5,60,[(-2.4,-3.6,1.2),(3.8,-2.9,.9),(.9,-4.15,.6),(5.1,1.8,.6),(-4.4,-2.6,.6)])
 def interieur(l,p,h):
     """la pièce qu'on voit par la porte ouverte : nattes, table basse, théière, cloison claire (devant en y=0, vers le fond +Y)"""
     O=[boite('fondi',-l/2,l/2,p-.02,p,0,h,X.lueur_,0)]+[boite('coti',s*l/2-.012,s*l/2+.012,0,p,0,h,X.lueur_,0) for s in(-1,1)]+madriers('natte',[((-l/2+l*(i+.5)/3,0,.02),(-l/2+l*(i+.5)/3,p,.02),l/3-.02,.035) for i in range(3)],X.tatami,.004,.001)

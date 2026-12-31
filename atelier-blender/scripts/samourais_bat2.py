@@ -9,7 +9,7 @@ from vivant import cheval
 def sables():
     """les matières de plus : sable ratissé, paille de riz, boue et riz"""
     if hasattr(X,'sable_s'): return
-    X.sable_s=m_uni('sable_sm',(.335,.270,.175),.95,0,.35,16); X.boue=m_uni('boue_s',(.105,.072,.046),.75,0,.55,9); X.rizv=clair(F('feuil_rizv',(.070,.120,.022),(.145,.225,.040),(.27,.36,.090)),.38); X.rizo=clair(F('brin_rizo',(.33,.21,.055),(.56,.39,.115),(.76,.59,.23)),.36)
+    X.sable_s=m_uni('sable_sm',(.335,.270,.175),.95,0,.35,16); X.boue=m_uni('boue_s',(.105,.072,.046),.75,0,.55,9); X.rizv=clair(F('feuil_rizv',(.070,.120,.022),(.145,.225,.040),(.27,.36,.090)),.38); X.rizo=clair(F('brin_rizo',(.25,.165,.045),(.45,.32,.095),(.68,.53,.20)),.32); X.eau_r=m_nappe('eau_riz',(.040,.066,.056)); veille(X.eau_r)
     for m in(X.sable_s,X.boue,X.rizv,X.rizo): veille(m)
 # ======== les salles
 def travee(c,l,h):
@@ -95,7 +95,7 @@ def caserne():
     O+=au_dos(72,lambda:ici(marches_s(1.0,2,zp,.24,joues=False),(-.45,y1+.40,0),pi)+ici(oriflamme(.62,1.45,.09,True,4,3),(-2.0,y1+.10,zt-.20),pi)+ici(oriflamme(.62,1.45,.09,True,5,3),(1.1,y1+.10,zt-.20),pi)+rochers_s([(-3.4,4.4,.34),(2.6,4.35,.30)],21)+buisson_s((1.7,4.4,0),.5)+buisson_s((-2.4,4.5,0),.45,X.feuil2)+tonnelet((.6,4.3,0),.22,.46,pi)+tonnelet((1.05,4.35,0),.22,.46,pi))
     O+=taiko((-3.75,-.65,0),.12,1.12)+[o for i,x in enumerate((1.55,2.35,3.15)) for o in armure((x,-.35+.06*i,0),.05,1.02,i)]+ici(ratelier_l(1.75,6),(3.05,-2.75,0),.06)+makiwara((-2.05,-3.05,0),.2,1)+makiwara((-3.15,-2.45,0),-.1,2)
     q=terre_battue(autour(2.25,1.45,.30,3),.84,X.sable_s,z=.012); [setattr(o,'location',(-2.1,-2.35,0)) for o in q]; O+=q
-    O+=jinmaku([(-4.95,-1.55),(-4.95,2.35)],1.12,1)+jinmaku([(4.55,-.45),(4.55,3.35)],1.12,2)+nobori((-1.45,-4.35,0),3.1,.58,1.95,0,-1,1)+nobori((1.65,-4.20,0),3.1,.58,1.95,0,1,2)+lanterne_p((.95,-2.55,0),1.05)
+    O+=jinmaku([(-4.95,-1.55),(-4.95,2.35)],1.12,1)+jinmaku([(4.55,-.45),(4.55,3.35)],1.12,2)+nobori((-2.75,-4.15,0),3.1,.58,1.95,0,-1,1)+nobori((1.65,-4.20,0),3.1,.58,1.95,0,1,2)+lanterne_p((.95,-2.55,0),1.05)
     O+=cerisier((4.25,4.05,0),3.5,11,1.0)+arbuste((-4.55,3.35,0),1.35,12)+rochers_s([(-4.95,-2.45,.34),(4.55,-2.75,.34),(2.45,-4.05,.24),(-3.75,-3.75,.24),(5.05,1.15,.24)],22)+buisson_s((4.35,-3.15,0),.40)+buisson_s((-4.25,-3.15,0),.38,X.feuil2)+fougere((4.95,-1.65,0),.45)
     O+=pave_s(lambda x,y:1 if abs(x-xm-.12*sin(y*2))<.62 else 0,-1.6,.8,-5.0,y0-1.95,.42)
     return O+sol_s((5.35,5.05),21,.86,lambda x,y:abs(x-xm)<.9 and y<-3.5,56,[(3.4,2.6,1.3),(1.8,-3.1,.9),(-3.6,-3.3,.7),(4.3,-1.2,.8)])
@@ -199,7 +199,7 @@ def atelier_siege():
     O+=au_dos(75,lambda:jinmaku([(3.2,y1+.45),(-2.9,y1+.45)],1.0,7)+tas_buches((-3.2,4.35,0),pi,.5,3,.10)+rochers_s([(1.9,4.75,.28),(-1.4,4.8,.26)],41)+buisson_s((.4,4.75,0),.42))
     O+=catapulte_s((-2.55,-1.35,0),-.80,1.06)+belier_s((1.55,-1.35,0),-.06,1.06)
     O+=pile_troncs((4.30,-.55,0),.05,2.1,3,.19)+ici(troncs_('canne_t',[((-1.15+U(-.1,.1),(i-2)*.115+(z%2)*.05,.07+z*.10),(1.15+U(-.1,.1),(i-2)*.115+(z%2)*.05,.07+z*.10),.056,.050) for z in range(3) for i in range(5-z)],X.bambou,X.bambouv,10,.02),(-.45,-3.65,0),.08)+copeaux(-1.2,.6,-2.9,-1.2,36)+[o for k in range(5) for o in [roc((-4.35+.30*(k%3)+.12*(k//3),.35+.27*(k//3),.15+.24*(k//3)),(.17,.16,.16),90+k,X.roche)]]
-    O+=nobori((-4.65,-.75,0),3.1,.58,1.95,0,-1,1)+nobori((3.35,-3.25,0),2.9,.56,1.8,0,1,2)+lanterne_p((-.55,-2.55,0),.95)+cerisier((-4.55,2.85,0),3.2,15,.95)+arbuste((4.95,2.75,0),1.35,7)
+    O+=nobori((-4.65,-.75,0),3.1,.58,1.95,0,-1,1)+nobori((4.60,-2.45,0),2.9,.56,1.8,0,1,2)+lanterne_p((-.55,-2.55,0),.95)+cerisier((-4.55,2.85,0),3.2,15,.95)+arbuste((4.95,2.75,0),1.35,7)
     O+=rochers_s([(-4.75,-2.35,.32),(4.95,1.25,.30),(2.35,-3.95,.24),(-2.95,-3.75,.26)],42)+buisson_s((-3.95,-3.05,0),.40)+buisson_s((4.55,-2.35,0),.42,X.feuil2)+fougere((-1.75,-3.95,0),.42)+fougere((4.95,-1.55,0),.40)
     q=terre_battue(autour(4.1,2.35,.25,7),.84,X.boue,z=.012); [setattr(o,'location',(-.2,-.75,0)) for o in q]; O+=q
     return O+sol_s((5.45,5.0),24,.86,lambda x,y:False,56,[(-3.9,1.4,1.2),(-3.4,-3.3,.7),(4.2,-2.9,.6)])
@@ -296,7 +296,7 @@ def camp_bucherons():
     O+=[o for i in range(7) for z in range(6) for o in troncs_('buche',[((x0+.25+.23*i+(z%2)*.10,1.75,.13+.205*z),(x0+.25+.23*i+(z%2)*.10,2.45,.13+.205*z),.108,.100)],X.tronc,X.bout,9)]+ici(rideau(1.35,.40,3),((x0+x1)/2+.80,y0-.10,zt-.14))+lanterne_c((x0+.30,y0-.12,zt-.10),1.0,.05,4)
     O+=grumes((2.20,.65,0),.03,2.3,4,.215)+ici([o for k in(-1,1) for o in madriers('chevalet',[((k*.62,-.38,0),(k*.62,.30,1.02),.11,.10),((k*.62,.38,0),(k*.62,-.30,1.02),.11,.10)],X.boisb,.014)]+troncs_('grume',[((-1.20,0,.86),(1.10,0,.86),.215,.195)],X.tronc,X.bout,14),(-1.35,-.95,0),.12)
     # la grande scie, prise dans la grume
-    n=16; vs=[(-.52+1.04*i/n,0,(-.30-.05*sin(pi*i/n)-(.035 if i%2 else 0))) for i in range(n+1)]+[(.52,0,.02),(-.52,0,.02)]; O+=ici([objet('scie_s',vs,[tuple(range(len(vs)))],B2.acier(),False)]+troncs_('manche',[((s*.52,0,-.12),(s*.56,0,.26),.034,.030) for s in(-1,1)],X.boisb,X.boisb,8),(-1.20,-.93,1.12),.12+G)
+    n=16; vs=[(-.52+1.04*i/n,0,(-.30-.05*sin(pi*i/n)-(.035 if i%2 else 0))) for i in range(n+1)]+[(.52,0,.02),(-.52,0,.02)]; O+=ici([objet('scie_s',vs,[tuple(range(len(vs)))],B2.acier(),False)]+troncs_('manche',[((s*.52,0,-.12),(s*.56,0,.26),.034,.030) for s in(-1,1)],X.boisb,X.boisb,8),(-1.20,-.93,1.27),.12+G)
     O+=troncs_('billot',[((.72,-1.70,0),(.72,-1.70,.50),.34,.31)],X.tronc,X.bout,16)+ici(penche(ici(hache_b(1.15,1.0),(0,0,-1.02)),(0,0,0),'Y',2.05),(.72,-1.70,.68),.6)+[o for x,y,t in((1.30,-1.30,.3),(1.40,-1.90,1.2),(.30,-2.25,2.2),(1.00,-2.35,2.9)) for o in troncs_('buche',[((x-.22*cos(t),y-.22*sin(t),.095),(x+.22*cos(t),y+.22*sin(t),.095),.10,.095)],X.tronc,X.bout,8)]
     O+=fagot_bambou((-1.35,-2.55,0),.10,2.0)+copeaux(-2.2,1.6,-2.1,-.5,44)+troncs_('souche',[((2.45,-2.05,0),(2.45,-2.05,.34),.30,.26)],X.tronc,X.bout,13)+nobori((-2.95,-1.05,0),2.8,.54,1.75,0,-1,1)+nobori((2.95,-1.35,0),2.6,.52,1.6,0,1,2)
     O+=bambous((-2.85,1.45,0),11,3.3,5,.42)+bambous((2.55,2.35,0),8,2.7,6,.34)+au_dos(79,lambda:ici(oriflamme(.56,1.30,.09,True,3,3),((x0+x1)/2,y1+.08,zt-.18),pi)+fagot_bambou((-.45,3.25,0),0,2.0)+rochers_s([(1.55,3.1,.26),(-1.85,3.25,.24)],71)+buisson_s((.95,3.25,0),.38))
@@ -313,7 +313,7 @@ def camp_mineurs():
     O+=[tube('railm',[(c+k*.30,yf+.35,.09),(c+k*.30-.03,-1.0,.09),(c+k*.30-.25,-2.55,.09)],.030,X.fer,res=2) for k in(-1,1)]+madriers('traverse',[((c-.52-.07*i,yf+.1-.40*i,.035),(c+.52-.07*i,yf+.1-.40*i,.035),.14,.06) for i in range(7)],X.boisf,.012)
     mi=[roc((U(-.28,.28),U(-.42,.42),.68+U(0,.12)),(U(.12,.18),)*3,800+i,X.roche) for i in range(12)]+[filon((U(-.30,.30),U(-.42,.42),.86+U(0,.10)),i) for i in range(26)]; O+=wagon_b((.10,-1.75,.05),-.10,mi)
     O+=[roc((-1.95+U(-.5,.5),-1.05+U(-.4,.4),.12),(U(.17,.27),)*3,820+i,X.roche) for i in range(9)]+[roc((-1.95+U(-.28,.28),-1.05+U(-.22,.22),.34),(U(.15,.22),)*3,840+i,X.roche) for i in range(5)]+[filon((-1.95+U(-.42,.42),-1.05+U(-.34,.34),U(.32,.52)),40+i) for i in range(26)]
-    O+=[o for x,y,t,q in((1.75,-.62,.1,-.20),(2.08,-.60,-.2,-.24)) for o in ici(penche(pioche_b(1.35),(0,0,0),'X',q),(x,y,.0),t)]+ici([rond('hotte',(0,0,0),[(.20,0),(.27,.10),(.33,.42),(.35,.50),(.31,.50),(.24,.38),(.001,.36)],X.chaume,18)]+[tube('jonc',[(r_*cos(tau*i/18),r_*sin(tau*i/18),z) for i in range(18)],.016,X.chanvre,True,1) for r_,z in((.275,.12),(.31,.30),(.35,.50))]+[filon((U(-.20,.20),U(-.20,.20),.46),70+i) for i in range(14)],(2.35,-1.45,0))+tonneau_b((2.85,-.95,0),.23,.56)
+    O+=[o for x,y,t,q in((1.75,-.62,.1,-.20),(2.08,-.60,-.2,-.24)) for o in ici(penche(pioche_b(1.35),(0,0,0),'X',q),(x,y,.0),t)]+ici([rond('hotte',(0,0,0),[(.20,0),(.27,.10),(.33,.42),(.35,.50),(.31,.50),(.24,.38),(.001,.36)],X.chaume,18)]+[tube('jonc',[(r_*cos(tau*i/18),r_*sin(tau*i/18),z) for i in range(18)],.016,X.chanvre,True,1) for r_,z in((.275,.12),(.31,.30),(.35,.50))]+[filon((U(-.20,.20),U(-.20,.20),.46),70+i) for i in range(14)],(1.42,-1.95,0))+tonneau_b((2.85,-.95,0),.23,.56)
     O+=nobori((-2.85,-.05,0),2.8,.54,1.75,0,-1,1)+nobori((2.75,-2.15,0),2.5,.52,1.55,0,1,2)+pin((-1.35,2.25,2.45),1.35,1)+pin((2.45,1.75,2.25),1.15,2,1.)+cerisier((-3.0,1.85,0),2.5,21,.80,nb=34)+[o for x,y,z in((.4,2.3,3.3),(1.6,2.6,3.7),(-1.9,1.6,1.3),(2.7,.7,1.2)) for o in buisson_s((x,y,z),.30,X.feuil2)]
     O+=au_dos(80,lambda:rochers_s([(-.4,3.35,.34),(1.4,3.45,.30)],73)+buisson_s((.5,3.5,0),.40)+buisson_s((-1.5,3.35,0),.38,X.feuil2)+fougere((2.6,3.0,0),.4))
     O+=rochers_s([(-3.25,-1.0,.28),(3.35,-.25,.26),(1.35,-3.0,.20),(-2.35,-2.35,.24)],74)+buisson_s((-1.15,-2.75,0),.34)+fougere((-3.05,-1.75,0),.40)+fougere((3.2,-1.55,0),.38)+lanterne_p((-.85,-2.15,0),.85)
@@ -341,7 +341,7 @@ def ferme(etape=3):
     B=[(-s+.16,al-.22,-s+.16,s-.16),(al+.22,s-.16,-s+.16,.30)]; B+=[(al+.22,s-.16,.62,s-.16)] if etape==0 else []
     for x0,x1,y0,y1 in B:
         nx,ny=max(6,int((x1-x0)/.12)),max(6,int((y1-y0)/.07)); vs=[(x0+(x1-x0)*i/nx,y0+(y1-y0)*j/ny,.035+(.055 if etape==0 else .010)*(1+sin((y0+(y1-y0)*j/ny)*tau/.36))+.016*float(g.normal())) for j in range(ny+1) for i in range(nx+1)]; O.append(objet('planchet',vs,[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(ny) for i in range(nx)],X.boue,True))
-        if etape: O.append(objet('eau',[(x0-.06,y0-.06,.105),(x1+.06,y0-.06,.105),(x1+.06,y1+.06,.105),(x0-.06,y1+.06,.105)],[(0,1,2,3)],X.eau_s,False))
+        if etape: O.append(objet('eau',[(x0-.06,y0-.06,.105),(x1+.06,y0-.06,.105),(x1+.06,y1+.06,.105),(x0-.06,y1+.06,.105)],[(0,1,2,3)],X.eau_r,False))
         if etape:
             mur_=etape==3 and x0<al; h={1:.17,2:.40,3:.62 if mur_ else .40}[etape]; pas={1:.27,2:.20,3:.135 if mur_ else .20}[etape]; P=[(float(x)+U(-.02,.02),float(y)+U(-.02,.02),.06) for x in np.arange(x0+.10,x1-.04,pas) for y in np.arange(y0+.10,y1-.04,pas*.95)]
             if etape==3 and x0>al: P=[q for q in P if q[1]<-1.05 or q[0]>1.2]
@@ -362,3 +362,74 @@ def ferme(etape=3):
     return O+sol_s((3.80,3.60),29,.86,lambda x,y:abs(x-al)<.4 and y<-2.8,44,[(-2.9,-1.2,.4)] if etape==3 else ())
 SB.PLANS_SAM|={'camp-bucherons':(avec(camp_bucherons),*P2),'camp-mineurs':(avec(camp_mineurs),*P2),'ferme':(avec(ferme),*P2),**{f'champ-{e}':(avec(ferme,etape=e),*P2) for e in range(3)}}
 SB.PLANS_SAM|={'caserne':(avec(caserne),17.0,16.0,7.2,10.4),'archerie':(avec(archerie),*P3),'ecurie':(avec(ecurie),*P3),'atelier-siege':(avec(atelier_siege),17.0,16.0,7.2,10.4),'temple':(avec(temple),17.4,16.2,7.4,10.6),'moulin':(avec(moulin),*P2)}
+# ======== les chantiers
+def echafaud(x0,x1,y,h,n=3,sens=-1):
+    """l'échafaud de bambou lié à la corde, devant un mur (y) : deux files de perches, un plancher à h, un garde-corps, une croix"""
+    X_=np.linspace(x0,x1,n); y1=y+sens*.98; B=[((x+U(-.03,.03),yy,-.04),(x,yy,h+(U(.75,1.0) if yy==y1 else U(.35,.5))),.050,.042) for x in X_ for yy in(y+sens*.16,y1)]+[((x,y+sens*.02,h),(x,y1+sens*.18,h),.042,.038) for x in X_]+[((x0-.22,yy,z),(x1+.22,yy,z),.042,.038) for yy,z in((y+sens*.16,h-.06),(y1,h-.06),(y1,h+.55),(y1,h*.48))]
+    B+=[((x0,y1+sens*.06,.18),(X_[1],y1+sens*.06,h+.40),.036,.032)]
+    return troncs_('ech_t',B,X.bambou,X.bambouv,9,.02)+madriers('plk',[((x0-.26+U(-.07,.07),y+sens*(.26+.20*i),h+.055),(x1+.24+U(-.07,.07),y+sens*(.26+.20*i),h+.055),.185,.045) for i in range(4)],X.boisb,.008)+[o for x in X_ for yy in(y+sens*.16,y1) for z in((h,h*.48) if yy==y1 else (h,)) for o in liens((x,yy,z-.04),.075,3,e=.017)]
+def chantier_s(c,etape):
+    """on bâtit en bois : le terrain purifié (quatre bambous, la corde sacrée), le solin et les dés ; la charpente levée sous l'échafaud de bambou ; les murs blancs et les tuiles qui montent"""
+    graine(1701+etape+int(c*10)); random.seed(1701+etape); toile_(); B2.acier(); sables(); g=c>3; a=c; k=c/3.55; r=5.30 if g else 3.62; L_,w,cy=(2.95,1.62,.95) if g else (1.86,1.10,.55); h,f=(2.35,1.55) if g else (1.72,1.08); so=.42 if g else .30; x0,x1,y0,y1=-L_,L_,cy-w,cy+w; nt=4 if g else 3; zp,zt=so,so+h; O=[]
+    q=terre_battue(autour(L_+.75,w+.85,.22,31+etape),.86,X.boue,z=.012); [setattr(o,'location',(0,cy-.22,0)) for o in q]; O+=q
+    XP=[x0+(x1-x0)*i/nt for i in range(nt+1)]
+    if etape==0:
+        # le solin commencé : deux côtés montés, une amorce ; les dés de pierre déjà d'aplomb
+        O+=blocs('solin',[((x0+(x1-x0)*(i+.5)/n,y1,.13+.22*z),((x1-x0)/n/2-.012,.19,.115),U(-.04,.04)) for n in(round(2*L_/.50),) for z in range(2 if g else 1) for i in range(n-(z*4))],X.pierre,.42,.14)+blocs('solin',[((x1,y0+(y1-y0)*(i+.5)/n,.13+.22*z),(.19,(y1-y0)/n/2-.012,.115),U(-.04,.04)) for n in(round(2*w/.50),) for z in range(2 if g else 1) for i in range(z*2,n)],X.pierre,.42,.14)+blocs('solin',[((x0+.25+.50*i,y0,.13),(.24,.19,.12),U(-.05,.05)) for i in range(3 if g else 2)],X.pierre,.42,.14)
+        O+=blocs('des',[((x,cy,.09),(.20*k+.03,.20*k+.03,.12),0) for x in XP[1:-1]]+[((x0,y,.09),(.20*k+.03,.20*k+.03,.12),0) for y in(cy,)],X.taillee,.24,.05)
+        # la terre purifiée : quatre bambous verts, la corde et ses papiers
+        e=.46; C=[(x0-e,y0-e),(x1+e,y0-e),(x1+e,y1+e),(x0-e,y1+e)]; hb=1.65*k+.25; O+=[o for i,(x,y) in enumerate(C) for o in bambous((x,y,0),1,hb*1.55,60+i,.01)]+troncs_('mat_b',[((x,y,0),(x,y,hb),.040,.034) for x,y in C],X.bambouv,X.bambou,9,.02)
+        for i in range(4):
+            A,B=V((*C[i],hb*.80)),V((*C[(i+1)%4],hb*.80)); n=max(4,round((B-A).length/.55)); P=lambda t,A=A,B=B:A.lerp(B,t)-Z*.20*sin(pi*t); u=(B-A).normalized(); O.append(tube('corde_j',[P(t) for t in np.linspace(0,1,14)],.026,X.chanvre,res=2))
+            for j in range(1,n): q_=P(j/n); O.append(objet('papier_z',[q_+u*(.05*x)+Z*z for x,z in((-1,0),(1,0),(1,-.10),(2.2,-.13),(2.2,-.27),(0,-.24),(0,-.13),(-1,-.10))],[(0,1,2,3,4,5,6,7)],X.papier,False))
+        O+=ici(madriers('autel',[((-.40,0,.62),(.40,0,.62),.34,.05),((-.32,0,0),(-.32,0,.6),.07,.28),((.32,0,0),(.32,0,.6),.07,.28)],X.boisb,.01)+[rond('sake',(-.22,0,.645),[(.06,0),(.085,.07),(.05,.17),(.025,.20),(.028,.25),(.001,.25)],X.papier,12),rond('sake',(.22,0,.645),[(.06,0),(.085,.07),(.05,.17),(.025,.20),(.028,.25),(.001,.25)],X.papier,12),rond('coupe_r',(0,0,.645),[(.05,0),(.04,.04),(.12,.09),(.10,.09),(.001,.05)],X.laquer,14)],(x0*.25,cy-.10,0),.0,k)
+        O+=grumes((-a*.62,-a*.80,0),G-.06,2.0*k+.15,4 if g else 3,.19*k+.02)
+        O+=[rond('motte',(x*a,y*a,-.03),[(.62*k,0),(.50*k,.16*k),(.26*k,.32*k),(.001,.38*k)],X.boue,14) for x,y in((-1.18,.12),(1.20,.34))]
+    else:
+        O+=solin(x0-.16,x1+.16,y0-.16,y1+.16,so)+[boite('aire',x0-.10,x1+.10,y0-.10,y1+.10,so-.10,so+.02,X.boisb,0)]
+        e=.17 if g else .14; P={(x,y) for x in XP for y in(y0,y1)}|{(x,cy) for x in(x0,x1)}
+        O+=madriers('poteau',[((x,y,zp),(x,y,zt),e,e) for x,y in sorted(P)]+[((x0-.24,y,zt-.03),(x1+.24,y,zt-.03),e*1.05,e*1.2) for y in(y0,y1)]+[((x,y0-.24,zt+.07),(x,y1+.24,zt+.07),e,e*1.25) for x in XP]+[((x0-.05,y,zp+.05),(x1+.05,y,zp+.05),e*1.05,.12) for y in(y0,y1)]+[((x,y0-.05,zp+.05),(x,y1+.05,zp+.05),e*1.05,.12) for x in(x0,x1)]+[((x0,y,zp+h*.50),(x1,y,zp+h*.50),.09,.11) for y in(y0,y1)]+[((x,y0,zp+h*.50),(x,y1,zp+h*.50),.09,.11) for x in(x0,x1)],X.boisb,.012)
+        # les fermes : poinçon, arbalétriers, faîtière
+        zf=zt+f; fe=lambda x:[((x,cy,zt+.05),(x,cy,zf-.02),e*.85,e*.85)]+[((x,cy+s*(w+.05),zt+.12),(x,cy,zf-.02),e*.8,e) for s in(-1,1)]+[((x,cy-w*.46,zt+f*.50),(x,cy+w*.46,zt+f*.50),e*.7,e*.85)]
+        X2=XP if etape==2 else XP[:-1] if g else XP[1:]; O+=madriers('ferme_c',[b for x in X2 for b in fe(x)]+[((X2[0]-.36,cy,zf),(X2[-1]+.36,cy,zf),e,e*1.2)]+[((X2[0]-.30,cy+s*w*.50,zt+f*.53),(X2[-1]+.30,cy+s*w*.50,zt+f*.53),e*.8,e*.8) for s in(-1,1)],X.boisb,.012)
+        if etape==1:   # le clayonnage de bambou des murs, un premier enduit
+            l=(x1-x0)/nt
+            def claie(l_,h_): return troncs_('claie',[((-l_/2+l_*(i+.5)/7,0,0),(-l_/2+l_*(i+.5)/7,0,h_),.018,.016) for i in range(7)]+[((-l_/2,.02,h_*(j+.5)/6),(l_/2,.02,h_*(j+.5)/6),.016,.016) for j in range(6)],X.bambou,X.bambouv,6,.02)
+            hh=h*.50-.10; O+=[o for i in(range(nt)) if i!=1 for o in ici(claie(l-e,hh),((XP[i]+XP[i+1])/2,y0,zp+.10))]+[o for y in((y0+cy)/2,(cy+y1)/2) for o in ici(claie(w-e,hh),(x1,y,zp+.10),G)]+[o for i in range(nt) for o in ici(claie(l-e,hh),((XP[i]+XP[i+1])/2,y1,zp+.10),pi)]+[o for y in((y0+cy)/2,(cy+y1)/2) for o in ici(claie(w-e,hh),(x0,y,zp+.10),-G)]
+            O+=[boite('torchis',x1-.03,x1+.03,(y0+y1)/2+.08,y1-.08,zp+.11,zp+h*.50-.05,X.boue,.01),boite('torchis',XP[2]+.09,XP[3]-.09,y0-.03,y0+.03,zp+.11,zp+h*.50-.05,X.boue,.01)]
+        else:   # les murs : blancs, presque finis ; la porte attend ses vantaux
+            dev='bofb' if g else 'bob'; O+=salle_s(x0,x1,y0,y1,zp,zt,dev,'bf','bfb' if not g else 'bfbb','bb',e=e,plein=False)+[boite('ombre',x0+.12,x1-.12,y1-.12,y1-.07,zp,zt,X.boisf,0)]
+        if etape==2:   # le toit : les chevrons, la volige, les tuiles qui montent ; l'arrière est couvert
+            d=.42 if g else .32; ze=zt-.02-d*f/w*.42; H=zf+.16-ze; pt=.20 if g else .185; st=style(pas=pt,rang=.30*k+.02); kw={q_:st[q_] for q_ in('mat','disque','rive','dessous','chev','bout','pas','rang','ep','chevp','long_')}; D=w+d; X0,X1=x0-d,x1+d; W=X1-X0
+            O+=couvre(Pan((X1,y1+d,0),(-1,0,0),(0,-1,0),W,D,ze,H,0,0,D,D,.16,CREUX,1.4),**kw)
+            av=Pan((X0,y0-d,0),(1,0,0),(0,1,0),W,D,ze,H,0,0,D,D,.0,CREUX,1.4); wq=W*.44; O+=couvre(Pan((X0,y0-d,0),(1,0,0),(0,1,0),wq,D,ze,H,0,0,D,D,.0,CREUX,1.4),**kw)+couvre(Pan((X0+wq,y0-d,0),(1,0,0),(0,1,0),W*.27,D,ze,H,0,0,D,D*.46,.0,CREUX,1.4),**kw)
+            n=round(W*.56/.36); O+=[balaye('chevron_c',[av.pt(wq+(W-wq)*(i+.5)/n,D*t)-Z*.06 for t in np.linspace(-.02,1,7)],sec_(.085,.10),X.boisb) for i in range(n)]
+            O+=madriers('volige',[(av.pt(wq+.02,y)+Z*.012,av.pt(W-(.10 if j<nv*.62 else U(.7,1.6)*k),y)+Z*.012,D/nv-.018,.028,tuple(av.rep(W*.7,y)[3])) for nv in(9,) for j in range(nv) for y in(D*(j+.5)/nv,)],X.boisb,.006)
+            O+=balaye_faite(X0,X1,cy,ze+H,k)+[rond('tuiles_p',tuple(av.pt(W*.80,D*.30)+Z*.02),[(.001,0)],X.tuile,3)][:0]
+            # des tuiles en pile sur la volige et au pied
+            q_=av.pt(W*.80,D*.20); O+=ici(pile_tuiles(4,3),tuple(q_+Z*.05),0,.8)
+        ex=(XP[-2]-.1,x1+.05) if g else (XP[-2]-.3,x1+.05); O+=echafaud(XP[2]+.05 if g else XP[1]+.12,x1+.12,y0-.16,h*.60+so,3 if g else 2)+echelle_b((XP[2]-.42 if g else XP[1]-.30,y0-1.55,0),(XP[2]-.36 if g else XP[1]-.26,y0-.80,h*.60+so+.45),.38)
+        O+=au_dos(82+etape,lambda:echafaud(x0+.2,x0+.2+L_*.95,y1+.16,h*.62+so,3 if g else 2,1))
+        O+=pile_tuiles_au_sol(k,a,etape)
+    # le bois d'œuvre, le tréteau et son ouvrage, les outils
+    O+=pile_planches_b((a*.52,-a*1.10,0),.05,1.55*k+.15)+(ici(treteau_b((-.55,0,0),G,.7,.62)+treteau_b((.55,0,0),G,.7,.62)+madriers('piece',[((-1.05,0,.80),(1.05,0,.80),.20,.20)],X.boisb,.012)+[boite('rabot',.10,.38,-.05,.05,.90,.98,X.boiss,.01),boite('ferr',.22,.25,-.045,.045,.95,1.06,X.fer,.004)],(-a*.30,-a*.98,0),.10,.92*k+.06)+copeaux(-a*.62,a*.02,-a*1.22,-a*.76,26) if etape else [])
+    O+=nobori((-a*1.10,-a*.92,0),2.7 if g else 2.1,.54 if g else .44,1.7 if g else 1.3,0,-1,7+etape)
+    if g: O+=fagot_bambou((a*1.12,-a*.32,0),G+.12,1.9,4)+ici(baquet((0,0,0),.24,.30),(a*.95,-a*.80,0))+lanterne_p((-a*1.22,-a*.38,0),.85)
+    O+=rochers_s([(r*.88*cos(t),r*.88*sin(t),.20+.05*q_) for q_,t in enumerate((-1.25,-.05,2.95,1.2,2.2))],71+etape)+buisson_s((r*.86*cos(.35),r*.86*sin(.35),0),.34)+buisson_s((r*.86*cos(2.55),r*.86*sin(2.55),0),.36,X.feuil2)+fougere((r*.88*cos(-.55),r*.88*sin(-.55),0),.38)+fougere((r*.88*cos(-2.05),r*.88*sin(-2.05),0),.38)
+    return O+sol_s((r,r*.97),33+etape+(0 if g else 5),.86,lambda x,y:False,54 if g else 40,[(-r*.5,-r*.35,.5)])
+def balaye_faite(x0,x1,y,z,k):
+    """la faîtière qui avance : ses tuiles posées sur les deux tiers"""
+    n=9; w=(x1-x0)*.62/n; return [rond_couche((x0+w*i,y,z+.03),(x0+w*(i+1)-.012,y,z+.03),.125*k+.015,X.tuile2) for i in range(n)]
+def rond_couche(a,b,r,mat): return tube('faite_t',[a,b],r,mat,res=5)
+def pile_tuiles(n=5,m=3):
+    """des tuiles rondes en piles serrées"""
+    vs=[];fs=[]
+    for i in range(n):
+        for j in range(m):
+            x=(i-(n-1)/2)*.155; z=.035+j*.050+float(U(0,.006)); b=len(vs)
+            for y in(-.19,.19): vs+=[(x+q_*cos(pi*t/6),y,z+.92*q_*sin(pi*t/6)) for q_ in(.072,.055) for t in range(7)]
+            for t in range(6): fs+=[(b+t,b+t+1,b+15+t,b+14+t),(b+7+t,b+21+t,b+22+t,b+8+t),(b+t,b+7+t,b+8+t,b+t+1),(b+14+t,b+15+t,b+22+t,b+21+t)]
+            fs+=[(b,b+14,b+21,b+7),(b+6,b+13,b+27,b+20)]
+    return [objet('pile_t',vs,fs,X.tuile,False)]
+def pile_tuiles_au_sol(k,a,etape): return ici(pile_tuiles(6,7 if etape==1 else 4),(a*1.02,-a*.55,0),.12,1.15)+ici(pile_tuiles(5,5 if etape==1 else 3),(a*.98,-a*.38,0),-.08,1.15)
+SB.PLANS_SAM|={**{f'chantier-grand-{e}':(avec(chantier_s,c=3.55,etape=e),15.4,11.6,7.2,6.2) for e in range(3)},**{f'chantier-petit-{e}':(avec(chantier_s,c=2.25,etape=e),11.0,9.4,5.2,5.0) for e in range(3)}}

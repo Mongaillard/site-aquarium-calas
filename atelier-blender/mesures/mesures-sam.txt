@@ -1,0 +1,4 @@
+samourais/centre-ville: bati('assets/samourais/centre-ville.webp', 536, 529, 178.7, 239, 377)   // 91 Ko ; monte à 125.7 px, descend à 50.6 px, déborde de 79.6 / 99.1 px
+samourais/maison: bati('assets/samourais/maison.webp', 348, 301, 116.0, 173, 202)   // 39 Ko ; monte à 67.4 px, descend à 32.9 px, déborde de 57.5 / 58.5 px
+samourais/tour-guet: bati('assets/samourais/tour-guet.webp', 360, 348, 120.0, 144, 263)   // 40 Ko ; monte à 87.7 px, descend à 28.3 px, déborde de 47.9 / 72.1 px
+samourais/forge: bati('assets/samourais/forge.webp', 422, 339, 140.7, 202, 212)   // 52 Ko ; monte à 70.7 px, descend à 42.3 px, déborde de 67.3 / 73.4 px
