@@ -3,7 +3,8 @@
 // modèles déjà livrés. Puis chaque vrai modèle du registre est comparé, en taille, à l'image dressée qu'il remplace.
 //
 // Lancement : node jeu/test/troupes360.test.mjs   (nécessite playwright)
-//   VRAIS=0 : sans les vrais modèles ; VRAIS=nor-guerrier,belier : ceux-là seulement ; SHOT_DIR=… : des photos.
+//   VRAIS=0 : sans les vrais modèles ; VRAIS=nor-guerrier,belier : ceux-là seulement ; SHOT_DIR=… : des photos ;
+//   MODELES=<dossier> : les troupes que l'atelier vient d'y écrire, avant de les poser dans assets/vue360.
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -18,7 +19,9 @@ let echecs = 0;
 const check = (quoi, ok, detail = '') => { console.log(`[${ok ? '  ok  ' : ' FAIL '}] ${quoi}${detail ? ` — ${detail}` : ''}`); if (!ok) echecs++; };
 
 // Le registre servi : les mannequins à la place du guerrier et du bélier ; les autres troupes n'ont encore aucun modèle.
-const lire = (f) => JSON.parse(fs.readFileSync(path.join(JEU, f))), vrai = lire('assets/vue360/modeles.json'), registre = { ...vrai }, livrees = Object.keys(vrai).filter((n) => vrai[n].troupe);
+const lire = (f) => JSON.parse(fs.readFileSync(path.join(JEU, f))), DEPOT = process.env.MODELES ? path.resolve(process.env.MODELES) : path.join(JEU, 'assets/vue360');
+const vrai = lire('assets/vue360/modeles.json'); for (const [n, r] of Object.entries(JSON.parse(fs.readFileSync(path.join(DEPOT, 'modeles.json'))))) if (r.troupe) vrai[n] = r;
+const registre = { ...vrai }, livrees = Object.keys(vrai).filter((n) => vrai[n].troupe);
 const demandes = [], faux = new Map(), hauteurs = {}, clips = {};
 let mannequins = true;
 for (const n of livrees) delete registre[n];
@@ -34,6 +37,8 @@ const serveur = http.createServer(async (q, r) => {
   r.setHeader('content-type', GENRES[f.split('.').pop()] || 'application/octet-stream');
   if (modele === 'modeles.json') return r.end(JSON.stringify(mannequins ? registre : vrai));
   if (mannequins && faux.has(modele)) { demandes.push(modele); await barriere; return r.end(faux.get(modele)); }
+  const depose = modele && path.join(DEPOT, modele);
+  if (!mannequins && depose && depose.startsWith(DEPOT) && fs.existsSync(depose)) return fs.createReadStream(depose).pipe(r);
   if (!f.startsWith(JEU) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.statusCode = 404; return r.end(); }
   fs.createReadStream(f).pipe(r);
 }).listen(PORT);
@@ -85,6 +90,8 @@ async function partie() {
     E.dressees = () => { const { lots } = g.vue, L = new Set([...E.images].flatMap((s) => { const l = lots.get(s); return l ? [l.objet, lots.get(l.cleDuDessus)?.objet] : []; })); return E.seuls((o) => L.has(o)); };
     /** La boîte de ce qui est peint, et combien de points. */
     E.boite = ({ d, W, H }) => { let x0 = W, x1 = -1, y0 = H, y1 = -1, n = 0; for (let i = 0; i < W * H; i++) if (d[4 * i] + d[4 * i + 1] + d[4 * i + 2] > 12) { const x = i % W, y = (i / W) | 0; n++; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } return { x0, x1, y0, y1, l: x1 - x0 + 1, h: y1 - y0 + 1, n }; };
+    /** Sa clarté moyenne, de 0 à 255. */
+    E.clarte = ({ d }) => { let s = 0, n = 0; for (let i = 0; i < d.length; i += 4) { const c = d[i] + d[i + 1] + d[i + 2]; if (c > 12) { s += c; n++; } } return n ? s / n / 3 : 0; };
     /** De combien la troupe a changé d'une image à l'autre : 0, pas du tout ; 1, tout son corps, du noir au blanc. */
     E.ecart = (a, b) => { let n = 0, c = 0; for (let i = 0; i < a.d.length; i += 4) { const p = a.d[i] + a.d[i + 1] + a.d[i + 2], q = b.d[i] + b.d[i + 1] + b.d[i + 2]; if (p < 13 && q < 13) continue; c++; n += Math.abs(a.d[i] - b.d[i]) + Math.abs(a.d[i + 1] - b.d[i + 1]) + Math.abs(a.d[i + 2] - b.d[i + 2]); } return c ? n / c / 765 : 0; };
     /** Combien de points de chaque couleur : bleu franc, rouge franc, vert (de jade), clair (le devant du mannequin), sombre (son dos). */
@@ -298,15 +305,18 @@ try {
         const { E } = window, g = window.__jeu, v = g.vue, w = g.world, [type, civ] = E.qui[nom] || []; if (!type) return null;
         w.players[0].civ = civ; w.units = []; const u = w.spawnUnit(0, type, E.x, E.y); g.camera.centerOn(u.x, u.y); g.camera.zoom = 2.1; v.tour.az = v.tour.versAz = 0; v.tour.el = v.tour.versEl = 40 * Math.PI / 180;   // (l'atelier rend ses planches de 40° de haut)
         await E.planches(type); E.image(); if (!await E.attendre(() => { E.image(1 / 60); return v.troupeaux.has(nom); })) return null;
-        const R = [], H = v.gl.domElement.height;
-        for (const k of [0, 1, 2, 4, 6, 7]) {
-          u.facing = Math.PI / 2 - k * Math.PI / 4; u._vue3d = null; u._os = null; u._vue360 = null; E.image(0); const c = E.boite(E.corps(nom));
-          v.troupe = () => null; u._vue360 = null; E.image(0); const d = E.boite(E.dressees()); delete v.troupe; R.push({ k, corps: [c.l, c.h, H - c.y1, H - c.y0], image: [d.l, d.h, H - d.y1, H - d.y0] });
+        const R = []; v.deLoin = () => false;
+        for (const k of [0, 1, 2, 3, 4]) {   // (celles que l'atelier a dessinées ; les trois autres n'en sont que le reflet)
+          u.facing = Math.PI / 2 - k * Math.PI / 4; u._vue3d = null; u._os = null; u._vue360 = null; E.image(0); const vrai = E.corps(nom), c = E.boite(vrai);
+          v.deLoin = () => true; E.image(0); const e = E.boite(E.corps(nom)); v.deLoin = () => false;   // (sa version légère, s'il en a une)
+          v.troupe = () => null; u._vue360 = null; E.image(0); const plat = E.dressees(), d = E.boite(plat); delete v.troupe; R.push({ k, clarte: E.clarte(vrai) / E.clarte(plat), corps: [c.l, c.h], image: [d.l, d.h], leger: [e.l, e.h] });
         }
         return R;
       }, nom);
-      const parts = (vu || []).map(({ corps: c, image: i }) => [c[1] / i[1], c[0] / i[0]]), moyenne = (n) => parts.reduce((t, q) => t + q[n], 0) / parts.length;
-      check(`${nom} : la taille de son image dressée`, parts.length === 6 && Math.abs(moyenne(0) - 1) < 0.08 && Math.abs(moyenne(1) - 1) < 0.12 && parts.every(([h]) => Math.abs(h - 1) < 0.16), vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(2)}/${l.toFixed(2)}`).join(' ')})` : 'son modèle n’arrive pas');
+      const parts = (vu || []).map(({ corps: c, image: i }) => [c[1] / i[1], c[0] / i[0]]), pareil = (vu || []).every(({ corps: c, leger: l }) => Math.abs(l[1] / c[1] - 1) < 0.05 && Math.abs(l[0] / c[0] - 1) < 0.07), moyenne = (n) => parts.reduce((t, q) => t + q[n], 0) / parts.length;
+      check(`${nom} : la taille de son image dressée, de près comme de loin`, parts.length === 5 && Math.abs(moyenne(0) - 1) < 0.05 && Math.abs(moyenne(1) - 1) < 0.08 && parts.every(([h]) => Math.abs(h - 1) < 0.1) && pareil, vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(2)}/${l.toFixed(2)}`).join(' ')})` : 'son modèle n’arrive pas');
+      const clarte = (vu || []).reduce((t, q) => t + q.clarte, 0) / parts.length;
+      check(`${nom} : … et sa clarté`, Math.abs(clarte - 1) < 0.15, `×${clarte.toFixed(2)}${Math.abs(clarte - 1) < 0.15 ? '' : ` : son image est à éclaircir de ×${(1 / clarte).toFixed(2)} à l’atelier`}`);
     }
     await trois.contexte.close();
   }

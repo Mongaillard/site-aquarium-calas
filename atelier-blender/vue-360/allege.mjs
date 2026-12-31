@@ -1,11 +1,10 @@
 // allege.mjs <dossier des modèles> [noms…] : ajoute à chaque modèle (sauf les arbres, qui ont le leur) une seconde liste
-// de facettes, deux à trois fois plus courte, pour quand on le voit de loin. Mêmes sommets, même image : le fichier
+// de facettes, deux à trois fois plus courte (une troupe, `troupe` : trois fois, on en voit deux cents à la fois), pour quand on le voit de loin. Mêmes sommets, même image : le fichier
 // ne grossit que d'un dixième. Une bête, une troupe (`os`) garde ses os : la seconde liste vient tout au bout. Demande meshoptimizer (npm i meshoptimizer ; MESHOPT=son dossier).
 import fs from 'node:fs'; import zlib from 'node:zlib'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 import { demeler } from '../../jeu/js/modele360.js';
 const { MeshoptSimplifier: S } = await import(pathToFileURL(path.join(process.env.MESHOPT || 'node_modules/meshoptimizer', 'index.js')).href); await S.ready;
-const [dossier, ...noms] = process.argv.slice(2), registre = JSON.parse(fs.readFileSync(`${dossier}/modeles.json`)), PART = +(process.env.PART || 0.12), ECART = +(process.env.ECART || 0.0032);
-const PLAFOND = +(process.env.PLAFOND || 0.48);
+const [dossier, ...noms] = process.argv.slice(2), registre = JSON.parse(fs.readFileSync(`${dossier}/modeles.json`));
 // Des dalles à demi enfouies sous le sable : un sol un peu trop allégé les laisserait percer, noires.
 const DELICATS = { archerie: 0.001, caserne: 0.0018, ecurie: 0, 'solariens-archerie': 0.0012, 'solariens-temple': 0 };   // 0 : entier à toute distance
 
@@ -31,7 +30,8 @@ function rends(tout, reste, places, P, limite) {
 }
 
 for (const nom of noms.length ? noms : Object.keys(registre)) {
-  const r = registre[nom]; if (r.vent || registre[`${nom}-loin`] || nom.endsWith('-loin') || r.i < 9000) continue;
+  const r = registre[nom], PART = +(process.env.PART || (r.troupe ? 0.2 : 0.12)), ECART = +(process.env.ECART || (r.troupe ? 0.013 : 0.0032)), PLAFOND = +(process.env.PLAFOND || (r.troupe ? 0.3 : 0.48));
+  if (r.vent || registre[`${nom}-loin`] || nom.endsWith('-loin') || r.i < 9000) continue;
   const brut = zlib.inflateSync(fs.readFileSync(`${dossier}/${nom}.bin`)).subarray(0, 10 * r.n + 3 * r.i + (r.os ? 11 * r.n : 0)), m = demeler(brut, { n: r.n, i: r.i, os: r.os });
   if (DELICATS[nom] === 0) { fs.writeFileSync(`${dossier}/${nom}.bin`, zlib.deflateSync(brut, { level: 9 })); delete r.loin; continue; }
   const P = new Float32Array(r.n * 3), U = new Float32Array(r.n * 2);
@@ -50,5 +50,5 @@ for (const nom of noms.length ? noms : Object.keys(registre)) {
   fs.writeFileSync(`${dossier}/${nom}.bin`, tout); r.loin = f.length;
   console.log(nom, r.i / 3, '->', f.length / 3, `(${(100 * f.length / r.i).toFixed(0)} %) écart ${(e * 100).toFixed(2)} % · ${(ancien / 1024).toFixed(0)} -> ${(tout.length / 1024).toFixed(0)} ko`);
 }
-for (const [nom, r] of Object.entries(registre)) if (r.poids) r.poids = ['.bin', '-gestes.bin', '.webp', '-ombre.webp', '-loin.bin'].reduce((t, q) => t + (fs.existsSync(`${dossier}/${nom}${q}`) ? fs.statSync(`${dossier}/${nom}${q}`).size : 0), 0);
+for (const [nom, r] of Object.entries(registre)) if (r.poids && fs.existsSync(`${dossier}/${nom}.bin`)) r.poids = ['.bin', '-gestes.bin', '.webp', '-ombre.webp', '-loin.bin'].reduce((t, q) => t + (fs.existsSync(`${dossier}/${nom}${q}`) ? fs.statSync(`${dossier}/${nom}${q}`).size : 0), 0);
 fs.writeFileSync(`${dossier}/modeles.json`, JSON.stringify(registre));

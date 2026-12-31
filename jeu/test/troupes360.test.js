@@ -1,7 +1,7 @@
 // Les troupes animées de la vue à 360° (js/troupes360.js), sans navigateur : leurs poses rangées pour la carte graphique, leur
 // teinture, et ce que l'atelier a livré — chaque modèle du registre a les gestes, les foulées et les durées de ses planches.
 // Ce qu'on en voit à l'écran : test/troupes360.test.mjs.
-//     node test/troupes360.test.js
+//     node test/troupes360.test.js     (MODELES=<dossier> : les troupes que l'atelier vient d'y écrire, avant de les poser dans assets/vue360)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +15,7 @@ import { mannequinDe } from './mannequin.mjs';
 
 let echecs = 0;
 const check = (nom, ok, detail = '') => { console.log(`[${ok ? '  ok  ' : ' FAIL '}] ${nom}${detail ? ` — ${detail}` : ''}`); if (!ok) echecs++; };
-const JEU = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), lire = (f) => JSON.parse(fs.readFileSync(path.join(JEU, f)));
+const JEU = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'), lire = (f) => JSON.parse(fs.readFileSync(path.join(JEU, f))), DEPOT = process.env.MODELES || path.join(JEU, 'assets/vue360');
 
 console.log('--- Les poses ---');
 {
@@ -52,12 +52,12 @@ console.log('\n--- Le modèle, tel que l’atelier l’écrit ---');
 
 console.log('\n--- Les troupes livrées ---');
 {
-  const registre = lire('assets/vue360/modeles.json'), livrees = Object.entries(registre).filter(([, r]) => r.troupe), noms = new Set(), tous = (r) => Object.values(r.gestes);
+  const registre = JSON.parse(fs.readFileSync(path.join(DEPOT, 'modeles.json'))), livrees = Object.entries(registre).filter(([, r]) => r.troupe), noms = new Set(), tous = (r) => Object.values(r.gestes);
   for (const civ of Object.keys(CIVILISATIONS)) for (const [type, d] of Object.entries(UNIT_TYPES)) if (!d.naval && d.class !== 'animal') { const n = nomDeTroupe(type, civ); if (n) noms.add(n); }
   check('un bâtiment, une troupe inconnue : pas de planche', nomDeTroupe('towncenter', 'boreen') === null && nomDeTroupe('militia', 'boreen') === 'nor-guerrier' && nomDeTroupe('ram', 'boreen') === 'nor-belier', `${noms.size} troupes au jeu`);
   const faux = [];
   for (const [nom, r] of livrees) {
-    const dire = (quoi) => faux.push(`${nom} : ${quoi}`), existe = (f) => fs.existsSync(path.join(JEU, 'assets/vue360', f));
+    const dire = (quoi) => faux.push(`${nom} : ${quoi}`), existe = (f) => fs.existsSync(path.join(DEPOT, f));
     if (!noms.has(nom)) { dire('aucune troupe de ce nom'); continue; }
     if (!existe(`${nom}.bin`) || !existe(`${nom}-gestes.bin`) || !existe(`${r.image}.webp`)) { dire('fichier absent'); continue; }
     const { clips } = lire(`assets/troupes/${nom}.json`);
@@ -70,7 +70,7 @@ console.log('\n--- Les troupes livrées ---');
     }
     if (!(r.n < 65536 && r.os <= 256 && r.echelle > 0.2 && r.echelle < 6)) dire(`${r.n} sommets, ${r.os} os, échelle ${r.echelle}`);
     try {
-      const lu = (f) => fs.readFileSync(path.join(JEU, 'assets/vue360', f)), d = await decodeModele(lu(`${nom}.bin`), r), g = await decodeGestes(lu(`${nom}-gestes.bin`), r);
+      const lu = (f) => fs.readFileSync(path.join(DEPOT, f)), d = await decodeModele(lu(`${nom}.bin`), r), g = await decodeGestes(lu(`${nom}-gestes.bin`), r);
       if (d.attaches.some((o) => o >= r.os) || g.length !== r.os * 12 * Math.max(...tous(r).map(([a, n]) => a + n))) dire('os ou gestes en trop');
     } catch (e) { dire(e.message); }
   }

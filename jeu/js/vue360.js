@@ -62,7 +62,7 @@ const BUDGET_TROUPES = 96 * 1048576;   // octets : au-delà, les modèles de tro
 const DE_FRONT = 3;                    // modèles de troupe demandés à la fois : chacun, à l'arrivée, prend quelques millisecondes à l'image
 const PATIENCE = 1500;                 // ms : à l'ouverture, ce qu'on laisse aux troupes sous nos yeux pour arriver, le reste étant prêt
 const PASSAGE = 0.25;                  // secondes : l'image d'une troupe s'efface sur son corps, qui vient d'arriver
-const FINESSE_TROUPE = 46;             // points d'écran par case, en dessous desquels sa version légère suffit (si le modèle en a une)
+const FINESSE_TROUPE = 66;             // points d'écran par case, en dessous desquels sa version légère suffit (si le modèle en a une)
 
 /** Les autres peuples ont leurs propres modèles : le même nom, précédé de celui du peuple. */
 const PREFIXES = { solarien: 'solariens-', orque: 'orques-', mage: 'mages-', boreen: 'boreens-', mort: 'morts-' };
