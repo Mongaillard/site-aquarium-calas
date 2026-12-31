@@ -345,7 +345,7 @@ export class Remparts {
       if (etats.has(cle(c))) return;
       const mien = this.tenant(c.tx, c.ty, equipe);
       const etat = mien ? 'deja'
-        : world.canPlace(playerIndex, 'mur', c.tx, c.ty, playerIndex !== world.humanIndex) ? 'mur'
+        : world.canPlace(playerIndex, 'mur', c.tx, c.ty) ? 'mur'
           : map.inBounds(c.tx, c.ty) && map.isBlocked(c.tx, c.ty) && this.connue(playerIndex, c.tx, c.ty) ? 'appui' : 'non';
       etats.set(cle(c), etat);
       ordre.push({ tx: c.tx, ty: c.ty, etat, axe: -1 });
@@ -373,10 +373,7 @@ export class Remparts {
   }
 
   /** Une case que ce camp a déjà vue (l'ordinateur n'a pas de brouillard). */
-  connue(playerIndex, tx, ty) {
-    const world = this.world;
-    return playerIndex !== world.humanIndex || !!world.fog.explored[world.map.idx(tx, ty)];
-  }
+  connue(playerIndex, tx, ty) { return this.world.connait(playerIndex, tx, ty); }
 
   /**
    * Un portail posé d'un seul toucher : sur un mur à soi, il en prend la place ;

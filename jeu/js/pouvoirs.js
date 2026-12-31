@@ -320,7 +320,7 @@ export class Pouvoirs {
     if (!this.pret(i, geste)) return 'attente';
     if (geste === 'rage') return null;
     const w = this.world, dedans = (px, py) => Number.isFinite(px) && Number.isFinite(py) && w.map.inBounds(Math.floor(px / TILE), Math.floor(py / TILE))
-      && (i !== w.humanIndex || w.isExplored(Math.floor(px / TILE), Math.floor(py / TILE)));
+      && w.connait(i, Math.floor(px / TILE), Math.floor(py / TILE));
     if (!dedans(x, y)) return 'lieu';
     if (geste === 'levee' && !w.map.isOpenTile(Math.floor(x / TILE), Math.floor(y / TILE))) return 'sol';
     if (geste === 'maree' || geste === 'gel' || geste === 'levee' || geste === 'petales') return this.appuyee(i, x, y, POUVOIRS[geste].appui) ? null : 'appui';

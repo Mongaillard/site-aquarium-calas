@@ -4,6 +4,7 @@
 // Lancement : node test/reglages-ordres.test.js
 
 import { World } from '../js/game.js';
+import { Guichet } from '../js/guichet.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import { TICKS_PER_SECOND, TILE, nomDe } from '../js/config.js';
 import { dist, clamp } from '../js/utils.js';
@@ -520,7 +521,7 @@ console.log('\n— Réparer et soigner au doigt');
     /isDouble \? null : this\.world\.ordreSurAllie\(ownUnits, entity\)/.test(main));
   check('le toucher transmet la cible à l’ordre',
     /this\.issueOrder\(entity\.x, entity\.y, entity\)/.test(main)
-    && /commandUnits\(units, worldX, worldY, \{[^}]*\bcible\b[^}]*\}\)/.test(main));
+    && /const ordre = \{ type: 'aller',[^}]*\bcible: vise \? vise\.id : null\b/.test(main));
 }
 
 /**
@@ -541,12 +542,12 @@ function fauxEcran(w, zoom) {
     }
     return source.slice(debut.index + 1, i);
   };
-  const vraies = ['tapAt', 'issueOrder', 'devantSousLeDoigt', 'tapTolerance', 'setSelection', 'pingOrder'];
-  const Ecran = new Function('nomDe', 'clamp', 'spriteDe', 'TILE', 'txt',
-    `return class { ${vraies.map(methode).join('\n')} }`)(nomDe, clamp, () => null, TILE, txt);
+  const vraies = ['tapAt', 'issueOrder', 'direOrdre', 'montrerOrdre', 'natureProbable', 'donner', 'devantSousLeDoigt', 'tapTolerance', 'setSelection', 'pingOrder'];
+  const Ecran = new Function('nomDe', 'clamp', 'spriteDe', 'TILE', 'txt', 'ids',
+    `return class { ${vraies.map(methode).join('\n')} }`)(nomDe, clamp, () => null, TILE, txt, (l) => l.map((e) => e.id));
   const g = new Ecran();
   return Object.assign(g, {
-    world: w, civ: w.players[w.humanIndex].civ, selection: [], messages: [],
+    world: w, guichet: new Guichet(w), civ: w.players[w.humanIndex].civ, selection: [], messages: [],
     rallyArmed: false, attackMoveArmed: false, garrisonArmed: false, gestesDits: new Set(),
     camera: { zoom, screenToWorld: (x, y) => ({ x, y }) },
     renderer: { isEntityVisible: () => true, estCachee: () => false },

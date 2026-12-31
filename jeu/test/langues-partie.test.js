@@ -37,6 +37,7 @@ async function scenes() {
   const SP = await import('../js/sprites.js');
   const U = await import('../js/utils.js');
   const E = await import('../js/entities.js');
+  const { Guichet } = await import('../js/guichet.js');
   const { TILE, TICKS_PER_SECOND } = C;
   const DT = 1 / TICKS_PER_SECOND;
   const monde = (o = {}) => new World({ seed: 91, mode: 'classique', mapSize: 'medium', difficulty: 'easy', civs: ['atlante', 'solarien'], ...o });
@@ -105,7 +106,7 @@ async function scenes() {
       return source.slice(i, j);
     };
     const portee = {
-      ...C, txt: L.txt, accord: L.accord, clamp: U.clamp, dist2: U.dist2, villagerTask: E.villagerTask,
+      ...C, txt: L.txt, accord: L.accord, clamp: U.clamp, dist2: U.dist2, villagerTask: E.villagerTask, ids: (l) => l.map((e) => e.id),
       localStorage: { setItem() {} }, performance: { now: () => 0 },
     };
     const tout = new Proxy(portee, {
@@ -117,7 +118,7 @@ async function scenes() {
     for (const civs of [['atlante', 'solarien'], ['solarien', 'atlante']]) {
       const w = monde({ civs }), tc = centre(w), d = w.map.startPositions[0], dits = [];
       const g = Object.assign(Object.create(Game.prototype), {
-        world: w, selection: [], idleNoticeCooldown: 0, demolitionArmee: null, options: {},
+        world: w, guichet: new Guichet(w), selection: [], idleNoticeCooldown: 0, demolitionArmee: null, options: {},
         ui: { toast: (texte) => dits.push(texte), setBuildHint: (texte) => dits.push(texte), refreshSelection() {} },
         audio: { play() {} }, musique: { coup() {} }, foyers: { signaler: () => true }, camera: { zoom: 1 },
         vibrate() {}, pingOrder() {}, setSelection() {},

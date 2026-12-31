@@ -527,7 +527,7 @@ console.log('--- Prêt pour d’autres joueurs : les places et les ordres ---');
   check('les règles n’en dépendent pas : mêmes équipes, mêmes bases, même vue partagée', JSON.stringify(tous.players.map((p) => p.equipe)) === '[0,0,1,1]'
     && JSON.stringify(tous.map.startPositions) === JSON.stringify(ami.map.startPositions) && tous.allies(0, 1) && !tous.allies(1, 2));
 
-  check('le vocabulaire des ordres : douze types', Object.keys(ORDRES).join() === 'aller,former,batir,rempart,verrou,age,recherche,attitude,repartition,ralliement,consigne,pouvoir');
+  check('le vocabulaire des ordres : tout ce que peut faire un joueur (js/ordres-forme.js)', ['aller', 'former', 'batir', 'rempart', 'verrou', 'age', 'recherche', 'attitude', 'repartition', 'ralliement', 'consigne', 'pouvoir'].every((t) => ORDRES[t]));
   // Un journal d'ordres pour les quatre places : chacun forme des ouvriers, envoie son éclaireur au centre, puis des soldats.
   const journalDe = (w) => {
     const j = new Journal();
@@ -573,7 +573,7 @@ console.log('--- À l’écran ---');
   const main = lire('js/main.js'), ui = lire('js/ui.js'), rendu = lire('js/render.js'), page = lire('index.html');
   check('le 2 contre 2 n’est jamais classé, et l’accueil le dit', /function partieClassee\(\)/.test(main) && /!GAME_MODES\[settings\.mode\]\.equipes/.test(main) && /id="equipes-note"/.test(page));
   check('la partie reçoit quatre peuples : celui du joueur pour son équipe, celui d’en face pour l’autre', /const parPlace = \(paire\)/.test(main));
-  check('un bouton donne ses consignes à l’allié ; « Attaque ici » attend un toucher sur la carte', /id="btn-allie"/.test(page) && /showConsignes\(\)/.test(ui) && /this\.consigneArmee/.test(main) && /'attaquer', p\.x, p\.y/.test(main));
+  check('un bouton donne ses consignes à l’allié ; « Attaque ici » attend un toucher sur la carte', /id="btn-allie"/.test(page) && /showConsignes\(\)/.test(ui) && /this\.consigneArmee/.test(main) && /consigne: 'attaquer', x: p\.x, y: p\.y/.test(main));
   check('le score du haut de l’écran et l’écran de fin comptent par équipe', /scoreEquipe\(player\.equipe\)/.test(ui) && /tableDesEquipes/.test(ui) && /Par équipe/.test(ui));
   check('ce qui est à un allié est dit « allié », et son tissu reste bleu', /\(allié\)/.test(ui) && /this\.world\.bordDe\(joueur\) === 0 \? clip\.variantes\.bleu : clip\.variantes\.rouge/.test(rendu));
   check('un camp qui tombe s’annonce : le sien, celui de l’allié, celui d’un adversaire', /case 'campTombe':/.test(main) && /Votre allié a perdu son bâtiment principal/.test(main));

@@ -750,8 +750,7 @@ export class UI {
         // temps restant y figure) : leurs écouteurs se posent ici, avec eux.
         node.querySelectorAll('[data-cancel]').forEach((btn) => {
           btn.addEventListener('click', () => {
-            this.world.cancelProduction(first, Number(btn.dataset.cancel));
-            this.refreshSelection(true);
+            this.game.annulerFile(first, Number(btn.dataset.cancel));
           }, this.ecoute());
         });
       }

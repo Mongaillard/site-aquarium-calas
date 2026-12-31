@@ -98,7 +98,7 @@ export class Formation {
     for (const e of w.units) {
       if (e.dead || e.isAnimal || e.isVillager || e.garrisonedIn || e.def.naval || !(e.def.attack > 0) || w.allies(e.playerIndex, camp)) continue;
       if (dist(e.x, e.y, but.x, but.y) > MENACE * TILE && dist(e.x, e.y, ici.x, ici.y) > MENACE * TILE) continue;
-      if (camp === w.humanIndex && !w.isVisible(e.x, e.y)) continue;   // (le brouillard ne se trahit pas)
+      if (!w.voit(camp, e.x, e.y)) continue;   // (le brouillard ne se trahit pas)
       vus.push(e);
     }
     const face = vus.length ? vers(but, centre(vus), TILE) : null;

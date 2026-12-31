@@ -9,6 +9,7 @@
 // Lancement : node test/reglages-integration.test.js
 
 import { World } from '../js/game.js';
+import { Guichet } from '../js/guichet.js';
 import { serializeWorld, restoreWorld } from '../js/save.js';
 import {
   AGES, BUILDING_TYPES, CIVILISATIONS, TICKS_PER_SECOND, TILE, ficheDe, nomDe,
@@ -199,10 +200,10 @@ function jeuDesOrdres(w, ui = fausseInterface()) {
   const Jeu = methodesDe('../js/main.js', [
     'desarmer', 'lacherSelection', 'selectArmy', 'stopSelection', 'toggleAttackMove', 'toggleRally', 'toggleGarrison',
     'startBuildMode', 'cancelBuild', 'destroy', 'jeterVue360',
-  ], { nomDe, ficheDe, BUILDING_TYPES, toucherArmee, rendreVariantes() {}, document: page, window: page });
+  ], { nomDe, ficheDe, BUILDING_TYPES, toucherArmee, rendreVariantes() {}, ids: (l) => l.map((e) => e.id), document: page, window: page });
   const jeu = new Jeu();
   Object.assign(jeu, {
-    world: w, ui, civ: w.players[w.humanIndex].civ, selection: [], buildMode: null,
+    world: w, donner: (ordre, suite) => new Guichet(w).donner(ordre, suite), ui, civ: w.players[w.humanIndex].civ, selection: [], buildMode: null,
     attackMoveArmed: false, rallyArmed: false, garrisonArmed: false, running: true,
     camera: { viewWidth: 0, viewHeight: 0, screenToWorld: () => ({ x: 0, y: 0 }), centerOn() {} },
     renderer: { ghost: null, viderTroncons() {} }, audio: { play() {} }, ecouteurs: { abort() {} },

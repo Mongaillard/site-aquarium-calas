@@ -175,6 +175,9 @@ export class World {
       equipe, controle: ['local', 'ordinateur', 'distant'].includes(tenues[i]) ? tenues[i] : (i === 0 ? 'local' : 'ordinateur'),
     }));
     this.parEquipes = equipes.length > 2;
+    // Une partie entre joueurs, chacun sur son appareil (js/en-ligne.js) : tous y font le même monde. Rien n'y dépend donc de
+    // qui la regarde, et les règles sont les mêmes pour chaque humain — sans niveaux, ni aide, ni troupe à débloquer.
+    this.enLigne = !!options.enLigne;
     // Le relief : des terres et leurs lacs, ou une côte (RELIEFS, js/config.js). Les positions à prendre se posent sur la ligne
     // du milieu, que la mer couperait : ce format et les scénarios gardent les terres.
     this.reliefId = !scenario && !this.mode.positions && Object.hasOwn(RELIEFS, options.relief || '') ? options.relief : DEFAULT_RELIEF;
@@ -230,9 +233,9 @@ export class World {
     if (!this.parEquipes) {
       this.players = [
         makePlayer(0, options.playerName || txt('Vous'), false, civDe(civs[0])),
-        makePlayer(1, this.rival ? ficheDuRival(this.rival).nom : txt('Adversaire'), true, civDe(civs[1])),
+        makePlayer(1, this.rival ? ficheDuRival(this.rival).nom : txt('Adversaire'), !this.enLigne || this.places[1].controle === 'ordinateur', civDe(civs[1])),
       ];
-      this.players[1].mods.gatherRate = this.difficulty.gatherBonus;
+      if (!this.enLigne || this.ordinateurDEnFace(1)) this.players[1].mods.gatherRate = this.difficulty.gatherBonus;
     } else {
       // Par équipes : un nom et une couleur par place. Un allié sans peuple dit
       // prend celui du joueur ; un adversaire, celui du premier adversaire.
@@ -245,11 +248,12 @@ export class World {
         const joueur = makePlayer(i, nom, place.controle === 'ordinateur', civDe(civs[i] || civs[premier]));
         joueur.color = COULEURS_EQUIPES[i % COULEURS_EQUIPES.length];
         // (La difficulté règle la récolte des ordinateurs d'en face, pas celle d'un allié.)
-        if (place.controle === 'ordinateur' && !dela) joueur.mods.gatherRate = this.difficulty.gatherBonus;
+        if (this.ordinateurDEnFace(i)) joueur.mods.gatherRate = this.difficulty.gatherBonus;
         return joueur;
       });
     }
     this.players.forEach((joueur, i) => { joueur.equipe = this.places[i].equipe; });
+    if (this.enLigne && Array.isArray(options.noms)) this.players.forEach((joueur, i) => { if (options.noms[i]) joueur.name = String(options.noms[i]).slice(0, 24); });
     // (Prise de positions : les points de chaque camp, rangés avec ses statistiques — la sauvegarde les garde sans rien de plus.)
     if (this.positions.length) for (const joueur of this.players) joueur.stats.positions = 0;
     const niveaux = Array.isArray(options.niveaux) ? options.niveaux : [];
@@ -272,7 +276,7 @@ export class World {
     // (Et ses casernes, quand la difficulté les ralentit — celles de l'autre bord, jamais celles d'un allié.)
     const casernes = this.difficulty.formation || 100;
     if (casernes !== 100) this.places.forEach((place, i) => {
-      if (place.controle === 'ordinateur' && !this.allies(i, this.humanIndex)) this.players[i].mods.formation = Math.round((this.players[i].mods.formation * casernes) / 100);
+      if (this.ordinateurDEnFace(i)) this.players[i].mods.formation = Math.round((this.players[i].mods.formation * casernes) / 100);
     });
     // Partie d'essai : trois exemplaires de cette troupe attendent le joueur
     // près de son centre (voir setupStartingPositions). Jamais l'ouvrier. Leurs
@@ -289,6 +293,14 @@ export class World {
     this.pouvoirs = new Pouvoirs(this, this.tutoriel || this.atelier ? false : options.pouvoirs ?? true);
 
     this.fog = this.createFog();
+    // En ligne, le brouillard compte dans les règles (où l'on peut bâtir, viser un pouvoir) : chaque appareil tient donc celui
+    // de chaque équipe où joue quelqu'un, et n'en montre qu'un, le sien (`fog`).
+    this.brouillards = null;
+    if (this.enLigne) {
+      this.brouillards = [];
+      for (const p of this.places) if (p.controle !== 'ordinateur') this.brouillards[p.equipe] ||= this.createFog();
+      this.fog = this.brouillards[this.places[this.humanIndex].equipe] ||= this.fog;
+    }
     this.ais = [];
     // (Le scénario se pose sur la carte encore neuve : ses portes ne dépendent que d'elle — partie neuve ou reprise.)
     if (scenario) this.scenario = new Scenario(this, refScenario, scenario);
@@ -502,6 +514,27 @@ export class World {
   }
 
   newEntityId() { return this.nextId++; }
+
+  /** Cette place est-elle un ordinateur que la difficulté règle : en face du joueur — en ligne, dans une équipe où ne joue personne ? */
+  ordinateurDEnFace(i) {
+    if (this.places[i].controle !== 'ordinateur') return false;
+    const { equipe } = this.places[i];
+    return this.enLigne ? !this.places.some((p) => p.equipe === equipe && p.controle !== 'ordinateur') : equipe !== this.places[this.humanIndex].equipe;
+  }
+
+  /**
+   * En ligne : ce joueur quitte la partie, de lui-même ou parce que le relais ne l'attend plus. S'il reste quelqu'un dans son
+   * équipe, un ordinateur prend sa place à partir de ce pas — à armes égales, ni aide ni frein. Sinon l'équipe a perdu.
+   */
+  quitter(i) {
+    if (this.gameOver || !this.places[i] || this.places[i].controle === 'ordinateur') return null;
+    if (!this.places.some((p, j) => j !== i && p.equipe === this.places[i].equipe && p.controle !== 'ordinateur')) { this.resign(i); return 'fin'; }
+    this.places[i].controle = 'ordinateur';
+    const joueur = this.players[i];
+    joueur.isAI = true; joueur.autoWorkers = true; joueur.parts = null;
+    this.addAI(i);
+    return 'ordinateur';
+  }
 
   /** Branche une intelligence artificielle sur un joueur (mise en place ou reprise). */
   addAI(playerIndex) {
@@ -1840,7 +1873,7 @@ export class World {
   // --- Construction ---------------------------------------------------------
 
   canPlace(playerIndex, type, tx, ty, ignoreFog = false) {
-    const def = BUILDING_TYPES[type];
+    const def = BUILDING_TYPES[type], brouillard = ignoreFog ? null : this.brouillardDe(playerIndex);
     const player = this.players[playerIndex];
     if (!def) return false;
     if ((def.age || 0) > player.age) return false;
@@ -1864,7 +1897,7 @@ export class World {
         if (libre !== 0) return false;
         // Une carcasse ne bloque pas sa case : elle finissait sous le bâtiment.
         if (this.map.resources.has(i)) return false;
-        if (!ignoreFog && playerIndex === this.humanIndex && !this.fog.explored[i]) return false;
+        if (brouillard && !brouillard.explored[i]) return false;
       }
     }
     if (def.rive && capDuPort(this.map, tx, ty) < 0) return false;
@@ -1940,7 +1973,7 @@ export class World {
       const { poses } = this.remparts.poser(playerIndex, portail ? portail.cases : [{ tx, ty }], portail ? [{ tx, ty }] : [], builders);
       return poses.find((b) => b.type === type) || null;
     }
-    if (!this.canPlace(playerIndex, type, tx, ty, playerIndex !== this.humanIndex)) {
+    if (!this.canPlace(playerIndex, type, tx, ty)) {
       if (playerIndex === this.humanIndex) this.pushEvent({ type: 'notice', text: txt('Emplacement impossible ici.') });
       return null;
     }
@@ -1985,6 +2018,20 @@ export class World {
 
   // --- Ordres du joueur -----------------------------------------------------
 
+  /**
+   * Ce que vise un ordre donné en ce point, ou null : le sol. À l'interface de le demander, et de le dire dans l'ordre : elle
+   * seule sait ce que montre l'écran, et de combien le doigt déborde.
+   */
+  cibleDe(playerIndex, worldX, worldY, tolerance = TILE * 0.6) {
+    // Un ennemi sous le doigt l'emporte sur un allié : quand on a ses troupes
+    // en main et qu'on touche une mêlée, l'intention est d'attaquer.
+    // Un animal ne se vise qu'en le touchant vraiment : avec la tolérance du
+    // doigt, un cerf qui passe transformerait chaque ordre de marche en chasse.
+    const sansBeteFrolee = (e) => (e && e.isAnimal && this.hitTest(e, worldX, worldY, 0) < 0 ? null : e);
+    return sansBeteFrolee(this.enemyAt(worldX, worldY, playerIndex, tolerance))
+      || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance));
+  }
+
   /** Ordre contextuel : la cible détermine l'action (déplacer / attaquer / récolter / construire). */
   commandUnits(units, worldX, worldY, options = {}) {
     if (!units || units.length === 0) return null;
@@ -1993,16 +2040,9 @@ export class World {
     // appelé sans contexte d'affichage (tests, IA). L'interface la remplace par
     // une valeur calculée sur le zoom courant.
     const tolerance = options.tolerance ?? TILE * 0.6;
-    // Un ennemi sous le doigt l'emporte sur un allié : quand on a ses troupes
-    // en main et qu'on touche une mêlée, l'intention est d'attaquer.
-    // Un animal ne se vise qu'en le touchant vraiment : avec la tolérance du
-    // doigt, un cerf qui passe transformerait chaque ordre de marche en chasse.
-    const sansBeteFrolee = (e) => (e && e.isAnimal && this.hitTest(e, worldX, worldY, 0) < 0 ? null : e);
-    // `options.cible` : l'interface a déjà reconnu ce qui est sous le doigt (un
-    // des siens à réparer ou à soigner) — on ne le redevine pas d'après le point.
-    const target = options.cible
-      || sansBeteFrolee(this.enemyAt(worldX, worldY, playerIndex, tolerance))
-      || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance));
+    // `options.cible` : l'interface a déjà reconnu ce qui est sous le doigt, ou
+    // qu'il n'y a là que le sol (null) — on ne le redevine pas d'après le point.
+    const target = options.cible !== undefined ? options.cible : this.cibleDe(playerIndex, worldX, worldY, tolerance);
     let res = this.resourceNear(worldX, worldY);
     if (res && res.type === POUSSIERE && !this.pouvoirs.puise(playerIndex)) res = null;   // (un puits d'étoiles : pour les autres, du sol)
 
@@ -2440,9 +2480,10 @@ export class World {
     for (const u of units) if (u.kind === 'unit') u.setStance(stanceId);
   }
 
-  setRally(building, x, y) {
+  /** `cible` : l'un des siens que l'interface a reconnu sous le doigt, ou null — sans rien, on le devine d'après le point. */
+  setRally(building, x, y, cible = undefined) {
     building.rally = { x, y };
-    building.rallyEntity = this.entityAt(x, y, building.playerIndex);
+    building.rallyEntity = cible === undefined ? this.entityAt(x, y, building.playerIndex) : cible;
     const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     const res = this.map.resourceAt(tx, ty);
     building.rallyResource = res ? { tx, ty } : null;
@@ -2451,13 +2492,18 @@ export class World {
   // --- Brouillard de guerre -------------------------------------------------
 
   updateFog(initial = false) {
-    const fog = this.fog;
+    if (!this.brouillards) { this.percer(this.fog, this.humanIndex, initial); return; }
+    this.brouillards.forEach((fog, equipe) => this.percer(fog, this.places.findIndex((p) => p.equipe === equipe), initial));
+  }
+
+  /** Ce que voient ce camp et ses alliés, dans ce brouillard-là. */
+  percer(fog, camp, initial) {
     if (this.bacASable || this.atelier) { if (initial) { fog.visible.fill(1); fog.explored.fill(1); fog.dirty = true; } return; }   // tout se voit
     fog.visible.fill(0);
     const { w, h } = this.map;
     for (const e of this.entities) {
       // (Le joueur voit ce que voient les siens et ceux de ses alliés.)
-      if (e.dead || e.garrisonedIn || !this.allies(e.playerIndex, this.humanIndex)) continue;
+      if (e.dead || e.garrisonedIn || !this.allies(e.playerIndex, camp)) continue;
       // Une fondation ne voit que ses abords : posée au loin puis annulée
       // (tout est rendu), elle explorait la carte sans rien coûter.
       const vue = e.kind === 'building' && !e.complete ? 1 : (e.def.los || 4);
@@ -2484,6 +2530,25 @@ export class World {
     const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     if (!this.map.inBounds(tx, ty)) return false;
     return this.fog.visible[ty * this.map.w + tx] === 1;
+  }
+
+  /** Le brouillard qui arrête ce camp, ou null : l'ordinateur n'en a pas (ni, hors ligne, personne d'autre que le joueur d'ici). */
+  brouillardDe(i) {
+    if (!this.brouillards) return i === this.humanIndex ? this.fog : null;
+    const place = this.places[i];
+    return place && place.controle !== 'ordinateur' ? this.brouillards[place.equipe] || null : null;
+  }
+
+  /** Ce camp voit-il ce point ? */
+  voit(i, x, y) {
+    const fog = this.brouillardDe(i), tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    return !fog || (this.map.inBounds(tx, ty) && fog.visible[this.map.idx(tx, ty)] === 1);
+  }
+
+  /** Ce camp a-t-il déjà vu cette case ? */
+  connait(i, tx, ty) {
+    const fog = this.brouillardDe(i);
+    return !fog || (this.map.inBounds(tx, ty) && fog.explored[this.map.idx(tx, ty)] === 1);
   }
 
   isExplored(tx, ty) {
@@ -2637,12 +2702,13 @@ export class World {
     this.pushEvent({ type: 'gameOver', result: this.gameOver });
   }
 
-  resign() {
+  /** Ce camp se rend (le joueur d'ici, si l'on ne dit rien) : la partie est finie. */
+  resign(i = this.humanIndex) {
     if (this.gameOver) return;
-    this.players[this.humanIndex].defeated = true;
+    this.players[i].defeated = true;
     // (Le vainqueur : l'adversaire, ou le premier d'entre eux par équipes. À deux camps, c'est la place 1, comme avant.)
-    const face = this.adversairesDe(this.humanIndex)[0];
-    this.gameOver = this.avecScores({ winner: face ? face.index : 1, victory: false, time: this.time, resigned: true,
+    const face = this.adversairesDe(i)[0], winner = face ? face.index : 1;
+    this.gameOver = this.avecScores({ winner, victory: this.allies(winner, this.humanIndex), time: this.time, resigned: true,
       ...(this.parEquipes && face ? { equipe: face.equipe } : {}) });
     this.pushEvent({ type: 'gameOver', result: this.gameOver });
   }

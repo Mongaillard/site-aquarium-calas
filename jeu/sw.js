@@ -26,6 +26,7 @@ const ASSETS = [
   './assets/climats/vignette-neige.webp',
   './js/main.js',
   './js/game.js',
+  './js/calcul.js', './js/ordres.js', './js/ordres-forme.js', './js/guichet.js', './js/empreinte.js', './js/salon-forme.js',
   './js/save.js',
   './js/icones.js',
   './js/icones-objets.js',

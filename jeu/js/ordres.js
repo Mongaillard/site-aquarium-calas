@@ -14,8 +14,10 @@
 // ne commande que ses propres troupes, on ne forme que dans ses bâtiments.
 //
 // Qui tient une place est dit à la partie (World, option `places`) :
-//   'local'      — le joueur de l'appareil. Aujourd'hui l'interface appelle
-//                  directement les fonctions du monde que ce module appelle ;
+//   'local'      — le joueur de l'appareil. Tout ce qu'il touche devient un
+//                  ordre, et passe par un seul guichet (js/guichet.js) : seul,
+//                  l'ordre s'exécute aussitôt ; en ligne, il part au relais et
+//                  revient à tous au même pas ;
 //   'ordinateur' — animé par le monde lui-même, sans ordres ;
 //   'distant'    — un joueur d'un autre appareil : personne ne joue pour lui
 //                  ici, ses ordres arrivent par executer(), au pas convenu.
@@ -27,28 +29,14 @@
 //   deux joueurs contre deux joueurs
 //                                  ['local', 'distant', 'distant', 'distant'].
 // Les règles (équipes, vue partagée, victoire, scores) ne regardent jamais qui
-// tient une place : le jour où un serveur relaie les ordres, il ne reste qu'à
-// faire passer ceux du joueur local par le réseau avant de les exécuter ici.
+// tient une place. La forme de chaque ordre est dans js/ordres-forme.js.
 // ---------------------------------------------------------------------------
 
-import { UNIT_TYPES, BUILDING_TYPES, TECHS, STANCES } from './config.js';
+import { UNIT_TYPES, BUILDING_TYPES, TECHS, STANCES, TILE } from './config.js';
+import { ORDRES, CASES_MAX } from './ordres-forme.js';
 import { partsLisibles } from './parts.js';
 
-/** Les types d'ordre, et ce que chacun doit porter. */
-export const ORDRES = {
-  aller: 'unites, x, y [, agressif] [, garde]',   // se déplacer — ou récolter, attaquer, bâtir : selon ce qui est sous le point
-  former: 'batiment, troupe',                 // mettre une troupe en file
-  batir: 'batiment (le type), tx, ty [, unites]',
-  rempart: 'cases, portails ([[tx, ty], …]) [, unites]',   // une ligne de mur et ses portails (js/remparts.js)
-  verrou: 'batiment, ferme',                  // verrouiller un portail, ou le rouvrir
-  age: 'batiment',                            // passer à l'âge suivant
-  recherche: 'batiment, tech',
-  attitude: 'unites, attitude',
-  repartition: 'parts ({food, wood, gold}, en %, ou null)',   // qui récolte quoi (js/parts.js)
-  ralliement: 'batiment, x, y',
-  consigne: 'allie, consigne [, x, y]',       // par équipes : à un allié tenu par l'ordinateur
-  pouvoir: 'geste [, x, y [, x2, y2]]',       // le pouvoir de son peuple (js/pouvoirs.js)
-};
+export { ORDRES };
 
 const fini = (v) => typeof v === 'number' && Number.isFinite(v);
 
@@ -67,96 +55,186 @@ function lesSiennes(world, place, ids, sorte) {
 }
 
 /**
- * Applique un ordre au monde. Rend `{ ok: true }`, ou `{ ok: false, raison }`
- * quand il est mal formé ou que la place n'a pas le droit de le donner — le
- * monde n'est alors pas touché. Un ordre permis mais sans effet (plus assez de
- * ressources, emplacement pris entre-temps) est « ok » : c'est le monde qui
- * tranche, comme pour un toucher du joueur.
+ * Applique un ordre au monde. Rend `{ ok: true, effet }`, ou `{ ok: false, raison }` quand il est mal formé ou que la place n'a
+ * pas le droit de le donner — le monde n'est alors pas touché. Un ordre permis mais sans effet (plus assez de ressources,
+ * emplacement pris entre-temps) est « ok » : c'est le monde qui tranche. `effet` : ce que la fonction du monde a rendu, dont
+ * l'interface tire ses messages.
  */
 export function executer(world, ordre) {
-  const refus = (raison) => ({ ok: false, raison });
+  const refus = (raison) => ({ ok: false, raison }), fait = (effet) => ({ ok: true, effet });
   if (!ordre || typeof ordre !== 'object') return refus('ordre illisible');
   const place = ordre.place;
   const joueur = world.players[place];
   if (!Number.isInteger(place) || !joueur) return refus('place inconnue');
   if (world.gameOver) return refus('partie finie');
   if (!Object.prototype.hasOwnProperty.call(ORDRES, ordre.type)) return refus('type inconnu');
-  const batiment = () => {
-    const b = world.byId.get(ordre.batiment);
+  // (En ligne, une place rendue à l'ordinateur n'écoute plus personne.)
+  if (world.enLigne && world.places[place].controle === 'ordinateur') return refus('place tenue par l’ordinateur');
+  const batimentDe = (id) => {
+    const b = world.byId.get(id);
     return b && !b.dead && b.kind === 'building' && b.playerIndex === place ? b : null;
+  };
+  const batiment = () => batimentDe(ordre.batiment);
+  const unites = () => lesSiennes(world, place, ordre.unites, 'unit');
+  // (Un point venu du réseau reste sur la carte.)
+  const surLaCarte = (v, cote) => (world.enLigne ? Math.min(Math.max(v, 0), cote * TILE - 1) : v);
+  const X = () => surLaCarte(ordre.x, world.map.w), Y = () => surLaCarte(ordre.y, world.map.h);
+  // Ce que l'ordre vise : l'interface l'a reconnu sous le doigt, et l'a dit. `undefined` : personne n'a rien dit, le monde devine
+  // d'après le point — jamais en ligne, où l'image d'un appareil n'est pas celle d'un autre.
+  const vise = () => {
+    if (ordre.cible === undefined) return world.enLigne ? null : undefined;
+    const e = ordre.cible === null ? null : world.byId.get(ordre.cible);
+    return e && !e.dead && !e.garrisonedIn && (!world.enLigne || seVoit(world, place, e)) ? e : null;
   };
 
   switch (ordre.type) {
     case 'aller': {
-      const unites = lesSiennes(world, place, ordre.unites, 'unit');
-      if (!unites.length || !fini(ordre.x) || !fini(ordre.y)) return refus('rien à déplacer');
-      world.commandUnits(unites, ordre.x, ordre.y, { aggressive: !!ordre.agressif, garde: !!ordre.garde });
-      return { ok: true };
+      const siennes = unites();
+      if (!siennes.length || !fini(ordre.x) || !fini(ordre.y)) return refus('rien à déplacer');
+      return fait(world.commandUnits(siennes, X(), Y(), { cible: vise(), tolerance: ordre.tolerance, aggressive: !!ordre.agressif, garde: !!ordre.garde }));
     }
+    case 'marche': {
+      const siennes = unites();
+      if (!siennes.length || !fini(ordre.x) || !fini(ordre.y)) return refus('rien à déplacer');
+      return fait(world.formationMove(siennes, X(), Y(), true));
+    }
+    case 'arreter': {
+      const siennes = unites();
+      if (!siennes.length) return refus('rien à arrêter');
+      for (const u of siennes) u.stop();
+      return fait(siennes.length);
+    }
+    case 'attitude': {
+      const siennes = unites();
+      if (!siennes.length || !Object.hasOwn(STANCES, ordre.attitude)) return refus('attitude inconnue');
+      return fait(world.setStance(siennes, ordre.attitude));
+    }
+    case 'abriter': {
+      const siennes = unites(), b = batiment();
+      if (!siennes.length || !b) return refus('abri inconnu');
+      return fait(world.garrisonUnits(siennes, b));
+    }
+    case 'liberer': {
+      const b = batiment();
+      return b ? fait(world.releaseGarrison(b)) : refus('bâtiment inconnu');
+    }
+    case 'cloche':
+      return fait(world.ringTownBell(place));
+    case 'embarquer': {
+      const siennes = unites(), [navire] = lesSiennes(world, place, [ordre.navire], 'unit');
+      if (!siennes.length || !navire || !navire.def.transport) return refus('navire inconnu');
+      return fait(world.transport.embarquer(siennes, navire));
+    }
+    case 'appeler':
+    case 'debarquer': {
+      const navires = lesSiennes(world, place, ordre.navires, 'unit').filter((n) => n.def.transport);
+      if (!navires.length) return refus('navire inconnu');
+      let n = 0;
+      for (const navire of navires) n += ordre.type === 'appeler' ? world.transport.appeler(navire) : world.transport.debarquer(navire) ? navire.garrison.length : 0;
+      return fait(n);
+    }
+    case 'renvoyer': {
+      const siennes = unites();
+      if (!siennes.length) return refus('troupes inconnues');
+      for (const u of siennes) world.killEntity(u, null, false);
+      return fait(siennes.length);
+    }
+    case 'affecter': {
+      const [v] = lesSiennes(world, place, [ordre.unite], 'unit');
+      if (!v || !v.isVillager || typeof ordre.ressource !== 'string') return refus('ouvrier inconnu');
+      return fait(world.assignVillager(v, ordre.ressource));
+    }
+    case 'renfort': {
+      const [v] = lesSiennes(world, place, [ordre.unite], 'unit');
+      if (!v || !v.isVillager) return refus('ouvrier inconnu');
+      return fait(world.assignBuilder(v, lesSiennes(world, place, ordre.chantiers, 'building')));
+    }
+    case 'repartition':
+      if (ordre.parts !== null && !partsLisibles(ordre.parts)) return refus('parts illisibles');
+      return fait(world.repartirOuvriers(place, ordre.parts));
+    case 'ouvriersAuto':
+      joueur.autoWorkers = !!ordre.oui;
+      return fait(joueur.autoWorkers);
     case 'former': {
       const b = batiment();
-      if (!b || !UNIT_TYPES[ordre.troupe]) return refus('bâtiment ou troupe inconnus');
-      world.trainUnit(b, ordre.troupe);
-      return { ok: true };
+      if (!b || !Object.hasOwn(UNIT_TYPES, ordre.troupe) || (world.enLigne && !sortDIci(b, ordre.troupe))) return refus('bâtiment ou troupe inconnus');
+      return fait(world.trainUnit(b, ordre.troupe));
+    }
+    case 'annulerFile': {
+      const b = batiment();
+      if (!b || !Number.isInteger(ordre.rang)) return refus('file inconnue');
+      // (Le temps que l'ordre arrive, la file a pu avancer d'un cran : on retire ce que le joueur a touché, pas son voisin.)
+      let rang = ordre.rang;
+      if (ordre.quoi !== undefined) while (rang >= 0 && (!b.queue[rang] || b.queue[rang].id !== ordre.quoi)) rang--;
+      if (rang < 0) return fait(false);
+      world.cancelProduction(b, rang);
+      return fait(true);
+    }
+    case 'age': {
+      const b = batiment();
+      return b ? fait(world.advanceAge(b)) : refus('bâtiment inconnu');
+    }
+    case 'recherche': {
+      const b = batiment();
+      if (!b || !Object.hasOwn(TECHS, ordre.tech) || (world.enLigne && !sEtudieIci(b, ordre.tech))) return refus('bâtiment ou recherche inconnus');
+      return fait(world.researchTech(b, ordre.tech));
+    }
+    case 'ralliement': {
+      const b = batiment();
+      if (!b || !fini(ordre.x) || !fini(ordre.y)) return refus('ralliement illisible');
+      const cible = vise();
+      return fait(world.setRally(b, X(), Y(), cible && cible.playerIndex !== place ? null : cible));
     }
     case 'batir': {
-      if (!BUILDING_TYPES[ordre.batiment] || !Number.isInteger(ordre.tx) || !Number.isInteger(ordre.ty)) return refus('chantier illisible');
-      world.placeBuilding(place, ordre.batiment, ordre.tx, ordre.ty, lesSiennes(world, place, ordre.unites, 'unit'));
-      return { ok: true };
+      if (!Object.hasOwn(BUILDING_TYPES, ordre.batiment) || !Number.isInteger(ordre.tx) || !Number.isInteger(ordre.ty)) return refus('chantier illisible');
+      return fait(world.placeBuilding(place, ordre.batiment, ordre.tx, ordre.ty, unites()));
     }
     case 'rempart': {
-      const lire = (liste) => (Array.isArray(liste) && liste.length <= 400
+      const lire = (liste) => (Array.isArray(liste) && liste.length <= CASES_MAX
         && liste.every((c) => Array.isArray(c) && Number.isInteger(c[0]) && Number.isInteger(c[1])) ? liste.map(([tx, ty]) => ({ tx, ty })) : null);
       const cases = lire(ordre.cases || []), portails = lire(ordre.portails || []);
       if (!cases || !portails || !(cases.length + portails.length)) return refus('ligne illisible');
-      world.remparts.poser(place, cases, portails, lesSiennes(world, place, ordre.unites, 'unit'));
-      return { ok: true };
+      return fait(world.remparts.poser(place, cases, portails, unites()));
     }
     case 'verrou': {
       const b = batiment();
       if (!b || !b.def.portail) return refus('portail inconnu');
-      world.remparts.verrouiller(b, !!ordre.ferme);
-      return { ok: true };
+      return fait(world.remparts.verrouiller(b, !!ordre.ferme));
     }
-    case 'age': {
+    case 'annulerChantier': {
       const b = batiment();
-      if (!b) return refus('bâtiment inconnu');
-      world.advanceAge(b);
-      return { ok: true };
+      if (!b) return refus('chantier inconnu');
+      return fait(b.def.rempart ? world.remparts.annulerLigne(b) : world.cancelConstruction(b));
     }
-    case 'recherche': {
+    case 'raser': {
       const b = batiment();
-      if (!b || !TECHS[ordre.tech]) return refus('bâtiment ou recherche inconnus');
-      world.researchTech(b, ordre.tech);
-      return { ok: true };
-    }
-    case 'attitude': {
-      const unites = lesSiennes(world, place, ordre.unites, 'unit');
-      if (!unites.length || !STANCES[ordre.attitude]) return refus('attitude inconnue');
-      world.setStance(unites, ordre.attitude);
-      return { ok: true };
-    }
-    case 'repartition':
-      if (ordre.parts !== null && !partsLisibles(ordre.parts)) return refus('parts illisibles');
-      world.repartirOuvriers(place, ordre.parts);
-      return { ok: true };
-    case 'ralliement': {
-      const b = batiment();
-      if (!b || !fini(ordre.x) || !fini(ordre.y)) return refus('ralliement illisible');
-      world.setRally(b, ordre.x, ordre.y);
-      return { ok: true };
+      return b && b.complete ? fait(world.raserBatiment(b)) : refus('bâtiment inconnu');
     }
     case 'consigne':
-      return world.consigner(place, ordre.allie, ordre.consigne, ordre.x, ordre.y) ? { ok: true } : refus('consigne refusée');
+      return world.consigner(place, ordre.allie, ordre.consigne, ordre.x, ordre.y) ? fait(true) : refus('consigne refusée');
     case 'pouvoir': {
       const deux = ordre.x2 !== undefined && ordre.x2 !== null;
       if (ordre.geste !== 'rage' && (!fini(ordre.x) || !fini(ordre.y) || (deux && (!fini(ordre.x2) || !fini(ordre.y2))))) return refus('pouvoir illisible');
-      return world.pouvoirs.lancer(place, ordre.geste, ordre.x || 0, ordre.y || 0, deux ? ordre.x2 : null, deux ? ordre.y2 : null) ? { ok: true } : refus('pouvoir refusé');
+      return world.pouvoirs.lancer(place, ordre.geste, ordre.x || 0, ordre.y || 0, deux ? ordre.x2 : null, deux ? ordre.y2 : null) ? fait(true) : refus('pouvoir refusé');
     }
+    case 'quitter':
+      return fait(world.enLigne ? world.quitter(place) : world.resign(place));
     default:
       return refus('type inconnu');
   }
 }
+
+/** Ce camp voit-il cette entité — ne serait-ce qu'une case d'un bâtiment ? */
+export function seVoit(world, place, e) {
+  if (world.allies(e.playerIndex, place)) return true;
+  if (e.kind !== 'building') return world.voit(place, e.x, e.y);
+  for (let y = e.ty; y < e.ty + e.size; y++) for (let x = e.tx; x < e.tx + e.size; x++) if (world.voit(place, (x + 0.5) * TILE, (y + 0.5) * TILE)) return true;
+  return false;
+}
+
+// Cette troupe se forme-t-elle dans ce bâtiment, cette recherche s'y fait-elle ? (L'interface ne montre que les bons boutons ; le réseau, lui, peut dire n'importe quoi.)
+const sortDIci = (b, troupe) => (b.def.trains || []).includes(troupe);
+const sEtudieIci = (b, tech) => (b.def.techs || []).includes(tech) || (b.type === 'towncenter' && tech === 'wheelbarrow');
 
 /**
  * Le journal d'une partie : ses ordres, rangés par pas de simulation. C'est ce

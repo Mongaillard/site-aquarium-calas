@@ -54,12 +54,15 @@ import { brancherLesCartes } from './cartes.js';
 import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
 import { Atelier } from './atelier.js';
 import { DENSITE } from './modele3d.js';
+import { Guichet } from './guichet.js';
 
 // La langue d'abord : les textes que la page porte en dur sont traduits avant
 // que le code n'y pose quoi que ce soit (js/langue.js). En français, rien ne bouge.
 traduireLaPage();
 
 const DT = 1 / TICKS_PER_SECOND;
+/** Les identifiants de ces entités : ce qu'un ordre en dit (js/ordres.js). */
+const ids = (entites) => entites.map((e) => e.id);
 const MAX_CATCHUP = 5;
 /** Images par seconde quand rien ne bouge : menu de pause ouvert, partie finie (voir Game.imageDue). */
 const IMAGES_FIGEES = 4;
@@ -164,6 +167,9 @@ class Game {
     // Reprise d'une partie interrompue : le monde vient de la sauvegarde.
     const repris = options.restore ? restoreWorld(options.restore) : null;
     this.world = repris || new World(options);
+    // La partie en ligne qui relaie les ordres (js/en-ligne.js), ou null : seul, ils s'exécutent sur-le-champ.
+    this.enLigne = options.ligne || null;
+    this.guichet = new Guichet(this.world, this.enLigne);
     // Partie classée (elle compte pour l'Elo, la ligue et les coffres) : dit au
     // lancement, et gardé par la sauvegarde pour une partie reprise.
     this.classee = !!(options.classee || (options.restore && options.restore.classee));
@@ -228,7 +234,7 @@ class Game {
     this.renderer.alertes = this.foyers.liste;
     this.idleNoticeCooldown = 0;
     this.running = true;
-    this.world.players[this.world.humanIndex].autoWorkers = loadAutoWorkers();
+    this.donner({ type: 'ouvriersAuto', oui: loadAutoWorkers() });
 
     const home = this.world.buildings.find(
       (b) => b.playerIndex === this.world.humanIndex && b.type === 'towncenter');
@@ -850,6 +856,9 @@ class Game {
     return this.vue.viser(screenX, screenY, { gisements: enMain });
   }
 
+  /** Tout ce que le joueur demande au monde passe par là (js/guichet.js). `suite` : appelée quand c'est fait, avec ce que cela a donné. */
+  donner(ordre, suite = null) { return this.guichet.donner(ordre, suite); }
+
   tapAt(screenX, screenY, isDouble) {
     const p = this.camera.tour ? this.pointVise(screenX, screenY) : this.camera.screenToWorld(screenX, screenY);
     this.audio.resume();
@@ -862,14 +871,15 @@ class Game {
       this.consigneArmee = false;
       this.ui.setBuildHint('');
       const allie = this.allieOrdinateur();
-      if (allie && this.world.consigner(this.world.humanIndex, allie.index, 'attaquer', p.x, p.y)) {
-        this.audio.play('order');
-        this.annoncerConsigne(allie, 'attaquer');
-      } else this.audio.play('error');
+      if (!allie) { this.audio.play('error'); return; }
+      this.donner({ type: 'consigne', allie: allie.index, consigne: 'attaquer', x: p.x, y: p.y }, (fait) => {
+        if (fait) { this.audio.play('order'); this.annoncerConsigne(allie, 'attaquer'); } else this.audio.play('error');
+      });
       return;
     }
     if (this.rallyArmed && this.selection.length === 1 && this.selection[0].kind === 'building') {
-      this.world.setRally(this.selection[0], p.x, p.y);
+      const [b] = this.selection, vise = this.world.entityAt(p.x, p.y, b.playerIndex);
+      this.donner({ type: 'ralliement', batiment: b.id, x: p.x, y: p.y, cible: vise ? vise.id : null });
       this.rallyArmed = false;
       this.ui.setBuildHint('');   // la consigne restait affichée, par-dessus les notifications
       this.audio.play('order');
@@ -884,7 +894,7 @@ class Game {
     if (this.attackMoveArmed && ownUnits.length > 0) {
       this.attackMoveArmed = false;
       this.ui.setBuildHint('');
-      this.world.formationMove(ownUnits, p.x, p.y, true);
+      this.donner({ type: 'marche', unites: ids(ownUnits), x: p.x, y: p.y });
       this.pingOrder(p.x, p.y, '#ff9b6b');
       this.audio.play('order');
       this.ui.refreshSelection(true);
@@ -899,12 +909,12 @@ class Game {
       if (shelter && shelter.kind === 'unit' && shelter.def.transport && ownUnits.length) {
         this.embarquer(ownUnits, shelter);
       } else if (shelter && shelter.kind === 'building' && shelter.def.garrison && ownUnits.length) {
-        const sent = this.world.garrisonUnits(ownUnits, shelter);
-        if (sent > 0) {
+        this.donner({ type: 'abriter', unites: ids(ownUnits), batiment: shelter.id }, (sent) => {
+          if (!(sent > 0)) return;
           this.ui.toast(txt`${sent} unité(s) se mettent à l'abri`);
           this.audio.play('order');
           this.vibrate(10);
-        }
+        });
       } else {
         this.ui.toast(txt`Touchez un ${nomDe('towncenter', this.civ)} ou une tour`, 'error');
         this.audio.play('error');
@@ -966,14 +976,17 @@ class Game {
       // les villageois).
       if (entity.kind === 'building' && entity.def.garrison && !entity.def.trains && ownUnits.length > 0
           && ownUnits.every((u) => !u.isVillager && entity.canGarrison(u))) {
-        const sent = this.world.garrisonUnits(ownUnits, entity);
-        if (sent > 0) {
+        // (Plein, il n'abrite plus personne : l'appui le sélectionne, comme un autre.)
+        let partis = true;
+        this.donner({ type: 'abriter', unites: ids(ownUnits), batiment: entity.id }, (sent) => {
+          partis = sent > 0;
+          if (!partis) return;
           this.ui.toast(txt`${sent} unité(s) se mettent à l'abri`);
           this.audio.play('order');
           this.pingOrder(entity.x, entity.y, '#c39bf6');
           this.ui.refreshSelection(true);
-          return;
-        }
+        });
+        if (partis) return;
       }
       // Des troupes en main, un de ses navires sous le doigt, de la place à bord : elles embarquent.
       // (Le double appui, lui, sélectionne le navire.)
@@ -1100,7 +1113,28 @@ class Game {
     if (units.length === 0) return;
     if (this.guide) this.guide.noter('ordre');
     // Hors combat, les soldats rendront les coups en chemin ; en plein combat, le même geste reste un repli.
-    const result = this.world.commandUnits(units, worldX, worldY, { tolerance: this.tapTolerance(), cible, garde: !this.world.auCombat(units) });
+    // Ce qui est visé se lit ici, sur l'écran du joueur : l'ordre le porte, et le monde n'a plus rien à deviner.
+    let vise = cible || this.world.cibleDe(this.world.humanIndex, worldX, worldY, this.tapTolerance());
+    if (vise && this.world.enLigne && !this.renderer.isEntityVisible(vise)) vise = null;   // (en ligne, le doigt ne trouve pas ce que le brouillard cache)
+    const ordre = { type: 'aller', unites: ids(units), x: worldX, y: worldY, cible: vise ? vise.id : null, garde: !this.world.auCombat(units) };
+    // En ligne, l'ordre s'exécute un peu plus tard : la marque et le son, eux, n'attendent pas.
+    if (this.guichet.differe) {
+      if (this.donner(ordre, (result) => { if (result) this.direOrdre(result); })) this.montrerOrdre(worldX, worldY, this.natureProbable(units, vise, worldX, worldY));
+      return;
+    }
+    this.donner(ordre, (result) => { this.direOrdre(result); this.montrerOrdre(worldX, worldY, result ? result.kind : 'move'); });
+  }
+
+  /** En ligne, avant que l'ordre s'exécute : ce qu'il sera, à la couleur près de sa marque au sol. */
+  natureProbable(units, vise, x, y) {
+    const moi = this.world.humanIndex;
+    if (vise && !this.world.allies(vise.playerIndex, moi)) return vise.isAnimal ? 'hunt' : 'attack';
+    if (vise && vise.playerIndex === moi && vise.kind === 'building' && !vise.complete && units.some((u) => u.isVillager)) return 'build';
+    return units.some((u) => u.isVillager) && this.world.resourceNear(x, y) ? 'gather' : 'move';
+  }
+
+  /** Dit au joueur ce que son ordre a donné. */
+  direOrdre(result) {
     // Retour explicite : sur un petit écran, on ne voit pas d'un coup d'œil
     // que le groupe s'est étalé sur plusieurs arbres.
     if (result && result.kind === 'gather' && result.res && result.res.banc) {
@@ -1130,11 +1164,15 @@ class Game {
         ? txt`${bete.def.name} : abattage, ${bete.def.food} de nourriture`
         : txt`Chasse au ${bete.def.name.toLowerCase()} : ${bete.def.food} de nourriture`);
     }
+  }
+
+  /** La réponse au doigt : une marque au sol, de la couleur de l'ordre, et un son. */
+  montrerOrdre(worldX, worldY, nature) {
     const colors = {
       attack: '#ff6b6b', hunt: '#ff9b6b', gather: '#ffd166', build: '#8ecae6',
       livrer: '#ffd166', repair: '#8ecae6', garrison: '#c39bf6', embarquer: '#c39bf6', debarquer: '#9bf6a0', move: '#9bf6a0', heal: '#8ff0c0',
     };
-    this.pingOrder(worldX, worldY, colors[result ? result.kind : 'move'] || '#9bf6a0');
+    this.pingOrder(worldX, worldY, colors[nature] || '#9bf6a0');
     this.audio.play('order');
     this.vibrate(8);
   }
@@ -1231,14 +1269,14 @@ class Game {
     const units = this.selection.filter(
       (e) => e.kind === 'unit' && e.playerIndex === this.world.humanIndex);
     if (units.length === 0) return;
-    this.world.setStance(units, stanceId);
+    this.donner({ type: 'attitude', unites: ids(units), attitude: stanceId }, () => this.ui.refreshSelection(true));
     this.audio.play('click');
-    this.ui.refreshSelection(true);
   }
 
   /** Cloche du village : tout le monde à l'abri, ou tout le monde dehors. */
-  ringTownBell() {
-    const result = this.world.ringTownBell(this.world.humanIndex);
+  ringTownBell() { this.donner({ type: 'cloche' }, (result) => { if (result) this.direCloche(result); }); }
+
+  direCloche(result) {
     if (result.sheltered > 0) {
       // Abris pleins : on dit combien restent dehors, au lieu de les compter à l'abri.
       this.ui.toast(result.sansPlace > 0
@@ -1258,24 +1296,27 @@ class Game {
   }
 
   releaseGarrison(building) {
-    const released = this.world.releaseGarrison(building);
-    if (released.length === 0) this.audio.play('error');
-    else this.audio.play('order');
-    this.ui.refreshSelection(true);
+    this.donner({ type: 'liberer', batiment: building.id }, (released) => {
+      this.audio.play(released && released.length ? 'order' : 'error');
+      this.ui.refreshSelection(true);
+    });
   }
 
   // --- Les troupes à bord des navires (js/transport.js) ---------------------
 
-  /** Ces troupes montent à bord de ce navire. Rend faux si aucune n'est partie. */
+  /** Ces troupes montent à bord de ce navire. Rend faux si aucune n'est partie (en ligne, on ne le sait pas encore). */
   embarquer(units, navire) {
-    const partis = this.world.transport.embarquer(units, navire);
-    if (partis === 0) { this.audio.play('error'); return false; }
-    this.direEmbarquement(partis);
-    this.audio.play('order');
-    this.vibrate(10);
-    this.pingOrder(navire.x, navire.y, '#c39bf6');
-    this.ui.refreshSelection(true);
-    return true;
+    let parties = true;
+    this.donner({ type: 'embarquer', unites: ids(units), navire: navire.id }, (partis) => {
+      parties = partis > 0;
+      if (!parties) { this.audio.play('error'); return; }
+      this.direEmbarquement(partis);
+      this.audio.play('order');
+      this.vibrate(10);
+      this.pingOrder(navire.x, navire.y, '#c39bf6');
+      this.ui.refreshSelection(true);
+    });
+    return parties;
   }
 
   direEmbarquement(partis) {
@@ -1287,23 +1328,24 @@ class Game {
 
   /** Le bouton « Embarquer » d'un navire : il appelle les soldats au repos tout près. */
   appelerABord(navires) {
-    let partis = 0;
-    for (const n of navires) partis += this.world.transport.appeler(n);
-    if (partis > 0) { this.audio.play('order'); this.ui.toast(txt`${partis} montent à bord`); }
-    else { this.audio.play('error'); this.ui.toast(txt('Aucun soldat au repos tout près : sélectionnez vos troupes, puis touchez le navire'), 'error'); }
-    this.ui.refreshSelection(true);
+    this.donner({ type: 'appeler', navires: ids(navires) }, (partis) => {
+      if (partis > 0) { this.audio.play('order'); this.ui.toast(txt`${partis} montent à bord`); }
+      else { this.audio.play('error'); this.ui.toast(txt('Aucun soldat au repos tout près : sélectionnez vos troupes, puis touchez le navire'), 'error'); }
+      this.ui.refreshSelection(true);
+    });
   }
 
   /** Le bouton « Débarquer » : à la rive la plus proche. */
   debarquer(navires) {
-    let a = 0;
-    for (const n of navires) if (this.world.transport.debarquer(n)) a += n.garrison.length;
-    if (a > 0) { this.audio.play('order'); this.ui.toast(txt('Cap sur la rive la plus proche')); } else this.audio.play('error');
-    this.ui.refreshSelection(true);
+    this.donner({ type: 'debarquer', navires: ids(navires) }, (a) => {
+      if (a > 0) { this.audio.play('order'); this.ui.toast(txt('Cap sur la rive la plus proche')); } else this.audio.play('error');
+      this.ui.refreshSelection(true);
+    });
   }
 
   stopSelection() {
-    for (const e of this.selection) if (e.kind === 'unit') e.stop();
+    const unites = this.selection.filter((e) => e.kind === 'unit' && e.playerIndex === this.world.humanIndex);
+    if (unites.length) this.donner({ type: 'arreter', unites: ids(unites) }, () => this.ui.refreshSelection(true));
     this.desarmer();   // l'ordre armé tombe avec sa consigne (« Touchez la zone à attaquer » restait)
     this.ui.refreshSelection(true);
   }
@@ -1458,10 +1500,9 @@ class Game {
   lancerLePouvoir(geste, x = 0, y = 0, x2 = null, y2 = null) {
     const p = this.world.pouvoirs, moi = this.world.humanIndex, raison = p.obstacle(moi, geste, x, y, x2, y2);
     if (raison) { this.refuserLePouvoir(geste, raison); return false; }
-    p.lancer(moi, geste, x, y, x2, y2);
+    this.donner({ type: 'pouvoir', geste, x, y, x2, y2 }, () => this.ui.pouvoir.rafraichir());
     this.desarmer();
     this.vibrate([14, 40, 24]);
-    this.ui.pouvoir.rafraichir();
     return true;
   }
 
@@ -1534,13 +1575,14 @@ class Game {
 
   /** Qui récolte quoi, en pourcentage ; null : on ne tient plus de parts (js/parts.js). */
   repartirOuvriers(parts) {
-    const r = this.world.repartirOuvriers(this.world.humanIndex, parts);
-    if (!r) return;
-    if (!parts) { this.ui.toast(txt`Répartition arrêtée : vos ${this.ouvrier(2)} restent à leur poste`); return; }
-    this.audio.play('order');
-    this.vibrate(10);
-    const labels = { food: txt('nourriture'), wood: txt('bois'), gold: txt('or') };
-    for (const t of r.manque) this.ui.toast(txt`Plus de ${labels[t]} à portée — construisez une ferme ou explorez`, 'warn');
+    this.donner({ type: 'repartition', parts }, (r) => {
+      if (!r) return;
+      if (!parts) { this.ui.toast(txt`Répartition arrêtée : vos ${this.ouvrier(2)} restent à leur poste`); return; }
+      this.audio.play('order');
+      this.vibrate(10);
+      const labels = { food: txt('nourriture'), wood: txt('bois'), gold: txt('or') };
+      for (const t of r.manque) this.ui.toast(txt`Plus de ${labels[t]} à portée — construisez une ferme ou explorez`, 'warn');
+    });
   }
 
   /** Un second doigt se pose, ou le système reprend la main : le geste en cours ne trace rien. */
@@ -1569,15 +1611,19 @@ class Game {
     const debut = trace.plan.cases.find((c) => BUILDING_TYPES[c.etat]);
     const choisis = this.selection.filter((e) => e.kind === 'unit' && e.isVillager);
     const crew = choisis.length ? choisis : this.pickNearestVillagers(debut.tx, debut.ty, payes > 12 ? 3 : 2);
-    const { poses, manque } = this.world.remparts.poser(this.world.humanIndex, trace.cases(), trace.portails(), crew);
-    if (!poses.length) return;
-    this.audio.play('place');
-    this.vibrate(14);
-    const ouvriers = accord(crew.length, 'ouvrier', 'ouvriers');
-    this.ui.toast(manque > 0
-      ? txt`Rempart lancé en partie (${poses.length} sur ${poses.length + manque}) : ressources insuffisantes pour la suite`
-      : txt`Rempart lancé — ${crew.length} ${ouvriers}`, manque > 0 ? 'warn' : 'info');
-    this.cancelBuild();
+    const paires = (cases) => cases.map((c) => [c.tx, c.ty]);
+    this.donner({ type: 'rempart', cases: paires(trace.cases()), portails: paires(trace.portails()), unites: ids(crew) }, (effet) => {
+      if (!effet || !effet.poses.length) return;
+      const { poses, manque } = effet;
+      this.audio.play('place');
+      this.vibrate(14);
+      const ouvriers = accord(crew.length, 'ouvrier', 'ouvriers');
+      this.ui.toast(manque > 0
+        ? txt`Rempart lancé en partie (${poses.length} sur ${poses.length + manque}) : ressources insuffisantes pour la suite`
+        : txt`Rempart lancé — ${crew.length} ${ouvriers}`, manque > 0 ? 'warn' : 'info');
+      if (!this.guichet.differe) this.cancelBuild();
+    });
+    if (this.guichet.differe) this.cancelBuild();   // (le tracé est parti : l'écran se libère sans attendre)
   }
 
   updateGhost(screenX, screenY) {
@@ -1645,8 +1691,8 @@ class Game {
     const crew = builders.length ? builders : this.pickNearestVillagers(tx, ty, 2);
     // Qui était déjà sur un chantier ? Pour eux, la pose s'ajoute à la file.
     const dejaOccupes = crew.filter((v) => v.state === 'build').length;
-    const site = this.world.placeBuilding(this.world.humanIndex, type, tx, ty, crew);
-    if (site) {
+    this.donner({ type: 'batir', batiment: type, tx, ty, unites: ids(crew) }, (site) => {
+      if (!site) return;
       this.audio.play('place');
       this.vibrate(14);
       const fiche = ficheDe(type, this.civ);
@@ -1655,8 +1701,9 @@ class Game {
       this.ui.toast(dejaOccupes === crew.length && crew.length > 0
         ? txt`${nom} ajouté${fiche.fem ? 'e' : ''} à la file — ${crew.length} ${ouvriers}`
         : txt`${nom} lancé${fiche.fem ? 'e' : ''} — ${crew.length} ${ouvriers}`);
-      this.cancelBuild();
-    }
+      if (!this.guichet.differe) this.cancelBuild();
+    });
+    if (this.guichet.differe) this.cancelBuild();   // (un second toucher poserait le même une seconde fois)
   }
 
   pickNearestVillagers(tx, ty, count) {
@@ -1686,10 +1733,11 @@ class Game {
       return;
     }
     // Un morceau de rempart : toute la suite pas encore commencée s'annule avec lui.
-    if (building.def.rempart ? this.world.remparts.annulerLigne(building) : this.world.cancelConstruction(building)) {
+    this.donner({ type: 'annulerChantier', batiment: building.id }, (annule) => {
+      if (!annule) return;
       this.ui.toast(txt('Chantier annulé, ressources rendues'));
-      this.setSelection([]);
-    }
+      if (this.selection.includes(building)) this.setSelection([]);
+    });
   }
 
   /** Destruction demandée une première fois, en attente de confirmation (sinon null). */
@@ -1717,40 +1765,53 @@ class Game {
     }
     this.demolitionArmee = null;
     // Les occupants sortent, la file payée est rendue (voir World.raserBatiment).
-    const { sortis, rembourse } = this.world.raserBatiment(building);
-    const fiche = ficheDe(building.type, building.player.civ);
-    const suites = [];
-    if (sortis > 0) suites.push(txt`${sortis} unité(s) sortie(s)`);
-    if (rembourse) suites.push(txt('file remboursée'));
-    this.ui.toast(txt`${fiche.name} détruit${fiche.fem ? 'e' : ''}${suites.length ? ' — ' + suites.join(', ') : ''}`);
-    this.setSelection([]);
+    this.donner({ type: 'raser', batiment: building.id }, (effet) => {
+      if (!effet) return;
+      const { sortis, rembourse } = effet, fiche = ficheDe(building.type, building.player.civ);
+      const suites = [];
+      if (sortis > 0) suites.push(txt`${sortis} unité(s) sortie(s)`);
+      if (rembourse) suites.push(txt('file remboursée'));
+      this.ui.toast(txt`${fiche.name} détruit${fiche.fem ? 'e' : ''}${suites.length ? ' — ' + suites.join(', ') : ''}`);
+      if (this.selection.includes(building)) this.setSelection([]);
+    });
   }
 
   /** Le portail : verrouillé, il reste fermé même pour les siens. */
   verrouiller(building, oui) {
-    if (!this.world.remparts.verrouiller(building, oui)) return;
-    this.vibrate(10);
-    this.ui.toast(oui ? txt('Portail verrouillé : personne ne passe') : txt('Portail déverrouillé'));
-    this.ui.refreshSelection(true);
+    this.donner({ type: 'verrou', batiment: building.id, ferme: !!oui }, (fait) => {
+      if (!fait) return;
+      this.vibrate(10);
+      this.ui.toast(oui ? txt('Portail verrouillé : personne ne passe') : txt('Portail déverrouillé'));
+      this.ui.refreshSelection(true);
+    });
   }
 
   /** Un portail à la place de ce morceau de mur. */
   ouvrirUnPortail(mur) {
     const crew = this.pickNearestVillagers(mur.tx, mur.ty, 2);
-    const site = this.world.placeBuilding(this.world.humanIndex, 'portail', mur.tx, mur.ty, crew);
-    if (!site) { this.audio.play('error'); return; }
-    this.audio.play('place');
-    this.setSelection([site]);
+    this.donner({ type: 'batir', batiment: 'portail', tx: mur.tx, ty: mur.ty, unites: ids(crew) }, (site) => {
+      if (!site) { this.audio.play('error'); return; }
+      this.audio.play('place');
+      if (!this.selection.length || this.selection.includes(mur) || !this.guichet.differe) this.setSelection([site]);
+    });
   }
 
   trainUnit(building, unitType) {
-    this.world.trainUnit(building, unitType);
+    this.donner({ type: 'former', batiment: building.id, troupe: unitType }, () => this.ui.refreshSelection(true));
     if (this.guide) this.guide.noter('formation');
     prevoirTroupe(unitType, building.player.civ);   // ses planches se chargent pendant la formation
   }
-  researchTech(building, techId) { this.world.researchTech(building, techId); }
+  /** Retirer de la file ce qui s'y trouve à ce rang : payé, il est rendu. */
+  annulerFile(building, rang) {
+    const quoi = building.queue[rang];
+    if (quoi) this.donner({ type: 'annulerFile', batiment: building.id, rang, quoi: quoi.id }, () => this.ui.refreshSelection(true));
+  }
+  researchTech(building, techId) { this.donner({ type: 'recherche', batiment: building.id, tech: techId }, () => this.ui.refreshSelection(true)); }
   advanceAge(building) {
-    if (this.world.advanceAge(building)) this.ui.toast(txt('Passage à l’âge suivant lancé…'), 'good');
+    this.donner({ type: 'age', batiment: building.id }, (parti) => {
+      if (parti) this.ui.toast(txt('Passage à l’âge suivant lancé…'), 'good');
+      this.ui.refreshSelection(true);
+    });
   }
 
   // --- Ouvriers : c'est le joueur qui affecte -------------------------------
@@ -1832,12 +1893,15 @@ class Game {
       const d = dist2(v.x, v.y, rx, ry);
       if (d < bestD) { bestD = d; best = v; }
     }
-    if (!best || !this.world.assignVillager(best, type)) {
+    let parti = !!best;
+    const rien = () => {
+      parti = false;
       const labels = { food: txt('nourriture'), wood: txt('bois'), gold: txt('or') };
       this.ui.toast(type === POUSSIERE ? txt('Aucun puits d’étoiles à portée : explorez') : txt`Plus de ${labels[type]} à portée — construisez une ferme ou explorez`, 'warn');
       this.audio.play('error');
-      return false;
-    }
+    };
+    if (!best) rien(); else this.donner({ type: 'affecter', unite: best.id, ressource: type }, (fait) => { if (!fait) rien(); });
+    if (!parti) return false;
     this.audio.play('order');
     this.vibrate(8);
     return true;
@@ -1848,7 +1912,7 @@ class Game {
    * `site` fixe la destination (bouton du panneau) ; sinon on laisse le monde
    * choisir le chantier qui manque le plus de bras.
    */
-  assignWorkerToSite(pool, site = null) {
+  assignWorkerToSite(pool, site = null, suite = null) {
     const sites = site ? [site] : this.constructionSites();
     if (sites.length === 0) {
       this.ui.toast(txt('Aucun chantier en cours — posez un bâtiment d’abord'), 'warn');
@@ -1863,11 +1927,14 @@ class Game {
         if (d < bestD) { bestD = d; best = v; }
       }
     }
-    if (!best || !this.world.assignBuilder(best, sites)) {
+    let parti = !!best;
+    const rien = () => {
+      parti = false;
       this.ui.toast(txt`Aucun ${this.ouvrier()} ne peut rejoindre le chantier`, 'warn');
       this.audio.play('error');
-      return false;
-    }
+    };
+    if (!best) rien(); else this.donner({ type: 'renfort', unite: best.id, chantiers: ids(sites) }, (fait) => { if (fait) suite?.(); else rien(); });
+    if (!parti) return false;
     this.audio.play('order');
     this.vibrate(8);
     return true;
@@ -1877,10 +1944,10 @@ class Game {
   reinforceSite(site) {
     const pool = this.availableWorkers('build');
     if (!pool) return false;
-    if (!this.assignWorkerToSite(pool, site)) return false;
-    const n = this.world.buildersOn(site);
-    this.ui.toast(txt`Ouvrier envoyé — ${n} ${accord(n, 'ouvrier', 'ouvriers')} sur ce chantier`, 'good');
-    return true;
+    return this.assignWorkerToSite(pool, site, () => {
+      const n = this.world.buildersOn(site);
+      this.ui.toast(txt`Ouvrier envoyé — ${n} ${accord(n, 'ouvrier', 'ouvriers')} sur ce chantier`, 'good');
+    });
   }
 
   /** Retire un villageois d'un poste : il redevient disponible. */
@@ -1889,7 +1956,7 @@ class Game {
     if (group.length === 0) return false;
     // On libère en priorité quelqu'un qui n'a rien dans les bras.
     const target = group.find((v) => v.carry.amount < 1) || group[0];
-    target.stop();
+    this.donner({ type: 'arreter', unites: [target.id] });
     // (Des parts tenues le renverraient aussitôt au travail : la main du joueur passe avant.)
     if (this.world.players[this.world.humanIndex].parts) this.repartirOuvriers(null);
     this.audio.play('click');
@@ -1905,7 +1972,7 @@ class Game {
   ouvrier(n = 1) { return nomDe('villager', this.civ, n).toLowerCase(); }
 
   setAutoWorkers(on) {
-    this.world.players[this.world.humanIndex].autoWorkers = !!on;
+    this.donner({ type: 'ouvriersAuto', oui: !!on });
     saveAutoWorkers(!!on);
     this.ui.toast(on
       ? txt('Réaffectation automatique activée')
@@ -1956,7 +2023,7 @@ class Game {
       if (batiment.complete) this.demolish(batiment); else this.cancelConstruction(batiment);
       return;
     }
-    for (const e of mine) this.world.killEntity(e, null, false);
+    if (mine.length) this.donner({ type: 'renvoyer', unites: ids(mine) });
     this.setSelection([]);
   }
 
@@ -2017,11 +2084,12 @@ class Game {
       this.ui.setBuildHint(txt('Touchez l’endroit que votre allié doit attaquer'));
       return;
     }
-    if (this.world.consigner(this.world.humanIndex, allie.index, type)) {
+    this.donner({ type: 'consigne', allie: allie.index, consigne: type }, (fait) => {
+      if (!fait) { this.audio.play('error'); return; }
       this.audio.play('order');
       if (type === 'defendre') this.annoncerConsigne(allie, type);
       else this.ui.toast(txt('Votre allié reprend sa conduite'), 'good');
-    } else this.audio.play('error');
+    });
   }
 
   /**
@@ -2074,8 +2142,8 @@ class Game {
   resign() {
     this.paused = false;
     this.ui.hideModal();
-    this.world.resign();
-    if (!this.tutoriel) clearSave();
+    this.donner({ type: 'quitter' });
+    if (!this.tutoriel && !this.enLigne) clearSave();
   }
 
   restart() {
