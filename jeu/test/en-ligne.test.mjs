@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { ouvrirLeRelais } from '../serveur/local.mjs';
+import { RELAIS } from '../js/en-ligne-config.js';
 
 const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PHOTOS = process.env.SHOT_DIR || null, LANGUE = process.env.LANGUE || 'fr';
 const GENRES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
@@ -40,6 +41,12 @@ const toucher = (p, quoi) => p.locator(`[data-act="${quoi}"]`).first().click();
 const attendre = (p, f, limite = 60000, arg = null) => p.waitForFunction(f, arg, { timeout: limite, polling: 200 }).then(() => true, () => false);
 
 const ana = await telephone('Ana', 'atlante'), bo = await telephone('Bo', 'orque');
+if (!RELAIS) {
+  let prises = 0; ana.on('websocket', () => { prises++; });
+  await ana.goto(page().split('?')[0], { waitUntil: 'domcontentloaded' });
+  await ana.waitForSelector('#btn-play:visible'); await ana.waitForTimeout(2000);
+  check('sans adresse de relais, l’accueil n’en montre rien, et rien ne se connecte', !(await ana.isVisible('#btn-ami')) && prises === 0);
+}
 console.log('--- Le salon ---');
 await ana.goto(page(), { waitUntil: 'domcontentloaded' });
 await ana.waitForSelector('#btn-ami:not(.hidden)');
