@@ -29,6 +29,17 @@ function rends(tout, reste, places, P, limite) {
   return Uint32Array.from([...pieces.values()].flatMap((q) => q.reste));
 }
 
+/** Les sommets les plus avancés dans chaque direction : une pointe de lance, le bout d'une crosse ne pèsent rien, mais la silhouette tient à eux. */
+function bouts(P) {
+  const garde = new Uint8Array(P.length / 3), N = 200;
+  for (let d = 0; d < N; d++) {
+    const y = 1 - (2 * d + 1) / N, q = Math.sqrt(1 - y * y), a = d * 2.399963, u = [q * Math.cos(a), y, q * Math.sin(a)];
+    let loin = -Infinity, qui = 0; for (let i = 0; i < garde.length; i++) { const l = P[3 * i] * u[0] + P[3 * i + 1] * u[1] + P[3 * i + 2] * u[2]; if (l > loin) { loin = l; qui = i; } }
+    for (let i = 0; i < garde.length; i++) if (P[3 * i] === P[3 * qui] && P[3 * i + 1] === P[3 * qui + 1] && P[3 * i + 2] === P[3 * qui + 2]) garde[i] = 1;   // (la couture de son image l'écrit deux fois)
+  }
+  return garde;
+}
+
 for (const nom of noms.length ? noms : Object.keys(registre)) {
   const r = registre[nom], PART = +(process.env.PART || (r.troupe ? 0.2 : 0.12)), ECART = +(process.env.ECART || (r.troupe ? 0.013 : 0.0032)), PLAFOND = +(process.env.PLAFOND || (r.troupe ? 0.3 : 0.48));
   if (r.vent || registre[`${nom}-loin`] || nom.endsWith('-loin') || r.i < 9000) continue;
@@ -36,7 +47,7 @@ for (const nom of noms.length ? noms : Object.keys(registre)) {
   if (DELICATS[nom] === 0) { fs.writeFileSync(`${dossier}/${nom}.bin`, zlib.deflateSync(brut, { level: 9 })); delete r.loin; continue; }
   const P = new Float32Array(r.n * 3), U = new Float32Array(r.n * 2);
   for (let i = 0; i < r.n; i++) { for (let c = 0; c < 3; c++) P[i * 3 + c] = r.min[c] + m.places[i * 4 + c] / 65535 * (r.max[c] - r.min[c]); for (let c = 0; c < 2; c++) U[i * 2 + c] = m.points[i * 2 + c] / 65535; }
-  const simplifie = (tout) => S.simplifyWithAttributes(tout, P, 3, U, 2, [0.5, 0.5], null, Math.floor(tout.length * PART / 3) * 3, Math.min(ECART, DELICATS[nom] ?? 1), ['Prune']);
+  const simplifie = (tout) => S.simplifyWithAttributes(tout, P, 3, U, 2, [0.5, 0.5], r.troupe ? bouts(P) : null, Math.floor(tout.length * PART / 3) * 3, Math.min(ECART, DELICATS[nom] ?? 1), ['Prune']);
   const allege = (tout) => { const [f, e] = simplifie(tout); return [rends(tout, f, m.places, P, Math.max(tout.length * PLAFOND, f.length + tout.length * 0.15)), e]; };
   let f, e = 0;
   if (r.pieces) {   // un rempart : chaque pièce à part, qu'elle garde sa plage de facettes

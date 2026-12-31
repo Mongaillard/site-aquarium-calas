@@ -314,7 +314,7 @@ try {
         return R;
       }, nom);
       const parts = (vu || []).map(({ corps: c, image: i }) => [c[1] / i[1], c[0] / i[0]]), pareil = (vu || []).every(({ corps: c, leger: l }) => Math.abs(l[1] / c[1] - 1) < 0.05 && Math.abs(l[0] / c[0] - 1) < 0.07), moyenne = (n) => parts.reduce((t, q) => t + q[n], 0) / parts.length;
-      check(`${nom} : la taille de son image dressée, de près comme de loin`, parts.length === 5 && Math.abs(moyenne(0) - 1) < 0.05 && Math.abs(moyenne(1) - 1) < 0.08 && parts.every(([h]) => Math.abs(h - 1) < 0.1) && pareil, vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(2)}/${l.toFixed(2)}`).join(' ')})` : 'son modèle n’arrive pas');
+      check(`${nom} : la taille de son image dressée, de près comme de loin`, parts.length === 5 && Math.abs(moyenne(0) - 1) < 0.05 && Math.abs(moyenne(1) - 1) < 0.08 && parts.every(([h]) => Math.abs(h - 1) < 0.1) && pareil, vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(2)}/${l.toFixed(2)}`).join(' ')})${pareil ? '' : ` ; sa version légère n’a pas la même silhouette : ${vu.map(({ corps: c, leger: l }) => `${(l[1] / c[1]).toFixed(2)}/${(l[0] / c[0]).toFixed(2)}`).join(' ')}`}` : 'son modèle n’arrive pas');
       const clarte = (vu || []).reduce((t, q) => t + q.clarte, 0) / parts.length;
       check(`${nom} : … et sa clarté`, Math.abs(clarte - 1) < 0.15, `×${clarte.toFixed(2)}${Math.abs(clarte - 1) < 0.15 ? '' : ` : son image est à éclaircir de ×${(1 / clarte).toFixed(2)} à l’atelier`}`);
     }
