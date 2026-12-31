@@ -26,6 +26,30 @@ def pyramide(n,porte=True):
     for k in range(n):
         d=3+2*k; L+=[''.join('#' if abs(x-mi)<=d and not(abs(x-mi)<=1 and porte and False) else '.' for x in range(W)),''.join('#' if abs(x-mi)<=d and abs(x-mi)!=2 else '.' for x in range(W))]
     return L
+def tapis(L_=520,H_=900):
+    """le tapis de selle du jaguar : bleu du camp usé, clefs d'or sur trois côtés entre deux filets, la plante de maïs au milieu"""
+    from PIL import ImageDraw
+    T=T_(L_,H_,NUIT*1.10); T.m[:]=1; T.h[:]=.22; c=13; bas=['######.','#....#.','#.##.#.','#..#.#.','####.##']; r=[''.join(q) for q in zip(*bas)]      # la clé : elle court le long du bord, couchée en bas, debout sur les côtés
+    A=np.zeros((H_,L_),bool); b=26; f=5; W,H=L_,H_
+    for d in(b,b+7*c+18):
+        A[:H-d,d:d+f]=1; A[:H-d,W-d-f:W-d]=1; A[H-d-f:H-d,d:W-d]=1
+    def clef(G,x0,y0):
+        for y,l in enumerate(G):
+            for x,ch in enumerate(l):
+                if ch=='#': A[max(0,y0+y*c):y0+(y+1)*c,x0+x*c:x0+(x+1)*c]=1
+    e=b+f+9
+    n=(W-2*e)//(7*c); x0=e+((W-2*e)-n*7*c)//2
+    for i in range(n): clef(bas,x0+i*7*c,H-e-5*c-12)
+    for i in range((H-e-7*c)//(7*c)): y=H-e-5*c-20-(i+1)*7*c; clef(r,e+8,y); clef([l[::-1] for l in r],W-e-5*c-8,y)
+    I=Image.fromarray((A*255).astype('u1')); d=ImageDraw.Draw(I); X,Y=W//2,int(H*.735)
+    def feuille(x,y,a,l,w):
+        P=[]; 
+        for s in(1,-1):
+            for t in(np.linspace(0,1,14) if s>0 else np.linspace(1,0,14)): q=w*np.sin(pi*t**.75)*s*(1+.35*(int(t*22)%2)); P.append((x+sin(a)*l*t+cos(a)*q,y-cos(a)*l*t+sin(a)*q))
+        d.polygon(P,fill=255)
+    d.line([(X,Y+46),(X,Y-250)],fill=255,width=7)
+    for i,(h,a,l) in enumerate(((20,1.15,92),(60,.98,122),(104,.80,130),(150,.62,118),(196,.42,96))): feuille(X,Y-h,a,l,9); feuille(X,Y-h,-a,l,9)
+    feuille(X,Y-215,0,92,10); A=np.asarray(I)>127; q=np.clip(edt(np.pad(A,2))[2:-2,2:-2]/4.5,0,1); T.c=np.where(A[...,None],OR*.88,T.c); T.h=np.where(A,.40+.45*q,T.h); us=flou(np.random.default_rng(5).normal(0,1,(H,W)),14); us/=us.std(); T.c=np.clip(T.c*(1-.16*np.clip(us,0,2)[...,None]),0,1); T.ecrit('tapis',.20)
 def grecque(c=14):
     """la bande des ourlets sur le coton écru : la clé rouge, un filet bleu au-dessus, deux filets rouges au-dessous ; se répète en largeur"""
     T=T_(8*c*8,15*c,CREME,rx=True); T.px(['#'],0,0,c,NUIT,repete=True); T.px(CLE,0,3*c,c,ROUGE,repete=True); T.px(['#'],0,12*c,c,ROUGE,repete=True); T.px(['##..'],0,14*c,c,NUIT,repete=True); T.ecrit('grecque')
@@ -143,4 +167,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tatouage=tatouage,carquois=carquois); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois); [F[k]() for k in(sys.argv[1:] or F)]

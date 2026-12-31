@@ -26,7 +26,8 @@ class Volume:
             a=P[k]; b=P[min(k+1,n-1)]; d=b-a; L2=max(d@d,1e-12); t=((S_-a[0])*d[0]+(Z-a[1])*d[1])/L2; tc=np.clip(t,0,1); q0,q1=S_-(a[0]+d[0]*tc),Z-(a[1]+d[1]*tc); L=L2**.5; u=d/L if n>1 else np.array([1.,0]); r=q0*q0+q1*q1; m=r<meil; meil=np.where(m,r,meil); T=np.where(m,k+tc,T); D=np.where(m,-q0*u[1]+q1*u[0],D); A=np.where(m,q0*u[0]+q1*u[1],A)
         I=lambda w:np.interp(T,np.arange(n),w).astype(np.float32)
         ep=np.where(D>0,I(av),I(ar)); X=v.x[h0:h1][:,None,None]-I(x0)[None]; larg=np.where(X>0,I(de)[None],I(dd)[None]); h=np.clip(D/ep,0,1); larg=larg*(1-I(eff)*h**1.4)[None]; c=I(cap); e=(np.abs(D/ep)**pui+np.abs(A/c)**pui)[None]+np.abs(X/larg)**pui
-        rho=e**(1/pui); return (slice(h0,h1),slice(i0,i1),slice(j0,j1)),((rho-1)*np.minimum(np.minimum(ep,c)[None],larg)).astype(np.float32)
+        rho=e**(1/pui); r=np.minimum(ep[None],larg); r=r+(np.minimum(r,c[None])-r)*(np.abs(A/c)[None]/(rho+1e-6) if getattr(v,'juste',False) else 1.)      # juste : l'épaisseur du bout ne compte qu'au bout (sinon le champ s'étale et laisse des crêtes)
+        return (slice(h0,h1),slice(i0,i1),slice(j0,j1)),((rho-1)*r).astype(np.float32)
     def plus(v,*a,k=.04,**o):
         a=list(a); zz=np.array(a[0],float)[:,1]
         if zz.max()<.70: a[1:]=[np.array(q,float)*1.10 for q in a[1:]]

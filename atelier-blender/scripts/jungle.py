@@ -55,9 +55,10 @@ def matieres_jungle(X):
     X.pl_r=plume_m('plume_r',ROUGE_P); X.pl_v=plume_m('plume_v',VERT_P); X.pl_b=plume_m('plume_b',tuple(x*1.15 for x in BLEU_S)); X.pl_e=plume_m('plume_e',(.58,.51,.40),(.055,.030,.016))
     X.b_pagne=tisse_('b_pagne_j','jun-pagne'); X.b_cadre=tisse_('b_cadre_j','jun-cadre'); X.b_cle=tisse_('b_cle_j','jun-grecque-c',True); X.b_cleb=tisse_('b_cleb_j','jun-grecque-b',True); X.b_natte=tisse_('b_natte_j','jun-natte',True); X.bois_j=bois_('bois_j',(.080,.036,.018),.42,.55); X.equipe=[X.bleu_j,X.b_pagne,X.b_cadre,X.b_cleb,X.pl_b]; return X
 # ---- les plumes, les franges, les perles
-def plumes(nom,L_,mat,graine=1,poids=None,A=None,os_=None):
+def plumes(nom,L_,mat,graine=1,poids=None,A=None,os_=None,pointue=False):
     """des plumes d'une seule pièce : (pied, sens, face, longueur, demi-largeur, courbure vers la face)"""
     n,m=(15,7) if FIN else(6,3); R=np.random.default_rng(graine); vs=[];fs=[];br=[]; T=np.linspace(0,1,n); U=np.linspace(-1,1,m); w_=np.where(T<.10,.10+.35*(T/.10),0)+np.where(T>=.10,.45+.55*np.sin(np.clip((T-.10)/.62,0,1)*pi/2),0); w_=w_*np.where(T>.62,np.sqrt(np.clip(1-((T-.62)/.385)**2,.0,1)),1)
+    if pointue: w_=np.where(T<.10,.07,0)+np.where(T>=.10,np.sin(np.clip((T-.10)/.90,0,1)**.62*pi)**.80+.05,0)*np.where(T>.985,.25,1.); w_=np.where(T<.10,.07,w_)
     for p,d,f,l,w,c in L_:
         z=nzv(np.array(d,float)); f=np.array(f,float); f=nzv(f-z*(f@z)); x=np.cross(f,z); b=len(vs); de=1-.16*R.random((n,2))*(T[:,None]>.2)*(1 if FIN else 0); v_=R.uniform(-.06,.06)
         for i,t in enumerate(T):

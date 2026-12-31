@@ -7,6 +7,7 @@ from cavaliers import monte_; from tenues import _joint; from orques2 import _de
 from math import pi,sin,cos
 unit=PO.unit; bosses=PO.bosses; ICI=CC.S; q3=lambda s,z,x=0.:(x,-s,z)
 LUPINS={'loup','chacal'}      # ceux dont la tête suit l'encolure comme chez le loup ; les bêtes de fauves.py s'inscrivent dans ces tables
+AVANCE={}      # de combien (m) les pattes de devant d'une bête sont plus en avant que celles du cheval
 COUT=dict(loup=((1.12,1.36),(1.06,1.26),(.78,.98)),sanglier=((.92,1.22),(.86,1.12),(.66,.90))); QUEUE=dict(loup=lambda u:.034+.040*sin(pi*min(1,u*1.05)))
 OREILLE=dict(loup=((.078,-.030,.105),(.112,-.16,.255)),sanglier=((.105,-.02,.110),(.185,-.16,.225)))
 def os_monture(nom):
@@ -27,7 +28,8 @@ class SqueletteLoup(AL.Squelette):
         return super().pose({**q,'cou':(c[0]+17*k,c[1]+7*k,c[2]+3*k),'tete':q.get('tete',0)-22*k,'queue':(qa[0]+9*k,qa[1]+2*k,qa[2]-3*k,qa[3]-5*k)})
 def installe(nom):
     """les allures et le harnais parlent désormais de cette monture-là"""
-    O=MC.OS[nom]; CC.OS=O; AL.OS=O; AL.os_du_cheval=lambda:os_monture(nom); AL._cache.clear(); M3.SQ=(SqueletteLoup if nom=='loup' else AL.Squelette)()
+    O=MC.OS[nom]; CC.OS=O; AL.OS=O; c=AL.c_; AL.AV=dict(haut=c(O['omoplate']),epaule=c(O['epaule']),coude=c(O['coude']),genou=c(O['genou']),boulet=c(O['boulet_av']),couronne=c(O['couronne_av']),pince=c(O['pince_av'])); AL.AR=dict(hanche=c(O['hanche']),grasset=c(O['grasset']),jarret=c(O['jarret']),boulet=c(O['boulet_ar']),couronne=c(O['couronne_ar']),pince=c(O['pince_ar']))
+    AL.os_du_cheval=lambda:os_monture(nom); AL._cache.clear(); M3.SQ=(SqueletteLoup if nom=='loup' else AL.Squelette)()
 # ---- le corps allégé et ses poids par os (perso/<nom>-poids.npz)
 def corps_leger(nom,n=36000):
     f=f'{ICI}/perso/{nom}-poids.npz'; src=f'{ICI}/perso/{nom}.npz'
@@ -51,7 +53,7 @@ def corps_leger(nom,n=36000):
     s,z=-P[:,1],P[:,2]; O=MC.OS[nom]; a_=np.array(O['cou1']); ax=np.array(O['nuque'])-a_; lc=np.linalg.norm(ax); ax/=lc; q=((s-a_[0])*ax[0]+(z-a_[1])*ax[1])/lc; r=((s-a_[0])*ax[1]-(z-a_[1])*ax[0])/lc; q=q+(.55 if nom in LUPINS else .10)*r*(1-st(q,.5,1.)); c=[np.ones(len(P)),st(q,-.10,.45),st(q,.25,.80),st(q,.60,1.05),st(q,.88,1.18),np.zeros(len(P))]
     if nom in LUPINS: u=tete_u(nom,P)[0]; c[4]=np.maximum(c[4],st(u,.02,.16)*st(s,.95,1.05))
     for i in(3,2,1): c[i]=np.maximum(c[i],c[i+1])
-    jb=[i for i,x in enumerate(N) if x.startswith(('omoplate','bras'))]; W[:,jb]*=(1-st(s,.62,.80))[:,None]; ch=[N.index(x) for x in('pelvis','cou1','cou2','cou3','tete')]; reste=np.maximum(1-W[:,[i for i in range(len(N)) if i not in ch]].sum(1),0); av=st(s,.26,.42)
+    jb=[i for i,x in enumerate(N) if x.startswith(('omoplate','bras'))]; dv=AVANCE.get(nom,0.); W[:,jb]*=(1-st(s-dv,.62,.80))[:,None]; ch=[N.index(x) for x in('pelvis','cou1','cou2','cou3','tete')]; reste=np.maximum(1-W[:,[i for i in range(len(N)) if i not in ch]].sum(1),0); av=st(s-dv*.6,.26,.42)
     for i,k in enumerate(ch): W[:,k]=W[:,k]*(1-av)+reste*(c[i]-c[i+1])*av
     W=np.maximum(W,0); W/=W.sum(1,keepdims=True); bpy.data.objects.remove(o); bpy.data.objects.remove(arm); np.savez_compressed(f,P=P.astype('f4'),F=F.astype('i4'),W=W.astype('f4'),N=np.array(N)); return P,F,W,N
 def tete_u(nom,P):
