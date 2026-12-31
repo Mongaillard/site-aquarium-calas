@@ -165,7 +165,14 @@ def tout(A,X,nom):
     dense=lambda c:np.concatenate([c[:-1]+(c[1:]-c[:-1])*t for t in(0,.25,.5,.75)]); K_=[(o,i,cKDTree(dense(c))) for o,L in bord.items() for i,c in enumerate(L)]; choix={}
     for b in B:
         P=pts(b); r=min(K_,key=lambda k:np.quantile(k[2].query(P)[0],.6)); e=np.quantile(r[2].query(P)[0],.6)
-        if e<(.12 if base(b)=='galon-pagne' else .07): choix.setdefault(r[0],{}).setdefault((bord[r[0]][r[1]].mean(0).round(3).tobytes(),r[1]),[]).append((LARGEUR[base(b)],b.data.materials[0])); O.remove(b); bpy.data.objects.remove(b)
+        seuil=.12 if base(b)=='galon-pagne' else .07; pris=[r]
+        if e>=seuil:      # un galon d'une seule pièce pour les deux pans d'une même étoffe : on le recoud sur chacun
+            for o in bord:
+                k=[q for q in K_ if q[0] is o]; d=np.array([q[2].query(P)[0] for q in k]); q_=np.quantile(d.min(0),.6)
+                if q_<min(e,seuil): e=q_; pris=[k[t] for t in range(len(k)) if (d.argmin(0)==t).mean()>.15]
+        if e<seuil:
+            for q in pris: choix.setdefault(q[0],{}).setdefault((bord[q[0]][q[1]].mean(0).round(3).tobytes(),q[1]),[]).append((LARGEUR[base(b)],b.data.materials[0]))
+            O.remove(b); bpy.data.objects.remove(b)
     fil=hashlib.md5(nom.encode()); os.makedirs(D,exist_ok=True); Q0,Q1={},{}
     bcoarse={o:[c.mean(0) for c in bord.get(o,[])] for o in V2}
     for o in V2:
@@ -255,15 +262,26 @@ def pas_dans_les_tissus(A,X,V2):
     def fige_(o,e):      # le double d'une pièce, sans épaisseur, à peine plus large
         c=o.copy(); c.data=o.data.copy(); c.name='jambes'; bpy.context.scene.collection.objects.link(c); c.hide_render=True
         [c.modifiers.remove(m) for m in list(c.modifiers) if m.type in('SOLIDIFY','SUBSURF','NODES')]; m=c.modifiers.new('large','DISPLACE'); m.strength=e; m.mid_level=0; A['O'].append(c); return c
+    def bloc_(L,e):      # plusieurs pièces rigides en une seule, avec leurs poids : un seul obstacle à regarder au lieu de dizaines
+        Q=[];F=[];Gr={};n=0
+        for u in L:
+            P=pts(u); Q+=P.tolist(); F+=[tuple(i+n for i in f.vertices) for f in u.data.polygons]; G,W=poids_de(u)
+            for k,g in enumerate(G):
+                if g in A['arm'].data.bones:
+                    for i in np.flatnonzero(W[:,k]>.004): Gr.setdefault(g,[]).append((int(i)+n,float(W[i,k])))
+            n+=len(P)
+        me=bpy.data.meshes.new('jambes'); me.from_pydata(Q,[],F); c=bpy.data.objects.new('jambes',me); bpy.context.scene.collection.objects.link(c); c.hide_render=True
+        for g,L_ in Gr.items(): g=c.vertex_groups.new(name=g); [g.add([i],w,'REPLACE') for i,w in L_]
+        m=c.modifiers.new('os','ARMATURE'); m.object=A['arm']; o_=[m_ for m_ in L[0].modifiers if m_.type=='ARMATURE'][0]; m.use_deform_preserve_volume=o_.use_deform_preserve_volume; m=c.modifiers.new('large','DISPLACE'); m.strength=e; m.mid_level=0; A['O'].append(c); return c
     j=peau(A,'jambes',lambda C,D:(C[:,2]<1.0*kz)&(np.abs(C[:,0])<.34)&(D['hand_l']+D['hand_r']+D['lowerarm_l']+D['lowerarm_r']<.2),X.chair,.010,0,lisse=3); j.hide_render=True; A['O'].append(j); j_=sans_pied(j)
     dur=[(o,pts(o)) for o in A['O'] if o not in(j,j_) and o not in V2 and arme(o) and base(o) not in('poils','frange','galon','etoile','rune','surpiqure','lisere','peau','manche','manches') and not base(o).startswith('ourlet')]
-    dur=[(o,P[P[:,2]<.95*kz][::3]) for o,P in dur if P[:,2].min()<.86*kz]; T={}
+    dur=[(o,P[P[:,2]<.95*kz][::3]) for o,P in dur if P[:,2].min()<.86*kz and np.ptp(P,0).max()>.05]; T={}
     for o in V2: n=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('normal',n); T[o]=(cKDTree(pts(o)),n.reshape(-1,3))
     rang=lambda o:sum(dedans((lambda P:P[P[:,2]<.9*kz][::5])(pts(u)),o,*T[o])>.6 for u in V2 if u is not o)
     faits=[]; avant_={o:fige_(o,0) for o in V2}
     for o in sorted(V2,key=lambda o:(RANG[base(o)],rang(o))):
-        P=pts(o); cape=base(o) in('cape','grandcape'); M=[j]+[fige_(u,.014 if cape else .008) for u,Q in dur if len(Q) and (cape or dedans(Q[Q[:,2]>P[:,2].min()+.06] if (Q[:,2]>P[:,2].min()+.06).sum()>20 else Q,o,*T[o])>.6)]+[fige_(u,.007) for u in faits if dedans((lambda Q:Q[Q[:,2]<.9*kz][::5])(pts(u)),o,*T[o])>.6]
-        M_=[j_]+[c if not pied else sans_pied(c) for c in M[1:] for pied in [pts(c)[:,2].min()<.10*kz and not any(c.data.name.startswith(q) for q in('robe','jupe'))]]
+        P=pts(o); cape=base(o) in('cape','grandcape'); R_=[u for u,Q in dur if len(Q) and (cape or dedans(Q[Q[:,2]>P[:,2].min()+.06] if (Q[:,2]>P[:,2].min()+.06).sum()>20 else Q,o,*T[o])>.6)]; M=[j]+([bloc_(R_,.014 if cape else .008)] if R_ else [])+[fige_(u,.007) for u in faits if dedans((lambda Q:Q[Q[:,2]<.9*kz][::5])(pts(u)),o,*T[o])>.6]
+        M_=[j_]+[c if not pied else sans_pied(c) for c in M[1:] for pied in [pts(c)[:,2].min()<.10*kz and c.data.name.startswith('jambes')]]
         w=np.ones(len(P)) if cape else np.clip((1.0*kz-P[:,2])/(.14*kz),0,1); y=P[:,1]+.03; cote=(np.abs(P[:,0])>1.1*np.abs(y))&(np.abs(P[:,0])>.06)
         G=[('derriere',w,1,1)] if cape else [('dehors_g',w*(cote&(P[:,0]>0)),0,1),('dehors_d',w*(cote&(P[:,0]<0)),0,-1),('derriere',w*(~cote&(y>0)),1,1),('devant',w*(~cote&(y<=0)),1,-1)]; g=o.vertex_groups.new(name='flotte'); [g.add([int(i)],float(w[i]),'REPLACE') for i in np.flatnonzero(w>0)]
         for n,w_,_,_ in G: g=o.vertex_groups.new(name=n); [g.add([int(i)],float(w_[i]),'REPLACE') for i in np.flatnonzero(w_>0)]
@@ -275,7 +293,7 @@ def pas_dans_les_tissus(A,X,V2):
                     for c in (M if axe and sens>0 else M_): m=o.modifiers.new('jambe','SHRINKWRAP'); m.target=c; m.wrap_method='PROJECT'; m.use_project_z=False; m.use_project_x=axe==0; m.use_project_y=axe==1; m.use_positive_direction=sens>0; m.use_negative_direction=sens<0; m.cull_face='FRONT' if net else 'OFF'; m.project_limit=.60 if net else (.30 if axe else .10); m.offset=0; m.vertex_group=n; N.append(m.name)
         k=[i for i,m in enumerate(o.modifiers) if m.type=='ARMATURE'][0]+1
         for i,n in enumerate(N): o.modifiers.move([m.name for m in o.modifiers].index(n),k+i)
-        faits.append(o); print('  ',o.name,'s’écarte de',len(M),'pièce(s)',flush=True)
+        faits.append(o); print('  ',o.name,'s’écarte de',len(M),'obstacle(s) dont',len(R_),'pièce(s) jointes',flush=True)
     # le galon, la frange, l'étoile cousus sur elles les suivent pas à pas : le même écart que les trois points d'étoffe les plus proches
     pour={}; fixes=[(o,cKDTree(pts(o))) for o in A['O'] if arme(o) and o not in V2 and base(o) in RANG and not o.hide_render]
     for e in list(A['O']):
