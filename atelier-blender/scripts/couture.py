@@ -204,7 +204,7 @@ def tout(A,X,nom):
             if l>.05: r=lisere_(A,o,d,l+.006,l+.017,X.or_); O.append(r) if r else None
         if b in('mantelet','etole') and o.get('posee') and os.environ.get('PORTRAIT'):      # de près, un bras levé ne la chiffonne plus : elle glisse comme une vraie étoffe
             l=o.modifiers.new('glisse','CORRECTIVE_SMOOTH'); l.rest_source='ORCO'; l.iterations=24; l.factor=.5; l.smooth_type='LENGTH_WEIGHTED'
-        s=o.modifiers.new('ep','SOLIDIFY'); s.thickness=.0055 if cuir else .0032; s.offset=1; s.use_even_offset=False
+        s=o.modifiers.new('ep','SOLIDIFY'); s.thickness=.0055 if cuir else .0032; s.offset=1; s.use_even_offset=False; s.material_offset=int(bool(o.get('double')))
     [bpy.data.objects.remove(m) for m in [corps]+murs]
     # un collier large se pose sur l'étoffe : ce qui passait par-dessus rentre dessous
     for c in [o for o in O if base(o)=='ousekh']+[o for o in V2 if o.get('posee')]:

@@ -55,7 +55,7 @@ KT={n:1.10 if n in FEMMES else 1.12 for n in TETES}
 # la lisière des cheveux de face (écart au milieu -> hauteur), la hauteur du menton, la couleur
 _f={'mag-garde':(([0,30,60,100,130,145,155,165],[138,131,120,128,150,180,230,300]),549,(1.12,1.06,1.02)),'mag-arcaniste':(([0,30,60,90,115,133,147,156],[176,164,150,150,163,190,235,300]),622,(1.10,1.06,1.04)),
  'mag-messagere':(([0,40,75,105,130,150,170,186],[172,172,182,205,232,262,310,380]),680,(1.12,1.06,1.0)),'mag-alchimiste':(([0,60,110,150,170,186],[20,24,50,95,130,200]),598,(1.06,1.02,.98)),
- 'sam-samourai':(([0,60,80,100,122,134,144,150],[106,112,196,200,206,240,300,370]),626,(1.16,1.10,1.04)),'sam-archere':(([0,20,50,80,105,125,145,160],[196,204,212,236,275,320,380,440]),676,(1.14,1.08,1.04)),
+ 'sam-samourai':(([0,60,80,100,122,134,144,150],[106,112,196,200,206,240,300,370]),626,(1.16,1.10,1.04)),'sam-archere':(([0,20,50,80,105,125,145,160],[196,204,212,236,275,320,380,440]),676,(1.52,1.32,1.20)),
  'sam-maitre':(([0,40,80,115,140,155,165,172],[152,152,154,162,186,220,270,340]),641,(1.14,1.08,1.04))}
 INFO={n:dict(droite=True,taille=(620+1774-DROITE[n],887),coupe=DROITE[n],milieu=REF[n]['milieu'],front=f,ech=REF[n]['ech'],tete=KT[n],oeil=REF[n]['oeil'],cornee=REF[n]['cornee'],iris=dict(l=(REF[n]['milieu']+REF[n]['iris'],REF[n]['oeil'][0]),r=(REF[n]['milieu']-REF[n]['iris'],REF[n]['oeil'][0])),
     rayon=REF[n]['rayon'],gain=g,creux=(.055,.024,.013) if n in FEMMES else (.055,.022,.012),oeil_=1.05 if n in FEMMES else 1.10,vernis=.20 if n in FEMMES else .15,menton=m) for n,(f,m,g) in _f.items()}

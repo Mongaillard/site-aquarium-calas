@@ -131,5 +131,25 @@ def mon(N=512):
     for k in range(5):
         b=-pi/2+2*pi*k/5; L=[(.16,-.08),(.40,-.25),(.62,-.24),(.74,-.11),(.68,0),(.74,.11),(.62,.24),(.40,.25),(.16,.08)]; P=sp([(c+c*(u*cos(b)-v*sin(b)),c+c*(u*sin(b)+v*cos(b))) for u,v in L],90); T.aire([P],OR,.85,16.); T.traits([[(c+c*u*cos(b),c+c*u*sin(b)) for u in np.linspace(.22,.55,30)]],ORS*.5,5,h=.4)
     T.traits([[(c,c)]],OR,60,h=1.); T.traits([[(c,c)]],ORS*.5,30,h=.5); T.ecrit('mon',fil=.03,brut=True)
+def robe(W=1536,H=620):
+    """le bas de la robe de la prêtresse : des vagues d'or et de bleu sur la soie ivoire, des rameaux fleuris au-dessus ; le fond reste nu"""
+    T=Toile(W,H,CREME,rx=True)
+    for x,k,s,g in((230,250,1,2),(640,170,-1,5),(1010,235,1,8),(1370,150,-1,11)): vague(T,x,H-60,k,s,10,7,fond=NUIT*1.6,graine=g)
+    for x0,x1,p in((330,560,70),(1120,1300,62),(720,860,56)): ecailles(T,H-96,H-56,p,OR*.9,x0,x1)
+    rameau(T,[(60,300),(170,210),(300,170),(420,60)],((.12,-22,26),(.32,26,38),(.50,-30,30),(.70,22,42),(.88,-20,26),(1.,0,8)),7,2.5,2); rameau(T,[(780,270),(880,180),(1010,140),(1120,50)],((.14,22,28),(.36,-26,40),(.56,28,30),(.76,-22,38),(.92,14,24),(1.,0,8)),7,2.5,8)
+    R=np.random.default_rng(7); [bouton(T,R.uniform(0,W),R.uniform(60,H-250),R.uniform(6,10),R.uniform(0,6.3)) for _ in range(12)]
+    T.traits([[(x,H-l) for x in range(0,W+1,2)] for l in(14,)],OR,13,h=1.); T.traits([[(x,H-32) for x in range(0,W+1,2)]],OR,4,h=.8); T.ecrit('robe')
+def nuage(T,x,y,k,s=1):
+    """un nuage rouge aux volutes serrées, ourlé d'or"""
+    D=[(-1.30,.18,.34),(-.78,.42,.46),(-.02,.62,.60),(.74,.44,.48),(1.32,.16,.36),(.30,.12,.42),(-.45,.10,.40)]; c=lambda u,v,r,e:[(x+s*k*u+k*(r+e)*cos(a),y-k*v+k*(r+e)*sin(a)) for a in np.linspace(0,2*pi,70)]; b=lambda e:[(x+s*k*u,y-k*v) for u,v in((-1.45,-.16-e),(1.45,-.16-e),(1.45,.25+e),(-1.45,.25+e))]
+    T.aire([c(u,v,r,.055) for u,v,r in D]+[b(.055)],OR*.75,.75,4.); T.aire([c(u,v,r,.0) for u,v,r in D]+[b(0.)],ROUGE*.95,.55,8.)
+    for i,(u,v,r) in enumerate(D[:5]): t=np.linspace(.4,2*pi*1.55,110); q=r*(1-.80*t/t[-1]); T.traits([[(x+s*k*u+(-1)**i*k*a*cos(b_+.8*i),y-k*v+k*a*sin(b_+.8*i)) for a,b_ in zip(q,t)]],ROUGE*.30,k*.050,k*.024,h=.2)
+def pavois(W=720,H=1320):
+    """la face du grand bouclier : des planches laquées, rouges en haut, noires ailleurs, les nuages rouges au pied"""
+    T=Toile(W,H,LAQUE); R=np.random.default_rng(4); haut=int(H*.235); T.aire([[(0,0),(W,0),(W,haut),(0,haut)]],ROUGE*.86,.5,0); nuage(T,W*.60,H*.755,W*.155); nuage(T,W*.27,H*.945,W*.175,-1); nuage(T,W*.80,H*.965,W*.13)
+    for y,l in((haut,9),(haut+22,3)): T.traits([[(x,y) for x in range(0,W+1,2)]],OR,l,h=1.)
+    for x in(.36,.50,.64): x*=W; T.aire([[(x-15,H*.075),(x+15,H*.075),(x+15,H*.165),(x-15,H*.165)]],OR*.8,.8,3.); T.aire([[(x-9,H*.080),(x+9,H*.080),(x+9,H*.160),(x-9,H*.160)]],LAQUE*.2,.0,0)
+    n=8; T.traits([[(W*i/n+R.uniform(-1,1)*2,y) for y in range(0,H+1,2)] for i in range(1,n)],LAQUE*.25,5,h=0.)
+    N_=R.normal(0,1,(H,W)); N_=flou(N_,(34,1.1)); N_/=N_.std(); us=np.clip(flou(R.normal(0,1,(H,W)),(16,3.)),-1,1); us/=us.std(); T.c*=(1+.10*N_)[...,None]; k=np.clip((us-1.7)/.5,0,1)[...,None]*.6; T.c=T.c*(1-k)+BRUN*.45*k; T.h=np.clip(T.h+.05*N_,0,1); T.ecrit('pavois',fil=.03,brut=True)
 if __name__=='__main__':
-    F=dict(galon=galon,pan=pan,fleurs=fleurs,laque=laque,orne=orne,lames=lames,mon=mon); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(galon=galon,pan=pan,fleurs=fleurs,laque=laque,orne=orne,lames=lames,mon=mon,robe=robe,pavois=pavois); [F[k]() for k in(sys.argv[1:] or F)]

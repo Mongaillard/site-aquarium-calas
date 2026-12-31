@@ -169,12 +169,12 @@ def epaules_s(A,X,L_=.262,W=.232,nr=6,R=.092,mat=None,haut=-.050):
         P=[rangs('volet',G,c0,nr,round(W/.0118),mat,.0085,.0044,haut=.130,bas=.150),plaque_('or-plaque',G,c0,.0,.150,X.g_or,.0095,.005,(1.6,0,1)),plaque_('or-plaque',G,c0,.862,1.,X.g_or,.0110,.005,(1.6,0,1))]+bord_('jonc',G,c0,0,1.,X.or_,.0100,.0052)+bord_('jonc',G,c0,.152,.99,X.or_,.0115,.0030,'h')
         n0=G[0].mean(0); P.append(corde('corde',[G[0][5]-h*.004,n0-d*.045-h*.010,G[0][11]-h*.004],.0052,X.rouge,3)); w={'upperarm_'+c:.62,'clavicle_'+c:.38}; O+=[coud(o,A,lambda q,w=w:w) for o in P]
     return O
-def uv_manches(A,o,ech=2.4,bout=None,haut=.13,tours=2):
+def uv_manches(A,o,ech=2.4,bout=None,haut=.13,tours=3):
     """la place dans le motif : à plat sur le buste, autour du bras ensuite ; bout : la part de l'avant-bras où finit la manche, pour la bande du bord"""
     Q=np.array([v.co for v in o.data.vertices]); U=np.stack([Q[:,0]*ech,Q[:,2]*ech],1); E=np.full((len(Q),3),-1.)
     for c,s in(('l',1),('r',-1)):
         a,d,h,k,l=axe_bras(A,c); b,d2,h2,k2,l2=axe_bras(A,c,'lowerarm_'); t=(Q-a)@d; m=(Q[:,0]*s>.17)&(t>-.03); th=np.arctan2(Q@k-a@k,Q@h-a@h); t2=np.maximum(0,(Q-b)@d2); T=np.where(t<l,t,l+t2); U[m]=np.stack([th*.085*ech,-T*ech],1)[m]
-        if bout is not None: f=l+l2*bout if bout>=0 else l*(1+bout); E[m]=np.stack([(th/(2*pi)+.5)*tours,1-(T-(f-haut))/haut if False else (f-T)/haut,0*T],1)[m]
+        if bout is not None: f=l+l2*bout if bout>=0 else l*(1+bout); E[m]=np.stack([(th/(2*pi)+.5)*tours,(f-.016-T)/haut,0*T],1)[m]
     bro_(o,U)
     if bout is not None: o.data.attributes.new('cuf','FLOAT_VECTOR','POINT').data.foreach_set('vector',E.astype('f4').ravel())
     return o
