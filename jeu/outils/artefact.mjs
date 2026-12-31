@@ -153,7 +153,8 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   }
 }));
 // (L'ordre du registre est celui du téléchargement : la nature et le bourg des Atlantes d'abord, les autres peuples ensuite.)
-for (const [n, p] of Object.entries(paquets).sort(([a], [b]) => /solariens|orques|mages|boreens|morts/.test(a) - /solariens|orques|mages|boreens|morts/.test(b))) {
+const plusTard = (n) => /^paquet-(solariens|orques|mages|boreens|morts|(sol|orc|mage|nor|mor|sam)-troupes)/.test(n);
+for (const [n, p] of Object.entries(paquets).sort(([a], [b]) => plusTard(a) - plusTard(b))) {
   const tout = n.endsWith('.webp') ? enAlbum(p.map(([, o]) => o), n) : Buffer.from(JSON.stringify(Object.fromEntries(p.map(([nom, o]) => [nom, enZ85(o)]))));
   for (const [nom] of p) ou[nom] = n;   // (dans l'ordre des vues)
   poids[n] = [tout.length, p.reduce((t, [, o]) => t + o.length, 0)];
@@ -179,9 +180,10 @@ for (const [paquet, tri, genre] of [['assets/paquet-sons.json', /^assets\/sons\/
 }
 const murs = {};
 for (const f of fichiers) {
-  const [, peuple, image] = f.match(/^assets\/(solariens|orques|mages|boreens|morts)\/([\w-]+)\.webp$/) ?? [];
-  if (!peuple) continue;
-  const album = `assets/paquet-${peuple}${/^(port-|remparts)/.test(image) ? '-rives' : ''}.webp`;
+  const [, peuple, image] = f.match(/^assets\/(solariens|orques|mages|boreens|morts)\/([\w-]+)\.webp$/) ?? [], visage = f.match(/^assets\/portrait-(sol|orc|mage|nor|mor|sam)?/);
+  // (Les portraits d'un peuple ensemble ; les vignettes de teinture, toutes petites, en un seul.)
+  const album = peuple ? `assets/paquet-${peuple}${/^(port-|remparts)/.test(image) ? '-rives' : ''}.webp` : visage ? `assets/paquet-portraits${visage[1] ? `-${visage[1]}` : ''}.webp` : f.startsWith('assets/teintures/') ? 'assets/paquet-teintures.webp' : null;
+  if (!album) continue;
   (murs[album] ||= []).push(f);
 }
 for (const [album, siens] of Object.entries(murs)) {

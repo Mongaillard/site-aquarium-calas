@@ -48,8 +48,10 @@ function teinterPortrait(img, type) {
     const toile = portraitAdverse(type, img);
     if (toile) img.replaceWith(toile); else img.classList.add('adverse');
   };
-  if (img.complete && img.naturalWidth) poser();
-  else img.addEventListener('load', poser, { once: true });
+  if (img.complete && img.naturalWidth > 1) { poser(); return; }
+  // (Un seul point : l'image vide qui attend la vraie sur une page hébergée, js/chargement.js.)
+  const arrivee = () => { if (img.naturalWidth > 1) { img.removeEventListener('load', arrivee); poser(); } };
+  img.addEventListener('load', arrivee);
 }
 
 // --- Les images du jeu dans l'interface ---------------------------------------

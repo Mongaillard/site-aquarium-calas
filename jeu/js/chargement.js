@@ -85,12 +85,14 @@ export function chargerImage(src, { prete, ratee, prioritaire = false }) {
 // Une page hébergée réunit des images en albums (outils/artefact.mjs) : l'adresse d'une telle image n'y existe pas, et l'iPhone montrait un point
 // d'interrogation le temps de l'apprendre. Une `<img>` qui en demande une la reçoit donc de l'album, une fois lue pour toutes ; d'ici là, elle est vide.
 const VIDE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-const tirees = new Map(), voulue = new WeakMap();
+const tirees = new Map(), venues = new Map(), voulue = new WeakMap();   // `venues` : celles qui sont là, posées sans attendre — un panneau redessiné ne clignote pas
 function tirerDeLAlbum(img) {
   const src = img.getAttribute('src');
   if (!src || !window.EN_PAQUET(src)) return;
-  voulue.set(img, src); img.src = VIDE;
-  if (!tirees.has(src)) tirees.set(src, insister((essai) => adresseNeuve(src, essai)).catch((erreur) => { tirees.delete(src); throw erreur; }));
+  voulue.set(img, src);
+  if (venues.has(src)) { img.src = venues.get(src).src; return; }
+  img.src = VIDE;
+  if (!tirees.has(src)) tirees.set(src, insister((essai) => adresseNeuve(src, essai)).then((adresse) => { const image = new Image(); image.src = adresse; venues.set(src, image); return adresse; }).catch((erreur) => { tirees.delete(src); throw erreur; }));
   tirees.get(src).then((adresse) => { if (voulue.get(img) === src && img.getAttribute('src') === VIDE) img.src = adresse; }, () => { /* introuvable : la case reste vide */ });
 }
 function servirLesAlbums(racine) {

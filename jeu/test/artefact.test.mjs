@@ -174,7 +174,27 @@ const menuConstruire = async () => {
   await v.fermer();
 };
 
-if (process.env.SEUL) { const essai = { premiereVisite, reseauQuiFlanche, plusTard, menuConstruire }[process.env.SEUL]; try { await essai(); } finally { await navigateur.close(); } process.exit(echecs ? 1 : 0); }
-try { await Promise.all([premiereVisite(), reseauQuiFlanche()]); await Promise.all([plusTard(), menuConstruire()]); } finally { await navigateur.close(); if (!process.env.COPIE) fs.rmSync(COPIE, { recursive: true, force: true }); }
+// Le portrait de ce qu'on touche sort d'un album lui aussi : le nôtre, celui d'un ennemi repeint à sa couleur ; et le panneau redessiné ne le fait pas clignoter.
+const portraits = async () => {
+  const v = await visiteur(4, () => null), page = await v.ouvrir();
+  await attendreEcran(page); await page.click('#telechargement [data-non]'); await jouer(page); await page.waitForTimeout(2500);
+  const r = await page.evaluate(async () => {
+    const g = window.__jeu, w = g.world, pause = (ms) => new Promise((ok) => setTimeout(ok, ms)), image = () => new Promise((ok) => requestAnimationFrame(() => ok()));
+    const nous = w.units.find((u) => u.playerIndex === 0 && u.type === 'villager'), eux = w.units.find((u) => u.playerIndex === 1 && u.type === 'villager');
+    const etat = () => { const e = document.querySelector('.portrait img, .portrait canvas'); return !e ? 'rien' : e.tagName === 'CANVAS' ? `toile ${e.width}` : e.complete && e.naturalWidth > 1 ? 'image' : 'vide'; };
+    g.setSelection([nous]); await pause(1500); const premier = etat(), suite = [];
+    for (let i = 0; i < 12; i++) { g.ui.refreshSelection(true); await image(); suite.push(etat()); }
+    g.setSelection([eux]); await pause(1500); const ennemi = etat(); g.setSelection([]);
+    return { premier, suite: [...new Set(suite)].join(), ennemi };
+  });
+  await photo(page, '7-portrait');
+  check('le portrait de ce qu’on touche sort de son album', r.premier === 'image', r.premier);
+  check('… il ne clignote pas quand le panneau se redessine', r.suite === 'image', r.suite);
+  check('… celui d’un ennemi est repeint à sa couleur', /^toile \d{2,}$/.test(r.ennemi) && !v.erreurs.length, `${r.ennemi} ${v.erreurs[0] || ''}`);
+  await v.fermer();
+};
+
+if (process.env.SEUL) { const essai = { premiereVisite, reseauQuiFlanche, plusTard, menuConstruire, portraits }[process.env.SEUL]; try { await essai(); } finally { await navigateur.close(); } process.exit(echecs ? 1 : 0); }
+try { await Promise.all([premiereVisite(), reseauQuiFlanche()]); await Promise.all([plusTard(), menuConstruire()]); await portraits(); } finally { await navigateur.close(); if (!process.env.COPIE) fs.rmSync(COPIE, { recursive: true, force: true }); }
 console.log(echecs ? `\n${echecs} échec(s).` : '\nTout est bon.');
 process.exit(echecs ? 1 : 0);
