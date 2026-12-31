@@ -149,7 +149,7 @@ console.log('--- L’ordinateur ---');
       check('une partie reprise dans le vent continue à l’identique', etat(repris) === etat(w));
     }
   }
-  check('il mène son armée et se sert du Vent des pétales', plus >= 8 && vents > 0 && !!repris, `${plus} soldats, ${vents} vents, ${Math.round(w.time)} s`);
+  check('il mène son armée et se sert du Vent des pétales', plus >= 6 && vents > 0 && !!repris, `${plus} soldats, ${vents} vents, ${Math.round(w.time)} s`);   // (à cette difficulté, les autres peuples en lèvent de 6 à 9)
 }
 
 console.log(failures ? `\n${failures} essai(s) en échec` : '\nTous les essais des Kazéens passent.');

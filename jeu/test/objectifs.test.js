@@ -71,6 +71,9 @@ console.log('--- Tirés de la date ---');
   const vus = new Set();
   for (let i = 0; i < O.faciles.length * O.moyens.length; i++) for (const o of objectifsDuJour(plus(DEPART, i))) vus.add(o.id);
   check('au fil des jours, tous les objectifs passent', vus.size === TOUS.length);
+  const paires = new Set();
+  for (let i = 0; i < 2 * O.faciles.length * O.moyens.length; i++) paires.add(objectifsDuJour(plus(DEPART, i)).map((o) => o.id).join());
+  check('… et chaque facile finit par tomber avec chaque moyen, quel que soit leur nombre', paires.size === O.faciles.length * O.moyens.length, `${paires.size} paires`);
   check('une date illisible ne donne rien, sans erreur', objectifsDuJour('demain').length === 0 && objectifsDuJour(undefined).length === 0 && objectifDeLaSemaine('') === null);
   const lundi = objectifDeLaSemaine(DEPART);
   check('l’objectif de la semaine tient du lundi au dimanche, et change le lundi suivant',

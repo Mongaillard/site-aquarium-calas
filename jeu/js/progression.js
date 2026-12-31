@@ -1942,8 +1942,11 @@ function avancerSurLaRoute(p, points) {
 export function objectifsDuJour(jour) {
   const rang = rangDuJour(jour);
   if (rang === null) return [];
-  const { faciles, moyens } = R.objectifs;
-  return [faciles[rang % faciles.length], moyens[rang % moyens.length]];
+  const { faciles, moyens } = R.objectifs, pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
+  // Les deux listes tournent ensemble : le même facile reviendrait toujours avec le même moyen si leurs longueurs ont un diviseur commun (4 et 12).
+  // On décale donc d'un cran à chaque tour complet : toutes les paires passent.
+  const tour = Math.floor(rang / (faciles.length * moyens.length / pgcd(faciles.length, moyens.length)));
+  return [faciles[(((rang + tour) % faciles.length) + faciles.length) % faciles.length], moyens[((rang % moyens.length) + moyens.length) % moyens.length]];
 }
 
 /** L'objectif de la semaine où tombe ce jour (elle court du lundi au dimanche, comme le coffre d'or). */

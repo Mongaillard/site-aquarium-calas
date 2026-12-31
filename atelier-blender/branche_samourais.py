@@ -67,7 +67,7 @@ change('sw.js','des Boréens et des Sans-Repos et les paysages (PLUS_TARD, plus 
 G=[("Un long dragon qui encaisse comme une escouade ; son feu brûle tous les ennemis alignés devant lui, jusqu’à 4 cases.","A long dragon that soaks up damage like a squad; its fire burns every enemy lined up in front of it, up to 4 tiles away.","Un largo dragón que aguanta como un escuadrón; su fuego quema a todos los enemigos alineados frente a él, hasta 4 casillas."),
  ("Les colonnes qui arrivent de face, et les engins derrière leur escorte.","Columns coming head-on, and siege engines behind their escort.","A las columnas que llegan de frente y a las máquinas de asedio tras su escolta."),
  ("Les {knight:p} qui le prennent de côté, et les tireurs bien écartés les uns des autres.","{knight:p} that hit it from the side, and ranged troops spread well apart.","A los {knight:p} que lo atacan de lado y a los tiradores bien separados entre sí."),
- ("Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi en ligne, il la brûle d’un souffle. Il occupe 3 places.","Keep it a step behind your {militia:p}: they hold the enemy in a line, and it burns that line in one breath. It takes 3 population slots.","Tenlo un paso detrás de tus {militia:p}: ellos retienen al enemigo en línea y él la quema de un soplo. Ocupa 3 plazas de población.")]
+ ("Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi, il brûle toute sa ligne. Il occupe 3 places.","Keep it a step behind your {militia:p}: they hold the enemy, it burns the whole line. It takes 3 population slots.","Tenlo un paso detrás de tus {militia:p}: ellos frenan la línea y él la quema de un soplo. Ocupa 3 plazas de población.")]
 s=lire('js/fiches-troupes.js'); i=s.index("  mort: {\n    hydra: {"); k=s.index("\n    },\n  },\n",i)+len("\n    },\n  },\n"); E['js/fiches-troupes.js']=s[:k]+"  samourai: {\n    hydra: {\n"+''.join(f"      {c}: '{g[0]}',\n" for c,g in zip(('role','bat','craint','conseil'),G))+"    },\n  },\n"+s[k:]
 for n,l in enumerate(('en','es')): ligne_apres(f'js/langues/{l}/fiches.js','"Envoie-le au plus fort de la mêlée : même abattu',''.join(f'  "{g[0]}": "{g[n+1]}",\n' for g in G))
 change('js/fiches-troupes.js',"laisse sortir des squelettes.\n","laisse sortir des squelettes ; le Dragon à la perle brûle toute une ligne.\n")
@@ -86,8 +86,9 @@ change(F+'es.md','SEIS PUEBLOS','SIETE PUEBLOS'); change(F+'es.md','Seis pueblos
 apres(F+'es.md',"espectros y el Dragón de hueso.\n","• Los Kaceanos, samuráis de los cerezos: el primer golpe decide, y un largo dragón lo sigue.\n")
 apres(F+'es.md',"los muertos salen de la tierra donde tocas.\n","• El Viento de pétalos de los Kaceanos: las flechas se pierden en él y tus sables golpean más fuerte.\n")
 COUPE=dict(fr=("• Dressez des tours de guet dans la ligne.\n","• Gardez vos armées en groupes et rappelez-les d’un toucher.\n","• Des collections, un blason à composer, des couleurs pour votre armée.\n"," : tous les âges ouverts, des réserves pleines"),
- en=("• Buildings and soldiers sculpted one by one, shadows and armor included.\n","• Collections, a coat of arms to design, colors for your army.\n"),
+ en=(", and hold fast when the rams close in","• Collections, a coat of arms to design, colors for your army.\n"),
  es=("• Edificios y soldados esculpidos uno a uno.\n","• Levanta torres de vigilancia en la línea.\n","• Colecciones, un escudo que componer, colores para tu ejército.\n","• Guarda tus ejércitos en grupos y recupéralos con un toque.\n"))      # (la place de la septième ligne : ces détails-là se voient en jouant)
+change(F+'en.md','• Forests, lakes and coasts, herds of deer to hunt','• Herds of deer to hunt')
 for l,x in COUPE.items():
     for a in x: change(F+l+'.md',a,'')
 trop=[]
@@ -109,6 +110,7 @@ change('test/da-desert.test.js','accord && lus === 78','accord && lus === 91'); 
 change('test/reglages-integration.test.js','les sept planches d’attente','les huit planches d’attente'); change('test/reglages-integration.test.js','planches.length === 7 &&','planches.length === 8 &&')
 change('test/tour.test.js',"'boreens-remparts', 'morts-remparts']","'boreens-remparts', 'morts-remparts', 'samourais-remparts']")
 change('test/kazeens.test.js',"check('en préparation, l’accueil ne le propose pas ; une partie peut le jouer', K.enPreparation === true && !peuplesOfferts().includes(K));","check('l’accueil le propose, et chacune de ses troupes a son portrait', !K.enPreparation && peuplesOfferts().includes(K) && Object.keys(K.portraits).length === 19);")
+change('test/magasin.test.js','r.octets < 400 * 1048576','r.octets < 480 * 1048576')   # (un peuple de plus : une quarantaine de Mo)
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)
