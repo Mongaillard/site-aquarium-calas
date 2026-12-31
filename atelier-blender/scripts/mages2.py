@@ -259,7 +259,7 @@ def arcaniste(X):
 # ---- la guérisseuse : robe blanche et lumière
 def guerisseuse(X):
     matieres_mages2(X); X.cheveux=poil_('argente',(.46,.43,.42)); X.chair=chair('chair_f',(.60,.345,.225)); A=corps_mage(X,.50,.40,'female',1.10,ref='magicienne'); vis='vis' in A; zc=A['mes']['zc']; ep=A['mes']['ep']; q=mesures_tete(A); P=A['P']; vis or levres(X.chair,(P[A['I']['helper-upper-teeth'],2].min()+P[A['I']['helper-lower-teeth'],2].max())/2)
-    O=peau_m(A,X,True)+corsage_(A,X.ivoirine,zc,ep,.014,.050); r,G,bas=robe_longue(A,X,X.ivoirine,X.or_,zc,.050,18,.044,.24,.014); O+=r+pan_(A,X,G,bas,zc,X.manteau,.062,.24)+ceinture_m(A,X,zc,.034)+manches_larges(A,X,X.ivoirine,X.or_,evase=.100)+mantelet_(A,X,ep,bas=.120)+cape_m(A,X,X.ivoirine,X.or_,ep+.02,.26,False,.150,.27)
+    O=peau_m(A,X,True)+corsage_(A,X.ivoirine,zc,ep,.014,.050); r,G,bas=robe_longue(A,X,X.ivoirine,X.or_,zc,.050,18,.044,.24,.014); O+=r+pan_(A,X,G,bas,zc,X.manteau,.062,.24)+ceinture_m(A,X,zc,.034)+manches_larges(A,X,X.ivoirine,X.or_,evase=.060)+mantelet_(A,X,ep,bas=.120)+cape_m(A,X,X.ivoirine,X.or_,ep+.02,.26,False,.150,.27)
     y,cy,zt=q['yeux'],q['cy'],q['zt']; f=4 if os.environ.get('PORTRAIT') else 1; z_=lambda C:(C[:,2]>y+.050)|((C[:,1]>cy-.030)&(C[:,2]>y-.055))|((C[:,1]>cy+.030)&(C[:,2]>y-.110))
     if vis: O+=visages.coiffure(A,poil_('jais',(.016,.013,.014)))+visages.lien_ref(A,X.or_)
     else: O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.cheveux,.007,lisse=2)); O[-1].data.attributes.new('teinte','FLOAT','POINT').data.foreach_set('value',np.full(len(O[-1].data.vertices),.35,dtype='f4'))
