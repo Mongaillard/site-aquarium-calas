@@ -371,16 +371,17 @@ def lanterne_m(p,s=1.,h=1.25,lueur=0.):
     """la lanterne sur son poteau : montant noir, cage de papier, chapeau à quatre pans"""
     O=blocs('pied',[((0,0,.05),(.14,.14,.07),0)],X.taillee,.3,.04)+madriers('poteaul',[((0,0,0),(0,0,h),.075,.075)],X.laquen,.010,.002)+lanterne_c((0,0,h+.62),1.05,.02,pendu=False); return ici(O+(feu_lueur((0,-.2,h+.4),lueur,.10,(1.,.62,.26)) if lueur else []),p,0,s)
 # ======== les étoffes
-def oriflamme(l,h,fourche=.10,emblem=True,g=0.,n=3,barre=True,r=None,zc=.34,plis=.035):
+def oriflamme(l,h,fourche=.10,emblem=True,g=0.,n=3,barre=True,r=None,zc=.34,plis=.035,dos=False):
     """un pan d'étoffe du camp suspendu à une barre par des attaches d'or ; la fleur d'or ; le bas en queue d'aronde (accroché en z=0, contre y=0)"""
     f0=U(0,6)+g; Y=lambda x,z:-.075-plis*(sin(x*9/max(.4,l)+z*2.1+f0)*min(1,-z*1.6)+.4*sin(x*21/max(.4,l)+f0*2)*min(1,-z*3)); P=lambda u,v:((u-.5)*l,Y((u-.5)*l,-v*h),-v*(h-fourche*h*(1-abs(2*u-1)))); O=[etoffe('pan_s',P,14,max(10,int(h*11)),X.drap,.018)]
     if emblem: r=r or min(l*.42,h*.26); O+=fleur_or(r,.022,None,lambda x,z:Y(x,z)-.012,-h*zc)
+    if dos: O+=ici(fleur_or(r,.022,None,lambda x,z:-Y(-x,z)-.030,-h*zc),(0,0,0),pi)   # (une bannière libre : la fleur sur ses deux faces)
     if barre: O+=madriers('barre',[((-l/2-.10,-.06,.075),(l/2+.10,-.06,.075),.045,.045)],X.boiss,.010,.002)+[boite('attache',x-.035,x+.035,-.105,-.025,-.055,.115,X.or_s,.010) for x in np.linspace(-l/2+.06,l/2-.06,n)]+ferrure([(s*(l/2+.12),-.06,.075) for s in(-1,1)],.040)
     return O
 def nobori(p,h=2.9,l=.52,L_=1.75,a=0.,cote=1,g=0.,socle=True):
     """la bannière debout : un mât, sa traverse, l'étoffe attachée d'un côté"""
     O=troncs_('mats',[((0,0,-.05),(0,0,h),.050,.040)],X.boiss)+madriers('trav',[((-cote*.10,0,h-.16),(cote*(l+.20),0,h-.16),.045,.045)],X.boiss,.010,.002)+boules([((0,0,h+.03),.062),((cote*(l+.22),0,h-.16),.038)],X.or_s)+liens((0,0,h-.16),.058,3,e=.015)
-    q=oriflamme(l,L_,.09,True,g,3,False); O+=ici(q,(cote*(l/2+.09),.075,h-.24))+[boite('attache',cote*(l/2+.09)+x-.03,cote*(l/2+.09)+x+.03,-.035,.035,h-.30,h-.12,X.or_s,.010) for x in(-l*.40,0,l*.40)]
+    q=oriflamme(l,L_,.09,True,g,3,False,dos=True); O+=ici(q,(cote*(l/2+.09),.075,h-.24))+[boite('attache',cote*(l/2+.09)+x-.03,cote*(l/2+.09)+x+.03,-.035,.035,h-.30,h-.12,X.or_s,.010) for x in(-l*.40,0,l*.40)]
     if socle: O+=blocs('cales',[((.13*cos(t),.13*sin(t),.05),(.10,.08,.09),t) for t in(.4,1.7,2.9,4.1,5.4)],X.pierre,.4,.16)
     return ici(O,p,a)
 def rideau(l,h,n=5,emblem=True,a=0.):
