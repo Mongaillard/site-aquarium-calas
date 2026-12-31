@@ -37,11 +37,25 @@ def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     v0,h0=V[vus].sum(0),H[vus].sum(0); a=25.; moy=(petit[tous,:3]*a); v,h=v+moy*(v0.sum()/h0.sum()),h+moy      # (peu vu : la correction d'ensemble, sans la teinte)
     r=v/np.maximum(h,1e-6); c=camp[tous]; r[c]=(v[c].max(1)/np.maximum(h[c].max(1),1e-6))[:,None]; r=np.clip(r,.3,1.7); fer=np.clip((r.max(1)/np.maximum(r.min(1),1e-3)-1.12)/.25,0,1)+np.clip((.90-r.max(1))/.12,0,1); relief=1+(relief-1)*np.clip(fer,0,1)*~c; l=petit[tous,:3].mean(1)/np.maximum(mh,1); r=r*np.clip((1+(l-1)*relief)/np.maximum(l,.05),.45,1.6)[:,None]; R=np.ones((cote*cote,3)); R[tous]=r; R=R.reshape(cote,cote,3); q=peint.reshape(cote,cote); x=nd.distance_transform_edt(~q,return_distances=False,return_indices=True); R=R[tuple(x)]; lis=nd.gaussian_filter(q.astype(float),.7)      # (hors des morceaux : comme leur bord)
     grand=np.stack([nd.zoom(R[...,e],p,order=1,mode='nearest',grid_mode=True) for e in range(3)],2); B=img.copy(); B[...,:3]=np.clip(B[...,:3]*grand,0,255); I=Image.fromarray(B.round().astype(np.uint8),'RGBA'); I.save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return I,round(float(r.min()),2),round(float(np.median(r)),2),round(float(r.max()),2),round(float((C[tous]>=2).mean()),2)
+def demasque(nom,D,sortie=None,qualite=88):
+    """les dessous (semelles, intérieur des mains, revers) : contre le sol à la cuisson, ils sortent noirs. Les planches ne les montrent que lorsque l'homme est à terre : ils y prennent leur couleur"""
+    m=lit(nom,D); cote=256
+    if 'mort' not in m['r']['gestes']: return 0
+    img=m['image'].astype(float); V,H,C,_=releve_(m,nom,K=5,cote=cote,gestes=('mort',)); debout=releve_(m,nom,cote=cote)[2]; peint,ou=places_(m,cote); p=img.shape[0]//cote; vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; f=1/C[vus,None]; W,E=V[vus]*f,H[vus]*f; g=.012*m['r']['echelle']
+    petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215; noir=(E.mean(1)<np.maximum(W.mean(1),1)*.6)&(debout[vus]<4)      # (ce qui se voit debout a déjà sa couleur, et ses creux d'ombre)
+    if not noir.any(): return 0
+    n=vus[noir]; d,j=cKDTree(ou[n]).query(ou[tous],min(24,len(n)),distance_upper_bound=3*g,workers=2); w=np.exp(-.5*np.minimum(d/g,9)**2)*np.isfinite(d); j=np.minimum(j,len(n)-1); s=w.sum(1); voulu=(w[...,None]*W[noir][j]).sum(1)/np.maximum(s,1e-9)[:,None]      # (la couleur des voisins noirs eux aussi : une semelle est d'un seul ton)
+    k=np.clip((.65-petit[tous,:3].mean(1)/np.maximum(voulu.mean(1),1))/.2,0,1)*np.clip(s/.3,0,1)*np.clip((8-debout[tous])/6,0,1); c=camp[tous]; t=petit[tous,:3]; voulu[c]=t[c]*np.clip(np.minimum(voulu[c].max(1),225)/np.maximum(t[c].max(1),1),1,5)[:,None]      # (l'étoffe du camp ne prend que la clarté)
+    K=np.zeros(cote*cote); K[tous]=k; G=np.zeros((cote*cote,3)); G[tous]=voulu; q=peint.reshape(cote,cote); x=tuple(nd.distance_transform_edt(~q,return_distances=False,return_indices=True)); K=K.reshape(cote,cote)[x]; G=G.reshape(cote,cote,3)[x]; sur=K>0; y=tuple(nd.distance_transform_edt(~sur,return_distances=False,return_indices=True)); G=G[y]
+    a=lambda z:nd.zoom(z,p,order=1,mode='nearest',grid_mode=True); K=a(K)[...,None]; G=np.stack([a(G[...,e]) for e in range(3)],2); fond=np.stack([nd.uniform_filter(img[...,e],2*p) for e in range(3)],2).mean(2,keepdims=True); grain=np.clip((img[...,:3].mean(2,keepdims=True)+12)/(fond+12),.7,1.35); B=img.copy(); B[...,:3]=np.clip(img[...,:3]*(1-K)+G*grain*K,0,255)
+    Image.fromarray(B.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((k>.5).sum()/len(tous)),3)
 if __name__=='__main__':
     D=os.environ.get('DOSSIER') or f'{BASE}/vue360'
     import hashlib; faits=f'{D}/.couleurs.json'; marque=lambda n:hashlib.sha1(open(f'{D}/{n}.webp','rb').read()).hexdigest(); L_=lambda:json.load(open(faits)) if os.path.exists(faits) else {}
     for nom in sys.argv[1:]:
-        if not os.environ.get('ESSAI') and L_().get(nom)==marque(nom): print(nom,'a déjà ses couleurs'); continue      # (repasser deux fois forcerait le trait)
-        print(nom,'correction (moindre, moyenne, plus forte), part vue :',*reprend_couleurs(nom,D,os.environ.get('ESSAI'),int(os.environ.get('QUALITE','88')))[1:],flush=True)
-        if not os.environ.get('ESSAI'):
-            import fcntl; verrou=open(f'{D}/.verrou','w'); fcntl.flock(verrou,fcntl.LOCK_EX); json.dump({**L_(),nom:marque(nom)},open(faits,'w')); r=json.load(open(f'{D}/modeles.json')); r[nom]['poids']=sum(os.path.getsize(f'{D}/{nom}{x}') for x in('.bin','-gestes.bin','.webp')); json.dump(r,open(f'{D}/modeles.json.c','w')); os.replace(f'{D}/modeles.json.c',f'{D}/modeles.json'); verrou.close()      # (deux séries peuvent écrire à la fois)
+        essai=os.environ.get('ESSAI'); q=int(os.environ.get('QUALITE','88')); deja=L_().get(nom)==marque(nom) and not essai; faits2=f'{D}/.dessous.json'; M_=lambda:json.load(open(faits2)) if os.path.exists(faits2) else {}
+        if deja and M_().get(nom)==marque(nom): print(nom,'a déjà ses couleurs'); continue      # (repasser deux fois forcerait le trait)
+        if not deja: print(nom,'correction (moindre, moyenne, plus forte), part vue :',*reprend_couleurs(nom,D,essai,q)[1:],flush=True)
+        if not essai: print(nom,'dessous éclaircis, part de la peinture :',demasque(nom,D,None,q),flush=True)
+        if not essai:
+            import fcntl; verrou=open(f'{D}/.verrou','w'); fcntl.flock(verrou,fcntl.LOCK_EX); json.dump({**L_(),nom:marque(nom)},open(faits,'w')); json.dump({**M_(),nom:marque(nom)},open(faits2,'w')); r=json.load(open(f'{D}/modeles.json')); r[nom]['poids']=sum(os.path.getsize(f'{D}/{nom}{x}') for x in('.bin','-gestes.bin','.webp')); json.dump(r,open(f'{D}/modeles.json.c','w')); os.replace(f'{D}/modeles.json.c',f'{D}/modeles.json'); verrou.close()      # (deux séries peuvent écrire à la fois)
