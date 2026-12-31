@@ -538,8 +538,8 @@ leurs points de vie et leurs coups habituels : l'équilibre entre les peuples n'
   plan ne comptent pas ; un abandon ne vaut une défaite qu'après trois minutes, et si l'on était mené.
 - **« Difficile », choisi en partie libre, n'en reçoit qu'un, à partir du troisième.** À deux contre deux, l'allié garde
   sa force : seuls les deux d'en face s'adoucissent.
-- **Un nouveau joueur** commence au cran 2, et en Facile s'il n'a rien choisi. Un joueur d'avant ce
-  compteur trouve le cran que ses dernières parties classées (le journal du profil) lui auraient donné.
+- **Un nouveau joueur** commence au cran 3, et en Facile s'il n'a rien choisi. Un joueur d'avant ce
+  compteur part du cran d'un nouveau joueur, puis ses dernières parties classées (le journal du profil) sont reprises une à une.
 - **Le jeu le dit** : une phrase sous le choix de la difficulté, une autre à l'écran de fin quand le cran
   change pour de bon.
 
@@ -561,6 +561,10 @@ montée depuis la première ligue après.
 | Ordinaire, Normal | 20 % → 61 % | 27 % → 58 % |
 | Ordinaire, classé | 30 % → 76 % | 67 % → 66 % |
 | Ordinaire, Difficile | 12 % → 30 % | 10 % → 29 % |
+
+Ce tableau partait du cran 2. Le départ est passé au cran 3 ensuite : la toute première Escarmouche d'un
+débutant, en Facile, se gagne 42 fois sur cent au lieu de 17 (24 parties par case), et celle d'un joueur
+ordinaire presque toujours ; une victoire suffit à redescendre d'un cran.
 
 Pourquoi il perdait : en Escarmouche, le débutant était **rasé** (neuf défaites sur dix en Normal) — la
 première attaque arrive à 1 min 22, quand il a un seul soldat ; en Express, on est battu **au score**, au bout

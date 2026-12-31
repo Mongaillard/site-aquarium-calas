@@ -51,7 +51,7 @@ export const ADVERSAIRE = {
   ouvriersMin: 8,
   defaites: [1, 2, 2],
   victoires: [1, 1],
-  depart: 2,
+  depart: 3,
   difficile: { depuis: 3, crans: 1 },
   precoce: 120,
   abandon: 180,

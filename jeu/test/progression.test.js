@@ -431,8 +431,9 @@ console.log('\n--- Promotion ---');
     && coffresDe(p, 'or') === 1 && p.coffres.find((c) => c.type === 'or').origine === 'promotion' && egal(p.promotions, [2]));
   check('… et la troupe de la ligue : l’Atlante, débloqué par la ligue',
     p.debloquees.triton === 'ligue' && egal(parType(trois.evenements, 'troupeDebloquee'), [{ type: 'troupeDebloquee', troupe: 'triton', origine: 'ligue' }]));
+  // (L'adversaire d'abord : cette troisième victoire lui rend toute sa force — js/adversaire.js, il part de trois crans plus bas.)
   check('… les événements disent tout, dans l’ordre',
-    egal(trois.evenements.map((x) => x.type), ['elo', 'promotion', 'recompensePromotion', 'coffre', 'piece', 'couronnes', 'troupeDebloquee', 'coffre', 'pointsDeSaison']),
+    egal(trois.evenements.map((x) => x.type), ['adversaire', 'elo', 'promotion', 'recompensePromotion', 'coffre', 'piece', 'couronnes', 'troupeDebloquee', 'coffre', 'pointsDeSaison']),
     trois.evenements.map((x) => x.type).join(', '));
   check('… dont les 50 Couronnes de la nouvelle ligue (voir test/boutique.test.js)',
     p.couronnes === R.boutique.parLigue && egal(parType(trois.evenements, 'couronnes'), [{ type: 'couronnes', variation: 50, origine: 'ligue', total: 50 }]));

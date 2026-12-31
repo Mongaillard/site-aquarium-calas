@@ -387,9 +387,9 @@ function lireProfil(o) {
   if (estObjet(o.adversaire)) {
     p.adversaire = { cran: cranLu(o.adversaire.cran), serie: entier(o.adversaire.serie, -GRAND, GRAND, 0) };
   } else if (p.operations > 0) {
-    // (Une fiche d'avant ce compteur : ses dernières parties classées sont dans le journal, on les reprend une à une. Qui
-    // sort de trois défaites trouve en face, dès sa prochaine partie, un adversaire qui a levé le pied.)
-    p.adversaire = { cran: 0, serie: 0 };
+    // (Une fiche d'avant ce compteur : elle part du cran d'un nouveau joueur — ses parties libres n'ont laissé aucune trace,
+    // et ce sont souvent celles qu'il perdait —, puis ses dernières parties classées, au journal, sont reprises une à une.)
+    p.adversaire = adversaireNeuf();
     for (const e of p.journal) if (e.op === 'partie') p.adversaire = suivre(p.adversaire, { issue: e.issue, duree: Infinity });
   }
   return p;

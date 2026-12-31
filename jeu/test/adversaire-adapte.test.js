@@ -88,7 +88,9 @@ console.log('=== Le profil ===');
   // Une fiche d'avant ce compteur.
   const suite = (issues) => { let p = profilNeuf(); for (const issue of issues) p = jouer(p, issue).profil; delete p.adversaire; return migrerProfil(p).adversaire; };
   check('un joueur d’avant ce compteur qui sort de trois défaites trouve un adversaire adouci', suite(['victoire', 'defaite', 'defaite', 'defaite']).cran >= DERNIER - 1);
-  check('… celui qui gagnait garde un adversaire à sa force', egal(suite(['defaite', 'victoire', 'victoire', 'victoire']).cran, 0));
+  const libres = profilNeuf(); libres.operations = 12; delete libres.adversaire;
+  check('… celui dont les parties libres n’ont pas laissé de trace part du cran d’un nouveau joueur', egal(migrerProfil(libres).adversaire, adversaireNeuf()));
+  check('… celui qui gagnait garde un adversaire à sa force', egal(suite(['defaite', ...Array(ADVERSAIRE.depart + 1).fill('victoire')]).cran, 0));
 
   const avec = (cran, ligue = 1) => ({ ...profilNeuf(), ligue, plusHauteLigue: ligue, elo: R.ligues[ligue - 1].seuil, adversaire: { cran, serie: 0 } });
   check('la partie reçoit le cran, libre comme classée', reglagesDePartie(avec(3), 'libre', 'normal').adouci === 3 && reglagesDePartie(avec(3), 'libre', 'easy').adouci === 3 && reglagesDePartie(avec(3), 'classe').adouci === 3);
