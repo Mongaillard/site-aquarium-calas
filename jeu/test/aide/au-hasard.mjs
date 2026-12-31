@@ -82,6 +82,7 @@ export function equiper(w) {
   for (const p of w.players) {
     p.age = p.index % 2 ? 2 : 1;
     const d = w.map.startPositions[p.index], x = (d.tx + 0.5) * TILE, y = (d.ty + 0.5) * TILE;
+    w.conditionAge(p).types.forEach((type, i) => w.spawnBuilding(p.index, type, d.tx - 9 + i * 4, d.ty - 8, true));   // (ce que l'âge suivant demande)
     let k = 0;
     for (const type of Object.keys(UNIT_TYPES)) {
       const def = UNIT_TYPES[type];
