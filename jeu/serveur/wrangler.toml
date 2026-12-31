@@ -1,0 +1,40 @@
+# Le relais des parties en ligne (serveur/LISEZMOI.md). Depuis jeu/serveur :
+#   npx wrangler dev       l'essaie sur cet ordinateur, sans compte
+#   npx wrangler deploy    le met en ligne, sur le compte Cloudflare connecté
+
+name = "relais"
+main = "worker.js"
+compatibility_date = "2026-12-24"
+
+# Un objet par salon, à son code.
+[[durable_objects.bindings]]
+name = "SALON"
+class_name = "Salon"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Salon"]
+
+# Au plus trente connexions par minute et par adresse (à peu près : le compte se tient dans chaque centre de Cloudflare).
+[[ratelimits]]
+name = "DEBIT"
+namespace_id = "1001"
+
+  [ratelimits.simple]
+  limit = 30
+  period = 60
+
+[vars]
+# Les pages qui peuvent s'en servir : l'application (iOS, Android), et l'adresse du jeu sur le web. Vide : toutes.
+ORIGINES = "capacitor://localhost,https://localhost"
+
+[observability]
+enabled = true
+head_sampling_rate = 0.1
+
+# Pour garder le dossier signé de chaque partie (classement, litiges) : créer un rangement R2, décommenter, puis
+#   npx wrangler secret put SECRET_DOSSIERS
+# Ces dossiers portent les noms des joueurs : le dire alors dans « Confidentialité » (js/progression-ecrans.js), et donner une durée de vie au rangement.
+#[[r2_buckets]]
+#binding = "DOSSIERS"
+#bucket_name = "dossiers-des-parties"

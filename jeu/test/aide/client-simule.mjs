@@ -17,7 +17,7 @@ export function priseLente(adresse, { latence, gigue, allure, hasard }) {
   ws.onclose = (e) => retour(() => prise.onclose?.({ code: e.code, reason: e.reason }));
   ws.onerror = () => {};
   prise.send = (texte) => aller(() => { if (ws.readyState === 1) ws.send(texte); });
-  prise.close = () => ws.close();
+  prise.close = () => aller(() => ws.close());   // (après ce qu'il vient de dire)
   prise.casser = () => { ws.onmessage = null; ws.close(); prise.onclose?.({ code: 1006 }); };
   return prise;
 }

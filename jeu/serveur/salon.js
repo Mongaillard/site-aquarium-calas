@@ -93,7 +93,7 @@ export class Salon {
     if (!l) return;
     this.liens.delete(lien);
     const j = l.joueur;
-    if (j && j.lien === lien) { j.lien = null; j.absentDepuis ??= maintenant; j.pret = false; this.presence(maintenant); }
+    if (j && j.lien === lien) { j.lien = null; j.absentDepuis ??= maintenant; j.pret = false; this.aEcrire = true; this.presence(maintenant); }
     if (!this.liens.size) this.videDepuis = maintenant;
   }
 
@@ -292,6 +292,7 @@ export class Salon {
     const qui = manquent.map((j) => j.place + (ici(j) ? '+' : '-')).join();
     if (p.attente === qui) return;
     p.attente = qui;
+    this.aEcrire = true;
     this.atous({ m: 'attente', qui: manquent.map((j) => ({ place: j.place, present: ici(j), reste: Math.max(0, this.echeance(j) - maintenant) })) });
   }
 
@@ -404,7 +405,8 @@ export class Salon {
     const { tours, empreintes, ...partie } = this.partie || {};
     return {
       code: this.code, etape: this.etape, version: this.version, regles: this.regles, reglages: this.reglages, numero: this.numero, videDepuis: this.videDepuis,
-      joueurs: this.joueurs.map(({ lien, attente, ...j }) => j), partie: this.partie ? partie : null,
+      // (`attente` : ses ordres reçus, et pas encore dans un tour. On les garde aussi, avec le numéro du dernier.)
+      joueurs: this.joueurs.map(({ lien, ...j }) => j), partie: this.partie ? partie : null,
     };
   }
 
@@ -414,13 +416,18 @@ export class Salon {
   /** Reprend un salon enregistré. `etat.tours` : ses tours, remis bout à bout. */
   reprendre(etat, maintenant) {
     for (const cle of ['etape', 'version', 'regles', 'reglages', 'numero', 'videDepuis']) this[cle] = etat[cle];
-    this.joueurs = etat.joueurs.map((j) => ({ ...j, lien: null, attente: [], progres: maintenant, absentDepuis: j.absentDepuis ?? maintenant }));
+    this.aEcrire = true;   // (qui n'est plus là l'est depuis maintenant : cela aussi s'écrit, ou son délai recommencerait à chaque réveil)
+    this.joueurs = etat.joueurs.map((j) => ({ ...j, lien: null, attente: j.attente || [], progres: maintenant, absentDepuis: j.absentDepuis ?? maintenant }));
     if (!etat.partie) return;
     this.partie = { ...etat.partie, tours: etat.tours || [], empreintes: [], attente: null };
     if (this.etape !== 'partie') return;
-    // Les tours qui portent des ordres sont tous là ; des tours vides ont pu être fermés depuis le dernier enregistrement. On
-    // repart donc assez loin pour n'en refermer aucun : ceux qui manquent sont vides, chez tous.
-    for (const [, ordres] of this.partie.tours) for (const [place, n] of ordres) { const j = this.joueurs.find((x) => x.place === place); if (j && n > j.dernierN) j.dernierN = n; }
+    const joues = new Map();   // place -> le numéro de son dernier ordre joué
+    for (const [, ordres] of this.partie.tours) for (const [place, n] of ordres) if (n > (joues.get(place) || 0)) joues.set(place, n);
+    for (const j of this.joueurs) { const n = joues.get(j.place) || 0; j.attente = j.attente.filter((o) => o[1] > n); j.dernierN = Math.max(j.dernierN, n); }
+    // En pleine attente, aucun tour ne se ferme : le compte est juste (il s'écrit quand elle commence, et quand elle finit).
+    if (etat.partie.attente) return;
+    // Sinon, les tours qui portent des ordres sont tous là, mais des tours vides ont pu être fermés depuis le dernier
+    // enregistrement. On repart donc assez loin pour n'en refermer aucun : ceux qui manquent sont vides, chez tous.
     const dernier = this.partie.tours.length ? this.partie.tours[this.partie.tours.length - 1][0] + 1 : 0;
     this.partie.tour = Math.max(this.partie.tour, dernier) + Math.ceil((REGLES.enregistrer * 1.5) / DUREE_DU_TOUR);
   }
@@ -483,6 +490,7 @@ const MESSAGES = {
   /** Sa carte est faite, ses images sont là. */
   charge(j, m, maintenant) {
     j.charge = true;
+    this.aEcrire = true;
     if (this.etape === 'chargement') this.battre(maintenant);
   },
 
@@ -499,6 +507,7 @@ const MESSAGES = {
       j.attente.push([j.place, n, ordre]);
       if (ordre.type === 'quitter') j.partira = true;
     });
+    if (!this.bat) this.aEcrire = true;   // (l'horloge est arrêtée : le salon peut s'endormir avant de les avoir joués)
     // (Il se rend : ses derniers ordres passent, puis on ne l'attend plus.)
     if (j.partira) { j.partira = false; j.parti = true; }
   },
@@ -516,6 +525,7 @@ const MESSAGES = {
     if (this.etape !== 'partie' || j.fini || !Number.isInteger(m.t) || m.t < 0 || m.t >= this.partie.tour || !Number.isInteger(m.gagnant) || !Number.isInteger(m.e)) return;
     j.fini = { tour: m.t, gagnant: m.gagnant, e: m.e };
     j.tour = Math.max(j.tour, m.t);
+    this.aEcrire = true;
     this.verifierLaFin(maintenant);
   },
 
@@ -524,6 +534,7 @@ const MESSAGES = {
     const oui = m.oui === true;
     if (j.ailleurs === oui) return;
     j.ailleurs = oui;
+    this.aEcrire = true;
     if (oui) { if (!this.enPartie) j.pret = false; } else j.progres = maintenant;
     this.presence(maintenant);
   },
