@@ -104,3 +104,26 @@ def _sarb_c_touche(C,p,t): k=float(np.exp(-((t-.32)/.2)**2)); return sarbacane(C
 def _sarb_c_tombee(C,t,D,ph,g,h,n,prise):
     k=lisse_(t,.40,.66); d=nz(h*(1-k)+Vv(-.42,-.90,.012)*k); o=(g-h*prise)*(1-k)+Vv(-.45,.55,.030)*k; o[2]=max(o[2],.03-min(0,d[2]*1.46)); x=nz(np.cross(d,Vv(.3,.2,1) if abs(d[2])<.9 else Vv(0,1,0))); return dict(montre=('lance',),pose_outils={'lance':(o,x,np.cross(d,x),d)}),D,ph
 GESTES_SARB_C={'marche':dict(n=16,duree=.80,f=trot_sarb,foulee=M3.ft*M3.ECHELLE),'repos':dict(n=12,duree=2.6,f=repos_sarb_c),'attaque':dict(n=16,duree=1.25,f=souffler_selle,lacher=.655),'touche':dict(n=5,duree=.4,f=M3.touche_cheval(_sarb_c_touche),boucle=False),'mort':dict(n=13,duree=1.35,f=M3.mourir_cheval(_sarb_c_tombee,'r',.30),boucle=False)}
+
+# ---- le gardien de pierre : les poings nus ; il marche en roulant des épaules, lève les deux poings joints et les abat
+_POING=(60,74,50)
+def _gd(C,p): p.setdefault('doigts_l',_POING); p.setdefault('doigts_r',_POING); p['montre']=(); return (p,*C.pose(p))
+def garde_gd(C,t):
+    s=sin(2*pi*t); c=cos(2*pi*t); return _gd(C,dict(bassin=(.012*sin(2*pi*t+.6),.01,-.050-.008*s),bassin_r=(5,.8*s,-6),dos=(8+2.2*s,-.6*s,-3),regard=(-6+1.5*c,0,7*sin(2*pi*t+1)),pied_l=(.045,-.09,0,14,0),pied_r=(-.050,.09,0,-24,0),main_l=('pend',17+1.5*s,8,24+3*s),main_r=('pend',17-1.5*s,4,26+3*s),epaule=0))
+def marche_gd(C,t):
+    p=marche(C,t,1.10,.62); c=cos(2*pi*t); s=sin(2*pi*t); s2=sin(4*pi*t); z=p['bassin'][2]-.035; p['bassin']=(p['bassin'][0]*1.6,0,z); p['bassin_r']=(6,p['bassin_r'][1]*1.7,p['bassin_r'][2]); p['dos']=(11+1.5*s2,p['dos'][1]+3.5*s,p['dos'][2]*1.4); p['regard']=(-7,0,p['regard'][2]); p.update(main_l=('pend',18,4+19*c,28+9*c),main_r=('pend',18,4-19*c,28-9*c),epaule=0); return _gd(C,p)
+_G1=dict(bassin=(0,.01,-.055),bassin_r=(5,0,-6),dos=(9,0,-3),regard=(-6,0,2),pied_l=(.05,-.15,0,12,0),pied_r=(-.06,.13,0,-26,0),wl=(.500,-.150,.800),wr=(-.500,-.110,.800),fl=(.05,-.35,-.94),fr=(-.05,-.30,-.94),nl=(-1,.1,0),nr=(1,.1,0),coude_l=(.70,.45,-.55),coude_r=(-.70,.45,-.55),epaule=.10)
+SMASH=[(0,{}),
+ (.14,dict(bassin=(0,.03,-.10),bassin_r=(10,0,-4),dos=(16,0,-2),wl=(.420,-.420,.880),wr=(-.420,-.400,.880),fl=(-.25,-.80,-.55),fr=(.25,-.80,-.55))),
+ (.34,dict(bassin=(0,.09,-.035),bassin_r=(-7,0,-2),dos=(-15,0,0),regard=(6,0,0),wl=(.150,-.330,1.740),wr=(-.150,-.330,1.740),fl=(-.28,.10,1),fr=(.28,.10,1),epaule=.55,coude_l=(1,-.15,.10),coude_r=(-1,-.15,.10))),
+ (.44,dict(bassin=(0,.07,-.030),bassin_r=(-9,0,0),dos=(-18,0,0),regard=(8,0,0),wl=(.140,-.250,1.790),wr=(-.140,-.250,1.790),fl=(-.28,.45,1),fr=(.28,.45,1))),
+ (.53,dict(bassin=(0,-.13,-.150),bassin_r=(17,0,0),dos=(35,0,0),regard=(-16,0,0),wl=(.125,-.790,.560),wr=(-.125,-.790,.560),fl=(-.20,-.50,-.85),fr=(.20,-.50,-.85),coude_l=(1,.2,-.1),coude_r=(-1,.2,-.1))),
+ (.63,dict(bassin=(0,-.14,-.165),bassin_r=(18,0,0),dos=(37,0,0),wl=(.125,-.785,.520),wr=(-.125,-.785,.520))),
+ (.82,dict(bassin=(0,-.03,-.110),bassin_r=(11,0,-3),dos=(22,0,-1),regard=(-10,0,0),wl=(.400,-.440,.760),wr=(-.400,-.420,.760),fl=(-.05,-.70,-.70),fr=(.05,-.70,-.70),epaule=.25))]
+def _va(p):
+    for c in 'lr': p['main_'+c]=('va',p.pop('w'+c),p.pop('f'+c),p.pop('n'+c),_POING)
+    return p
+def smash(C,t,f=courbe([(a,{**_G1,**p}) if a==0 else (a,p) for a,p in SMASH])): return _gd(C,_va(f(t)))
+def touche_gd(C,t,f=courbe([(0,_G1),(.30,dict(bassin=(.02,.07,-.07),bassin_r=(-4,2,4),dos=(-6,4,8),regard=(-8,5,14),wl=(.540,-.230,.880),wr=(-.530,-.060,.840))),(.6,dict(bassin=(.01,.03,-.08),bassin_r=(8,1,-4),dos=(15,1,0),regard=(2,2,6))),(1,_G1)],False)): return _gd(C,_va(f(t)))
+def mort_gd(C,t,f=mourir(())): p,D,ph=f(C,t); [C.doigts(D,c,_POING) for c in 'lr']; return p,D,ph
+GESTES_GARDIEN={'marche':dict(n=16,duree=1.30,f=marche_gd,foulee=1.10),'repos':dict(n=12,duree=3.2,f=garde_gd),'attaque':dict(n=18,duree=1.55,f=smash,lacher=.53),'touche':dict(n=5,duree=.4,f=touche_gd,boucle=False),'mort':dict(n=13,duree=1.4,f=mort_gd,boucle=False)}
