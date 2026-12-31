@@ -81,7 +81,6 @@ const ffmpeg = (options, entree) => new Promise((ok, non) => { const p = execFil
 const enLeger = (octets) => garde('vue54', octets, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '54', '-compression_level', '6', '-f', 'image2pipe'], octets));
 /** Les volumes, récrits plus court (outils/tendre.mjs), leurs points au quart de la finesse d'origine (un centième de la taille d'un homme) : un tiers de moins. */
 const enTendu = (octets, r) => garde('tendu1', octets, () => tendre(octets, r).octets);
-});
 // Leurs images en albums, leurs volumes en JSON : un de chaque par lot.
 const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {}, marques = {};
 // (Les portraits, agrandis pour les cartes des coffres, en qualité 70 : un quart de moins.)
