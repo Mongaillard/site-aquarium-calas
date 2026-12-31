@@ -83,7 +83,7 @@ try {
   const betes = await page.evaluate(async () => {
     const g = window.__jeu, w = g.world, v = g.vue, h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter');
     const posees = [['deer', -40, 95], ['deer', 0, 105], ['deer', 40, 95], ['pig', 70, 80]].map(([type, x, y]) => { const u = w.spawnAnimal(type, h.x + x, h.y + y); u.wanderTimer = 1e9; return u; });
-    const compte = (n) => (v.troupeaux.get(n) ? v.troupeaux.get(n).objet.count : 0), total = () => compte('deer') + compte('doe') + compte('pig');
+    const compte = (n) => v.troupeaux.get(n)?.nombre || 0, total = () => compte('deer') + compte('doe') + compte('pig');
     const attendre = async (vrai) => { for (let i = 0; i < 120 && !vrai(); i++) await new Promise((ok) => setTimeout(ok, 100)); return vrai(); };
     const debout = await attendre(() => compte('pig') >= 1 && compte('deer') + compte('doe') >= 3), avant = total();
     for (const u of posees.slice(1)) w.killEntity(u, null);

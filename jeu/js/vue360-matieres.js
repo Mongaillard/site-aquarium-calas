@@ -11,6 +11,7 @@
 import * as T from './vendor/trois-vue.min.js';
 
 export const SOLEIL = new T.Vector3(-0.5, 1, -0.06).normalize();
+const SANS_MELANGE = 0;   // NoBlending (three.js réduit, js/vendor, n'exporte pas son nom)
 
 /** Ce que toutes les matières lisent ; la scène le tient à jour. */
 export function communs(w, h, marge) {
@@ -143,22 +144,33 @@ export function atelier(commun) {
     }),
 
     /**
-     * Des bêtes en volume, pliées par leur squelette : `squelettes`, une ligne par bête, trois points par os (js/vue360.js,
-     * Troupeau). Leur lumière d'ensemble est peinte ; le côté du soleil se calcule ici, à mesure qu'elles tournent.
+     * Des troupes et des bêtes en volume, pliées par leur squelette (js/troupes360.js). `poses` : une ligne par pose, trois points par
+     * os — les trois lignes de sa matrice ; la carte moyenne d'elle-même deux lignes voisines. `figees` : les poses qu'on quitte,
+     * d'où l'on glisse vers le geste suivant. Leur lumière d'ensemble est peinte ; le côté du soleil se calcule ici, à mesure
+     * qu'elles tournent. L'étoffe du camp est écrite dans l'opacité de l'image : bleue telle quelle, rouge pour l'autre bord.
+     * `lieu` : x, hauteur, z, cap ; `pose` : ligne, ligne figée, part du fondu, taille ; `etat` : force, camp, plafond.
      */
-    betes: (f, squelettes) => matiere({
+    corps: (f, poses, figees) => matiere({
+      transparent: true, blending: SANS_MELANGE,   // (opaques ; dites « transparentes » pour passer après ce qui est posé au sol)
       uniforms: {
-        bas: { value: new T.Vector3(...f.r.min) }, etendue: { value: new T.Vector3(...f.r.max).sub(new T.Vector3(...f.r.min)) }, peinture: { value: f.image }, squelettes: { value: squelettes },
+        bas: { value: new T.Vector3(...f.r.min) }, etendue: { value: new T.Vector3(...f.r.max).sub(new T.Vector3(...f.r.min)) },
+        peinture: { value: f.image }, teinte: { value: f.teinte || f.image }, poses: { value: poses }, figees: { value: figees },
       },
-      vertexShader: `uniform vec3 bas, etendue; uniform highp sampler2D squelettes; attribute vec4 attaches, parts; attribute vec3 cotes; varying vec2 t; varying vec3 p, n;
-        void main(){ vec4 a = vec4(bas + position.xyz * etendue, 1.); vec3 q = vec3(0.), c = vec3(0.); t = uv; ${INSTANCE}
-          for (int i = 0; i < 4; i++) { float part = parts[i]; if (part < .003) continue; int b = int(attaches[i] + .5) * 3;
-            vec4 x = texelFetch(squelettes, ivec2(b, gl_InstanceID), 0), y = texelFetch(squelettes, ivec2(b + 1, gl_InstanceID), 0), z = texelFetch(squelettes, ivec2(b + 2, gl_InstanceID), 0);
-            q += part * vec3(dot(x, a), dot(y, a), dot(z, a)); c += part * vec3(dot(x.xyz, cotes), dot(y.xyz, cotes), dot(z.xyz, cotes)); }
-          vec4 w = M * vec4(q, 1.); p = w.xyz; n = mat3(M) * c; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `${AIR} uniform sampler2D peinture; varying vec2 t; varying vec3 p, n;
-        void main(){ float v = voileEn(p.xz); if (v > .93) discard; vec3 s = normalize(n); if (dot(s, cameraPosition - p) < 0. && !gl_FrontFacing) s = -s;
-          vec3 c = texture2D(peinture, t).rgb * (.66 + .54 * max(dot(s, soleil), 0.) + .06 * s.y); gl_FragColor = vec4(air(c, p, v), 1.); }`,
+      vertexShader: `uniform vec3 bas, etendue; uniform highp sampler2D poses, figees; attribute vec4 attaches, parts, lieu, pose, etat; attribute vec3 cotes; varying vec2 t; varying vec3 p, n, k; varying vec2 pied;
+        void main(){ vec4 a = vec4(bas + position.xyz * etendue, 1.), x = vec4(0.), y = vec4(0.), z = vec4(0.); vec2 u = 1. / vec2(textureSize(poses, 0)); float l = (pose.x + .5) * u.y;
+          for (int i = 0; i < 4; i++) { float part = parts[i]; if (part < .003) continue; float b = attaches[i] * 3. + .5;
+            vec4 q = textureLod(poses, vec2(b * u.x, l), 0.), r = textureLod(poses, vec2((b + 1.) * u.x, l), 0.), s = textureLod(poses, vec2((b + 2.) * u.x, l), 0.);
+            if (pose.z < 1.) { ivec2 o = ivec2(int(b), int(pose.y + .5)); q = mix(texelFetch(figees, o, 0), q, pose.z); r = mix(texelFetch(figees, o + ivec2(1, 0), 0), r, pose.z); s = mix(texelFetch(figees, o + ivec2(2, 0), 0), s, pose.z); }
+            x += part * q; y += part * r; z += part * s; }
+          float c = sin(lieu.w), d = cos(lieu.w); vec3 q = vec3(dot(x, a), dot(y, a), dot(z, a)) * pose.w, m = vec3(dot(x.xyz, cotes), dot(y.xyz, cotes), dot(z.xyz, cotes));   // (tournée de π/2 − cap)
+          p = lieu.xyz + vec3(c * q.x + d * q.z, q.y, c * q.z - d * q.x); n = vec3(c * m.x + d * m.z, m.y, c * m.z - d * m.x); t = uv; k = etat.xyz; pied = lieu.xz;
+          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+      fragmentShader: `${AIR} uniform sampler2D peinture, teinte; varying vec2 t, pied; varying vec3 p, n, k;
+        float trame(){ return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); }
+        void main(){ float v = voileEn(pied); if (v > .93 || p.y > k.z || k.x < trame()) discard; vec3 s = normalize(n); if (dot(s, cameraPosition - p) < 0. && !gl_FrontFacing) s = -s;
+          vec4 q = texture2D(peinture, t); if (k.y > 1.5) q = texture2D(teinte, t); vec3 c = q.rgb;
+          if (k.y > .5 && k.y < 1.5) c = mix(c, vec3(max(c.r, max(c.g, c.b)), vec2(min(c.r, min(c.g, c.b)))), clamp((1. - q.a) * 2.00787, 0., 1.));   // même clarté, même vivacité, au rouge
+          c *= .66 + .54 * max(dot(s, soleil), 0.) + .06 * s.y; gl_FragColor = vec4(air(c, p, v), 1.); }`,
     }),
 
     /**
