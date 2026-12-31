@@ -12,17 +12,20 @@ const DELICATS = { archerie: 0.001, caserne: 0.0018, ecurie: 0, 'solariens-arche
  * L'allègement mange les pièces minces — palmes, feuilles, haubans : celles qui ont perdu près de la moitié de leur
  * surface sont rendues entières, les plus voyantes d'abord (surface par facette), tant que la liste tient sous `limite`.
  */
-function rends(tout, reste, places, P, limite) {
+function rends(tout, reste, places, P, limite, troupe) {
   const n = places.length / 4, chef = new Int32Array(n).map((_, i) => i), ici = new Map();
   const tete = (i) => { while (chef[i] !== i) i = chef[i] = chef[chef[i]]; return i; }, unir = (a, b) => { a = tete(a); b = tete(b); if (a !== b) chef[a] = b; };
   for (let i = 0; i < n; i++) { const c = `${places[i * 4]},${places[i * 4 + 1]},${places[i * 4 + 2]}`; if (ici.has(c)) unir(i, ici.get(c)); else ici.set(c, i); }
   for (let i = 0; i < tout.length; i += 3) { unir(tout[i], tout[i + 1]); unir(tout[i], tout[i + 2]); }
   const aire = (l, i) => { const [a, b, c] = [l[i] * 3, l[i + 1] * 3, l[i + 2] * 3], u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]); return Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; };
+  // Une lame aplatie garde sa surface et disparaît par la tranche : pour une troupe, on regarde aussi ce qu'une pièce montre de face, de côté et du dessus.
+  const vue = (l) => { const v = [0, 0, 0]; for (let i = 0; i < l.length; i += 3) { const [a, b, c] = [l[i] * 3, l[i + 1] * 3, l[i + 2] * 3], p = [0, 1, 2].map((k) => P[b + k] - P[a + k]), q = [0, 1, 2].map((k) => P[c + k] - P[a + k]); for (let k = 0; k < 3; k++) v[k] += Math.abs(p[(k + 1) % 3] * q[(k + 2) % 3] - p[(k + 2) % 3] * q[(k + 1) % 3]) / 2; } return v; };
+  const aplatie = (q) => { if (!troupe || q.avant < 0.01 || q.tout.length > 1350) return false; const a = vue(q.tout), b = vue(q.reste); return a.some((x, k) => b[k] < 0.7 * x); };
   const pieces = new Map(), piece = (l, i) => { const t = tete(l[i]); let q = pieces.get(t); if (!q) pieces.set(t, q = { avant: 0, apres: 0, tout: [], reste: [] }); return q; };
   for (let i = 0; i < tout.length; i += 3) { const q = piece(tout, i); q.avant += aire(tout, i); q.tout.push(tout[i], tout[i + 1], tout[i + 2]); }
   for (let i = 0; i < reste.length; i += 3) { const q = piece(reste, i); q.apres += aire(reste, i); q.reste.push(reste[i], reste[i + 1], reste[i + 2]); }
   let total = reste.length;
-  for (const q of [...pieces.values()].filter((x) => x.apres < 0.55 * x.avant).sort((a, b) => b.avant / b.tout.length - a.avant / a.tout.length)) {
+  for (const q of [...pieces.values()].filter((x) => x.apres < 0.55 * x.avant || aplatie(x)).sort((a, b) => b.avant / b.tout.length - a.avant / a.tout.length)) {
     if (total + q.tout.length - q.reste.length > limite) break;
     total += q.tout.length - q.reste.length; q.reste = q.tout;
   }
@@ -74,7 +77,7 @@ for (const nom of noms.length ? noms : Object.keys(registre)) {
       for (const i of tout) if (voisins.has(lieu(i))) garde[i] = 1;
     }
   };
-  const allege = (tout) => { const [f, e] = simplifie(tout); return [rends(tout, f, m.places, P, Math.max(tout.length * PLAFOND, f.length + tout.length * 0.15)), e]; };
+  const allege = (tout) => { const [f, e] = simplifie(tout); return [rends(tout, f, m.places, P, Math.max(tout.length * PLAFOND, f.length + tout.length * 0.15), !!r.troupe), e]; };
   let f, e = 0;
   if (r.pieces) {   // un rempart : chaque pièce à part, qu'elle garde sa plage de facettes
     const suite = []; r.loins = {};

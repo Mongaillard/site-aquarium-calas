@@ -4,3 +4,6 @@ node_modules/
 # le projet Xcode (jeu/magasin/ios), les réglages et le verrou des paquets sont versionnés.
 jeu/magasin/www/
 jeu/magasin/node_modules/
+# Sorties des séries de troupes en 3D (atelier-blender/scripts/serie360.py) : les fichiers à garder vont sur le Drive
+/modeles/
+/serie360/

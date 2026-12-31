@@ -1501,7 +1501,7 @@ check('parties reproductibles à graine égale', fingerprint(runA.world) === fin
     if (!sw.includes(`'./${m.src}'`)) fautes.push(`${m.src} hors du cache`);
     // Une roue qui avance d'un rayon, une patte courte et lourde : un cycle bien plus bref que la foulée d'un homme.
     // Une troupe des Gorvaks ou des Astréens se juge comme celle dont elle tient le rôle ; le Golem, tout en pierre, bouge lentement.
-    const role = cle.replace(/^(?:sol|orc|mag|nor|mor)([A-Z])/, (_, c) => c.toLowerCase());
+    const role = cle.replace(/^(?:sol|orc|mag|nor|mor|sam)([A-Z])/, (_, c) => c.toLowerCase());
     const engin = ['ram', 'catapult'].includes(role), lourd = engin || role === 'hydra' || cle === 'magChampion', court = cle === 'pig';
     if (!(fiche.cycle > (lourd ? 5 : court ? 15 : 20) && fiche.cycle < (['scout', 'knight', 'horseArcher'].includes(role) ? 80 : 60) && fiche.cycle === fiche.clips.marche.cycle)) fautes.push(`${cle} : foulée de ${fiche.cycle}`);
     if (Object.keys(fiche.clips).sort().join() !== [...m.gestes].sort().join()) fautes.push(`${cle} : gestes ${Object.keys(fiche.clips)}`);
