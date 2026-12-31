@@ -21,13 +21,16 @@ def net(eq):
     ok=eq&(v(eq)>=5)
     for _ in range(3): ok=eq&(v(ok)>0)
     return ok
+def glisse(a,d,ax):
+    """un pixel plus loin, sans que ce qui sort par un bord revienne par l'autre"""
+    r=np.roll(a,d,ax); r[(slice(None),)*ax+(0 if d>0 else -1,)]=0; return r
 def finit(c,al,n=.42):
     """couleurs développées (couleurs.py), bords fondus (le contour garde sa finesse, la corde d'un arc reste un trait), piqué, et une ombre légère tout autour.
     L'opacité dit aussi à qui est le pixel : paire, c'est l'étoffe du camp (elle change de couleur) ; impaire, tout le reste."""
     eq=net(du_camp(c)&(al>.12)); m=al>.004; c=np.clip(c,0,1); c[m]=vif(c[m],'troupe'); l=(c*[.299,.587,.114]).sum(-1)*al
     v=lambda x:sum(np.roll(np.roll(x,i,0),j,1) for i in(-1,0,1) for j in(-1,0,1)); c=np.clip(c+((l/np.maximum(al,1e-3)-v(l)/np.maximum(v(al),1e-3))*n*(al>.5))[...,None],0,1); c=franc(c,eq)
     o=np.zeros(al.shape); S=c*al[...,None]; N=al.copy()
-    for ax,d,k in((0,1,1),(0,-1,1),(1,1,1),(1,-1,1)): q=np.roll(al,d,ax); o=np.maximum(o,q*k); S=S+np.roll(c*al[...,None],d,ax); N+=q
+    for ax,d,k in((0,1,1),(0,-1,1),(1,1,1),(1,-1,1)): q=glisse(al,d,ax); o=np.maximum(o,q*k); S=S+glisse(c*al[...,None],d,ax); N+=q
     o=o*BORD/255; A=al+(1-al)*o; noir=(S/np.maximum(N,1e-3)[...,None]*CONTOUR).mean(-1,keepdims=True); C=(c*al[...,None]+noir*((1-al)*o)[...,None])/np.maximum(A,1e-3)[...,None]; camp=eq&(al>.30); C=np.where(camp[...,None],franc(C,camp),C)
     a=np.round(np.round(A*FINESSE)/FINESSE*127).astype(int)*2; a=np.where(A<.05,0,np.where(camp,np.clip(a,2,254),np.clip(a+1,1,255))); r=np.zeros(al.shape+(4,),np.uint8); r[...,:3]=np.round(np.clip(C,0,1)*255); r[...,3]=a; return r
 def palette(P,camp=110,reste=230):

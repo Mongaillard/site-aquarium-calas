@@ -13,7 +13,7 @@ POSES={'villageois':(dict(bassin_r=(0,0,-4),dos=(2,0,0),regard=(-2,2,-12),main_l
  'triton':(dict(bassin=(0,.02,-.03),bassin_r=(4,0,-12),dos=(6,0,-4),regard=(-6,0,-6),main=(-.40,-.25,1.10),hampe=(87,-60),prise_r=1.10,main_l=('pend',18,10,30)),(1.58,.84,20,8)),
  'pretresse':(dict(MV._R0,dos=(-1,0,-2),regard=(-4,2,-8),main_l=('pend',14,4,16)),(1.42,.66,16,8))}   # à cheval : une pose du geste, et le recul vers l'avant du cheval
 POSES.update({'sol-chacal':(('repos',.30),(0,1.12,-64,8)),'sol-sphinx':(('repos',.30),(0,1.30,-34,8))})      # une bête seule : le cadre vise sa tête
-PORTE={'nor-berserker':.33,'sol-sapeur':.32,'sapeur':.27,'orc-artificier':.28,'nor-masse':.28}      # de près, l'arme sur l'épaule est tenue un peu plus haut : son fer reste dans le cadre
+PORTE={'champion':.33,'nor-berserker':.33,'sol-sapeur':.32,'sapeur':.27,'orc-artificier':.28,'nor-masse':.28}      # de près, l'arme sur l'épaule est tenue un peu plus haut : son fer reste dans le cadre
 POSES['nor-berserker']=(POSES['sapeur'][0],(1.50,.96,18,8))
 POSES['orc-briseur']=(POSES['sapeur'][0],(1.61,1.02,18,8))
 POSES['mor-spectre']=(dict(bassin=(0,.01,0),dos=(0,0,-2),regard=(-6,0,-8),main=(-.37,-.30,1.22),hampe=(84,-40),prise_r=1.36),(1.50,1.0,18,8))      # la faux dressée, sa lame au-dessus du capuchon
