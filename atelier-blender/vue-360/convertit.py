@@ -75,7 +75,7 @@ for nom in sys.argv[1:]:
     m=a[...,3]>8; a[m,:3]=(vif(np.clip(a[m,:3]*1.05/255,0,1),'arbre' if nom.startswith('arbre') else 'filon' if nom.startswith('filon') else 'navire' if nom.startswith('navire') else 'bati')*255).round()
     # tout le vide prend la couleur de ce qui est autour (de plus en plus floue en s'éloignant) : noir, il baverait sur les murs vus de loin
     a[...,:3]=remplit(a[...,:3],(a[...,3]>=8)&~hors)
-    bord=perce.copy(); [np.logical_or(bord,np.roll(perce,(i,j),(0,1)),out=bord) for i in range(-4,5) for j in range(-4,5)]; a[...,3]=np.where(bord&vide,0,255).astype(np.uint8); troue=perce.mean()>.002; I_=Image.fromarray(a) if troue else Image.fromarray(a[...,:3]); I_=I_.resize((MAXI,)*2,Image.LANCZOS) if I_.width>MAXI else I_; I_.save(f'{D}/{cle}.webp',quality=83,method=6); r=[]
+    bord=perce.copy(); [np.logical_or(bord,np.roll(perce,(i,j),(0,1)),out=bord) for i in range(-4,5) for j in range(-4,5)]; a[...,3]=np.where(bord&vide,0,255).astype(np.uint8); troue=perce.mean()>.002; I_=Image.fromarray(a) if troue else Image.fromarray(a[...,:3]); I_=I_.resize((MAXI,)*2,Image.LANCZOS) if I_.width>MAXI else I_; I_.save(f'{D}/{cle}.webp',quality=int(os.environ.get('QUALITE',83)),method=6); r=[]
     if os.environ.get('IMAGES'): print(cle,os.path.getsize(f'{D}/{cle}.webp')//1024,'ko image',flush=True); continue   # les formes sont déjà faites
     if nom.startswith('arbre/'):
         # les feuilles sont des quadrilatères isolés : deux triangles qui se suivent, quatre points à eux

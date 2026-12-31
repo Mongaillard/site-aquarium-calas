@@ -132,7 +132,7 @@ if __name__=='__main__':
         """une grande face (terrasse, dalle, mur) peut n'être vue que par un bord : un point tous les 20 cm, pas seulement son milieu et ses coins"""
         a=q.calc_area(); v=[x.co for x in q.verts]
         if a<=.02: return [c0.lerp(x,.85) for x in v]
-        P=[c0.lerp(x,k_) for x in v for k_ in(.55,.93)]
+        P=[c0.lerp(x,k_) for x in v for k_ in((.18,.36,.55,.74,.93) if len(v)>4 else (.33,.55,.75,.93))]   # (un fond de fenêtre derrière ses barreaux, un pignon d'une seule facette derrière son médaillon : deux points tombaient juste derrière)
         if a<=.25: return P
         for i in range(len(v)):
             b_,c_=v[i],v[(i+1)%len(v)]; n=min(24,max(2,int(max((b_-c0).length,(c_-c0).length)/.20)))
