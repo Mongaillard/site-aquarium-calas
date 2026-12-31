@@ -62,6 +62,7 @@ def oce_module(l,v,e):
         O+=blocs_o(B,g+5,.05,PIERRE*.80,.25,mousse=.25)+eboulis(c,w*1.15,-1.05,11,g+6)+eboulis(c,w*1.1,1.05,7,g+7)+lierre_o([((c-w*1.0,-.52,ZB-.1),(0,-1,0),.8,.35),((c+w*1.0,-.52,ZB+.2),(0,-1,0),.6,.3)],g)
         return O+(oce_ban(a+(c-w-a)*.56,.44,1.05,g) if l>3.4 or v%2==0 else [])
     O=oce_corps(a,b,g)+oce_montant(a,g)
+    if l<2.4: O+=blocs_o([pv(b-.32,b-.005,y0,y1,z0,z1) for k,(z0,z1) in enumerate(zip((0,.46,.92,1.36,1.78,2.12),(.46,.92,1.36,1.78,2.12,ZT-.05))) for y0,y1 in((-.36,(-.05,.10)[k%2]),((-.05,.10)[k%2],.36))],g+20,.04,PIERRE*.92,mousse=lambda c:.85-.25*c[2])   # un demi-pan montre son bout : on le ferme
     if v==0: O+=deux(lambda:oce_ban(0,.74,1.42,g))
     elif v==1: O+=deux(lambda:oce_fente(-.40,1.16,g)+oce_ban(.42,.58,1.25,g+1))
     elif v==2: O+=deux(lambda:oce_ban(-.42,.58,1.25,g)+ici(bouclier_o(.30,g),(.44,-.64,1.30)))
@@ -99,18 +100,26 @@ def oce_fut(a,h,g,masque=False):
     O+=[q for k in range(4) for q in ici(grecque_o(2*a-.40,.22,3,.05,X.stuc),((a-.055)*sin(k*G),-(a-.055)*cos(k*G),zb+.165),k*G)]
     if masque: O+=quatre(lambda:ici([eclaircit(pierre_('visage',.0110),(1.15,1.07,.98))],(0,-a-.05,h-.36),0,1.45))
     return O+merlons(a+.04,a+.04,h-.01,(0,0),g+5,2,2,.72)
+def blocage(a,H,g):
+    """le ventre d'une tour éventrée : la terre et les moellons, en pente vers la brèche"""
+    R=R_(g); B=[]; n=int(2*(a-.22)/.25)+1
+    for x in np.linspace(-a+.24,a-.24,n):
+        for y in np.linspace(-a+.24,a-.24,n):
+            h=H(x,y)-.10+R.normal(0,.05)
+            for z in np.arange(max(.95,h-.62),h-.04,.21): s=R.uniform(.11,.165,3); B+=tourne_([pv(-s[0],s[0],-s[1],s[1],-s[2],s[2])],R.uniform(0,pi),(x+R.normal(0,.03),y+R.normal(0,.03),z))
+    return blocs_o(B,g,.05,PIERRE*.82,.24,mousse=.30)
 def oce_tourelle(e):
     """la tour d'angle : le fût de pierre, une bannière par face, le pavillon de palmes"""
     if e>1: return oce_brut(N_,(1.05,2.9)[e-2],e,71)
     a=N_; h=3.55
-    if e: return coeur(a+.05,a+.05,0,2.2,.07,.14)+blocs_o(assises_o(a+.07,a+.07,0,h-.62,.12,7,.50,.34,72,saute=lambda q:q[2]>1.35+1.5*max(0,.55-q[0]-.4*q[1])),72,.045,PIERRE*.93,mousse=.5)+eboulis(.5,.8,-1.45,13,73)+eboulis(1.35,.3,-.2,6,74)+[q for p,d in(((-.5,-.2,2.1),(.75,-.35,2.75)),((.1,.5,2.1),(.35,-.6,3.0))) for q in perche(p,d,.07,X.boisb_)]+lierre_o([((-.6,-1.02,2.4),(0,-1,0),1.1,.5)],7)+ici(tenture_o(.56,1.35,.14,True,75,.03,.16,r=.034),(-.42,-1.10,2.55))
+    if e: return coeur(a+.05,a+.05,0,1.05,.04,.14)+blocage(a,lambda x,y:1.30+1.5*max(0,.55-x-.4*y),78)+blocs_o(assises_o(a+.07,a+.07,0,h-.62,.12,7,.50,.34,72,saute=lambda q:q[2]>1.35+1.5*max(0,.55-q[0]-.4*q[1])),72,.045,PIERRE*.93,mousse=.5)+eboulis(.5,.8,-1.45,13,73)+eboulis(1.35,.3,-.2,6,74)+[q for p,d in(((-.45,-.1,1.9),(.80,-.35,2.35)),((.1,.55,1.5),(.30,-.62,2.45))) for q in perche(p,d,.07,X.boisb_)]+lierre_o([((-.6,-1.02,2.4),(0,-1,0),1.1,.5)],7)+ici(tenture_o(.56,1.35,.14,True,75,.03,.16,r=.034),(-.42,-1.10,2.55))
     return oce_fut(a,h,71)+pavillon(.70,h,1.18,1.02,.52,76)+quatre(lambda:ici(penche(tenture_o(.66,1.55,.15,True,77,.025,.18,r=.038,bout=.12),(0,0,0),'X',-.035),(0,-a-.10,h-.66)))+lierre_o([((x,-1.03,2.6),(0,-1,0),h_,.35) for x,h_ in((-.78,1.3),(.74,.9))]+[((1.03,y,2.6),(1,0,0),h_,.35) for y,h_ in((-.7,1.0),(.75,1.4))]+[((-1.03,.6,2.6),(-1,0,0),1.1,.4),((.5,1.03,2.6),(0,1,0),1.1,.4)],7)+mousse_bord(couronne_o(a+.12,a+.12,0),7,.13,.8,(.7,1.6))
 def oce_tour_porte(e):
     """la tour du portail : plus haute, un masque sculpté par face, le pavillon plus grand"""
     a=1.02
     if e>1: return oce_brut(a,(1.1,3.2)[e-2],e,81)
     h=4.05
-    if e: return coeur(a+.05,a+.05,0,2.5,.07,.14)+blocs_o(assises_o(a+.07,a+.07,0,h-.62,.12,8,.50,.34,82,saute=lambda q:q[2]>1.55+1.7*max(0,.55-q[0]-.4*q[1])),82,.045,PIERRE*.93,mousse=.5)+eboulis(.5,.8,-1.5,14,83)+eboulis(1.4,.3,-.2,6,84)+[q for p,d in(((-.5,-.2,2.4),(.75,-.35,3.1)),((.1,.5,2.4),(.35,-.6,3.4))) for q in perche(p,d,.075,X.boisb_)]+ici(tenture_o(.60,1.50,.14,True,85,.03,.17,r=.034),(-.42,-1.14,2.9))
+    if e: return coeur(a+.05,a+.05,0,1.25,.04,.14)+blocage(a,lambda x,y:1.50+1.7*max(0,.55-x-.4*y),88)+blocs_o(assises_o(a+.07,a+.07,0,h-.62,.12,8,.50,.34,82,saute=lambda q:q[2]>1.55+1.7*max(0,.55-q[0]-.4*q[1])),82,.045,PIERRE*.93,mousse=.5)+eboulis(.5,.8,-1.5,14,83)+eboulis(1.4,.3,-.2,6,84)+[q for p,d in(((-.45,-.1,2.2),(.80,-.35,2.65)),((.1,.55,1.7),(.30,-.62,2.75))) for q in perche(p,d,.075,X.boisb_)]+ici(tenture_o(.60,1.50,.14,True,85,.03,.17,r=.034),(-.42,-1.14,2.9))
     return oce_fut(a,h,81,True)+pavillon(.76,h,1.22,1.16,.56,86)+quatre(lambda:ici(penche(tenture_o(.74,1.80,.15,True,87,.025,.19,r=.040,bout=.12),(0,0,0),'X',-.03),(0,-a-.12,h-.98)))+[q for k in range(4) for q in ici(gerbe_plumes((0,0,0),0,.62,5,60,.1,88+k),((a-.02)*(1,1,-1,-1)[k],(a-.02)*(-1,1,1,-1)[k],h+.30),k*G+pi/4)]+lierre_o([((x,-1.07,2.9),(0,-1,0),h_,.35) for x,h_ in((-.80,1.4),(.78,1.0))]+[((1.07,y,2.9),(1,0,0),h_,.35) for y,h_ in((-.7,1.1),(.75,1.5))],8)+mousse_bord(couronne_o(a+.12,a+.12,0),8,.13,.8,(.7,1.6))
 # ======== le portail
 def oce_vantail(l,h):
@@ -142,5 +151,5 @@ def oce_tour():
     a=30/MONDE; b=30/VUE/MONDE; h=2.62; g=130; O=coeur(a,b,0,h-.06,.16,.16)+blocs_o(assises_o(a,b,0,h-.62,.14,5,.56,.36,g),g,.045,PIERRE*.93,mousse=lambda c:.85-.24*c[2])+blocs_o(assises_o(a-.08,b-.08,h-.62,h-.50,0,1,.6,.34,g+1),g+1,.030,DALLE*1.06,mousse=.4)+blocs_o(assises_o(a-.16,b-.16,h-.50,h-.17,.02,1,.9,.3,g+2),g+2,.022,ROUGE_P,.13,mousse=.10,peint=.98,joint=.006)+blocs_o(assises_o(a-.05,b-.05,h-.17,h,0,1,.66,.44,g+3)+dalles_o(-a+.4,a-.4,-b+.4,b-.4,h-.02,.10,.52,g+4),g+3,.032,DALLE*1.04,mousse=.45)
     O+=[q for k in range(4) for q in ici(grecque_o(2*((a,b)[k%2]-.34),.24,(7,11)[k%2],.05,X.stuc),((a-.155)*sin(k*G),-(b-.155)*cos(k*G),h-.455),k*G)]+merlons(a-.06,b-.06,h-.01,(0,0),g+5,6,9,.80)
     for q in(0,pi): O+=ici([o for s in(-1,1) for o in ici(penche(tenture_o(.80,1.75,.15,True,g+s,.025,.19,r=.042,bout=.12),(0,0,0),'X',-.06),(s*a*.56,-b-.02,h-.64))]+ici([eclaircit(pierre_('visage',.0110),(1.15,1.07,.98))],(0,-b-.02,h-.55),0,1.9),(0,0,0),q)
-    O+=[o for s in(-1,1) for o in brasero_o((s*1.50,-2.62,h-.02),1.05,.30,.26,g+7+s,12)]+ici(ratelier_o(1.2,g),(-1.10,2.55,h),pi+.15)+panier_o((1.35,2.50,h),.24,.28,'obs',g)+jarre_o((1.72,2.05,h),.17,.40,0)+lierre_o([((x,-b-.0,h-.62),(0,-1,0),q,.45) for x,q in((-2.0,1.3),(0.35,.8),(1.95,1.1))]+[((a,y,h-.62),(1,0,0),q,.45) for y,q in((-2.4,1.1),(-.4,.8),(1.6,1.3))],g)+mousse_bord(couronne_o(a+.04,b+.04,0),g,.13,.85,(.8,1.8))
+    O+=[o for s in(-1,1) for o in brasero_o((s*1.50,-2.62,h-.02),1.05,.30,.26,g+7+s,12)]+panier_o((1.35,2.50,h),.24,.28,'obs',g)+jarre_o((1.72,2.05,h),.17,.40,0)+lierre_o([((x,-b-.0,h-.62),(0,-1,0),q,.45) for x,q in((-2.0,1.3),(0.35,.8),(1.95,1.1))]+[((a,y,h-.62),(1,0,0),q,.45) for y,q in((-2.4,1.1),(-.4,.8),(1.6,1.3))],g)+mousse_bord(couronne_o(a+.04,b+.04,0),g,.13,.85,(.8,1.8))
     return O+ici(OB.tour_guet(avec_sol=False),(0,.10,1.00),TOUR,.80)
