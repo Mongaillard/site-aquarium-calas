@@ -48,7 +48,7 @@ console.log('=== En ligne ===\n--- Un contre un, jusqu’au bout ---');
   bo.salon.pret(true); await attendre(() => ana.salon.vue.joueurs[1]?.pret); ana.salon.commencer();
   check('la revanche : même salon, nouvelle carte', await attendre(() => ana.partie !== a && bo.partie !== b && ana.partie.partie && ana.w.time > 3) && ana.w.seed !== d.graine && ana.salon.code === d.salon);
   bo.partie.donner({ type: 'quitter', place: 1 });
-  check('l’un se rend : l’autre gagne, chez les deux', await attendre(() => ana.partie.verdict && bo.partie.verdict) && ana.w.gameOver.victory === true && bo.w.gameOver.victory === false && ana.partie.verdict.gagnant === 0);
+  check('l’un se rend : l’autre gagne, chez les deux', await attendre(() => ana.partie.verdict && bo.partie.verdict && ana.w.gameOver && bo.w.gameOver) && ana.w.gameOver.victory === true && bo.w.gameOver.victory === false && ana.partie.verdict.gagnant === 0);
   ana.arreter(); bo.arreter();
   // (Le rejeu tient la machine quelques secondes, relais compris : il attend que tout le monde soit parti.)
   const t = performance.now(), r = rejouer(d);
@@ -90,7 +90,7 @@ console.log('--- À quatre, avec tout ce qui peut arriver ---');
   await attendreLeJeu(restent, 125);
   // Le dernier de l'équipe d'en face s'absente, et ne revient pas.
   bo.tuer();
-  check('le dernier de l’équipe disparaît : passé le délai, les autres ont gagné', await attendre(() => ana.partie.verdict && cy2.partie.verdict, 30000) && ana.w.gameOver.victory && cy2.w.gameOver.victory && ana.partie.verdict.raison === 'jouee', ana.partie.divergence ? JSON.stringify(ana.partie.divergence) : `${Math.round(ana.w.time)} s de jeu`);
+  check('le dernier de l’équipe disparaît : passé le délai, les autres ont gagné', await attendre(() => ana.partie.verdict && cy2.partie.verdict && ana.w.gameOver && cy2.w.gameOver, 30000) && ana.w.gameOver.victory && cy2.w.gameOver.victory && ana.partie.verdict.raison === 'jouee', ana.partie.divergence ? JSON.stringify(ana.partie.divergence) : `${Math.round(ana.w.time)} s de jeu`);
   check('tous ont vu la même partie, jusqu’au dernier chiffre', empreinte(ana.w) === empreinte(cy2.w) && ana.partie.empreintes.length > 30 && ana.partie.empreintes.every(([t, e], i) => cy2.partie.empreintes[i][0] === t && cy2.partie.empreintes[i][1] === e), `${ana.partie.empreintes.length} empreintes`);
   const r = rejouer(dossiers[dossiers.length - 1]);
   check('… et le rejeu du dossier aussi', r.conforme, `écart ${r.ecart}`);

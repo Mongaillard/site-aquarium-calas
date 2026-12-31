@@ -806,8 +806,10 @@ class Game {
     if (nef && nef.kind === 'unit' && this.selection.every((e) => e.garrisonedIn && e.garrisonedIn.kind === 'unit')) {
       this.setSelection([...new Set(this.selection.map((e) => e.garrisonedIn))]);
     }
-    if (this.selection.some((e) => e.dead)) {
-      this.selection = this.selection.filter((e) => !e.dead);
+    // (Un ennemi que la jungle des siens nous cache, js/pouvoirs.js : sa fiche ne dit plus où il en est.)
+    const perdu = (e) => e.dead || this.world.pouvoirs.cachee(e, this.world.humanIndex);
+    if (this.selection.some(perdu)) {
+      this.selection = this.selection.filter((e) => !perdu(e));
       this.ui.refreshSelection(true);
     }
   }

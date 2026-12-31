@@ -1981,7 +1981,7 @@ export class Renderer {
         list.push({ kind: 'etendard', x: p.x, y: p.y });
       }
     }
-    this.pouvoirs.jungle.ranger(list, view);
+    this.pouvoirs?.jungle.ranger(list, view);
     this.auDessus = []; this.marquesDesBatis = []; this.vols = [];
     const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.passage && e.passage.k > 0 ? rangSurLaPlanche(e) : e.y);
     list.sort((a, b) => rang(a) - rang(b));
@@ -2015,8 +2015,6 @@ export class Renderer {
           while (fin < list.length && list[fin].kind === 'unit') this.dessinerOmbre(list[fin++]);
           for (let j = i; j < fin; j++) this.dessinerSocle(list[j]);
         }
-        const haut = e.def.vole ? altitudeDe(e, this.world, this.horloge) : 0;
-        if (haut > 0.02) { if (e.selected) this.cercler(e); this.vols.push([e, haut]); continue; }   // (en l'air : son corps vient à la fin, par-dessus les toits)
         this.drawUnit(e);
       }
       this.passerDerriere(e, rang(e));
@@ -2025,6 +2023,15 @@ export class Renderer {
     for (const m of this.marquesDesBatis) this.marquerBatiment(...m);
     this.marquesDesBatis = null;
     for (const [u, haut] of this.vols) this.dessinerEnVol(u, haut);
+  }
+
+  /** En l'air (js/vol.js), son corps attend la fin du dessin, par-dessus les toits. Rend faux si elle est posée. */
+  envoler(u) {
+    const haut = altitudeDe(u, this.world, this.horloge);
+    if (haut <= 0.02 || !this.vols) return false;
+    if (u.selected) this.cercler(u);
+    this.vols.push([u, haut]);
+    return true;
   }
 
   /** Une troupe qui vole (js/vol.js) : son corps et ses marques, à leur hauteur. Son ombre et son anneau sont restés au sol. */
@@ -2453,6 +2460,7 @@ export class Renderer {
   }
 
   drawUnit(u) {
+    if (u.def.vole && !this.enVol && this.envoler(u)) return;
     if (this.enGrand(u, 'drawUnit')) return;   // un monstre-chef : la même image, plus grande
     const ctx = this.ctx;
     const r = u.radius;

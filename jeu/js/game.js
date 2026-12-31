@@ -1427,31 +1427,30 @@ export class World {
 
   onDamaged(entity, source, amount) {
     this.pouvoirs.coup(entity, source);
-    const combat = !!source && !source.isAnimal && !entity.isAnimal;
-    // (Un tireur que la jungle a déjà repris : personne ne sait d'où venait le trait.)
-    if (source && this.pouvoirs.voile && source.playerIndex !== entity.playerIndex && this.pouvoirs.cachee(source, entity.playerIndex)) source = null;
+    // (Un tireur que la jungle a déjà repris : personne ne sait d'où venait le trait, on ne lui répond pas.)
+    const connu = source && this.pouvoirs.voile && source.playerIndex !== entity.playerIndex && this.pouvoirs.cachee(source, entity.playerIndex) ? null : source;
     // Riposte : une unité inoccupée rend les coups, sauf attitude « sans
     // attaque ». Les villageois ne se défendent que contre d'autres villageois
     // (comme dans AoE : face à un soldat, mieux vaut fuir ou se réfugier).
     // (Et pas contre un bâtiment que son camp réserve à l'assaut.)
     // (Ni un navire qui accoste, ni qui est sur sa passerelle : sous les traits, on finit de débarquer.)
-    if (entity.kind === 'unit' && source && !source.dead && !entity.garrisonedIn && !entity.escale && !entity.passage
+    if (entity.kind === 'unit' && connu && !connu.dead && !entity.garrisonedIn && !entity.escale && !entity.passage
         && entity.stance !== 'passive' && !entity.def.heal
         && (entity.state === STATE.IDLE || (entity.state === STATE.MOVE && !entity.destination))
-        && !this.laisseALAssaut(entity.playerIndex, source)) {
-      entity.attackEntity(source, true);
-    } else if (entity.kind === 'unit' && entity.isVillager && source && !source.dead
-        && source.kind === 'unit' && source.isVillager && entity.state === STATE.IDLE) {
-      entity.attackEntity(source, true);
+        && !this.laisseALAssaut(entity.playerIndex, connu)) {
+      entity.attackEntity(connu, true);
+    } else if (entity.kind === 'unit' && entity.isVillager && connu && !connu.dead
+        && connu.kind === 'unit' && connu.isVillager && entity.state === STATE.IDLE) {
+      entity.attackEntity(connu, true);
     }
-    if (entity.enGarde && entity.state === STATE.MOVE && source && !source.dead && source.kind === 'unit' && !source.isAnimal
-        && !this.allies(source.playerIndex, entity.playerIndex)) this.seDefendreEnMarche(entity, source);
+    if (entity.enGarde && entity.state === STATE.MOVE && connu && !connu.dead && connu.kind === 'unit' && !connu.isAnimal
+        && !this.allies(connu.playerIndex, entity.playerIndex)) this.seDefendreEnMarche(entity, connu);
     // Occupés sur un bâtiment, les soldats ne regardaient plus autour d'eux :
     // on les tuait dans le dos. Frappée par une troupe ennemie, l'unité se
     // retourne — et avec elle ses camarades qui la voient, eux aussi sur un
     // bâtiment : sinon ils tombent un à un devant moins nombreux qu'eux.
-    if (entity.kind === 'unit' && !entity.isAnimal && source && !source.dead
-        && source.kind === 'unit' && !source.isAnimal && !this.allies(source.playerIndex, entity.playerIndex)) {
+    if (entity.kind === 'unit' && !entity.isAnimal && connu && !connu.dead
+        && connu.kind === 'unit' && !connu.isAnimal && !this.allies(connu.playerIndex, entity.playerIndex)) {
       // Ceux qui tapent le même bâtiment qu'elle n'ont pas à la voir : autour
       // d'un bâtiment de trois cases, deux soldats sur des faces opposées sont
       // à plus de cinq cases l'un de l'autre — la vue d'un milicien — et la
@@ -1459,15 +1458,15 @@ export class World {
       const assiege = entity.state !== STATE.ATTACK ? null
         : entity.reprise ? entity.reprise.batiment : entity.target;
       this.grid.forEachNear(entity.x, entity.y, VUE_MAX, (u) => {
-        if (u.kind !== 'unit' || u.playerIndex !== entity.playerIndex || !u.peutRiposter(source)) return;
+        if (u.kind !== 'unit' || u.playerIndex !== entity.playerIndex || !u.peutRiposter(connu)) return;
         if (u === entity || u.target === assiege
-            || dist(u.x, u.y, entity.x, entity.y) <= u.def.los * TILE) u.riposter(source);
+            || dist(u.x, u.y, entity.x, entity.y) <= u.def.los * TILE) u.riposter(connu);
       });
     }
     // Abattre son propre cochon n'est pas une attaque.
     const abattage = entity.isAnimal && source && source.playerIndex === entity.playerIndex;
     if (entity.playerIndex === this.humanIndex && !abattage) {
-      this.pushEvent({ type: 'underAttack', x: entity.x, y: entity.y, entity, combat });
+      this.pushEvent({ type: 'underAttack', x: entity.x, y: entity.y, entity, combat: !!source && !source.isAnimal && !entity.isAnimal });
     }
   }
 
