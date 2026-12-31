@@ -18,6 +18,7 @@ import { BLOCK } from './map.js';
 import { PathFinder } from './pathfinding.js';
 import { dist2, clamp } from './utils.js';
 import { txt } from './langue.js';
+import { carre, hypot } from './calcul.js';
 
 /** Les huit voisins d'une case, dans le sens des aiguilles : N, NE, E, SE, S, SO, O, NO. */
 export const DIRS = [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]];
@@ -34,7 +35,7 @@ function ecartAuSegment(p, a, b) {
   const dx = b.tx - a.tx, dy = b.ty - a.ty;
   const l2 = dx * dx + dy * dy;
   const t = l2 ? Math.max(0, Math.min(1, ((p.tx - a.tx) * dx + (p.ty - a.ty) * dy) / l2)) : 0;
-  return Math.hypot(p.tx - a.tx - t * dx, p.ty - a.ty - t * dy);
+  return hypot(p.tx - a.tx - t * dx, p.ty - a.ty - t * dy);
 }
 
 /** Les sommets qui comptent d'une trace du doigt : on ne garde que les coudes plus larges que `tolerance` cases. */
@@ -69,7 +70,7 @@ function relier(a, b, trace) {
   const un = suivre(true);
   if (!biais || !droit) return un;
   const deux = suivre(false);
-  const ecart = (cases) => trace.reduce((s, p) => s + Math.min(...cases.map((c) => (c.tx - p.tx) ** 2 + (c.ty - p.ty) ** 2)), 0);
+  const ecart = (cases) => trace.reduce((s, p) => s + Math.min(...cases.map((c) => carre(c.tx - p.tx) + carre(c.ty - p.ty))), 0);
   return ecart(deux) < ecart(un) ? deux : un;
 }
 
@@ -461,7 +462,7 @@ export class Remparts {
       const m = file[k];
       if (m.dead || m.complete) continue;
       const pris = this.world.units.some((u) => u !== unit && !u.dead && u.isVillager && u.target === m);
-      const d = dist2(unit.x, unit.y, m.x, m.y) + (pris ? (TILE * 40) ** 2 : 0);
+      const d = dist2(unit.x, unit.y, m.x, m.y) + (pris ? carre(TILE * 40) : 0);
       if (d < mieux) { mieux = d; choix = k; }
     }
     return choix;
@@ -473,7 +474,7 @@ export class Remparts {
    * préférence, sinon un morceau abîmé.
    */
   suite(unit, fini) {
-    let choix = null, mieux = (TILE * 5) ** 2;
+    let choix = null, mieux = carre(TILE * 5);
     for (const m of new Set(this.pieces.values())) {
       if (m.dead || m === fini || m.playerIndex !== unit.playerIndex || m.unreachable) continue;
       if (m.complete && m.hp >= m.maxHp) continue;
@@ -510,8 +511,8 @@ export class Remparts {
       const cx = clamp(u.x, b.x - TILE / 2 + r, b.x + TILE / 2 - r), cy = clamp(u.y, b.y - TILE / 2 + r, b.y + TILE / 2 - r);
       for (const [px, py] of [[b.x - demi, cy], [b.x + demi, cy], [cx, b.y - demi], [cx, b.y + demi]]) {
         if (!carte.canStand(px, py, r) || carte.floodSize(Math.floor(px / TILE), Math.floor(py / TILE), 40) < 40) continue;
-        const vers = chez && chez.playerIndex === u.playerIndex ? Math.hypot(px - chez.x, py - chez.y) * 0.8 : 0;
-        const d = Math.hypot(px - u.x, py - u.y) + vers;
+        const vers = chez && chez.playerIndex === u.playerIndex ? hypot(px - chez.x, py - chez.y) * 0.8 : 0;
+        const d = hypot(px - u.x, py - u.y) + vers;
         if (d < mieux) { mieux = d; choix = { x: px, y: py }; }
       }
       if (!choix) continue;   // (evictUnitsFrom s'en charge, plus loin)
@@ -597,7 +598,7 @@ export function portailOuvert(world, b) {
   let ouvert = false;
   world.grid.forEachNear(b.x, b.y, TILE * 2, (u) => {
     if (ouvert || u.kind !== 'unit' || u.dead || u.garrisonedIn || !world.allies(u.playerIndex, b.playerIndex)) return;
-    if (dist2(u.x, u.y, b.x, b.y) < (TILE * 1.9) ** 2) ouvert = true;
+    if (dist2(u.x, u.y, b.x, b.y) < carre(TILE * 1.9)) ouvert = true;
   });
   return ouvert;
 }

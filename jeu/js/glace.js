@@ -20,6 +20,7 @@ import { TERRAIN, BLOCK } from './map.js';
 import { releverLaMer } from './mer.js';
 import { STATE } from './entities.js';
 import { dist, dist2, clamp } from './utils.js';
+import { carre, hypot } from './calcul.js';
 
 export const PRISE = 1, CRAQUE = 2;
 
@@ -59,7 +60,7 @@ export class Glace {
     const { map } = this.world, cases = [];
     for (let y = Math.max(0, caseDe(z.y - z.rayon)); y <= Math.min(map.h - 1, caseDe(z.y + z.rayon)); y++) {
       for (let x = Math.max(0, caseDe(z.x - z.rayon)); x <= Math.min(map.w - 1, caseDe(z.x + z.rayon)); x++) {
-        if (dist2(milieu(x), milieu(y), z.x, z.y) <= z.rayon ** 2) cases.push(map.idx(x, y));
+        if (dist2(milieu(x), milieu(y), z.x, z.y) <= carre(z.rayon)) cases.push(map.idx(x, y));
       }
     }
     return cases;
@@ -156,7 +157,7 @@ export class Glace {
   /** Secondes avant que fonde la glace de cet endroit. */
   resteEn(x, y) {
     let reste = 0;
-    for (const z of this.world.pouvoirs.zones) if (z.genre === 'gel' && z.phase > 0 && dist2(milieu(caseDe(x)), milieu(caseDe(y)), z.x, z.y) <= z.rayon ** 2) reste = Math.max(reste, z.vie - z.age);
+    for (const z of this.world.pouvoirs.zones) if (z.genre === 'gel' && z.phase > 0 && dist2(milieu(caseDe(x)), milieu(caseDe(y)), z.x, z.y) <= carre(z.rayon)) reste = Math.max(reste, z.vie - z.age);
     return reste;
   }
 
@@ -178,7 +179,7 @@ export class Glace {
    */
   retient(u) {
     if (!this.world.map.glace || u.def.naval || this.en(u.x, u.y)) return false;
-    const c = u.path[u.pathIndex], dx = milieu(c.tx) - u.x, dy = milieu(c.ty) - u.y, d = Math.hypot(dx, dy) || 1, pas = Math.min(d, TILE * 0.75);
+    const c = u.path[u.pathIndex], dx = milieu(c.tx) - u.x, dy = milieu(c.ty) - u.y, d = hypot(dx, dy) || 1, pas = Math.min(d, TILE * 0.75);
     const x = u.x + (dx / d) * pas, y = u.y + (dy / d) * pas;
     return this.en(x, y) === CRAQUE && this.tempsDeSortie(u) > this.resteEn(x, y) - MARGE;
   }

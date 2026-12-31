@@ -11,11 +11,12 @@ import { TILE } from './config.js';
 import { STATE } from './entities.js';
 import { POUVOIRS, POUSSIERE, TIRE_DE_LOIN, soleilA } from './pouvoirs.js';
 import { dist, dist2 } from './utils.js';
+import { carre } from './calcul.js';
 
 /** Ses soldats qui se battent contre l'autre camp, à cet instant. */
 const auCombat = (world, i) => world.units.filter((u) => u.playerIndex === i && !u.dead && !u.isAnimal && !u.isVillager && !u.garrisonedIn && !u.def.naval
   && u.state === STATE.ATTACK && u.target && !u.target.dead && !u.target.isAnimal && !world.allies(u.target.playerIndex, i)
-  && dist2(u.x, u.y, u.target.x, u.target.y) < (TILE * 9) ** 2);
+  && dist2(u.x, u.y, u.target.x, u.target.y) < carre(TILE * 9));
 
 /** Les ennemis à cette distance d'un point : troupes à terre, et bâtiments qui tirent. */
 function ennemisPres(world, i, x, y, rayon) {
@@ -71,7 +72,7 @@ export function userDuPouvoir(world, i) {
   }
   if (c.genre === 'petales') {
     // Sur le gros de sa troupe au contact : surtout si on lui tire dessus, sinon pour ce qu'y valent les coups de sabre.
-    const loin = (POUVOIRS.petales.rayon * TILE) ** 2;
+    const loin = carre(POUVOIRS.petales.rayon * TILE);
     let mieux = null, n = 0;
     for (const u of miens) { const autour = miens.filter((v) => dist2(u.x, u.y, v.x, v.y) <= loin).length; if (autour > n) { n = autour; mieux = u; } }
     const menace = ennemisPres(world, i, mieux.x, mieux.y, TILE * 9), tirs = menace.tireurs + menace.tours * 2;
@@ -82,7 +83,7 @@ export function userDuPouvoir(world, i) {
   if (c.poussiere >= E.dome.cout && !world.pouvoirs.zones.some((z) => z.genre === 'dome' && z.camp === i)) {
     let mieux = null, n = 0;
     for (const u of miens) {
-      const autour = miens.filter((v) => dist2(u.x, u.y, v.x, v.y) <= (E.dome.rayon * TILE) ** 2).length;
+      const autour = miens.filter((v) => dist2(u.x, u.y, v.x, v.y) <= carre(E.dome.rayon * TILE)).length;
       if (autour > n) { n = autour; mieux = u; }
     }
     const menace = mieux && n >= 5 ? ennemisPres(world, i, mieux.x, mieux.y, TILE * 9) : null;

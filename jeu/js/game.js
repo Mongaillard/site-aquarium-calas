@@ -31,6 +31,7 @@ import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
 import { repartir, tenirLesParts } from './parts.js';
+import { atan2, carre, cos, hypot, sin } from './calcul.js';
 
 const PATHS_PER_TICK = 10;
 const FOG_INTERVAL = 0.25;
@@ -346,8 +347,8 @@ export class World {
       for (let i = 0; i < villagers; i++) {
         const angle = (Math.PI * 2 * i) / villagers + 0.6;
         this.spawnUnit(index, 'villager',
-          spawn.x + Math.cos(angle) * TILE * 1.6,
-          spawn.y + Math.sin(angle) * TILE * 1.6);
+          spawn.x + cos(angle) * TILE * 1.6,
+          spawn.y + sin(angle) * TILE * 1.6);
       }
       if (!(scenario && scenario.sansEclaireur)) this.spawnUnit(index, 'scout', spawn.x + TILE * 2.5, spawn.y + TILE * 1.2);
       this.poserBatimentsDeDepart(index, start);
@@ -355,7 +356,7 @@ export class World {
       if (this.essai && index === this.humanIndex) {
         for (let i = 0; i < ESSAI_NOMBRE; i++) {
           const angle = Math.PI * (0.6 + 0.15 * i);
-          this.spawnUnit(index, this.essai, spawn.x + Math.cos(angle) * TILE * 2.6, spawn.y + Math.sin(angle) * TILE * 2.6);
+          this.spawnUnit(index, this.essai, spawn.x + cos(angle) * TILE * 2.6, spawn.y + sin(angle) * TILE * 2.6);
         }
       }
     });
@@ -372,7 +373,7 @@ export class World {
    */
   poserBatimentsDeDepart(index, start) {
     const cx = this.map.w / 2, cy = this.map.h / 2;
-    const d = Math.hypot(cx - start.tx, cy - start.ty) || 1;
+    const d = hypot(cx - start.tx, cy - start.ty) || 1;
     const ux = (cx - start.tx) / d, uy = (cy - start.ty) / d;
     for (const type of this.mode.batimentsDeDepart || []) {
       const demi = (BUILDING_TYPES[type].size - 1) / 2;
@@ -403,12 +404,12 @@ export class World {
     }
     const rng = new RNG((this.seed ^ 0x5eed) >>> 0 || 1);
     const bases = map.startPositions;
-    const loinDesBases = (tx, ty, min) => bases.every((b) => Math.hypot(tx - b.tx, ty - b.ty) >= min);
+    const loinDesBases = (tx, ty, min) => bases.every((b) => hypot(tx - b.tx, ty - b.ty) >= min);
     const poserHarde = (type, cx, cy, n) => {
       let poses = 0;
       for (let k = 0; k < n * 6 && poses < n; k++) {
         const a = rng.next() * Math.PI * 2, r = rng.next() * 1.8;
-        const tx = Math.round(cx + Math.cos(a) * r), ty = Math.round(cy + Math.sin(a) * r);
+        const tx = Math.round(cx + cos(a) * r), ty = Math.round(cy + sin(a) * r);
         if (!map.isOpenTile(tx, ty)) continue;
         const animal = this.spawnAnimal(type, tx * TILE + TILE / 2, ty * TILE + TILE / 2);
         animal.home = { x: cx * TILE + TILE / 2, y: cy * TILE + TILE / 2 };
@@ -419,7 +420,7 @@ export class World {
     for (const b of bases) {
       for (let essai = 0; essai < 40; essai++) {
         const a = rng.next() * Math.PI * 2, d = 6 + rng.next() * 3;
-        const tx = Math.round(b.tx + Math.cos(a) * d), ty = Math.round(b.ty + Math.sin(a) * d);
+        const tx = Math.round(b.tx + cos(a) * d), ty = Math.round(b.ty + sin(a) * d);
         if (!map.isOpenTile(tx, ty) || map.floodSize(tx, ty, 30) < 30) continue;
         if (poserHarde('pig', tx, ty, 4) >= 3) break;
       }
@@ -851,7 +852,7 @@ export class World {
    * droit de sortir d'une zone.)
    */
   segmentHorsZone(evite, x0, y0, x1, y1, permis) {
-    const { map } = this, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TILE / 4)), depart = map.idx(Math.floor(x0 / TILE), Math.floor(y0 / TILE)), M = 4;
+    const { map } = this, n = Math.ceil(hypot(x1 - x0, y1 - y0) / (TILE / 4)), depart = map.idx(Math.floor(x0 / TILE), Math.floor(y0 / TILE)), M = 4;
     // (À quatre pixels près : couper court n'est pas frôler l'angle.)
     const pire = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return map.inBounds(tx, ty) && map.idx(tx, ty) !== depart && evite[map.idx(tx, ty)] > permis; };
     for (let k = 1; k <= n; k++) {
@@ -874,7 +875,7 @@ export class World {
       fx += (dx / d) * push;
       fy += (dy / d) * push;
     });
-    const len = Math.hypot(fx, fy);
+    const len = hypot(fx, fy);
     if (len > 1) { fx /= len; fy /= len; }
     return { x: fx * 0.85, y: fy * 0.85 };
   }
@@ -1051,11 +1052,11 @@ export class World {
     let choix = null, plusPres = rayon * rayon;
     for (const banc of this.map.mer.resources.values()) {
       if (banc.inaccessible) continue;
-      let d = (banc.tx - tx) ** 2 + (banc.ty - ty) ** 2;
+      let d = carre(banc.tx - tx) + carre(banc.ty - ty);
       if (d >= plusPres) continue;
       let bateaux = 0;
       for (const u of this.units) if (u.def.peche && !u.dead && u.resourceTile && u.resourceTile.tx === banc.tx && u.resourceTile.ty === banc.ty) bateaux++;
-      d += (bateaux * 5) ** 2;
+      d += carre(bateaux * 5);
       if (d < plusPres) { plusPres = d; choix = banc; }
     }
     return choix;
@@ -1156,9 +1157,9 @@ export class World {
     if (entity.def.naval) {
       // Un navire est tout en longueur : le doigt le prend n'importe où entre l'étrave et la poupe, voile comprise.
       const q = entity._mouillage, cap = q && q.x === entity.x && q.y === entity.y && q.f === entity.facing ? q.cap : entity.facing;   // (au mouillage, rangé le long de la rive : rendu-mer.js, capMontre)
-      const demi = entity.def.longueur / 2 - entity.radius * 0.6, c = Math.cos(cap), s = Math.sin(cap) * 0.64;
+      const demi = entity.def.longueur / 2 - entity.radius * 0.6, c = cos(cap), s = sin(cap) * 0.64;
       const t = clamp(((x - entity.x) * c + (y - entity.y) * s) / (c * c + s * s), -demi, demi), r = entity.radius * 0.95 + 4 + tolerance * 0.6;
-      const e2 = (x - entity.x - c * t) ** 2 + (y - entity.y - s * t) ** 2;
+      const e2 = carre(x - entity.x - c * t) + carre(y - entity.y - s * t);
       const voile = Math.abs(x - entity.x) < entity.radius * 1.2 && y < entity.y && y > entity.y - entity.def.longueur * 0.55;
       return e2 <= r * r || voile ? d : -1;
     }
@@ -1213,7 +1214,7 @@ export class World {
       target.takeDamage(damage, attacker);
       // (Le Géant de givre : qui survit à son coup reste cassant un moment. Ni un bâtiment, ni un navire, ni une bête : Pouvoirs.cassante.)
       if (attacker.def.coupCassant && target.kind === 'unit' && !target.dead) target.cassantJusque = this.time + attacker.def.coupCassant;
-      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ, ...(sabre ? { sabre: Math.atan2(target.y - attacker.y, target.x - attacker.x) } : {}) });
+      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ, ...(sabre ? { sabre: atan2(target.y - attacker.y, target.x - attacker.x) } : {}) });
       this.pushEvent({ type: 'melee', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat });
       if (attacker.def.morsures > 1) this.morsuresVoisines(attacker, target);
       else if (attacker.def.balayage) this.balayer(attacker, target);
@@ -1271,7 +1272,7 @@ export class World {
       this.effects.push({ kind: 'hit', x: e.x, y: e.y - 6, life: 0.25, max: 0.25 });
     }
     // (L'arc de sa patte, pour l'œil : voir Renderer.drawEffects.)
-    this.effects.push({ kind: 'balayage', x: sphinx.x, y: sphinx.y, angle: Math.atan2(ay, ax), rayon: portee, life: 0.3, max: 0.3 });
+    this.effects.push({ kind: 'balayage', x: sphinx.x, y: sphinx.y, angle: atan2(ay, ax), rayon: portee, life: 0.3, max: 0.3 });
   }
 
   /**
@@ -1587,7 +1588,7 @@ export class World {
     const list = (sites || this.constructionSites(villager.playerIndex))
       .filter((b) => !b.dead && !b.complete);
     if (list.length === 0) return null;
-    const crowdPenalty = (6 * TILE) ** 2;
+    const crowdPenalty = carre(6 * TILE);
     let best = null, bestScore = Infinity;
     for (const site of list) {
       const score = dist2(villager.x, villager.y, site.x, site.y)
@@ -2230,7 +2231,7 @@ export class World {
     const { tiles: occupancy } = this.gatherOccupancy(villagers[0].playerIndex, excluded);
     // Une case déjà prise coûte autant qu'un détour de sept cases : on préfère
     // marcher un peu plus loin plutôt que de se marcher dessus.
-    const crowdPenalty = (7 * TILE) ** 2;
+    const crowdPenalty = carre(7 * TILE);
     const anchorX = tx * TILE + TILE / 2, anchorY = ty * TILE + TILE / 2;
     const pris = new Set();
     // Les plus proches du point visé choisissent en premier.
@@ -2269,7 +2270,7 @@ export class World {
     }
     const excluded = new Set(villagers);
     const { farms: occupancy } = this.gatherOccupancy(playerIndex, excluded);
-    const crowdPenalty = (10 * TILE) ** 2;
+    const crowdPenalty = carre(10 * TILE);
     const order = [...villagers].sort(
       (a, b) => dist2(a.x, a.y, farm.x, farm.y) - dist2(b.x, b.y, farm.x, farm.y));
     const prises = new Set();

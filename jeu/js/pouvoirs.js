@@ -31,6 +31,7 @@ import { TILE, UNIT_TYPES } from './config.js';
 import { TERRAIN } from './map.js';
 import { STATE } from './entities.js';
 import { dist, dist2, clamp } from './utils.js';
+import { carre, cos, hypot, sin } from './calcul.js';
 
 /** Les réglages. Durées en secondes, distances en cases, forces en pour cent. */
 export const POUVOIRS = {
@@ -155,12 +156,12 @@ export class Pouvoirs {
     const { map, positions } = this.world, bases = map.startPositions;
     const cx = map.w / 2, cy = map.h / 2, vises = [];
     for (const b of bases) {
-      const d = Math.hypot(cx - b.tx, cy - b.ty) || 1, ux = (cx - b.tx) / d, uy = (cy - b.ty) / d;
+      const d = hypot(cx - b.tx, cy - b.ty) || 1, ux = (cx - b.tx) / d, uy = (cy - b.ty) / d;
       const loin = Math.min(12, d * 0.72);
       for (const cote of [1, -1]) vises.push({ x: b.tx + (ux * 0.62 - uy * cote * 0.78) * loin, y: b.ty + (uy * 0.62 + ux * cote * 0.78) * loin, base: b });
     }
     if (bases.length === 2) {
-      const [a, b] = bases, axe = Math.hypot(b.tx - a.tx, b.ty - a.ty) || 1;
+      const [a, b] = bases, axe = hypot(b.tx - a.tx, b.ty - a.ty) || 1;
       for (const cote of [1, -1]) vises.push({ x: cx - ((b.ty - a.ty) / axe) * map.w * 0.2 * cote, y: cy + ((b.tx - a.tx) / axe) * map.w * 0.2 * cote, base: a });
     }
     const libre = (x, y) => {
@@ -169,8 +170,8 @@ export class Pouvoirs {
         const k = map.idx(i, j);
         if (map.blocked[k] || map.resources.has(k) || map.terrain[k] === TERRAIN.WATER) return false;
       }
-      return !bases.some((b) => Math.hypot(b.tx - x, b.ty - y) < 8) && !positions.some((p) => Math.hypot(p.tx - x, p.ty - y) < 6)
-        && !this.puits.some((p) => Math.hypot(p.tx - x, p.ty - y) < 7);
+      return !bases.some((b) => hypot(b.tx - x, b.ty - y) < 8) && !positions.some((p) => hypot(p.tx - x, p.ty - y) < 6)
+        && !this.puits.some((p) => hypot(p.tx - x, p.ty - y) < 7);
     };
     for (const v of vises) {
       const vx = Math.round(v.x), vy = Math.round(v.y);
@@ -179,7 +180,7 @@ export class Pouvoirs {
         let pres = Infinity;
         for (let y = vy - r; y <= vy + r; y++) for (let x = vx - r; x <= vx + r; x++) {
           if (Math.max(Math.abs(x - vx), Math.abs(y - vy)) !== r || !libre(x, y)) continue;
-          const d = (x - v.x) ** 2 + (y - v.y) ** 2;
+          const d = carre(x - v.x) + carre(y - v.y);
           if (d < pres && map.floodReaches(v.base, { tx: x, ty: y })) { pres = d; choix = { tx: x, ty: y }; }
         }
       }
@@ -216,7 +217,7 @@ export class Pouvoirs {
   dansLEau(x, y, camp, marge = 0) {
     for (const z of this.zones) {
       if (z.genre !== 'maree' || z.age < POUVOIRS.maree.montee || this.world.allies(z.camp, camp)) continue;
-      if (dist2(x, y, z.x, z.y) <= (z.rayon + marge) ** 2) return true;
+      if (dist2(x, y, z.x, z.y) <= carre(z.rayon + marge)) return true;
     }
     return false;
   }
@@ -229,12 +230,12 @@ export class Pouvoirs {
   /** Cette troupe est-elle sous un dôme des siens ? Aucun trait ne l'y atteint. */
   sousUnDome(e) {
     if (!this.zones.length || e.kind !== 'unit') return false;
-    return this.zones.some((z) => z.genre === 'dome' && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2);
+    return this.zones.some((z) => z.genre === 'dome' && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= carre(z.rayon));
   }
 
   /** Le tourbillon de pétales des siens où se tient cette troupe, ou null. */
   sousLesPetales(e) {
-    return this.zones.find((z) => z.genre === 'petales' && z.age >= POUVOIRS.petales.montee && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2) || null;
+    return this.zones.find((z) => z.genre === 'petales' && z.age >= POUVOIRS.petales.montee && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= carre(z.rayon)) || null;
   }
 
   /** Ce trait, qui arrive sur elle, se perd-il dans les pétales ? Un sur `perdus`, compté par tourbillon — pas de hasard. Ni les boulets, ni le souffle d'un dragon. */
@@ -252,7 +253,7 @@ export class Pouvoirs {
   cassante(e) {
     if (e.kind !== 'unit' || e.isAnimal || e.def.naval) return false;
     if (e.cassantJusque > this.world.time) return true;
-    return this.zones.some((z) => z.genre === 'gel' && z.phase > 0 && !this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= z.rayon ** 2);
+    return this.zones.some((z) => z.genre === 'gel' && z.phase > 0 && !this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= carre(z.rayon));
   }
 
   /** Ce qu'elle encaisse, en part d'un coup ordinaire. (Deux raisons d'être cassante ne s'ajoutent pas.) */
@@ -350,7 +351,7 @@ export class Pouvoirs {
   /** Ceux que le portail appelle : ses soldats les plus proches du départ, à pied ou montés — pas les engins. */
   appeles(i, x, y) {
     const { appel, places } = POUVOIRS.etoiles.portail;
-    return this.world.units.filter((u) => u.playerIndex === i && this.franchit(u) && dist2(u.x, u.y, x, y) <= (appel * TILE) ** 2)
+    return this.world.units.filter((u) => u.playerIndex === i && this.franchit(u) && dist2(u.x, u.y, x, y) <= carre(appel * TILE))
       .sort((a, b) => dist2(a.x, a.y, x, y) - dist2(b.x, b.y, x, y) || a.id - b.id).slice(0, places);
   }
 
@@ -481,14 +482,14 @@ export class Pouvoirs {
     const w = this.world, m = POUVOIRS.maree;
     if (z.age < m.montee) return;
     w.grid.forEachNear(z.x, z.y, z.rayon, (u) => {
-      if (!estSoldat(u) || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || dist2(u.x, u.y, z.x, z.y) > z.rayon ** 2) return;
+      if (!estSoldat(u) || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || dist2(u.x, u.y, z.x, z.y) > carre(z.rayon)) return;
       u.hp = Math.min(u.maxHp, u.hp + Math.min(m.soinMax, (u.maxHp * m.soin) / 100) * dt);
     });
   }
 
   /** Combien de squelettes la Levée fait sortir ici : à la mesure de la troupe qui se tient autour (ceux d'une Levée d'avant ne comptent pas). */
   appeleParLaLevee(i, x, y) {
-    const l = POUVOIRS.levee, loin = (l.appel * TILE) ** 2;
+    const l = POUVOIRS.levee, loin = carre(l.appel * TILE);
     const siens = this.world.units.filter((u) => u.playerIndex === i && !u.jusque && estSoldat(u) && dist2(u.x, u.y, x, y) <= loin).length;
     return Math.max(l.mini, Math.min(l.maxi, Math.round(siens / l.part)));
   }
@@ -497,7 +498,7 @@ export class Pouvoirs {
   lever(z) {
     const w = this.world;
     z.levee = true;
-    for (const o of w.ossements.tas.filter((t) => t.camp === z.camp && dist2(t.x, t.y, z.x, z.y) <= z.rayon ** 2)) w.ossements.relever(o);
+    for (const o of w.ossements.tas.filter((t) => t.camp === z.camp && dist2(t.x, t.y, z.x, z.y) <= carre(z.rayon))) w.ossements.relever(o);
     w.ossements.sortir(z.camp, z.x, z.y, this.appeleParLaLevee(z.camp, z.x, z.y));
     w.pushEvent({ type: 'levee', player: z.camp, x: z.x, y: z.y });
   }
@@ -530,12 +531,12 @@ export class Pouvoirs {
       }
     }
     const devant = [];
-    w.grid.forEachNear(z.x, z.y, z.rayon, (u) => { if (u.playerIndex === z.camp && this.franchit(u) && dist2(u.x, u.y, z.x, z.y) <= z.rayon ** 2) devant.push(u); });
+    w.grid.forEachNear(z.x, z.y, z.rayon, (u) => { if (u.playerIndex === z.camp && this.franchit(u) && dist2(u.x, u.y, z.x, z.y) <= carre(z.rayon)) devant.push(u); });
     devant.sort((a, b) => a.id - b.id);
     for (const u of devant) {
       if (z.passes >= p.places) break;
       const angle = z.passes * 2.4, r = TILE * (0.6 + 0.28 * z.passes);
-      const vise = { tx: Math.floor((z.x2 + Math.cos(angle) * r) / TILE), ty: Math.floor((z.y2 + Math.sin(angle) * r) / TILE) };
+      const vise = { tx: Math.floor((z.x2 + cos(angle) * r) / TILE), ty: Math.floor((z.y2 + sin(angle) * r) / TILE) };
       const pied = w.map.findOpenTile(vise.tx, vise.ty, 4) || { tx: Math.floor(z.x2 / TILE), ty: Math.floor(z.y2 / TILE) };
       u.stop();
       u.x = u.px = (pied.tx + 0.5) * TILE; u.y = u.py = (pied.ty + 0.5) * TILE;

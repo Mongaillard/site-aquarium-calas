@@ -24,6 +24,7 @@
 import { TILE, UNIT_TYPES, BUILDING_TYPES, GAME_MODES, CIVILISATIONS, peuplesOfferts, nomDe, civDe, troupeDe } from './config.js';
 import { STATE } from './entities.js';
 import { txt, nombreLocal } from './langue.js';
+import { atan2, cos, sin } from './calcul.js';
 
 const TOUTES = Object.keys(UNIT_TYPES).filter((t) => UNIT_TYPES[t].class !== 'villager' && UNIT_TYPES[t].class !== 'animal');
 const CAVALERIE = TOUTES.filter((t) => UNIT_TYPES[t].class === 'cavalry');
@@ -518,7 +519,7 @@ export class Scenario {
     const camp = this.def.camp, monde = this.monde, ennemi = this.ennemi;
     if (!camp) return;
     const place = monde.map.startPositions[ennemi], moi = monde.map.startPositions[monde.humanIndex];
-    const versMoi = Math.atan2(moi.ty - place.ty, moi.tx - place.tx);
+    const versMoi = atan2(moi.ty - place.ty, moi.tx - place.tx);
     const poses = [];
     (camp.batiments || []).forEach((type, k) => {
       const fiche = BUILDING_TYPES[type];
@@ -528,7 +529,7 @@ export class Scenario {
       const angle = versMoi + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.9;
       for (let r = k === 0 ? 0 : 5; r <= 12 && poses.length <= k; r++) {
         for (const ecart of [0, 0.35, -0.35, 0.7, -0.7]) {
-          const tx = Math.round(place.tx + (k === 0 ? 0 : Math.cos(angle + ecart) * r) - demi), ty = Math.round(place.ty + (k === 0 ? 0 : Math.sin(angle + ecart) * r) - demi);
+          const tx = Math.round(place.tx + (k === 0 ? 0 : cos(angle + ecart) * r) - demi), ty = Math.round(place.ty + (k === 0 ? 0 : sin(angle + ecart) * r) - demi);
           if (!monde.canPlace(ennemi, type, tx, ty, true)) continue;
           poses.push(monde.spawnBuilding(ennemi, type, tx, ty, true));
           break;
@@ -543,7 +544,7 @@ export class Scenario {
       if (!UNIT_TYPES[type]) continue;
       for (let k = 0; k < nombre; k++, i++) {
         const angle = versMoi + ((i + 0.5) / Math.max(1, total) - 0.5) * 2.2, rayon = TILE * (3.4 + (i % 2) * 1.1);
-        const garde = monde.spawnUnit(ennemi, type, centre.x + Math.cos(angle) * rayon, centre.y + Math.sin(angle) * rayon);
+        const garde = monde.spawnUnit(ennemi, type, centre.x + cos(angle) * rayon, centre.y + sin(angle) * rayon);
         garde.setStance('defensive');
       }
     }
@@ -571,7 +572,7 @@ export class Scenario {
       if (!UNIT_TYPES[type]) continue;
       for (let k = 0; k < nombre; k++, i++) {
         const angle = (Math.PI * 2 * i) / Math.max(1, total), rayon = TILE * (1 + (i % 3) * 0.6);
-        entrees.push(this.monde.spawnUnit(this.ennemi, type, porte.x + Math.cos(angle) * rayon, porte.y + Math.sin(angle) * rayon));
+        entrees.push(this.monde.spawnUnit(this.ennemi, type, porte.x + cos(angle) * rayon, porte.y + sin(angle) * rayon));
       }
     }
     return entrees;

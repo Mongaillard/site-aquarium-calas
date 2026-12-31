@@ -15,6 +15,7 @@ import { TERRAIN } from './map.js';
 import { POUVOIRS } from './pouvoirs.js';
 import { carteDeMer, casesDe, terreDe } from './ai-debarquement.js';
 import { dist, dist2 } from './utils.js';
+import { carre, hypot } from './calcul.js';
 
 /** Ceux qu'il emmène sont au camp : à tant de cases du Centre-Ville au plus. Et il en faut tant. */
 const AU_CAMP = 24, EQUIPAGE = 3;
@@ -30,7 +31,7 @@ const G = POUVOIRS.gel;
 export function passerSurLaGlace(ia, vague, cible) {
   const { world, mer } = ia, tc = ia.townCenter;
   if (ia.gue || ia.debarquement || !tc || !carteDeMer(ia) || !world.pouvoirs.pret(ia.index, 'gel') || world.time < mer.sansGue) return false;
-  const troupe = vague.filter((u) => !ia.auLoin.has(u.id) && dist2(u.x, u.y, tc.x, tc.y) <= (AU_CAMP * TILE) ** 2);
+  const troupe = vague.filter((u) => !ia.auLoin.has(u.id) && dist2(u.x, u.y, tc.x, tc.y) <= carre(AU_CAMP * TILE));
   if (troupe.length < EQUIPAGE) return false;
   const lieu = lieuDuPassage(ia, troupe, cible);
   if (!lieu) { mer.sansGue = world.time + REVOIR; return false; }
@@ -53,7 +54,7 @@ function lieuDuPassage(ia, troupe, cible) {
   const rive = (d, i, x, y) => d[i] >= 0 && (eau(x + 1, y) || eau(x - 1, y) || eau(x, y + 1) || eau(x, y - 1));
   // De case en case, tout droit : de l'eau qui gèlera, ou une terre où l'on marche.
   const passe = (ax, ay, bx, by) => {
-    const n = 2 * Math.ceil(Math.hypot(bx - ax, by - ay));
+    const n = 2 * Math.ceil(hypot(bx - ax, by - ay));
     for (let k = 1; k < n; k++) { const x = Math.round(ax + ((bx - ax) * k) / n), y = Math.round(ay + ((by - ay) * k) / n); if (!eau(x, y) && map.isBlocked(x, y)) return false; }
     return true;
   };
@@ -64,7 +65,7 @@ function lieuDuPassage(ia, troupe, cible) {
       if (!rive(ici, a, ax, ay)) continue;
       for (let by = Math.max(0, ay - r); by <= Math.min(h - 1, ay + r); by++) {
         for (let bx = Math.max(0, ax - r); bx <= Math.min(w - 1, ax + r); bx++) {
-          const b = by * w + bx, d = Math.hypot(bx - ax, by - ay), prix = ici[a] + d + la[b];
+          const b = by * w + bx, d = hypot(bx - ax, by - ay), prix = ici[a] + d + la[b];
           if (d > large || (mieux && prix >= mieux.prix) || !rive(la, b, bx, by) || !passe(ax, ay, bx, by)) continue;
           mieux = { prix, x: (milieu(ax) + milieu(bx)) / 2, y: (milieu(ay) + milieu(by)) / 2, ax: milieu(ax), ay: milieu(ay) };
         }
@@ -82,7 +83,7 @@ export function menerLePassage(ia) {
   if (!gue) return;
   const troupe = gue.troupes.map((id) => world.byId.get(id)).filter((u) => u && !u.dead && !u.garrisonedIn);
   gue.troupes = troupe.map((u) => u.id);
-  const auBord = troupe.filter((u) => dist2(u.x, u.y, gue.ax, gue.ay) <= (AU_BORD * TILE) ** 2);
+  const auBord = troupe.filter((u) => dist2(u.x, u.y, gue.ax, gue.ay) <= carre(AU_BORD * TILE));
   if (gue.phase === 'rive') {
     if (troupe.length < EQUIPAGE) { abandonner(ia); return; }
     if (auBord.length < troupe.length * PART_AU_BORD && world.time < gue.fin) return;
