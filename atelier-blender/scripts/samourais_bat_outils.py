@@ -512,7 +512,7 @@ def toit_chaume(x0,x1,y0,y1,z,H,tg=.52,dx=None,ep=.40,st=None,garni=None,f=None,
         P=Q[0]; B=Q[2]
         for K,sg in((P,1),(B,-1)):   # la tranche du chaume sur les rampants du pignon
             pts=[K.pt(k*yg if (s<0)==(sg>0) else W-k*yg,y) for y in np.linspace(yg*.92,D,9)]; O.append(balaye('chaume',[p+Z*ep*.50+V((s*.015,0,0)) for p in pts],sec_(.10,ep*.98,.03),X.chaume)); vb=[];fb=[];ff=[]
-            for _ in range(int(150*D*(1-tg))): t=float(r.uniform(0,len(pts)-1.001)); j=int(t); p=pts[j].lerp(pts[j+1],t-j)+Z*float(r.uniform(-.02,ep*.95)); q=V((s*float(r.uniform(.07,.16)),float(r.normal())*.03,-float(r.uniform(.0,.08)))); b=len(vb); w_=V((0,.012,.004)); vb+=[p-w_,p+w_,p+q+w_,p+q-w_]; fb.append((b,b+1,b+2,b+3)); o_=float(r.uniform(3,60)); ff+=[(o_,0,0),(o_,.01,0),(o_+.1,.01,0),(o_+.1,0,0)]
+            for _ in range(int(150*D*(1-tg))): t=float(r.uniform(0,len(pts)-1.001)); j=int(t); p=pts[j].lerp(pts[j+1],t-j)+Z*float(r.uniform(-.02,ep*.95)); q=V((s*float(r.uniform(.015,.05)),float(r.normal())*.03,-float(r.uniform(.08,.17)))); p=p+V((s*.055,0,0)); b=len(vb); w_=V((0,-s*.012,0)); vb+=[p-w_,p+w_,p+q+w_,p+q-w_]; fb.append((b,b+1,b+2,b+3)); o_=float(r.uniform(3,60)); ff+=[(o_,0,0),(o_,.01,0),(o_+.1,.01,0),(o_+.1,0,0)]
             O.append(_bloc('chaume_b',vb,fb,ff,[X.chaume]))
     # le faîte : un bourrelet de chaume, trois rondins, des chevalets croisés liés de corde
     O+=[tube('chaume',[(x,c,zt-.06) for x in np.linspace(xa-.10,xb+.10,7)],.17,X.chaume,res=3)]; e=.24
