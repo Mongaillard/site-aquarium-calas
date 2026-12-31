@@ -186,6 +186,17 @@ def pagne_l(W=480,H=1158):
     _rects(T,[(402,20,414,700),(402,782,414,830),(722,20,734,470),(722,570,734,640),(728,740,740,782),(735,822,747,945),(402,935,747,946)],OR*.86,**q,bord=4)
     _rects(T,[(400,698,462,782),(400,698,565,724),(453,636,565,722),(535,546,580,722),(535,546,662,620),(622,470,664,620),(622,470,728,524),(690,500,728,530)],OR*.90,**q); _rects(T,[(398,856,428,948),(398,912,548,948),(502,793,548,948),(502,793,664,870),(615,698,664,870),(615,698,742,738),(692,648,742,738),(600,658,700,672)],OR*.90,**q)
     R=np.random.default_rng(4); g=flou(R.normal(0,1,(H,W)),3.); g/=g.std(); o=(np.abs(T.c-OR*.90).sum(2)<.02)&(g>2.05); T.c=np.where(o[...,None],BLEUV*.8,T.c); _use(T); T.ecrit('pagne-l',.30)
+def pagne_g(W=480,H=1330):
+    """le pagne du guerrier-jaguar : bleu du camp, de part et d'autre la clé d'or qui court entre deux filets, au bas l'escalier d'or renversé dans son cadre"""
+    B_=BLEUV*[.92,.88,.70]; T=T_(W,H,B_); T.m[:]=1; T.h[:]=.25; k=1.714; q=dict(k=k,ox=632,oy=505); g=OR*.86; R=[]
+    for m in(lambda x:x,lambda x:1544-x):
+        b=lambda x0,y0,x1,y1:R.append((min(m(x0),m(x1)),y0,max(m(x0),m(x1)),y1)); b(643,505,648,1150)
+        for y in range(505,1065,62): b(656,y+4,663,y+46); b(656,y+40,682,y+46); b(675,y+18,682,y+46); b(669,y+18,682,y+24); b(675,y+52,682,y+62)
+        b(643,1070,737,1096); b(712,1090,737,1148); b(712,1128,772,1148); b(643,1150,676,1262); b(676,1228,772,1262); b(692,1202,708,1216)
+    R.append((744,1140,800,1204)); _rects(T,R,g,**q,bord=3)
+    n=np.random.default_rng(5); a=flou(n.normal(0,1,(H,W)),2.6); a/=a.std(); o=(np.abs(T.c-g).sum(2)<.02)&(a>2.0); T.c=np.where(o[...,None],B_*.8,T.c)
+    for x in range(20,W,44): T.aire([[(x-7,H-14),(x+7,H-14),(x,H-34)]],B_*.9,.35,2,1.)
+    _use(T,.14,6); T.ecrit('pagne-g',.30)
 def jupe_l(c=12):
     """la jupe du lancier : le grand escalier rouge, son écho bleu, la ligne du bas ; se répète en largeur"""
     W,H=c*36*2,c*34; T=T_(W,H,LIN,rx=True); T.m[:]=0; T.h[:]=.3
@@ -264,4 +275,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]

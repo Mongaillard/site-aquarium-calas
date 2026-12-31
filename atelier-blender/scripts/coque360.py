@@ -23,9 +23,9 @@ def familles(R,serre=.022,glisse=.035,part=.22,bavard=None):
     for i,q in M: n=q.Y.shape[1]; j=rng.permutation(n)[:min(n,2500 if q.genre=='maille' else 1200)]; P.append(q.Y[:,j]); K.append(np.full(len(j),i))
     K=np.concatenate(K); Y=np.concatenate([p[ts] for p in P],1); X=np.concatenate([p[0] for p in P]); D,J=cKDTree(X).query(X,24,distance_upper_bound=serre,workers=2); a=np.repeat(np.arange(len(X)),24); J=J.ravel(); ok=(J<len(X)); a,J=a[ok],J[ok]; ok=K[a]!=K[J]; a,J=a[ok],J[ok]; d=np.zeros(len(a),'f4')
     for k in range(len(ts)): d=np.maximum(d,np.linalg.norm(Y[k][a]-Y[k][J],axis=1))
-    nk=int(K.max())+1; u,inv=np.unique(np.minimum(K[a],K[J])*nk+np.maximum(K[a],K[J]),return_inverse=True); L={(int(c//nk),int(c%nk)):[int(t),int(m)] for c,t,m in zip(u,np.bincount(inv),np.bincount(inv,d>glisse))}; G={i:i for i,_ in M}; pd={i:q.Y.shape[1] for i,q in M}
+    nk=int(K.max())+1; u,inv=np.unique(np.minimum(K[a],K[J])*nk+np.maximum(K[a],K[J]),return_inverse=True); L={(int(c//nk),int(c%nk)):[int(t),int(m)] for c,t,m in zip(u,np.bincount(inv),np.bincount(inv,d>glisse))}; G={i:i for i,_ in M}; pd={i:q.Y.shape[1] for i,q in M}; seul={i for i,q in M if q.nom.startswith('carquois')}      # (un carquois frôle la selle et la monture sans y tenir : il ne rejoint que ce qui bouge exactement comme lui)
     while True:      # on réunit d'abord ce qui se touche le plus ; le compte des glissements se refait pour la famille entière
-        c=[(t,p) for p,(t,m) in L.items() if m<=part*t and t>=6]
+        c=[(t,p) for p,(t,m) in L.items() if m<=(.02 if p[0] in seul or p[1] in seul else part)*t and t>=6]
         if not c: break
         _,(x,y)=max(c); x,y=(x,y) if pd[x]>=pd[y] else (y,x); pd[x]+=pd.pop(y); G={i:x if g==y else g for i,g in G.items()}; N={}
         for (p,q),(t,m) in L.items():
