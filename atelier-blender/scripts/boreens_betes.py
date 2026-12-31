@@ -73,8 +73,8 @@ def couvert_(H,O,l=.085):
     from mathutils.bvhtree import BVHTree; vs=[];fs=[]; dg=bpy.context.evaluated_depsgraph_get()
     for o in O: q,f=tri(o); b=len(vs); vs+=[V(p) for p in q]; fs+=[tuple(i+b for i in t) for t in f]
     bv=BVHTree.FromPolygons(vs,fs); return lambda P,n:np.array([bv.ray_cast(V(p),V(q),l)[0] is not None for p,q in zip(P,n)])
-def pelage(H,X,regl,dru=1.,brin=.0013,var=.22):
-    PO.Soies.CHROMA,PO.Soies.ETAL=.015,(.84,1.16); PO.Soies.VAR,PO.Soies.RACINE,PO.Soies.TOUFFES=var,.58,(.034,.84); H['soies']=PO.Soies(regl,PO.matiere_soies(),dru=dru*float(os.environ.get('DRU','1'))*(2.8 if FIN else 1.)); mm=H['soies'].cu.materials[0].node_tree; [setattr(n_.inputs[0],'default_value',.36) for n_ in mm.nodes if n_.type=='MIX_SHADER']; H['soies'].gros(float(os.environ.get('BRIN',brin*(.58 if FIN else 1.)))); H['O'].append(H['soies'].ob); PO.Soies.VAR,PO.Soies.RACINE,PO.Soies.TOUFFES,PO.Soies.CHROMA,PO.Soies.ETAL=1.,.72,None,.05,(.70,1.28); print('poils :',H['soies'].n)
+def pelage(H,X,regl,dru=1.,brin=.0013,var=.22,touffes=(.034,.84)):
+    PO.Soies.CHROMA,PO.Soies.ETAL=.015,(.84,1.16); PO.Soies.VAR,PO.Soies.RACINE,PO.Soies.TOUFFES=var,.58,touffes; H['soies']=PO.Soies(regl,PO.matiere_soies(),dru=dru*float(os.environ.get('DRU','1'))*(2.8 if FIN else 1.)); mm=H['soies'].cu.materials[0].node_tree; [setattr(n_.inputs[0],'default_value',.36) for n_ in mm.nodes if n_.type=='MIX_SHADER']; H['soies'].gros(float(os.environ.get('BRIN',brin*(.58 if FIN else 1.)))); H['O'].append(H['soies'].ob); PO.Soies.VAR,PO.Soies.RACINE,PO.Soies.TOUFFES,PO.Soies.CHROMA,PO.Soies.ETAL=1.,.72,None,.05,(.70,1.28); print('poils :',H['soies'].n)
 # ---- l'ours blanc
 def oreille_ronde(L_,l,creux,mat,n=15,m=11,epais=.012):
     """une petite oreille ronde, creuse devant : un disque sur un pied"""

@@ -72,12 +72,12 @@ def colosse_j(X):
     O=[normales_(sculpte_torse(A,peau(A,'peau',lambda C,D:C[:,2]>-1,X.chair)))]; J=jupe_j(A,X,X.cuirn,.775,d=.014,frange=0,evase=.05,amp=.012); O+=J; tr_=peau(A,'tronc',lambda C,D:tors_(D)+D['thigh_l']+D['thigh_r']>.60,X.chair); Ta=Taille([J[0],tr_],zc-.14,zc+.14); jette([tr_]); A['tronc_bas']=Ta
     O+=[pan_s(A,X,a,w,b,ec=.018,mat=mt,uv=u,evase=.12) for a,w,b,mt,u in((180,.125,.470,X.b_cadre,(0,1,0,1)),(34,.046,.660,X.b_natte,(0,.4,.3,.6)),(-34,.046,.660,X.b_natte,(.5,.9,.3,.6)))]; P=pan_brode(A,X,appui(J[:1]),.430,X.b_cadre,.108,ec=.030,zh=zc-.020); O+=[P,frange_pan(A,P,.085,X.frange,pas=.0065)]
     for i,a in enumerate((66,-66,112,-112)): O.extend(touffe_hanche(A,X,Ta,a,zc-.020,.34,n=5,graine=i,ec=.024,w=.026,ouvre=22.))
-    O+=obi(A,X,Ta,zc+.040,.064,X.bleu_j,ec=.022)+[ceinture_j(A,Ta,zc+.000,.066,X.cuir,.034,ep=.012)]+[ceinture_j(A,Ta,zc+k*.034,.010,X.cuirn,.039,ep=.010) for k in(1,-1)]
+    O+=obi(A,X,Ta,zc+.040,.064,X.bleu_j,ec=.012)+[ceinture_j(A,Ta,zc+.000,.066,X.cuir,.021,ep=.012)]+[ceinture_j(A,Ta,zc+k*.034,.010,X.cuirn,.026,ep=.010) for k in(1,-1)]
     def pose_c(o,a,z,ec): return pose_taille(A,o,Ta,a,z,ec)
-    O.append(pose_c(masque_j(X,.098,.086,.046,X.jade),0,zc+.004,.050)); O+=[pose_c(o,a,zc+.002,.044) for a in(47,-47,96,-96) for o in(masque_j(X,.037,.037,.014,X.or_,True),)]
+    O.append(pose_c(masque_j(X,.098,.086,.046,X.jade),0,zc+.004,.036)); O+=[pose_c(o,a,zc+.002,.031) for a in(47,-47,96,-96) for o in(masque_j(X,.037,.037,.014,X.or_,True),)]
     B=appui([O[0]]); Co=collier_j(A,X,B,.098,.132,.086,.0125,.0200,leve=.004); O+=Co; O.append(pendentif(A,X,B,masque_j(X,.050,.050,.018,X.or_,True),sous_collier(Co,.052),.010))
     for s in(1,-1): x=s*.066; z=sous_collier(Co,.0)+.026; b=boite('plaque',-.021,.021,-.013,0,-.026,.026,X.jade,.005); O.append(pendentif(A,X,B,b,z,.012,x))
     O+=epaules_pierre(A,X,[O[0]]); g=lambda c:(lambda C,D:D['lowerarm_'+c]+D['hand_'+c]>.5)
     for c in 'lr': O+=[bande(A,'brassard',*avantbras(A,c,.36,.94),X.cuirn,.012,g(c),groupes=('body',),epais=.008)]+[bande(A,'pierre-bras',avantbras(A,c,k,k)[0],avantbras(A,c,k,k)[1],.040,X.pierre,.022,g(c),groupes=('body',),epais=.016,lisse=2) for k in(.42,.88)]+[bande(A,'jonc',avantbras(A,c,k,k)[0],avantbras(A,c,k,k)[1],.012,X.chanvre,.020,g(c),groupes=('body',),epais=.008) for k in(.55,.75)]+plaque_jade(A,X,c,.65,.022,.030,.014)
     O+=jambiere_j(A,X,X.guetre_n,.425,.315,d=.016,frange=0)+[bande(A,'tour',(0,0,z*kz),(sg*.10,.12*(-1)**i,1),.024,X.chanvre,.015,(lambda sg:lambda C,D:pied_(C,D)&(C[:,0]*sg>0)&(C[:,2]<.60))(sg),groupes=('body',),epais=.010,lisse=2) for i,z in enumerate((.215,.240,.265,.290)) for sg in(1,-1)]+lacees(A,X,.190)
-    O+=visage(A,X)+cheveux_s(A,X)+bijoux(A,X)+plumet(A,X,(0,150,1880),(.30,.75,.80),(0,1,-.6),5,.20,ouvre=.55,w=.017,mats=(X.pl_v,X.pl_r)); A['outils']={'pic':masse_j(X)}; A['O']=O; return A
+    O+=visage(A,X)+cheveux_s(A,X)+bijoux(A,X)+plumet(A,X,(14,150,1880),(.62,.62,.72),(0,1,-.6),5,.19,ouvre=.42,w=.017,mats=(X.pl_v,X.pl_r)); A['outils']={'pic':masse_j(X)}; A['O']=O; return A
