@@ -30,14 +30,20 @@ def allege(o,me):
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
     if n in('equipier','peint') or GENRE=='remparts' and k==1 and not NOM.startswith(('boreens/','morts/','samourais/')): return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
     taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=(n.startswith('m-') or n=='dragon') and len(me.polygons)>200
-    if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
+    crin=NOM.startswith('samourais/') and n.startswith('m-cheval') and me.materials and 'crin' in me.materials[0].name   # crinière et queue : des mèches détachées, qui s'allègent une à une, sans les recoller
+    if crin:   # (une mèche sur deux)
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+        e=np.empty(len(me.edges)*2,np.int32); me.edges.foreach_get('vertices',e); e=e.reshape(-1,2); m_=len(me.vertices); l_=connected_components(coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(m_,m_)),directed=False)[1]
+        b=__import__('bmesh').new(); b.from_mesh(me); b.verts.ensure_lookup_table(); __import__('bmesh').ops.delete(b,geom=[b.verts[i] for i in np.nonzero(l_%2)[0]],context='VERTS'); b.to_mesh(me); b.free(); me.update(); k=.13
+    elif sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
-    if n!='brins' and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
+    if n!='brins' and not crin and len(me.polygons)>40:   # pas plus d'une facette par petit carré : au-delà, l'œil ne voit plus rien
         q=np.empty(len(me.polygons),np.float32); me.polygons.foreach_get('area',q); e=((.036 if n=='dragon' else min(.050,.13*max(o.dimensions)) if n.startswith('os_crane') else .050) if GENRE=='navire' else MAILLES.get(n,.050 if sculpture else .13)*(.72 if GENRE=='remparts' and n!='dragon' else 1) if NOM.startswith('boreens/') else maille_os(n,o) if NOM.startswith('morts/') and not sculpture else .050 if sculpture else .13)/taille; k=min(k,max(30,2*q.sum()/e**2)/len(q))
     if k<.85 and len(me.polygons)>40:
         banc=bpy.data.scenes.get('etabli') or bpy.data.scenes.new('etabli'); t=bpy.data.objects.new('t',me); banc.collection.objects.link(t); d=t.modifiers.new('d','DECIMATE'); d.ratio=k; g=frontieres(me)
         if g is not None: t.vertex_groups.new(name='libre').add(g,1.,'REPLACE'); d.vertex_group='libre'
-        vl=banc.view_layers[0]; vl.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(vl.depsgraph)); bpy.data.objects.remove(t); return r   # (sur un établi à part : dans la scène, chaque pièce ferait recompter les milliers d'autres)
+        vl=banc.view_layers[0]; vl.update(); r=bpy.data.meshes.new_from_object(t.evaluated_get(vl.depsgraph)); bpy.data.objects.remove(t)
+        return r   # (sur un établi à part : dans la scène, chaque pièce ferait recompter les milliers d'autres)
     return me
 def endroit(me):
     """tuiles et faîtières : des demi-tuyaux de 12 points, dont l'extérieur doit regarder dehors (l'envers d'un toit s'enlève)"""
