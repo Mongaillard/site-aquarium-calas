@@ -260,12 +260,13 @@ const SEPT = [...AVANCEES, ...NOUVELLES];
 // ---------------------------------------------------------------------------
 console.log('\n--- Du profil à la partie, et retour ---');
 {
-  const neuf = reglagesDePartie(profilNeuf());
+  // (`adouci` : l'ordinateur lève le pied devant un nouveau joueur — js/adversaire.js, test/adversaire-adapte.test.js.)
+  const neuf = reglagesDePartie(profilNeuf()), adouci = profilNeuf().adversaire.cran;
   check('profil neuf, partie classée : ordinateur facile, tout au niveau 1, aucune troupe avancée de part et d’autre',
-    egal(neuf, { difficulty: 'easy', recolteAdverse: 0.8, niveaux: [{}, {}], troupesInterdites: [SEPT, SEPT], troupesEnPlus: [[], []] }), JSON.stringify(neuf));
+    egal(neuf, { difficulty: 'easy', recolteAdverse: 0.8, adouci, niveaux: [{}, {}], troupesInterdites: [SEPT, SEPT], troupesEnPlus: [[], []] }), JSON.stringify(neuf));
 
-  // Ligue 5 (Argent, plafond 3), un milicien poussé au niveau 5.
-  const argent = regulariser({ ...profilNeuf(), elo: 780 }).profil;
+  // Ligue 5 (Argent, plafond 3), un milicien poussé au niveau 5 ; en face, un ordinateur à sa force entière.
+  const argent = regulariser({ ...profilNeuf(), elo: 780, adversaire: { cran: 0, serie: 0 } }).profil;
   argent.troupes.militia.niveau = 5;
   const classe = reglagesDePartie(argent, 'classe'), libre = reglagesDePartie(argent, 'libre');
   check('ligue 5, partie classée : le milicien de niveau 5 joue au plafond, 3', classe.niveaux[0].militia === 3);
@@ -278,7 +279,7 @@ console.log('\n--- Du profil à la partie, et retour ---');
   check('ligue 5, partie libre : le milicien joue à son niveau réel, l’adversaire n’est pas touché',
     libre.niveaux[0].militia === 5 && egal(libre.niveaux[1], {}) && libre.difficulty === undefined && libre.recolteAdverse === undefined);
   check('profil neuf, partie libre : ce que le joueur n’a pas débloqué, l’ordinateur ne le forme pas non plus',
-    egal(reglagesDePartie(profilNeuf(), 'libre'), { niveaux: [{}, {}], troupesInterdites: [SEPT, SEPT], troupesEnPlus: [[], []] }));
+    egal(reglagesDePartie(profilNeuf(), 'libre'), { adouci, niveaux: [{}, {}], troupesInterdites: [SEPT, SEPT], troupesEnPlus: [[], []] }));
   const bronze = reglagesDePartie(regulariser({ ...profilNeuf(), elo: 300 }).profil);
   check('ligue 3 : le joueur a l’Atlante et l’Archer monté, l’ordinateur aussi, pas la Catapulte ni l’Hydre',
     egal(bronze.troupesInterdites, [['catapult', 'hydra', ...NOUVELLES], ['catapult', 'hydra', ...NOUVELLES]]) && bronze.difficulty === 'normal');

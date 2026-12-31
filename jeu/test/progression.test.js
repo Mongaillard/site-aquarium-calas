@@ -388,7 +388,8 @@ console.log('\n--- Le barème ---');
   check('une victoire et deux défaites se compensent', jouer(base, 'VDD').profil.elo === 300 && jouer(base, 'DVD').profil.elo === 300);
 
   // Abandons.
-  const sansJournal = (p) => ({ ...p, journal: [] });
+  // (L'adversaire qui s'adapte, lui, ne lève pas le pied devant un abandon : test/adversaire-adapte.test.js.)
+  const sansJournal = (p) => ({ ...p, journal: [], adversaire: null });
   const a = appliquerResultat(base, partie('abandon'));
   check('un abandon est une défaite : mêmes points, mêmes compteurs, même avancée vers le coffre',
     a.profil.elo === 285 && egal(sansJournal(a.profil), sansJournal(d.profil)));

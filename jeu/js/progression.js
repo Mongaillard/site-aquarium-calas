@@ -16,6 +16,7 @@
 // ---------------------------------------------------------------------------
 
 import { PROGRESSION as R } from './progression-config.js';
+import { adversaireNeuf, cranDeLaPartie, cranLu, suivre } from './adversaire.js';
 import { COLLECTIONS, PIECES, GENRES, BLASON_DE_DEPART, collection as collectionDuJeu, pieceDe, composerTitre } from './collections-config.js';
 
 export const VERSION_PROFIL = R.profil.version;
@@ -184,6 +185,9 @@ function semaineDe(jour) {
  *                     où il en a donné au moins une (`reussis`, qui ne retombe jamais)
  *   scenarios       : par scénario qui porte un nom, ses étoiles déjà gagnées (`acquis`, comme ci-dessus),
  *                     son `record` (0 : aucun) et le nombre de `parties` qu'on y a jouées
+ *   adversaire      : l'ordinateur qui s'adapte (js/adversaire.js) — de combien de crans il lève le pied
+ *                     (`cran`), et la `serie` en cours : victoires de suite, ou défaites sous zéro. Toutes
+ *                     les parties contre lui y comptent, classées ou non
  *   rechercheFermeeJusqua : heure (en secondes) jusqu'à laquelle la recherche
  *                     d'adversaire est fermée ; 0 si elle est ouverte
  *   operations, journal : nombre d'opérations faites, et les dernières
@@ -226,6 +230,7 @@ export function profilNeuf() {
     victoiresPar: { civ: {}, format: {} },
     defi: { jour: '', acquis: 0, reussis: 0 },
     scenarios: {},
+    adversaire: adversaireNeuf(),
     rechercheFermeeJusqua: 0,
     operations: 0,
     journal: [],
@@ -378,6 +383,14 @@ function lireProfil(o) {
     for (const entree of o.journal.slice(-R.profil.journal)) {
       if (estObjet(entree)) p.journal.push(copieSure(entree));
     }
+  }
+  if (estObjet(o.adversaire)) {
+    p.adversaire = { cran: cranLu(o.adversaire.cran), serie: entier(o.adversaire.serie, -GRAND, GRAND, 0) };
+  } else if (p.operations > 0) {
+    // (Une fiche d'avant ce compteur : ses dernières parties classées sont dans le journal, on les reprend une à une. Qui
+    // sort de trois défaites trouve en face, dès sa prochaine partie, un adversaire qui a levé le pied.)
+    p.adversaire = { cran: 0, serie: 0 };
+    for (const e of p.journal) if (e.op === 'partie') p.adversaire = suivre(p.adversaire, { issue: e.issue, duree: Infinity });
   }
   return p;
 }
@@ -644,12 +657,14 @@ function compterLeJour(p, evenements) {
  *   jour  : « AAAA-MM-JJ »,
  *   instant : facultatif, l'heure de fin en secondes — sert à dater la
  *           fermeture de la recherche après trop d'abandons précoces,
+ *   menee : facultatif, le joueur était mené au score — ce qui dit si un
+ *           abandon vaut une défaite pour l'adversaire qui s'adapte,
  * }
  *
  * Renvoie `{ profil, evenements }`. Les événements, par leur `type` :
  *   partieAnnulee, elo, promotion, recompensePromotion, coffre, piece,
  *   ouvrierAuPlafond, retrogradation, troupeDebloquee, rechercheFermee,
- *   pointsDeSaison — et ceux d'un changement de saison, si le mois a tourné
+ *   pointsDeSaison, adversaire — et ceux d'un changement de saison, si le mois a tourné
  *   depuis la dernière partie (voir ouvrirLaSaison).
  *
  * Les règles :
@@ -702,6 +717,7 @@ export function appliquerResultat(profil, partie) {
     noter(p, { op: 'partie', issue: 'annulee', jour, elo: p.elo, variation: 0 });
     return { profil: p, evenements };
   }
+  suivreLAdversaire(p, partie, issue, evenements);
   const abandon = issue === 'abandon';
   if (abandon) issue = 'defaite';
   // Une défaite d'avant precoceAvant ne vaut rien d'autre que ses points
@@ -750,6 +766,33 @@ export function appliquerResultat(profil, partie) {
   }
 
   noter(p, { op: 'partie', issue: issueDite, jour, elo: p.elo, variation: p.elo - avant });
+  return { profil: p, evenements };
+}
+
+/**
+ * L'ordinateur s'adapte au joueur (js/adversaire.js) : cette partie finie contre lui fait monter ou descendre son cran.
+ * L'événement « adversaire » `{ de, a }` dit qu'il a changé, pour que l'écran de fin le dise au joueur.
+ */
+function suivreLAdversaire(p, partie, issue, evenements) {
+  const de = p.adversaire.cran;
+  p.adversaire = suivre(p.adversaire, { issue, duree: partie.duree, menee: partie.menee });
+  if (p.adversaire.cran !== de) evenements.push({ type: 'adversaire', de, a: p.adversaire.cran });
+}
+
+/**
+ * Une partie NON classée finie contre l'ordinateur — libre, par équipes, sur une carte du joueur, un défi : elle ne donne ni
+ * points ni coffre, mais l'adversaire s'y adapte comme aux autres (une partie classée le fait dans appliquerResultat).
+ * `partie` = { issue, duree, menee } : l'issue comme pour appliquerResultat, la durée en secondes, et si le joueur était mené
+ * au score — ce qui fait d'un abandon une défaite, ou rien du tout. Renvoie `{ profil, evenements }`.
+ */
+export function compterPourLAdversaire(profil, partie) {
+  const p = migrerProfil(profil);
+  const evenements = [];
+  if (!estObjet(partie) || !ISSUES.includes(partie.issue)) return { profil: p, evenements, erreur: 'issue' };
+  const avant = p.adversaire;
+  suivreLAdversaire(p, partie, partie.issue, evenements);
+  // (Une opération de plus, sans quoi le second rangement garderait l'ancienne fiche — js/rangement-durable.js.)
+  if (p.adversaire !== avant) p.operations++;
   return { profil: p, evenements };
 }
 
@@ -2253,8 +2296,12 @@ export function acheterPasse(profil, monnaie) {
  * il les reçoit ici, celles de la ligue en partie classée, celles que le
  * joueur a débloquées en partie libre. Rien pour le joueur : il forme ce qu'il
  * veut de ce qui ne lui est pas interdit.
+ *
+ * `adouci` : de combien de crans l'ordinateur lève le pied (js/adversaire.js).
+ * Qui choisit « Difficile » en partie libre (`difficulte`) n'en reçoit qu'un,
+ * au plus : Difficile reste difficile.
  */
-export function reglagesDePartie(profil, mode = 'classe') {
+export function reglagesDePartie(profil, mode = 'classe', difficulte = 'normal') {
   const p = migrerProfil(profil);
   const classe = mode === 'classe';
   const niveauxDuJoueur = {};
@@ -2266,6 +2313,7 @@ export function reglagesDePartie(profil, mode = 'classe') {
   // (En partie libre, ce que le joueur n'a pas débloqué, l'ordinateur ne le forme pas non plus.)
   if (!classe) {
     return {
+      adouci: cranDeLaPartie(p.adversaire.cran, difficulte),
       niveaux: [niveauxDuJoueur, {}],
       troupesInterdites: [aDebloquer, aDebloquer],
       troupesEnPlus: [[], EN_PLUS.filter((type) => p.debloquees[type])],
@@ -2278,6 +2326,7 @@ export function reglagesDePartie(profil, mode = 'classe') {
   return {
     difficulty: adversaire.difficulte,
     recolteAdverse: adversaire.recolte,
+    adouci: cranDeLaPartie(p.adversaire.cran, difficulte, true),
     niveaux: [niveauxDuJoueur, niveauxAdverses],
     troupesInterdites: [aDebloquer, AVANCEES.filter((type) => !offerte(type))],
     troupesEnPlus: [[], EN_PLUS.filter(offerte)],
