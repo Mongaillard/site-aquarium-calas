@@ -227,8 +227,8 @@ def touffes_dos(A,X,R):
     """les longues plumes qui pendent derrière les manches et dans le dos : celles du camp, quelques vertes, les rouges dessus"""
     f=poids_robe(A); rg=np.random.default_rng(31); V_,Ro=[],[]; zc=A['mes']['zc']
     for s in(1,-1):
-        for li,n,l,a0,a1,z,e in((V_,17,.60,76,166,zc+.02,.018),(V_,16,.50,74,168,zc-.01,.026),(Ro,8,.40,84,128,zc+.0,.034)):
-            for i in range(n): t_=(i+rg.uniform(.2,.8))/n; a=s*(a0+(a1-a0)*t_); p=R.p(a,z,e)[0]; l_=l*rg.uniform(.84,1.08); q=R.p(a,z-l_*.95,e+.004+.030*(1-t_))[0]; no=nzv(nzv(P3_(p[0]-R.c[0],p[1]-R.c[1],0))*.55+P3_(rg.uniform(-.2,.2),-1.,0)); li.append((p,q-p,no,l_,.0215*rg.uniform(.9,1.1),(rg.uniform(-.02,.05),rg.uniform(-.05,.05))))
+        for li,n,l,a0,a1,z,e,kr,kf in((V_,9,.56,76,112,zc+.02,.028,.55,1.),(V_,20,.60,80,166,zc+.02,.042,1.,.10),(V_,18,.48,82,168,zc-.01,.052,1.,.06),(Ro,9,.40,82,130,zc+.0,.062,1.,.45)):
+            for i in range(n): t_=(i+rg.uniform(.2,.8))/n; a=s*(a0+(a1-a0)*t_); p=R.p(a,z,e)[0]; l_=l*rg.uniform(.84,1.08); q=R.p(a,z-l_*.95,e+.030+.012*(1-t_))[0]; no=nzv(nzv(P3_(p[0]-R.c[0],p[1]-R.c[1],0))*kr+P3_(rg.uniform(-.2,.2),-kf,0)); li.append((p,q-p,no,l_,.0215*rg.uniform(.9,1.1),(rg.uniform(-.02,.05),rg.uniform(-.05,.05))))
     return [plumes('plumes-dos',[q for i,q in enumerate(V_) if i%5],X.pl_b,13,f,A,pointue='feuille'),plumes('plumes-dos',V_[::5],X.pl_f_v,33,f,A,pointue='feuille'),plumes('plumes-dos',Ro,X.pl_f,14,f,A,pointue=True)]
 def crepe(m,force=1.):
     """le coton tissé à la main : un gros grain qui accroche la lumière, des fils plus sombres, des nuances de lavage"""

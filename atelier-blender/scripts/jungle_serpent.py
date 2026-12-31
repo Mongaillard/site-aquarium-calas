@@ -8,7 +8,7 @@ from samourais_dragon import maille_q,Tubes,attr,mth,un
 from dragon import lig
 from tenues import metal_
 from scipy.interpolate import CubicSpline,PchipInterpolator
-BRO=f'{R_}/broderies'; NOM='jun-serpent'; CADRE=(1000,900,480,560); TAILLE=.86; PRES='PORTRAIT' in os.environ or 'VUE' in os.environ; rad=math.radians; Z_=A_((0,0,1.)); X_=A_((1.,0,0)); DY=-.22
+BRO=f'{R_}/broderies'; NOM='jun-serpent'; CADRE=(1000,900,480,560); TAILLE=1.03; PRES='PORTRAIT' in os.environ or 'VUE' in os.environ; rad=math.radians; Z_=A_((0,0,1.)); X_=A_((1.,0,0)); DY=-.22
 # ---- le fil, lové comme sur l'image : (x, y, z, demi-largeur, demi-épaisseur)
 COL=[(0,-.200,2.72,.120,.112),(0,-.150,2.54,.122,.105),(0,-.255,2.36,.140,.115),(0,-.369,2.16,.178,.140),(0,-.486,1.96,.216,.170),(0,-.550,1.76,.236,.190),(0,-.552,1.56,.236,.200),(0,-.480,1.36,.226,.200),(0,-.310,1.16,.212,.195),(0,-.215,.96,.202,.190),(.01,-.268,.76,.200,.190),(.03,-.410,.56,.200,.190),(.035,-.520,.37,.200,.192),(-.03,-.560,.225,.198,.192)]
 def _anneau():
@@ -23,8 +23,8 @@ def reech(P,l):
     P=A_(P,float); q=CubicSpline(np.arange(len(P)),P)(np.linspace(0,len(P)-1,len(P)*24)); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; return np.stack([np.interp(l,s,q[:,k]) for k in range(3)],1)
 def fil_vol(w):
     """en vol : le cou en col de cygne, puis le corps qui nage dans l'air, l'onde court de la tête à la queue"""
-    u=np.linspace(0,1,420); lon=LON*.70; L_=lon[-1]
-    def courbe(e): y=-1.62+e*u; am=.74*lis_(.12,.45,u)*(1-.25*lis_(.70,1.,u)); x=am*np.sin(tau*(1.30*u-.10)-w); z=1.18+1.12*(1-lis_(.0,.24,u))+.13*np.sin(tau*(1.30*u)-w+1.1)*lis_(.12,.4,u)-.20*lis_(.3,.62,u)+.42*lis_(.80,1.,u); y=y-.0*u-.34*np.sin(pi*np.clip(u/.21,0,1))**1.; return np.stack([x,y,z],1)
+    u=np.linspace(0,1,420); lon=LON*.60; L_=lon[-1]
+    def courbe(e): y=-1.62+e*u; am=.74*lis_(.12,.45,u)*(1-.25*lis_(.70,1.,u)); x=am*np.sin(tau*(1.16*u-.10)-w); z=1.18+1.12*(1-lis_(.0,.24,u))+.13*np.sin(tau*(1.16*u)-w+1.1)*lis_(.12,.4,u)-.20*lis_(.3,.62,u)+.42*lis_(.80,1.,u); y=y-.0*u-.34*np.sin(pi*np.clip(u/.21,0,1))**1.; return np.stack([x,y,z],1)
     a,b=1.5,9.
     for _ in range(18):
         m=(a+b)/2; P=courbe(m); l=np.linalg.norm(np.diff(P,axis=0),axis=1).sum(); a,b=(m,b) if l<L_ else (a,m)
@@ -136,7 +136,7 @@ def etat_j(g,x):
     w=tau*x; F=FIL.copy(); D=DOS_L.copy(); i=IDX; cou=np.interp(i,[0,1,2,3,4,5,6,7,8,9],[1,1,.97,.88,.74,.56,.38,.20,.08,0],right=0); s=dict(v=V0+A_((.09*sin(w+.5),0,.03*sin(w+1.4))),g=.03,o=.03+.03*sin(w),bat=0.,leve=0.,ph=w,mort=0.,roule=0.,her=.03*sin(w),sol=0.)
     if g=='repos': F+=cou[:,None]*A_((.035*sin(w),.022*sin(w+1.2),.020*sin(w+2.1))); F[4:7,1]-=.012*sin(w+1)
     if g=='marche':      # il vole : l'onde court le long du corps, les ailes battent une fois par cycle
-        F=fil_vol(w)+A_((0,-.12,.10*cos(w+.5))); T=np.gradient(F,axis=0); D=dos_de(T); h=F[0]; s.update(gros=1.20,v=un(A_((.10*sin(w+.6),-1,-.10+.05*sin(w+1)))),o=1.,bat=.10+.62*sin(w+.3),leve=.12+.10*cos(w),g=.10+.05*sin(w),her=.10*sin(w+2))
+        F=fil_vol(w)+A_((0,-.12,.10*cos(w+.5))); T=np.gradient(F,axis=0); D=dos_de(T); h=F[0]; s.update(gros=1.24,v=un(A_((.10*sin(w+.6),-1,-.10+.05*sin(w+1)))),o=1.,bat=.10+.62*sin(w+.3),leve=.12+.10*cos(w),g=.10+.05*sin(w),her=.10*sin(w+2))
     if g=='attaque':      # il se dresse, ailes ouvertes, puis il frappe, les crochets en avant
         ram=rampe(x,[(0,0),(.28,1),(.43,-1.),(.70,-.90),(1,0)]); r_,a_=max(ram,0),max(-ram,0); F+=cou[:,None]*(A_((0,.30,.20))*r_+A_((0,-1.42,-1.02))*a_); F[4:9]+=A_([.06,.16,.20,.12,.04])[:,None]*A_((0,-.4,.35))*r_+A_([.30,.34,.24,.12,.03])[:,None]*A_((0,-.75,.55))*a_
         s.update(v=un(V0+A_((0,0,.34*r_-.42*a_))),g=rampe(x,[(0,.03),(.22,.40),(.38,.95),(.52,.90),(.62,.12),(1,.03)]),o=rampe(x,[(0,.05),(.24,1.),(.74,.95),(1,.05)]),bat=-.35*r_+.55*a_,leve=.42*r_-.10*a_,her=.30*r_-.10*a_)
@@ -170,6 +170,10 @@ def ailes(Pl,s,fr,rs):
             for i in range(-1,ne):
                 t=(i+.35)/ne; r=la(a,b,t); q=la(q0,q1,t); R=(A+tourne(r-A)) if a is A else (E_+tourne(r-E,km) if a is E else W_+tourne(r-W,km)); d=J[min(n-1,int(q*(n-1)))][1]; ra=la(ra0,ra1,t)
                 for z in range(11): th=(z+.5*(i%2))/11*tau; e=e0*cos(th)+e1*sin(th); e2=d-e*(d@e); e2=un(e2+e0*.02); Pl.met('pl_v' if (i+z)%3 else 'pl_t',w3(R+e*ra*.94).reshape(3),mo(un(e2+e*.16+A_((random.uniform(-.08,.08),0,0)))).reshape(3),-mo(e).reshape(3),random.uniform(.125,.165),.040,.35,0.,0.)
+        for c_,ra,q in((A,.095,0.),(E_,.096,.05),(W_,.090,.5)):      # l'épaule et les deux coudes, couverts tout autour
+            d=J[min(n-1,int(q*(n-1)))][1]
+            for z in range(34):
+                h_=1-2*(z+.5)/34; th=z*2.39996; e=A_(((1-h_*h_)**.5*cos(th),(1-h_*h_)**.5*sin(th),h_)); e2=d-e*(d@e); e2=un(e2+A_((.01,0,-.02))); Pl.met('pl_v' if z%3 else 'pl_t',w3(c_+e*ra*.95).reshape(3),mo(un(e2+e*.14)).reshape(3),-mo(e).reshape(3),random.uniform(.105,.140),.036,.35,0.,0.)
     return arm
 def monte_j(g,x):
     s=etat_j(g,x); F=s['F']; O=[]; Pl=Plumes(); I=np.linspace(0,N_-1,150); C=CubicSpline(IDX,F)(I); Tn=unit(np.gradient(C,axis=0)); Dc=np.stack([np.interp(I,IDX,s['D'][:,k]) for k in range(3)],1); Dd=unit(Dc-Tn*(Dc*Tn).sum(1,keepdims=True)); ep=1+(s.get('gros',1.)-1)*lis_(2.,7.,I); rs=PchipInterpolator(IDX,RS)(I)*ep; rh=PchipInterpolator(IDX,RH)(I)*ep; C[:,2]=np.maximum(C[:,2],np.minimum(rs,rh)*.96)
