@@ -158,6 +158,23 @@ const plusTard = async () => {
   await v.fermer();
 };
 
-try { await Promise.all([premiereVisite(), reseauQuiFlanche()]); await plusTard(); } finally { await navigateur.close(); if (!process.env.COPIE) fs.rmSync(COPIE, { recursive: true, force: true }); }
+// Le menu « Construire » d'un peuple dont les images sont réunies en album : chacune se montre, sans passer par une adresse qui n'existe pas
+// (l'iPhone y mettait un point d'interrogation) ni reprendre l'album entier autant de fois qu'il y a d'images.
+const menuConstruire = async () => {
+  const v = await visiteur(3, (c) => (/paquet-morts/.test(c) ? { debit: 1500000 } : null)), page = await v.ouvrir();
+  await attendreEcran(page); await page.click('#telechargement [data-non]');
+  await page.evaluate(() => { document.querySelector('#civ-options [data-civ="mort"]').click(); });
+  await jouer(page); await page.waitForTimeout(4000); v.serveur.demandes.length = 0;
+  await page.evaluate(() => { window.__jeu.openBuildMenu(); });
+  const etat = () => page.evaluate(() => [...document.querySelectorAll('#build-list img, .bb-carte img')].map((i) => (i.complete && i.naturalWidth > 1 ? 1 : i.complete && !i.naturalWidth ? -1 : 0)));
+  const aussitot = await etat(); await page.waitForTimeout(3000); const apres = await etat(); await photo(page, '6-construire');
+  const perdues = v.serveur.demandes.filter((d) => /assets\/morts\//.test(d)), albums = v.serveur.demandes.filter((d) => /paquet-morts/.test(d));
+  check('« Construire » : toutes les images des bâtiments sont là, jamais de point d’interrogation', apres.length > 12 && apres.every((e) => e === 1) && !aussitot.includes(-1), `${aussitot.join('')} puis ${apres.join('')}`);
+  check('… sans demander un fichier qui n’existe pas, et l’album une fois au plus', !perdues.length && albums.length <= 1 && !v.erreurs.length, `${perdues.length} introuvables, ${albums.length} albums ${v.erreurs[0] || ''}`);
+  await v.fermer();
+};
+
+if (process.env.SEUL) { const essai = { premiereVisite, reseauQuiFlanche, plusTard, menuConstruire }[process.env.SEUL]; try { await essai(); } finally { await navigateur.close(); } process.exit(echecs ? 1 : 0); }
+try { await Promise.all([premiereVisite(), reseauQuiFlanche()]); await Promise.all([plusTard(), menuConstruire()]); } finally { await navigateur.close(); if (!process.env.COPIE) fs.rmSync(COPIE, { recursive: true, force: true }); }
 console.log(echecs ? `\n${echecs} échec(s).` : '\nTout est bon.');
 process.exit(echecs ? 1 : 0);

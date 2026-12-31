@@ -82,8 +82,27 @@ export function chargerImage(src, { prete, ratee, prioritaire = false }) {
   }, { echec: ratee }).then(prete, (erreur) => ratee?.(erreur, true));
 }
 
+// Une page hébergée réunit des images en albums (outils/artefact.mjs) : l'adresse d'une telle image n'y existe pas, et l'iPhone montrait un point
+// d'interrogation le temps de l'apprendre. Une `<img>` qui en demande une la reçoit donc de l'album, une fois lue pour toutes ; d'ici là, elle est vide.
+const VIDE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const tirees = new Map(), voulue = new WeakMap();
+function tirerDeLAlbum(img) {
+  const src = img.getAttribute('src');
+  if (!src || !window.EN_PAQUET(src)) return;
+  voulue.set(img, src); img.src = VIDE;
+  if (!tirees.has(src)) tirees.set(src, insister((essai) => adresseNeuve(src, essai)).catch((erreur) => { tirees.delete(src); throw erreur; }));
+  tirees.get(src).then((adresse) => { if (voulue.get(img) === src && img.getAttribute('src') === VIDE) img.src = adresse; }, () => { /* introuvable : la case reste vide */ });
+}
+function servirLesAlbums(racine) {
+  const toutes = (n) => { if (n.nodeType !== 1) return; if (n.tagName === 'IMG') tirerDeLAlbum(n); else n.querySelectorAll('img').forEach(tirerDeLAlbum); };
+  new MutationObserver((changements) => { for (const c of changements) { if (c.type === 'attributes') toutes(c.target); else c.addedNodes.forEach(toutes); } })
+    .observe(racine, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
+  racine.querySelectorAll('img').forEach(tirerDeLAlbum);
+}
+
 /** Les images de l'interface (cartes, portraits, écrans) : une `<img>` du jeu qui échoue est redemandée tant qu'elle est à l'écran. */
 export function surveillerLesImages(racine = document) {
+  if (window.EN_PAQUET && typeof MutationObserver === 'function') servirLesAlbums(racine);
   racine.addEventListener('error', (e) => {
     const img = e.target, src = img?.tagName === 'IMG' ? img.getAttribute('src') : null;
     if (!src || /^(data|blob):/.test(src)) return;
