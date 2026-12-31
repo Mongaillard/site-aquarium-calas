@@ -31,6 +31,7 @@ import {
   aPrendreDansLaSaison, aLaSaisonDuJour, cartesDesPieces, etiquetteNouveau, htmlRayonDesCollections, pieceEnEtiquette, resumeDesGains, enEuros,
   boutonAutreMonnaie, deuxPrix,
 } from './collections-ecrans.js';
+import { ECRANS_EN_LIGNE, agirEnLigne, brancherEnLigne, enLigneOuvert } from './en-ligne-ecrans.js';
 import { brancherDefis, ECRANS_DES_DEFIS, agirSurLesDefis, htmlTuileDesDefis } from './defis-ecrans.js';
 import { brancherCartes, ECRANS_DES_CARTES, agirSurLesCartes } from './cartes-ecrans.js';
 import { oublierLesCartes } from './cartes.js';
@@ -144,8 +145,9 @@ const noeud = () => document.getElementById('progression');
 /**
  * Affiche un écran. `surPlace` : le même écran redessiné garde sa hauteur de
  * défilement — un bouton qui demande un second toucher reste sous le doigt.
+ * `tenu` : ni croix, ni fermeture d'un toucher à côté — l'écran a son propre bouton pour en sortir (le salon d'une partie entre amis).
  */
-function montrer(titre, corps, { retour = null, surPlace = false } = {}) {
+function montrer(titre, corps, { retour = null, surPlace = false, tenu = false } = {}) {
   const n = noeud();
   if (!n) return;
   const carte = () => (n.querySelector ? n.querySelector('.prog-carte') : null);
@@ -156,7 +158,7 @@ function montrer(titre, corps, { retour = null, surPlace = false } = {}) {
       <div class="prog-tete">
         ${retour ? `<button class="icon-btn prog-retour" data-ecran="${retour}" aria-label="${txt('Retour')}">${iconeSVG('retour', 20)}</button>` : ''}
         <h2>${titre}</h2>
-        <button class="icon-btn" data-act="fermer" aria-label="${txt('Fermer')}">${iconeSVG('fermer', 20)}</button>
+        ${tenu ? '' : `<button class="icon-btn" data-act="fermer" aria-label="${txt('Fermer')}">${iconeSVG('fermer', 20)}</button>`}
       </div>
       ${corps}
     </div>`;
@@ -765,7 +767,7 @@ function ecranConfidentialite(message = '', { confirmer = false } = {}) {
     <ul class="prog-regles">
       <li>${txt('Aucun compte à créer, aucune donnée personnelle demandée.')}</li>
       <li>${txt('Aucune publicité, aucun traceur, aucune mesure d’audience.')}</li>
-      <li>${EN_MAGASIN ? txt('Aucune donnée ne quitte ton appareil : le jeu fonctionne sans connexion.') : txt('Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.')}</li>
+      <li>${enLigneOuvert() ? txt('Seul, rien ne quitte ton appareil. Quand tu joues avec un ami, le nom que tu as choisi et tes ordres passent par le relais du jeu, qui les efface peu après la partie.') : EN_MAGASIN ? txt('Aucune donnée ne quitte ton appareil : le jeu fonctionne sans connexion.') : txt('Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.')}</li>
       ${EN_MAGASIN && R.boutique.argentReel ? `<li>${txt('Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.')}</li>` : ''}
     </ul>
     <h3>${txt('Effacer mes données')}</h3>
@@ -818,6 +820,7 @@ const ECRANS = {
   ...ECRANS_DES_COLLECTIONS,
   ...ECRANS_DES_DEFIS,
   ...ECRANS_DES_CARTES,
+  ...ECRANS_EN_LIGNE,
 };
 
 /**
@@ -888,6 +891,7 @@ function agir(act, arg, i, m) {
   if (agirSurLesCollections(act, arg, i, profil, (p, message, confirmer) => ecranBoutique(p, message, { confirmer }), m)) return undefined;
   if (agirSurLesDefis(act, arg, i, profil)) return undefined;
   if (agirSurLesCartes(act, arg, i)) return undefined;
+  if (agirEnLigne(act, arg)) return undefined;
   if (act === 'carteSuivante' || act === 'toutVoir') return avancerLOuverture(act === 'toutVoir');
   if (act === 'ouvrir') {
     const r = ouvrirCoffre(profil, Number(i) || 0, Math.random);
@@ -990,6 +994,7 @@ brancherDefis({
   lancer: (ref, sur) => (surScenario ? surScenario(ref, sur) : 'refus'),
 });
 brancherCartes({ montrer, fermer: () => fermerProgression() });
+brancherEnLigne({ montrer, fermer: () => fermerProgression() });
 
 /** Le peuple dont les écrans montrent les noms et les portraits. */
 export function reglerPeuple(nouveau) { civ = nouveau || DEFAULT_CIV; reglerPeupleDesTeintures(civ); }
@@ -1017,7 +1022,7 @@ export function installerProgression({ quandLeProfilChange = () => {}, quandOnEs
   document.addEventListener('click', (ev) => {
     const cible = ev.target.closest ? ev.target.closest('[data-ecran], #progression [data-act]') : null;
     if (!cible) {
-      if (ev.target === noeud()) fermerProgression();   // un toucher à côté de la carte la ferme
+      if (ev.target === noeud() && ev.target.querySelector('[data-act="fermer"]')) fermerProgression();   // un toucher à côté de la carte la ferme
       return;
     }
     if (cible.dataset.ecran) ouvrirProgression(cible.dataset.ecran, cible.dataset.arg);

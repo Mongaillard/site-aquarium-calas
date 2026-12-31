@@ -51,6 +51,7 @@ import { proposerLesModeles, raisonDePanne } from './reserve.js';
 import { surveillerLImage, reparationPermise, noterLaReparation, repriseApresReparation, garderLeRepere, repereApresCoupure } from './image-coupee.js';
 import { carteLue } from './carte-dessinee.js';
 import { brancherLesCartes } from './cartes.js';
+import { brancherEnLigne, installerEnLigne } from './en-ligne-ecrans.js';
 import { brancherCartes, ecranCartes, ecranJouer, echapper } from './cartes-ecrans.js';
 import { Atelier } from './atelier.js';
 import { DENSITE } from './modele3d.js';
@@ -167,8 +168,11 @@ class Game {
     // Reprise d'une partie interrompue : le monde vient de la sauvegarde.
     const repris = options.restore ? restoreWorld(options.restore) : null;
     this.world = repris || new World(options);
-    // La partie en ligne qui relaie les ordres (js/en-ligne.js), ou null : seul, ils s'exécutent sur-le-champ.
+    // La partie en ligne qui relaie les ordres (js/partie-en-ligne.js), ou null : seul, ils s'exécutent sur-le-champ. `salle` :
+    // les écrans qui l'entourent (js/en-ligne-ecrans.js). En ligne, ni pause, ni vitesse, ni sauvegarde : le relais tient l'heure.
     this.enLigne = options.ligne || null;
+    this.salle = options.salle || null;
+    if (this.enLigne) this.enLigne.brancher(this.world);
     this.guichet = new Guichet(this.world, this.enLigne);
     // Partie classée (elle compte pour l'Elo, la ligue et les coffres) : dit au
     // lancement, et gardé par la sauvegarde pour une partie reprise.
@@ -216,7 +220,7 @@ class Game {
     this.garrisonArmed = false;
     this.gestesDits = new Set();   // gestes déjà expliqués d'un message dans cette partie (voir tapAt)
     this.paused = false;
-    this.speedId = options.speed || (options.restore && options.restore.speed) || loadSpeed();
+    this.speedId = this.enLigne ? DEFAULT_SPEED : options.speed || (options.restore && options.restore.speed) || loadSpeed();
     this.speed = speedDef(this.speedId).mult;
     // Le rendu juge « en marche » sur la vitesse à l'écran : elle suit la vitesse de jeu.
     this.renderer.vitesseJeu = this.speed;
@@ -255,7 +259,7 @@ class Game {
       // l'autre camp sont rendus (ils se refont au retour, derrière le menu de
       // pause). Une page légère en arrière-plan risque moins d'être coupée.
       try { this.renderer.viderTroncons(); rendreVariantes(); } catch { /* jamais au prix de la partie */ }
-      if (!this.paused && !this.world.gameOver) this.togglePause();
+      if (!this.paused && !this.world.gameOver && !this.enLigne) this.togglePause();
     };
     this.onLeave = () => { this.saveNow(); this.fermerMarque('quittee'); };
     document.addEventListener('visibilitychange', this.onHide);
@@ -266,7 +270,7 @@ class Game {
     document.addEventListener('pause', () => {
       this.saveNow();
       this.fermerMarque('masquee');
-      if (!this.paused && !this.world.gameOver) this.togglePause();
+      if (!this.paused && !this.world.gameOver && !this.enLigne) this.togglePause();
     }, { signal: this.ecouteurs.signal });
     // Le conseil de départ, pour une partie neuve seulement : à la reprise,
     // les villageois travaillent déjà.
@@ -478,13 +482,14 @@ class Game {
 
   /** Tient la marque du témoin à jour. Rien de tout cela ne doit jamais gêner la partie. */
   marquer() {
-    if (!this.running || this.world.gameOver) return;
+    if (!this.running || this.world.gameOver || this.enLigne) return;   // (en ligne, la partie se reprend au relais)
     try { ecrireTemoin(this.etatDuTemoin()); } catch { /* stockage ou mesure indisponible */ }
     garderLeRepere(this.tutoriel ? null : this.repere());
   }
 
   /** Sortie normale (« fin », « accueil », « masquee », « quittee ») : la marque se ferme. */
   fermerMarque(raison) {
+    if (this.enLigne) return;
     try { fermerTemoin(raison, this.world.gameOver ? null : this.etatDuTemoin()); } catch { /* idem */ }
   }
 
@@ -500,7 +505,7 @@ class Game {
   imageDue(now, realDt) {
     this.sansImage += realDt;
     if (this.masquee && document.visibilityState === 'hidden') return false;
-    const figee = this.paused || !!this.world.gameOver;
+    const figee = this.enLigne ? this.enLigne.arretee : this.paused || !!this.world.gameOver;
     if (figee) {
       const cam = this.camera;
       if (cam.tour && cam.tour.enMouvement) this.vueDessinee = '';   // la vue à 360° tourne encore
@@ -545,7 +550,10 @@ class Game {
     const realDt = Math.min(0.25, (now - this.lastFrame) / 1000);
     this.lastFrame = now;
 
-    if (!this.paused && !this.world.gameOver) {
+    if (this.enLigne) {
+      this.enLigne.avancer(realDt);
+      this.accumulator = this.enLigne.reste;
+    } else if (!this.paused && !this.world.gameOver) {
       this.accumulator += realDt * this.speed;
       let steps = 0;
       while (this.accumulator >= DT && steps < MAX_CATCHUP) {
@@ -593,7 +601,10 @@ class Game {
   }
 
   processEvents() {
+    // (De retour dans une partie en ligne : ce qui s'est passé entre-temps défile sans un mot.)
+    const muet = !!this.enLigne && this.enLigne.retour !== null;
     for (const event of this.world.drainEvents()) {
+      if (muet && event.type !== 'gameOver') continue;
       const mine = event.player === this.world.humanIndex;
       switch (event.type) {
         case 'built':
@@ -631,6 +642,9 @@ class Game {
           if (mine) {
             this.audio.play('age');
             this.ui.toast(txt`Bienvenue dans l'${AGES[event.age].name} !`, 'good');
+          } else if (this.enLigne) {
+            const p = this.world.players[event.player];   // (entre joueurs, on dit qui)
+            this.ui.toast(txt`${p.name} atteint l'${AGES[event.age].name}`, this.world.allies(p.index, this.world.humanIndex) ? 'good' : 'warn');
           } else {
             this.ui.toast(txt`L'adversaire atteint l'${AGES[event.age].name}`, 'warn');
           }
@@ -692,7 +706,7 @@ class Game {
         case 'gameOver':
           this.musique.mettre('silence');   // la place au jingle de fin
           this.audio.play(event.result.victory ? 'victory' : 'defeat');
-          if (!this.tutoriel) clearSave();
+          if (!this.tutoriel && !this.enLigne) clearSave();
           this.fermerMarque('fin');
           this.victoireClassee = !!(this.classee && event.result.victory);
           // La partie entre au palmarès (victoires, défaites, records) : l'écran
@@ -700,7 +714,8 @@ class Game {
           // Une partie classée compte au classement, pas au palmarès : sa
           // difficulté est celle de la ligue, elle fausserait les records.
           // Une partie de scénario a ses étoiles et son record à elle (js/progression.js, appliquerScenario).
-          if (this.scenario) this.ui.showGameOver(event.result, null, this.compterScenario(event.result));
+          if (this.enLigne) this.ui.showGameOver(event.result, null, this.salle ? this.salle.htmlDeFin(this) : '');   // (entre joueurs : ni palmarès, ni classement, ni adversaire qui s'adapte)
+          else if (this.scenario) this.ui.showGameOver(event.result, null, this.compterScenario(event.result));
           else if (this.classee) this.ui.showGameOver(event.result, null, this.compterPartieClassee(event.result));
           // Une partie d'essai (trois soldats offerts au départ) ne compte pas non plus au palmarès.
           else if (this.tutoriel) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie guidée : elle ne compte ni au classement ni au palmarès.')}</p>`);
@@ -2111,7 +2126,7 @@ class Game {
   /** Écrit l'instantané de la partie en cours. */
   saveNow() {
     // La partie guidée ne s'enregistre pas : celle qui dort à l'accueil reste intacte.
-    if (this.tutoriel) return false;
+    if (this.tutoriel || this.enLigne) return false;   // (en ligne non plus)
     if (this.world.gameOver) { clearSave(); return false; }
     const ok = saveGame(this.world, { speed: this.speedId, ...(this.classee ? { classee: true, partieId: this.partieId } : {}) });
     // Navigation privée, quota plein : mieux vaut le dire une fois que laisser
@@ -2125,6 +2140,7 @@ class Game {
 
   /** Vitesse de jeu : un multiplicateur sur la boucle, la simulation ne change pas. */
   setSpeed(id) {
+    if (this.enLigne) return;
     const def = speedDef(id);
     this.speedId = def.id;
     this.speed = def.mult;
@@ -2142,12 +2158,14 @@ class Game {
   resign() {
     this.paused = false;
     this.ui.hideModal();
+    if (this.salle) { this.salle.abandonner(this); return; }
     this.donner({ type: 'quitter' });
     if (!this.tutoriel && !this.enLigne) clearSave();
   }
 
   restart() {
     this.destroy();
+    if (this.salle) { currentGame = null; this.salle.revanche(); return; }
     // (Rejouer la partie guidée : la même, depuis le début.)
     if (this.tutoriel) { startGame(partieDuGuide()); return; }
     clearSave();
@@ -2170,6 +2188,7 @@ class Game {
   quitToMenu() {
     const gagnee = this.victoireClassee;
     this.destroy();
+    if (this.salle) this.salle.sortir();
     showStartScreen();
     if (gagnee) demanderLaNote();
   }
@@ -2808,6 +2827,7 @@ function ouvrirPartie(options) {
   reglerPeuple(currentGame.civ);
   window.__jeu = currentGame;   // pratique pour déboguer depuis la console
   if (options.reprise) currentGame.reprendreApresCoupure(options.reprise);
+  if (options.salle) options.salle.ouverte();
 }
 
 // --- L'image coupée (js/image-coupee.js) ----------------------------------------
@@ -2827,6 +2847,8 @@ function reparerLImage() {
   // (Un achat est en route, ou l'écran de fin se lit : on attend.)
   if (achatEnCours()) { setTimeout(reparerLImage, 2000); return; }
   if (g && g.world.gameOver) { aReparer = true; return; }
+  // (Entre joueurs : la partie continue au relais, on y revient en rejouant ce qui manque.)
+  if (g && g.running && g.enLigne) { if (reparationPermise()) recharger(); else setTimeout(reparerLImage, 5000); return; }
   const permise = reparationPermise();
   if (!g || !g.running) { if (permise) recharger(); return; }
   // (La partie guidée ne s'enregistre pas, et l'appareil peut refuser d'écrire : le joueur décide.)
@@ -3068,8 +3090,13 @@ brancherCartes({
 brancherLesCartes();
 // Les ventes n'ouvrent qu'ensuite : un achat resté en souffrance se livre au profil revenu, pas à celui qu'il va remplacer.
 installerProgression({ quandLeProfilChange: refreshLigue, quandOnEssaie: essayerTroupe, quandOnJoueUnScenario: lancerScenario, guichet: guichetParDefaut(), apres: profilEnPlace });
+brancherEnLigne({
+  reglages: () => ({ civ: settings.civ }), accueil: showStartScreen, jeu: () => currentGame,
+  lancer: (options) => { if (currentGame) currentGame.destroy(); currentGame = null; startGame(options); },
+});
 setupStartScreen();
 showStartScreen();
+installerEnLigne();
 // Le son ne peut naître que d'un geste : le premier, où qu'il tombe, lance la musique de l'accueil.
 for (const geste of ['pointerup', 'touchend', 'click', 'keydown']) {
   document.addEventListener(geste, function premierGeste() {

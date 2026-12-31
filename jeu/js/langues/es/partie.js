@@ -19,6 +19,7 @@ export default {
   "Technologie terminée": "Investigación completada",
   "Bienvenue dans l'{0} !": "¡Bienvenido a la {0}!",
   "L'adversaire atteint l'{0}": "El adversario alcanza la {0}",
+  "{0} atteint l'{1}": "{0} alcanza la {1}",
   "Vous êtes attaqué ! Touchez pour voir où": "¡Te están atacando! Toca para ver dónde",
   "Votre bâtiment principal est tombé : vos troupes se battent encore, votre allié tient": "Tu edificio principal ha caído: tus tropas aún luchan y tu aliado resiste",
   "Votre allié a perdu son bâtiment principal": "Tu aliado ha perdido su edificio principal",

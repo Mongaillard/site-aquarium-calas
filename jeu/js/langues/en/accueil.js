@@ -67,4 +67,5 @@ export default {
   "Plus tard": "Later",
   "Lancer la partie guidée": "Start the guided game",
   "Rappels": "Reminders",
+  "Jouer avec un ami": "Play with a friend",
 };

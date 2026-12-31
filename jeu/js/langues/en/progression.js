@@ -241,6 +241,7 @@ export default {
   "Aucun compte à créer, aucune donnée personnelle demandée.": "No account to create, no personal data requested.",
   "Aucune publicité, aucun traceur, aucune mesure d’audience.": "No ads, no trackers, no analytics.",
   "Aucune donnée ne quitte ton appareil : le jeu fonctionne sans connexion.": "No data leaves your device: the game works offline.",
+  "Seul, rien ne quitte ton appareil. Quand tu joues avec un ami, le nom que tu as choisi et tes ordres passent par le relais du jeu, qui les efface peu après la partie.": "When you play alone, nothing leaves your device. When you play with a friend, the name you chose and your orders go through the game server, which deletes them shortly after the game.",
   "Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.": "Purchases are paid through the app store: the game never sees your name or payment details.",
   "Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.": "Nothing is sent to a game server: once loaded, the game works offline.",
   "Effacer mes données": "Erase my data",

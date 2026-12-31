@@ -1247,12 +1247,12 @@ export class UI {
         <span class="option-desc">${m.desc}</span>
       </button>`).join('');
     const modal = this.showModal(`
-      <h2>${txt('Partie en pause')}</h2>
+      <h2>${this.game.enLigne ? txt('Menu') : txt('Partie en pause')}</h2>
       ${mot ? `<p class="hint mot-de-pause"><b>${mot}</b></p>` : ''}
       ${this.world.scenario ? `<p class="hint pause-buts"><b>${this.world.mode.name}</b> ${butsDe(this.world.scenario.def, this.world.players[this.world.humanIndex].civ).map((but) => `<span>${iconeSVG('etoile', 13, 'inline')} ${but}</span>`).join('')}</p>` : ''}
-      <p class="hint">${EN_MAGASIN ? txt('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard.') : txt`La partie est sauvegardée : vous pouvez fermer l'onglet et la reprendre plus tard.`}</p>
+      ${this.game.enLigne ? `<p class="hint">${txt('Entre joueurs, la partie continue pendant ce temps.')}</p>` : `<p class="hint">${EN_MAGASIN ? txt('La partie est sauvegardée : vous pouvez quitter le jeu et la reprendre plus tard.') : txt`La partie est sauvegardée : vous pouvez fermer l'onglet et la reprendre plus tard.`}</p>
       <h3 class="modal-sub">${txt('Vitesse de jeu')}</h3>
-      <div class="options row">${vitesses}</div>
+      <div class="options row">${vitesses}</div>`}
       ${this.texteModeles3d()}
       <h3 class="modal-sub">${txt('Finesse de l’image')}</h3>
       <div class="options row">${finesses}</div>
@@ -1292,7 +1292,12 @@ export class UI {
     modal.querySelector('[data-act="resume"]').addEventListener('click', () => this.game.togglePause(), this.ecoute());
     modal.querySelector('[data-act="help"]').addEventListener('click', () => this.showHelp(), this.ecoute());
     modal.querySelector('[data-act="credits"]').addEventListener('click', () => this.showCredits(), this.ecoute());
-    modal.querySelector('[data-act="resign"]')?.addEventListener('click', () => this.game.resign(), this.ecoute());
+    modal.querySelector('[data-act="resign"]')?.addEventListener('click', (e) => {
+      // (Entre joueurs, abandonner ne se rattrape pas : deux touchers.)
+      const b = e.currentTarget;
+      if (this.game.enLigne && !b.dataset.arme) { b.dataset.arme = '1'; b.textContent = txt('Toucher encore : abandonner'); return; }
+      this.game.resign();
+    }, this.ecoute());
     // (Rien ne s'y perd : le bac à sable dort à l'accueil, comme toute partie que l'on quitte.)
     modal.querySelector('[data-act="quitter"]')?.addEventListener('click', () => this.game.quitToMenu(), this.ecoute());
   }
@@ -1401,6 +1406,7 @@ export class UI {
     if (result.timeUp && this.world.positions.length) return txt`Temps écoulé après ${duree} — les points des positions départagent`;
     if (result.timeUp && this.world.parEquipes) return txt`Temps écoulé après ${duree} — la somme des scores de chaque équipe départage`;
     if (result.timeUp) return txt`Temps écoulé après ${duree} — le score départage`;
+    if (result.resigned && result.victory) return txt`L’adversaire a abandonné après ${duree}`;
     if (result.resigned) return txt`Vous avez abandonné après ${duree}`;
     if (result.winner === -1) return txt`Durée de la partie : ${duree}`;
     const moi = this.world.humanIndex;
@@ -1485,7 +1491,7 @@ export class UI {
       </table>`;
     const summary = seul ? tableDuScenario() : this.world.parEquipes ? tableDesEquipes() : `
       <table class="scores">
-        <tr><th></th><th>${txt('Vous')}</th><th>${txt('Adversaire')}</th></tr>
+        <tr><th></th><th>${txt('Vous')}</th><th>${this.game.enLigne ? enemy.name : txt('Adversaire')}</th></tr>
         <tr><td>${txt('Ressources récoltées')}</td>
             <td>${exact(this.total(player))}</td><td>${exact(this.total(enemy))}</td></tr>
         <tr><td>${txt('Unités formées')}</td><td>${player.stats.trained}</td><td>${enemy.stats.trained}</td></tr>
@@ -1514,7 +1520,7 @@ export class UI {
       ${this.textePalmares(palmares, exact)}
       ${summary}
       <div class="modal-actions">
-        <button class="btn primary" data-act="again">${this.world.mode.timeLimit ? txt`Rejouer · ${Math.round(this.world.mode.timeLimit / 60)} min` : txt('Rejouer')}</button>
+        <button class="btn primary" data-act="again">${this.game.enLigne ? txt('Revanche') : this.world.mode.timeLimit ? txt`Rejouer · ${Math.round(this.world.mode.timeLimit / 60)} min` : txt('Rejouer')}</button>
         <button class="btn" data-act="menu">${txt('Menu principal')}</button>
       </div>`, { wide: true, fin: true });   // « fin » : ces deux boutons restent à l'écran (voir la feuille de style)
     modal.querySelector('[data-act="again"]').addEventListener('click', () => this.game.restart(), this.ecoute());

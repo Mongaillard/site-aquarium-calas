@@ -22,7 +22,7 @@
 // tels quels.
 // ---------------------------------------------------------------------------
 
-import { GAME_MODES, RELIEFS, CLIMATS, DIFFICULTIES, CIVILISATIONS, DEFAULT_RELIEF, DEFAULT_CLIMAT, TICKS_PER_SECOND, tailleDeCarte } from './config.js';
+import { GAME_MODES, RELIEFS, CLIMATS, DIFFICULTIES, DEFAULT_RELIEF, DEFAULT_CLIMAT, TICKS_PER_SECOND, tailleDeCarte, peuplesOfferts } from './config.js';
 import { executer } from './ordres.js';
 import { empreinte, empreinteDetaillee } from './empreinte.js';
 import { PAS_PAR_TOUR, TOURS_PAR_EMPREINTE, JEUX, nomLisible } from './salon-forme.js';
@@ -46,11 +46,11 @@ export const FORMATS_EN_DUEL = Object.keys(GAME_MODES).filter((id) => !GAME_MODE
 export function optionsDuMonde(depart) {
   const { graine, reglages: r, places, toi } = depart, connu = (table, id, sinon) => (typeof id === 'string' && Object.hasOwn(table, id) ? id : sinon);
   const jeu = connu(JEUX, r.jeu, 'duel'), mode = jeu === 'duel' ? (FORMATS_EN_DUEL.includes(r.format) ? r.format : 'express') : 'deux';
-  const climat = connu(CLIMATS, r.climat, DEFAULT_CLIMAT), peuples = Object.keys(CIVILISATIONS);
+  const climat = connu(CLIMATS, r.climat, DEFAULT_CLIMAT), peuples = peuplesOfferts().map((c) => c.id);
   // (« Au hasard » : tiré de la graine, donc le même chez tous. Un tirage à part, pour ne rien changer à celui de la carte.)
   let s = graine >>> 0;
   const tirer = () => { s = (Math.imul(s ^ (s >>> 15), 0x2c1b3c6d) + 0x297a2d39) >>> 0; return s; };
-  const civs = places.map((p) => { const n = tirer() % peuples.length; return connu(CIVILISATIONS, p.civ, peuples[n]); });
+  const civs = places.map((p) => { const n = tirer() % peuples.length; return peuples.includes(p.civ) ? p.civ : peuples[n]; });
   let ordinateurs = 0;
   return {
     enLigne: true, seed: graine, mode, climat, civs,
@@ -161,6 +161,7 @@ export class PartieEnLigne {
 
   /** Envoie ce qui attend, sans dépasser le rythme ni la taille que le relais accepte. */
   vider() {
+    if (!this.partie) return;   // (avant le départ, les ordres attendent ici)
     const t = this.maintenant();
     if (!this.aEnvoyer.length && !this.enAttente && t - this.dernierEnvoi > SANS_NOUVELLES) {
       const perdus = [...this.donnes].filter(([, d]) => !d.recu && t - d.quand > SANS_NOUVELLES);

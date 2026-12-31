@@ -19,6 +19,7 @@ export default {
   "Technologie terminée": "Research complete",
   "Bienvenue dans l'{0} !": "Welcome to the {0}!",
   "L'adversaire atteint l'{0}": "The opponent has reached the {0}",
+  "{0} atteint l'{1}": "{0} has reached the {1}",
   "Vous êtes attaqué ! Touchez pour voir où": "You are under attack! Tap to see where",
   "Votre bâtiment principal est tombé : vos troupes se battent encore, votre allié tient": "Your main building has fallen: your troops fight on, and your ally is holding",
   "Votre allié a perdu son bâtiment principal": "Your ally has lost their main building",

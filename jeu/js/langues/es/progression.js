@@ -242,6 +242,7 @@ export default {
   "Aucun compte à créer, aucune donnée personnelle demandée.": "No hay que crear ninguna cuenta ni se pide ningún dato personal.",
   "Aucune publicité, aucun traceur, aucune mesure d’audience.": "Sin publicidad, sin rastreadores, sin medición de audiencia.",
   "Aucune donnée ne quitte ton appareil : le jeu fonctionne sans connexion.": "Ningún dato sale de tu dispositivo: el juego funciona sin conexión.",
+  "Seul, rien ne quitte ton appareil. Quand tu joues avec un ami, le nom que tu as choisi et tes ordres passent par le relais du jeu, qui les efface peu après la partie.": "Si juegas solo, nada sale de tu dispositivo. Cuando juegas con un amigo, el nombre que has elegido y tus órdenes pasan por el servidor del juego, que los borra poco después de la partida.",
   "Un achat se paie au magasin d’applications : le jeu ne voit ni ton nom, ni ton moyen de paiement.": "Las compras se pagan en la tienda de aplicaciones: el juego no ve ni tu nombre ni tu medio de pago.",
   "Rien n’est envoyé à un serveur de jeu : une fois chargé, le jeu fonctionne sans connexion.": "No se envía nada a ningún servidor de juego: una vez cargado, el juego funciona sin conexión.",
   "Effacer mes données": "Borrar mis datos",
