@@ -291,7 +291,8 @@ try {
 
   const voulues = process.env.VRAIS === '0' ? [] : livrees.filter((n) => !process.env.VRAIS || process.env.VRAIS.split(',').includes(n));
   console.log(`\n--- Les vrais modèles, à côté de leurs images (${voulues.length}) ---`);
-  if (voulues.length) {
+  // (Une page neuve tous les seize modèles : à cinquante d'affilée, elle finissait par manquer de mémoire.)
+  for (let lot = 0; lot < voulues.length; lot += 16) {
     mannequins = false;
     const trois = await partie(2), p3 = trois.page;
     await ouvrir(p3);
@@ -300,7 +301,7 @@ try {
       await E.attendre(() => !g.vue.tour.enMouvement); await E.figer(); E.qui = {}; E.metre = TAILLE_TROUPES * 25.65 / 32;
       for (const civ of Object.keys(CIVILISATIONS)) for (const type of Object.keys(UNIT_TYPES)) if (!UNIT_TYPES[type].naval && noms.includes(nomDeTroupe(type, civ))) E.qui[nomDeTroupe(type, civ)] ||= [type, civ];
     }, voulues);
-    for (const nom of voulues) {
+    for (const nom of voulues.slice(lot, lot + 16)) {
       const vu = await p3.evaluate(async (nom) => {
         const { E } = window, g = window.__jeu, v = g.vue, w = g.world, [type, civ] = E.qui[nom] || []; if (!type) return null;
         w.players[0].civ = civ; w.units = []; const u = w.spawnUnit(0, type, E.x, E.y); g.camera.centerOn(u.x, u.y); g.camera.zoom = 2.1; v.tour.az = v.tour.versAz = 0; v.tour.el = v.tour.versEl = 40 * Math.PI / 180;   // (l'atelier rend ses planches de 40° de haut)
