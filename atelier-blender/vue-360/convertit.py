@@ -1,6 +1,6 @@
 # convertit.py <noms…> : sortie/maquettes/<nom>.npz + .png -> <DOSSIER>/<nom>.bin, .webp et le registre modeles.json
 # (demande numpy, Pillow et scipy ; sans scipy il s'arrête net, et l'ancien modèle reste)
-# DOSSIER : sortie/vue-360/m (la scène d'essai), ou ../jeu/assets/vue360 (le jeu) ; MAXI : côté des images, au plus
+# DOSSIER : sortie/vue-360/m (la scène d'essai), ou ../jeu/assets/vue360 (le jeu) ; MAXI : côté des images, au plus ; POIDS : Ko par image, au plus ; PALETTE=1 : les couleurs des feuilles à part ; PAILLE=.5 : la moitié des brins d'un chaume et des feuilles, deux fois plus larges
 import sys,json,os,zlib,numpy as np; from PIL import Image,ImageDraw
 A=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.insert(0,A+'/scripts'); from couleurs import vif
 R=A+'/sortie/maquettes'; D=os.environ.get('DOSSIER',A+'/sortie/vue-360/m'); MAXI=int(os.environ.get('MAXI',4096)); os.makedirs(D,exist_ok=True); F=D+'/modeles.json'; J=json.load(open(F)) if os.path.exists(F) else {}
@@ -47,6 +47,27 @@ def remplit(c,plein):
     r=c/np.maximum(w,1e-6)[...,None]
     for c,w in reversed(etages): g=np.repeat(np.repeat(r,2,0),2,1)[:w.shape[0],:w.shape[1]]; r=c+g*(1-w)[...,None]
     return np.clip(np.round(r),0,255).astype(np.uint8)
+def paille(tri,P,part):
+    """Un toit de chaume, un arbre en fleur, en moins de brins et de pétales : on n'en garde qu'une part, chacun élargi d'autant. Un brin, une feuille : une ou deux facettes à elles seules.
+    Rend les facettes gardées et leurs points."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    n=tri.max()+1; _,lab=connected_components(coo_matrix((np.ones(len(tri)*2),(tri[:,[0,1]].ravel(),tri[:,[1,2]].ravel())),shape=(n,n)),directed=False); lab=lab[tri[:,0]]; nb=np.bincount(lab); o_=np.argsort(lab,kind='stable'); garde=np.ones(len(tri),bool); P=P.copy(); r=np.random.default_rng(3); s=[]
+    for k in(1,2):
+        o=o_[nb[lab[o_]]==k].reshape(-1,k); Q=P[o].reshape(-1,3*k,3); m=(Q.min(1)+Q.max(1))[:,None]/2; e,A=np.linalg.eigh(np.einsum('nki,nkj->nij',Q-m,Q-m)); d=np.repeat(A[:,None,:,2],3*k,1); L=np.ptp(np.einsum('nki,nki->nk',Q-m,d),axis=1); fin=np.sqrt(np.maximum(e[:,1],0)/np.maximum(e[:,2],1e-12))<1/4; b=np.where(fin,(L>.10)&(L<.8),L<.34)
+        t=r.random(len(o))<part; garde[o[b&~t].ravel()]=False; g=b&t; q=Q[g]-m[g]; l_=np.einsum('nki,nki->nk',q,d[g])[...,None]*d[g]; f_=fin[g][:,None,None]; P[o[g]]=(m[g]+np.where(f_,l_+(q-l_)*min(1/part,2.2),q*part**-.5)).reshape(-1,k,3,3); s+=[int((b&fin).sum()),int((b&~fin).sum())]
+    print('brins',s[0]+s[2],'feuilles',s[1]+s[3],'gardés',part,end=' '); return garde,P
+def palette(tri,U,a,cote,rangs=3,c=8):
+    """Feuilles et pétales : chacun n'a qu'un point ou deux de l'image, et prend la couleur de ses voisins dès qu'on la comprime ou qu'on s'éloigne (un buisson vert vire au brun).
+    Leurs couleurs vont dans une bande de carreaux au bas de l'image, rangés par teinte ; le reste de l'image se serre un peu au-dessus. Rend les points et l'image, à sa taille."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.cluster.vq import kmeans2
+    h,l=a.shape[:2]; n=tri.max()+1; _,lab=connected_components(coo_matrix((np.ones(len(tri)*2),(tri[:,[0,1]].ravel(),tri[:,[1,2]].ravel())),shape=(n,n)),directed=False); lab=lab[tri[:,0]]; nb=np.bincount(lab)
+    grand=np.zeros(len(nb)); np.maximum.at(grand,lab,(np.ptp(U,axis=1)*[l,h]).max(1)); m=U.mean(1); x=np.clip((m[:,0]*l).astype(int),0,l-1); y=np.clip((m[:,1]*h).astype(int),0,h-1); o_=a[y,x].astype(int); p=(nb[lab]<=4)&((nb[lab]<=2)&(grand[lab]<=3)|(grand[lab]<=9)&(o_[:,1]>o_[:,0]*1.06)&(o_[:,1]>o_[:,2]*1.25))&(o_[:,3]>=8)   # (et les brins d'herbe, un peu plus longs)
+    K=cote//c*rangs; s=c*rangs+4; im=Image.fromarray(a).resize((cote,cote-s),Image.LANCZOS); U=U*[1,(cote-s)/cote]; b=np.zeros((cote,cote,4),np.uint8); b[:cote-s]=im; b[cote-s:]=b[cote-s-1]
+    if p.sum()<K*2: return None
+    k,i=np.unique(lab[p],return_inverse=True); C=np.stack([np.bincount(i,a[y[p],x[p],q].astype(float))/np.bincount(i) for q in range(3)],1); g,q=kmeans2(C,K,minit='++',seed=1,iter=12)
+    d=g-g.mean(1,keepdims=True); o=np.argsort(np.arctan2(np.sqrt(3)*(g[:,1]-g[:,2]),2*g[:,0]-g[:,1]-g[:,2])); o=np.concatenate([z_[np.argsort(g[z_].sum(1))] for z_ in o.reshape(-1,rangs)]); place=np.argsort(o)
+    for r_ in range(K): j,e=divmod(int(place[r_]),rangs); b[cote-s+4+e*c:cote-s+4+e*c+c,j*c:j*c+c]=[*np.clip(np.round(g[r_]),0,255),255]
+    t=place[q[i]]; U[p]=np.stack([(t//rangs*c+c/2)/cote,(cote-s+4+t%rangs*c+c/2)/cote],1)[:,None]; print('palette',int(p.sum()),'facettes',end=' '); return U,b
 def de_loin(P,U,tr,lab,nb,neige,feuilles,clair):
     """le bois d'un arbre vu de loin : les grosses pièces ; la neige des branches et les rameaux d'un arbre nu, chacun deux rubans croisés qui suivent sa courbe"""
     G=tr[nb[lab[tr]]>60]
@@ -65,9 +86,11 @@ def de_loin(P,U,tr,lab,nb,neige,feuilles,clair):
     return np.concatenate([P[G],np.array(p_).reshape(-1,3,3)]),np.concatenate([U[G],np.array(u_).reshape(-1,3,2)])
 for nom in sys.argv[1:]:
     z=np.load(f'{R}/{nom}.npz'); v=z['v'].astype(np.float64); P=v[z['tri']]; U=z['uv'].astype(np.float64).copy(); U[...,1]=1-U[...,1]; cle=nom.replace('/','-').replace('arbre-','').replace('navire-','').replace('filon-','').replace('troncs-','')
-    if 'piece' in z: k_=np.argsort(z['piece'],kind='stable'); lots=(z['piece'][k_],z['noms']); P=P[k_]; U=U[k_]; P[...,:2]-=z['origines'][lots[0]][:,None]   # un rempart : chaque pièce autour du milieu de sa case
+    if 'piece' in z: k_l=np.argsort(z['piece'],kind='stable'); lots=(z['piece'][k_l],z['noms']); P=P[k_l]; U=U[k_l]; P[...,:2]-=z['origines'][lots[0]][:,None]   # un rempart : chaque pièce autour du milieu de sa case
     else: lots=None
     P=np.stack([P[...,0],P[...,2],-P[...,1]],-1)   # Blender (z en haut) -> la scène (y en haut)
+    tri_=z['tri'] if lots is None else z['tri'][k_l]; pa=float(os.environ.get('PAILLE',1))
+    if pa<1 and lots is None: g_,P=paille(tri_,P,pa); P,U,tri_=P[g_],U[g_],tri_[g_]
     im=Image.open(f'{R}/{nom}.png').convert('RGBA'); a=np.array(im)
     loin_=np.array([1.,0,0])*(0 if lots is None else lots[0][:,None,None]*100.); hors=np.zeros(a.shape[:2],bool)   # un rempart : chaque pièce à l'écart des autres
     if nom.split('/')[0] not in('arbre','filon','troncs','navire') and not nom.startswith('bete'): a,hors=ravive(P+loin_,U,a)
@@ -75,7 +98,11 @@ for nom in sys.argv[1:]:
     m=a[...,3]>8; a[m,:3]=(vif(np.clip(a[m,:3]*1.05/255,0,1),'arbre' if nom.startswith('arbre') else 'filon' if nom.startswith('filon') else 'navire' if nom.startswith('navire') else 'bati')*255).round()
     # tout le vide prend la couleur de ce qui est autour (de plus en plus floue en s'éloignant) : noir, il baverait sur les murs vus de loin
     a[...,:3]=remplit(a[...,:3],(a[...,3]>=8)&~hors)
-    bord=perce.copy(); [np.logical_or(bord,np.roll(perce,(i,j),(0,1)),out=bord) for i in range(-4,5) for j in range(-4,5)]; a[...,3]=np.where(bord&vide,0,255).astype(np.uint8); troue=perce.mean()>.002; I_=Image.fromarray(a) if troue else Image.fromarray(a[...,:3]); I_=I_.resize((MAXI,)*2,Image.LANCZOS) if I_.width>MAXI else I_; I_.save(f'{D}/{cle}.webp',quality=83,method=6); r=[]
+    bord=perce.copy(); [np.logical_or(bord,np.roll(perce,(i,j),(0,1)),out=bord) for i in range(-4,5) for j in range(-4,5)]; a[...,3]=np.where(bord&vide,0,255).astype(np.uint8); troue=perce.mean()>.002; pal=palette(tri_,U,a,min(MAXI,a.shape[1])) if os.environ.get('PALETTE') else None
+    if pal: U,a=pal
+    I_=Image.fromarray(a) if troue else Image.fromarray(a[...,:3]); I_=I_.resize((MAXI,)*2,Image.LANCZOS) if I_.width>MAXI else I_; ql,po=int(os.environ.get('QUALITE',83)),float(os.environ.get('POIDS',0)); I_.save(f'{D}/{cle}.webp',quality=ql,method=6); r=[]
+    while po and ql>60 and os.path.getsize(f'{D}/{cle}.webp')>po*1024: ql-=2; I_.save(f'{D}/{cle}.webp',quality=ql,method=6)   # POIDS (en Ko) : la qualité baisse jusque-là
+    if po: print('qualité',ql,end=' ')
     if os.environ.get('IMAGES'): print(cle,os.path.getsize(f'{D}/{cle}.webp')//1024,'ko image',flush=True); continue   # les formes sont déjà faites
     if nom.startswith('arbre/'):
         # les feuilles sont des quadrilatères isolés : deux triangles qui se suivent, quatre points à eux

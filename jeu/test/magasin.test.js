@@ -185,7 +185,7 @@ console.log('\n--- Le dossier de l’application ---');
   check(`les fichiers que la page cite (${cites.length}) et les ${modules.length} modules du jeu y sont, avec les planches, les modèles et les sons`,
     cites.every((f) => fs.existsSync(path.join(sortie, f))) && modules.every((f) => fs.existsSync(path.join(sortie, 'js', f)))
     && ['assets/collections/bassecour.webp', 'assets/teintures/jade-atlante.webp', 'assets/troupes/milicien.json', 'assets/polices/alegreya-sans-500.woff2', 'assets/interface/cuir.webp', 'assets/musique/menu.mp4', 'icons/icone-512.png'].every((f) => fs.existsSync(path.join(sortie, f))));
-  check('le compte est rendu : des fichiers, un poids', r.fichiers > 200 && r.octets > 50 * 1048576 && r.octets < 400 * 1048576, `${r.fichiers} fichiers, ${Math.round(r.octets / 1048576)} Mo`);
+  check('le compte est rendu : des fichiers, un poids', r.fichiers > 200 && r.octets > 50 * 1048576 && r.octets < 480 * 1048576, `${r.fichiers} fichiers, ${Math.round(r.octets / 1048576)} Mo`);
   const politique = fs.readFileSync(path.join(sortie, 'confidentialite.html'), 'utf8');
   check('la politique de confidentialité est écrite, en français et en anglais, au nom du jeu',
     politique.includes(`<title>${nomComplet()} — Politique de confidentialité</title>`) && /ne collecte aucune donnée personnelle/.test(politique) && /does not collect any personal data/.test(politique)

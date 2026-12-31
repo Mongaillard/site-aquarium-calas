@@ -22,11 +22,11 @@ def prepare(nom):
     R=np.asarray(I.convert('RGB').filter(ImageFilter.UnsharpMask(.9,60,0))).astype(float); R=camp(vif(np.clip(R*1.04,0,255)/255,'bati')*255,eq,nom); I=Image.fromarray(np.dstack([np.clip(R,0,255),a]).round().astype(np.uint8),'RGBA'); return I,*P[nom][2:]
 def monte(nom):
     I,ax,ay,pxm=prepare(nom)
-    b=I.getbbox(); I=I.crop(b); ax-=b[0]; ay-=b[1]; os.makedirs(os.path.dirname(J+nom) or '.',exist_ok=True); I.save(J+nom+'.webp',quality=90,method=6,exact=False)
+    b=I.getbbox(); I=I.crop(b); ax-=b[0]; ay-=b[1]; os.makedirs(os.path.dirname(J+nom) or '.',exist_ok=True); I.save(J+nom+'.webp',quality=int(os.environ.get('QUALITE',90)),method=6,exact=False)
     m=pxm/13; g=lambda v:round(v/m,1); k=ECHELLE.get(nom,1); print(f"{nom}: bati('assets/{nom}.webp', {I.width}, {I.height}, {g(I.width)*k:.1f}, {round(ax)}, {round(ay)})   // {os.path.getsize(J+nom+'.webp')//1024} Ko ; monte à {g(ay)} px, descend à {g(I.height-ay)} px, déborde de {g(ax)} / {g(I.width-ax)} px",flush=True)
 def rangee(nom,n):
     """plusieurs étapes côte à côte, même ancre : le chantier"""
     Q=[prepare(f'{nom}-{i}') for i in range(n)]; B=[q[0].getbbox() for q in Q]; ax,ay,pxm=Q[0][1:]; x0=min(b[0] for b in B)-1; y0=min(b[1] for b in B)-1; w=max(b[2] for b in B)+1-x0; h=max(b[3] for b in B)+1-y0; W=Image.new('RGBA',(w*n,h))
     for i,q in enumerate(Q): c=Image.new('RGBA',(w,h)); c.paste(q[0],(-x0,-y0)); W.paste(c,(i*w,0))
-    W.save(J+nom+'.webp',quality=90,method=6); print(f"{nom}: bati('assets/{nom}.webp', {w}, {h}, {w/pxm*13*ECHELLE.get(nom,1):.1f}, {round(ax-x0)}, {round(ay-y0)})   // {n} cases, {os.path.getsize(J+nom+'.webp')//1024} Ko",flush=True)
+    W.save(J+nom+'.webp',quality=int(os.environ.get('QUALITE',90)),method=6); print(f"{nom}: bati('assets/{nom}.webp', {w}, {h}, {w/pxm*13*ECHELLE.get(nom,1):.1f}, {round(ax-x0)}, {round(ay-y0)})   // {n} cases, {os.path.getsize(J+nom+'.webp')//1024} Ko",flush=True)
 for n in () if __name__!='__main__' else (sys.argv[1:] or [k for k in P if os.path.exists(D+k+'.png') and k!='essai' and not k.split('/')[-1].startswith(('chantier','champ'))]+['chantier-grand','chantier-petit','champ','solariens/champ','solariens/chantier-grand','solariens/chantier-petit']): rangee(n,3) if n.split('/')[-1].startswith(('chantier','champ')) else monte(n)

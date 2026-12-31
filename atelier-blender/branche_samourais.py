@@ -110,7 +110,6 @@ change('test/da-desert.test.js','accord && lus === 78','accord && lus === 91'); 
 change('test/reglages-integration.test.js','les sept planches d’attente','les huit planches d’attente'); change('test/reglages-integration.test.js','planches.length === 7 &&','planches.length === 8 &&')
 change('test/tour.test.js',"'boreens-remparts', 'morts-remparts']","'boreens-remparts', 'morts-remparts', 'samourais-remparts']")
 change('test/kazeens.test.js',"check('en préparation, l’accueil ne le propose pas ; une partie peut le jouer', K.enPreparation === true && !peuplesOfferts().includes(K));","check('l’accueil le propose, et chacune de ses troupes a son portrait', !K.enPreparation && peuplesOfferts().includes(K) && Object.keys(K.portraits).length === 19);")
-change('test/magasin.test.js','r.octets < 400 * 1048576','r.octets < 480 * 1048576')   # (un peuple de plus : une quarantaine de Mo)
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)
