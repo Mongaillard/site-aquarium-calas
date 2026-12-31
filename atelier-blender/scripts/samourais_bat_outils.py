@@ -261,7 +261,7 @@ def toit_s(x0,x1,y0,y1,z,H,genre='croupe',haut=None,dx=None,tg=.45,rel=.22,f=CRE
             for q in(L1,L2): O+=arete([p-out*.075+Z*.03 for p in q[:-1]],l*.62,h*.55,st['mat'])
             c=bord_[len(bord_)//2]; O+=ici([o for o in decoupe_('gegyo',[(x*hf*5,z*hf*5) for x,z in((-.05,.05),(.05,.05),(.10,-.02),(.16,-.05),(.13,-.12),(.07,-.13),(.04,-.20),(0,-.27),(-.04,-.20),(-.07,-.13),(-.13,-.12),(-.16,-.05),(-.10,-.02))],.05,st['hafu'],.008)],c+out*.06-Z*hf,s*G)
             if genre=='irimoya' or pignon is not None:
-                xg=c.x-s*debp; T1=[V((xg,p.y,p.z-.05)) for p in bord_]; base=min(p.z for p in(L1[0],L2[0]))-.25; vs=T1+[V((xg,T1[-1].y,base)),V((xg,T1[0].y,base))]; O.append(objet('pignon',vs,[tuple(range(len(vs)))],st['pignon'],False)); wl=abs(T1[0].y-T1[-1].y); hh=c.z-L1[0].z
+                xg=c.x-s*debp; T1=[V((xg,p.y,p.z-.05)) for p in bord_]; base=min(p.z for p in(L1[0],L2[0]))-.25; vs=T1+[V((xg,T1[-1].y,base)),V((xg,T1[0].y,base))]; O.append(objet('pignon',vs,[tuple(range(len(vs)))[::-s]],st['pignon'],False)); wl=abs(T1[0].y-T1[-1].y); hh=c.z-L1[0].z
                 if pignon: O+=ici(pignon(wl,hh),(xg+s*.01,(T1[0].y+T1[-1].y)/2,L1[0].z),s*G)
     if faite and genre not in('etage',):
         c=(y0+y1)/2; a=V((x0+(k*yg if genre!='pignon' else 0)-(.06 if genre in('irimoya','pignon') else 0),c,z+H)); b=V((x1-(k*yg if genre!='pignon' else 0)+(.06 if genre in('irimoya','pignon') else 0),c,z+H))
