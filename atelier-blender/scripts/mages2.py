@@ -240,6 +240,7 @@ def hallebardier(X):
     matieres_mages2(X); A=corps_mage(X,.70,.42,ref='sol-soldat',nue=True); zc=A['mes']['zc']; ep=A['mes']['ep']; O=peau_m(A,X,True)+corsage_(A,X.manteau,zc,ep); r,G,bas=robe_longue(A,X,X.manteau,X.or_,zc,.110,14,.040,.20,filet=False); O+=r+pan_(A,X,G,bas,zc,X.violet,.080,.24)+cuirasse_m(A,X,signe=True,cou=False)+ceinture_m(A,X,zc,.050)+manches_(A,X.manteau,.95,.020,None,1.50)+plaques_m(A,X)+capuche_(A,X,X.violet,X.or_,leve=.016)+visage(A,X,SOURCILS)
     for o in O:
         if o.name.split('.')[0]=='cuirasse': o['mur']=6
+    [(O.remove(o),bpy.data.objects.remove(o)) for o in [o for o in O if o.name.startswith('filet-col')]]      # le filet d'or du col reste sous le camail
     import bmesh; bv=arbre(next(o for o in O if o.name.startswith('camail')))      # les joncs d'or des épaulières ne percent pas le camail
     for o in O:
         if o.name.startswith('jonc'): bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if (bv.find_nearest(v.co,.030)[0] is not None)],context='VERTS'); miettes(bm,.13); bm.to_mesh(o.data); bm.free()
