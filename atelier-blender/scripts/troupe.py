@@ -30,7 +30,7 @@ def monte(nom):
     if MV.TROUPES[nom].get('fauve'): import fauves; return fauves.monte(nom,MV.TROUPES[nom])
     import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=(nom[:4] in('orc-','mage','sol-','nor-','mor-') or MV.TROUPES[nom]['corps'] in ATLANTES) and nom!='mage-golem' and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
     if neuf: couture.tout(A,X,nom0)
-    coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); C.cape_plus=A.get('cape_plus',0); C.epaulee=__import__('epaule').EPAULE.get(nom0); O=outils(X) if T_.get('outils',1) else {}
+    coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); C.cape_plus=A.get('cape_plus',0); C.epaulee=__import__('epaule').EPAULE.get(nom0); C.ecarts=__import__('bouclier').ECART.get(nom0,{}); O=outils(X) if T_.get('outils',1) else {}
     O.update(A.get('outils',{}))
     if nom!='villageois': [bpy.data.objects.remove(o) for k,o in list(O.items()) if k not in A.get('outils',{})]
     for o in (O if nom=='villageois' else A.get('outils',{})).values():   # les armes ont leur propre repère de matière (fil du bois, martelage)
@@ -65,7 +65,7 @@ def eclairage(ech):
 def camera_(sc,l,h,cx,cy):   # cadre l x h pixels ; le point au sol (0,0,0) au pixel (cx, cy)
     return camera_jeu(sc,l,h,cx,cy,PX)
 def geste(C,T_,nom):
-    g=T_['gestes'][nom]; n=g['n']; b=g.get('boucle',True); t=[i/n if b else i/(n-1) for i in range(n)]; F=[g['f'](C,x) for x in t]; return g,F
+    g=T_['gestes'][nom]; n=g['n']; b=g.get('boucle',True); t=[i/n if b else i/(n-1) for i in range(n)]; e=C.ecarts.get(nom); F=[(setattr(C,'ecart',(e,b) if e else None),setattr(C,'instant',x),g['f'](C,x))[2] for x in t]; C.ecart=None; return g,F
 if __name__=='__main__':
     nom,mode=sys.argv[1:3]; X,A,C,O,T_=monte(nom); arm=A['arm']
     piv=bpy.data.objects.new('pivot',None); piv.scale=(T_.get('echelle',1),)*3; bpy.context.scene.collection.objects.link(piv); arm.parent=piv

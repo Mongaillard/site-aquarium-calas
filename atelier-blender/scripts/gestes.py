@@ -41,6 +41,7 @@ class Corps:
         m=o+u*x+q*h; e=o+u*L_; d1,d2=nz(m-o),nz(e-m); r1,r2=s.d[a],s.d[b]; ax0=nz(np.cross(r1,r2)); ax=np.cross(u,q)*np.sign((np.cross(d1,d2)@np.cross(u,q)) or 1); D[a]=repere(d1,ax)@repere(r1,ax0).T; D[b]=repere(d2,ax)@repere(r2,ax0).T; P[b]=m; P[fin]=e; return e
     def pose(s,p):
         """p : dictionnaire (voir gestes en bas) ; rend (D, position du bassin)"""
+        if 'ecu' in p and getattr(s,'ecart',None) and not p.get('ecarte'): __import__('bouclier').ecarte(p,s.ecart[0],s.instant,s.ecart[1]); p['ecarte']=True      # le bouclier avancé juste assez pour que le corps ne le traverse pas (bouclier.py)
         B=s.B; D={'Root':np.eye(3)}; ph=B['pelvis'][0]+Vv(*p.get('bassin',(0,0,0))); Rb=euler(p.get('bassin_r',(0,0,0))); D['pelvis']=Rb; dos=np.array(p.get('dos',(0,0,0)),float); R=Rb
         for n,k in(('spine_01',.28),('spine_02',.34),('spine_03',.38)): R=R@euler(dos*k); D[n]=R
         t=np.array(p.get('tete',(0,0,0)),float)
