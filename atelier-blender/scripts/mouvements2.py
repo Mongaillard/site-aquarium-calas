@@ -16,6 +16,9 @@ PIQUE=[(0,dict(bassin=(0,.02,-.08),bassin_r=(5,0,-34),dos=(8,0,-12),main=(-.24,.
  (.52,dict(bassin=(0,-.120,-.14),bassin_r=(13,0,-4),dos=(22,0,8),main=(-.12,-.47,1.15),hampe=(0,2),prise_r=.62,prise_l=.86)),
  (.78,dict(bassin=(0,-.01,-.10),bassin_r=(7,0,-26),dos=(11,0,-6),main=(-.22,-.06,1.09),hampe=(5,4),prise_r=.62,prise_l=1.08))]
 def piquer(C,t,f=courbe([(a,{**APLOMB,'regard':(8,0,0),'pied_l':(.02,-.30,0,4,0),'pied_r':(-.05,.25,0,-52,8),**p}) for a,p in PIQUE])): return lance(C,f(t))
+def piquer_a(C,t,f=courbe([(a,{**APLOMB,'regard':(8,0,0),'pied_l':(.02,-.30,0,4,0),'pied_r':(-.05,.25,0,-52,8),**p,'main':(min(p['main'][0],-.225),)+tuple(p['main'][1:])}) for a,p in PIQUE])):
+    """le même coup, la main plus loin du flanc : le talon de la lance passe à côté de la cape"""
+    return lance(C,f(t))
 _G=dict(main=(-.35,-.25,1.20),hampe=(86,10),prise_r=1.20)
 def touche_lance(C,t,f=courbe([(0,{**APLOMB,**_G,'bassin':(0,0,-.03),'bassin_r':(0,0,-6),'pied_l':(.03,-.08,0,12,0),'pied_r':(-.03,.07,0,-24,0)}),(.28,dict(bassin=(.02,.09,-.09),bassin_r=(-9,3,2),dos=(-15,5,8),regard=(-9,6,20),main=(-.42,-.12,1.16),hampe=(74,-60))),(.6,dict(bassin=(.01,.05,-.08),bassin_r=(5,1,-4),dos=(12,2,0),regard=(14,2,8),main=(-.36,-.22,1.14),hampe=(82,-20))),(1,{**APLOMB,**_G,'bassin':(0,0,-.03),'bassin_r':(0,0,-6),'pied_l':(.03,-.08,0,12,0),'pied_r':(-.03,.07,0,-24,0)})],False)):
     k=float(np.exp(-((t-.32)/.2)**2)); return lance(C,{**f(t),'main_l':('pend',14+16*k,8+26*k,28+44*k),'epaule':.1})
@@ -68,7 +71,7 @@ def marche_arc(C,t):
     p=marche(C,t,1.28,1.); p['main_l']=('pend',15,2+13*cos(2*pi*(t-.03)),24); p['doigts_l']=(58,74,48); return arc_bas(C,p,*C.pose(p))
 def touche_arc(C,t,f=courbe([(0,{**_A0}),(.28,dict(bassin=(.02,.09,-.09),bassin_r=(-8,4,-26),dos=(-15,6,-2),regard=(-9,8,20),G=(.20,-.34,1.18),vise=(-10,24),wd=(-.40,-.02,1.16),fd=(-.35,-.8,.2))),(.6,dict(bassin=(.01,.05,-.08),bassin_r=(5,1,-32),dos=(12,2,-8),regard=(14,2,8),G=(.13,-.38,1.10),vise=(-20,10),wd=(-.30,-.10,1.02),fd=(0,-.7,-.7))),(1,{**_A0})],False)): return archer_(C,f(t))
 def _arc_tombe(C,t,D,ph,g,h,n,prise): p={}; k=lisse_(t,.18,.62); x=nz(Vv(0,0,-1)*(1-k)+nz(np.cross(h,Vv(0,0,1)))*k); return tenir_arc(p,g,h,x),D,ph
-TROUPES.update({'lancier':dict(corps='lancier_a',gestes={'marche':dict(n=16,duree=1.0,f=marche_lance,foulee=1.28),'repos':dict(n=12,duree=2.6,f=garde_lance),'attaque':dict(n=12,duree=.95,f=piquer,lacher=.40,garde=True),'touche':dict(n=5,duree=.4,f=touche_lance,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir_long(_lance_tombee,'r',1.02),boucle=False)}),
+TROUPES.update({'lancier':dict(corps='lancier_a',gestes={'marche':dict(n=16,duree=1.0,f=marche_lance,foulee=1.28),'repos':dict(n=12,duree=2.6,f=garde_lance),'attaque':dict(n=12,duree=.95,f=piquer_a,lacher=.40,garde=True),'touche':dict(n=5,duree=.4,f=touche_lance,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir_long(_lance_tombee,'r',1.02),boucle=False)}),
  'archer':dict(corps='archer_a',gestes={'marche':dict(n=16,duree=1.0,f=marche_arc,foulee=1.28),'repos':dict(n=12,duree=2.6,f=garde_arc),'attaque':dict(n=16,duree=1.40,f=tirer,lacher=.95),'touche':dict(n=5,duree=.4,f=touche_arc,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir_long(_arc_tombe,'l',0,.62),boucle=False)})})
 # le Champion a son propre modèle et ses propres gestes (champion.py) ; ici, seulement leur fiche
 TROUPES['champion']=dict(corps=None,gestes={'marche':dict(n=16,duree=1.083,foulee=.9814*1.13),'repos':dict(n=12,duree=2.4),'attaque':dict(n=16,duree=1.21,lacher=.60),'touche':dict(n=5,duree=.38,boucle=False),'mort':dict(n=13,duree=1.2,boucle=False)})
