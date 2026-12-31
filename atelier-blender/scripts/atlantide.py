@@ -70,7 +70,6 @@ def cape_a(A,X,mat,haut=1.418,bas=.42,x0=0.,l0=.225,l1=.36,y0=.115,y1=.250,frang
     po=lambda q:{'spine_03':1-float(st(haut-q[2],.10,.42)),'spine_01':float(st(haut-q[2],.10,.42))*(1-.55*float(st(haut-q[2],.36,.60))),'pelvis':.55*float(st(haut-q[2],.10,.42))*float(st(haut-q[2],.36,.60))}
     o=lez_(drape(A,nom,g,mat,po,.009),Z)
     if panneau: bro_(o,W)
-    o['jambes']=1   # (elle s'écarte des jambes à chaque pas : couture.pas_dans_la_cape)
     return [o]+([frange_n(A,X,o,g[-1],X.bleu,long=.042)] if frange else [])
 def epaule_a(A,X,mat,s=1,bas=1.190,x0=.052,d=.034,larg=.335):
     """le pan de la cape ramené sur une seule épaule, sa frise au bord"""

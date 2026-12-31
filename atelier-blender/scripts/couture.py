@@ -240,22 +240,63 @@ def tout(A,X,nom):
         Q=pts(e); c=Q.mean(0)[None]; d,o,k=min(((float(k.query(c)[0][0]),i,k) for i,(o,k) in enumerate(T)),key=lambda x:x[0]); 
         if d>.05 or any(float(k_.query(c)[0][0])<d for _,k_ in R): continue
         o=T[o][0]; dd,ii=k.query(Q,6); w=1/(dd+.004); w/=w.sum(1,keepdims=True); De=Q1[o]-Q0[o]; dq=(De[ii]*w[...,None]).sum(1); Q=Q+(dq if base(e)=='surpiqure' else dq.mean(0)); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()
-    pas_dans_la_cape(A,X,[o for o in V2 if o.get('jambes')])
-def pas_dans_la_cape(A,X,capes,d=.046):
-    """à chaque image d'un geste, une cape s'écarte de la jambe qui part en arrière, et de la jupe ou des mailles qu'elle soulève : poussée derrière elles, puis lissée autour sans perdre ses plis"""
-    if not capes: return
-    from humain import peau
-    j=peau(A,'jambes',lambda C,D:(C[:,2]<1.0*A.get('kz',1))&(np.abs(C[:,0])<.34)&(D['hand_l']+D['hand_r']+D['lowerarm_l']+D['lowerarm_r']<.2),X.chair,d,0,lisse=3); M=[j]
-    for o in list(A['O']):
-        if o.type!='MESH' or o in capes or not any(m.type=='ARMATURE' and m.object==A['arm'] for m in o.modifiers): continue
-        P=pts(o); q=P[(P[:,1]>.04)&(np.abs(P[:,0])<.26)]
-        if P[:,2].max()<.60 or P[:,2].min()>.86 or np.ptp(P[:,0])<.24 or not len(q) or q[:,2].min()>.86: continue   # (ce qui descend derrière les cuisses)
-        c=o.copy(); c.data=o.data.copy(); c.name='jambes'; bpy.context.scene.collection.objects.link(c); [c.modifiers.remove(m) for m in list(c.modifiers) if m.type in('SOLIDIFY','SUBSURF')]; m=c.modifiers.new('large','DISPLACE'); m.strength=.018; m.mid_level=0; M.append(c)
-    for m in M: m.hide_render=True; A['O'].append(m)
-    print('  la cape s’écarte de',len(M),'pièce(s)',flush=True)
-    for o in capes:
-        for k,t in enumerate((0,160,0,30,0)):
-            if t: m=o.modifiers.new('jambe%d'%k,'CORRECTIVE_SMOOTH'); m.rest_source='ORCO'; m.smooth_type='LENGTH_WEIGHTED'; m.factor=.5; m.iterations=t; continue
-            for c in M: m=o.modifiers.new('jambe%d'%k,'SHRINKWRAP'); m.target=c; m.wrap_method='PROJECT'; m.use_project_x=m.use_project_z=False; m.use_project_y=True; m.use_positive_direction=True; m.use_negative_direction=False; m.cull_face='FRONT'; m.project_limit=.60; m.offset=0
-        e=[m.name for m in o.modifiers].index('ep') if 'ep' in o.modifiers else None
-        if e is not None: o.modifiers.move(e,len(o.modifiers)-1)
+    pas_dans_les_tissus(A,X,[o for o in V2 if base(o) in FLOTTANTS and pts(o)[:,2].min()<.72*(A.get('kz') or 1)])
+FLOTTANTS=('robe','jupe','houppelande','manteau','pan','pagne','tablier','cape','grandcape')
+def dedans(P,o,arbre,nor):
+    """ce qui, de ces points, est du côté du corps par rapport à cette étoffe (de 0 à 1)"""
+    _,i=arbre.query(P); return float((((P-arbre.data[i])*nor[i]).sum(1)<.002).mean())
+def pas_dans_les_tissus(A,X,V2):
+    """à chaque image d'un geste, une cape, une robe, un manteau s'écartent de la jambe qui avance ou recule et de l'étoffe de dessous : poussés devant ou derrière elles, puis lissés autour sans perdre leurs plis"""
+    if not V2: return
+    from humain import peau; from scipy.spatial import cKDTree
+    kz=A.get('kz') or 1; arme=lambda o:o.type=='MESH' and any(m.type=='ARMATURE' and m.object==A['arm'] for m in o.modifiers)
+    def sans_pied(o,z0=.10):
+        c=o.copy(); c.data=o.data.copy(); c.name='jambes'; bpy.context.scene.collection.objects.link(c); c.hide_render=True; bm=bmesh.new(); bm.from_mesh(c.data); bmesh.ops.delete(bm,geom=[v for v in bm.verts if v.co.z<z0*kz],context='VERTS'); bm.to_mesh(c.data); bm.free(); A['O'].append(c); return c
+    def fige_(o,e):      # le double d'une pièce, sans épaisseur, à peine plus large
+        c=o.copy(); c.data=o.data.copy(); c.name='jambes'; bpy.context.scene.collection.objects.link(c); c.hide_render=True
+        [c.modifiers.remove(m) for m in list(c.modifiers) if m.type in('SOLIDIFY','SUBSURF','NODES')]; m=c.modifiers.new('large','DISPLACE'); m.strength=e; m.mid_level=0; A['O'].append(c); return c
+    j=peau(A,'jambes',lambda C,D:(C[:,2]<1.0*kz)&(np.abs(C[:,0])<.34)&(D['hand_l']+D['hand_r']+D['lowerarm_l']+D['lowerarm_r']<.2),X.chair,.010,0,lisse=3); j.hide_render=True; A['O'].append(j); j_=sans_pied(j)
+    dur=[(o,pts(o)) for o in A['O'] if o not in(j,j_) and o not in V2 and arme(o) and base(o) not in('poils','frange','galon','etoile','rune','surpiqure','lisere','peau','manche','manches') and not base(o).startswith('ourlet')]
+    dur=[(o,P[P[:,2]<.95*kz][::3]) for o,P in dur if P[:,2].min()<.86*kz]; T={}
+    for o in V2: n=np.empty(len(o.data.vertices)*3); o.data.vertices.foreach_get('normal',n); T[o]=(cKDTree(pts(o)),n.reshape(-1,3))
+    rang=lambda o:sum(dedans((lambda P:P[P[:,2]<.9*kz][::5])(pts(u)),o,*T[o])>.6 for u in V2 if u is not o)
+    faits=[]; avant_={o:fige_(o,0) for o in V2}
+    for o in sorted(V2,key=lambda o:(RANG[base(o)],rang(o))):
+        P=pts(o); cape=base(o) in('cape','grandcape'); M=[j]+[fige_(u,.014 if cape else .008) for u,Q in dur if len(Q) and (cape or dedans(Q[Q[:,2]>P[:,2].min()+.06] if (Q[:,2]>P[:,2].min()+.06).sum()>20 else Q,o,*T[o])>.6)]+[fige_(u,.007) for u in faits if dedans((lambda Q:Q[Q[:,2]<.9*kz][::5])(pts(u)),o,*T[o])>.6]
+        M_=[j_]+[c if not pied else sans_pied(c) for c in M[1:] for pied in [pts(c)[:,2].min()<.10*kz and not any(c.data.name.startswith(q) for q in('robe','jupe'))]]
+        w=np.ones(len(P)) if cape else np.clip((1.0*kz-P[:,2])/(.14*kz),0,1); y=P[:,1]+.03; cote=(np.abs(P[:,0])>1.1*np.abs(y))&(np.abs(P[:,0])>.06)
+        G=[('derriere',w,1,1)] if cape else [('dehors_g',w*(cote&(P[:,0]>0)),0,1),('dehors_d',w*(cote&(P[:,0]<0)),0,-1),('derriere',w*(~cote&(y>0)),1,1),('devant',w*(~cote&(y<=0)),1,-1)]; g=o.vertex_groups.new(name='flotte'); [g.add([int(i)],float(w[i]),'REPLACE') for i in np.flatnonzero(w>0)]
+        for n,w_,_,_ in G: g=o.vertex_groups.new(name=n); [g.add([int(i)],float(w_[i]),'REPLACE') for i in np.flatnonzero(w_>0)]
+        N=[]
+        for t in (0,160,0,30,0):
+            if t: m=o.modifiers.new('flotte','CORRECTIVE_SMOOTH'); m.rest_source='ORCO'; m.smooth_type='LENGTH_WEIGHTED'; m.factor=.5; m.iterations=t; m.vertex_group='flotte'; N.append(m.name); continue
+            for net in (0,1):      # d'abord jusqu'à la jambe, pour ce qui est resté du mauvais côté ; puis au travers
+                for n,_,axe,sens in G:
+                    for c in (M if axe and sens>0 else M_): m=o.modifiers.new('jambe','SHRINKWRAP'); m.target=c; m.wrap_method='PROJECT'; m.use_project_z=False; m.use_project_x=axe==0; m.use_project_y=axe==1; m.use_positive_direction=sens>0; m.use_negative_direction=sens<0; m.cull_face='FRONT' if net else 'OFF'; m.project_limit=.60 if net else (.30 if axe else .10); m.offset=0; m.vertex_group=n; N.append(m.name)
+        k=[i for i,m in enumerate(o.modifiers) if m.type=='ARMATURE'][0]+1
+        for i,n in enumerate(N): o.modifiers.move([m.name for m in o.modifiers].index(n),k+i)
+        faits.append(o); print('  ',o.name,'s’écarte de',len(M),'pièce(s)',flush=True)
+    # le galon, la frange, l'étoile cousus sur elles les suivent pas à pas : le même écart que les trois points d'étoffe les plus proches
+    pour={}; fixes=[(o,cKDTree(pts(o))) for o in A['O'] if arme(o) and o not in V2 and base(o) in RANG and not o.hide_render]
+    for e in list(A['O']):
+        if e in V2 or not arme(e) or base(e) not in('galon','frange','etoile','rune','surpiqure','lisere') and not base(e).startswith('ourlet'): continue
+        Q=pts(e); L=[(float(np.median(T[o][0].query(Q[::3])[0])),i) for i,o in enumerate(V2)]; d,i=min(L)
+        if d>.03 or any(float(np.median(k.query(Q[::3])[0]))<d for _,k in fixes): continue
+        if i not in pour: pour[i]=(avant_[V2[i]],fige_(V2[i],0)); pour[i][1].name='patron'
+        brin=e.get('brin',0); q=Q if not brin else np.repeat(Q.reshape(-1,brin,3)[:,:e['tour']].mean(1),brin,0); dd,ii=T[V2[i]][0].query(q,3); w=1/(dd+.002); w/=w.sum(1,keepdims=True)
+        for k in range(3): e.data.attributes.new('pt%d'%k,'INT','POINT').data.foreach_set('value',ii[:,k].astype('i4')); e.data.attributes.new('po%d'%k,'FLOAT','POINT').data.foreach_set('value',w[:,k].astype('f4'))
+        m=e.modifiers.new('suit','NODES'); m.node_group=suit_(*pour[i]); e.modifiers.move(len(e.modifiers)-1,[q.type for q in e.modifiers].index('ARMATURE')+1)
+def suit_(a,b):
+    """nœuds : chaque point prend l'écart entre l'étoffe avant (a) et après (b) avoir été poussée"""
+    g=bpy.data.node_groups.new('suit','GeometryNodeTree'); g.interface.new_socket('Geometry',in_out='INPUT',socket_type='NodeSocketGeometry'); g.interface.new_socket('Geometry',in_out='OUTPUT',socket_type='NodeSocketGeometry'); N,L=g.nodes,g.links; e_,s_=N.new('NodeGroupInput'),N.new('NodeGroupOutput'); pos=N.new('GeometryNodeInputPosition'); I=[]
+    for o in(a,b): i=N.new('GeometryNodeObjectInfo'); i.transform_space='ORIGINAL'; i.inputs[0].default_value=o; I.append(i.outputs['Geometry'])
+    tot=None
+    for k in range(3):
+        att=[]
+        for n,t in(('pt%d'%k,'INT'),('po%d'%k,'FLOAT')): x=N.new('GeometryNodeInputNamedAttribute'); x.data_type=t; x.inputs[0].default_value=n; att.append([q for q in x.outputs if q.enabled and q.name=='Attribute'][0])
+        P=[]
+        for geo in I: x=N.new('GeometryNodeSampleIndex'); x.data_type='FLOAT_VECTOR'; x.domain='POINT'; L.new(geo,x.inputs['Geometry']); L.new(pos.outputs[0],[q for q in x.inputs if q.enabled and q.name=='Value'][0]); L.new(att[0],x.inputs['Index']); P.append([q for q in x.outputs if q.enabled][0])
+        d=N.new('ShaderNodeVectorMath'); d.operation='SUBTRACT'; L.new(P[1],d.inputs[0]); L.new(P[0],d.inputs[1]); f=N.new('ShaderNodeVectorMath'); f.operation='SCALE'; L.new(d.outputs[0],f.inputs[0]); L.new(att[1],f.inputs['Scale'])
+        if tot is None: tot=f.outputs[0]
+        else: x=N.new('ShaderNodeVectorMath'); L.new(tot,x.inputs[0]); L.new(f.outputs[0],x.inputs[1]); tot=x.outputs[0]
+    p=N.new('GeometryNodeSetPosition'); L.new(e_.outputs[0],p.inputs['Geometry']); L.new(tot,p.inputs['Offset']); L.new(p.outputs[0],s_.inputs[0]); return g
