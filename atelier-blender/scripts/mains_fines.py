@@ -13,7 +13,9 @@ def _forme(o,B,ech):
     for v in me.vertices:
         for g in v.groups:
             k=G.get(g.group,'')
-            if k.startswith(DOIGTS+('hand_',)): W.setdefault(k,np.zeros(n))[v.index]=g.weight
+            if k.startswith(DOIGTS+('hand_',)):
+                if k not in W: W[k]=np.zeros(n)
+                W[k][v.index]=g.weight
     D=np.zeros(n); main=np.zeros(n); ongle=np.zeros(n); pli=np.zeros(n); plim=np.zeros(n)
     for c in 'lr':
         if f'hand_{c}' not in W: continue
@@ -48,13 +50,14 @@ def _matiere(m,dur=1.):
     if n.links: L(t,n.links[0].from_socket,bu.inputs['Normal'])
     L(t,bu.outputs[0],n); return m
 def mains_fines(A,nom='',niveau=2):
+    if 'B' not in A: return      # (une bête sans mains)
     rentrer(A)
     B=A['B']; ech=np.linalg.norm(np.array(B['middle_01_l'][0])-np.array(B['hand_l'][0]))/.128
     for o in A['O']:
         if o.type!='MESH' or 'index_03_l' not in o.vertex_groups or not any('chair' in m.name or 'peau' in m.name for m in o.data.materials if m): continue
         for m in o.modifiers:
             if m.type=='SUBSURF': m.levels=m.render_levels=0
-        s=o.modifiers.new('fin','SUBSURF'); s.levels=s.render_levels=niveau
+        s=o.modifiers.new('fin','SUBSURF'); s.levels=s.render_levels=niveau if len(o.data.vertices)<40000 else niveau-1      # (un torse nu sculpté est déjà découpé fin)
         with bpy.context.temp_override(object=o,active_object=o,selected_objects=[o]): bpy.ops.object.modifier_move_to_index(modifier='fin',index=0); bpy.ops.object.modifier_apply(modifier='fin')
         _forme(o,B,ech)
         for i,m in enumerate(o.data.materials): o.data.materials[i]=_matiere(m,DOUX.get(nom,1. if nom.startswith('nor-') else .75))

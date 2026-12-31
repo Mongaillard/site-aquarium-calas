@@ -104,7 +104,7 @@ def pretresse_s(X):
     matieres_samourais(X); matieres_legeres(X); A=corps_sam(X,.36,.28,'sam-archere',sexe='female',tete=1.12,nue=True); zc,dz=A['mes']['zc'],A['dz']; X.papier=etoffe('papier',(.80,.78,.72),.4,ech=16); iv=(.62,.560,.460)
     def ivoire(nom): m=etoffe(nom,iv,.55,var=.05,ombre=(.92,.86,.80),ech=9,rug=.50); p=principe(m); p.inputs['Sheen Weight'].default_value=.18; p.inputs['Specular IOR Level'].default_value=.38; return m
     X.ivoire_r=borde(ivoire('ivoire_r'),.052,.440,3,'sam-robe'); X.ivoire_b=ivoire('ivoire_b'); X.ivoire_m=borde_attr(seme_(ivoire('ivoire_m'),ech=1.9,force=.0),'sam-robe'); X.or_soie=soie_('or_soie',(.46,.27,.085))
-    O=[peau(A,'peau',lambda C,D:(C[:,2]>1.40+dz)|(mains_(D)+D['lowerarm_l']+D['lowerarm_r']>.55),X.chair)]+haut_s(A,X,X.ivoire_b,-.50,.018)+manches_k(A,X,X.ivoire_m,.72,.074,.066,.205,doublure=X.rouge_s,haut=.30,tours=1)+col_s(A,X,((X.blanc_s,.000,-.0230),(X.rouge_s,.0035,-.0080),(X.ivoire_b,.0070,.0100),(X.rouge_s,.0100,.0300)),1.300,.0165)
+    O=[peau(A,'peau',lambda C,D:(C[:,2]>1.40+dz)|(mains_(D)+D['lowerarm_l']+D['lowerarm_r']>.55),X.chair)]+(Ha:=haut_s(A,X,X.ivoire_b,-.50,.018))+manches_k(A,X,X.ivoire_m,.72,.074,.066,.205,doublure=X.rouge_s,haut=.30,tours=1)+col_s(A,X,((X.blanc_s,.000,-.0230),(X.rouge_s,.0035,-.0080),(X.ivoire_b,.0070,.0100),(X.rouge_s,.0100,.0300)),1.300,.0165,sur=Ha)
     r,G,b=robe_longue(A,X,X.ivoire_r,X.or_soie,zc,.050,22,.036,.27,.016,filet=False); jette(r[1:]); R=r[0]; O.append(R); Ta=Taille([o for o in O if o.name.split('.')[0]=='corsage']+[R],zc-.14,zc+.20); A['tronc_bas']=Taille([R],.10,zc,c=(0.,-.012),flou=(1.,5.))
     O+=obi(A,X,Ta,zc+.045,.130,X.soie_b,ec=.006,tours=4)+obi(A,X,Ta,zc+.045,.022,X.rouge_s,ec=.018,tours=1)+noeud_obi(A,X,Ta,zc+.010,0,X.soie_b,(.40,.52),.018,.8,frange=X.cordb,ecarts=(-.012,.014)); f=poids_taille(A,zc)
     for z,rr in((zc+.118,.050),(zc+.036,.046)):
@@ -182,14 +182,47 @@ def etoile_s(X,r=.074):
     for i in range(n*2): a=pi*i/n; q=r if i%2==0 else r*.36; P.append((q*cos(a),q*sin(a)))
     c=[(.013*cos(2*pi*i/(n*2)),.013*sin(2*pi*i/(n*2))) for i in range(n*2)]; m=n*2; V_=[(x,-.0008,z) for x,z in P]+[(x*.9,-e,z*.9) for x,z in c]+[(x*.9,e,z*.9) for x,z in c]+[(x,.0008,z) for x,z in P]; F=[(i,(i+1)%m,m+(i+1)%m,m+i) for i in range(m)]+[(m+i,m+(i+1)%m,2*m+(i+1)%m,2*m+i) for i in range(m)]+[(2*m+i,2*m+(i+1)%m,3*m+(i+1)%m,3*m+i) for i in range(m)]+[(3*m+i,3*m+(i+1)%m,(i+1)%m,i) for i in range(m)]
     o=objet('etoile',V_,F,X.lame_s,False); bro_(o,[(0,0)]*m+[(0,.8)]*(2*m)+[(0,0)]*m); o.data.transform(M.Translation((0,0,.050))); return _joint('epee',[o])
+def cagoule_(A,X,mat,fe,nz=58,na=112):
+    """la cagoule : une toile tendue d'une bosse à l'autre de la tête (jamais moulée sur le nez ni les oreilles), qui tombe du menton au cou et plisse d'une oreille à l'autre ; fe : l'ouverture des yeux"""
+    from scipy.spatial import ConvexHull; from scipy.ndimage import gaussian_filter as gf_; dz=A['dz']; q=mesures_tete(A); ye,cy=q['yeux'],q['cy']; b=moule(A,lambda C,D:(D['head']+D['neck_01']+D['spine_03']>.5)&(C[:,2]>1.36+dz)); P=np.array([v[:] for v in A['P']]); P=P[(P[:,2]>ye-.112)&(P[:,2]<ye+.30)&(np.abs(P[:,0])<.12)&(np.abs(P[:,1]-cy)<.14)]; e=ConvexHull(P).equations
+    zb,zh=1.425+dz,ye+.030; nb=round(nz*.68); az=np.linspace(-pi,pi,na,endpoint=False); O_,U=[],[]      # des tranches jusqu'au-dessus des yeux, puis une coupole
+    for i in range(nz):
+        if i<nb: z=zb+(zh-zb)*i/(nb-1); O_.append((0,cy,z)); U.append(np.stack([np.sin(az),-np.cos(az),0*az],-1))
+        else: h=(i-nb+1)/(nz-nb)*pi/2*.985; O_.append((0,cy,zh)); U.append(np.stack([np.sin(az)*cos(h),-np.cos(az)*cos(h),0*az+math.sin(h)],-1))
+    O_=np.array(O_); U=np.array(U); n=U@e[:,:3].T; k=-(O_@e[:,:3].T+e[:,3])[:,None,:]; t=np.where(n>1e-6,k/np.maximum(n,1e-6),9.).min(2); t=np.where((k>=0).all(2),t,0.)
+    co=np.array([[(lambda h:(np.array(h[0])-o)@u if h[0] is not None else 0.)(b.ray_cast(V(o+u*.5),V(-u),.5)) for u in l] for o,l in zip(O_,U)])
+    z=O_[:,None,2]+U[:,:,2]*np.maximum(t,co)-ye; x=U[:,:,0]*np.maximum(t,co); av=U[:,:,1]<-.2; oe=np.where(av,((np.abs(x)/.051)**4+(np.abs(z-.003)/.0255)**4)**.25,9.)
+    a=np.degrees(np.arctan2(U[:,:,0],-U[:,:,1])); nuque=st(np.abs(a),95,140)*(1-st(z,-.085,-.030)); r=np.maximum(co+(np.maximum(t,co)-co)*(1-.85*nuque),co)
+    for i in range(nb-2,-1,-1): r[i]=np.maximum(r[i],r[i+1]-.0068)      # la toile ne rentre pas d'un coup sous le menton
+    r=np.pad(r,((0,0),(12,12)),mode='wrap'); r=np.maximum(gf_(r,(1.3,1.6)),r-.0012)[:,12:-12]; w=(1-st(oe,1.02,1.7))*(.15+.85*st(z,-.034,-.008)); r=r*(1-w)+np.maximum(co,r-.012)*w; po=st(np.arange(nz),nz-9,nz-2)[:,None]; r=r*(1-po)+gf_(np.pad(r,((0,0),(28,28)),mode='wrap'),(1.,14.))[:,28:-28]*po; cote=st(np.abs(a),10,46)*(1-st(np.abs(a),120,160))
+    voile=np.sin((z+.050*np.cos(np.radians(a)*1.15))*2*pi/.0215+1.1*np.sin(a/19.))*cote*(1-st(z,-.036,-.014))*st(z,-.175,-.130); tete=np.sin(np.radians(a)*8+2.4*np.sin(z*44)+a/35)*st(z,.070,.090)*(1-st(z,.100,.122))
+    r=r+.0072+(.0021*voile+.0010*tete)*st(oe,1.1,1.6); Q=O_[:,None,:]+U*r[:,:,None]; som=Q[-1].mean(0)+(0,0,.0012); S_=[tuple(p) for l in Q for p in l]+[tuple(som)]; F=[]
+    for i in range(nz-1):
+        for j in range(na):
+            f=(i*na+j,i*na+(j+1)%na,(i+1)*na+(j+1)%na,(i+1)*na+j)
+            if not fe(np.mean([S_[k] for k in f],0)[None])[0]: F.append(f)
+    F+=[((nz-1)*na+j,(nz-1)*na+(j+1)%na,len(S_)-1) for j in range(na)]; o=objet('cagoule',S_,F,mat); [setattr(p,'use_smooth',True) for p in o.data.polygons]; h0=float(A['B']['head'][0][2]); coud(o,A,lambda q:(lambda f:(lambda t:{'head':t,'neck_01':1-t})(float(f*st(q[2]-ye,-.158,-.112)+(1-f)*st(q[2],h0-.015,h0+.045))))(float(st(cy-q[1],-.015,.045)))); m=o.modifiers.new('ep','SOLIDIFY'); m.thickness=.004; m.offset=-1; m=o.modifiers.new('sub','SUBSURF'); m.levels=m.render_levels=1; return o
+def bandeau_nuit(A,X,mat,sur,z=.054,larg=.034,penche=.024):
+    """le bandeau serré sur la cagoule, plus bas sur la nuque, son nœud et ses deux bouts"""
+    q=mesures_tete(A); ye,cy=q['yeux'],q['cy']; b=appui(sur); G=[]; zb=lambda t,h:ye+z-penche*(.5-.5*np.cos(t))+h*larg
+    for h,e in((-.5,.0002),(-.47,.0030),(-.25,.0044),(0,.0050),(.25,.0044),(.47,.0030),(.5,.0002)): G.append([(lambda r,zz:(sin(t)*r,cy-cos(t)*r,zz))(autour_(b,t-pi/2,zb(t,h),(0,cy),.10)+e+.0008*math.sin(t*9+h*5),zb(t,h)) for t in np.linspace(-pi,pi,81)[:-1]])
+    n=G[3][0]; O=[grille('bandeau',G,mat),boule_('noeud',(0,n[1]+.007,n[2]),.0120,mat,(1.15,.8,1.),3)]
+    for s,l in((1,.150),(-1,.120)):
+        g=[]
+        for i in range(12): u=i/11; w=.010+.009*u; c=np.array((s*(.006+.034*u+.006*sin(u*5)),n[1]+.010+.026*sin(u*2.4)-.004*u,n[2]-.004-l*u)); g.append([tuple(c+(-w*s,0,-.003)),tuple(c+(0,.003*sin(u*9),0)),tuple(c+(w*s,.002,.003))])
+        p=grille('noue',g,mat,False); m=p.modifiers.new('e','SOLIDIFY'); m.thickness=.002; O.append(p)
+    return [lie(o,A['arm'],'head') for o in O]
+def plaque_front(A,X,sur):
+    """la plaque de fer du bandeau, sa fleur d'or"""
+    q=mesures_tete(A); ye=q['yeux']; b=appui(sur); G=[[(x,devant_(b,x,ye+z)-.0065-.0016*(1-(x/.040)**2),ye+z) for x in np.linspace(-.040,.040,13)] for z in np.linspace(.0400,.0680,6)]; o=grille('plaque-front',G,X.fer_n,False); epaissi_(o,.0030,np.array((0,-1,0))); F=[tuple(G[i][j]) for i,j in [(0,j) for j in range(13)]+[(i,12) for i in range(1,6)]+[(5,j) for j in range(11,-1,-1)]+[(i,0) for i in range(4,0,-1)]]
+    p=G[2][6]; return [lie(x,A['arm'],'head') for x in(o,tube('jonc',[(x,y-.0008,z) for x,y,z in F],.0016,X.or_,ferme=True,res=2),fleur(X,.0115,X.or_,(0,-1,.05),(0,p[1]-.0030,ye+.0540)))]
 def ninja(X):
     """l'homme de l'ombre : tout de nuit vêtu, le visage voilé, l'écharpe du camp au vent, le sabre droit dans le dos"""
     matieres_samourais(X); matieres_legeres(X); X.nuit=etoffe('nuit',(.0165,.0175,.026),1.15,ombre=(.35,.35,.45),ech=10,rug=.92,sale=(.20,(.050,.046,.044))); A=corps_sam(X,.70,.34); zc,dz=A['mes']['zc'],A['dz']; q=mesures_tete(A); ye,cy=q['yeux'],q['cy']
-    O=[peau(A,'peau',lambda C,D:(D['head']+D['neck_01']>.5)|(mains_(D)>.30),X.chair)]+braies_s(A,X,.452,X.nuit,.034)+haut_s(A,X,X.nuit,.62,.015,.012)+col_s(A,X,((X.nuit,.000,-.0140),(X.soie_b,.0040,.0060)),1.320,.0180); J=[peau(A,'jupe',lambda C,D:C[:,2]>.36,X.nuit,.022,1,.007,[((0,0,.700),(0,0,1)),((0,0,zc+.02),(0,0,-1))],lisse=3,forme=jupe_(zc,.030,.13,9),groupes=('helper-skirt',))]; O+=J
+    O=[peau(A,'peau',lambda C,D:((D['head']>.5)&(np.abs(C[:,2]-ye)<.056)&(np.abs(C[:,0])<.074)&(C[:,1]<cy-.01))|(mains_(D)>.30),X.chair)]+braies_s(A,X,.452,X.nuit,.034)+haut_s(A,X,X.nuit,.62,.015,.012)+col_s(A,X,((X.nuit,.000,-.0140),(X.soie_b,.0040,.0060)),1.320,.0180); J=[peau(A,'jupe',lambda C,D:C[:,2]>.36,X.nuit,.022,1,.007,[((0,0,.700),(0,0,1)),((0,0,zc+.02),(0,0,-1))],lisse=3,forme=jupe_(zc,.030,.13,9),groupes=('helper-skirt',))]; O+=J
     X._sans_bretelles=1; Cu=cuirasse_s(A,X,glands=False,d=.026); del X._sans_bretelles; O+=Cu; Ta=Taille(prends(Cu,'lamelles')+J,zc-.10,zc+.10); O+=obi(A,X,Ta,zc+.004,.060,X.soie_b,ec=.010)+noeud_obi(A,X,Ta,zc+.004,158,X.soie_b,(.22,.30),.022)+[pose_taille(A,poche_s(X,.074,.070,.034,X.cuirn),Ta,46.,zc-.020,.034,-3),pose_taille(A,poche_s(X,.066,.066,.032,X.cuirn),Ta,-52.,zc-.020,.034,3)]
     # la cagoule et le voile : seuls les yeux paraissent
-    fe=lambda C:(C[:,1]<cy-.02)&((np.abs(C[:,0])/.051)**4+(np.abs(C[:,2]-ye-.003)/.0255)**4<1); O.append(peau(A,'cagoule',lambda C,D:((D['head']+D['neck_01']>.5)&(C[:,2]>1.40+dz))&~fe(C)&~((np.abs(C[:,0])<.050)&(C[:,1]<cy+.050)&(C[:,2]<ye-.030)&(C[:,2]>ye-.125)&(C[:,1]>cy-.045)),X.nuit,lambda Q:.013+.006*st(Q[:,2],ye+.02,ye+.09)+plis(Q,20,.006,(1,1,1.6)),2,.005,lisse=6,groupes=('body',)))
-    m_=O[-1].data; Pc=np.array([v.co[:] for v in m_.vertices]); nb={}      # l'ourlet suit le bord même de l'ouverture
+    fe=lambda C:(C[:,1]<cy-.02)&((np.abs(C[:,0])/.051)**4+(np.abs(C[:,2]-ye-.003)/.0255)**4<1); O.append(cagoule_(A,X,X.nuit,fe)); m_=O[-1].data; Pc=np.array([v.co[:] for v in m_.vertices]); nb={}      # l'ourlet suit le bord même de l'ouverture
     for p in m_.polygons:
         for e in p.edge_keys: nb[e]=nb.get(e,0)+1
     bo=np.array([(Pc[a]+Pc[b])/2 for(a,b),q in nb.items() if q==1]); bo=bo[(bo[:,1]<cy-.02)&(np.abs(bo[:,0])<.078)&(np.abs(bo[:,2]-ye-.003)<.045)]; an=np.arctan2((bo[:,2]-ye-.003)*2,bo[:,0]); ra=np.hypot(bo[:,0]/2,bo[:,2]-ye-.003); ou=[]
@@ -199,10 +232,11 @@ def ninja(X):
     ou=np.array(ou)
     for _ in range(3): ou=(np.roll(ou,1,0)+2*ou+np.roll(ou,-1,0))/4
     O.append(lie(tube('ourlet',[tuple(p) for p in ou+(0,-.002,0)],.0050,X.nuit,ferme=True,res=3),A['arm'],'head'))
+    X.fer_n=metal_('fer_n',(.150,.150,.158),.30,.35,patine=(.050,.040,.036),martele=.10,vieux=.7); X.toile2=etoffe('toile2',(.034,.036,.052),1.0,ombre=(.35,.35,.45),ech=12,rug=.90); ba=bandeau_nuit(A,X,X.toile2,prends(O,'cagoule')); ba+=plaque_front(A,X,ba[:1]); O+=ba
     ca=[]; n=64
     for i,t in enumerate(np.linspace(0,2*pi,n,endpoint=False)): ca.append((.092*cos(t)*(1+.03*sin(t*5)),-.006+.092*sin(t)-.020*max(0,-sin(t)),1.475+dz-.030*max(0,-sin(t))+.012*sin(t*3+1)))
     O.append(coud(tube('echarpe-col',ca,lambda u:.030*(1+.16*sin(u*2*pi*4)+.10*sin(u*2*pi*9+1)),X.soie_b,ferme=True,res=3),A,poids_buste(A))); from mages2 import robe_longue as _r
     for s,l in((1,.52),(-1,.44)): G=[[(s*.030+x*(1+.6*t)+.03*s*t,.120+.045*sin(t*2.2)+.006*sin(x*90),1.480+dz-l*t) for x in np.linspace(-.036,.036,7)] for t in np.linspace(0,1,16)]; O.append(drape(A,'pan',G,X.soie_b,poids_buste(A),.004))
     O+=guetres_s(A,X,.475,X.nuit,X.cordb)+sandales_s(A,X)+canons_s(A,X,.66,.96); O+=visage(A,X); bv=appui(prends(Cu,'lamelles'))[0]; h=bv.ray_cast(V((0,.6,1.22+dz)),V((0,-1,0)))[0]; yb=(h.y if h is not None else .13)+.034
-    f_=_joint('fourreau',fourreau_(X,.62,X.laque,lo=.22)); f_.data.transform(M.Translation((-.150,yb,1.500+dz))@M.Rotation(rad(-38),4,'Y')@M.Rotation(pi/2,4,'Z')); O.append(lie(f_,A['arm'],'spine_03')); O+=laniere(A,X,[o for o in O if o.name.split('.')[0] not in('peau','cagoule','ourlet','echarpe-col','pan','fourreau','oeil','visage')],-.105,.105,X.cuir2,.028,zc+.060,cotes=(-1,))
+    f_=_joint('fourreau',fourreau_(X,.62,X.laque,lo=.22)); f_.data.transform(M.Translation((-.150,yb,1.500+dz))@M.Rotation(rad(-38),4,'Y')@M.Rotation(pi/2,4,'Z')); O.append(lie(f_,A['arm'],'spine_03')); O+=laniere(A,X,[o for o in O if o not in ba and o.name.split('.')[0] not in('peau','cagoule','ourlet','echarpe-col','pan','fourreau','oeil','visage')],-.105,.105,X.cuir2,.028,zc+.018,cotes=(-1,))
     A['outils']={'epee':etoile_s(X)}; A['O']=O; return A

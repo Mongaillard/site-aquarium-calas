@@ -141,11 +141,11 @@ def cuirasse_s(A,X,mat=None,d=.030,nl=62,glands=True,rayon=None):
     G=[T.p(an,z1+(z0-z1)*v+.0*an) for v in np.linspace(0,1,14)]; O+=[rangs('lamelles',G,c,4,nl,mat)]; O+=[tube('jonc',T.p(an[:-1],z0-.005,.011),.0058,X.or_,ferme=True,res=2)]
     for s,haut,nr,l0,l1 in((0,1.352,2,44.,52.),(180,1.392,3,40.,50.)):      # devant, dos : au-dessus, les bras ont besoin de place
         z2=haut+dz; g=[T.p(s+np.linspace(-1,1,33)*(l0+(l1-l0)*v),z2+(z1+.004-z2)*v,.0045) for v in np.linspace(0,1,10)]; O.append(rangs('lamelles',g,c,nr,round(nl*(l0+l1)/360),mat)); O+=bord_('jonc',g,c,.0,1.03,X.or_,.0085,.0045,'gd')
-        zp=(1.424 if s==0 else 1.440)+dz; k=lambda x:.024*(1-np.abs(x)**2.2)*(1. if s==0 else .4); x_=np.linspace(-1,1,33); pl=[T.p(s+x_*(36.+8*v),(zp-k(x_))*(1-v)+(z2-.012)*v,.006) for v in np.linspace(0,1,8)]; O+=[plaque_('plaque',pl,c,0,1,X.laque,.004,.006)]+bord_('jonc',pl,c,0,1,X.or_,.0055,.0048)+([plaque_('or-plaque',pl,c,.60,.93,X.g_or,.0085,.003,(1.25,0,1))] if s==0 else [])
+        zp=(1.424 if s==0 else 1.440)+dz; k=lambda x:.024*(1-np.abs(x)**2.2)*(1. if s==0 else .4); x_=np.linspace(-1,1,33); pl=[T.p(s+x_*(36.+8*v),(zp-k(x_))*(1-v)+(z2-.012)*v,.006-.0065*st(np.abs(x_),.70,.92)*(1-v)) for v in np.linspace(0,1,8)]; O+=[plaque_('plaque',pl,c,0,1,X.laque,.004,.006)]+bord_('jonc',pl,c,0,1,X.or_,.0055,.0048)+([plaque_('or-plaque',pl,c,.60,.93,X.g_or,.0085,.003,(1.25,0,1))] if s==0 else [])
     if not hasattr(X,'_sans_bretelles'):
         for s in(1,-1):
-            O.append(bande(A,'bretelle',(s*.112*A['kx'],0,1.40+dz),(s,0,.10),.052,X.laque,d+.011,lambda C,D:(D['spine_03']+D['clavicle_l']+D['clavicle_r']+D['neck_01']>.4)&(C[:,2]>1.365+dz),epais=.008,lisse=3)); O[-1].name='bretelle'
-            for e in(-1,1): O.append(bande(A,'jonc',(s*(.112*A['kx']+e*.026),0,1.40+dz),(s,0,.10),.0085,X.or_,d+.0135,lambda C,D:(D['spine_03']+D['clavicle_l']+D['clavicle_r']+D['neck_01']>.4)&(C[:,2]>1.365+dz),epais=.010,lisse=3))
+            O.append(bande(A,'bretelle',(s*.112*A['kx'],0,1.40+dz),(s,0,.10),.052,X.laque,d+.0145,lambda C,D:(D['spine_03']+D['clavicle_l']+D['clavicle_r']+D['neck_01']>.4)&(C[:,2]>1.365+dz),epais=.008,lisse=3)); O[-1].name='bretelle'
+            for e in(-1,1): O.append(bande(A,'jonc',(s*(.112*A['kx']+e*.026),0,1.40+dz),(s,0,.10),.0085,X.or_,d+.0170,lambda C,D:(D['spine_03']+D['clavicle_l']+D['clavicle_r']+D['neck_01']>.4)&(C[:,2]>1.365+dz),epais=.010,lisse=3))
             q=T.p(np.array([s*41.]),1.388+dz,.024)[0]; n=nzv(np.array([q[0],q[1],0])); O+=[coud(boule_('boucle',tuple(q),.017,X.or_,(1.2,.7,.8),2),A,f)]
             # la feuille laquée bordée d'or, pendue devant l'aisselle, et son gland
             u=np.linspace(-1,1,13); z_=lambda v:1.378+dz-.092*v; L_=lambda v:7.2*(1-.18*abs(2*v-.7)) if v<.8 else 7.2*(1-.18*.9)*math.sqrt(max(0,1-((v-.8)/.205)**2)); g=[T.p(s*44.+u*L_(v),z_(v),.020) for v in np.linspace(0,1,14)]; O+=[plaque_('feuille',g,c,0,1,X.laque,.003,.005)]+bord_('jonc',g,c,0,1,X.or_,.0045,.0038); p=T.p(np.array([s*44.]),1.378+dz-.066,.0245)[0]; O.append(coud(boule_('clou',tuple(p),.0125,X.or_,(1,.6,1),2),A,f))
@@ -188,9 +188,9 @@ def manches_s(A,X,k=.42,mat=None,amp=.030,ouvre=True,bord=False,haut=.13):
     o=_manches(A,X,k,mat,amp,V_)[0]; return [uv_manches(A,o,bout=k if bord else None,haut=haut)]
 def _manches(A,X,k,mat,amp,V_):
     co={c:avantbras(A,c,k,k) for c in 'lr'}; dz=A['dz']; return [peau(A,'manches',lambda C,D:(D['upperarm_l']+D['upperarm_r']+D['lowerarm_l']+D['lowerarm_r']+D['clavicle_l']+D['clavicle_r']+D['spine_03']>.5)&(C[:,2]>1.02+dz),mat or X.soie,lambda Q:.014+amp*st(np.abs(Q[:,0]),.24,.42)+plis(Q,17,.012,(1,1,.5)),1,.006,[(co[c][0],-co[c][1],(lambda s:lambda q:q.x*s>.24)(1 if c=='l' else -1)) for c in 'lr']+[((0,0,1.50+dz),(0,-.35,-1))]+V_,groupes=('helper-tights',))]
-def col_s(A,X,mats=None,bas=1.335,large=.020):
-    """le col croisé du kimono : deux bandes de soie qui se croisent sur la poitrine, une claire dessous, une du camp dessus"""
-    dz=A['dz']; b=moule(A,lambda C,D:(tors_(D)+D['head']>.6)&(C[:,2]>1.22+dz)&(C[:,2]<1.60+dz)); O=[]; from scipy.interpolate import CubicSpline as CS; co=[(180,1.528),(135,1.524),(100,1.512),(72,1.492),(48,1.460),(27,1.418),(11,1.376),(-5,bas)]; zc_=lambda z:-.012+.020*float(st(z,1.40+dz,1.52+dz)); w=poids_buste(A); nk=float(A['B']['neck_01'][0][2])
+def col_s(A,X,mats=None,bas=1.335,large=.020,sur=None):
+    """le col croisé du kimono : deux bandes de soie qui se croisent sur la poitrine, une claire dessous, une du camp dessus ; sur : les étoffes qu'il recouvre"""
+    dz=A['dz']; bs=appui(sur) if sur else []; from scipy.ndimage import gaussian_filter as gf_,maximum_filter as mf_; b=moule(A,lambda C,D:(tors_(D)+D['head']>.6)&(C[:,2]>1.22+dz)&(C[:,2]<1.60+dz)); O=[]; from scipy.interpolate import CubicSpline as CS; co=[(180,1.528),(135,1.524),(100,1.512),(72,1.492),(48,1.460),(27,1.418),(11,1.376),(-5,bas)]; zc_=lambda z:-.012+.020*float(st(z,1.40+dz,1.52+dz)); w=poids_buste(A); nk=float(A['B']['neck_01'][0][2])
     for i,(m,e,r0) in enumerate(mats or ((X.lin2,.000,-.0165),(X.soie_b,.0035,0.))):
         for s in(1,-1):
             T=np.linspace(0,1,34); f=CS(np.linspace(0,1,len(co)),np.array(co,float)); C=f(T); P=[]
@@ -198,8 +198,14 @@ def col_s(A,X,mats=None,bas=1.335,large=.020):
             P=np.array(P); P[1:-1]=(P[:-2]+2*P[1:-1]+P[2:])/4; Tg=np.gradient(P,axis=0); Tg/=np.linalg.norm(Tg,axis=1,keepdims=True); N_=np.array([nzv(p-np.array([0,.03,p[2]-.02])) for p in P]); W_=np.cross(Tg,N_)*(-s); W_/=np.linalg.norm(W_,axis=1,keepdims=True); W_*=np.sign(W_[:,2:3]+1e-9); G=[]      # W : vers le cou
             for p,n,v in zip(P,N_,W_):
                 l=[]
-                for q in np.linspace(1,-1,6): x=p+v*(q*large-r0); h=b.find_nearest(V(x)); y=np.array(h[0]); k=nzv(x-y) if (x-y)@n>.003 else n; l.append(y+n*(.0125+e+.0016*(s>0)+.0030*(1-q*q)))
+                for q in np.linspace(1,-1,6): x=p+v*(q*large-r0); h=b.find_nearest(V(x)); y=np.array(h[0]); l.append((y,n,e+.0016*(s>0)+.0030*(1-q*q)))
                 G.append(l)
+            D_=np.full((len(G),6),.0125)
+            for i_,l in enumerate(G):
+                for j_,(y,n,_) in enumerate(l):
+                    for t in bs: h=t.ray_cast(V(y+n*.09),V(-n),.09); D_[i_,j_]=max(D_[i_,j_],(np.array(h[0])-y)@n+.003 if h[0] is not None else 0)
+            if bs: D_=np.maximum(D_,gf_(mf_(D_,(3,5)),(1.2,1.))); D_=.0125+(np.minimum(D_,.034)-.0125)*(1-st(P[:,2:3],nk-.075,nk-.030))      # (au cou, plus d'étoffe dessous)
+            G=[[y+n*(D_[i_,j_]+c) for j_,(y,n,c) in enumerate(l)] for i_,l in enumerate(G)]
             o=grille('col-croise',G,m,False); epaissi_(o,.0045,np.array(N_[5])); O.append(coud(o,A,lambda q:{**{k:x*(1-float(st(q[2],nk-.02,nk+.07))) for k,x in w(q).items()},'neck_01':float(st(q[2],nk-.02,nk+.07))}))
     return O
 def epaissi_(o,e,dehors):
