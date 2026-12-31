@@ -1,10 +1,10 @@
 # ocelans_remparts.py : les murs, portails et tours des Océlans : pierre moussue en talus, bandeau rouge aux clés claires, créneaux de grosses pierres, tentures au soleil ;
 # tours d'angle sous leur toit de palmes, nœuds où brûle un feu, portail de rondins liés gardé par deux serpents. remparts.py l'ajoute à ses PEUPLES : `ocelans_remparts.ajoute(globals())`.
 # Mêmes pièces, même repère (voir son en-tête).
+import ocelans_bat as OB   # d'abord lui : il charge ocelans_bat2 à sa fin
 from ocelans_bat2 import *
-import ocelans_bat as OB
 HAUT=3.20; EP=.46; N_=.98; VUE=sin(ELEV)
-ZB=2.00; ZC=2.42; ZT=2.60          # le haut du talus, celui du bandeau rouge, le chemin de ronde
+ZB=1.78; ZC=2.42; ZT=2.60          # le haut du talus, celui du bandeau rouge, le chemin de ronde
 def ajoute(g):
     globals().update(battant=g['battant'],deux=g['deux'],quatre=g['quatre'])
     g['PEUPLES'].update(ocelan=dict(dossier='ocelans/',matieres=matieres_oce,module=oce_module,joint=oce_joint,tourelle=oce_tourelle,tour_porte=oce_tour_porte,porte=oce_porte,vantail=oce_vantail,tour=oce_tour))
@@ -22,10 +22,10 @@ def parois(x0,x1,y0,y1,z0,z1,rangs=4,lb=.58,ep=.34,g=1,saute=None):
 def rouge_(x0,x1,g):
     """le bandeau peint aux clés claires, sa corniche, le chemin de ronde et ses créneaux"""
     l=x1-x0; m=(x0+x1)/2; O=blocs_o(parois(x0,x1,.445,.425,ZB+.10,ZC,1,.95,.30,g),g,.022,ROUGE_P,.13,mousse=.10,peint=.98,joint=.006)+blocs_o(parois(x0,x1,.525,.525,ZB-.04,ZB+.11,1,.62,.34,g+1)+parois(x0,x1,.54,.54,ZC,ZT,1,.66,.40,g+2),g+1,.030,DALLE*1.06,mousse=.44)
-    n=max(1,round(l/.52)); O+=[q for a in(0,pi) for q in ici(grecque_o(l-.12,.22,n,.05,X.stuc),(m,-.435 if a==0 else .435,ZB+.155),a)] if l>.4 else []
-    O+=blocs_o(dalles_o(x0+.01,x1-.01,-.24,.24,ZT-.03,.10,.46,g+3),g+3,.025,DALLE*.9,mousse=.5); k=max(1,round(l/.46)); B=[]
+    n=max(1,round(l/.68)); O+=[q for a in(0,pi) for q in ici(grecque_o(l-.12,.36,n,.05,X.stuc),(m,-.435 if a==0 else .435,ZB+.155),a)] if l>.4 else []
+    O+=blocs_o(dalles_o(x0+.01,x1-.01,-.24,.24,ZT-.03,.10,.46,g+3),g+3,.025,DALLE*.9,mousse=.5); k=max(1,round(l/.54)); B=[]
     for s in(-1,1):
-        for i in range(k): u=x0+l*(i+.5)/k; h=(.60,.40)[(i+(s>0))%2]; a=(.170,.120)[(i+(s>0))%2]; y=s*.42; B.append([(u-a,y-.12,ZT-.01),(u+a,y-.12,ZT-.01),(u+a,y+.12,ZT-.01),(u-a,y+.12,ZT-.01),(u-a*.78,y-.095,ZT+h),(u+a*.78,y-.095,ZT+h),(u+a*.78,y+.095,ZT+h),(u-a*.78,y+.095,ZT+h)])
+        for i in range(k): u=x0+l*(i+.5)/k; h=(.60,.40)[(i+(s>0))%2]; a=(.215,.155)[(i+(s>0))%2]; y=s*.42; B.append([(u-a,y-.12,ZT-.01),(u+a,y-.12,ZT-.01),(u+a,y+.12,ZT-.01),(u-a,y+.12,ZT-.01),(u-a*.78,y-.095,ZT+h),(u+a*.78,y-.095,ZT+h),(u+a*.78,y+.095,ZT+h),(u-a*.78,y+.095,ZT+h)])
     return O+blocs_o(B,g+4,.042,DALLE,mousse=.45)
 def oce_corps(x0,x1,g=1): return [boite('ame',x0,x1,-.34,.34,0,ZT-.06,X.joint,0)]+blocs_o(parois(x0,x1,.62,.46,0,ZB-.02,4,.60,.34,g),g,.045,PIERRE*.92,mousse=lambda c:.88-.26*c[2])+rouge_(x0,x1,g+5)
 def oce_montant(x,g=1):
@@ -82,7 +82,7 @@ def oce_joint(e):
     Z=[0,.46,.90,1.32,1.72,2.10]; B=[]
     for i in range(5): k=[1.06-.12*z/2.1 for z in(Z[i],Z[i+1])]; q=couronne_blocs(.62,1.,Z[i],Z[i+1],12,40+i,.26*i); q=np.array(q); s=np.where(q[...,2:]<Z[i]+.01,k[0],k[1]); q[...,:2]*=s; B+=[p for p in q if not(e and p.mean(0)[2]>1.4 and p.mean(0)[0]>.1 and p.mean(0)[1]<.3)]
     O=[prisme('coeur',(0,0,0),.80,.80,2.0 if not e else 1.35,X.joint,12,0)]+blocs_o(B,41,.045,PIERRE*.94,mousse=lambda c:.85-.24*c[2])
-    if e: return O+blocs_o(couronne_blocs(.55,.92,2.10,2.46,12,46)[4:9],46,.022,ROUGE_P,.13,mousse=.10,peint=.98)+eboulis(.35,.8,-1.35,10,47)+eboulis(1.2,.35,-.2,5,48)+brasero_o((-.2,.2,1.34),.8,.12,.25,42,0)[:0]+lierre_o([((-.6,-.8,2.0),(-.6,-.8,0),.9,.5)],5)+quatre(lambda:[])
+    if e: return O+blocs_o(couronne_blocs(.55,.92,2.10,2.46,12,46)[4:9],46,.022,ROUGE_P,.13,mousse=.10,peint=.98)+eboulis(.35,.8,-1.35,10,47)+eboulis(1.2,.35,-.2,5,48)+lierre_o([((-.6,-.8,2.0),(-.6,-.8,0),.9,.5)],5)+quatre(lambda:[])
     O+=blocs_o(couronne_blocs(.55,1.03,2.08,2.20,14,45,.1)+couronne_blocs(.55,1.06,2.54,2.72,14,47,.2),45,.030,DALLE*1.06,mousse=.44)+blocs_o(couronne_blocs(.55,.93,2.20,2.54,12,46),46,.022,ROUGE_P,.13,mousse=.10,peint=.98,joint=.006)+[prisme('coeur',(0,0,0),.90,.90,2.66,X.joint,12,0)]
     O+=[q for k in range(8) for q in ici(grecque_o(.52,.21,1,.05,X.stuc),(.925*sin(tau*k/8),-.925*cos(tau*k/8),2.265),tau*k/8)]+blocs_o([q for r0,r1,n in((.38,.70,9),(.02,.38,5)) for q in couronne_blocs(r0,r1,2.60,2.70,n,50+n)],49,.03,DALLE*.92,mousse=.5)
     B=[]; 

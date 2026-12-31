@@ -49,7 +49,7 @@ def maison_(g=310):
     zb=H+1.50; O+=perche((px+.10,cy-py-.32,zb),(px+.10,cy+.36,zb),.048)+[q for y in(cy-py,cy+.10) for q in tours((px,y,zb),(0,0,1),.112,.15,.021)]+ici(tenture_o(.80,1.26,barre=False,g=5,mat=X.tenture,frange=.14,r=.045),(px+.11,cy-.78,zb+.05),G)
     O+=ici(tapis_o(.90,.80,0,0.,.74,6),(1.98,y0-.045,H+.006))
     # l'étendard du camp devant le socle, un autre derrière
-    from ocelans_bat2 import banniere_o; O+=banniere_o((2.92,y0-.62,0),3.05,.70,1.75,.05,g+1)+au_dos(g+35,lambda:banniere_o((-2.3,cy+hy+.32,0),3.2,.66,1.75,pi,g+2))
+    from ocelans_bat2 import banniere_o; O+=banniere_o((2.92,y0-.62,0),3.05,.70,1.75,.05,g+1)+au_dos(g+35,lambda:banniere_o((-2.3,cy+hy+.32,0),2.35,.66,1.45,pi,g+2,False))
     # les jarres, les paniers
     O+=panier_o((px-.28,y0+.26,H),.24,.30,'mais',3)+jarre_o((1.38,y0+.24,H),.23,.52,1)+jarre_o((-1.36,y0+.28,H),.17,.42,2)+jarre_o((-1.86,y0+.98,H),.25,.66,0)+jarre_o((-1.74,y0+.58,H),.21,.54,0)+panier_o((-2.24,y0+.92,H),.21,.52,'feuilles',5)
     # le brasero sur son pilier, au bout de la façade
@@ -119,7 +119,7 @@ def obsidienne(p,s=(.62,.50,.56),g=1,n=30):
     """un gros bloc d'obsidienne : de grandes cassures nettes, des vagues de verre dans les creux"""
     q=R_(g); bm=bmesh.new(); 
     for _ in range(n): v=q.normal(size=3); v/=np.linalg.norm(v); v*=q.uniform(.84,1.); bm.verts.new((v[0]*s[0],v[1]*s[1],max(v[2],-.55)*s[2]))
-    r=bmesh.ops.convex_hull(bm,input=bm.verts[:]); bmesh.ops.delete(bm,geom=[e for e in r['geom_interior'] if isinstance(e,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.dissolve_limit(bm,angle_limit=.16,verts=bm.verts[:],edges=bm.edges[:]); bmesh.ops.split_edges(bm,edges=bm.edges[:]); me=bpy.data.meshes.new('obs'); bm.to_mesh(me); bm.free(); me.materials.append(X.obs); o=bpy.data.objects.new('obs',me); bpy.context.collection.objects.link(o); z=min(v.co.z for v in me.vertices); return ici([o],(p[0],p[1],p[2]-z-.02))
+    r=bmesh.ops.convex_hull(bm,input=bm.verts[:]); bmesh.ops.delete(bm,geom=[e for e in r['geom_interior'] if isinstance(e,bmesh.types.BMVert)],context='VERTS'); bmesh.ops.dissolve_limit(bm,angle_limit=.11,verts=bm.verts[:],edges=bm.edges[:]); bmesh.ops.split_edges(bm,edges=bm.edges[:]); me=bpy.data.meshes.new('obs'); bm.to_mesh(me); bm.free(); me.materials.append(X.obs); o=bpy.data.objects.new('obs',me); bpy.context.collection.objects.link(o); z=min(v.co.z for v in me.vertices); return ici([o],(p[0],p[1],p[2]-z-.02))
 def table_o(p,l,d,h,a=0.,g=1,ep=.17):
     """une table de pierre : la dalle épaisse, deux jambages"""
     return ici(blocs_o([pv(-l/2,l/2,-d/2,d/2,h-ep,h)],g,.045,DALLE,mousse=.38,use=.05)+blocs_o([pv(s*l*.33-.13,s*l*.33+.13,-d*.36,d*.36,0,h-ep+.02) for s in(-1,1)],g+1,.04,mousse=.55),p,a)
@@ -183,7 +183,7 @@ def forge_(g=330):
     # les braseros des deux coins, la verdure
     O+=brasero_o((hx-.02,y0+.02,0),1.15,1.02,.46,g+31)+brasero_o((-hx+.02,y0+.05,0),1.15,.86,.44,g+33)+massif((hx+.30,cy+1.15,0),1.05,g+1,2)+massif((hx+.32,cy-1.35,0),.62,g+2,0)+massif((2.70,y0-.26,0),.60,g+3,1)+massif((-2.65,y0+.42,H),.50,g+4,1)+massif((-.9,y0-.16,0),.36,g+5,0)+massif((.85,y0+1.1,H),.30,g+6,0)+massif((-hx-.3,cy+.9,0),.75,g+7,1)+au_dos(g+61,lambda:massif((2.,y1+.3,0),1.0,g+8,1)+massif((-1.5,y1+.3,0),.9,g+9,1))
     O+=rochers_o([(3.05,y0-.46,.26),(hx+.42,cy-.45,.22),(1.55,y0-.30,.12),(-3.15,y0-.36,.15),(hx+.35,cy+2.1,.26),(-.2,y0-.28,.10)],g)+mousse_bord(couronne_o(hx+.03,hy+.03,0,c),g+1,.12,.85,(.9,2.))+mousse_bord(couronne_o(hx-.05,hy-.05,H-.01,c),g+2,.15,.5,(.6,1.2))+lierre_o([((hx+.05,cy+.2,H+.6),(1,0,0),.7,.5),((hx+.05,cy-.9,H+.6),(1,0,0),.6,.4),((hx-.1,y0-.40,.95),(0,-1,0),.5,.3)],g+3)
-    from ocelans_bat2 import banniere_o; O+=banniere_o((3.62,cy+hy+.10,0),4.35,.78,2.0,-19*pi/180,g+16)+au_dos(g+62,lambda:banniere_o((-2.9,cy+hy+.28,0),3.4,.70,1.8,pi,g+17))
+    from ocelans_bat2 import banniere_o; O+=banniere_o((3.30,cy+hy+.10,0),3.95,.74,1.9,-19*pi/180,g+16)+au_dos(g+62,lambda:banniere_o((-2.9,cy+hy+.28,0),2.65,.70,1.6,pi,g+17,False))
     return O+sol_o((4.25,3.88),g,.87,lambda x,y:False,50,34)
 def natte_o(l,d,g=1):
     f=lambda u,v:A3((u-.5)*l*(1+.02*sin(v*7)),(v-.5)*d,.010+.006*sin(u*9+v*5)); O=[EJ.grille('natte',f,20,12,X.natte,lambda u,v:(u*l/1.3,v*d/1.3),ep=.018)]

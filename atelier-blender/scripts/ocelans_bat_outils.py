@@ -66,7 +66,7 @@ def matieres_oce():
     X.brun=m_vieux('brun_o',(.175,.095,.046),.24,.50,0,.08,9,(.46,.29,.145)); X.sombre_=m_vieux('sombre_o',(.098,.056,.032),.24,.45,0,.08); X.boisc2=m_vieux('boisc_o',(.265,.158,.082),.24,.5,0,.10); X.planche=X.sombre_; X.poutre=X.brun; X.pieu=X.tronc=X.brun; X.bout=m_bout('bout_o',(.50,.31,.145)); X.aubier=X.bout; X.bardeau=X.sombre_
     X.corde=X.corde_=X.cordage=m_corde_o('corde_o',(.470,.300,.130)); X.osier=m_corde_o('osier_o',(.420,.245,.085)); X.enduit=m_enduit_o('enduit_o',(.520,.330,.155)); X.rouge_=m_peint_o('rouge_o',(.270,.024,.021),(.40,.25,.125),.30); X.creme=m_peint_o('creme_o',(.620,.500,.320),(.270,.030,.024),.42,7.); X.stuc=m_peint_o('stuc_o',(.560,.470,.330),(.25,.20,.14),.20)
     X.terre_o=m_terre_o(); X.sol_nu=m_terre_o("sol_nu",True); X.gel=X.sable=X.mousse=X.terre_o; X.noir=m_uni('noir_o',(.030,.023,.018),.95); X.vasque=m_roc_gris('vasque_o',(.070,.060,.054),.10); X.cuite=m_peint_o('cuite_o',(.300,.085,.036),(.42,.20,.09),.15); X.cuitc=m_peint_o('cuitc_o',(.480,.330,.185),(.26,.13,.06),.25); X.obs=m_verre_o(); X.conque=m_robe_o()
-    X.roche=m_roc_gris('roche_o',(.225,.180,.136),.14,.85); X.moellon=X.mur=X.mur2=X.pave=X.pave2=X.dalle=X.roche; X.brin=clair(F('brin_o',(.055,.105,.012),(.120,.185,.026),(.230,.290,.060)),.40); X.joint=m_uni('joint_o',(.045,.038,.030),.95); X.houille=X.obs; X.eau_o=m_nappe('eau_o',(.075,.310,.235)); X.mais=m_uni('mais_o',(.78,.46,.055),.55,0,.35,16); X.fer=m_uni('fer_o',(.085,.080,.080),.55,.4,.35,7); X.boisb_=m_vieux('boisb_o',(.350,.190,.074),.22,.45,0,.03,9,(.66,.42,.18)); X.braise_o=m_cristal('braise_o',(1.,.26,.035),.9); X.bleu_uni=X.bleui_o=J.tisse_('bleu_o','oce-uni',False,.88,.004,.20)
+    X.roche=m_roc_gris('roche_o',(.225,.180,.136),.14,.85); X.moellon=X.mur=X.mur2=X.pave=X.pave2=X.dalle=X.roche; X.brin=clair(F('brin_o',(.055,.105,.012),(.120,.185,.026),(.230,.290,.060)),.40); X.joint=m_uni('joint_o',(.045,.038,.030),.95); X.houille=X.obs; X.eau_o=m_nappe('eau_o',(.026,.125,.105)); X.mais=m_uni('mais_o',(.78,.46,.055),.55,0,.35,16); X.fer=m_uni('fer_o',(.085,.080,.080),.55,.4,.35,7); X.boisb_=m_vieux('boisb_o',(.350,.190,.074),.22,.45,0,.03,9,(.66,.42,.18)); X.braise_o=m_cristal('braise_o',(1.,.26,.035),.9); X.bleu_uni=X.bleui_o=J.tisse_('bleu_o','oce-uni',False,.88,.004,.20)
     for m in {v for v in vars(X).values() if isinstance(v,bpy.types.Material) and v.node_tree}: veille(m)
     for k,f in(('tenture','oce-tenture'),('tenture_s','oce-soleil'),('tapis_','oce-tapis'),('draperie','oce-draperie')): setattr(X,k,J.tisse_(f,f,k=='draperie',.88,.004,.20)); veille(getattr(X,k))
     X.equipe=(X.tenture,X.tenture_s,X.tapis_,X.draperie,X.bleu_uni,X.frise,X.pl_b,X.bleu_); X.drap=X.bleui=X.tenture; X.fond=X.bleu_; return X
@@ -140,7 +140,7 @@ def marches_o(l,n,h,run,g=1,lb=.55,z0=0.,ep=.30):
     R=R_(g); B=[]; C=[]; pz=(h-z0)/n; e=min(.075,pz*.42)
     for i in range(n):
         y0=-run*(n-i); z=z0+pz*(i+1)
-        for L_,(a,b,c,d),k in((B,(y0+.035,y0+run+ep,z-pz-.03,z-e),max(1,round(l/(lb*R.uniform(.8,1.1))))),(C,(y0-.012,y0+run+ep*.8,z-e,z),max(1,round(l/(lb*R.uniform(1.0,1.5)))))):
+        for L_,(a,b,c,d),k in((B,(y0+.014,y0+run+ep,z-pz-.03,z-e),max(1,round(l/(lb*R.uniform(.8,1.1))))),(C,(y0-.006,y0+run+ep*.8,z-e,z),max(1,round(l/(lb*R.uniform(1.0,1.5)))))):
             X_=rangs_(-l/2,l/2,k,R,.22); L_+=[pv(X_[j],X_[j+1],a+R.uniform(-.010,.010),b,c,d+(R.uniform(-.006,.006) if L_ is C else 0)) for j in range(k)]
     return B,C
 def rampe_o(x0,x1,h,L_,g=1,saillie=.22,ep=.17,n=8,z0=0.,rang=.42,fond=.0,pied=0.):

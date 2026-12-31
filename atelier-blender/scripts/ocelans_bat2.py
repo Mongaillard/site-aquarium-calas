@@ -13,7 +13,7 @@ def cour(p,rx,ry,g=1,mat=None):
     q=terre_battue(autour(rx,ry,.28,g),.84,mat or X.sol_nu,z=.012); [setattr(o,'location',(p[0],p[1],0)) for o in q]; return q
 def allee(x0,x1,y0,y1,g=1,part=.30,l=.50):
     """des dalles usées jetées dans la terre : une sur trois manque"""
-    R=R_(g); q=[p for p in dalles_o(x0,x1,y0,y1,.055,.10,l,g,None,.014) if R.uniform()>part]; return blocs_o(q,g,.05,DALLE*.88,.16,mousse=.42)
+    R=R_(g); q=[p for p in dalles_o(x0,x1,y0,y1,.095,.12,l,g,None,.014) if R.uniform()>part]; return blocs_o(q,g,.05,DALLE*.88,.16,mousse=.42)
 def tambour_o(p,r=.30,h=.62,a=0.,g=1):
     """le grand tambour de bois creusé : la peau tendue, ses cordes en zigzag, un bandeau du camp"""
     k=9; z0,z1=.10,h; O=[rond('fut_t',(0,0,0),[(.001,0),(r*.78,.0),(r*.86,.06),(r*1.0,h*.55),(r*.98,h*.92),(r*.96,h)],X.brun,22),rond('peau',(0,0,h-.01),[(r*1.01,-.09),(r*1.02,.0),(r*.96,.025),(.001,.035)],X.stuc,22),rond('bleu_t',(0,0,0),[(r*1.035,h*.40),(r*1.045,h*.52),(r*1.035,h*.64)],X.bleu_uni,22)]
@@ -107,7 +107,7 @@ def caserne(g=340):
     for s in(-1,1): O+=tete_jaguar_o((cx+s*1.62,y0-.42,0),0,1.42,.52,g+50+s)
     O+=brasero_o((cx-hx-.05,y0-.10,0),1.2,1.10,.42,g+9)+brasero_o((cx+hx+.02,y0-.12,0),1.2,1.10,.42,g+10)
     # la cour : le sable, les mannequins, le râtelier, le bouclier et les lances
-    O+=cour((-.5,-2.75),3.9,1.85,g+3)+mannequin_o((-3.55,-2.35,0),.25,1)+mannequin_o((-2.25,-3.25,0),-.1,2)+allee(cx-.95,cx+.95,-4.55,-1.95,g+70)+tambour_o((3.25,-.98,0),.32,.66,0,g)+tambour_o((2.62,-.86,0),.23,.50,0,g+1)+ici(ratelier_o(2.15,g+4,1.12),(2.55,-2.55,0),.05)+ici(bouclier_o(.36,g+6),(.85,-3.10,.42),.1)[:0]
+    O+=cour((-.5,-2.75),3.9,1.85,g+3)+mannequin_o((-3.55,-2.35,0),.25,1)+mannequin_o((-2.25,-3.25,0),-.1,2)+allee(cx-.85,cx+.85,-4.35,-1.06,g+70,.20)+tambour_o((-2.75,-1.50,0),.36,.72,0,g)+tambour_o((-2.05,-1.72,0),.26,.55,0,g+1)+ici(ratelier_o(2.15,g+4,1.12),(2.55,-2.55,0),.05)+ici(bouclier_o(.36,g+6),(.85,-3.10,.42),.1)[:0]
     O+=blocs_o([pv(4.02,4.72,-.55,.12,0,.42)],g+60,.06,mousse=.5)+panier_o((4.36,-.22,.42),.27,.30,'obs',g+5)+jarre_o((4.05,-1.0,0),.24,.58,1)+jarre_o((4.52,-1.15,0),.19,.44,0)
     O+=banniere_o((-4.55,-.95,0),3.5,.68,2.05,0,g+1)+banniere_o((4.55,-2.35,0),3.4,.68,2.0,.1,g+2)+banniere_o((-4.65,-3.05,0),3.0,.60,1.75,0,g+3)
     O+=massif((3.75,.55,0),.95,g+1,2)+massif((-4.35,.55,0),.95,g+2,1)+massif((-3.75,-3.85,0),.62,g+3,1)+massif((1.45,-4.25,0),.60,g+4,1)+massif((4.35,2.7,0),1.0,g+5,1)+bananier((4.40,3.70,0),2.5,g+9)
@@ -150,7 +150,7 @@ def archerie(g=350):
     O+=carquois_o((-.35,-2.95,0),9,g+1)+carquois_o((-.02,-3.25,0),7,g+2)+carquois_o((2.75,-2.45,0),9,g+3)+[q for x,y,t in((-2.9,-.1,.5),(-1.2,.35,-.3),(-.75,-.75,1.0)) for q in fleche_o((x,y,-.05),(x+.16*cos(t),y-.42,.62),g)]
     O+=panier_o((4.25,-1.05,0),.27,.34,'mais',g)+jarre_o((4.62,-.55,0),.22,.52,0)+ici(bouclier_o(.34,g+7),(3.55,-1.62,.40),.2)[:0]
     O+=banniere_o((-4.85,.45,0),3.4,.66,1.95,0,g+1)+banniere_o((-4.55,-2.35,0),3.0,.60,1.75,0,g+2)+banniere_o((3.95,-2.35,0),3.1,.62,1.80,.1,g+3)+allee(-3.4,-.4,-3.55,-2.55,g+70,.42)
-    O+=massif((4.75,.35,0),.95,g+1,2)+massif((-4.75,-1.15,0),.80,g+2,1)+massif((-3.75,-2.95,0),.62,g+3,1)+massif((.55,-3.95,0),.55,g+4,1)+massif((4.6,2.9,0),1.05,g+5,1)+bananier((-5.0,1.9,0),2.2,g+9)
+    O+=massif((4.75,.35,0),.95,g+1,2)+massif((-4.75,-1.15,0),.80,g+2,1)+massif((-3.75,-2.95,0),.62,g+3,1)+massif((.55,-3.95,0),.55,g+4,1)+massif((4.6,2.9,0),1.05,g+5,1)+bananier((-4.75,3.75,0),2.4,g+9)
     O+=rochers_o([(-4.85,-.25,.24),(4.95,-1.75,.30),(3.05,-3.75,.22),(-1.15,-4.25,.20),(-3.0,-3.85,.18),(4.9,1.75,.26)],g)
     return O+sol_o((5.30,4.95),g,.87,lambda x,y:False,62,44)
 # ============ L'ENCLOS AUX JAGUARS
@@ -158,7 +158,8 @@ def jaguar_o(pose,p,a=0.,s=1.):
     """un jaguar de l'enclos (ocelans_jaguars.py) : la robe à rosaces aux points, le bandeau et le collier du camp"""
     import ocelans_jaguars as OJ; P,C,F=OJ.charge(pose); bleu=C[:,0]<-.5
     if not hasattr(X,'pelage_j'):
-        m,t,q=nt('pelage_j'); k=_mul(t,_attr(t,'robe','Color'),(1.35,1.30,1.22)); k=mixc(t,plage(t,_ao(t,.10),.10,.85,.75,0),k,_mul(t,k,(.25,.18,.13))); L(t,k,q.inputs['Base Color']); q.inputs['Roughness'].default_value=.62; q.inputs['Specular IOR Level'].default_value=.25; bosse(t,q,bruit(t,60.,2).outputs[0],.25,.01); X.pelage_j=m; veille(m)
+        m,t,q=nt('pelage_j'); k=_mul(t,_attr(t,'robe','Color'),(1.35,1.30,1.22)); k=mixc(t,plage(t,_ao(t,.10),.10,.85,.75,0),k,_mul(t,k,(.25,.18,.13))); tc=t.nodes.new('ShaderNodeTexCoord'); vo=t.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=10.5; vo.inputs['Randomness'].default_value=.75; L(t,tc.outputs['Object'],vo.inputs[0]); an=_calc(t,'MULTIPLY',plage(t,vo.outputs['Distance'],.36,.44,1,0),plage(t,vo.outputs['Distance'],.10,.20,.35,1)); k=mixc(t,an,k,(.030,.018,.012))   # de grosses rosaces, qui se voient encore à la taille du jeu
+        L(t,k,q.inputs['Base Color']); q.inputs['Roughness'].default_value=.62; q.inputs['Specular IOR Level'].default_value=.25; bosse(t,q,bruit(t,60.,2).outputs[0],.25,.01); X.pelage_j=m; veille(m)
     o=objet('jaguar',P.tolist(),F.tolist(),X.pelage_j,True); o.data.materials.append(X.bleu_uni); o.data.attributes.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.clip(C,0,1),np.ones(len(C))].astype('f4').ravel()); o.data.polygons.foreach_set('material_index',bleu[F].all(1).astype('i4')); u=o.data.uv_layers.new(name='uv') if not o.data.uv_layers else o.data.uv_layers[0]; return ici([o],p,a,s)
 def os_o(p,a=0.,l=.42):
     """un gros os rongé"""
@@ -196,7 +197,7 @@ def ecurie(g=360):
     O+=rochers_o([(-2.85,-.85,.66),(-2.25,-1.35,.46),(-3.25,-1.45,.42)],g+5)+blocs_o([pv(-3.45,-1.95,-1.60,-.42,-.05,.62),pv(-3.10,-2.15,-1.35,-.62,.60,.80)],g+6,.11,mousse=.55,use=.09)
     O+=jaguar_o('couche',(-2.62,-1.00,.80),.62,1.18)+jaguar_o('marche',(.35,-1.30,.02),1.05,1.18)+jaguar_o('rode',(1.75,-.15,.02),-.75,1.12)
     O+=bassin_o((-1.05,-2.75,0),.80,.48,.32,.10,g+7)+os_o((.95,-2.55,0),.7)+os_o((-.35,-.35,0),-.5,.34)+os_o((2.35,-1.75,0),1.9,.36)
-    O+=banniere_o((-4.95,-2.75,0),3.2,.62,1.85,0,g+1)+banniere_o((3.95,-3.15,0),3.2,.62,1.85,.1,g+2)+panier_o((4.35,-1.55,0),.30,.36,'feuilles',g)+jarre_o((4.25,-.95,0),.24,.58,0)
+    O+=banniere_o((-4.95,-2.75,0),3.2,.62,1.85,0,g+1)+banniere_o((4.65,-2.35,0),3.2,.62,1.85,.1,g+2)+panier_o((4.55,-1.45,0),.30,.36,'feuilles',g)+jarre_o((4.25,-.95,0),.24,.58,0)
     O+=massif((4.35,.25,0),1.0,g+1,2)+massif((-4.95,.85,0),.85,g+2,1)+massif((1.85,-4.15,0),.62,g+3,1)+massif((-2.15,-4.25,0),.62,g+4,1)+massif((4.05,2.85,0),1.05,g+5,1)+bananier((3.95,3.85,0),2.7,g+9)+bananier((-4.75,2.95,0),2.4,g+10)
     O+=rochers_o([(-4.95,-.55,.28),(4.75,1.35,.34),(3.35,-3.95,.26),(-3.95,-3.95,.24),(.25,-4.55,.16)],g)+lierre_o([((cx+hx-.02,cy+.7,hm-.05),(1,0,0),.9,.6),((cx-2.25,yf+.02,hm-.05),(0,-1,0),.5,.7),((cx+2.25,yf+.02,hm-.05),(0,-1,0),.45,.5)],g+3)
     return O+sol_o((5.40,4.95),g,.87,lambda x,y:abs(x-.23)<.6 and y<-4,64,46)
@@ -256,7 +257,7 @@ def temple(g=380):
     for s in(-1,1): O+=brasero_o((s*(sw/2+sr+.42),yp+.52,0),1.25,.92,.40,g+9+s)+brasero_o((s*(sw/2+sr*.5),y0-.10,zt+.02),.80,0,.3,g+12,12)+stele_o(((-2.62,yp-.10,0),(3.45,-1.35,0))[s>0],1.75,s*.10,g+20+s)
     # l'autel rond et son tapis, le bassin sacré
     O+=ici(blocs_o(couronne_blocs(.0,.60,0,.34,9,g+70),g+70,.045,DALLE,mousse=.5)+blocs_o(couronne_blocs(.40,.76,.33,.56,11,g+72,.2),g+72,.040,DALLE*1.08,mousse=.35)+blocs_o(couronne_blocs(.0,.41,.30,.545,7,g+73),g+73,.02,ROUGE_P,.12,mousse=.08,peint=.98)+brasero_o((0,0,.54),.85,0,.3,g+15,10),(-1.55,-3.65,0))
-    bx,by=2.65,-3.25; O+=ici(blocs_o(couronne_blocs(1.02,1.36,-.02,.26,15,g+71),g+71,.045,DALLE,mousse=.62)+[rond('eau',(0,0,.0),[(.001,.13),(1.06,.13)],X.eau_o,36),rond('fondb',(0,0,.0),[(.001,.03),(1.06,.03)],X.joint,36)]+plante((.62,.42,.12),.40,8,g+5)+[rond('nenu',(x,y,.138),[(.001,.006),(.15,.004),(.155,0)],X.brin,12) for x,y in((-.35,.30),(-.55,-.15),(.22,-.45),(.05,.62))],(bx,by,0))+jarre_o((bx-1.25,by-.75,0),.20,.46,1)+jarre_o((bx+1.35,by-.55,0),.22,.52,0)
+    bx,by=2.65,-3.25; O+=ici(blocs_o(couronne_blocs(1.02,1.36,-.02,.26,15,g+71),g+71,.045,DALLE,mousse=.62)+[rond('eau',(0,0,.0),[(1.06,.10),(1.06,.13)],X.eau_o,36)]+plante((.62,.42,.12),.40,8,g+5)+[rond('nenu',(x,y,.138),[(.001,.006),(.15,.004),(.155,0)],X.brin,12) for x,y in((-.35,.30),(-.55,-.15),(.22,-.45),(.05,.62))],(bx,by,0))+jarre_o((bx-1.25,by-.75,0),.20,.46,1)+jarre_o((bx+1.35,by-.55,0),.22,.52,0)
     O+=blocs_o([pv(x-.26,x+.26,y-.20,y+.20,-.04,.055) for x,y in((-.32,yp-.55),(.30,yp-.52),(-.25,yp-1.05),(.33,yp-1.02),(-.05,yp-1.55),(.55,yp-1.58))],g+91,.05,DALLE*.85,mousse=.6)
     O+=banniere_o((-4.45,-1.55,0),3.4,.66,1.95,0,g+1)+banniere_o((4.65,-.55,0),3.3,.64,1.90,.05,g+2)
     O+=massif((3.55,.45,0),1.0,g+1,2)+massif((-3.55,.05,0),.95,g+2,2)+massif((-3.05,-3.35,0),.75,g+3,1)+massif((.75,-4.15,0),.55,g+4,1)+massif((3.75,2.5,0),1.05,g+5,1)+bananier((-4.35,2.35,0),2.6,g+9)+bananier((4.15,3.55,0),2.7,g+10)
@@ -303,7 +304,7 @@ def moulin(g=390):
     O+=mare_o([(-3.35,-.55),(-2.55,-1.25),(-1.45,-1.30),(-.82,-.80),(-.78,.35),(-1.05,1.05),(-2.35,1.10),(-3.20,.55)],g+5,.19)+au_dos(g+31,lambda:ici(tenture_o(.60,1.25,.14,True,g+13,.03,.17,r=.036),(cx,cy+hy-.02,H+1.72),pi)+massif((cx-.9,cy+hy+.35,0),.7,g+6,1)+massif((cx+1.1,cy+hy+.35,0),.8,g+7,1))
     # devant : la meule, les corbeilles, les jarres
     O+=cour((.05,-2.15),1.55,.95,g+3)+meule_o((-.15,-2.10,0),g+6)+panier_o((.95,-2.05,0),.29,.32,'mais',3)+panier_o((1.45,-2.45,0),.25,.28,'mais',5)+jarre_o((-1.15,-2.35,0),.24,.58,0)+jarre_o((-1.55,-2.05,0),.19,.44,1)+panier_o((2.35,-.95,0),.26,.30,'courge',6)
-    O+=banniere_o((2.95,-1.75,0),2.7,.54,1.55,.05,g+1)+massif((3.25,.35,0),.80,g+1,2)+massif((2.35,-2.55,0),.50,g+2,1)+massif((-2.65,-2.05,0),.62,g+3,1)+massif((-3.05,1.25,0),.70,g+4,0)+massif((3.05,2.35,0),.75,g+5,1)+plante((-.62,-1.05,0),.42,8,g+8)
+    O+=banniere_o((3.38,-1.05,0),2.7,.54,1.55,.05,g+1)+massif((3.25,.35,0),.80,g+1,2)+massif((2.35,-2.55,0),.50,g+2,1)+massif((-2.65,-2.05,0),.62,g+3,1)+massif((-3.05,1.25,0),.70,g+4,0)+massif((3.05,2.35,0),.75,g+5,1)+plante((-.62,-1.05,0),.42,8,g+8)
     O+=rochers_o([(3.25,-.75,.20),(.55,-3.05,.16),(-1.95,-2.75,.20),(3.35,1.45,.22)],g)+mousse_bord(couronne_o(hx+.03,hy+.03,0,c),g+1,.12,.8,(.9,1.8)); return O+sol_o((3.72,3.52),g,.87,lambda x,y:abs(x-1.35)<.4 and y<-2.7,42,32)
 # ============ LES CAMPS
 def camp_bucherons(g=400):
@@ -327,7 +328,7 @@ def rocs_o(L_,g=1,mousse=.40):
     """une falaise : de grands blocs de pierre brute, fendus, empilés : (x, y, z du pied, demi-largeur, demi-profondeur, hauteur)"""
     R=R_(g); O=[]
     for i,(x,y,z,a,b,h) in enumerate(L_):
-        q=R_(g*31+i); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3 if LEGER else 5,radius=1); p=np.array([v.co[:] for v in bm.verts]); fs=[tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); D=nz_(q.normal(size=(17,3))*(1,1,.75)); k=q.uniform(.60,.90,17); d=np.maximum(p@D.T,.04); m=-np.log(np.exp(-75*np.concatenate([k/d,np.ones((len(p),1))],1)).sum(1))/75; o=q.uniform(0,90); w=p*m[:,None]*np.array((a,b,h/2))*1.22
+        q=R_(g*31+i); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=3 if LEGER else 5,radius=1); p=np.array([v.co[:] for v in bm.verts]); fs=[tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); D=nz_(q.normal(size=(17,3))*(1,1,.75)); k=q.uniform(.56,.82,17); d=np.maximum(p@D.T,.04); m=-np.log(np.exp(-150*np.concatenate([k/d,np.ones((len(p),1))],1)).sum(1))/150; o=q.uniform(0,90); w=p*m[:,None]*np.array((a,b,h/2))*1.32
         n=np.array([.055*perlin.noise(V(v*1.7)+V((o,0,0)))+.030*perlin.noise(V(v*5.)+V((0,o,0)))+.016*perlin.noise(V(v*13.)) for v in w]) if not LEGER else 0; w=w+p*np.reshape(n,(-1,1)) if not LEGER else w; t_=q.uniform(-.3,.3); c,s=cos(t_),sin(t_)
         O.append(en_pierre(objet('roc',np.c_[x+w[:,0]*c-w[:,1]*s,y+w[:,0]*s+w[:,1]*c,z+h/2+w[:,2]].tolist(),fs,X.pierre,True),PIERRE*R.uniform(.80,1.16),mousse*R.uniform(.6,1.3),0.,.22))
     return O
@@ -345,7 +346,7 @@ def camp_mineurs(g=410):
     d=(-1.95,.95); O+=halle_o(.92,.72,0,1.62,.92,.34,d,g+5,(2,1),.36,3,noeuds=2,r=.085)+ici(OB.table_b_(1.2,.55,.62),(d[0],d[1]+.1,0))+[roc((d[0]-.3+.16*i,d[1]+.05*(-1)**i,.72),(.08,.07,.06),g*60+i,X.pepite) for i in range(4)]+eclats([(d[0]+.35,d[1]+.05,.70),(d[0]+.48,d[1]-.05,.70)],.08,g)+ici(guirlande((-.70,0,0),(.70,0,0),.11,.28,g),(d[0],d[1]-.80,1.52))
     O+=cour((-.25,-1.05),2.45,1.45,g+3); q=perche((-.42,-1.15,.10),(-.30,1.35,.34),.055,X.boisb_)+perche((.42,-1.15,.10),(.30,1.35,.34),.055,X.boisb_)+[k for i in range(6) for k in perche((-.46,-1.0+.28*i,.17+.022*i),(.46,-1.0+.28*i,.17+.022*i),.036,X.boisb_)]+[roc((R.uniform(-.26,.26),R.uniform(-.90,-.05),.30+.10*(i%3)),(.13,.12,.10),g*70+i,X.pepite if i%2 else X.obs) for i in range(16)]; O+=ici(q,(-.85,-1.35,0),.45)
     O+=panier_o((.95,-.55,0),.30,.36,'obs',g)+panier_o((1.55,-.85,0),.28,.32,'obs',g+1)+[roc((1.55+.14*cos(a),-.85+.14*sin(a),.36),(.08,.07,.06),g*80+int(a*10),X.pepite) for a in np.linspace(0,tau,7)[:-1]]+jarre_o((-2.75,-.25,0),.20,.48,0)+[k for x,y,a in((1.05,-1.65,.5),) for k in ici(perche((0,-.45,.05),(0,.45,.05),.030,X.boisc2)+ici(lame_obs((0,0,0),.52,.075,.05,g=g),(0,.42,.08),G)+tours((0,.42,.06),(0,1,0),.034,.10,.014),(x,y,0),a)]+eclats([(.35+.2*i,-1.95+.13*(i%3),.04) for i in range(6)],.09,g+5)
-    O+=banniere_o((-2.95,-.75,0),2.8,.56,1.60,0,g+1)+banniere_o((3.35,-1.05,0),2.7,.54,1.50,.08,g+2)+ici(tenture_o(.50,1.05,.14,True,g+6,.03,.15,r=.034),(d[0]+1.05,d[1],1.55),G)[:0]
+    O+=banniere_o((-2.95,-.75,0),2.8,.56,1.60,0,g+1)+banniere_o((4.05,-2.05,0),2.6,.54,1.50,.08,g+2)+ici(tenture_o(.50,1.05,.14,True,g+6,.03,.15,r=.034),(d[0]+1.05,d[1],1.55),G)[:0]
     O+=au_dos(g+31,lambda:banniere_o((-1.2,3.05,0),2.6,.54,1.5,pi,g+13)+massif((.8,3.25,0),.7,g+6,1)+massif((-2.4,2.6,0),.8,g+7,1))
     O+=massif((2.95,-.45,0),.75,g+1,2)+massif((-2.35,-2.15,0),.55,g+2,1)+massif((.65,-2.75,0),.48,g+3,1)+plante((2.05,.75,1.32),.55,9,g+4)+plante((.55,2.0,3.55),.60,10,g+5)+plante((2.6,1.35,2.05),.50,9,g+6)+lierre_o([((1.6,-.02,1.30),(0,-1,0),.6,.6),((2.72,.0,1.0),(.3,-1,0),.5,.4),((-.1,1.45,1.95),(0,-1,0),.8,.6),((3.1,1.2,1.9),(1,0,0),.9,.7),((1.35,.75,2.2),(0,-1,0),.5,.5)],g+3)+rochers_o([(2.75,-.05,.30),(1.45,-.15,.24),(-.55,1.15,.22),(-3.15,-1.55,.18),(1.55,-2.55,.20),(3.25,1.55,.30)],g)
     return O+sol_o((3.72,3.52),g,.87,lambda x,y:False,42,32)
