@@ -227,7 +227,7 @@ def canons_s(A,X,k0=.36,k1=.93,plaque=True,gant=True):
             u=h*math.cos(rad_(an))+k*math.sin(rad_(an)); q=[]
             for t in np.linspace(k0+.03,k1-.03,9): x=b.ray_cast(V(p(t)+u*.2),V(-u),.25); q.append(np.array(x[0])+u*.002 if x[0] else p(t)+u*.05)
             O.append(coud(tube('arete',q,.0034,X.or_,res=2),A,lambda q_,c=c:{'lowerarm_'+c:1.}))
-        if gant: O.append(peau(A,'gant',(lambda c:lambda C,D:(D['hand_'+c]+sum(D[f'{f}_0{i}_{c}'] for f in('index','middle','ring','pinky','thumb') for i in((1,) if f!='thumb' else (1,2)))>.55))(c),X.cuirn,.0032,1,.002,groupes=('body',)))
+        if gant: O.append(peau(A,'gant',(lambda c:lambda C,D:(D['hand_'+c]+sum(D[f'{f}_0{i}_{c}'] for f in('index','middle','ring','pinky','thumb') for i in((1,) if f!='thumb' else (1,2)))>.55))(c),X.cuirn,.0058,1,.002,groupes=('body',)))
     return O
 def jambieres_s(A,X,haut=.455,genou=True):
     """les jambières : longues lames laquées, joncs d'or, liens rouges ; au-dessus, la genouillère"""
