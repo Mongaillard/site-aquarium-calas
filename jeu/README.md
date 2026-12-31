@@ -500,13 +500,13 @@ l'ordinateur ferme lui-même son village à l'Âge des Châteaux
 
 Trois difficultés, qui ne trichent pas sur les ressources : seuls changent la
 vitesse de récolte de l'IA (×0,8, ×1, ×1,25), le nombre de ses villageois (14,
-20 ou 26) et son agressivité. L'IA suit un ordre de construction, répartit
+20 ou 26), son agressivité et, en Facile, la vitesse de ses casernes (85 %). L'IA suit un ordre de construction, répartit
 ses villageois selon des quotas par ressource, met de côté le coût du prochain
 âge, remplace ses fermes épuisées, défend sa base quand elle est attaquée et
 lance des vagues d'assaut de plus en plus grosses. Première offensive typique :
 vers la dixième minute en Normal, un peu plus tôt en Difficile, jamais avant
 la quinzième en Facile ; en Express, dès la deuxième minute (4 min 30 s en
-Facile). L'IA ne pose
+Facile) — et plus tard encore quand elle lève le pied (ci-dessous). L'IA ne pose
 jamais un bâtiment qui murerait un des siens ni qui couperait un passage.
 
 À l'Âge des Châteaux elle bâtit aussi un Temple et forme toutes les troupes du
@@ -517,6 +517,57 @@ donc une à la fois et met son prix de côté — une Hydre tant qu'elle en a mo
 de deux, puis un engin de siège (catapulte et bélier en alternance), et deux
 Prêtresses au plus pour soigner l'armée. Attaquée chez elle, elle lâche
 l'épargne et forme ce qu'elle peut.
+
+### L'adversaire s'adapte
+
+Un joueur a écrit : « quand je fais des parties contre l'ordi, je perds à chaque fois ». La mesure
+lui a donné raison (tableau plus bas). L'ordinateur a donc un **cran**, de 0 — la force choisie, ou
+celle de la ligue — à 6. Il monte de 1, puis 2, puis 2 à chaque défaite de suite, et redescend de 1 à
+chaque victoire ; jamais sous zéro : gagner ne rend pas l'ordinateur plus fort que ce qu'on a choisi.
+À chaque cran il récolte et forme ses soldats moins vite, s'accorde moins d'ouvriers, attend davantage
+avant et entre ses vagues, qui grossissent moins. Il pense et se bat comme avant, et ses troupes ont
+leurs points de vie et leurs coups habituels : l'équilibre entre les peuples n'en dépend pas.
+
+- **Tout est dans `js/adversaire.js`** : la table des crans, la marche d'une partie à l'autre, des
+  fonctions pures. Le cran vit dans le profil (`adversaire`, `js/progression.js`) ; `World` le reçoit
+  dans `adouci`, et sans lui la partie est celle d'avant, au pas près.
+- **Ce qui compte** : les parties classées, libres, à deux contre deux, sur une carte du joueur, et les
+  défis contre l'ordinateur. Ni la partie guidée, ni les essais de troupe, ni le bac à sable, ni les
+  missions aux vagues écrites d'avance (leurs étoiles ne vaudraient plus rien).
+- **On ne triche pas avec** : une partie annulée, une défaite d'avant deux minutes, une partie laissée en
+  plan ne comptent pas ; un abandon ne vaut une défaite qu'après trois minutes, et si l'on était mené.
+- **« Difficile », choisi en partie libre, n'en reçoit qu'un, à partir du troisième.** À deux contre deux, l'allié garde
+  sa force : seuls les deux d'en face s'adoucissent.
+- **Un nouveau joueur** commence au cran 2, et en Facile s'il n'a rien choisi. Un joueur d'avant ce
+  compteur trouve le cran que ses dernières parties classées (le journal du profil) lui auraient donné.
+- **Le jeu le dit** : une phrase sous le choix de la difficulté, une autre à l'écran de fin quand le cran
+  change pour de bon.
+
+**Se mesure** avec `npm run debutant` (`outils/debutant.mjs`) : un joueur simulé, qui n'a que ses doigts —
+un geste toutes les quatre secondes pour « l'ordinaire », un départ en retard, des ouvriers oisifs, jamais
+de retraite. C'est une hypothèse, pas un joueur : l'outil compare des réglages, il ne prédit pas le taux de
+victoire d'une personne.
+
+Victoires avant (60 parties par case, à la force d'alors) et après (des joueurs neufs qui enchaînent vingt
+parties, l'adversaire s'adaptant ; 160 à 240 parties par case). « Classé » : la première ligue avant, la
+montée depuis la première ligue après.
+
+| | Escarmouche, avant → après | Express, avant → après |
+| --- | --- | --- |
+| Débutant, Facile | 0 % → 48 % | 27 % → 59 % |
+| Débutant, Normal | 0 % → 40 % | 2 % → 50 % |
+| Débutant, classé | 2 % → 54 % | 20 % → 53 % |
+| Ordinaire, Facile | 55 % → 75 % | 68 % → 76 % |
+| Ordinaire, Normal | 20 % → 61 % | 27 % → 58 % |
+| Ordinaire, classé | 30 % → 76 % | 67 % → 66 % |
+| Ordinaire, Difficile | 12 % → 30 % | 10 % → 29 % |
+
+Pourquoi il perdait : en Escarmouche, le débutant était **rasé** (neuf défaites sur dix en Normal) — la
+première attaque arrive à 1 min 22, quand il a un seul soldat ; en Express, on est battu **au score**, au bout
+du temps. Après, l'ordinaire ne perd presque jamais plus de trois fois de suite, sauf en Difficile. Restent
+deux faiblesses connues : le débutant qui joue les Sans-Repos perd encore souvent en Escarmouche (ses vagues
+de cinq squelettes ne valent que deux soldats et demi), et, à pleine force, les Astréens gagnent moins dans
+les mains du joueur simulé que dans celles de l'ordinateur (`npm run peuples` les trouve à égalité).
 
 ## Les réglages d'octobre 2026
 
@@ -813,7 +864,8 @@ elle compte : une victoire rapporte 30 points d'« Elo », une défaite en coût
 Légendes, à seuils de plus en plus écartés. Tant que le jeu entre joueurs
 n'existe pas, l'adversaire d'une partie classée est l'ordinateur, et sa force
 suit la ligue : sa difficulté, sa vitesse de récolte et le niveau de ses
-troupes (table `echelle` des réglages).
+troupes (table `echelle` des réglages) — moins ce qu'il lève le pied quand le
+joueur perd (voir « L'adversaire s'adapte »).
 
 **Les coffres** se gagnent en jouant : **chaque partie classée en donne un**,
 gagnée ou perdue. Son rang — bois, argent, or, légendaire — se tire au sort, et
@@ -905,8 +957,8 @@ seuils, tables des coffres en pour-mille, coûts, améliorations, force de
 l'ordinateur) ; **les règles** dans `js/progression.js`, des fonctions pures
 sur un profil ordinaire, sans stockage, sans horloge et sans hasard caché — le
 même code pourra tourner sur un serveur qui fait foi ; **dans la partie**,
-`World` reçoit `niveaux`, `troupesInterdites`, `troupesEnPlus` et
-`recolteAdverse`, et sans ces options elle est celle d'avant au caractère près ;
+`World` reçoit `niveaux`, `troupesInterdites`, `troupesEnPlus`,
+`recolteAdverse` et `adouci`, et sans ces options elle est celle d'avant au caractère près ;
 **les écrans** dans `js/progression-ecrans.js` et `css/progression.css`. Le
 profil est rangé dans le navigateur (`aem.progression.v1`) et, quand la page est
 servie par un hôte qui prête une base par personne, il y est gardé aussi
@@ -1301,6 +1353,7 @@ jeu/
 │   ├── entities.js       unités (machine à états), animaux, bâtiments, projectiles
 │   ├── game.js           le monde : ordres, économie, combat, troupeau, brouillard, victoire
 │   ├── ai.js             l'adversaire
+│   ├── adversaire.js     … de combien il lève le pied quand le joueur perd, et comment il revient
 │   ├── ai-debarquement.js  ses débarquements : port, embarquement, traversée, tête de pont
 │   ├── formation.js     l'ordre de bataille d'un groupe : solides devant, tireurs derrière, soigneuses au fond
 │   ├── scenarios.js      les scénarios : vagues, monstre-chef, buts à étoile, défi du jour

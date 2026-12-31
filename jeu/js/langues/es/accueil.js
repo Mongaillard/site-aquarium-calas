@@ -11,6 +11,7 @@ export default {
   "Format de partie": "Formato de partida",
   "Difficulté": "Dificultad",
   "En partie classée, l'adversaire a la force de ta ligue.": "En partida clasificatoria, el adversario tiene la fuerza de tu liga.",
+  "L'adversaire s'adapte : il lève le pied quand tu perds, et revient à sa force quand tu gagnes.": "El adversario se adapta: afloja cuando pierdes y recupera su fuerza cuando ganas.",
   "Taille de la carte": "Tamaño del mapa",
   "Relief": "Relieve",
   "Vitesse de jeu": "Velocidad de juego",

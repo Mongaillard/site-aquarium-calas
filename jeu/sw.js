@@ -86,6 +86,7 @@ const ASSETS = [
   './js/rappels.js',
   './js/avis.js',
   './js/rivaux.js',
+  './js/adversaire.js',
   './js/scenarios.js',
   './js/defis-ecrans.js',
   './js/carte-dessinee.js',

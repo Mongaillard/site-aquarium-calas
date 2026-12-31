@@ -640,12 +640,17 @@ export const DEFAULT_MODE = 'classique';
 /**
  * Niveaux de l'adversaire. `armyTrigger` : la taille d'armée (éclaireur de
  * départ compris) qui déclenche la première vague, `armyStep` : ce que chaque
- * vague demande de plus que la précédente. Deux réglages propres au Facile,
+ * vague demande de plus que la précédente. Trois réglages propres au Facile,
  * pour laisser le temps d'apprendre :
  *   treve         : aucune vague avant cette heure de jeu (en secondes, par
  *                   format) ; le joueur est prévenu une minute avant ;
  *   petitesVagues : une vague n'emmène que le nombre de soldats qui la
- *                   déclenche (3, puis 5, 7…), le reste de l'armée garde la base.
+ *                   déclenche (3, puis 5, 7…), le reste de l'armée garde la base ;
+ *   formation     : la vitesse de ses casernes, en pour-cent. En Escarmouche, où
+ *                   les réserves sont pleines, freiner sa récolte ne suffit pas.
+ * Ce sont ses réglages à pleine force : après des défaites du joueur, il lève le
+ * pied par crans (js/adversaire.js). Combien de parties y gagne un joueur
+ * ordinaire : outils/debutant.mjs.
  * Les `desc`, affichées à l'accueil, disent ce qui a été mesuré en partie
  * (joueur passif, de six à trente-cinq graines par niveau et par format) : à
  * revoir avec les chiffres ci-dessus. En Classique, Difficile lance sa
@@ -656,7 +661,7 @@ export const DIFFICULTIES = {
   easy: {
     id: 'easy', name: 'Facile',
     gatherBonus: 0.8, maxVillagers: 14, armyTrigger: 3, armyStep: 2,
-    attackDelay: 260,
+    attackDelay: 260, formation: 85,
     treve: { classique: 900, express: 270, deux: 270, positions: 180, escarmouche: 90 }, petitesVagues: true,
     desc: 'L’adversaire vous laisse 15 minutes pour vous installer (4 min 30 en Express, 3 min en Prise de positions, 1 min 30 en Escarmouche), vous prévient, puis attaque par petits groupes.',
   },

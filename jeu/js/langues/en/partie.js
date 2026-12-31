@@ -527,6 +527,8 @@ export default {
   "Au plus près : un camp ne tient ni au bord de la carte, ni contre l’autre.": "As close as possible: a camp can’t sit at the edge of the map or right next to the other one.",
   "Bac à sable : personne en face, tous les âges ouverts, des réserves pleines. Bâtissez !": "Sandbox: no opponent, every age unlocked, full stockpile. Build away!",
   "Partie sur votre carte : elle ne compte ni au classement ni au palmarès.": "Game on your own map: it doesn’t count toward your rank or your records.",
+  "L’adversaire s’adapte : à la prochaine partie, il lèvera un peu le pied.": "The opponent adapts: next game, it will ease off a little.",
+  "Bien joué : à la prochaine partie, l’adversaire reprendra des forces.": "Well played: next game, the opponent will get its strength back.",
   "Créer votre carte": "Create your map",
   "Dessinez-la au doigt, puis jouez dessus": "Draw it with your finger, then play on it",
 

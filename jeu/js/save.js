@@ -240,6 +240,7 @@ export function serializeWorld(world, extra = {}) {
     ...(world.reliefId !== DEFAULT_RELIEF ? { relief: world.reliefId } : {}),
     ...(world.climatId !== DEFAULT_CLIMAT ? { climat: world.climatId } : {}),
     difficulty: world.difficultyId,
+    ...(world.adouci ? { adouci: world.adouci } : {}),
     time: world.time,
     humanIndex: world.humanIndex,
     // Les groupes d'armée du joueur (js/barre-bas.js) : des identifiants, que la reprise rétablit.
@@ -297,7 +298,8 @@ export function restoreWorld(data) {
   if (!data || data.version !== SAVE_VERSION) return null;
   const world = new World({
     seed: data.seed, mode: data.mode, mapSize: data.mapSize, relief: data.relief, climat: data.climat,
-    difficulty: data.difficulty, restoring: true,
+    // (Champ absent : l'adversaire a toute sa force.)
+    difficulty: data.difficulty, adouci: data.adouci, restoring: true,
     // (Champ absent : une partie à deux camps.)
     places: data.places,
     // Champ absent (sauvegarde d'avant les civilisations) : Atlantes.

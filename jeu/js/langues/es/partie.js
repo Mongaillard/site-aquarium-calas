@@ -529,6 +529,8 @@ export default {
   "Au plus près : un camp ne tient ni au bord de la carte, ni contre l’autre.": "Lo más cerca posible: una base no cabe en el borde del mapa ni pegada a la otra.",
   "Bac à sable : personne en face, tous les âges ouverts, des réserves pleines. Bâtissez !": "Modo libre: sin rival, todas las edades abiertas, reservas llenas. ¡A construir!",
   "Partie sur votre carte : elle ne compte ni au classement ni au palmarès.": "Partida en tu mapa: no cuenta para la clasificación ni para el palmarés.",
+  "L’adversaire s’adapte : à la prochaine partie, il lèvera un peu le pied.": "El adversario se adapta: en la próxima partida aflojará un poco.",
+  "Bien joué : à la prochaine partie, l’adversaire reprendra des forces.": "Bien jugado: en la próxima partida, el adversario recuperará fuerzas.",
   "Créer votre carte": "Crea tu mapa",
   "Dessinez-la au doigt, puis jouez dessus": "Dibújalo con el dedo y juega en él",
 

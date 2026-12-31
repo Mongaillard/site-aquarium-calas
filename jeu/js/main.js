@@ -14,7 +14,7 @@ import {
   lireProgression, ecrireProgression, quandLaProgressionSEcrit,
 } from './save.js';
 import { brancher as brancherRangementDurable, hoteDeLApplication } from './rangement-durable.js';
-import { appliquerResultat, reglagesDePartie, issueDePartie, formatConseille, debutant, prochainPalier, prendreCoffreDeRecrue, prochainPalierDeSaison, joursRestants, appliquerScenario, scenarioOuvert } from './progression.js';
+import { appliquerResultat, reglagesDePartie, issueDePartie, formatConseille, debutant, prochainPalier, prendreCoffreDeRecrue, prochainPalierDeSaison, joursRestants, appliquerScenario, scenarioOuvert, compterPourLAdversaire } from './progression.js';
 import { scenarioDe, optionsDeScenario, etoilesDe, consigneDe } from './scenarios.js';
 import { htmlFinDeScenario, titreDeScenario } from './defis-ecrans.js';
 import { hoteDesRappels, lireReglages as lireRappels, ecrireReglages as ecrireRappels, fautIlDemander, quitterLeJeu, revenirAuJeu, SORTES as SORTES_DE_RAPPELS } from './rappels.js';
@@ -30,6 +30,7 @@ import { INCLINAISON } from './tour.js';
 import { InputController } from './input.js';
 import { Guide, partieGuidee } from './guide.js';
 import { rivalDeLaLigue, ficheDuRival } from './rivaux.js';
+import { cranDeLaPartie } from './adversaire.js';
 import { EcranDuGuide } from './guide-ecran.js';
 import { UI, FoyersAttaque, toucherArmee, resumeReglages, toucherNouvellePartie, texteDeConsigne } from './ui.js';
 import { AudioEngine } from './audio.js';
@@ -699,12 +700,12 @@ class Game {
           else if (this.tutoriel) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie guidée : elle ne compte ni au classement ni au palmarès.')}</p>`);
           else if (this.essai) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie d’essai : elle ne compte ni au classement ni au palmarès.')}</p>`);
           // Ni une partie sur une carte du joueur : il a pu s'y mettre tout l'or du monde.
-          else if (this.world.carte) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie sur votre carte : elle ne compte ni au classement ni au palmarès.')}</p>`);
+          else if (this.world.carte) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie sur votre carte : elle ne compte ni au classement ni au palmarès.')}</p>${this.compterPourLAdversaire(event.result)}`);
           else {
             this.ui.showGameOver(event.result, inscrireAuPalmares({
               mode: this.world.modeId, difficulty: this.world.difficultyId,
               humanIndex: this.world.humanIndex, result: event.result,
-            }));
+            }), this.compterPourLAdversaire(event.result));
           }
           break;
       }
@@ -720,7 +721,7 @@ class Game {
     const moi = this.world.players[this.world.humanIndex];
     const r = appliquerResultat(lireProgression(), {
       issue: issueDePartie(result), duree: this.world.time, contreOrdinateur: 'echelle',
-      jour: jourLocal(), instant: Date.now() / 1000, id: this.partieId || undefined, format: this.world.modeId,
+      jour: jourLocal(), instant: Date.now() / 1000, id: this.partieId || undefined, format: this.world.modeId, menee: this.mene(),
       faits: {
         civ: moi.civ, formees: moi.stats.trained, perdues: moi.stats.lost, baties: moi.stats.built, abattus: moi.stats.killed,
       },
@@ -729,7 +730,34 @@ class Game {
     const rival = this.world.rival ? nomDuRival(this.world.rival) : '';
     const issue = issueDePartie(result);
     const phrase = !rival ? '' : issue === 'victoire' ? txt`Tu as battu ${rival}.` : issue === 'egalite' ? txt`Égalité contre ${rival}.` : txt`${rival} l’emporte cette fois.`;
-    return `${phrase ? `<p class="fin-rival">${phrase}</p>` : ''}${htmlFinDePartie(r.evenements, r.profil)}`;
+    return `${phrase ? `<p class="fin-rival">${phrase}</p>` : ''}${this.phraseDeLAdversaire(r.evenements)}${htmlFinDePartie(r.evenements, r.profil)}`;
+  }
+
+  /** Le joueur (ou son équipe) est-il mené au score ? Un abandon ne vaut une défaite que dans ce cas (js/adversaire.js). */
+  mene() {
+    const w = this.world, mienne = w.players[w.humanIndex].equipe;
+    return w.players.some((p) => p.equipe !== mienne && w.scoreEquipe(p.equipe) > w.scoreEquipe(mienne));
+  }
+
+  /**
+   * Une partie non classée finie contre l'ordinateur : il s'y adapte comme aux autres (js/progression.js,
+   * compterPourLAdversaire). Rend la phrase de l'écran de fin quand quelque chose change, sinon rien.
+   */
+  compterPourLAdversaire(result) {
+    const r = compterPourLAdversaire(lireProgression(), { issue: issueDePartie(result), duree: this.world.time, menee: this.mene() });
+    ecrireProgression(r.profil);
+    return this.phraseDeLAdversaire(r.evenements);
+  }
+
+  /** Ce que l'écran de fin dit de l'adversaire qui s'adapte : il lève le pied, ou il reprend des forces. */
+  phraseDeLAdversaire(evenements) {
+    const e = evenements.find((x) => x.type === 'adversaire');
+    if (!e) return '';
+    // (« Difficile » n'en reçoit qu'un, au plus : on ne promet pas un changement que la prochaine partie n'aurait pas.)
+    const [de, a] = [e.de, e.a].map((cran) => cranDeLaPartie(cran, this.world.difficultyId, this.classee || !!this.scenario));
+    if (de === a) return '';
+    return `<p class="fin-note">${a > de ? txt('L’adversaire s’adapte : à la prochaine partie, il lèvera un peu le pied.')
+      : txt('Bien joué : à la prochaine partie, l’adversaire reprendra des forces.')}</p>`;
   }
 
   /**
@@ -746,7 +774,9 @@ class Game {
       etoiles: etoilesDe(def, bilan), record, sens: def.record === 'temps' ? 'bas' : 'haut',
     });
     ecrireProgression(r.profil);
-    return htmlFinDeScenario(def, bilan, r.evenements, r.profil, this.world.players[this.world.humanIndex].civ);
+    // (Un défi contre l'ordinateur : il s'y adapte, comme ailleurs. Des vagues écrites d'avance, non.)
+    const adaptation = def.adversaire === 'aucun' ? '' : this.compterPourLAdversaire(result);
+    return htmlFinDeScenario(def, bilan, r.evenements, r.profil, this.world.players[this.world.humanIndex].civ) + adaptation;
   }
 
   pruneSelection() {
@@ -2109,7 +2139,8 @@ const formatDeDepart = formatChoisi ? stored.mode : formatConseille(lireProgress
 const settings = {
   mode: formatDeDepart,
   formatChoisi,
-  difficulty: DIFFICULTIES[stored.difficulty] ? stored.difficulty : 'normal',
+  // (Qui débute commence en Facile ; l'adversaire s'adapte ensuite, js/adversaire.js.)
+  difficulty: DIFFICULTIES[stored.difficulty] ? stored.difficulty : debutant(lireProgression()) ? 'easy' : 'normal',
   relief: Object.hasOwn(RELIEFS, stored.relief || '') ? stored.relief : DEFAULT_RELIEF,
   climat: climatConnu(stored.climat),
   mapSize: formatChoisi && MAP_SIZES[stored.mapSize] ? stored.mapSize : tailleDeCarte(formatDeDepart, climatConnu(stored.climat)),
@@ -2133,7 +2164,7 @@ function avecProgression(options, classee) {
   // face ; de même les peuples choisis à l'accueil.
   const equipes = (GAME_MODES[options.mode] || {}).equipes;
   if (equipes) {
-    const r = reglagesDePartie(lireProgression(), 'libre');
+    const r = reglagesDePartie(lireProgression(), 'libre', options.difficulty);
     const parPlace = (paire) => (Array.isArray(paire) ? equipes.map((e) => paire[e === equipes[0] ? 0 : 1]) : paire);
     return {
       ...options, ...r, classee: false, partieId: null,
@@ -2142,7 +2173,7 @@ function avecProgression(options, classee) {
     };
   }
   return {
-    ...options, ...reglagesDePartie(lireProgression(), classee ? 'classe' : 'libre'), classee: !!classee,
+    ...options, ...reglagesDePartie(lireProgression(), classee ? 'classe' : 'libre', options.difficulty), classee: !!classee,
     partieId: classee ? `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e9).toString(36)}` : null,
     // (En face, en partie classée : le rival de la ligue — un ordinateur, avec un nom et un caractère. js/rivaux.js)
     ...(classee ? { rival: rivalDeLaLigue(lireProgression().ligue).id } : {}),
@@ -2157,7 +2188,8 @@ function nomDuRival(id) {
 
 /** Les réglages de la partie guidée (js/guide.js), avec les peuples choisis à l'accueil. */
 function partieDuGuide() {
-  return avecProgression(partieGuidee([settings.civ, settings.civAdverse]), false);
+  // (Le guide a son adversaire à lui, toujours le même : il ne s'adapte pas.)
+  return { ...avecProgression(partieGuidee([settings.civ, settings.civAdverse]), false), adouci: 0 };
 }
 
 /** Lance la partie guidée. Une partie qui dort n'est pas effacée : le guide ne s'enregistre pas. */
@@ -2280,7 +2312,8 @@ function partieDeScenario(ref) {
   const def = scenarioDe(ref);
   if (!options || !def) return null;
   const r = reglagesDePartie(lireProgression(), def.adversaire === 'aucun' ? 'libre' : 'classe');
-  return { difficulty: 'normal', ...options, ...r, classee: false, partieId: null, speed: settings.speed };
+  // (Des vagues écrites d'avance ne s'adaptent pas : leurs étoiles et leurs records ne vaudraient plus rien.)
+  return { difficulty: 'normal', ...options, ...r, ...(def.adversaire === 'aucun' ? { adouci: 0 } : {}), classee: false, partieId: null, speed: settings.speed };
 }
 
 /**

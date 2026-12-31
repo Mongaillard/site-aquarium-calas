@@ -10,6 +10,7 @@ import {
   START_RESOURCES, MAP_SIZES, RELIEFS, DEFAULT_RELIEF, CLIMATS, DEFAULT_CLIMAT, DIFFICULTIES, PLAYER_COLORS, COULEURS_EQUIPES, GAME_MODES, DEFAULT_MODE,
   DEFAULT_CIV, estMilitaire, CIVILISATIONS, civDe, nomDe, ficheDe, troupeDe,
 } from './config.js';
+import { adoucir, cranLu, recolteDuCran } from './adversaire.js';
 import { rivalConnu, caractereDuRival, ficheDuRival } from './rivaux.js';
 import { Scenario, refDeScenario, scenarioDe, formatDe, interditesDe } from './scenarios.js';
 import { GameMap, BLOCK, TERRAIN } from './map.js';
@@ -203,7 +204,9 @@ export class World {
     this.glace = new Glace(this);           // l'eau prise par un Grand Gel (js/glace.js)
     this.ossements = new Ossements(this);   // ce que laissent les squelettes des Sans-Repos (js/ossements.js)
     this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
-    this.difficulty = DIFFICULTIES[this.difficultyId];
+    // De combien l'adversaire lève le pied (js/adversaire.js) ; au cran zéro, la partie est celle d'avant.
+    this.adouci = cranLu(options.adouci);
+    this.difficulty = adoucir(DIFFICULTIES[this.difficultyId], this.adouci);
     this.time = 0;
     this.entities = [];
     this.units = [];
@@ -262,7 +265,12 @@ export class World {
     this.players.forEach((joueur, i) => { joueur.enPlus = troupesLues(enPlus[i]); });
     // La force de l'ordinateur en partie classée suit la ligue : sa récolte
     // peut être donnée à part de sa difficulté (voir PROGRESSION.echelle).
-    if (options.recolteAdverse > 0) this.players[1].mods.gatherRate = options.recolteAdverse;
+    if (options.recolteAdverse > 0) this.players[1].mods.gatherRate = (options.recolteAdverse * recolteDuCran(this.adouci)) / 100;
+    // (Et ses casernes, quand la difficulté les ralentit — celles de l'autre bord, jamais celles d'un allié.)
+    const casernes = this.difficulty.formation || 100;
+    if (casernes !== 100) this.places.forEach((place, i) => {
+      if (place.controle === 'ordinateur' && !this.allies(i, this.humanIndex)) this.players[i].mods.formation = Math.round((this.players[i].mods.formation * casernes) / 100);
+    });
     // Partie d'essai : trois exemplaires de cette troupe attendent le joueur
     // près de son centre (voir setupStartingPositions). Jamais l'ouvrier. Leurs
     // places de population sont offertes (recomputePopulation) : sans cela le
@@ -494,7 +502,9 @@ export class World {
 
   /** Branche une intelligence artificielle sur un joueur (mise en place ou reprise). */
   addAI(playerIndex) {
-    const ai = new AIPlayer(this, playerIndex, this.difficulty, this.rival ? caractereDuRival(this.rival) : null);
+    // (Un allié garde la force choisie : seul l'autre bord s'adoucit.)
+    const difficulte = this.adouci && this.allies(playerIndex, this.humanIndex) ? DIFFICULTIES[this.difficultyId] : this.difficulty;
+    const ai = new AIPlayer(this, playerIndex, difficulte, this.rival ? caractereDuRival(this.rival) : null);
     this.ais.push(ai);
     return ai;
   }

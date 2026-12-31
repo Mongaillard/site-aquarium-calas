@@ -11,6 +11,7 @@ export default {
   "Format de partie": "Game mode",
   "Difficulté": "Difficulty",
   "En partie classée, l'adversaire a la force de ta ligue.": "In ranked games, the opponent is as strong as your league.",
+  "L'adversaire s'adapte : il lève le pied quand tu perds, et revient à sa force quand tu gagnes.": "The opponent adapts: it eases off when you lose, and returns to full strength when you win.",
   "Taille de la carte": "Map size",
   "Relief": "Landscape",
   "Vitesse de jeu": "Game speed",
