@@ -102,20 +102,21 @@ export function demeler(o, { n, i: m, loin = 0, os = 0 }) {
     if (v === haut) haut++;
   }
   // La liste courte (atelier-blender/vue-360/allege.mjs) : les mêmes sommets, bien moins de facettes, pour le lointain.
-  const legeres = loin ? new facettes.constructor(loin) : null, q = d + 3 * m;
+  // (Chez une bête ou une troupe, elle vient tout au bout, après ses os.)
+  const legeres = loin ? new facettes.constructor(loin) : null, q = d + 3 * m + (os ? 11 * n : 0);
   for (let i = 0, v = 0; i < loin; i++) {
     const e = o[q + i] | (o[q + loin + i] << 8) | (o[q + 2 * loin + i] << 16);
     v += e & 1 ? -((e + 1) >> 1) : e >> 1;
     legeres[i] = v;
   }
   if (!os) return { places, points, facettes, legeres };
-  // Une bête (atelier-blender/scripts/betes360.py) : pour chaque sommet, ses quatre os, la part de chacun, et le côté où il regarde.
+  // Une bête, une troupe (atelier-blender/scripts/betes360.py) : pour chaque sommet, ses quatre os, la part de chacun, et le côté où il regarde.
   const suite = (c, k, vers) => { for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) vers[i * k + j] = o[d + 3 * m + (c + j) * n + i]; return vers; };
   return { places, points, facettes, legeres, attaches: suite(0, 4, new Uint8Array(n * 4)), parts: suite(4, 4, new Uint8Array(n * 4)), cotes: suite(8, 3, new Int8Array(n * 3)) };
 }
 
 /**
- * Les gestes d'une bête (assets/vue360/<nom>-gestes.bin) : pour chaque image, pour chaque os, douze nombres — trois
+ * Les gestes d'une bête ou d'une troupe (assets/vue360/<nom>-gestes.bin) : pour chaque image, pour chaque os, douze nombres — trois
  * lignes d'une rotation suivie d'une place, en mètres. `r` : sa ligne du registre.
  */
 export const decodeGestes = (tampon, r) => ouvrir(tampon, (o) => demelerGestes(o, r));

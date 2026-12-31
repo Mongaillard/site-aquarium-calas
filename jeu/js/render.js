@@ -2782,13 +2782,13 @@ export class Renderer {
   }
 
   /**
-   * Les corps que l'on voit à terre, dans les deux vues : { type, joueur, x, y, facing, vue, ecoule (depuis la chute), force }, et `effet` d'où il vient (une épave est suivie d'image en image).
+   * Les corps que l'on voit à terre, dans les deux vues : { type, joueur, x, y, facing, vue, ecoule (depuis la chute), force }, et `effet` d'où il vient (la vue à 360° suit une épave, un corps, d'image en image).
    * Ceux des squelettes attendent un nécromancien (js/ossements.js) ; les autres s'effacent vite.
    */
   *corpsATerre() {
     const w = this.world, s = this.sousPas || 0;
     for (const fx of w.effects) if (fx.kind === 'cadavre' && w.isVisible(fx.x, fx.y)) yield { ...fx, effet: fx, ecoule: fx.max - fx.life + s, force: Math.min(1, fx.life / 1.5) };
-    for (const o of w.ossements.tas) if (w.isVisible(o.x, o.y)) yield { ...o, joueur: o.camp, vue: o.vue ?? -1, ecoule: w.time - o.ne + s, force: Math.max(0, Math.min(1, (o.fin - w.time) / 2)) };
+    for (const o of w.ossements.tas) if (w.isVisible(o.x, o.y)) yield { ...o, effet: o, joueur: o.camp, vue: o.vue ?? -1, ecoule: w.time - o.ne + s, force: Math.max(0, Math.min(1, (o.fin - w.time) / 2)) };
   }
 
   /**

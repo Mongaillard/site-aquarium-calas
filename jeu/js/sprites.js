@@ -834,6 +834,12 @@ export function troupesADecharger(troupes, maintenant, budget, repos = REPOS_TRO
 /** La troupe qui habille ce type dans cette civilisation : la sienne, sinon celle des Atlantes. */
 const cleDeTroupe = (type, civ) => CLES_CIV[civ]?.[type] || type;
 
+/** Le nom que l'atelier donne à cette troupe-là (« nor-guerrier ») : celui de ses planches et de son modèle à 360° ; null pour un bâtiment. */
+export function nomDeTroupe(type, civ) {
+  const d = EN_3D[cleDeTroupe(type, civ)];
+  return d ? MODELES[d.modele].src.slice('assets/troupes/'.length, -'.json'.length) : null;
+}
+
 /**
  * Rend les copies de l'autre camp qui n'ont pas été dessinées depuis `avant`
  * (seconde de l'horloge d'entretenirMemoire) — toutes, par défaut : page

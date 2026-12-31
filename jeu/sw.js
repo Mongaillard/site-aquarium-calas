@@ -203,7 +203,7 @@ const ASSETS = [
   './js/sorts.js',
   './js/oiseaux360.js',
   './js/rendu-mer.js',
-  './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js', './js/remparts360.js',
+  './js/tour.js', './js/vue360.js', './js/vue360-matieres.js', './js/modele360.js', './js/troupes360.js', './js/remparts360.js',
   './js/lumiere.js',
   // Importés par render.js et sprites.js : sans eux, le graphe de modules
   // échoue hors ligne et le jeu ne démarre pas.

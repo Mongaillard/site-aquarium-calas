@@ -1,9 +1,11 @@
 // ---------------------------------------------------------------------------
 // La vue à 360° : la partie en cours, montrée en vraie 3D. Bâtiments, arbres,
-// filons et navires sont les modèles de l'atelier Blender ; les troupes, leurs
-// planches, tournées selon la caméra ; le sol, celui que peint la vue classique.
+// filons et navires sont les modèles de l'atelier Blender ; le sol, celui que
+// peint la vue classique.
 //
-// Cerfs, biches et cochons sont des modèles aussi, que le téléphone plie os par os (Troupeau).
+// Les troupes et les bêtes sont des modèles aussi, que la carte graphique plie os
+// par os (js/troupes360.js). Une troupe dont le modèle n'est pas arrivé — ou pas
+// encore fait — est l'image de sa planche, dressée, tournée selon la caméra.
 //
 // Rien ici ne touche à la partie : comme Renderer (render.js), on regarde le
 // monde et on le dessine. On passe d'une vue à l'autre à tout moment
@@ -26,6 +28,7 @@ import { ESPECES as ARBRES, nomDeLArbre } from './climats.js';
 import { ECHELLE_DECOR } from './decor.js';
 import { BLOCK, TERRAIN } from './map.js';
 import { decodeGestes, decodeModele, toitsDe, PAS_TOIT } from './modele360.js';
+import { amorce, imageTeinte, partDe, Troupeau } from './troupes360.js';
 import { ESPECES, Oiseaux, OMBRE_X, OMBRE_Y, PICORE, PLANE } from './oiseaux.js';
 import { COTES, etapeDe, frisson, versDe } from './abattage.js';
 import { coteDessine, etatDe, futDe } from './arbres-dessin.js';
@@ -41,7 +44,7 @@ import {
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
 import { dessinerEclair } from './sorts.js';
 import { carteDe, reliefDe } from './devant.js';
-import { caseDirection, dessinBatiment, imagePourJoueur, PORTS, spriteDe } from './sprites.js';
+import { caseDirection, dessinBatiment, imagePourJoueur, nomDeTroupe, PORTS, spriteDe, troupesADecharger } from './sprites.js';
 import { Tour } from './tour.js';
 import { clamp } from './utils.js';
 import { atelier, communs } from './vue360-matieres.js';
@@ -54,6 +57,12 @@ const DRESSE = 0.766;                  // et la hauteur, dans ces mêmes images
 const AUTOUR = [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5], [1, 1], [-1, 1], [1, -1], [-1, -1]];   // où tâter le toit autour d'une troupe (cases de toitsDe)
 const OUBLI = 10;                      // secondes sans servir : une image de troupe quitte la carte graphique
 const DEMI_TOUR = Math.PI / 4;
+const OUBLI_TROUPE = 45;               // … et le modèle d'une troupe dont plus personne n'est en vie
+const BUDGET_TROUPES = 96 * 1048576;   // octets : au-delà, les modèles de troupe qu'on n'a pas vus depuis longtemps s'en vont aussi (ils reviennent du cache)
+const DE_FRONT = 3;                    // modèles de troupe demandés à la fois : chacun, à l'arrivée, prend quelques millisecondes à l'image
+const PATIENCE = 1500;                 // ms : à l'ouverture, ce qu'on laisse aux troupes sous nos yeux pour arriver, le reste étant prêt
+const PASSAGE = 0.25;                  // secondes : l'image d'une troupe s'efface sur son corps, qui vient d'arriver
+const FINESSE_TROUPE = 66;             // points d'écran par case, en dessous desquels sa version légère suffit (si le modèle en a une)
 
 /** Les autres peuples ont leurs propres modèles : le même nom, précédé de celui du peuple. */
 const PREFIXES = { solarien: 'solariens-', orque: 'orques-', mage: 'mages-', boreen: 'boreens-', mort: 'morts-' };
@@ -154,58 +163,6 @@ class Lot {
   jeter() { this.scene.remove(this.objet); this.objet.geometry.dispose(); this.objet.material.dispose(); }
 }
 
-/**
- * Toutes les bêtes d'une espèce, dessinées d'un seul coup : le même maillage, et pour chacune son squelette du moment. Le
- * geste est celui de la vue classique (js/betes.js), mais fondu d'une image à la suivante, et d'un geste à l'autre.
- */
-class Troupeau {
-  constructor(vue, f) {
-    this.vue = vue; this.f = f; this.par = f.r.os * 12; this.place = 0; this.n = 0;
-    this.clips = {};
-    for (const [nom, [debut, images, duree, boucle, cycle]] of Object.entries(f.r.gestes)) this.clips[nom] = { nom, debut, images, duree, boucle: !!boucle, cycle };
-    this.agrandir(16);
-  }
-
-  agrandir(place) {
-    const { vue, f } = this, avant = this.objet, os = this.squelettes, poses = avant && avant.instanceMatrix.array.slice();
-    this.squelettes = new Float32Array(place * this.par);
-    this.texture?.dispose();
-    this.texture = new T.DataTexture(this.squelettes, f.r.os * 3, place, T.RGBAFormat, T.FloatType);
-    this.texture.magFilter = this.texture.minFilter = T.NearestFilter;
-    if (avant) { this.squelettes.set(os); vue.scene.remove(avant); avant.dispose(); avant.material.dispose(); }
-    const o = this.objet = new T.InstancedMesh(f.g, vue.matieres.betes(f, this.texture), place);
-    o.instanceMatrix.setUsage(T.DynamicDrawUsage); o.frustumCulled = false; o.matrixAutoUpdate = false;
-    if (poses) o.instanceMatrix.array.set(poses);
-    vue.scene.add(o); this.place = place;
-  }
-
-  /**
-   * Une bête de plus dans l'image : `clip` et `image` (sa fraction compte) disent sa pose, `x`, `z` sa place en cases, `cap`
-   * où elle regarde. `e` : ce qu'on retient d'elle d'une image à l'autre, pour glisser d'un geste au suivant.
-   */
-  poser(e, clip, image, x, z, cap, grand, dt) {
-    if (this.n >= this.place) this.agrandir(this.place * 2);
-    const { par, f: { gestes, r } } = this, { nom, debut, images, boucle } = clip, i = Math.floor(image), q = image - i;
-    const rang = (k) => (debut + (boucle ? ((k % images) + images) % images : clamp(k, 0, images - 1))) * par, a = rang(i), b = rang(i + 1);
-    if (!e.os || e.os.length !== par) { e.os = new Float32Array(par); e.geste = nom; e.reste = 0; }
-    if (e.geste !== nom) { e.geste = nom; e.reste = nom === 'mort' ? 0.12 : 0.3; }
-    const part = e.reste > dt ? dt / e.reste : 1, ici = this.squelettes, o = this.n * par;
-    e.reste = Math.max(0, e.reste - dt);
-    for (let k = 0; k < par; k++) { const v = gestes[a + k] + (gestes[b + k] - gestes[a + k]) * q; ici[o + k] = e.os[k] += (v - e.os[k]) * part; }
-    const M = this.objet.instanceMatrix.array, m = this.n * 16, s = METRE * r.echelle * grand, c = Math.sin(cap) * s, d = Math.cos(cap) * s;   // (tournée de π/2 − cap)
-    M[m] = c; M[m + 1] = 0; M[m + 2] = -d; M[m + 3] = 0; M[m + 4] = 0; M[m + 5] = s; M[m + 6] = 0; M[m + 7] = 0; M[m + 8] = d; M[m + 9] = 0; M[m + 10] = c; M[m + 11] = 0; M[m + 12] = x; M[m + 13] = 0; M[m + 14] = z; M[m + 15] = 1;
-    this.n++;
-  }
-
-  envoyer() {
-    const { objet: o, n } = this;
-    o.count = n; o.visible = n > 0; this.n = 0;
-    if (!n) return;
-    o.instanceMatrix.clearUpdateRanges(); o.instanceMatrix.addUpdateRange(0, n * 16); o.instanceMatrix.needsUpdate = true;
-    this.texture.needsUpdate = true;
-  }
-}
-
 /** Les octets d'une image, prêts pour la carte graphique : décodés à part quand le téléphone sait faire, par une `<img>` sinon. */
 async function imageDe(octets) {
   const image = new Blob([octets], { type: 'image/webp' });
@@ -245,7 +202,7 @@ export class Vue360 {
     this.utile = () => !this.jetee; this.registre = {}; this.formes = new Map(); this.images = new Map();
     this.lots = new Map(); this.objets = new Map(); this.sols = new Map(); this.ombres = new Map();
     this.remparts = new Remparts360(this);
-    this.troupeaux = new Map(); this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
+    this.troupeaux = new Map(); this.tombes = new WeakMap(); this.enChemin = 0; this.bois = new Map(); this.image = 0; this.lentes = 0; this.mesure = { n: 0, t: 0 };
 
     const voile = rendu.fogMasque;
     this.voile = new Uint8Array(voile.W * voile.H);
@@ -288,18 +245,23 @@ export class Vue360 {
     // La jauge : des modèles prêts, et, quand ils viennent en paquets, tout ce qui est déjà arrivé d'eux.
     const P = this.registre.paquets, fichiers = liste.flatMap((n) => { const r = this.registre[n]; return [`${n}.bin`, `${r.image}.webp`, r.ombre && `${n}-ombre.webp`, r.gestes && `${n}-gestes.bin`]; }).filter(Boolean);
     let fait = 0, raison = null;
+    // Les troupes sous nos yeux viennent en même temps, mais on ne les attend guère : leurs images les remplacent.
+    const troupes = Promise.all([...new Set(this.monde.units.filter((u) => this.enTroupe(u) && this.seVoit(u)).map((u) => nomDeTroupe(u.type, u.player.civ)))].filter((n) => this.registre[n]?.troupe).map((n) => this.forme(n).catch(() => {})));
     const montrer = () => { const prets = fait / Math.max(1, liste.length); avance(P ? 0.8 * partArrivee(P, fichiers) + 0.2 * prets : prets); };
     const pouls = P ? setInterval(montrer, 250) : 0;
     try { await Promise.all(liste.map((n) => this.forme(n).catch((e) => { raison = e; }).then(() => { fait++; montrer(); }))); } finally { clearInterval(pouls); }
     if (!this.utile()) return;
     // Arrivés, mais ce téléphone n'en a su lire aucun : mieux vaut la vue classique que des façades qui tournent avec nous.
     if (raison && batis.length && batis.every((n) => this.formes.get(n).absent)) throw new Error('3D-1', { cause: raison });
+    await Promise.race([troupes, new Promise((ok) => setTimeout(ok, PATIENCE))]);
+    if (!this.utile()) return;
+    this.amorce ||= amorce(this);
     // Le sol sous les yeux, puis une image pour rien : la carte graphique prépare tout avant qu'on ne le montre.
     // (La partie continue pendant ce temps, en vue classique : sa caméra ne nous est prêtée que le temps de cette image.)
     for (let i = 0; i < 60 && !this.jetee && this.majSols(3); i++) await new Promise((ok) => setTimeout(ok, 0));
     if (this.jetee) return;
     this.camera.tour = this.tour;
-    try { this.dessiner(0); } finally { this.camera.tour = null; }
+    try { this.dessiner(0); } finally { this.camera.tour = null; this.amorce.objet.visible = false; }
   }
 
   /** Les octets d'un fichier de la vue. Un hébergement qui compte les fichiers les reçoit en paquets, gardés sur le téléphone (js/reserve.js). */
@@ -335,10 +297,12 @@ export class Vue360 {
         const m = await decodeModele(octets, r), g = new T.BufferGeometry();
         g.setAttribute('position', new T.BufferAttribute(m.places, 4, true)); g.setAttribute('uv', new T.BufferAttribute(m.points, 2, true)); g.setIndex(new T.BufferAttribute(m.facettes, 1));
         if (m.attaches) { g.setAttribute('attaches', new T.BufferAttribute(m.attaches, 4)); g.setAttribute('parts', new T.BufferAttribute(m.parts, 4, true)); g.setAttribute('cotes', new T.BufferAttribute(m.cotes, 3, true)); }
-        const gestes = os ? await decodeGestes(os, r) : null;
+        const gestes = os ? await decodeGestes(os, r) : null, teinture = r.troupe && this.rendu.teinture;
+        // (La teinture du joueur ne sert qu'aux troupes de son peuple.)
+        const teinte = teinture && Object.keys(UNIT_TYPES).some((type) => nomDeTroupe(type, this.monde.players[this.monde.humanIndex]?.civ) === nom) ? await imageTeinte(image.image, nom, teinture).catch(() => null) : null;
         let loin = null;   // les mêmes sommets, bien moins de facettes : pour quand on le voit de loin
         if (m.legeres) { loin = new T.BufferGeometry(); loin.setAttribute('position', g.attributes.position); loin.setAttribute('uv', g.attributes.uv); loin.setIndex(new T.BufferAttribute(m.legeres, 1)); }
-        Object.assign(f, { g, loin, r, image, ombre, gestes, pret: true, rayon: Math.hypot(...r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(r.min[i])))) });
+        Object.assign(f, { g, loin, r, image, ombre, gestes, teinte, pret: true, rayon: Math.hypot(...r.max.map((v, i) => Math.max(Math.abs(v), Math.abs(r.min[i])))) });
         return f;
       }, { fois: 3, utile: this.utile });
       f.attente.catch((e) => { f.absent = true; if (this.utile()) console.warn('Vue à 360° :', nom, e); });   // (arrivé, mais illisible : l'image du jeu le remplace, voir silhouette)
@@ -372,7 +336,8 @@ export class Vue360 {
     this.jetee = true;
     this.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     for (const s of this.sols.values()) s.t.dispose();
-    for (const t of this.troupeaux.values()) t.texture.dispose();
+    for (const t of this.troupeaux.values()) t.jeter();
+    this.amorce?.jeter();
     for (const l of this.lots.values()) if (l.planche) l.planche.dispose();
     for (const f of this.formes.values()) if (f.g) f.g.dispose();
     if (this.formePasserelle) { this.formePasserelle.g.dispose(); this.formePasserelle.image.dispose(); }
@@ -508,7 +473,8 @@ export class Vue360 {
     }
     this.gl.render(this.scene, this.oeil);
     this.dessinerCalque();
-    if (this.image % 120 === 0) this.menage();
+    if (this.image % 120 === 0) { this.menage(); this.rangerTroupes(); }
+    if (this.image % 30 === 10) this.prevoir();
   }
 
   cadrer() {
@@ -550,6 +516,62 @@ export class Vue360 {
       l.jeter(); this.lots.delete(cle);
       for (const [s, c] of this.ombres) if (c === cle || s === cle) this.ombres.delete(s);
     }
+  }
+
+  // --- Les modèles des troupes ---------------------------------------------------------
+
+  /** Une troupe qui a (ou aura) son modèle animé : ni une bête, qui a les siens (BETES), ni un navire. */
+  enTroupe(u) { return !u.dead && !u.isAnimal && !u.def.naval; }
+
+  /**
+   * Tous les corps de cette troupe, prêts à être posés ; null tant que son modèle n'est pas là — il est alors demandé, à son tour.
+   * Un seul par image commence à servir : le monter prend quelques millisecondes.
+   */
+  troupe(nom) {
+    const t = this.troupeaux.get(nom);
+    if (t) return t;
+    const r = this.registre[nom], f = this.formes.get(nom);
+    if (!r?.troupe || f?.absent) return null;
+    if (!f) {
+      if (this.enChemin >= DE_FRONT) return null;
+      const fini = () => { this.enChemin--; };
+      this.enChemin++; this.forme(nom).then(fini, fini);
+      return null;
+    }
+    if (!f.pret || this.montee === this.image) return null;
+    this.montee = this.image;
+    const n = new Troupeau(this, f);
+    this.troupeaux.set(nom, n);
+    return n;
+  }
+
+  /** Les troupes du joueur, en vie ou en formation : leurs modèles viennent avant qu'il ne les regarde. */
+  prevoir() {
+    const { monde } = this, moi = monde.humanIndex, civ = monde.players[moi]?.civ;
+    for (const u of monde.units) if (u.playerIndex === moi && this.enTroupe(u)) this.demander(nomDeTroupe(u.type, civ));
+    for (const b of monde.buildings) if (b.playerIndex === moi && !b.dead) for (const q of b.queue) if (UNIT_TYPES[q.id]) this.demander(nomDeTroupe(q.id, civ));
+  }
+
+  demander(nom) { if (!this.formes.has(nom)) this.troupe(nom); }
+
+  /**
+   * La mémoire des modèles de troupe reste bornée : ceux dont plus personne n'est en vie s'en vont ; au-delà du budget, ceux qu'on
+   * n'a pas vus depuis longtemps. Ils reviennent du cache à leur prochaine apparition, l'image dressée les remplaçant un instant.
+   */
+  rangerTroupes() {
+    const enJeu = new Set(), restent = [], { monde, temps } = this;
+    for (const u of monde.units) if (this.enTroupe(u)) enJeu.add(nomDeTroupe(u.type, u.player.civ));
+    for (const b of monde.buildings) if (!b.dead) for (const q of b.queue) if (UNIT_TYPES[q.id]) enJeu.add(nomDeTroupe(q.id, b.player.civ));
+    for (const [nom, t] of this.troupeaux) if (t.f.r.troupe) { if (!enJeu.has(nom) && temps - t.vu > OUBLI_TROUPE) this.oublierTroupe(nom); else restent.push({ cle: nom, octets: t.octets, vu: t.vu }); }
+    for (const nom of troupesADecharger(restent, temps, BUDGET_TROUPES, OUBLI)) this.oublierTroupe(nom);
+    // (Arrivé trop tard, pour quelqu'un qui n'est plus : jamais monté.)
+    for (const [nom, f] of this.formes) if (f.pret && f.r.troupe && !this.troupeaux.has(nom) && !enJeu.has(nom)) this.oublierTroupe(nom);
+  }
+
+  oublierTroupe(nom) {
+    const t = this.troupeaux.get(nom), f = this.formes.get(nom);
+    if (t) t.jeter(); else { f.image.dispose(); f.teinte?.dispose(); }
+    this.troupeaux.delete(nom); this.formes.delete(nom); this.images.delete(f.r.image);
   }
 
   // --- Le sol ----------------------------------------------------------------------
@@ -1009,6 +1031,7 @@ export class Vue360 {
 
   majTroupes() {
     const { rendu, monde } = this;
+    this.vivants = this.devant || [];   // celles qu'on voyait à l'image d'avant : qui tombe garde sa pose et son cap (etatDuCorps)
     this.devant = [];   // celles du cadre : leurs barres de vie, et ce que le doigt peut toucher
     for (const u of monde.units) {
       if (!this.seVoit(u)) continue;
@@ -1050,26 +1073,69 @@ export class Vue360 {
     return t || null;
   }
 
+  /** Le geste (le nom de sa planche) que montre ce clip d'une fiche. */
+  nomDuGeste(def, clip) {
+    const noms = (this.gestes ||= new WeakMap());
+    if (!noms.has(clip)) for (const [nom, c] of Object.entries(def.clips)) noms.set(c, nom);
+    return noms.get(clip);
+  }
+
+  /** L'étoffe et la matière de ces troupes-là, comme sourceDe : 0, l'image telle quelle, bleue ; 1, le rouge d'en face ; 2, la teinture du joueur. */
+  campDe(joueur) { return this.rendu.teinture && joueur === this.monde.humanIndex ? 2 : this.monde.bordDe(joueur) === 0 ? 0 : 1; }
+
+  /** De si loin (cases de jeu), les facettes d'une troupe seraient plus fines que les points de l'écran : sa version légère suffit. */
+  deLoin(x, z) { const { r } = this; return r.K * this.densite / Math.hypot(x - r.px, r.py, z - r.pz) < FINESSE_TROUPE; }
+
   majTroupe(u, anim) {
-    const { rendu, monde } = this, sprite = spriteDe(u.aspect || u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
-    const grand = u.chef ? TAILLE_DU_CHEF : 1;
-    let cap = u.facing;
-    const harde = u.isAnimal ? this.troupeau(u.aspect) : null;
+    const { rendu } = this, sprite = spriteDe(u.aspect || u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
+    const grand = u.chef ? TAILLE_DU_CHEF : 1, e = u._os || (u._os = {});
+    let cap = u.facing, ombre = false;
+    const harde = u.isAnimal ? this.troupeau(u.aspect) : null, corps = u.isAnimal ? null : this.troupe(nomDeTroupe(u.type, u.player.civ));
     if (harde) {
       const { clip, image, angle } = poseBete(u, harde.clips, anim, rendu.horloge, positionImage), k = rendu.vueDe(u, angle, true), planche = sprite ? sprite.def.clips[clip.nom] : null;
       cap = u._vue3d.cap;
-      if (!(planche && sprite.def.ombre && this.ombreExacte(sprite.def.ombre, planche, planche.virage ? k : Math.round(k) % 8, image, x, z, 1, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
-      harde.poser(u._os || (u._os = {}), clip, image, x, z, cap, grand * TAILLE_TROUPES, this.dt || 0);
+      ombre = !!(planche && sprite.def.ombre && this.ombreExacte(sprite.def.ombre, planche, planche.virage ? k : Math.round(k) % 8, image, x, z, 1, grand));
+      harde.poser(e, clip.nom, partDe(clip, image), x, 0, z, cap, grand * TAILLE_TROUPES * METRE);
+    } else if (corps) {
+      // Le geste, son instant et le cap sont ceux de la vue classique. (Ses planches ne sont pas là ? Le modèle sait la durée de ses gestes.)
+      const planche = !!sprite && !sprite.attente, def = planche ? sprite.def : corps.fiche, { clip, image, angle } = rendu.poseModele3D(u, planche ? sprite : { def }, anim), k = rendu.vueDe(u, angle, !!clip.virage);
+      cap = u._vue3d.cap;
+      const terre = rendu.sousTerre(u), haut = hauteurSurLaPlanche(u);
+      ombre = haut > 0 || (planche && !!def.ombre && this.ombreSuivie(e, def.ombre, clip, k, image, x, z, 1 - terre / SOUS_TERRE, grand));
+      corps.poser(e, this.nomDuGeste(def, clip), partDe(clip, image), x, haut - terre / TILE, z, cap, grand * TAILLE_TROUPES * METRE, this.campDe(u.playerIndex), 1, this.toits.length ? this.plafond(x, z) + 0.12 : Infinity, this.deLoin(x, z));
+      this.passer(u, e, x, z, grand);
     } else if (sprite) {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
       const k = rendu.vueDe(u, angle, !!clip.virage);
       cap = u._vue3d.cap;
-      if (!hauteurSurLaPlanche(u) && !(sprite.def.ombre && this.ombreExacte(sprite.def.ombre, clip, k, image, x, z, 1 - rendu.sousTerre(u) / SOUS_TERRE, grand))) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
+      ombre = hauteurSurLaPlanche(u) || (sprite.def.ombre && this.ombreExacte(sprite.def.ombre, clip, k, image, x, z, 1 - rendu.sousTerre(u) / SOUS_TERRE, grand));
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, x, z, grand);
-    } else {
-      this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
     }
+    if (!ombre) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
     if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u) && !rendu.sousTerre(u)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
+  }
+
+  /** Le modèle d'une troupe vient d'arriver : l'image qu'on en montrait s'efface sur son corps, au lieu de sauter de l'une à l'autre. */
+  passer(u, e, x, z, grand) {
+    const v = u._vue360, t = this.temps;
+    if (v) { u._vue360 = null; if (v.dernier && t - v.t < 0.25) { e.quittee = v.dernier; e.passage = t; } }
+    if (!e.quittee) return;
+    const q = (t - e.passage) / PASSAGE, { clip, image, k } = e.quittee;
+    if (q >= 0 && q < 1) this.vignette(this.sourceDe(clip, u.playerIndex), clip, k, image, x, z, 1 - q, grand); else e.quittee = null;
+  }
+
+  /** L'ombre exacte d'une troupe en volume : la vue la plus proche de son cap — la caméra n'y est pour rien. D'une vue à la suivante, un fondu très court. */
+  ombreSuivie(e, ombre, clip, k, image, x, z, force, grand) {
+    const o = e.ombre, t = this.temps;
+    if (!o || t - o.t > 0.25) e.ombre = { clip, k, image, t, avant: null, debut: 0 };
+    else {
+      if (o.k !== k || o.clip !== clip) { o.avant = { clip: o.clip, k: o.k, image: o.image }; o.debut = t; }
+      o.clip = clip; o.k = k; o.image = image; o.t = t;
+    }
+    const { avant, debut } = e.ombre, q = avant ? (t - debut) / 0.12 : 1;
+    if (!(q >= 0 && q < 1)) { e.ombre.avant = null; return this.ombreExacte(ombre, clip, k, image, x, z, force, grand); }
+    this.ombreExacte(ombre, avant.clip, avant.k, avant.clip === clip ? image : avant.image, x, z, force * (1 - q), grand);
+    return this.ombreExacte(ombre, clip, k, image, x, z, force * q, grand);
   }
 
   /** La planche d'un geste aux couleurs de qui la porte (comme Renderer.poserImage3D). */
@@ -1138,7 +1204,8 @@ export class Vue360 {
     for (const fx of rendu.corpsATerre()) {
       const def = UNIT_TYPES[fx.type], x = fx.x / TILE, z = fx.y / TILE, { ecoule, force } = fx;
       if (def?.naval) { this.naufrage(fx.effet, def, ecoule); continue; }
-      const sprite = spriteDe(fx.type, monde.players[fx.joueur]?.civ);
+      const civ = monde.players[fx.joueur]?.civ, sprite = spriteDe(fx.type, civ), corps = this.troupe(nomDeTroupe(fx.type, civ));
+      if (corps) { this.corpsTombe(fx, corps, sprite, x, z); continue; }
       if (!sprite || sprite.attente) continue;
       const clip = sprite.def.clips.mort, image = positionImage(clip, ecoule);
       const vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8), cap = Math.PI / 2 - vue * DEMI_TOUR;
@@ -1151,7 +1218,7 @@ export class Vue360 {
       if (!this.dansLeCadre(x, 0.2, z, 1.6)) continue;
       const sprite = spriteDe(corps.aspect), planche = sprite && !sprite.attente ? sprite.def.clips.mort : null, vue = caseDirection(corps.cap, 8), t = Math.min(corps.depuis, 60), harde = this.troupeau(corps.aspect);
       if (planche && sprite.def.ombre) this.ombreExacte(sprite.def.ombre, planche, vue, positionImage(planche, t), x, z, 1, k);
-      if (harde) harde.poser(res.corps ? res.corps.os || (res.corps.os = {}) : {}, harde.clips.mort, positionImage(harde.clips.mort, t), x, z, corps.cap, k * TAILLE_TROUPES, this.dt || 0);
+      if (harde) harde.poser(this.etatDeCarcasse(res), 'mort', partDe(harde.clips.mort, positionImage(harde.clips.mort, t)), x, 0, z, corps.cap, k * TAILLE_TROUPES * METRE);
       else if (planche) this.vignette(this.sourceDe(planche, -1), planche, ((Math.round(this.angleVu(corps.cap) / DEMI_TOUR) % 8) + 8) % 8, positionImage(planche, t), x, z, 1, k);
     }
     rendu.pouvoirs.marques(this);
@@ -1165,6 +1232,31 @@ export class Vue360 {
       const l = im ? this.dresses(im) : null, w = 2.3, h = im ? w * im.height / im.width : 0;
       if (l) l.poser(pos.x / TILE, 0, pos.y / TILE, 1, 0, 0, 1, 1, -w * 0.43, h * 0.84, w, h);
     }
+  }
+
+  /** La même chose pour une bête abattue (js/betes.js, corpsDe). */
+  etatDeCarcasse(res) {
+    let e = this.tombes.get(res);
+    if (!e) this.tombes.set(res, e = {});
+    return e;
+  }
+
+  /** Une troupe en volume qui tombe, puis reste à terre, et s'efface point par point. Son ombre exacte est celle de la vue la plus proche. */
+  corpsTombe(fx, corps, sprite, x, z) {
+    const c = this.etatDuCorps(fx), mort = corps.clips.mort, planche = sprite && !sprite.attente ? sprite.def.clips.mort : null, t = c.taille;
+    if (!mort || !this.dansLeCadre(x, 0.3, z, 1.8)) return;
+    if (planche && sprite.def.ombre) this.ombreExacte(sprite.def.ombre, planche, caseDirection(c.cap, 8), positionImage(planche, fx.ecoule), x, z, fx.force, t);
+    corps.poser(c.e, 'mort', partDe(planche || mort, positionImage(planche || mort, fx.ecoule)), x, 0, z, c.cap, t * TAILLE_TROUPES * METRE, this.campDe(fx.joueur), fx.force, Infinity, this.deLoin(x, z));
+  }
+
+  /** Ce qu'on retient d'un corps à terre d'une image à l'autre. Qui tombe sous nos yeux part de la pose et du cap qu'il avait ; sinon, de la vue notée à sa mort. */
+  etatDuCorps(fx) {
+    let c = this.tombes.get(fx.effet);
+    if (!c) {
+      const u = this.vivants.find((v) => v.dead && v.x === fx.x && v.y === fx.y && v.type === fx.type && v.playerIndex === fx.joueur);
+      this.tombes.set(fx.effet, c = { e: u?._os || {}, cap: u?._vue3d ? u._vue3d.cap : fx.vue >= 0 ? Math.PI / 2 - fx.vue * DEMI_TOUR : fx.facing, taille: u?.chef ? TAILLE_DU_CHEF : 1 });
+    }
+    return c;
   }
 
   /** Un navire coule : il pique du nez et s'enfonce, la mer bouillonne au-dessus de lui. */
@@ -1312,8 +1404,10 @@ export class Vue360 {
           if (u.garrison && u.garrison.length > 0 && this.dresser2d(u.x, u.y, haut)) rendu.pastilleNombre(u.garrison.length, u.x, u.y - (u.hp < u.maxHp ? 16 : 8), u.player.color, 0.85);
           if (u.hp < u.maxHp && this.dresser2d(u.x, u.y, haut)) rendu.drawHealthBar(u.x, u.y - 4, u.radius * 1.7, u.hp / u.maxHp);
         } else if (sprite && (u.hp < u.maxHp || u.gatherAnim > 0 || (u.carry && u.carry.amount > 0.5))) {
-          // (Le dessin de la vue classique a les pieds un peu au sud du point : `radius` × 0,45.)
-          if (this.dresser2d(u.x, u.y, 0, u.x, u.y + u.radius * 0.45)) rendu.dessinerMarques(u, sprite);
+          // (Le dessin de la vue classique a les pieds un peu au sud du point : `radius` × 0,45.) Un corps en volume se raccourcit vu de haut et
+          // s'allonge vu de près du sol : ce qu'il porte au-dessus de la tête s'accroche au sommet de son corps, pas à celui d'une image dressée.
+          const { repos } = sprite.def.clips, haut = u._os?.image === this.image ? repos.hauteurMonde * (repos.ancreY / repos.cellH) : 0;
+          if (this.dresser2d(u.x, u.y, haut / DRESSE, u.x, u.y + u.radius * 0.45 - haut)) rendu.dessinerMarques(u, sprite);
         }
       }
       for (const fx of monde.effects) {
