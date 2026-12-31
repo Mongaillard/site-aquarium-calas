@@ -1,0 +1,1 @@
+samourais/port: bati('assets/samourais/port.webp', 453, 390, 151.0, 216, 258)   // 62 Ko ; monte à 86.0 px, descend à 44.0 px, déborde de 72.1 / 78.9 px
