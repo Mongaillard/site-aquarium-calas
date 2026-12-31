@@ -17,6 +17,7 @@
     "duels": "node outils/duels.mjs",
     "missions": "node outils/missions.mjs",
     "debutant": "node outils/debutant.mjs",
+    "test:moteurs": "node test/moteurs.test.mjs",
     "test:tout": "npm test && npm run test:navigateur"
   },
   "devDependencies": {

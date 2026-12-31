@@ -16,7 +16,9 @@ entière de son côté ; mêmes règles, même graine, mêmes ordres au même pa
    le dit, et peut être exportée.
 
 Il faut donc que le calcul soit identique partout : la simulation n'utilise ni `Math.sin` et ses semblables (ils diffèrent d'un
-appareil à l'autre), ni `Math.random`, ni la date, ni la langue, mais `js/calcul.js`. `test/determinisme.test.js` y veille.
+appareil à l'autre), ni `Math.random`, ni la date, ni la langue, mais `js/calcul.js`. `test/determinisme.test.js` y veille, et
+`npm run test:moteurs` fait jouer les mêmes parties au moteur de Chrome et à celui de l'iPhone (à relancer quand les règles
+changent).
 
 Quand quelqu'un manque, tout le monde attend : une minute par absence, deux minutes et demie en tout. Il revient, et rejoue ce
 qu'il a manqué en accéléré. Sinon l'ordinateur prend sa place, ou l'adversaire gagne.
