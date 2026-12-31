@@ -1,6 +1,6 @@
 # jungle_lancier.py : le lancier aux plumes, d'après tenues.png. La cuirasse de coton : de vrais coussins cousus (la place de chacun suit le tour du corps), épaulettes, tablier ; les étoffes calquées sur l'image (jungle_motifs.py).
 from jungle import *; from jungle import _tour,_axe,_joint
-COTON=(.545,.455,.330)
+COTON=(.385,.312,.218)
 def _table(Q,yc,z0,z1,pas=.02,n=73):
     """le tour du corps à chaque hauteur : la longueur de tissu depuis le milieu de la poitrine, pour un angle compté de l'avant"""
     Z=np.arange(z0,z1+pas,pas); an=np.linspace(0,pi,n); a=np.abs(np.arctan2(Q[:,0],-(Q[:,1]-yc))); r=np.hypot(Q[:,0],Q[:,1]-yc); S_=[]
@@ -36,42 +36,53 @@ def _plans(Q,L_): return np.min([((Q-np.array(c,float))@nzv(np.array(n,float))) 
 def cuirasse_l(A,X):
     """la cuirasse piquée, ses deux épaulettes et le tablier sous la ceinture"""
     dz,zc,kx=A['dz'],A['mes']['zc'],A['kx']; d=.022; q=lambda C,D:(tors_(D)+D['upperarm_l']+D['upperarm_r']>.45)&(C[:,2]>zc-.06); n2=3 if FIN else 1
-    P=[((k*.168*kx,0,1.35+dz),(-k,0,.10)) for k in(1,-1)]+[((0,0,1.452+dz),(0,-.66,-1))]; g=peau(A,'gilet',q,X.piquee,d,n2,.010,P+[((0,0,zc-.03),(0,0,1))],lisse=3,groupes=('helper-tights',)); s,v=place_tronc(g); Q=np.array([o.co for o in g.data.vertices]); matelasse(g,s,v,_plans(Q,P)); O=[g]
+    P=[((k*.168*kx,0,1.35+dz),(-k,0,.10)) for k in(1,-1)]+[((0,0,1.470+dz),(0,.18,-1))]; g=peau(A,'cuirasse',q,X.piquee,d,n2,.010,P+[((0,0,zc-.03),(0,0,1))],lisse=3,groupes=('helper-tights',)); s,v=place_tronc(g); Q=np.array([o.co for o in g.data.vertices]); matelasse(g,s,v,_plans(Q,P)); O=[g]
     for k,c in((1,'l'),(-1,'r')):
-        P=[((k*.082*kx,0,1.35+dz),(k,0,0)),((k*.232*kx,0,1.40+dz),(-k,0,.42)),((0,0,1.322+dz),(0,0,1))]; e=peau(A,'epaulette',(lambda c:lambda C,D:(tors_(D)+D['upperarm_'+c]+D['clavicle_'+c]>.4)&(C[:,2]>1.26+dz))(c),X.piquee2,d+.021,n2,.012,P,lisse=6,groupes=('helper-tights',)); 
-        Q=np.array([o.co for o in e.data.vertices]); yc,z0=Q[:,1].mean(),1.375+dz; th=np.arctan2(Q[:,1]-yc,Q[:,2]-z0); matelasse(e,(np.abs(Q[:,0])-.082*kx-.036)/.95,th*.088+.0215*2,_plans(Q,P)); O.append(e)
-    f=jupe_(zc,.0,.10); P=[((k*.128*kx,0,0),(-k,0,0)) for k in(1,-1)]+[((0,0,zc-.158),(0,0,1))]; t=peau(A,'tablier',lambda C,D:(C[:,2]>.5)&(C[:,1]<.0),X.piquee3,d+.020,n2,.010,P+[((0,0,zc+.012),(0,0,-1)),((0,.0,0),(0,-1,0))],lisse=3,forme=None,groupes=('helper-skirt',)); Q=np.array([o.co for o in t.data.vertices]); matelasse(t,Q[:,0],Q[:,2]-zc,_plans(Q,P)); O.append(t); return O
+        P=[((k*.108*kx,0,1.35+dz),(k,0,-.10)),((k*.236*kx,0,1.40+dz),(-k,0,.42)),((0,0,1.345+dz),(0,0,1))]; e=peau(A,'epaulette',(lambda c:lambda C,D:(tors_(D)+D['upperarm_'+c]+D['clavicle_'+c]>.4)&(C[:,2]>1.26+dz))(c),X.piquee2,d+.021,n2,.012,P,lisse=6,groupes=('helper-tights',)); 
+        Q=np.array([o.co for o in e.data.vertices]); yc,z0=Q[:,1].mean(),1.375+dz; th=np.arctan2(Q[:,1]-yc,Q[:,2]-z0); matelasse(e,(np.abs(Q[:,0])-.108*kx-.036)/.95,th*.088+.0215*2,_plans(Q,P)); O.append(e)
+    return O
+def tablier_l(A,X,B,l=.118,bas=-.158):
+    """le carré de coton piqué qui pend sous la ceinture, galonné du camp"""
+    zc=A['mes']['zc']; n,m=(21,17) if FIN else(11,9); o=pan_brode(A,X,B,zc+bas,X.piquee3,l,ec=.022,zh=zc+.004,evase=.05,n=n,m=m); s=np.array([(j/(n-1)*2-1)*l for i in range(m) for j in range(n)]); v=np.array([-i/(m-1)*(.004-bas) for i in range(m) for j in range(n)]); o['posee']=1; return matelasse(o,s,v,np.minimum(l-np.abs(s),v+.004-bas-.004))
+def au_bras(A,X,o,k=.50,ec=.098,cote=(.86,.44),c='l'):
+    """un bouclier passé au bras : la normale (+Z) regarde le dehors de l'avant-bras, le haut (+X) vers le coude"""
+    a,de,hb,co,L_=axe_bras(A,c,'lowerarm_'); sg=1 if c=='l' else -1; n=nzv(co*sg*cote[0]+hb*cote[1]); n=nzv(n-de*(n@de)); u=-de; w=np.cross(n,u); p=a+de*L_*k+n*ec; T=np.eye(4); T[:3,0],T[:3,1],T[:3,2],T[:3,3]=u,w,n,p; o.data.transform(M(T.tolist())); return lie(o,A['arm'],'lowerarm_'+c)
 def lame_obs(l,w,e,mat,z0=0.,graine=5,nom='fer'):
     """la feuille d'obsidienne : une nervure, des éclats en chevrons qui descendent vers le tranchant, le bord dentelé"""
-    R=np.random.default_rng(graine); n=57 if FIN else 29; U=np.array([-1,-.86,-.62,-.34,-.10,.10,.34,.62,.86,1.]); T=np.linspace(0,1,n); W=np.interp(T,[0,.04,.09,.16,.27,.40,.60,.80,.93,1.],[.34,.36,.50,.84,1.,.97,.76,.44,.17,.0]); vs=[]; m=len(U); ph=R.uniform(0,1,2); lo=R.uniform(.8,1.25,(40,2))
+    R=np.random.default_rng(graine); n=73 if FIN else 29; U=np.array([-1,-.90,-.76,-.60,-.44,-.28,-.12,0,.12,.28,.44,.60,.76,.90,1.]); T=np.linspace(0,1,n); W=np.interp(T,[0,.04,.09,.16,.27,.40,.60,.80,.93,1.],[.34,.36,.50,.84,1.,.97,.76,.44,.17,.0]); vs=[]; m=len(U); ph=R.uniform(0,1,2); lo=R.uniform(.8,1.25,(40,2))
+    G=[(R.uniform(0,1,(54,2)),R.uniform(-1,1,(54,3))) for _ in range(4)]
     def eclat(t,x,f):
-        a=t*15+ph[int(x>0)]+abs(x)*1.15+f*.37; k=int(a)%40; return (a%1)*lo[k,int(x>0)]
+        g,r=G[(f>0)*2+(x>0)]; b=abs(x); d=((b-g[:,0])*.55)**2+((t-g[:,1]+.10*(b-g[:,0]))*2.6)**2; k=int(d.argmin()); return .10*r[k,0]+(b-g[k,0])*.55*r[k,1]+(t-g[k,1])*4.*r[k,2]      # l'éclat le plus proche : sa hauteur et sa pente
     F=[]
     for f in(-1,1):
         for t,q in zip(T,W):
-            for x in U: c=eclat(t,x,f); b=abs(x); g=x*(1-.075*(c if b>.9 else 0)); y=(1-b**1.7)*(1-.30*c*(b>.05))+.02; vs.append((w*q*g,f*e*max(q,.02)**.75*(y if b<1 else 0),z0+l*t))
+            for x in U: c=eclat(t,x,f); b=abs(x); g=x*(1-(.10*abs(math.sin(t*46+x))+.05*c if b>.9 else 0)); y=(1-b**1.35)*(1+.42*c*(.03<b<.95))+.02; vs.append((w*q*g,f*e*max(q,.02)**.75*(max(y,.02) if b<1 else 0),z0+l*t))
         o=len(vs)-n*m; F+=[(o+i*m+j,o+i*m+j+1,o+(i+1)*m+j+1,o+(i+1)*m+j)[::-f] for i in range(n-1) for j in range(m-1)]
     b=n*m; F+=[(j,b+j,b+j+1,j+1) for j in range(m-1)]; return objet(nom,vs,F,mat,False)
-def lance_l(X,l=2.20):
+def lance_l(X,l=2.00):
     """la lance de l'image : la feuille d'obsidienne, la virole d'or ciselée, les ligatures bleues, rouges, de chanvre, la hampe de bois sombre"""
     O=[lame_obs(.345,.046,.0125,X.obsid,l-.345),tube('hampe',[(0,0,z) for z in np.linspace(.02,l-.320,14)],lambda u:.0165-.0015*u,X.bois_j,res=3)]; O+=[revolution('virole',[(.014,l-.405),(.0225,l-.402),(.0200,l-.392),(.0200,l-.372),(.0232,l-.366),(.0232,l-.356),(.0205,l-.350),(.0215,l-.325),(.012,l-.312)],X.or_,24),revolution('talon',[(.001,-.002),(.013,.002),(.018,.02),(.0185,.050),(.0165,.055)],X.bois_j,16)]
     for z,h,m in((l-.420,.022,X.chanvre),(l-.520,.018,X.rouge_j),(l-.555,.048,X.bleu_j),(l-.590,.016,X.rouge_j),(l-.735,.044,X.chanvre),(.640,.022,X.rouge_j),(.600,.018,X.or_),(.560,.036,X.bleu_j),(.440,.085,X.chanvre)): O.append(tours_(.0170,z,h,m))
     O.append(tube('poignee',[(0,0,z) for z in np.linspace(.86,1.21,60)],lambda u:.0178+.0012*sin(u*180),X.cuirn,res=2)); return _joint('lance',O)
 def aigrette_l(A,X):
     """la queue de plumes : deux viroles d'or au sommet du crâne, les plumes rouges partent en gerbe vers l'arrière et le côté"""
-    q_=PN._lieu(A); p=np.array(q_(0,128,1868),float); R=np.random.default_rng(12); L_=[]; Lv=[]
-    for i in range(11): a=(i-5)/5; z=nzv(P3_(.42+.42*a,.60-.16*abs(a),.92-.42*a+.10*R.random())); L_.append((p+z*.020,z,nzv(P3_(.35,.25,-.9)),.27*(1-.22*a*a)*R.uniform(.92,1.06),.0135,.42))
-    for i in range(4): a=(i-1.5)/1.5; z=nzv(P3_(.38+.40*a,.62,.80-.38*a)); Lv.append((p+z*.016,z,nzv(P3_(.35,.25,-.9)),.115,.0125,.30))
-    O=[plumes('aigrette',L_,X.pl_r,5,A=A,os_='head',pointue=True),plumes('aigrette',Lv,X.pl_v,6,A=A,os_='head')]; z=nzv(P3_(.40,.60,.90)); x=nzv(np.cross(P3_(0,1,0),z)); y=np.cross(z,x)
+    q_=PN._lieu(A); p=np.array(q_(0,128,1868),float); R=np.random.default_rng(12); L_=[]; Lv=[]; fa=lambda a:nzv(P3_(-.25,-1,.30+.25*a))
+    for i in range(9): a=(i-4)/4; th=rad(44+36*a); z=nzv(P3_(math.sin(th),.30,cos(th))); L_.append((p+z*.020+P3_(0,.004*(i%2),0),z,fa(a),.255*(1-.16*a*a)*R.uniform(.90,1.08),.0190,-.34))
+    for i in range(4): a=(i-1.5)/1.5; th=rad(44+40*a); z=nzv(P3_(math.sin(th),.22,cos(th))); Lv.append((p+z*.016-P3_(0,.006,0),z,fa(a),.115,.0165,-.22))
+    O=[plumes('aigrette',L_,plume_m('plume_r2',tuple(x*.95 for x in ROUGE_P)),5,A=A,os_='head'),plumes('aigrette',Lv,X.pl_v,6,A=A,os_='head')]; z=nzv(P3_(.40,.60,.90)); x=nzv(np.cross(P3_(0,1,0),z)); y=np.cross(z,x)
     for s_,h in((-.004,1.),(.018,.86)): b=revolution('douille',[(.013*h,-.012),(.0200*h,-.010),(.0175*h,-.004),(.0175*h,.004),(.0200*h,.010),(.013*h,.012)],X.or_,24); T=np.eye(4); T[:3,0],T[:3,1],T[:3,2],T[:3,3]=x,y,z,p+z*s_; b.data.transform(M(T.tolist())); O.append(lie(b,A['arm'],'head'))
     return O
+def lacets_j(A,X,haut=.215):
+    """les sandales de l'image : la semelle et ses brides, un seul croisé à la cheville, deux tours au-dessus ; la jambe reste nue"""
+    q=lambda C,D:pied_(C,D)&(C[:,2]>.10)&(C[:,2]<.40); b=lambda z,n,l,d,s_=0:bande(A,'lacet',(s_*.125,-.01,z),n,l,X.cuirn,d,(lambda s_:lambda C,D:q(C,D)&((C[:,0]*s_>0) if s_ else True))(s_),groupes=('body',),epais=.006)
+    return sandales(A,X,False,X.cuirn)+[b(.150,(0,s*.62,1),.014,.0075,s_) for s in(1,-1) for s_ in(1,-1)]+[b(z,(0,0,1),.013,.0085) for z in(haut,haut-.024)]
 def lancier_j(X):
-    """le lancier aux plumes : cuirasse et épaulettes de coton piqué, plastron de jade, ceinture à grecques, tablier, pagne du camp, bouclier rond au dos, lance d'obsidienne"""
+    """le lancier aux plumes : cuirasse et épaulettes de coton piqué, plastron de jade, ceinture à grecques, tablier, pagne du camp, bouclier rond au bras, lance d'obsidienne"""
     matieres_jungle(X); A=corps_sam(X,.96,.40,'jun-guerrier',tete=1.03); zc,dz,kz=A['mes']['zc'],A['dz'],A['kz']; X.piquee=piquee_(X,galon=(.150,.0095)); X.piquee2=piquee_(X,'piquee2',large=.0135); X.piquee3=piquee_(X,'piquee3',large=.0125)
     X.jupe_g=bande_m(coton_('jupe_g',COTON),lambda t:_tour(t),3,.205,'jun-jupe-l',.622); X.b_pagne=tisse_('b_pagne_j','jun-pagne-l',rug=.92,prof=.0030); X.equipe=[X.bleu_j,X.b_pagne,X.b_cleb,X.pl_b,X.piquee,X.piquee2,X.piquee3]
     X.guetre=bande_m(coton_('guetre_j',(.30,.020,.018)),lambda t:_axe(t,*jambe_(A)),1.,-.105*kz,'jun-grecque-c',float(jambe_(A)[0][2]-.295*kz)); X.bras_g=bande_m(coton_('bras_j',(.30,.020,.018)),lambda t:_axe(t,*manche_(A)),1.,.040,'jun-grecque-c',float(axe_bras(A,'l')[4]*.60-.020))
     O=[peau(A,'peau',lambda C,D:~((tors_(D)>.70)&(C[:,2]>1.02)&(C[:,2]<1.34+dz)&(np.abs(C[:,0])<.150)),X.chair)]; J=jupe_j(A,X,X.jupe_g,.610,d=.012); O+=J; G=cuirasse_l(A,X); O+=G; Ta=Taille([G[0],J[0]],zc-.14,zc+.14); A['tronc_bas']=Ta
-    O+=obi(A,X,Ta,zc+.052,.046,X.bleu_j,ec=.022)+[ceinture_j(A,Ta,zc-.008,.066,X.b_cle,.016)]+[ceinture_j(A,Ta,zc-.008+k*.036,.010,X.cuirn,.020,ep=.010) for k in(1,-1)]
-    P=pan_brode(A,X,appui(J[:1]),.455,X.b_pagne,.080,ec=.010,zh=zc-.080); O+=[P,frange_pan(A,P,.082,X.frange)]; [O.extend(touffe_hanche(A,X,Ta,a,zc-.045,l_,n=n,graine=i,ec=.030,w=.019)) for i,(a,n,l_) in enumerate(((66,7,.30),(-66,7,.30),(118,5,.27),(-118,5,.27)))]
-    B=appui([G[0],O[0]]); Co=collier_j(A,X,B,.084,.104,.080,.0085,.0125,leve=.002,haut=.10); O+=Co; O.append(pendentif(A,X,B,masque_j(X,.043,.046,.018,X.jade),sous_collier(Co,.036),.010)); O+=bracelet_j(A,X,.60,.040,X.bras_g)+jambiere_j(A,X,X.guetre,.400,.295)+lacees(A,X,.235)
-    O+=visage(A,X)+cheveux_s(A,X)+bijoux(A,X)+aigrette_l(A,X); O.append(au_dos(A,X,ecu_j(X,.285),G[:1],1.12,-8)); A['outils']={'lance':lance_l(X)}; A['O']=O; return A
+    O+=obi(A,X,Ta,zc+.052,.046,X.bleu_j,ec=.022)+[ceinture_j(A,Ta,zc-.010,.078,X.b_cle,.016,n=2.)]+[ceinture_j(A,Ta,zc-.010+k*.042,.010,X.cuirn,.020,ep=.010) for k in(1,-1)]
+    P=pan_brode(A,X,appui(J[:1]),.440,X.b_pagne,.080,ec=.010,zh=zc-.130); O+=[P,frange_pan(A,P,.082,X.frange),tablier_l(A,X,appui([J[0],P]))]; [O.extend(touffe_hanche(A,X,Ta,a,zc-.045,l_,n=n,graine=i,ec=.034,w=.025)) for i,(a,n,l_) in enumerate(((56,7,.31),(-56,7,.31),(112,6,.28),(-112,6,.28)))]
+    B=[gonfle(G[0],.014)]+appui([O[0]]); Co=collier_j(A,X,B,.084,.112,.080,.0090,.0135,leve=.003,haut=.035); O+=Co; O.append(pendentif(A,X,B,masque_j(X,.043,.046,.018,X.jade),sous_collier(Co,.036),.010)); O+=bracelet_j(A,X,.60,.040,X.bras_g)+jambiere_j(A,X,X.guetre,.400,.295)+lacets_j(A,X)
+    O+=visage(A,X)+cheveux_s(A,X)+bijoux(A,X)+aigrette_l(A,X); O.append(au_bras(A,X,ecu_j(X,.290))); A['outils']={'lance':lance_l(X)}; A['O']=O; return A

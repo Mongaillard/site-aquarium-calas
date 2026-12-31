@@ -69,7 +69,7 @@ def tresses(A,X,mat,casque=None):
     bv,E=crane_(A); peau_=nue_(A); q_=_lieu(A); s=_ech(A); z0=_zone(A); O=[]
     for k in(1,-1):
         no_=q_(k*150,398,1600); O+=tire(A,bv,mat,lambda f_,q,dx,p,k=k:z0(f_,q,dx,p)&(p[:,0]*k>.0006),no_,q_(0,250,1500),den(9000,800),gonfle=1.9,oreille=E,graine=5+k,casque=casque,fin_=.7)
-        C=np.array([q_(k*a,b,c) for a,b,c in((150,392,1604),(163,430,1592),(172,480,1574),(176,545,1556),(177,620,1538),(175,690,1520),(173,748,1504),(171,800,1492),(169,860,1480))]); C=devant_(peau_,lisse_(C,40),s*27,q_(0,560,1500)[2]); n_=int(40*.76); B_=C[n_:]; C=C[:n_+1]; N=np.tile(P3(k*.75,-.66,0),(len(C),1)); O+=natte(A,'tresse',C,N,lambda u:s*float(np.interp(u,[0,.08,.3,1],[20,25,24,19])),mat,pas=4.2,dens=1.0,graine=21+k,fous=.09); O+=bouquet(A,X,C[-1],B_[-1]-C[-1]+P3(0,-.004,0),k)
+        C=np.array([q_(k*a,b,c) for a,b,c in((150,392,1604),(163,430,1592),(172,480,1574),(176,545,1556),(177,620,1538),(175,690,1520),(170,760,1500),(164,850,1480),(156,960,1470))]); C=devant_(peau_,lisse_(C,40),s*36,q_(0,560,1500)[2]); C=devant_(A['bv_habit'],C,s*40,q_(0,600,1500)[2]) if A.get('bv_habit') else C; n_=int(40*.80); B_=C[n_:]; C=C[:n_+1]; N=np.tile(P3(k*.75,-.66,0),(len(C),1)); O+=natte(A,'tresse',C,N,lambda u:s*float(np.interp(u,[0,.08,.3,1],[26,35,34,27])),mat,pas=4.2,dens=1.0,graine=21+k,fous=.09); O+=bouquet(A,X,C[-1],B_[-1]-C[-1]+P3(0,-.004,0),k)
     R=np.random.default_rng(8); S_=[]; n=24 if FIN else 13
     for k in(1,-1):   # quelques cheveux fins échappés, devant la joue
         for j in range(5):
@@ -130,12 +130,37 @@ def _toupet(A,X,mat):
         G=np.concatenate([G1,G2])
         for _ in range(5): G[2:-1]=(G[1:-2]+2*G[2:-1]+G[3:])/4
         L_.append((contourne(G,E,1),r*R.uniform(.7,1.2),float(np.clip(.25+.25*mec+R.normal(0,.18),0,1))))
-    O.append(brins(A,'libres',L_,mat,'neck_01')); mt=poil_('plume_sombre',(.012,.032,.018))
+    O.append(brins(A,'libres',L_,mat,'neck_01')); from scipy.interpolate import CubicSpline      # de part et d'autre du cou : la chevelure sort de derrière l'oreille et se couche sur l'épaule, comme sur l'image
+    for nom_,os_,n_,etal,CH in(('pans','neck_01',den(7500,700),34,((132,300,1880),(176,392,1872),(214,480,1818),(240,565,1745),(236,665,1690))),('folles','neck_01',den(260,36),44,((136,300,1872),(188,400,1858),(234,490,1800),(268,580,1735),(262,690,1672)))):
+        M_=[]; f_=CubicSpline(np.linspace(0,1,5),np.array(CH,float)); T=np.linspace(0,1,n1+n2)
+        for i in range(n_):
+            sx=1 if i%2 else -1; m_=int(R.integers(0,5)); cx,cz=R.normal(0,.42,2)+np.array([math.cos(m_*2.4),math.sin(m_*2.4)])*.62; fi=R.uniform(.72,1.); fou=R.normal(0,1)*(R.random()<.10); G=[]
+            for t in T:
+                x,y,z=f_(t*fi); e=etal*(.30+1.0*math.sin(pi*min(1,t*1.15))**.8)*(1-.55*t); o=7*math.sin(4.2*t+m_*1.7)*t; G.append(q_(sx*(x+cx*e+o+fou*16*t),y+6*m_*t,z+cz*e+o*.6))
+            G=np.array(G); cp=R.random()
+            for j in range(2,len(G)):
+                l_,n__,_,di=peau_.find_nearest(V(G[j]))
+                if l_ is not None: k=float((V(G[j])-l_)@n__) if 0 else (V(G[j])-l_).dot(n__); mi=.004+.010*cp; G[j]=np.array(l_+n__*mi) if k<mi else G[j]
+            for _ in range(3): G[1:-1]=(G[:-2]+2*G[1:-1]+G[2:])/4
+            M_.append((G,r*R.uniform(.75,1.15),float(np.clip(.30+.35*cp+R.normal(0,.15),0,1))))
+        O.append(brins(A,nom_,M_,mat,os_))
+    mt=poil_('plume_sombre',(.012,.032,.018))
     for i in range(6):      # de fines plumes sombres, piquées au pied de la bague
         z=_nrm(P3(.55+.16*(i%3),.55-.12*i,.52-.26*(i%2)-.05*i)); f=_nrm(np.cross(z,P3(0,1,0))); y=-f; x=np.cross(y,z); o=feuille(s*(215-22*(i%3)),s*10,s*3,mt,base=.35,pointe=2.4,n=14,m=5,epais=.0008,courbe=s*46); T=np.eye(4); T[:3,0],T[:3,1],T[:3,2],T[:3,3]=x,y,z,no_+d*s*4+z*s*24; o.data.transform(M(T.tolist())); O.append(lie(o,A['arm'],'head'))
     return O
+SOURCIL_C=((11,235),(30,233),(60,226),(90,216),(115,211),(135,217),(152,228))
+def sourcils_c(A):
+    """les sourcils du colosse : épais, noirs, froncés jusqu'à la racine du nez"""
+    return sourcils(A,poil_('sourcil_c',(.012,.009,.008)),SOURCIL_C,11,den(1000,160),(.005,.0085),pente=(.75,.75))
 def chevelure(A,X,casque=None,barbe_=True):
     nom=A['vis']['nom']
     if A.get('toupet'): return toupet(A,X,poil_(*COULEUR[nom]),casque)
     return {'jun-guerrier':frange,'jun-chasseresse':tresses,'jun-chaman':criniere}[nom](A,X,poil_(*COULEUR[nom]),casque)
-def bijoux(A,X): return {'jun-guerrier':disques,'jun-chaman':anneaux}.get(A['vis']['nom'],lambda A,X:[])(A,X)
+def boucles(A,X):
+    """la chasseresse : un cabochon de jade bombé dans un jonc d'or, à chaque lobe"""
+    q_=_lieu(A); s=_ech(A); ja=jade_(); O=[]
+    for k in(1,-1):
+        T=M.Diagonal((s*.86,s*1.12,s,1.)); p=q_(k*181,470,1488); n=(k*.72,-.68,.06)
+        for o in(revolution('cabochon',[(.1,13),(16,11.5),(28,7),(35,0),(35,-6),(.1,-6)],ja,40),maille(tube('jonc',[(37*cos(a),37*math.sin(a),0) for a in np.linspace(0,2*pi,49)[:-1]],lambda u:7.5,X.or_,ferme=True,res=4)),maille(tube('attache',[(0,33,-2),(0,46,-4)],lambda u:5,X.or_,res=3))): o.data.transform(T); O.append(pose_(o,p,n,A,haut=P3(0,0,1)))
+    return O
+def bijoux(A,X): return {'jun-guerrier':disques,'jun-chasseresse':boucles,'jun-chaman':anneaux}.get(A['vis']['nom'],lambda A,X:[])(A,X)

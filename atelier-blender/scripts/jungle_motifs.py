@@ -170,7 +170,7 @@ def pagne_c(W=520,H=1135):
     trait(P('907,366 907,410'),52)
     A=np.asarray(I)>127; q=np.clip(edt(np.pad(A,2))[2:-2,2:-2]/6,0,1); T.c=np.where(A[...,None],OR*.90,T.c); T.h=np.where(A,.42+.45*q,T.h); c=8; G=CLE; y0=int((562+39)*k); T.px(['#'],0,y0-c*3,c,OR*.8,repete=True); T.px(G,0,y0-c,c,OR*.9,repete=True); T.px(['#'],0,y0+c*7,c,OR*.8,repete=True)
     us=flou(np.random.default_rng(5).normal(0,1,(H,W)),14); us/=us.std(); T.c=np.clip(T.c*(1-.16*np.clip(us,0,2)[...,None]),0,1); T.ecrit('pagne-c',.20)
-LIN=np.array([.775,.705,.590]); BLEUV=np.array([.118,.205,.545]); ROUGEV=np.array([.640,.105,.080])
+LIN=np.array([.665,.605,.505]); BLEUV=np.array([.095,.165,.440]); ROUGEV=np.array([.500,.085,.070])
 def _use(T,f=.16,g=5):
     us=flou(np.random.default_rng(g).normal(0,1,(T.H,T.W)),14); us/=us.std(); fi=flou(np.random.default_rng(g+1).normal(0,1,(T.H,T.W)),1.6); fi/=fi.std(); T.c=np.clip(T.c*(1-f*np.clip(us,0,2)[...,None])*(1+.055*fi[...,None]),0,1)
 def _rects(T,L,c,k=1.,ox=0,oy=0,h=.78,bord=6):
@@ -209,7 +209,7 @@ def tablier_c(W=680,H=1476):
     f=lambda s:[((x-1220)*2.4,(y-485)*2.4) for x,y in L(s)]; _trait(T,f('1250,1050 1250,946 1302,946 1302,886 1330,886 1330,826 1368,826 1368,886 1424,886 1424,946 1480,946 1480,1050'),27,Ro,True); _trait(T,f('1272,1026 1272,968 1324,968 1324,908 1402,908 1402,968 1458,968 1458,1026'),11,B)
     for s in('1349,842 1349,874','1230,962 1230,1036','1498,962 1498,1036','1268,908 1268,926 1284,926','1460,908 1460,926 1446,926'): _trait(T,f(s),14,B)
     for x in range(1240,1500,13): _trait(T,f(f'{x},1068 {x+6},1068'),11,B)
-    _trait(T,f('1212,1087 1512,1087'),11,Ro); [_trait(T,f(f'{x},470 {x},1100'),9,c) for x,c in((1226,Ro),(1500,Ro))]; _use(T,.06); T.ecrit('tablier-c',.14)
+    _trait(T,f('1212,1087 1512,1087'),11,Ro); [_trait(T,f(f'{x},470 {x},1100'),9,c) for x,c in((1226,Ro),(1500,Ro))]; T.c=np.clip(T.c*1.03,0,1); T.ecrit('tablier-c',.10)
 def haut_c(W=1040,H=760):
     """la broderie de la poitrine, à plat devant : le grand degré rouge au-dessus de l'écharpe, les deux crochets sous l'encolure ; 1040 points pour .40 m"""
     T=T_(W,H,LIN); T.m[:]=0; T.h[:]=.3; Ro=ROUGEV; B=BLEUV*.95; m=lambda P:[(W-x,y) for x,y in P]; c=W/2

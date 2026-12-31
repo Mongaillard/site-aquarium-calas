@@ -3,7 +3,7 @@
 from samourais3 import *; from samourais import _joint,_poids,_brode,_bro,_tour
 from poils_jungle import jade_,chanvre_,bijoux
 from soleil import lacees,sandales,pan_brode
-ROUGE_P=(.165,.0050,.0065); VERT_P=(.009,.062,.021); CREME_J=(.60,.525,.395)
+ROUGE_P=(.118,.0050,.0095); VERT_P=(.008,.050,.017); CREME_J=(.60,.525,.395)
 # ---- les matières
 def _axe(t,c,d,h):
     """autour d'un membre, dans la pose de repos (le droit est le reflet du gauche) : l'angle, compté depuis h, et la distance le long de l'axe d"""
@@ -16,16 +16,17 @@ def jambe_(A): B=A['B']; a,b=np.array(B['calf_l'][0]),np.array(B['calf_l'][1]); 
 def manche_(A): B=A['B']; a,b=np.array(B['upperarm_l'][0]),np.array(B['upperarm_l'][1]); return a,b-a,P3_(0,0,1)
 def avant_(A): B=A['B']; a,b=np.array(B['lowerarm_l'][0]),np.array(B['lowerarm_l'][1]); return a,b-a,P3_(0,0,1)
 def coton_(nom,c=CREME_J,**k): return etoffe(nom,c,.95,ombre=(.44,.40,.40),ech=11,rug=.93,**k)
-def tisse_(nom,f,repete=False,rug=.86,prof=.0040):
+def tisse_(nom,f,repete=False,rug=.86,prof=.0040,sale=.40):
     """une étoffe dont tout le dessin est tissé : « bro » dit la place dans le motif"""
-    m,t,p=nt(nom); v=bro_uv(t); k=image_(t,f,v,repete); r=rgb_(t,image_(t,f+'-rel',v,repete,True)); k=mixc(t,plage(t,bruitr(t,7,4,rug=.65),.42,.76,0,.40),k,mixc(t,1.,k,(.42,.38,.38),'MULTIPLY')); k=mixc(t,plage(t,trame_(t,.0030),-.6,.6,.22,0),k,mixc(t,1.,k,(.45,.42,.42),'MULTIPLY')); L(t,creuse(t,k,.03,.55,(.03,.02,.02)),p.inputs['Base Color'])
-    p.inputs['Roughness'].default_value=rug; p.inputs['Specular IOR Level'].default_value=.2; p.inputs['Sheen Weight'].default_value=.10; relief(t,p,(r[0],.75,prof),(trame_(t,.0030),.30,.0006),(bruitr(t,9,3,(1,1,.3)),.35,.006)); return m
+    m,t,p=nt(nom); v=bro_uv(t); k=image_(t,f,v,repete); r=rgb_(t,image_(t,f+'-rel',v,repete,True)); k=mixc(t,plage(t,bruitr(t,7,4,rug=.65),.42,.76,0,sale),k,mixc(t,1.,k,(.42,.38,.38),'MULTIPLY')); k=mixc(t,plage(t,trame_(t,.0030),-.6,.6,min(.22,.06+.4*sale),0),k,mixc(t,1.,k,(.45,.42,.42),'MULTIPLY')); k=k if sale>=.2 else mixc(t,1.,k,(1.16,1.15,1.14),'MULTIPLY'); L(t,creuse(t,k,.03,.55 if sale>=.2 else .20,(.03,.02,.02)),p.inputs['Base Color'])
+    p.inputs['Roughness'].default_value=rug; p.inputs['Specular IOR Level'].default_value=.2; p.inputs['Sheen Weight'].default_value=.10; relief(t,p,(r[0],.75,prof),(trame_(t,.0030),.30,.0006),(bruitr(t,9,3,(1,1,.3)),.35,.006*min(1.,sale/.4))); return m
 def bande_m(m,co,n,larg,f,dec=0.):
     """tisse la bande du motif autour d'un membre ou du tronc ; co=(angle, hauteur) déjà branchés"""
     t=m.node_tree; p=principe(m); a,z=co(t); v=uv_(t,mth(t,'MULTIPLY',a,n/(2*pi)),mth(t,'DIVIDE',mth(t,'SUBTRACT',z,dec),larg)); de=mth(t,'MULTIPLY',mth(t,'GREATER_THAN',v.node.inputs[1].links[0].from_socket,0.),mth(t,'LESS_THAN',v.node.inputs[1].links[0].from_socket,1.)); _brode(t,p,v,de,f); return m
 def lisere_col(m,c,n,larg,col):
     """le galon du col : peint le long de la coupe (le plan c, n), sur la largeur larg"""
-    t=m.node_tree; p=principe(m); n=nzv(np.array(n,float)); w=t.nodes.new('ShaderNodeVectorMath'); w.operation='SUBTRACT'; L(t,repos_(t),w.inputs[0]); w.inputs[1].default_value=tuple(c); q=t.nodes.new('ShaderNodeVectorMath'); q.operation='DOT_PRODUCT'; L(t,w.outputs[0],q.inputs[0]); q.inputs[1].default_value=tuple(n); d=q.outputs['Value']; b=p.inputs['Base Color']; k=mixc(t,mth(t,'LESS_THAN',d,larg),b.links[0].from_socket,mixc(t,plage(t,trame_(t,.0030),-.6,.6,.5,0),tuple(col),tuple(x*.55 for x in col))); k=mixc(t,mth(t,'LESS_THAN',mth(t,'ABSOLUTE',mth(t,'SUBTRACT',d,larg+.0045)),.0022),k,(.42,.030,.022)); L(t,k,b); return m
+    t=m.node_tree; p=principe(m); n=nzv(np.array(n,float)); w=t.nodes.new('ShaderNodeVectorMath'); w.operation='SUBTRACT'; L(t,repos_(t),w.inputs[0]); w.inputs[1].default_value=tuple(c); q=t.nodes.new('ShaderNodeVectorMath'); q.operation='DOT_PRODUCT'; L(t,w.outputs[0],q.inputs[0]); q.inputs[1].default_value=tuple(n); d=q.outputs['Value']; b=p.inputs['Base Color']; g=t.nodes.new('ShaderNodeNewGeometry'); q2=t.nodes.new('ShaderNodeVectorMath'); q2.operation='DOT_PRODUCT'; L(t,g.outputs['True Normal'],q2.inputs[0]); q2.inputs[1].default_value=tuple(n); f_=mth(t,'MAXIMUM',mth(t,'SQRT',mth(t,'MAXIMUM',mth(t,'SUBTRACT',1.,mth(t,'POWER',q2.outputs['Value'],2.)),0.)),.22); d=mth(t,'DIVIDE',d,f_)      # la même largeur sur le plat de l'épaule que sur la poitrine
+    k=mixc(t,mth(t,'LESS_THAN',d,larg),b.links[0].from_socket,mixc(t,plage(t,trame_(t,.0030),-.6,.6,.5,0),tuple(col),tuple(x*.55 for x in col))); k=mixc(t,mth(t,'LESS_THAN',mth(t,'ABSOLUTE',mth(t,'SUBTRACT',d,larg+.0045)),.0022),k,(.42,.030,.022)); L(t,k,b); return m
 def matelas_(nom='matelas',c=CREME_J,pas=.041,n=25,co=None):
     """le coton piqué des cuirasses : des coussins carrés, la couture au fond, le fil qui tire"""
     m=coton_(nom,c); t=m.node_tree; p=principe(m); a,z=(co or _tour)(t); u=mth(t,'MULTIPLY',a,n/(2*pi)); v=mth(t,'MULTIPLY',z,1/pas); g=lambda x:mth(t,'ABSOLUTE',mth(t,'SINE',mth(t,'MULTIPLY',mth(t,'ADD',x,mth(t,'MULTIPLY',bruitr(t,9,2),.16)),pi))); h=mth(t,'POWER',mth(t,'MULTIPLY',g(u),g(v)),.42); b=p.inputs['Base Color']; k=mixc(t,plage(t,h,.10,.55,.92,0),b.links[0].from_socket,tuple(x*.20 for x in c)); L(t,mixc(t,plage(t,h,.75,1.,0,.30),k,tuple(min(1,x*1.35) for x in c)),b)
@@ -39,9 +40,9 @@ def pelage_(nom,co,n,taille):
 def plume_m(nom,c,bout=None):
     """la plume : barbes en épi de part et d'autre de la tige, reflet soyeux ; « bro » = (de -1 à 1 en travers, de 0 à 1 le long)"""
     m,t,p=nt(nom); s=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,bro_uv(t),s.inputs[0]); x=mth(t,'ABSOLUTE',s.outputs[0]); y=s.outputs[1]; b=mth(t,'SINE',mth(t,'ADD',mth(t,'MULTIPLY',mth(t,'SUBTRACT',y,mth(t,'MULTIPLY',x,.17)),2*pi*(44 if FIN else 12)),mth(t,'MULTIPLY',bruitr(t,16,2),3.))); q=lambda f:tuple(min(1,v*f) for v in c)
-    k=ramp(t,bruitr(t,26,4,(1,1,.4),.65),[(.28,q(.55)),(.50,c),(.74,tuple(min(1,v*1.55+.012) for v in c))]); k=mixc(t,plage(t,b,-.9,.5,.62,0),k,q(.30)); 
+    k=ramp(t,bruitr(t,26,4,(1,1,.4),.65),[(.28,q(.55)),(.50,c),(.74,tuple(min(1,v*1.55+.002) for v in c))]); k=mixc(t,plage(t,b,-.9,.5,.62,0),k,q(.30)); 
     if bout: k=mixc(t,plage(t,y,.70,.86,0,1),k,bout)
-    k=mixc(t,plage(t,y,.0,.30,.55,0),k,q(.35)); k=mixc(t,plage(t,x,.040,.065,.70,0),k,tuple(min(1,v*1.2+.045) for v in c)); L(t,creuse(t,k,.03,.6,q(.18)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.46; p.inputs['Specular IOR Level'].default_value=.32; p.inputs['Sheen Weight'].default_value=.05; relief(t,p,(plage(t,b,-1,1,0,1),.55,.0011),(plage(t,x,.03,.09,1,0),.6,.0016)); return m
+    k=mixc(t,plage(t,y,.0,.30,.55,0),k,q(.35)); k=mixc(t,plage(t,x,.040,.065,.70,0),k,tuple(min(1,v*1.35+.012) for v in c)); L(t,creuse(t,k,.03,.6,q(.18)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.50; p.inputs['Specular IOR Level'].default_value=.13; p.inputs['Sheen Weight'].default_value=0; relief(t,p,(plage(t,b,-1,1,0,1),.55,.0011),(plage(t,x,.03,.09,1,0),.6,.0016)); return m
 def obsidienne_():
     m,t,p=nt('obsidienne'); L(t,ramp(t,bruitr(t,14,4),[(.3,(.005,.005,.007)),(.7,(.020,.021,.028))]),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.13; p.inputs['Specular IOR Level'].default_value=.75; p.inputs['Coat Weight'].default_value=.6; p.inputs['Coat Roughness'].default_value=.05; relief(t,p,(bruitr(t,60,2,(1,1,3)),.30,.0016)); return m
 def pierre_j(nom='pierre_j',glyphes=False):
@@ -84,11 +85,20 @@ def frange_pan(A,p,l,mat,n=9,pas=.0055,bas_x=.30):
 def ceinture_j(A,T,z,larg,mat,ec=.010,n=3.,ep=.009,nom='ceinture'):
     """une bande à plat autour de la taille, son motif sans couture visible (elle est dans le dos)"""
     an=np.linspace(-180,180,121 if FIN else 61); K=(0,.08,.5,.92,1); G=[T.p(an,z+(k-.5)*larg,ec-(.003 if k in(0,1) else 0)) for k in K]; o=grille(nom,[[tuple(p) for p in l] for l in G],mat); bro_(o,[(n*a/360.,k) for k in K for a in an]); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=ep; m.offset=-1; return coud(maille(o),A,poids_taille(A,z))
+def gonfle(o,e):
+    """la surface d'une pièce, grossie de e : ce qu'on voit une fois l'étoffe épaissie et ses coussins poussés"""
+    from mathutils.bvhtree import BVHTree
+    return BVHTree.FromPolygons([v.co+v.normal*e for v in o.data.vertices],[tuple(f.vertices) for f in o.data.polygons])
 def collier_j(A,X,B,rx=.090,av=.128,ar=.074,r0=.0085,r1=.0135,mats=None,dos=168,pend=0.,cy=-.004,leve=.010,haut=0.):
     """un rang de perles autour du cou, qui repose sur l'habit : un ovale vu d'en haut (rx de côté, av devant, ar derrière), chaque perle descend jusqu'à toucher ; pend : le devant tombe d'autant sur la poitrine"""
     mats=mats or(X.jade,); dz=A['dz']; kx=A['kx']; S={}; ry=lambda a,i:(r0+(r1-r0)*math.cos(rad(a/2))**3)*(1. if i%2==0 or len(mats)<2 else .62)
+    Z={}
+    def sol(a):
+        a=round(a*2)/2
+        if a not in Z: c,s=cos(rad(a)),math.sin(rad(a)); h=[t.ray_cast(V((rx*kx*s,cy-(av if c>0 else ar)*c,1.475+dz+haut*(1-float(st(c,.75,.91)))+.03*(c<0))),V((0,0,-1)),.40)[0] for t in B]; Z[a]=max([q.z for q in h if q is not None] or [1.42+dz])
+        return Z[a]
     def pos(a,rr):
-        c,s=cos(rad(a)),math.sin(rad(a)); x=rx*kx*s; y=cy-(av if c>0 else ar)*c; h=[t.ray_cast(V((x,y,1.475+dz+haut*(1-float(st(c,.75,.91)))+.03*(c<0))),V((0,0,-1)),.40)[0] for t in B]; z=max([q.z for q in h if q is not None] or [1.42+dz])+rr*.6+leve
+        c,s=cos(rad(a)),math.sin(rad(a)); x=rx*kx*s; y=cy-(av if c>0 else ar)*c; z=max(sol(a+k)-.0034*abs(k) for k in range(-26,27,2))+rr*.6+leve      # le fil franchit la marche du col sans se casser : il redescend en pente douce
         if pend and c>0: z1=z-pend*c**3; y=min(y,devant_(B,x,z1)-rr*.7-leve); z=z1
         return P3_(x,y,z)
     for s in(1,-1):
@@ -179,14 +189,21 @@ def lance_j(X,l=2.20):
     O.append(tube('poignee',[(0,0,z) for z in np.linspace(.86,1.21,60)],lambda u:.0178+.0012*sin(u*180),X.cuirn,res=2)); o=_joint('lance',O)
     P=[(P3_(.018*cos(a),.018*math.sin(a),l-.585),P3_(cos(a)*.30,math.sin(a)*.30,-1),P3_(cos(a),math.sin(a),0),.150,.0145,-.05) for a in(.3,2.4,4.5)]; return _joint('lance',[o,plumes('plume',P[:2],X.pl_r,3),plumes('plume',P[2:],X.pl_v,4)])
 def ecu_j(X,r=.335,nom='bouclier'):
-    """le bouclier rond : cuir sombre, étoile de plumes rouges autour d'un visage de jade, la grecque du camp, l'ourlet de chanvre, des plumes qui pendent ; normale +Z, haut +X"""
-    b=lambda q:.046*(1-(q/r)**2); O=[revolution('disque',[(r*k,b(r*k)) for k in(1.,.85,.68,.5,.3,.12,.001)],X.cuirn,48),revolution('dos',[(.001,-.014),(r*.99,-.014),(r,.0)],X.bois_j,48)]
-    n=97 if FIN else 49; K=np.linspace(.735,.945,5); g=grille('grecque',[[(r*k*cos(a),r*k*math.sin(a),b(r*k)+.0045) for a in np.linspace(0,2*pi,n)] for k in K],X.b_cleb); bro_(g,[(4.*a/(2*pi),(k-K[0])/(K[-1]-K[0])) for k in K for a in np.linspace(0,2*pi,n)]); O.append(g)
-    O.append(corde('ourlet',[(r*1.0*cos(a),r*1.0*math.sin(a),.000) for a in np.linspace(0,2*pi,61)[:-1]],.0185,X.chanvre,3,ferme=True)); O.append(corde('ourlet',[(r*.735*cos(a),r*.735*math.sin(a),b(r*.735)+.004) for a in np.linspace(0,2*pi,49)[:-1]],.0060,X.chanvre,3,ferme=True))
-    m=masque_j(X,.072,.072,.030,X.jade,True); m.data.transform(M(((0,0,1,0),(1,0,0,0),(0,-1,0,b(0)+.006),(0,0,0,1)))); O.append(m); O.append(revolution('anneau',[(.071,b(.07)),(.074,b(.07)+.022),(.082,b(.07)+.027),(.093,b(.07)+.020),(.096,b(.07)-.002)],X.or_,40))
+    """le bouclier rond de l'image : cuir noir-vert, une étoile de larges plumes rouges, le visage de jade dans son soleil d'or clouté, la ganse du camp, le bord bandé de chanvre, dessous la frange et deux rangs de plumes ; normale +Z, haut +X"""
+    b=lambda q:.046*(1-(q/r)**2); Z_=P3_(0,0,1); R_=lambda a:P3_(cos(a),math.sin(a),0); fond=cuir_('fond_ecu',(.012,.017,.013),.55)
+    O=[revolution('disque',[(r*k,b(r*k)) for k in(1.,.85,.68,.5,.3,.12,.001)],fond,48),revolution('dos',[(.001,-.014),(r*.99,-.014),(r,.0)],X.bois_j,48),revolution('bord-cuir',[(r*.86,b(r*.86)-.002),(r*.865,b(r*.865)+.006),(r*.93,b(r*.93)+.007),(r*.97,b(r*.97)+.004)],X.cuir,64),revolution('ganse',[(r*.845,b(r*.845)-.002),(r*.848,b(r*.848)+.008),(r*.862,b(r*.862)+.010),(r*.876,b(r*.876)+.007)],X.bleu_j,64)]
+    n,m,tr=(289,11,36) if FIN else (97,7,24); G=[]      # le bord : des bandes de chanvre enroulées
+    for a in np.linspace(0,2*pi,n):
+        q=.0185*(1+.15*abs(math.sin(a*tr/2+.6*math.sin(3*a)))**.55); G.append([tuple(R_(a)*(r*.995+q*cos(e))+Z_*(q*math.sin(e)*1.05+.002)) for e in np.linspace(0,2*pi,m)])
+    O.append(grille('ourlet',G,X.chanvre))
+    mq=masque_j(X,.060,.070,.028,X.jade,True); mq.data.transform(M(((0,0,1,0),(1,0,0,0),(0,-1,0,b(0)+.010),(0,0,0,1)))); h=b(.07); O+=[mq,revolution('anneau',[(.066,h),(.068,h+.020),(.074,h+.025),(.080,h+.018),(.098,h+.014),(.104,h+.019),(.109,h+.013),(.110,h-.004)],X.or_,48)]
+    O+=[boule_('clou',tuple(R_(a)*.089+Z_*(h+.017)),.0052,X.or_,(1,1,.75),2) for a in np.linspace(0,2*pi,17)[:-1]]
     O+=[tube('poignee',[(-.085,0,-.010),(-.070,0,-.058),(.070,0,-.058),(.085,0,-.010)],.014,X.cuirn,res=2),tube('enarme',[(-.060,.150,-.010),(-.055,.150,-.075),(0,.150,-.100),(.055,.150,-.075),(.060,.150,-.010)],.016,X.cuirn,res=2)]
-    o=_joint(nom,O); Z_=P3_(0,0,1); R_=lambda a:P3_(cos(a),math.sin(a),0); et=[(R_(a)*(.080)+Z_*(b(.08)+.006+.003*(i%2)),R_(a)-Z_*.16,Z_,(.170 if i%2 else .135),.0165,-.02) for i,a in enumerate(np.linspace(0,2*pi,27)[:-1])]
-    bas=[(R_(a)*r*.985-Z_*.004,P3_(-1,.25*math.sin(a)+.06*(i%3-1),-.05),Z_,(.215 if i%3!=1 else .165),.021,.0) for i,a in enumerate(np.linspace(pi-1.05,pi+1.05,15))]; return _joint(nom,[o,plumes('plume',et,X.pl_r,6),plumes('plume',bas[::2],X.pl_v,7),plumes('plume',bas[1::2],X.pl_r,8)])
+    al=np.random.default_rng(21); L_=(r*.835-.098); et=[(R_(a)*(.096 if i%2 else .104)+Z_*(b(.10)+(.011 if i%2 else .005)),R_(a+al.uniform(-.05,.05))-Z_*(.10+.09*L_/r),Z_,L_*(1.02 if i%2 else .90)*al.uniform(.94,1.04),.0265 if i%2 else .0225,-.03) for i,a in enumerate(np.linspace(0,2*pi,31)[:-1])]
+    A_=lambda n_,o_:np.linspace(pi-o_,pi+o_,n_); de=lambda a,i,k:P3_(-1,k*math.sin(a)*1.+.05*(i%3-1),-.04)
+    vert=[(R_(a)*r*.97-Z_*.006,de(a,i,.34),Z_,.235*al.uniform(.88,1.06)*(1-.20*((a-pi)/1.2)**2),.0245,0.) for i,a in enumerate(A_(15,1.22))]; roug=[(R_(a)*r*.98+Z_*.002,de(a,i,.30),Z_,.150*al.uniform(.88,1.08),.0215,0.) for i,a in enumerate(A_(16,1.26))]
+    fr=[(R_(a)*r*1.02+Z_*.010,P3_(-1,.22*math.sin(a)+al.uniform(-.10,.10),-.10),Z_,.056*al.uniform(.85,1.12),.0062,0.) for a in A_(46,1.30)]
+    return _joint(nom,O+[plumes('plume',et,X.pl_r,6,pointue=True),plumes('plume',vert,X.pl_v,7),plumes('plume',roug,X.pl_r,8,pointue=True),plumes('plume',fr,X.frange,9)])
 def au_dos(A,X,o,objs,z=1.20,penche=0.,ec=.030):
     """un bouclier porté dans le dos (normale +Z, haut +X) : retenu par une bandoulière"""
     dz=A['dz']; h=appui(objs)[0].ray_cast(V((0,.7,z+dz)),V((0,-1,0)))[0]; y=(h.y if h is not None else .14)+ec; o.data.transform(M.Translation((0,y,z+dz))@M.Rotation(rad(penche),4,'Y')@M(((0,1,0,0),(0,0,1,0),(1,0,0,0),(0,0,0,1)))); return lie(o,A['arm'],'spine_03')

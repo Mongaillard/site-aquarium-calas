@@ -21,7 +21,7 @@ def forme():
     grossir(A,'head',TETE); [grossir(A,'hand_'+c,1.40) for c in 'lr']; [grossir(A,'foot_'+c,1.16) for c in 'lr']; A['P'][:,2]-=A['P'][A['I']['body'],2].min(); return A
 
 def corps_colosse(X):
-    A=forme(); A['tete']=TETE; A['toupet']=True; visages.prend(A,'jun-guerrier'); A['vis']['nue']=True; im=visages._image; visages._image=lambda n,b=False:im(n.replace('jun-guerrier','jun-colosse'),b)
+    A=forme(); A['tete']=TETE; A['toupet']=True; A['eclat']=.04; visages.prend(A,'jun-guerrier'); A['vis']['nue']=True; im=visages._image; visages._image=lambda n,b=False:im(n.replace('jun-guerrier','jun-colosse'),b)
     try: X.chair=visages.peau_ref(X.chair,A,True)
     finally: visages._image=im
     humain.squelette(A); B=A['B']
@@ -68,7 +68,7 @@ def epaules_c(A,X,BV,larg=.322,haut=.284,prof=.060,pente=.16,x0=.140):
             elif u>L_+arc: q=(dos,-haut+(T_-u)); no=(1.,0.); y=(T_-u)/haut
             else: g=pi*(u-L_)/arc; q=(-dos*cos(g),-dos*rond+dos*rond*math.sin(g)); no=nzv(np.array([-cos(g)*rond,math.sin(g)])); y=(L_+(haut-L_)*math.sin(g)**.8)/haut
             y=float(np.clip(y,.004,.996)); bd=float(PC.bord(np.clip(np.linspace(y-.17,y+.17,25),.02,.98)).mean()); x=s*bd; xl=np.minimum(x,bd*.955); yy=np.full(n,y); h=PC.lis(H,xl,yy); K[i]=PC.lis(C,xl,yy); Vi[i]=PC.lis(fond,xl,yy)>.5;      # le relief garde sa hauteur jusqu'au bout : le bloc finit par une arête, pas par une pente
-            e=np.maximum((h-.42)*prof,-.018); wt=float(_st(abs(no[1]),.70,.92)); e=e*(1-wt)+(ht[i]*.95-.004)*wt; K[i]=K[i]*(1-wt)+kt[i]*wt; Vi[i]&=wt<.5; f=1-.26*x**3; Q_[i]=np.outer(x*larg,dx)+np.outer(q[0]*f,[0,1.,0])+np.outer(np.full(n,q[1]),hz)+base+hz*z+np.array([0,ym-a[1],0]); N_[i]=np.array([0,no[0],0])+hz*no[1]; P[i]=Q_[i]+N_[i]*e[:,None]; J[i]=np.array([0,-no[0],0])*.045-hz*no[1]*.045
+            e=np.maximum((h-.42)*prof,-.018); wt=float(_st(abs(no[1]),.70,.92)); e=e*(1-wt)+(ht[i]*.95-.004)*wt; w_=_st(s,.90,.955); e=e*(1-w_)+.020*w_; K[i]=K[i]*(1-wt)+kt[i]*wt; Vi[i]&=wt<.5; f=1-.26*x**3; Q_[i]=np.outer(x*larg,dx)+np.outer(q[0]*f,[0,1.,0])+np.outer(np.full(n,q[1]),hz)+base+hz*z+np.array([0,ym-a[1],0]); N_[i]=np.array([0,no[0],0])+hz*no[1]; P[i]=Q_[i]+N_[i]*e[:,None]; J[i]=np.array([0,-no[0],0])*.045-hz*no[1]*.045
         if Vi.any(): i_=distance_transform_edt(Vi,return_distances=False,return_indices=True); P[Vi]=(Q_-N_*.034)[i_[0][Vi],i_[1][Vi]]; K[Vi]=K[i_[0][Vi],i_[1][Vi]]*.55      # au bord du vide, la pierre a son épaisseur : une paroi droite, pas une facette étirée
         o=nappe_('roche',P,K,X.roche,jupe=J,vide=Vi); dehors(o,base+dx*larg*.5+hz*(z-haut*.5)); w={'clavicle_'+c:.60,'upperarm_'+c:.30,'spine_03':.10}; O.append(coud(o,A,lambda q,w=w:w))
     return O
@@ -138,8 +138,11 @@ def mollets(A,X,BV):
         a,b=(np.array(q,float) for q in A['B']['calf_'+c][:2]); l=np.linalg.norm(b-a); d=(b-a)/l; w={'calf_'+c:1.}; f=lambda q,w=w:w; G=np.array([[ch=='#' for ch in r] for r in('########','.......#','.#####.#','.#...#.#','.#.###.#','.#.....#','.#######')])
         def bande_c(U,V_,th,v):
             h1,c1=cordage(U,V_,.0110,4,h=.0125); k=5; x=(th+180)/360*k*8; y=(v-.17)/.66*9-1; q=(y>=0)&(y<7); K=np.zeros(U.shape,bool); K[q]=G[y[q].astype(int),x[q].astype(int)%8]; K|=((y>-1)&(y<-.45))|((y>7.45)&(y<8)); from scipy.ndimage import gaussian_filter; K_=gaussian_filter(K.astype(float),.7); b=bruit2(U,V_,.012,7,4); m=(v<.13)|(v>.87); h2=.008-.0045*K_+.0012*b; c2=np.array((.330,.265,.180))*(1+.25*b)[...,None]*(1-K_[...,None])+np.array((.022,.019,.017))*K_[...,None]; return np.where(m,h1,h2),np.where(m[...,None],c1,c2)
-        def toile(U,V_,th,v): return cordage(U,V_,.0290,6,co=np.array((.365,.285,.180)),h=.0100,bi=.16)
-        O.append(tour_de(A,BV,a,d,(0,-1,0),.13*l,.40*l,N,60 if FIN else 26,bande_c,X.etoupe,f,'jambiere')); O.append(tour_de(A,BV,a,d,(0,-1,0),.40*l,.86*l,N,70 if FIN else 30,toile,X.etoupe,f,'toile',ec=.005))
+        def toile(U,V_,th,v):      # une bande étroite enroulée bien à plat : chaque tour recouvre le bas du précédent, un peu de travers, quelques plis serrés en travers
+            ru=lambda e,g:bruit2(U,V_,e,g,3); pas=.0265; y=(V_+.0042*np.sin(np.radians(th)*1+.6)+.0030*np.sin(np.radians(th)*2+2.1))/pas+(1 if c=='l' else -1)*th/360; i=np.floor(y); q=y-i; r=np.random.default_rng(3).uniform(-1,1,64)[(i.astype(int))%64]
+            pl=np.sin(q*2*np.pi*3.2+1.4*ru(.05,5)+r*3)*(.55+.45*ru(.06,9)); fil=np.sin(U*2*np.pi/.0024)*np.sin(V_*2*np.pi/.0024); h=.0012+.0040*np.clip(1-q,0,1)*_st(q,0,.06)+.00055*pl+.00016*fil; om=1-.60*np.exp(-q/.045)-.22*np.exp(-(1-q)/.05)
+            return h,np.array((.420,.335,.225))*((1+.15*r+.07*pl+.05*fil)*np.clip(om,.25,1))[...,None]
+        O.append(tour_de(A,BV,a,d,(0,-1,0),.13*l,.40*l,N,60 if FIN else 26,bande_c,X.etoupe,f,'jambiere')); O.append(tour_de(A,BV,a,d,(0,-1,0),.40*l,.86*l,N,70 if FIN else 30,toile,X.etoupe,f,'toile',ec=.0015))
     return O
 def masse_c(X,r=.196,z=.80):
     """la masse : un boulet de blocs taillés à visage, son col à deux anses, le manche gainé de cuir et de fibre ; la main à 0"""
@@ -163,15 +166,18 @@ def collier_c(A,X,B,Bt):
     Co=collier_j(A,X,Bt,.112,.116,.092,.0165,.0215,leve=.001,haut=.16); O=list(Co); z=sous_collier(Co,.052); O.append(pendentif(A,X,B,medaille(X,.056),z+.004,.014))
     for s in(1,-1): b=carre_jade(X,.030,.029,.020); b.data.transform(M.Rotation(s*.22,4,'Y')); O.append(pendentif(A,X,B,b,z+.040,.013,s*.082))
     return O
-def carrure(A,O,k=.085):
+def carrure(A,O,k=.085,kj=.115):
     """la tête large de l'image : tout ce qui est au-dessus du cou s'élargit un peu, d'un seul tenant (peau, yeux, cheveux, bijoux d'oreille)"""
     z0,z1=float(A['B']['head'][0][2])-.015,float(A['B']['head'][0][2])+.045
-    def f(P): P=P.reshape(-1,3); P[:,0]*=1+k*np.clip((P[:,2]-z0)/(z1-z0),0,1)*(np.abs(P[:,0])<.30); return P.ravel()
+    from poils_neufs import _lieu; q_=_lieu(A); zm=float(q_(0,492,1600)[2]); zb=float(q_(0,556,1600)[2]); ya,yb=float(q_(0,0,1650)[1]),float(q_(0,0,1800)[1])      # la mâchoire : large et lourde à l'angle, le menton un peu descendu
+    def f(P):
+        P=P.reshape(-1,3); pr=np.abs(P[:,0])<.30; P[:,0]*=1+k*np.clip((P[:,2]-z0)/(z1-z0),0,1)*pr
+        g=np.exp(-((P[:,2]-zm)/.034)**2)*np.clip((yb-P[:,1])/(yb-ya),0,1)*pr; P[:,0]*=1+kj*g; return P.ravel()
     for o in O:
         if o.type=='MESH': v=o.data.vertices; q=np.empty(len(v)*3); v.foreach_get('co',q)
         elif o.type=='CURVES': v=o.data.points; q=np.empty(len(v)*3); v.foreach_get('position',q)
         else: continue
-        if len(q) and q.reshape(-1,3)[:,2].max()>z0 and not o.name.startswith(('roche','perles')): v.foreach_set('co' if o.type=='MESH' else 'position',f(q).astype('f4')); o.data.update_tag()
+        if len(q) and q.reshape(-1,3)[:,2].max()>z0 and not o.name.startswith(('roche','perles','pans','folles')): v.foreach_set('co' if o.type=='MESH' else 'position',f(q).astype('f4')); o.data.update_tag()
 def colosse_j(X):
     """le colosse : torse nu et peint de clés noires, épaules de pierre en têtes de jaguar, grand masque de jade à la ceinture, pagne du camp sur les cuisses nues, la masse de pierre"""
     matieres_jungle(X); import jaguar_harnais as JH; X.sculpte=getattr(X,'sculpte',None) or sculpte_m('sculpte'); matieres_colosse(X); X.b_pagnec=tisse_('b_pagnec_j','jun-pagne-c'); X.equipe.append(X.b_pagnec)
@@ -187,4 +193,4 @@ def colosse_j(X):
     O.append(pan_s(A,X,180,.125,.480,ec=.022,mat=X.b_pagnec,uv=(0,1,0,1),evase=.10)); P=pan_brode(A,X,appui([cu]),.455,X.b_pagnec,.112,ec=.034,zh=zc-.040,evase=.04); O+=[P,frange_pan(A,P,.092,X.frange,pas=.0065)]
     for i,(a,l,n) in enumerate(((66,.36,8),(-66,.36,8),(108,.36,7),(-108,.36,7),(150,.32,5),(-150,.32,5))): O.extend(plumes_hanche(A,X,Ta,a,zc-.045,l,n,i))
     O+=languettes(A,X,Ta,zc,(43,-43))+ceinture_c(A,X,Ta,zc+.010)+collier_c(A,X,BV,Bt)+epaules_c(A,X,BV)+manchettes(A,X,BV)+mollets(A,X,BV)+sandales(A,X,False,X.cuirn)
-    O+=visage(A,X)+cheveux_s(A,X)+bijoux(A,X); carrure(A,O); A['outils']={'pic':masse_c(X)}; A['O']=O; return A
+    from poils_jungle import sourcils_c; O+=visage(A,X)+cheveux_s(A,X)+sourcils_c(A)+bijoux(A,X); carrure(A,O); A['outils']={'pic':masse_c(X)}; A['O']=O; return A
