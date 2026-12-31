@@ -14,7 +14,7 @@ class Peau:
     def a(s,t,j=None): j=slice(None) if j is None else j; return (s.TOUT[t][s.I[j]]*s.W[j][...,None]).sum(1)+s.ec[j]
     def garde(s,k):      # k : les facettes gardées
         v,t=compacte(s.T[k]); return Peau(s.V[v],t,s.I[v],s.W[v],s.TOUT)
-def peau_de(L,TOUT,h,R,reste=.0015,poil_h=None):
+def peau_de(L,TOUT,h,R,reste=.0015,poil_h=None,cote=None):
     """L : [(pièce, place de son premier point dans TOUT)]"""
     P=[];I=[];W=[];poils=[];bI=[]
     for q,d in L:
@@ -22,8 +22,12 @@ def peau_de(L,TOUT,h,R,reste=.0015,poil_h=None):
         i,w=semis(q.Y[0],q.T,h*.7); P.append((q.Y[0][i]*w[...,None]).sum(1)); I.append(i+d); W.append(w)
     if P: P,I,W=epure(np.concatenate(P),h*.45,np.concatenate(I),np.concatenate(W))
     else: P,I,W=np.zeros((0,3)),np.zeros((0,3),int),np.zeros((0,3))
-    V,T,pr=enveloppe(P,h,R,poils,reste); V=lisse(V,T,2); vi=np.zeros((len(V),3),int); vw=np.zeros((len(V),3)); m=pr>=0; vi[m]=I[pr[m]]; vw[m]=W[pr[m]]
-    if (~m).any(): bI=np.concatenate(bI); _,j=cKDTree(TOUT[0][bI]).query(V[~m],3,workers=2); vi[~m]=bI[j]; vw[~m]=1/3
+    cp=cote[I[np.arange(len(I)),W.argmax(1)]] if cote is not None and len(I) else None; cq=[cote[b][cKDTree(TOUT[0][b]).query(p[:,p.shape[1]//2],workers=2)[1]] for p,b in zip(poils,bI)] if cote is not None else None; V,T,pr=enveloppe(P,h,R,poils,reste,cp,cq); V=lisse(V,T,2); vi=np.zeros((len(V),3),int); vw=np.zeros((len(V),3)); m=pr>=0; vi[m]=I[pr[m]]; vw[m]=W[pr[m]]
+    if (~m).any():
+        bI=np.concatenate(bI); cb=cote[bI] if cote is not None else np.zeros(len(bI),int); v=np.flatnonzero(~m)
+        for c in(1,-1):      # (le poil d'une jambe ne suit jamais l'autre)
+            a=v[(V[v,0]>0)==(c>0)]; b=bI[cb!=-c]
+            if len(a) and len(b)>=3: _,j=cKDTree(TOUT[0][b]).query(V[a],3,workers=2); vi[a]=b[j]; vw[a]=1/3
     p=Peau(V,T,vi,vw,TOUT); p.poil=~m; return p
 def visibles(peaux,ts,hauts=(17,38,60,82),tours=12,case=.009):
     """pour chaque point de chaque peau : dans quelle part des images et des côtés le voit-on ? (chaque image, vue tout autour, à plusieurs hauteurs)"""
@@ -68,8 +72,8 @@ def leger(R,facettes=4000,plafond=45,h=None,bavard=dit):
     grand=float(max(np.ptp(np.concatenate([q.Y[0] for q in R.pieces if not q.outil]),0))); h=h or max(.0048,grand/520); comble=max(COMBLE,1.9*h)      # (un navire n'a pas besoin du grain d'un visage)
     TOUT=np.concatenate([q.Y for q in R.pieces],1); d=0
     for q in R.pieces: q.debut=d; d+=q.Y.shape[1]; q.Y=TOUT[:,q.debut:d]
-    G=familles(R); F=[[i for i in G if G[i]==g] for g in dict.fromkeys(G.values())]; outils=sorted({q.outil for q in R.pieces if q.outil}); ts=list(range(1,R.n)); peaux=[]
-    for l in F: p=peau_de([(R.pieces[i],R.pieces[i].debut) for i in l],TOUT,h,comble); p.pieces=l; p.outil=None; peaux.append(p); bavard('peau',len(p.T),'facettes :',','.join(sorted({R.pieces[i].nom for i in l}))[:150])
+    G=familles(R); F=[[i for i in G if G[i]==g] for g in dict.fromkeys(G.values())]; outils=sorted({q.outil for q in R.pieces if q.outil}); ts=list(range(1,R.n)); peaux=[]; cote=jambes(R,TOUT)
+    for l in F: p=peau_de([(R.pieces[i],R.pieces[i].debut) for i in l],TOUT,h,comble,cote=cote); p.pieces=l; p.outil=None; peaux.append(p); bavard('peau',len(p.T),'facettes :',','.join(sorted({R.pieces[i].nom for i in l}))[:150])
     # ce qu'on ne voit jamais, sous aucun angle, dans aucun geste, s'en va
     tv=[ts[i] for i in np.unique(np.linspace(0,len(ts)-1,14).astype(int))]; VI=visibles(peaux,tv); rep=reperes(R); corps=[]; poids=[]
     for p,v in zip(peaux,VI):
@@ -106,8 +110,8 @@ def fine(R,facettes=45000,h=.0032,comble=.0062,bavard=dit):
     """la même chose pour la version à conserver : la peau serrée de près, dix fois plus de facettes, sans rien sacrifier au loin"""
     TOUT=np.concatenate([q.Y for q in R.pieces],1); d=0
     for q in R.pieces: q.debut=d; d+=q.Y.shape[1]; q.Y=TOUT[:,q.debut:d]
-    G=familles(R); F=[[i for i in G if G[i]==g] for g in dict.fromkeys(G.values())]; outils=sorted({q.outil for q in R.pieces if q.outil}); ts=list(range(1,R.n)); peaux=[]; rep=reperes(R); L=[]
-    for l in F: p=peau_de([(R.pieces[i],R.pieces[i].debut) for i in l],TOUT,h,comble); p.pieces=l; p.outil=None; peaux.append(p); bavard('peau',len(p.T),'facettes')
+    G=familles(R); F=[[i for i in G if G[i]==g] for g in dict.fromkeys(G.values())]; outils=sorted({q.outil for q in R.pieces if q.outil}); ts=list(range(1,R.n)); peaux=[]; cote=jambes(R,TOUT); rep=reperes(R); L=[]
+    for l in F: p=peau_de([(R.pieces[i],R.pieces[i].debut) for i in l],TOUT,h,comble,cote=cote); p.pieces=l; p.outil=None; peaux.append(p); bavard('peau',len(p.T),'facettes')
     VI=visibles(peaux,[ts[i] for i in np.unique(np.linspace(0,len(ts)-1,14).astype(int))]); corps=[]
     for p,v in zip(peaux,VI):
         k=(v[p.T]>.002).any(1); k&=grands(p.T,k,p.V,.0003); m=np.zeros(len(p.V),bool)

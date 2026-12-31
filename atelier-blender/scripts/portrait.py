@@ -21,6 +21,7 @@ def tenue_(nom,C,p):
     if nom in PORTE and getattr(C,'epaulee',None): C.epaulee={**C.epaulee,'prise':float(os.environ.get('PRISE',PORTE[nom]))}
     nom=MV.TROUPES[nom].get('base',nom)
     if nom=='arbaletrier': return MV.arbalete(C,{**__import__('mouvements4')._B0,**p})
+    if nom=='pavoisier' and p.get('montre')==('pavois',): p={**{k:v for k,v in MV._P0.items() if k[:5]!='outil'},**p}; return (p,*C.pose(p))      # (la main droite libre, l'arme rangée)
     if nom in('pavoisier','frondeur'): return (MV._pav if nom=='pavoisier' else MV.fronde)(C,{**(MV._P0 if nom=='pavoisier' else MV._F0),**p})
     if nom=='sapeur' and 'hampe' in p: r=MV.baton(C,{**MV._R0,**p,'main_l':('pend',16,2,16)}); return r
     if nom=='sapeur': p=dict(p); m_,a_,q_=p.pop('pic',((-.245,-.255,1.185),(41,186),.20)); return MV._pic(C,{**MV._S0,**p},m_,a_,q_,main_l=('pend',16,2,16))

@@ -1,5 +1,5 @@
 # jungle_gestes.py : les gestes propres aux Océlans : la sarbacane, portée droite au repos, amenée aux lèvres à deux mains, soufflée d'un coup.
-from mouvements5 import *; from mouvements import *
+from mouvements5 import *; from mouvements5 import _P0,_suite,_pav,_pavois_tombe,_G; from mouvements import *
 LONG_S=1.46      # de l'embouchure (z=0) à la bouche du tube
 LEVRES=(.0,-.112,-.034)      # les lèvres, vues de l'articulation de la tête (à l'échelle d'une tête de .172)
 def sarbacane(C,p,dard=0):
@@ -65,3 +65,14 @@ def lancer_l(C,t,f=courbe(_cles([(a,{**_JJ,**p}) for a,p in _plein(LAN)]))): ret
 _TL=[(0,{**_GJ,**LAN[0][1]}),(.28,dict(bassin=(.02,.10,-.10),bassin_r=(-9,3,-6),dos=(-16,5,-2),regard=(-10,6,18),outil_p=(-.41,-.08,1.04),outil_a=(108,-200),vise_t=(4,34),ecu=((.255,-.200,1.220),(.25,-1,.20),(.10,.05,1)))),(.6,dict(bassin=(.01,.06,-.09),bassin_r=(5,1,-12),dos=(12,2,-4),regard=(14,2,8),outil_p=(-.335,-.220,1.010),outil_a=(102,-196),vise_t=(4,34),ecu=((.215,-.330,1.080),(.10,-1,.02),(.05,-.08,1)))),(1,{**_GJ,**LAN[0][1]})]
 def touche_lan(C,t,f=courbe(_cles(_TL),False)): return _l(C,deplie(f(t)))
 GESTES_LAN={'marche':dict(n=16,duree=1.0,f=marche_lan,foulee=1.28),'repos':dict(n=12,duree=2.4,f=garde_lan),'attaque':dict(n=16,duree=1.35,f=lancer_l,lacher=.54),'touche':dict(n=5,duree=.4,f=touche_lan,boucle=False),'mort':dict(n=13,duree=1.2,f=mourir(('epee','bouclier')),boucle=False)}
+# ---- le porte-pavois : comme les autres derrière son mur ; à l'attaque il écarte le pavois, lève la hache par-dessus l'épaule et l'abat
+_PV={**_P0,'pied_l':(.03,-.26,0,8,0),'pied_r':(-.06,.22,0,-38,8),'tranchant':(.15,-.62,-.62)}
+_HV=[(0,{**_PV,'regard':(6,0,0),'outil_p':(-.355,-.225,1.045),'outil_a':(62,-16)}),
+ (.26,dict(bassin=(-.015,.07,-.085),bassin_r=(-2,0,-26),dos=(-7,0,-20),regard=(8,0,14),outil_p=(-.365,.060,1.475),outil_a=(118,-14),tranchant=(.10,-.95,.30),ecu=((.13,-.42,.955),(.06,-1,.05),(0,.05,1)))),
+ (.38,dict(bassin=(.005,-.04,-.105),bassin_r=(9,0,-6),dos=(13,0,-2),regard=(6,0,2),outil_p=(-.300,-.340,1.455),outil_a=(66,2),tranchant=(.06,-.80,-.60),ecu=((.21,-.40,.955),(.36,-1,.05),(0,.05,1)))),
+ (.46,dict(bassin=(.02,-.10,-.125),bassin_r=(13,0,6),dos=(23,0,14),regard=(4,0,-8),outil_p=(-.165,-.570,1.075),outil_a=(-8,6),tranchant=(.05,-.12,-1),ecu=((.27,-.34,.95),(.60,-1,.05),(0,.05,1)))),
+ (.56,dict(bassin=(.02,-.105,-.13),dos=(25,0,15),outil_p=(-.150,-.565,.990),outil_a=(-22,8),tranchant=(.05,-.35,-.94))),
+ (.80,dict(bassin=(.01,-.02,-.10),bassin_r=(7,0,-10),dos=(11,0,2),regard=(5,0,-2),outil_p=(-.300,-.350,1.030),outil_a=(40,-8),tranchant=(.15,-.62,-.62),ecu=((.18,-.39,.91),(.24,-1,.05),(0,.05,1))))]
+_HV.append((1,dict(_HV[0][1])))
+def hache_pavois(C,t,f=courbe(_suite(_HV),False)): return _pav(C,deplie(f(t)))
+GESTES_PVJ=_G(dict(f=marche_pavois,foulee=1.16),garde_pavois,dict(n=14,duree=1.05,f=hache_pavois,lacher=.46,garde=True),touche_pavois,_pavois_tombe())

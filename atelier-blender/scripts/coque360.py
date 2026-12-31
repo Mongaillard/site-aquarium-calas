@@ -51,20 +51,44 @@ def dehors(U,niveau=0.):
 def bande_(m,r):
     """les cases à moins de r cases d'une case pleine"""
     return nd.distance_transform_edt(~m)<=r
-def enveloppe(pts,h,R,poils=(),reste=.0015):
+def jambes(R,TOUT):
+    """pour chaque point relevé : 1 s'il suit la jambe gauche, -1 la droite, 0 ni l'une ni l'autre (une jupe, une culotte). None sans jambes"""
+    os_={k[1]:v for k,v in R.os.items() if k[0]=='squelette'}; J={c:[b+c for b in('thigh_','calf_','foot_') if b+c in os_] for c in 'lr'}
+    if len(J['l'])<3 or len(J['r'])<3 or 'pelvis' not in os_: return None
+    ts=np.unique(np.linspace(1,R.n-1,min(R.n-1,10)).astype(int)); X=TOUT[0].astype('f4')
+    def ecart(b):
+        e=np.zeros(len(X),'f4')
+        for t in ts: M=os_[b][t]@np.linalg.inv(os_[b][0]); e+=np.linalg.norm(X@M[:3,:3].T.astype('f4')+M[:3,3].astype('f4')-TOUT[t],axis=1)
+        return e/len(ts)
+    g,d=(np.minimum.reduce([ecart(b) for b in J[c]]) for c in 'lr'); m=ecart('pelvis'); return ((g<.35*np.minimum(d,m))&(X[:,0]>0)).astype('i1')-((d<.35*np.minimum(g,m))&(X[:,0]<0)).astype('i1')
+def enveloppe(pts,h,R,poils=(),reste=.0015,cp=None,cq=None):
     """la peau vue du dehors : on gonfle la matière de R mètres, on garde le contour, et on le dégonfle d'autant — les creux plus étroits que 2R (sous un lacet, entre deux doigts) restent comblés.
-    pts : points semés ; poils : listes de brins. Rend sommets, facettes, le point semé le plus proche de chacun (ou -1 : du poil)"""
-    champs=[masse(q,h) for q in poils]; m_=R+5*h; lo=np.min(([pts.min(0)] if len(pts) else [])+[o for _,o in champs],0)-m_; hi=np.max(([pts.max(0)] if len(pts) else [])+[o+np.array(c.shape)*h for c,o in champs],0)+m_; n=np.ceil((hi-lo)/h).astype(int)+1; loin=np.float32(R+2.5*h); U=np.full(n,loin,'f4'); ep=.85*h
+    pts : points semés ; poils : listes de brins ; cp, cq : de quelle jambe sont chaque point, chaque brin — deux grosses bottes qui se frôlent ne se soudent pas. Rend sommets, facettes, le point semé le plus proche de chacun (ou -1 : du poil)"""
+    cp=np.zeros(len(pts),int) if cp is None else np.asarray(cp); cq=[np.zeros(len(q),int) for q in poils] if cq is None else cq; bouts=[c for c in(1,-1) if (cp==c).sum()+sum((x==c).sum() for x in cq)>300]; bouts=bouts if len(bouts)==2 else []; cp,cq=(cp,cq) if bouts else (cp*0,[x*0 for x in cq])
+    champs=[(*masse(q[x==c],h),c) for q,x in zip(poils,cq) for c in(0,*bouts) if (x==c).sum()>(30 if c else 0)]; m_=R+5*h; lo=np.min(([pts.min(0)] if len(pts) else [])+[o for _,o,_ in champs],0)-m_; hi=np.max(([pts.max(0)] if len(pts) else [])+[o+np.array(c.shape)*h for c,o,_ in champs],0)+m_; n=np.ceil((hi-lo)/h).astype(int)+1; loin=np.float32(R+2.5*h); ep=.85*h; U_={}; r=R-ep
+    for k in(0,*bouts):
+        U=np.full(n,loin,'f4'); P=pts[cp==k] if len(pts) else pts
+        if len(P):
+            i=np.round((P-lo)/h).astype(int); m=np.zeros(n,bool); m[tuple(i.T)]=True; m=bande_(m,R/h+2.4); c=np.argwhere(m); d,_=cKDTree(P).query(c*h+lo,workers=2,distance_upper_bound=float(loin)); U[m]=np.minimum(d,loin).astype('f4')
+        for g,o,x in champs:      # (chaque masse de poil a sa grille : on la replace sur la nôtre)
+            if x!=k: continue
+            q=np.round((o-lo)/h).astype(int); d=(o-lo)/h-q; g=nd.shift(g,d,order=1,mode='nearest') if np.abs(d).max()>.02 else g; s=tuple(slice(a,a+y) for a,y in zip(q,g.shape)); U[s]=np.minimum(U[s],g)
+        U_[k]=U
+    def ferme(U):      # gonflée, puis dégonflée ; négatif dedans
+        if not (U<R).any(): return np.full(n,np.float32(r))
+        V,_,e=dehors(U,R); t2=cKDTree(V); m=~e; m&=bande_(e,R/h+2.5); c=np.argwhere(m); d,_=t2.query(c,workers=2); W=np.where(e,np.float32(r),np.float32(-2*h)); W[m]=np.maximum(r-d*h,-2*h); return W
+    W=ferme(U_[0]); xs=(lo[0]+np.arange(n[0])*h)[:,None,None]
+    for k in bouts: W=np.minimum(W,np.maximum(ferme(np.minimum(U_[0],U_[k])),(.6*h-k*xs).astype('f4')))
+    V,T,_=dehors(W); V=V*h+lo
+    G=np.stack([nd.map_coordinates(x,((V-lo)/h).T,order=1) for x in np.gradient(nd.gaussian_filter(W,.7))],1); G/=np.maximum(np.linalg.norm(G,axis=1,keepdims=True),1e-9); V=lisse(V,T,2); V=V-G*(ep-reste); pr=np.full(len(V),-1); cv=np.where(V[:,0]>0,1,-1) if bouts else np.zeros(len(V),int)
     if len(pts):
-        i=np.round((pts-lo)/h).astype(int); m=np.zeros(n,bool); m[tuple(i.T)]=True; m=bande_(m,R/h+2.4); c=np.argwhere(m); t=cKDTree(pts); d,_=t.query(c*h+lo,workers=2,distance_upper_bound=float(loin)); U[m]=np.minimum(d,loin).astype('f4')
-    for g,o in champs:      # (chaque masse de poil a sa grille : on la replace sur la nôtre)
-        q=np.round((o-lo)/h).astype(int); d=(o-lo)/h-q; g=nd.shift(g,d,order=1,mode='nearest') if np.abs(d).max()>.02 else g; s=tuple(slice(a,a+x) for a,x in zip(q,g.shape)); U[s]=np.minimum(U[s],g)
-    V,_,e=dehors(U,R); t2=cKDTree(V); m=~e; m&=bande_(e,R/h+2.5); c=np.argwhere(m); d,_=t2.query(c,workers=2); r=R-ep; W=np.where(e,np.float32(r),np.float32(-2*h)); W[m]=np.maximum(r-d*h,-2*h); V,T,_=dehors(W); V=V*h+lo
-    G=np.stack([nd.map_coordinates(x,((V-lo)/h).T,order=1) for x in np.gradient(nd.gaussian_filter(W,.7))],1); G/=np.maximum(np.linalg.norm(G,axis=1,keepdims=True),1e-9); V=lisse(V,T,2); V=V-G*(ep-reste); pr=np.full(len(V),-1)
-    if len(pts):
-        d,j=t.query(V,workers=2); m=np.ones(len(V),bool)
-        for g,o in champs: q=((V-o)/h).T; m&=~(nd.map_coordinates(g,q,order=1,mode='constant',cval=9.)<np.minimum(d-.001,.004))
-        pr[m]=j[m]
+        for k in bouts or [0]:
+            v=np.flatnonzero(cv==k); i=np.flatnonzero(cp!=-k) if bouts else np.arange(len(pts))
+            if not len(v) or not len(i): continue
+            d,j=cKDTree(pts[i]).query(V[v],workers=2); m=np.ones(len(v),bool)
+            for g,o,x in champs:
+                if x in(0,k): q=((V[v]-o)/h).T; m&=~(nd.map_coordinates(g,q,order=1,mode='constant',cval=9.)<np.minimum(d-.001,.004))
+            pr[v[m]]=i[j[m]]
     return V,T,pr
 def lisse(V,T,tours=2,fige=None):
     """les marches des petits cubes s'effacent (sans que rien ne rétrécisse : un pas dedans, un pas dehors)"""
