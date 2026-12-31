@@ -8,11 +8,14 @@
 // premier : il obtient le même monde. Personne n'avance plus vite que les
 // tours, et le relais ne sait rien du jeu.
 //
-// Un téléphone reçoit les tours par à-coups. On en garde donc quelques pas
-// d'avance (`voulue`), et l'on joue un rien plus vite ou plus lentement pour
-// s'y tenir. À la moindre famine — plus rien à jouer —, l'avance voulue monte
-// d'un pas ; quand tout va bien, elle redescend : chacun a le plus petit retard
-// que son réseau permet.
+// Un téléphone reçoit les tours par à-coups : le Wi-Fi s'endort, la 4G hoquette.
+// On joue donc un peu après l'heure du relais — le `decalage` —, juste assez
+// pour que le tour le plus en retard soit déjà là quand on en a besoin. Ce
+// retard-là se mesure à chaque tour, et l'on s'en souvient : un hoquet d'il y a
+// une minute reviendra (`crete` ne s'oublie que doucement). On s'y tient en
+// jouant un rien plus vite ou plus lentement. Un tour manque quand même ? On
+// ralentit avec ce qui reste au lieu de s'arrêter net : l'œil ne pardonne pas
+// une image figée, il ne voit pas une foulée un peu longue.
 //
 // Très en retard (retour après une coupure, application rouverte), on joue
 // autant de pas que l'image le permet, sans la figer : c'est le rattrapage.
@@ -29,7 +32,11 @@ import { PAS_PAR_TOUR, TOURS_PAR_EMPREINTE, JEUX, nomLisible } from './salon-for
 import { txt } from './langue.js';
 
 const DT = 1 / TICKS_PER_SECOND;
-const AVANCE_MIN = 1, AVANCE_MAX = 16;   // l'avance que l'on garde, en pas : ce qui reste à jouer quand un tour arrive
+const DECALAGE_MIN = 25, DECALAGE_MAX = 450;   // millisecondes : au moins une image et demie ; au-delà, l'on préfère une pause rare à des ordres qui traînent
+const CRETE_AU_DEPART = 130;             // le retard que l'on prête au réseau avant de le connaître
+const OUBLI = 150000;                    // … et en combien de temps un hoquet compte pour deux fois moins
+const ETIRER = 1;                        // moins de pas que cela devant soi, un tour en retard : on ralentit
+const TOURS_PAR_RELEVE = 66;             // l'heure du relais se lit sur les tours les plus rapides des trois derniers relevés (dix secondes chacun)
 const EN_RETARD = 40;                    // plus de pas en attente que cela : on rattrape
 const GRAND_RETARD = 200;                // … et de là, l'écran le dit, et le calcul passe avant l'image
 const ENTRE_DEUX_ENVOIS = 100;           // millisecondes : les ordres donnés d'un même geste partent ensemble
@@ -75,8 +82,10 @@ export class PartieEnLigne {
     this.tour = 0;                // celui que l'on joue
     this.pas = 0;                 // … et combien de ses pas sont faits
     this.reste = 0;               // secondes de jeu en attente : moins d'un pas
-    this.voulue = 2; this.avanceLissee = 3.5; this.sansFamine = 0; this.affame = false;
-    this.amorce = true;           // au départ et après un arrêt : on laisse d'abord l'avance se faire
+    this.releves = [];            // pour chaque relevé, l'heure la plus tôt où un tour est venu (ramenée au tour 0)
+    this.crete = CRETE_AU_DEPART; this.vieilleCrete = maintenant();   // le pire retard d'un tour, et depuis quand on l'oublie
+    this.affame = false;
+    this.amorce = true;           // au départ et après un arrêt : on laisse d'abord le décalage se faire
     this.rattrape = null;         // { fait, total } pendant un rattrapage
     this.n = depart.n || 0;       // le numéro de mon dernier ordre
     this.donnes = new Map();      // mes ordres pas encore revenus : numéro -> { ordre, suite, quand }
@@ -89,7 +98,7 @@ export class PartieEnLigne {
     this.finie = null;            // ce que nous avons dit au relais de la fin
     this.verdict = null;          // … et ce qu'il en dit, lui
     this.empreintes = [];         // les nôtres : [tour, empreinte]
-    this.mesures = { recus: 0, ordres: 0, delais: [], famines: 0, rattrapages: [] };
+    this.mesures = { recus: 0, ordres: 0, delais: [], famines: 0, fige: 0, joue: 0, crete: 0, rattrapages: [], images: 0, lentes: 0, pireImage: 0, pireCalcul: 0 };   // (fige, joue : des secondes ; les images et le calcul : des millisecondes)
   }
 
   /** Le monde de cette partie, fait avec `optionsDuMonde(depart)`. */
@@ -98,6 +107,14 @@ export class PartieEnLigne {
   get place() { return this.depart.toi; }
   /** Pas reçus et pas encore joués. */
   get avance() { return (this.recus - this.tour) * PAS_PAR_TOUR - this.pas; }
+  /** Où en est le jeu, en millisecondes depuis le tour 0 ; et quelle heure il était, ici, quand le relais a fermé ce tour-là (au trajet près). */
+  get position() { return (this.tour * PAS_PAR_TOUR + this.pas + this.reste / DT) * DT * 1000; }
+  get origine() { return this.releves.length ? Math.min(...this.releves) : null; }
+  /** De combien l'on joue après le tour le plus rapide, en millisecondes ; et de combien l'on voudrait. (Un pas se joue à sa fin : on a cinquante millisecondes de grâce.) */
+  get decalage() { const o = this.origine; return o === null ? 0 : this.maintenant() - o - this.position; }
+  get voulu() { return Math.max(DECALAGE_MIN, Math.min(DECALAGE_MAX, this.crete - DT * 1000 + 25)); }
+  /** Le même, en pas entiers : où s'arrête un rattrapage. */
+  get voulue() { return Math.ceil(this.voulu / (DT * 1000)) + 1; }
   /** La partie est-elle arrêtée pour de bon, ici ? */
   get arretee() { return !!this.divergence || !!this.rompue || !!(this.world && this.world.gameOver); }
 
@@ -106,7 +123,7 @@ export class PartieEnLigne {
   recevoir(m) {
     switch (m.m) {
       case 'partez': this.partie = true; break;
-      case 't': this.partie = true; if (m.t === this.recus) this.ranger(m.t, m.o); break;
+      case 't': this.partie = true; if (m.t === this.recus) { this.chronometrer(m.t); this.ranger(m.t, m.o); } break;
       case 'journal':
         // Ce qui a manqué pendant une coupure. Entre `de` et `a`, un tour qui n'y figure pas est un tour sans ordre.
         if (m.a > 0) this.partie = true;
@@ -115,12 +132,23 @@ export class PartieEnLigne {
         this.recus = Math.max(this.recus, m.a);
         break;
       case 'attente': this.enAttente = { qui: m.qui, depuis: this.maintenant() }; break;
-      case 'reprise': this.enAttente = null; this.amorce = true; break;
+      case 'reprise': this.enAttente = null; this.reamorcer(); break;   // (le relais a remis son horloge à l'heure)
       case 'divergence': this.divergence = { tour: m.tour, empreintes: m.empreintes, detail: this.world ? empreinteDetaillee(this.world) : null, ici: this.tour }; this.enAttente = null; break;
       case 'fin': this.verdict = m; this.enAttente = null; break;
       case 'erreur': if (m.quoi === 'ordre') this.revenu(m.n, null); break;
     }
   }
+
+  /** Un tour vient d'arriver à son heure, ou en retard : de combien ? */
+  chronometrer(t) {
+    const h = this.maintenant(), depart = h - t * PAS_PAR_TOUR * DT * 1000, vide = !this.releves.length;
+    if (vide || t % TOURS_PAR_RELEVE === 0) { this.releves.push(depart); if (this.releves.length > 3) this.releves.shift(); }
+    else this.releves[this.releves.length - 1] = Math.min(this.releves[this.releves.length - 1], depart);
+    this.crete *= 0.5 ** ((h - this.vieilleCrete) / OUBLI); this.vieilleCrete = h;
+    this.crete = Math.max(this.crete, Math.min(DECALAGE_MAX, depart - this.origine));
+    this.mesures.crete = Math.max(this.mesures.crete, Math.round(depart - this.origine));
+  }
+  reamorcer() { this.amorce = true; this.releves = []; }
 
   ranger(t, ordres) {
     this.recus = t + 1;
@@ -197,25 +225,22 @@ export class PartieEnLigne {
     if (!this.world || this.arretee) return 0;
     let faits = 0;
     if (this.avance > EN_RETARD || this.rattrape) faits = this.rattraper(budget);
-    else if (this.amorce && !this.enAttente && this.avance <= this.voulue) { /* encore un tour ou deux */ }
+    else if (this.amorce && !this.enAttente && !this.verdict && this.decalage < this.voulu) { /* encore un instant */ }
     else {
       this.amorce = false;
-      this.avanceLissee += (this.avance - this.avanceLissee) * Math.min(1, dt * 1.5);
-      // (Les tours arrivent par trois pas : l'avance moyenne est un pas et demi au-dessus de la plus basse.)
-      const ecart = this.avanceLissee - this.voulue - 1.5, vitesse = 1 + Math.max(-0.12, Math.min(0.3, ecart * 0.05));
+      const ecart = this.decalage - this.voulu, enReserve = this.avance - this.reste / DT, origine = this.origine;
+      let vitesse = 1 + Math.max(-0.12, Math.min(0.3, ecart / 1500));
+      // Le tour suivant tarde plus que d'habitude, et l'on touche au fond : on étire ce qui reste à jouer.
+      if (origine !== null && this.maintenant() - origine - this.recus * PAS_PAR_TOUR * DT * 1000 > 30) vitesse = Math.min(vitesse, Math.max(0.3, enReserve / ETIRER));
       this.reste += dt * vitesse;
       while (this.reste >= DT && this.avance > 0 && !this.arretee) { this.jouerUnPas(); this.reste -= DT; faits++; }
       if (this.reste >= DT) {
-        // Famine : tout ce qui est arrivé est joué. L'image tient la pose, et l'on se donne un peu plus d'avance.
+        // Famine : tout ce qui est arrivé est joué. L'image tient la pose.
         this.reste = DT * 0.999;
         if (this.enAttente) this.amorce = true;
-        else if (!this.affame) { this.affame = true; this.mesures.famines++; this.voulue = Math.min(AVANCE_MAX, this.voulue + 1); }
-        this.sansFamine = 0;
-      } else {
-        if (this.avance > 0) this.affame = false;
-        this.sansFamine += dt;
-        if (this.sansFamine > 15 && this.voulue > AVANCE_MIN) { this.voulue--; this.sansFamine = 0; }
-      }
+        else { this.mesures.fige += dt; if (!this.affame) { this.affame = true; this.mesures.famines++; } }
+      } else if (this.avance > 0) this.affame = false;
+      if (!this.enAttente) this.mesures.joue += dt;
     }
     this.accuser();
     return faits;
@@ -234,7 +259,7 @@ export class PartieEnLigne {
     this.rattrape.total = Math.max(this.rattrape.total, this.rattrape.fait + this.avance);
     if (this.avance <= this.voulue || this.arretee) {
       this.mesures.rattrapages.push({ pas: this.rattrape.fait, ms: this.maintenant() - this.rattrape.depuis });
-      this.rattrape = null; this.amorce = false; this.reste = 0; this.avanceLissee = this.voulue + 1.5; this.sansFamine = 0;
+      this.rattrape = null; this.amorce = false; this.reste = 0;
     }
     return faits;
   }
@@ -284,11 +309,28 @@ export class PartieEnLigne {
     this.envoyer(this.finie);
   }
 
+  /** L'écran a montré une image `ecoule` millisecondes après la précédente, dont `calcul` pour la simulation : l'à-coup vient-il du réseau, ou du téléphone ? */
+  noterImage(ecoule, calcul) {
+    const m = this.mesures;
+    if (!this.partie || this.enAttente || this.rattrape || this.arretee || ecoule > 2000 || m.joue < 3) return;   // (l'application revient, on attend quelqu'un, ou la partie s'ouvre à peine)
+    m.images++;
+    if (ecoule > 70) m.lentes++;
+    m.pireImage = Math.max(m.pireImage, ecoule); m.pireCalcul = Math.max(m.pireCalcul, calcul);
+  }
+
+  /** Comment la liaison s'est tenue, en quelques nombres : des millisecondes, et des arrêts sur image par minute. */
+  bilan() {
+    const { delais, famines, fige, joue, crete, rattrapages, images, lentes, pireImage, pireCalcul } = this.mesures, tries = [...delais].sort((a, b) => a - b), q = (p) => Math.round(tries[Math.floor(tries.length * p)] ?? 0);
+    return { ordre: q(0.5), ordreLent: q(0.95), arrets: famines, arretsParMinute: joue ? Math.round((famines / joue) * 600) / 10 : 0, fige: Math.round(fige * 1000), pireRetard: crete, decalage: Math.round(this.voulu), rattrapages: rattrapages.length,
+      images: joue ? Math.round(images / joue) : 0, lentes, pireImage: Math.round(pireImage), pireCalcul: Math.round(pireCalcul) };
+  }
+
   /** De quoi refaire cette partie ailleurs, et comprendre ce qui s'y est passé (serveur/rejouer.mjs le lit). */
   dossier(version = '') {
     const { graine, reglages, places } = this.depart;
     return {
       version, numero: this.numero, graine, reglages, places, pas: PAS_PAR_TOUR, tours: this.recus, journal: this.journal, vuDe: this.place, empreintesDIci: this.empreintes,
+      mesures: this.bilan(),
       ...(this.divergence ? { divergence: this.divergence } : {}), ...(this.verdict ? { resultat: { ...this.verdict, m: undefined } } : {}),
     };
   }

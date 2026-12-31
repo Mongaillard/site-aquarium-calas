@@ -84,6 +84,7 @@ export default {
   "Cet appareil a pris du retard : les autres attendent.": "This device has fallen behind: the others are waiting.",
   "En attente de {0}…": "Waiting for {0}…",
   "En attente des autres joueurs…": "Waiting for the other players…",
+  "Liaison : {0} arrêt(s), ordres en {1} ms · Affichage : {2} images par seconde, {3} à-coup(s), le pire {4} ms": "Connection: {0} stall(s), orders in {1} ms · Display: {2} frames per second, {3} hitch(es), worst {4} ms",
   // --- js/partie-en-ligne.js : ceux qui n’ont pas de nom ---
   "Joueur {0}": "Player {0}",
   "Ordinateur {0}": "Computer {0}",

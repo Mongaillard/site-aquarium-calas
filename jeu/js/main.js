@@ -547,11 +547,13 @@ class Game {
 
   loop(now) {
     if (!this.running) return;
-    const realDt = Math.min(0.25, (now - this.lastFrame) / 1000);
+    const realDt = Math.min(0.25, (now - this.lastFrame) / 1000), ecoule = now - this.lastFrame;
     this.lastFrame = now;
 
     if (this.enLigne) {
+      const debut = performance.now();
       this.enLigne.avancer(realDt);
+      this.enLigne.noterImage(ecoule, performance.now() - debut);
       this.accumulator = this.enLigne.reste;
     } else if (!this.paused && !this.world.gameOver) {
       this.accumulator += realDt * this.speed;

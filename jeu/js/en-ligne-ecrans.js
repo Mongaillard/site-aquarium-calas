@@ -273,7 +273,11 @@ const salle = {
     if (salon.vue.toi !== salon.vue.hote) salon.pret(true);
   },
 
-  htmlDeFin() { return `<p class="fin-note" id="ligne-verdict">${txt('Partie entre amis : elle ne compte ni au classement ni au palmarès.')}</p>`; },
+  htmlDeFin(jeu) {
+    const b = jeu?.enLigne?.bilan?.();
+    return `<p class="fin-note" id="ligne-verdict">${txt('Partie entre amis : elle ne compte ni au classement ni au palmarès.')}</p>${b ? `
+      <p class="hint" id="ligne-bilan">${txt`Liaison : ${b.arrets} arrêt(s), ordres en ${b.ordre} ms · Affichage : ${b.images} images par seconde, ${b.lentes} à-coup(s), le pire ${b.pireImage} ms`}</p>` : ''}`;
+  },
 };
 
 /** Un message du relais pendant la partie. */

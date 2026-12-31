@@ -84,6 +84,7 @@ export default {
   "Cet appareil a pris du retard : les autres attendent.": "Este dispositivo se ha retrasado: los demás esperan.",
   "En attente de {0}…": "Esperando a {0}…",
   "En attente des autres joueurs…": "Esperando a los demás jugadores…",
+  "Liaison : {0} arrêt(s), ordres en {1} ms · Affichage : {2} images par seconde, {3} à-coup(s), le pire {4} ms": "Conexión: {0} parada(s), órdenes en {1} ms · Imagen: {2} imágenes por segundo, {3} tirón(es), el peor {4} ms",
   // --- js/partie-en-ligne.js : ceux qui n’ont pas de nom ---
   "Joueur {0}": "Jugador {0}",
   "Ordinateur {0}": "Ordenador {0}",
