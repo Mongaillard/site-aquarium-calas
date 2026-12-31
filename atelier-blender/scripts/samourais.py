@@ -21,8 +21,8 @@ def seme_(m,f='sam-fleurs',ech=2.4,tours=0,force=1.):
     else: v=bro_uv(t)
     _brode(t,p,v,force,f); return m
 def borde_attr(m,f='sam-galon',attr='cuf'):
-    """la bande brodée au bord d'une manche : l'attribut dit la place le long du bord et la hauteur dans la bande"""
-    t=m.node_tree; p=principe(m); a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name=attr; v=a.outputs['Vector']; s=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,v,s.inputs[0]); _brode(t,p,v,mth(t,'MULTIPLY',mth(t,'GREATER_THAN',s.outputs[1],.001),mth(t,'LESS_THAN',s.outputs[1],1.)),f); return m
+    """la bande brodée au bord d'une manche : l'attribut dit la place le long du bord et la hauteur dans la bande ; on s'arrête avant 1, où l'image recommence par son filet du bas"""
+    t=m.node_tree; p=principe(m); a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name=attr; v=a.outputs['Vector']; s=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,v,s.inputs[0]); _brode(t,p,v,mth(t,'MULTIPLY',mth(t,'GREATER_THAN',s.outputs[1],.010),mth(t,'LESS_THAN',s.outputs[1],.965)),f); return m
 def lame_s_(nom='lame_s'):
     """l'acier du sabre : le corps poli sombre, le tranchant trempé clair, la ligne ondulée entre les deux"""
     m,t,p=nt(nom); s=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,bro_uv(t),s.inputs[0]); u,v=s.outputs[0],s.outputs[1]; o=mth(t,'ADD',mth(t,'ADD',.36,mth(t,'MULTIPLY',mth(t,'SINE',mth(t,'MULTIPLY',u,88.)),.060)),mth(t,'MULTIPLY',mth(t,'SINE',mth(t,'ADD',mth(t,'MULTIPLY',u,211.),1.)),.035)); d=mth(t,'SUBTRACT',v,o); w=plage(t,d,-.05,.03,1,0); k=mixc(t,w,(.215,.230,.262),(.80,.82,.86)); k=mixc(t,plage(t,bruitr(t,26,2,(1,1,.08)),.60,.70,0,.22),k,(.12,.125,.14)); L(t,k,p.inputs['Base Color']); p.inputs['Metallic'].default_value=1; L(t,plage(t,w,0,1,.17,.30),p.inputs['Roughness']); return m

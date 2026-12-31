@@ -54,4 +54,9 @@ from samourais_gestes import GESTES_SABRE,GESTES_ARQ
 T_.update({'sam-general':comme('sapeur','general',echelle=1.06,cadre=(560,600,280,380)),'sam-samourai':comme('milicien','samourai',echelle=1.02,gestes=GESTES_SABRE),'sam-lancier':comme('lancier','lancier_sam'),'sam-archere':comme('archer','archere_sam'),'sam-paysanne':comme('villageois','paysanne'),'sam-arquebusier':comme('arbaletrier','arquebusier',gestes=GESTES_ARQ),'sam-pavois':comme('pavoisier','pavesier',echelle=1.05),'sam-pretresse':comme('pretresse','pretresse_s'),'sam-colosse':comme('sapeur','colosse',echelle=1.22,cadre=(620,680,310,470)),'sam-ninja':comme('milicien','ninja',gestes=GESTES_HACHE),'sam-cavalier':comme('cavalier','cavalier_s'),'sam-archere-montee':comme('archer-monte','archere_montee')})
 from fauves_gestes import FAUVES
 T_.update(FAUVES)
+# le renard à neuf queues : les gestes du chacal, l'éventail en plus (repli, montée, ampleur, phase : samourais_renard.py)
+import fauves_gestes as FG_; from math import sin as _s,pi as _pi
+def _ev(f,e): return lambda C,t:({},*C.pose({**f(C,t),'eventail':e(t)}))
+_b=lambda t,a,b:min(1.,max(0.,(t-a)/(b-a)))**2*(3-2*min(1.,max(0.,(t-a)/(b-a))))
+T_['sam-renard']=dict(fauve='renard',echelle=.60,cadre=(640,560,320,400),grande=False,gestes={'marche':dict(n=16,duree=.62,f=_ev(FG_.court,lambda t:(.60,.42,1.2,2*_pi*t)),foulee=FG_.AL.ALLURES['galop']['foulee']),'repos':dict(n=12,duree=2.6,f=_ev(FG_.guette,lambda t:(.03+.03*_s(2*_pi*t),0.,1.,2*_pi*t))),'attaque':dict(n=12,duree=.95,f=_ev(FG_.mord,lambda t:(.42*_b(t,.26,.44)*(1-_b(t,.60,.92)),.55,1.,2*_pi*t)),lacher=.46),'touche':dict(n=5,duree=.4,f=_ev(FG_.touche_f,lambda t:(.22*_s(_pi*t),.3,1.,_pi*t)),boucle=False),'mort':dict(n=13,duree=1.2,f=_ev(FG_.tombe_f,lambda t:(.80*_b(t,.10,.80),.05,1.-_b(t,.3,1.),2*_pi*t)),boucle=False)})
 T_['champion']=comme('sapeur','champion_a',echelle=1.08,cadre=(520,580,250,370))      # la grande épée des Atlantes, sur l'épaule puis à deux mains
