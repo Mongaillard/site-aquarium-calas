@@ -73,9 +73,12 @@ def bouffe(A,mats,zone,ng,m,champ,nom='favoris',graine=3,parts=(1.,),n=None,ecar
         av,ll,rr,pas,tomb=champ(p,no,f_,q_,R); av=_nrm(np.array(av,float)); f0=R.uniform(0,6.3); sens=R.choice([-1,1]); to=ll/pas*R.uniform(.8,1.3); a1=_nrm(np.cross(av,P3(1,.2,.1))); a2=np.cross(av,a1)
         G=np.array([p+no*(-.0008 if k==0 else 0)+av*ll*t+np.array([0,0,-tomb*ll*t*t])+(a1*cos(f0+sens*2*pi*to*t)+a2*math.sin(f0+sens*2*pi*to*t))*rr*float(st(t,.05,.5)) for k,t in enumerate(np.linspace(0,1,n))]); i=int(R.choice(len(mats),p=np.array(parts)/sum(parts))); S_[i]+=touffe(G,R,m,ecart,ra,serre=serre,folie=.0008,fous=.12,long_=(.7,1.05))
     return [brins(A,nom,L_,mt) for L_,mt in zip(S_,mats) if L_]
-def faisceau(A,mats,C,r,n,graine=1,depart=(0,.6),long_=(.45,1.),nom='moustache',parts=(1.,),ray=None,vague=0.,os_='head',plat=1.,fous=.12):
+def faisceau(A,mats,C,r,n,graine=1,depart=(0,.6),long_=(.45,1.),nom='moustache',parts=(1.,),ray=None,vague=0.,os_='head',plat=1.,fous=.12,suit=False):
     """des poils rangés le long d'une ligne C (points du corps), dans un tube de rayon r(u) ; chacun part entre depart[0] et depart[1]"""
-    R=np.random.default_rng(graine); C=lisse_(C,80); u=np.linspace(0,1,80); T=_nrm(np.gradient(C,axis=0)); e=A['vis']['e']; N0=np.tile(P3(0,-1,.2),(80,1)); N=_nrm(N0-T*(N0*T).sum(1)[:,None]); B=np.cross(T,N); K=26 if FIN else 14; S_=[[] for _ in mats]; ray=ray or (.00036 if FIN else .0014)
+    R=np.random.default_rng(graine); C=lisse_(C,80); u=np.linspace(0,1,80); T=_nrm(np.gradient(C,axis=0)); e=A['vis']['e']; N0=np.tile(P3(0,-1,.2),(80,1)); N=_nrm(N0-T*(N0*T).sum(1)[:,None])
+    if suit:   # une boucle qui se replie : le repère tourne avec elle, sans pli
+        for i in range(1,80): N[i]=_nrm(N[i-1]-T[i]*(N[i-1]@T[i]))
+    B=np.cross(T,N); K=26 if FIN else 14; S_=[[] for _ in mats]; ray=ray or (.00036 if FIN else .0014)
     for _ in range(n):
         a=R.uniform(0,2*pi); b=math.sqrt(R.random())*(R.uniform(1.05,1.40) if R.random()<fous else 1); u0=R.uniform(*depart); u1=min(1.,u0+R.uniform(*long_)); w=np.linspace(u0,u1,K); f=R.uniform(0,6.3); ph=np.sin(w*R.uniform(9,16)+f)*vague; q=np.stack([np.interp(w,u,C[:,i]) for i in range(3)],1); nn=np.stack([np.interp(w,u,N[:,i]) for i in range(3)],1); bb=np.stack([np.interp(w,u,B[:,i]) for i in range(3)],1); rr=np.array([r(x) for x in w])*(1-.55*(1-np.minimum(1,(w-u0)/max(u1-u0,1e-6)*5))*0); k=math.sin(a*2+b*5)*.10
         G=q+nn*((b*cos(a)*rr*plat+ph)[:,None])+bb*((b*math.sin(a)*rr*(1+k)+ph*.7)[:,None]); i=int(R.choice(len(mats),p=np.array(parts)/sum(parts))); S_[i].append((G,ray*R.uniform(.7,1.15),float(np.clip(.3+.3*math.sin(a*3)+R.normal(0,.18),0,1))))
@@ -91,10 +94,12 @@ def sourcils(A,mat,L,ep,n,l,pente=(.55,.9),graine=8,ray=.00036):
 def tire(A,bv,mat,zone,noeud,C0,n,gonfle=1.,casque=None,graine=5,nom='cheveux',fin_=.55,oreille=None):
     """des cheveux tirés vers un nœud : chacun part de sa racine et suit le crâne par le plus court chemin"""
     R=np.random.default_rng(graine); un=_nrm(noeud-C0); N_=24 if FIN else 13; r=.00037/DENSE**.6 if FIN else .0016; L_=[]; LI=np.array(LISIERE[A['vis']['nom']][0][:-3],float)
+    zb=LI[:,1].max()
     for p,no,f_,q0 in _racines(A,zone,n,R):
+        if q0[1]>zb-110 and R.random()>(zb-q0[1])/110: continue   # la nuque s'éclaircit vers le bas, sans bord droit
         u=_nrm(p-C0); a=math.acos(max(-1,min(1,u@un))); cp=R.uniform(.05,1.)**1.3; ph=R.uniform(0,6.3); meche=.5+.5*math.sin(math.atan2(p[0],p[2]-C0[2])*21+1.7*math.sin(p[1]*55)); vag=R.normal(0,.0006)+.0009*(meche-.5); ax=np.cross(u,un); ax/=max(np.linalg.norm(ax),1e-9); G=[]; bord=min(1.,float(np.min(np.hypot(*(LI-q0).T)))/60)
         for k in range(N_):
-            t=k/(N_-1); w=(math.sin((1-t)*a)*u+math.sin(t*a)*un)/max(math.sin(a),1e-6); h=bv.ray_cast(V(C0+w*.040),V(w)); base=np.array(h[0]) if h[0] is not None and np.linalg.norm(np.array(h[0])-C0)<.150 else C0+w*.100
+            t=k/(N_-1); w=(math.sin((1-t)*a)*u+math.sin(t*a)*un)/max(math.sin(a),1e-6); h=bv.ray_cast(V(C0+w*.040),V(w)); base=np.array(h[0]) if h[0] is not None and np.linalg.norm(np.array(h[0])-C0)<.180 else C0+w*.100
             ep=-.0008 if k==0 else (.0008+gonfle*cp*(.0022+.0030*meche)*(.35+.65*max(bord,float(st(t,0,.4)))))*float(st(t,0,.12)); q=base+w*ep+ax*(vag*math.sin(t*6+ph)*2.2*float(st(t,.05,.3))); f=float(st(t,.93,1.)); G.append(q*(1-f)+(noeud+(q-noeud)*fin_)*f)
         G=np.array(G)
         if oreille is not None: G=contourne(G,oreille,1)
@@ -164,9 +169,9 @@ def moustachu(A,X,mat,casque,barbe_=True):
 # ---- les Samouraïs
 def chignon_haut(A,X,mat):
     """le samouraï : cheveux noirs tirés vers un chignon lié haut derrière le crâne"""
-    bv,E=crane_(A); q_=_lieu(A); s=_ech(A); no_=q_(0,118,1648); O=tire(A,bv,mat,_zone(A),no_,q_(0,330,1520),den(17000,1500),gonfle=1.35,oreille=E); ax=_nrm(q_(0,78,1700)-no_)
+    bv,E=crane_(A); q_=_lieu(A); s=_ech(A); no_=q_(0,118,1648); O=tire(A,bv,mat,_zone(A),no_,q_(0,330,1445),den(17000,1500),gonfle=1.35,oreille=E); ax=_nrm(q_(0,78,1700)-no_)
     O+=cordon(A,X,no_+ax*.006,ax,s*36,5,.0030)
-    C=[no_-ax*.006,no_+ax*.012,q_(0,60,1712),q_(0,48,1752),q_(0,78,1786),q_(0,122,1780),q_(0,146,1742),q_(0,138,1706)]; r=lambda u:s*float(np.interp(u,[0,.12,.35,.6,.85,1],[33,34,52,54,38,14])); O+=faisceau(A,[mat],np.array(C),r,den(5200,420),graine=5,depart=(0,.05),long_=(.70,1.),nom='chignon',vague=.0009); R=np.random.default_rng(8); L_=[]
+    C=[no_-ax*.006,no_+ax*.012,q_(0,60,1712),q_(0,48,1752),q_(0,78,1786),q_(0,122,1780),q_(0,146,1742),q_(0,138,1706)]; r=lambda u:s*float(np.interp(u,[0,.12,.35,.6,.85,1],[33,34,52,54,38,14])); O+=faisceau(A,[mat],np.array(C),r,den(5200,420),graine=5,depart=(0,.05),long_=(.70,1.),nom='chignon',vague=.0012,suit=True,fous=.05); R=np.random.default_rng(8); L_=[]
     for p,no,f_,q in _racines(A,lambda f_,q,dx,p:_dedans(q,P_('1440,350 1456,404 1474,482 1490,420 1504,366 1470,330')),den(700,60),R): L_.append((couche_(bv,p,np.array([0,.10+R.normal(0,.12),-1.]),R.uniform(.010,.026),lambda t:.0010+.0022*t*R.random(),9,R,.10),(.00036 if FIN else .0013),R.uniform(.1,.7)))
     return O+[brins(A,'tempes',L_,mat)]
 def queue_haute(A,X,mat):
