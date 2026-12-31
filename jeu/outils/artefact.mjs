@@ -12,6 +12,7 @@
 // (constaté le 29/12/2026 : ni 360°, ni troupes animées chez les autres). Une image ou un son y est écrit en `data:`, chacun sous son vrai type, lisible par qui contrôle la page.
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createHash } from 'node:crypto'; import { execFile, execFileSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { tendre } from './tendre.mjs';
+import { CIVILISATIONS } from '../js/config.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [sortie, mo = '55', nb = '250'] = process.argv.slice(2);
@@ -21,8 +22,11 @@ const caches = [...lire('sw.js').matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
 // Les musiques et les modèles de la vue à 360° se chargent à la demande, hors du cache : on les prend aussi. Le reste des modules suit js/ en entier.
 const dossier = (d, garde) => fs.readdirSync(path.join(RACINE, d), { recursive: true }).map((f) => `${d}/${f}`)
   .filter((f) => fs.statSync(path.join(RACINE, f)).isFile() && garde(f));
+// (Un peuple en préparation ne se choisit pas encore : ses modèles restent à l'atelier.)
+const FERMES = Object.entries({ samourai: 'samourais-|sam-', ocelan: 'ocelans-|jun-' }).filter(([civ]) => CIVILISATIONS[civ]?.enPreparation).map(([, noms]) => noms).join('|');
+const pasEncore = (f) => !!FERMES && new RegExp(`^assets/vue360/(${FERMES})`).test(f);
 const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js')), ...dossier('assets/musique', (f) => f.endsWith('.mp4')), ...dossier('assets/vue360', () => true), ...dossier('assets/tours', () => true)])]
-  .filter((f) => !['index.html', 'manifest.webmanifest', 'sw.js', 'icons/icone-512.png'].includes(f)).sort();   // (la grande icône : le manifeste seul la demande)
+  .filter((f) => !['index.html', 'manifest.webmanifest', 'sw.js', 'icons/icone-512.png'].includes(f) && !pasEncore(f)).sort();   // (la grande icône : le manifeste seul la demande)
 
 // Sans service worker, la page ne marche pas hors ligne : la note de l'accueil qui le promet s'en va aussi.
 let page = lire('index.html').replace(/\s*<link rel="manifest"[^>]*>/, '').replace(/\s*<p class="credits" id="note-autonome"[^]*?<\/p>/, '');
@@ -82,7 +86,7 @@ const enLeger = (octets) => garde('vue54', octets, () => ffmpeg(['-f', 'webp_pip
 /** Les volumes, récrits plus court (outils/tendre.mjs), leurs points au quart de la finesse d'origine (un centième de la taille d'un homme) : un tiers de moins. */
 const enTendu = (octets, r) => garde('tendu1', octets, () => tendre(octets, r).octets);
 // Leurs images en albums, leurs volumes en JSON : un de chaque par lot.
-const paquets = {}, registre = JSON.parse(lire(`${VUE}modeles.json`)), ou = {}, poids = {}, marques = {};
+const paquets = {}, registre = Object.fromEntries(Object.entries(JSON.parse(lire(`${VUE}modeles.json`))).filter(([nom]) => !pasEncore(VUE + nom))), ou = {}, poids = {}, marques = {};
 // (Les portraits, agrandis pour les cartes des coffres, en qualité 70 : un quart de moins.)
 await Promise.all(fichiers.filter((x) => /^assets\/portrait-[^/]*\.webp$/.test(x)).map(async (f) => {
   const c = path.join(base, f), o = fs.readFileSync(c), n = await garde('portrait70', o, () => ffmpeg(['-f', 'webp_pipe', '-i', 'pipe:0', '-pix_fmt', 'bgra', '-c:v', 'libwebp', '-quality', '70', '-compression_level', '6', '-f', 'image2pipe'], o));
