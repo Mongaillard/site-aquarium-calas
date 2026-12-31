@@ -22,6 +22,7 @@ import { Traces } from './traces.js';
 import { planterDecor, ECHELLE_DECOR, SOL_SABLE_OR, solEn, solPlein, solDeBase, solApparent, releverBatiments, filtrerDecor, caseArbre, essencesArbres, hacher } from './decor.js';
 import { STATE, villagerTask } from './entities.js';
 import { clamp, bruitPeriodique } from './utils.js';
+import { altitudeDe, LEVE } from './vol.js';
 import { dessinerOiseaux } from './oiseaux.js';
 import { dessinerEclair, Sorts, versVueClassique } from './sorts.js';
 import { RenduPouvoirs } from './rendu-pouvoirs.js';
@@ -1981,7 +1982,7 @@ export class Renderer {
       }
     }
     this.pouvoirs.jungle.ranger(list, view);
-    this.auDessus = []; this.marquesDesBatis = [];
+    this.auDessus = []; this.marquesDesBatis = []; this.vols = [];
     const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.passage && e.passage.k > 0 ? rangSurLaPlanche(e) : e.y);
     list.sort((a, b) => rang(a) - rang(b));
     // Les bâtiments dont on connaît les hauteurs, d'abord ; tout le reste vient ensuite, et chacun repasse
@@ -2014,6 +2015,8 @@ export class Renderer {
           while (fin < list.length && list[fin].kind === 'unit') this.dessinerOmbre(list[fin++]);
           for (let j = i; j < fin; j++) this.dessinerSocle(list[j]);
         }
+        const haut = e.def.vole ? altitudeDe(e, this.world, this.horloge) : 0;
+        if (haut > 0.02) { if (e.selected) this.cercler(e); this.vols.push([e, haut]); continue; }   // (en l'air : son corps vient à la fin, par-dessus les toits)
         this.drawUnit(e);
       }
       this.passerDerriere(e, rang(e));
@@ -2021,6 +2024,15 @@ export class Renderer {
     this.finirRemparts();
     for (const m of this.marquesDesBatis) this.marquerBatiment(...m);
     this.marquesDesBatis = null;
+    for (const [u, haut] of this.vols) this.dessinerEnVol(u, haut);
+  }
+
+  /** Une troupe qui vole (js/vol.js) : son corps et ses marques, à leur hauteur. Son ombre et son anneau sont restés au sol. */
+  dessinerEnVol(u, haut) {
+    const { ctx } = this;
+    this.enVol = true;
+    ctx.save(); ctx.translate(0, -haut * LEVE);
+    try { this.drawUnit(u); } finally { ctx.restore(); this.enVol = false; }
   }
 
   /** Où l'étendard du joueur se plante : au sol, à l'angle sud-est de son bâtiment principal — jamais sur un toit. */
@@ -2444,20 +2456,24 @@ export class Renderer {
     if (this.enGrand(u, 'drawUnit')) return;   // un monstre-chef : la même image, plus grande
     const ctx = this.ctx;
     const r = u.radius;
-    if (u.selected) {
-      // Autour de l'anneau de camp, à la taille de l'empreinte (voir dessinerSocle).
-      const rx = u.def.naval ? 0 : this.empreinte(u) + 2.5;
-      ctx.strokeStyle = u.playerIndex === this.world.humanIndex ? '#ffffff' : this.world.allies(u.playerIndex, this.world.humanIndex) ? '#9fe8dd' : '#ff8080';
-      ctx.lineWidth = 2;
-      if (u.def.naval) tracerCarene(ctx, u, 3);
-      else { ctx.beginPath(); ctx.ellipse(u.x, u.y + r * 0.45 - 1, rx, rx * APLAT, 0, 0, Math.PI * 2); }
-      ctx.stroke();
-    }
+    if (u.selected && !this.enVol) this.cercler(u);
 
     // (Rien n'est encore arrivé, pas même son image d'attente — js/sprites.js : son ombre et son anneau la montrent.)
     const sprite = spriteDe(u.aspect || u.type, u.player.civ);
     if (sprite) this.dessinerModele3D(u, sprite, u.x, u.y, this.animDe(u));
     this.dessinerMarques(u, sprite);
+  }
+
+  /** Le trait clair de la troupe choisie, au sol. */
+  cercler(u) {
+    const { ctx } = this, r = u.radius;
+    // Autour de l'anneau de camp, à la taille de l'empreinte (voir dessinerSocle).
+    const rx = u.def.naval ? 0 : this.empreinte(u) + 2.5;
+    ctx.strokeStyle = u.playerIndex === this.world.humanIndex ? '#ffffff' : this.world.allies(u.playerIndex, this.world.humanIndex) ? '#9fe8dd' : '#ff8080';
+    ctx.lineWidth = 2;
+    if (u.def.naval) tracerCarene(ctx, u, 3);
+    else { ctx.beginPath(); ctx.ellipse(u.x, u.y + r * 0.45 - 1, rx, rx * APLAT, 0, 0, Math.PI * 2); }
+    ctx.stroke();
   }
 
   /** Ce qu'une troupe porte au-dessus de sa tête : la pastille de sa charge, sa barre de vie, les éclats de son travail. */

@@ -47,6 +47,7 @@ import { carteDe, reliefDe } from './devant.js';
 import { caseDirection, dessinBatiment, imagePourJoueur, nomDeTroupe, PORTS, spriteDe, troupesADecharger } from './sprites.js';
 import { Tour } from './tour.js';
 import { clamp } from './utils.js';
+import { altitudeDe } from './vol.js';
 import { atelier, communs } from './vue360-matieres.js';
 
 const DOSSIER = 'assets/vue360/';
@@ -1087,7 +1088,7 @@ export class Vue360 {
   deLoin(x, z) { const { r } = this; return r.K * this.densite / Math.hypot(x - r.px, r.py, z - r.pz) < FINESSE_TROUPE; }
 
   majTroupe(u, anim) {
-    const { rendu } = this, sprite = spriteDe(u.aspect || u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
+    const { rendu, monde } = this, sprite = spriteDe(u.aspect || u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
     const grand = u.chef ? TAILLE_DU_CHEF : 1, e = u._os || (u._os = {});
     let cap = u.facing, ombre = false;
     const harde = u.isAnimal ? this.troupeau(u.aspect) : null, corps = u.isAnimal ? null : this.troupe(nomDeTroupe(u.type, u.player.civ));
@@ -1100,8 +1101,8 @@ export class Vue360 {
       // Le geste, son instant et le cap sont ceux de la vue classique. (Ses planches ne sont pas là ? Le modèle sait la durée de ses gestes.)
       const planche = !!sprite && !sprite.attente, def = planche ? sprite.def : corps.fiche, { clip, image, angle } = rendu.poseModele3D(u, planche ? sprite : { def }, anim), k = rendu.vueDe(u, angle, !!clip.virage);
       cap = u._vue3d.cap;
-      const terre = rendu.sousTerre(u), haut = hauteurSurLaPlanche(u);
-      ombre = haut > 0 || (planche && !!def.ombre && this.ombreSuivie(e, def.ombre, clip, k, image, x, z, 1 - terre / SOUS_TERRE, grand));
+      const terre = rendu.sousTerre(u), planchette = hauteurSurLaPlanche(u), haut = planchette || altitudeDe(u, monde, rendu.horloge);
+      ombre = planchette > 0 || (planche && !!def.ombre && this.ombreSuivie(e, def.ombre, clip, k, image, x, z, 1 - terre / SOUS_TERRE, grand));
       corps.poser(e, this.nomDuGeste(def, clip), partDe(clip, image), x, haut - terre / TILE, z, cap, grand * TAILLE_TROUPES * METRE, this.campDe(u.playerIndex), 1, this.toits.length ? this.plafond(x, z) + 0.12 : Infinity, this.deLoin(x, z));
       this.passer(u, e, x, z, grand);
     } else if (sprite) {
@@ -1149,7 +1150,7 @@ export class Vue360 {
    * ou c'est la caméra —, la nouvelle se fond très vite sur l'ancienne, comme en vue classique.
    */
   corpsDe(u, source, clip, image, cap, x, z, grand) {
-    const toit = this.toits.length ? this.plafond(x, z) : Infinity, haut = hauteurSurLaPlanche(u) - this.rendu.sousTerre(u) / TILE;
+    const toit = this.toits.length ? this.plafond(x, z) : Infinity, haut = (hauteurSurLaPlanche(u) || altitudeDe(u, this.monde, this.rendu.horloge)) - this.rendu.sousTerre(u) / TILE;
     const pas = clip.virage ? 0.5 : 1, a = this.angleVu(cap) / DEMI_TOUR, t = this.temps;
     let v = u._vue360;
     if (!v || t - v.t > 0.25) v = u._vue360 = { k: null, t, avant: null, debut: 0, dernier: null };
@@ -1407,7 +1408,7 @@ export class Vue360 {
           // (Le dessin de la vue classique a les pieds un peu au sud du point : `radius` × 0,45.) Un corps en volume se raccourcit vu de haut et
           // s'allonge vu de près du sol : ce qu'il porte au-dessus de la tête s'accroche au sommet de son corps, pas à celui d'une image dressée.
           const { repos } = sprite.def.clips, haut = u._os?.image === this.image ? repos.hauteurMonde * (repos.ancreY / repos.cellH) : 0;
-          if (this.dresser2d(u.x, u.y, haut / DRESSE, u.x, u.y + u.radius * 0.45 - haut)) rendu.dessinerMarques(u, sprite);
+          if (this.dresser2d(u.x, u.y, haut / DRESSE + altitudeDe(u, monde, rendu.horloge) * TILE, u.x, u.y + u.radius * 0.45 - haut)) rendu.dessinerMarques(u, sprite);
         }
       }
       for (const fx of monde.effects) {

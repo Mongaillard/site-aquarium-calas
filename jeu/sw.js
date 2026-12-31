@@ -65,6 +65,7 @@ const ASSETS = [
   './js/rendu-gel.js',
   './js/rendu-petales.js',
   './js/rendu-jungle.js',
+  './js/vol.js',
   './js/plantes-planche.js',
   './js/rendu-pouvoirs.js',
   './js/pathfinding.js',
