@@ -1348,7 +1348,8 @@ retour en vue classique, elle rend sa mémoire.
 
 Refaire les modèles : `atelier-blender/vue-360/LISEZMOI.md`.
 Tests : `node test/tour.test.js`, `node test/troupes360.test.js` (ce que l'atelier a livré, contre les planches), et dans un navigateur
-`node test/vue360.test.mjs`, `node test/troupes360.test.mjs` (`VRAIS=nor-guerrier` : la taille de ce modèle-là, contre son image).
+`node test/vue360.test.mjs`, `node test/troupes360.test.mjs` (`VRAIS=nor-guerrier` : la taille et la clarté
+de ce modèle-là, contre son image ; `MODELES=<dossier>` : ceux que l'atelier vient d'écrire, avant de les poser dans le jeu).
 
 ## Architecture
 
