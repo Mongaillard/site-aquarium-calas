@@ -6,8 +6,8 @@
 import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image; from scipy import ndimage as nd; from scipy.spatial import cKDTree
 from regarde360 import lit,pose; from dessin360 import regard,trame,SOLEIL; from compare360 import ELEV_
 BASE=f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/../jeu/assets'
-def releve_(m,nom,K=4,cote=256,gestes=('marche','repos','attaque','touche','construire','porter','bois')):
-    """(voulu, peint, combien, clartés voulues : leur carré) par case de la peinture (cote × cote) : ce que montrent les planches là où le modèle montre cette case, la lumière du jeu retirée"""
+def releve_(m,nom,K=4,cote=256,gestes=('marche','repos','attaque','touche','construire','porter','bois'),note=None):
+    """(voulu, peint, combien, clartés voulues : leur carré) par case de la peinture (cote × cote) : ce que montrent les planches là où le modèle montre cette case, la lumière du jeu retirée ; note(cases, couleurs) : à qui veut les voir une à une"""
     t=json.load(open(f'{BASE}/troupes/{nom}.json'))['clips']; img=m['image'].astype(float); h_,l_=img.shape[:2]; V=np.zeros((cote*cote,3)); H=V.copy(); C=np.zeros(cote*cote); Q=C.copy(); s=2
     for g in gestes:
         if g not in m['r']['gestes'] or g not in t: continue
@@ -20,6 +20,7 @@ def releve_(m,nom,K=4,cote=256,gestes=('marche','repos','attaque','touche','cons
                 if not len(v): continue
                 T=m['T'][F[v]]; b=W[v]; a=(no[T]*b[...,None]).sum(1); a/=np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9); jour=.66+.54*np.maximum(a@SOLEIL,0)+.06*a[:,1]; uv=(m['uv'][T]*b[...,None]).sum(1); x=np.clip((uv[:,0]*l_).astype(int),0,l_-1); y=np.clip((uv[:,1]*h_).astype(int),0,h_-1)
                 voulu=np.stack([nd.zoom(q[...,e],s,order=1,mode='nearest',grid_mode=True) for e in range(3)],2).reshape(-1,3)[v]/jour[:,None]; r=(y*cote//h_)*cote+x*cote//l_
+                if note: note(r,voulu)
                 for e in range(3): V[:,e]+=np.bincount(r,voulu[:,e],cote*cote); H[:,e]+=np.bincount(r,img[y,x,e],cote*cote)
                 C+=np.bincount(r,minlength=cote*cote); Q+=np.bincount(r,np.minimum(voulu.mean(1),255)**2,cote*cote)
     return V,H,C,Q

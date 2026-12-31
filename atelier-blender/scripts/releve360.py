@@ -54,7 +54,8 @@ def pose_de_base(C,T_,F0,monture):
         q={k:v for k,v in p.items() if k not in('ecu','outil','prise_l','prise_r','main_l','main_r','coude_l','coude_r','pose_outils')}; q['main_l']=('pend',34,6,14); q['main_r']=('pend',34,6,14); q['epaule']=0
         try: D2,ph2=C.pose(q)
         except Exception as e: dit('pose de base en selle :',e); return dict(p),dict(D),np.array(ph)
-        D2={**D2}; H0=D
+        # (`C.pose` le rend debout sur le sol, au milieu de sa monture : le bassin dit où est la selle, et tout le corps l'y suit ; la cape reste comme au repos)
+        S_=np.asarray(D['pelvis'])@np.asarray(D2['pelvis']).T; D2={k:S_@np.asarray(v) for k,v in D2.items()}; D2.update({k:v for k,v in D.items() if k.startswith('cape')}); ph2=np.array(ph,float); H0=D
     else: D2={n:np.eye(3) for n in C.B}; ph2=np.array(C.B['pelvis'][0],float); H0=D
     for c in 'lr':
         h='hand_'+c
@@ -124,6 +125,18 @@ def blocs(P,n,K=int(os.environ.get('BLOCS','34'))):
 def fige_(o,dg,nom):
     """comme fige, et les courbes gonflées (tubes, cordages) en facettes"""
     return fige(o,dg,nom) if o.type=='MESH' or o.type=='CURVES' else (lambda me:(me.transform(o.matrix_world),(lambda n:(bpy.context.scene.collection.objects.link(n),n)[1])(bpy.data.objects.new(nom,me)))[1])(bpy.data.meshes.new_from_object(o.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg))
+def defait(o,dg,T,mi):
+    """l'étoffe d'un spectre se défait en fumée vers le bas : là où l'image la montre transparente, le modèle n'a plus de facette, et l'ourlet reste en lambeaux"""
+    def fume(m):
+        if not(m and m.use_nodes): return False
+        N=m.node_tree.nodes; p=next((x for x in N if x.type=='BSDF_PRINCIPLED'),None); return bool(p and p.inputs['Emission Strength'].is_linked and any(x.type=='BSDF_TRANSPARENT' for x in N) and any(x.type=='ATTRIBUTE' and x.attribute_name=='dech' for x in N))
+    if not any(fume(s.material) for s in o.material_slots): return T,mi
+    from mathutils import noise,Vector
+    e=o.evaluated_get(dg); me=e.to_mesh(); a=me.attributes.get('dech')
+    if a is None or a.domain!='POINT': e.to_mesh_clear(); return T,mi
+    d=np.empty(len(me.vertices)*3,'f4'); a.data.foreach_get('vector',d); d=d.reshape(-1,3); e.to_mesh_clear(); u,h=d[:,0],d[:,1]
+    n=np.array([noise.noise(Vector((x*7.5,y,7.7))) for x,y in zip(u,h)]); zg=np.abs((u/.060+3*n)%1-.5); q=np.array([noise.noise(Vector((x*16,y*2,3.1))) for x,y in zip(u,h)]); E=.30*(1.05*zg+.31*(1+q))
+    g=(h-E)[np.asarray(T)].mean(1)>0; dit('étoffe défaite',o.name,round(1-float(g.mean()),3)); return np.asarray(T)[g],np.asarray(mi)[g]
 def releve(nom,finesse=1,haut=True):
     """finesse : une image sur tant (pour les essais)"""
     if nom not in MV.TROUPES: return releve_engin(nom)
@@ -134,7 +147,8 @@ def releve(nom,finesse=1,haut=True):
     outils_={o.name:n for n,o in O.items() if o is not None}; montrables=set()
     for p,_,_ in suite: montrables|=set(p.get('montre',()))
     g0='repos' if 'repos' in R.gestes else next(iter(R.gestes)); base=pose_de_base(C,T_,suite[R.gestes[g0][0]-1],C.monture if hasattr(C,'monture') else None)
-    vus=[o for o in sc.objects if o.type in('MESH','CURVES') and not o.hide_render and o.name not in outils_]+[O[n] for n in montrables if n in O]; arms=[o for o in sc.objects if o.type=='ARMATURE']; P=[]; n=len(suite)+1
+    lueur=lambda o:o.name.startswith('halo')      # une lueur n'a pas de peau : figée, elle ferait une boule
+    vus=[o for o in sc.objects if o.type in('MESH','CURVES') and not o.hide_render and o.name not in outils_ and not lueur(o)]+[O[n] for n in montrables if n in O]; arms=[o for o in sc.objects if o.type=='ARMATURE']; P=[]; n=len(suite)+1
     R.os={}; dep=R.gestes[g0]; vu_=lambda n,t:n in suite[t-1][0].get('montre',()); ref={n:next((t for t in [*range(dep[0],dep[0]+dep[1]),*range(1,len(suite)+1)] if vu_(n,t)),None) for n in montrables}      # l'image où chaque arme se montre d'abord (au repos si possible) : c'est là qu'on la fige
     def met(p,D,ph): G.applique(arm,C,D,ph); tient(O,C,p,D,ph); bpy.context.view_layer.update(); return bpy.context.evaluated_depsgraph_get()
     # la pose de base : c'est elle qu'on fige, avec ses matières ; les armes seront photographiées à part, telles qu'on les tient
@@ -148,7 +162,7 @@ def releve(nom,finesse=1,haut=True):
             for b in e.pose.bones: R.os.setdefault((a.name,b.name),np.empty((n,4,4)))[t]=W@np.array(b.matrix)
         for k,o in enumerate(vus):
             poil=o.type=='CURVES' or o.data.name.startswith('poils'); out=outils_.get(o.name)
-            if t==0: T,mi=(None,None) if poil else facettes(o,dg); P.append(Piece(nom=o.name.split('.')[0],o=o,genre='poil' if poil else 'maille',outil=out,T=T,mi=mi,vu=np.ones(n,bool),haut=None,mats=[s.material for s in o.material_slots]));
+            if t==0: T,mi=(None,None) if poil else defait(o,dg,*facettes(o,dg)); P.append(Piece(nom=o.name.split('.')[0],o=o,genre='poil' if poil else 'maille',outil=out,T=T,mi=mi,vu=np.ones(n,bool),haut=None,mats=[s.material for s in o.material_slots]));
             q=P[k]
             if poil:
                 Y=fils(o,dg)
