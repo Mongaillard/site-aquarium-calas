@@ -17,7 +17,7 @@ def matieres_nav_s():
 def pieu_s(x,y,h,r=.115,coiffe=False):
     """un pieu battu dans la vase, cerclé ; coiffe : son chapeau de bronze doré, sa tour de corde"""
     d=(U(-.02,.02),U(-.02,.02)); O=troncs_('pilot',[((x+d[0],y+d[1],-.02),(x,y,h),r*1.05,r*.98)],X.boiss,X.boisb,12,.03)+[rond('algue',(x+d[0],y+d[1],-.01),[(r*1.14,0),(r*1.13,.10),(r*1.05,.19)],X.mousse_eau,12)]
-    return O+([rond('coiffe_b',(x,y,h-.02),[(r*1.10,0),(r*1.12,.09),(r*.80,.13),(r*.62,.16),(r*.92,.23),(r*.80,.32),(.001,.40)],X.or_s,16)]+liens((x,y,h-.20),r*1.02,3,e=.018) if coiffe else [])
+    return O+([rond('coiffe_b',(x,y,h-.02),[(r*1.08,0),(r*1.10,.06),(r*.72,.09),(r*.52,.12),(r*.74,.17),(r*.62,.24),(.001,.30)],X.or_dr,16)]+liens((x,y,h-.20),r*1.02,3,e=.018) if coiffe else [])
 def jetee_s(x0,x1,y0,y1,z,g=0,cote_=0):
     """un ponton de cèdre sur pilotis, ses pieux coiffés de bronze ; une rambarde laquée du côté `cote_`"""
     q=np.random.default_rng(5300+g); pas=.225; n=max(2,round((y0-y1)/pas)); p=(y0-y1)/n
@@ -25,7 +25,7 @@ def jetee_s(x0,x1,y0,y1,z,g=0,cote_=0):
     m=max(2,round((y0-y1)/1.10)); T={-1:[],1:[]}
     for i in range(m+1):
         y=y1+.10+(y0-y1-.22)*i/m
-        for s,x in((-1,x0-.07),(1,x1+.07)): haut=cote_==s or i%2==0; h=z+(.46 if haut else .06); O+=pieu_s(x,y,h,.105,haut); haut and T[s].append((x,y,z))
+        for s,x in((-1,x0-.07),(1,x1+.07)): haut=cote_==s or i%2==0; h=z+(.42 if haut else .06); O+=pieu_s(x,y,h,.105,haut); haut and T[s].append((x,y,z))
     for s in(-1,1):
         if cote_==s and T[s]: a,b=T[s][0],T[s][-1]; O+=madriers('lisse',[((a[0],a[1],z+zz),(b[0],b[1],z+zz),.055,.065) for zz in(.18,.36)],X.laquer,.010)
     return O
@@ -80,7 +80,7 @@ def port_s(vent=0.):
     # une barque sur son ber, à moitié sortie de la halle
     c,D=sampan(2.62,.84,.32,.34,.30,6,False); B_+=ici(D,(m,.10,H+.34),0,1.36); O+=troncs_('rouleau',[((m-.78,y,H+.10),(m+.78,y,H+.10),.085,.085) for y in(-1.05,-.45,.15,.75,1.35)],X.boisb,X.bout,10)+madriers('ber',[((m+s*.52,y,H+.06),(m+s*.34,y,H+.46),.10,.10) for s in(-1,1) for y in(-.55,.75)],X.boiss,.014)
     # le phare, la vie du quai
-    O+=phare_s((2.55,2.12,H))+sechoir_s((3.22,-.10,H),G-.08,1.70,1.28)+pile_tonnelets((1.25,1.55,H),.1)+tawara((1.30,.62,H),5,G+.06,.18,.50)
+    O+=phare_s((2.55,2.12,H))+sechoir_s((3.22,-.10,H),G-.08,1.70,1.28)+pile_tonnelets((1.25,1.55,H),.1)+tawara((1.30,.45,H),3,.06,.19,.52)
     O+=ici([rond('hotte',(0,0,0),[(.20,0),(.27,.10),(.31,.30),(.33,.34),(.29,.34),(.24,.26),(.001,.24)],X.chaume,18)]+[amas('pois',[((U(-.16,.16),U(-.16,.16),.30+U(0,.05)),(.10,.030,.022),U(0,3)) for _ in range(12)],X.ferclair,.012)],(2.35,-1.05,H))+ici([rond('hotte',(0,0,0),[(.18,0),(.24,.09),(.28,.27),(.30,.31),(.26,.31),(.21,.23),(.001,.21)],X.chaume,18)]+[amas('pois',[((U(-.14,.14),U(-.14,.14),.27+U(0,.05)),(.10,.030,.022),U(0,3)) for _ in range(10)],X.ferclair,.012)],(1.72,-1.10,H))+baquet((-3.35,-.65,H),.22,.32)+tonnelet((-3.38,.0,H),.21,.42)+tonnelet((-3.36,.48,H),.20,.40)
     O+=ici(NV.rouleau((0,0,0),.11,5),(-2.20,-2.05,H-.02),0,1.7)+ici(NV.rouleau((0,0,0),.11,5),(1.30,-1.98,H-.02),0,1.6)+ici(NV.tas_filet((0,0,0),.5),(-2.35,-3.30,H-.03),0,1.35)+ici(NV.ancre_((0,0,0),0,1),(.55,-.95,H+.02),.5,1.75)+tonnelet((2.30,-2.95,H-.03),.20,.40)+tonnelet((2.52,-3.35,H-.03),.20,.40)
     for s in(-1,1): O+=nobori((s*2.95,-4.62,H-.06),2.75,.54,1.75,0,s,97+s,False)+lanterne_m((s*1.62,-2.27,H-.04),1.05,.95,7)

@@ -25,10 +25,10 @@ def chateau():
         O+=quatre_faces(garni,0,cy,dx,dy)
         if deb: a,b=ET[k+1][:2]; O+=toit_s(-dx-deb,dx+deb,cy-dy-deb,cy+dy+deb,z1-.06,H,'etage',(-a,a,cy-b,cy+b),rel=.22-.015*k,st=st,volutes=.86-.05*k)
         else: O+=toit_s(-dx-.48,dx+.44,cy-dy-.44,cy+dy+.44,z1-.06,1.06,'irimoya',dx=.72,tg=.38,rel=.24,st=style(hafuh=.13),volutes=.70,poissons=.92,pignon=lambda l,h:ici(fentes(l*.26,.18),(0,0,.12)))
-    gar=lambda n=1:(lambda l,h:ici(fentes(l*.25,h*.22),(0,0,h*.14))+medaillon((0,0,h*.55),h*.085))
+    gar=lambda n=1:(lambda l,h:ici(fentes(l*.20,h*.18),(0,0,h*.10))+medaillon((0,0,h*.44),h*.095))
     # les grands pignons triangulaires, posés sur les toits
     lu=lambda l,h,k,cote:ici(lucarne(l,h,l*.62,st,gar(),vol=.30+.10*l),((0,cy-ET[k][1]-ET[k][4]+.10,ET[k][3]-.02),(ET[k][0]+ET[k][4]-.10,cy,ET[k][3]-.02),(0,cy+ET[k][1]+ET[k][4]-.10,ET[k][3]-.02),(-ET[k][0]-ET[k][4]+.10,cy,ET[k][3]-.02))[cote],(0,G,pi,-G)[cote])
-    O+=lu(3.1,1.42,0,0)+lu(2.3,1.16,2,0)+lu(2.3,1.16,0,1)+lu(1.9,1.0,1,1)+lu(1.5,.82,2,1)
+    O+=lu(3.60,1.56,0,0)+lu(2.75,1.32,2,0)+lu(2.5,1.24,0,1)+lu(2.0,1.04,1,1)+lu(1.6,.86,2,1)
     O+=au_dos(11,lambda:lu(2.8,1.32,0,2)+lu(2.1,1.08,2,2)+lu(2.3,1.16,0,3)+lu(1.9,1.0,1,3)+lu(1.5,.82,2,3))
     O+=ici(toit_s(-.62,.0,-.58,.58,0,.32,'pignon',rel=.0,f=KARA,st=style(chev=None,rang=.2,pas=.15,hafub=X.boisf,larg=.13,haut_=.09,hafuh=.09),R=.3,debp=.08),(0,cy-.90-.46,8.88),-G)
     # l'entrée
@@ -96,8 +96,8 @@ def tour_guet(complet=True):
     # le beffroi : balcon, quatre poteaux, la cloche de bronze
     z2=zt+.70; e2=.98; O+=plancher_s(-e2,e2,-e2,e2,z2+.08,.08,.20)+madriers('ceinture',[((-e2-.04,s*e2,z2+.04),(e2+.04,s*e2,z2+.04),.08,.11) for s in(-1,1)]+[((s*e2,-e2,z2+.04),(s*e2,e2,z2+.04),.08,.11) for s in(-1,1)],X.boiss,.012)+garde_corps([(-e2+.04,-e2+.04,z2+.08),(e2-.04,-e2+.04,z2+.08),(e2-.04,e2-.04,z2+.08),(-e2+.04,e2-.04,z2+.08)],.32,ferme=True,pas=.50)+[boite('corpse',-.62,.62,-.62,.62,zt+.2,z2,X.boisf,0)]
     for k in range(4): O+=ici(consoles([(x,-.60,z2-.05) for x in(-.42,.42)],(0,-1),.95),(0,0,0),k*G)
-    w=.68; z3=z2+1.72; O+=madriers('poteau',[((sx*w,sy*w,z2+.08),(sx*w,sy*w,z3),.12,.12) for sx in(-1,1) for sy in(-1,1)]+[((-w-.12,s*w,z3-.05),(w+.12,s*w,z3-.05),.10,.13) for s in(-1,1)]+[((s*w,-w-.12,z3-.05),(s*w,w+.12,z3-.05),.10,.13) for s in(-1,1)]+[((-w,0,z3-.02),(w,0,z3-.02),.09,.11)]+[((sx*w,sy*w,z3-.40),(sx*(w-.30) if a else sx*w,sy*w if a else sy*(w-.30),z3-.10),.055,.055) for sx in(-1,1) for sy in(-1,1) for a in(0,1)],X.boiss,.012)
-    bx,by=-.34,-.30; O+=ici([rond('cloche',(0,0,z2+.24),[(.300,0),(.315,.04),(.285,.10),(.265,.32),(.245,.50),(.165,.61),(.065,.66),(.045,.72)],X.bronze,22),tube('anse',[(0,0,z2+.93),(0,0,z3)],.018,X.chanvre,res=2)]+[tube('cerclec',[(r_*cos(tau*i/20),r_*sin(tau*i/20),z2+.24+zz) for i in range(20)],.016,X.bronze,True,1) for r_,zz in((.287,.14),(.268,.38))],(bx,by,0))+madriers('poutrec',[((-w,by,z3-.10),(w,by,z3-.10),.10,.12)],X.boiss,.012)
+    w=.68; z3=z2+1.98; O+=madriers('poteau',[((sx*w,sy*w,z2+.08),(sx*w,sy*w,z3),.12,.12) for sx in(-1,1) for sy in(-1,1)]+[((-w-.12,s*w,z3-.05),(w+.12,s*w,z3-.05),.10,.13) for s in(-1,1)]+[((s*w,-w-.12,z3-.05),(s*w,w+.12,z3-.05),.10,.13) for s in(-1,1)]+[((-w,0,z3-.02),(w,0,z3-.02),.09,.11)]+[((sx*w,sy*w,z3-.40),(sx*(w-.30) if a else sx*w,sy*w if a else sy*(w-.30),z3-.10),.055,.055) for sx in(-1,1) for sy in(-1,1) for a in(0,1)],X.boiss,.012)
+    bx,by=-.27,-.25; O+=ici([rond('cloche',(0,0,z2+.24),[(.385,0),(.430,.035),(.405,.10),(.350,.17),(.325,.45),(.300,.70),(.215,.84),(.085,.90),(.060,.98)],X.cloche_,28),tube('anse',[(0,0,z2+1.18),(0,0,z3)],.018,X.chanvre,res=2)]+[tube('cerclec',[(r_*cos(tau*i/20),r_*sin(tau*i/20),z2+.24+zz) for i in range(20)],.016,X.bronze,True,1) for r_,zz in((.352,.19),(.332,.42),(.306,.68))],(bx,by,0))+madriers('poutrec',[((-w,by,z3-.10),(w,by,z3-.10),.10,.12)],X.boiss,.012)
     d2=w+.52; O+=toit_s(-d2,d2,-d2,d2,z3+.0,.92,'pyramide',rel=.26,f=CREUX2,st=st,volutes=.72,boule=.78)
     # les étoffes : deux pans sur le fût, une longue bannière au bout d'une potence
     for k in(0,1,2,3): O+=ici(penche(oriflamme(.56,1.62,.09,True,k,3),(0,0,0),'X',-.10),((t+.20)*sin(k*G)+(.0 if k else .0),-(t+.20)*cos(k*G),h1-.12),k*G) if (k or not complet) else ici(penche(oriflamme(.44,1.55,.09,True,k,3),(0,0,0),'X',-.10),(-.72,-(t+.17),h1-.12))+ici(penche(oriflamme(.44,1.55,.09,True,9,3),(0,0,0),'X',-.10),(.72,-(t+.17),h1-.12))
@@ -109,13 +109,13 @@ def tour_guet(complet=True):
     return O+sol_s((3.10,3.05),3,.86,lambda x,y:abs(x)<.7 and y<-2.3,34,[(-1.9,-.9,.9),(-.5,-2.5,.7),(1.6,-2.3,.6),(-2.2,1.2,.7)])
 def four_s(h=4.4):
     """le four : une voûte de pierres autour du feu, sa table, la cheminée coiffée (gueule vers -Y, milieu en 0)"""
-    O=blocs('table',[((x,-.36,.24),(.30,.24,.25),0) for x in(-.60,0,.60)]+[((x,-.40,.53),(.31,.24,.06),0) for x in(-.60,0,.60)],X.taillee,.24,.06); r=.44; z0=.56; B=[]
+    O=blocs('table',[((x,-.36,.24),(.30,.24,.25),0) for x in(-.60,0,.60)]+[((x,-.40,.53),(.31,.24,.06),0) for x in(-.60,0,.60)],X.taillee,.24,.06); r=.58; z0=.56; B=[]
     for i in range(11): a=pi*(i+.5)/11; B.append((((r+.13)*cos(a),-.10,z0+.12+(r+.13)*sin(a)),(.115 if i!=5 else .13,.17,.085),0,a))
     for c,d,_,a in B: q=blocs('voute',[((0,0,0),(d[0],d[1],r*pi/11*.62),0)],X.taillee,.24,.08); penche(q,(0,0,0),'Y',-(a)); O+=ici(q,c)
     O+=blocs('voute',[((s*(r+.13),-.10,z0+.02),(.125,.17,.10),0) for s in(-1,1)],X.taillee,.24,.06)
     O+=mur_perce(-.98,.98,.0,lambda x:1.72-.30*max(0,abs(x)-.45),[(0,z0,[(-r-.14,0),(-r-.14,.12),(-r*.80,.45),(0,r+.26),(r*.80,.45),(r+.14,.12),(r+.14,0)])],.10,.17,.42,.27,X.pierre,.0)
     O+=ici(mur_pierre((-.98,.12),(-.98,-.98),1.40,.15,.42,.27,mat=X.pierre),(0,0,0)) if False else []
-    O+=socle_pente(-.42,.42,.06,.82,h,.50,.32,dessus=False,creux_=3.2)+[boite('fondf',-r-.05,r+.05,.10,.30,z0,z0+.75,X.braise,0),boite('sole',-r-.05,r+.05,-.30,.20,z0-.02,z0+.03,X.houille,0)]+braises((0,-.05,z0+.06),.34,22,.06)+flammes((0,.0,z0+.05),.26,.52,12)+feu_lueur((0,-.32,z0+.40),30,.14)
+    O+=socle_pente(-.42,.42,.06,.82,h,.50,.32,dessus=False,creux_=3.2)+[boite('fondf',-r-.05,r+.05,.10,.30,z0,z0+.75,X.braise,0),boite('sole',-r-.05,r+.05,-.30,.20,z0-.02,z0+.03,X.houille,0)]+[boite('fondf',-r-.02,r+.02,-.02,.0,z0,z0+.30,X.braise,.02)]+braises((0,-.12,z0+.08),.46,34,.075)+flammes((-.16,-.06,z0+.08),.26,.70,12)+flammes((.18,-.04,z0+.08),.26,.60,12)+flammes((.0,-.16,z0+.08),.22,.50,10)+feu_lueur((0,-.42,z0+.45),62,.18)
     O+=blocs('coiffe',[((0,.44,h+.05),(.48,.44,.06),0)],X.taillee,.4,.04)+[boite('fumee',-.30,.30,.16,.72,h+.08,h+.26,X.noir,0)]+blocs('coiffe',[((sx*.34,.44+sy*.30,h+.17),(.06,.06,.10),0) for sx in(-1,1) for sy in(-1,1)],X.taillee,.4,.04)+[biseaute('coiffe',[(x*l,.44+y*l*.92,z) for l,z in((.50,h+.26),(.50,h+.31),(.10,h+.50)) for x,y in((-1,-1),(1,-1),(1,1),(-1,1))],[(4*k+j,4*k+(j+1)%4,4*k+4+(j+1)%4,4*k+4+j) for k in range(2) for j in range(4)]+[(3,2,1,0),(8,9,10,11)],X.tuile,.014)]
     return O
 def enclume_s(p,a=0.):
@@ -147,10 +147,10 @@ def forge_():
     O+=madriers('gousset',[((x,y+sy*.05,zt-.55),(x,y+sy*.46,zt-.10),.09,.09) for x in(x0,x1) for y,sy in((y0,1),(ym,-1),(ym,1),(y1,-1))]+[((x-math.copysign(.05,x),y,zt-.50),(x-math.copysign(.48,x),y,zt+.0),.09,.09) for x in(x0,x1) for y in(y0,)],X.boiss,.012)
     st=style(pas=.23,rang=.34,rive=X.boisf,bout=X.boisb,coin=X.tuile,hafu=X.boiss,hafub=X.boiss,larg=.20,haut_=.13,chevp=.34,disque=X.tuile); O+=ici(toit_s(y0-.60,y1+.48,x0-.66,x1+.66,zt-.06,1.34,'pignon',rel=.07,f=lambda t:.86*t+.14*t*t,st=st,R=1.0),(0,0,0),G)
     O+=bardage(x0,x1,.12,zt,y1-.02,.22,X.boisf,.05)+ici(bardage(-.55,.55,.12,zt-.1,0,.22,X.boisf,.05),(x0,1.55,0),-G)+[boite('interne',x0+.03,x1-.03,y1-.09,y1-.05,.1,zt,X.boisf,0)]
-    O+=ici(four_s(4.40),(.52,.62,0))+ici(ratelier_s(1.25,4,1.55),(-1.22,.72,0))+ici(lanterne_c((0,0,0),1.0,.06,5.),(x0+.34,y0-.02,zt+.02))
-    O+=ici(rideau(2.60,.56,6,False),(-.45,y0-.10,zt-.13))+ici(fleur_or(.235,.022),(-.45,y0-.215,zt-.43))
+    O+=ici(four_s(4.55),(-.46,.26,0))+ici(ratelier_s(1.15,4,1.55),(1.22,.75,0))+ici(lanterne_c((0,0,0),1.0,.06,5.),(x0+.34,y0-.02,zt+.02))
+    O+=ici(rideau(2.60,.42,6,False),(-.45,y0-.10,zt-.11))+ici(fleur_or(.20,.022),(-.45,y0-.215,zt-.33))
     O+=ici(rideau(1.10,.52,3),(x1+.10,.30,zt-.14),G)+ici(oriflamme(.56,1.45,.1),(x1+.10,1.55,zt-.14),G)+au_dos(42,lambda:ici(rideau(1.10,.52,3),(x0-.10,.30,zt-.14),-G)+ici(oriflamme(.62,1.35,.1),(-.95,y1+.08,zt-.08),pi)+ici(oriflamme(.62,1.35,.1),(.35,y1+.08,zt-.08),pi))
-    O+=ici(enclume_s((0,0,0),.45),(.95,-1.25,0),0,1.18)+meule_s((-1.55,-1.05,0),.35)+table_b((-.55,-.55,0),.06,1.05,.46,.52)+ici(lame_s(.80),(-.98,-.62,.56),.14)+ici(lame_s(.62),(-.86,-.46,.56),-.06)+baquet((1.75,-.95,0),.29,.44)+panier((1.62,.12,0),.24,.30)
+    O+=ici(enclume_s((0,0,0),.45),(.95,-1.25,0),0,1.18)+meule_s((-1.55,-1.05,0),.35)+table_b((1.00,-.32,0),.06,1.05,.46,.52)+ici(lame_s(.80),(.57,-.39,.56),.14)+ici(lame_s(.62),(.69,-.23,.56),-.06)+baquet((1.75,-.95,0),.29,.44)+panier((1.62,.12,0),.24,.30)
     return O
 def forge():
     graine(1604); O=ici(forge_(),(.45,.35,0),-.10)
