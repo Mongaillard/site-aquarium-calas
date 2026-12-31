@@ -337,7 +337,7 @@ jobs:
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd-achats" -resultBundlePath "$RUNNER_TEMP/achats.xcresult" \
             -parallel-testing-enabled NO -testLanguage fr -testRegion FR CODE_SIGN_IDENTITY="-" \
             > "$RUNNER_TEMP/achats/journal.txt" 2>&1 || ECHEC=1
-          grep -a -E "ESSAI-ACHATS|Test Case|error:|Executed|TEST (SUCCEEDED|FAILED)|NativePurchases|SKTestSession" "$RUNNER_TEMP/achats/journal.txt" | cut -c1-900 | tail -160 || true
+          grep -a -E "ESSAI-ACHATS|Test Case|error:|Executed|TEST (SUCCEEDED|FAILED)|NativePurchases|SKTestSession" "$RUNNER_TEMP/achats/journal.txt" | cut -c1-900 | grep -a -v makeImagePlus | tail -400 || true
           if [ -n "$ECHEC" ]; then
             echo "--- Fin du journal ---"; grep -a -v makeImagePlus "$RUNNER_TEMP/achats/journal.txt" | tail -80 | cut -c1-600
             echo "::error::Un achat ne va pas jusqu'au bout dans le simulateur (voir les lignes « error: » ci-dessus)"; exit 1

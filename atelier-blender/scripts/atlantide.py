@@ -70,6 +70,7 @@ def cape_a(A,X,mat,haut=1.418,bas=.42,x0=0.,l0=.225,l1=.36,y0=.115,y1=.250,frang
     po=lambda q:{'spine_03':1-float(st(haut-q[2],.10,.42)),'spine_01':float(st(haut-q[2],.10,.42))*(1-.55*float(st(haut-q[2],.36,.60))),'pelvis':.55*float(st(haut-q[2],.10,.42))*float(st(haut-q[2],.36,.60))}
     o=lez_(drape(A,nom,g,mat,po,.009),Z)
     if panneau: bro_(o,W)
+    o['jambes']=1   # (elle s'écarte des jambes à chaque pas : couture.pas_dans_la_cape)
     return [o]+([frange_n(A,X,o,g[-1],X.bleu,long=.042)] if frange else [])
 def epaule_a(A,X,mat,s=1,bas=1.190,x0=.052,d=.034,larg=.335):
     """le pan de la cape ramené sur une seule épaule, sa frise au bord"""
@@ -136,7 +137,7 @@ def milicien_a(X):
     matieres_atl(X); X.b_tabard=equipe_(X,broche_('b_tabard','atl-tabard')); X.b_poitrine=equipe_(X,broche_('b_poitrine','atl-poitrine'))
     A=corps_atl(X,.90,.46,'atl-soldat'); zc=A['mes']['zc']; O=peau_s(A,X,True); H=mur_(haubert(A,X,.560,.70,fente=.10,d=.018)); O+=H; O.append(peau(A,'chausses',lambda C,D:(jambe_(D)+D['pelvis']>.5)&(C[:,2]<.86)&(C[:,2]>.40),X.mailles,.016,1,.006,[((0,0,.515*A['kz']),(0,0,1))],groupes=('helper-tights',)))
     ta=tabard_(A,X,X.b_poitrine); O.append(ta); B=appui([H[1]]); O.append(pan_brode(A,X,B,.445,X.b_tabard,.112,ec=.026)); O+=ceinturon_a(A,X,.062,.056,tours=2)+bout_pendu(A,X,appui([H[1],O[-1]]),-.060,.17,ec=.026)+brassards_a(A,X)+premiers_(lacees(A,X,.170),4)+greves(A,X)
-    m=mantelet_n(A,X,X.bleu_c0,bas=1.215,noeud=(-.080,1.432),pentes=((-.90,-.36),(.80,-.46)),d=.064); O+=[m]+cape_a(A,X,X.bleu_c,bas=.30,l0=.250,l1=.375,y0=.125,y1=.275); O.append(broche(A,X,appui([m,ta]),-.075,1.418,.036)); O+=visage(A,X)+AP.chevelure(A,X); A['outils']={'epee':glaive(X),'bouclier':ecu_a(X)}; A['O']=O; return A
+    m=mantelet_n(A,X,X.bleu_c0,bas=1.215,noeud=(-.080,1.432),pentes=((-.90,-.36),(.80,-.46)),d=.064); sous_mantelet(A,m,1.385,.262); O=sous_cape(O,.105,('ceinture2',))+[m]+cape_a(A,X,X.bleu_c,bas=.30,l0=.250,l1=.375,y0=.125,y1=.275); O.append(broche(A,X,appui([m,ta]),-.075,1.418,.036)); O+=visage(A,X)+AP.chevelure(A,X); A['outils']={'epee':glaive(X),'bouclier':ecu_a(X)}; A['O']=O; return A
 # ---- d'autres pièces
 def rebro(o,uv):
     """remplace la place dans le motif, quand la pièce en avait déjà une"""
@@ -147,13 +148,13 @@ def coupe_(o,garde):
 def tranche_(o,co,no):
     """coupe net une pièce par un plan ; reste le côté vers lequel pointe no"""
     import bmesh; b=bmesh.new(); b.from_mesh(o.data); bmesh.ops.bisect_plane(b,geom=b.verts[:]+b.edges[:]+b.faces[:],plane_co=co,plane_no=no,clear_inner=True); b.to_mesh(o.data); b.free(); return o
-def sous_cape(O,y=.060):
+def sous_cape(O,y=.060,plus=()):
     """ce que la cape cache dans le dos ne sert qu'à la percer : on coupe la pièce derrière les flancs, on ôte les languettes du dos"""
     R=[]
     for o in O:
         b=o.name.split('.')[0]
         if b in('lambrequin','bord-l','clou') and np.mean([v.co.y for v in o.data.vertices])>y: bpy.data.objects.remove(o); continue
-        R.append(tranche_(o,(0,y,0),(0,-1,0)) if b in('cuirasse','sanglon','baudrier','ceinture','jonc','filet-col') else o)
+        R.append(tranche_(o,(0,y,0),(0,-1,0)) if b in('cuirasse','sanglon','baudrier','ceinture','jonc','filet-col')+plus else o)
     return R
 def lez_bord(o,choix,ray=.17,centre=(0,0),vertical=True):
     """la distance au bord choisi, le long de l'étoffe : de quoi y tisser une frise (lisieres), même autour d'un visage"""
@@ -165,6 +166,9 @@ def A_vivants(O):
         try: o.name; R.append(o)
         except ReferenceError: pass
     return R
+def sous_mantelet(A,o,z,l):
+    """le bas du mantelet que la cape recouvre dans le dos n'est plus là : il la tirait vers le corps en un creux"""
+    z+=A['dz']; l*=A['kx']; return coupe_(o,lambda Q:~((Q[:,1]>.02)&(Q[:,2]<z-.165*st(np.abs(Q[:,0]),l*.45,l))))
 def defroisse_(o,test,tours=60):
     """une étoffe calquée sur l'oreille en garde les plis : on la lisse à cet endroit, sans toucher à ses bords"""
     import bmesh; b=bmesh.new(); b.from_mesh(o.data); v=[x for x in b.verts if not x.is_boundary and test(x.co)]

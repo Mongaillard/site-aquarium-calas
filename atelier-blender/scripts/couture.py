@@ -240,3 +240,22 @@ def tout(A,X,nom):
         Q=pts(e); c=Q.mean(0)[None]; d,o,k=min(((float(k.query(c)[0][0]),i,k) for i,(o,k) in enumerate(T)),key=lambda x:x[0]); 
         if d>.05 or any(float(k_.query(c)[0][0])<d for _,k_ in R): continue
         o=T[o][0]; dd,ii=k.query(Q,6); w=1/(dd+.004); w/=w.sum(1,keepdims=True); De=Q1[o]-Q0[o]; dq=(De[ii]*w[...,None]).sum(1); Q=Q+(dq if base(e)=='surpiqure' else dq.mean(0)); e.data.vertices.foreach_set('co',Q.astype('f4').ravel()); e.data.update()
+    pas_dans_la_cape(A,X,[o for o in V2 if o.get('jambes')])
+def pas_dans_la_cape(A,X,capes,d=.046):
+    """à chaque image d'un geste, une cape s'écarte de la jambe qui part en arrière, et de la jupe ou des mailles qu'elle soulève : poussée derrière elles, puis lissée autour sans perdre ses plis"""
+    if not capes: return
+    from humain import peau
+    j=peau(A,'jambes',lambda C,D:(C[:,2]<1.0*A.get('kz',1))&(np.abs(C[:,0])<.34)&(D['hand_l']+D['hand_r']+D['lowerarm_l']+D['lowerarm_r']<.2),X.chair,d,0,lisse=3); M=[j]
+    for o in list(A['O']):
+        if o.type!='MESH' or o in capes or not any(m.type=='ARMATURE' and m.object==A['arm'] for m in o.modifiers): continue
+        P=pts(o); q=P[(P[:,1]>.04)&(np.abs(P[:,0])<.26)]
+        if P[:,2].max()<.60 or P[:,2].min()>.86 or np.ptp(P[:,0])<.24 or not len(q) or q[:,2].min()>.86: continue   # (ce qui descend derrière les cuisses)
+        c=o.copy(); c.data=o.data.copy(); c.name='jambes'; bpy.context.scene.collection.objects.link(c); [c.modifiers.remove(m) for m in list(c.modifiers) if m.type in('SOLIDIFY','SUBSURF')]; m=c.modifiers.new('large','DISPLACE'); m.strength=.018; m.mid_level=0; M.append(c)
+    for m in M: m.hide_render=True; A['O'].append(m)
+    print('  la cape s’écarte de',len(M),'pièce(s)',flush=True)
+    for o in capes:
+        for k,t in enumerate((0,160,0,30,0)):
+            if t: m=o.modifiers.new('jambe%d'%k,'CORRECTIVE_SMOOTH'); m.rest_source='ORCO'; m.smooth_type='LENGTH_WEIGHTED'; m.factor=.5; m.iterations=t; continue
+            for c in M: m=o.modifiers.new('jambe%d'%k,'SHRINKWRAP'); m.target=c; m.wrap_method='PROJECT'; m.use_project_x=m.use_project_z=False; m.use_project_y=True; m.use_positive_direction=True; m.use_negative_direction=False; m.cull_face='FRONT'; m.project_limit=.60; m.offset=0
+        e=[m.name for m in o.modifiers].index('ep') if 'ep' in o.modifiers else None
+        if e is not None: o.modifiers.move(e,len(o.modifiers)-1)
