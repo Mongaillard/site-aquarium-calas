@@ -532,7 +532,7 @@ export class Sorts {
     }
     if (n === 'shuriken') {   // l'étoile de fer du ninja, qui tourne vite
       const tour = p.travel * 0.16 + v.graine;
-      ctx.globalAlpha = 1; ctx.fillStyle = '#14181d'; etoile(ctx, b.x, b.y, 5.6 * b.k, tour, 0.36); ctx.fillStyle = '#c9d2da'; etoile(ctx, b.x, b.y, 4.2 * b.k, tour, 0.30);
+      ctx.globalAlpha = 1; ctx.fillStyle = '#14181d'; etoile(ctx, b.x, b.y, 4 * b.k, tour, 0.38); ctx.fillStyle = '#c9d2da'; etoile(ctx, b.x, b.y, 2.9 * b.k, tour, 0.32);
       return;
     }
     if (n === 'javelot') {   // la hampe, puis le fer

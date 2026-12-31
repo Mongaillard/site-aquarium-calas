@@ -1,0 +1,47 @@
+# couleurs360.py <nom> [nom…] : le modèle léger reprend, morceau par morceau, les couleurs de ses planches (jeu/assets/troupes), celles que le joueur connaît.
+#   Cuits de face sous un ciel large, un bronze, un acier poli ou un cuir ciré ne montrent que le reflet du ciel : rosés, blancs, délavés. Vus de la caméra du jeu, ils ne l'ont jamais.
+#   On dessine le modèle dans la pose et sous l'angle de chaque image des planches ; chaque point de sa peinture sait ainsi la couleur qu'il devrait avoir. Le rapport, moyenné sur ce qui est
+#   proche et de même couleur (GRAIN centimètres), corrige la peinture ; le détail reste celui de la cuisson. Une étoffe du camp n'y prend que la clarté : sa teinte est celle du joueur.
+#   DOSSIER ; GRAIN=3.2 RELIEF=2.8 ; QUALITE=88 ; ESSAI=<dossier> : y écrit l'image au lieu de remplacer celle du modèle
+import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import numpy as np; from PIL import Image; from scipy import ndimage as nd; from scipy.spatial import cKDTree
+from regarde360 import lit,pose; from dessin360 import regard,trame,SOLEIL; from compare360 import ELEV_
+BASE=f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/../jeu/assets'
+def releve_(m,nom,K=4,cote=256,gestes=('marche','repos','attaque','touche','construire','porter','bois')):
+    """(voulu, peint, combien, clartés voulues : leur carré) par case de la peinture (cote × cote) : ce que montrent les planches là où le modèle montre cette case, la lumière du jeu retirée"""
+    t=json.load(open(f'{BASE}/troupes/{nom}.json'))['clips']; img=m['image'].astype(float); h_,l_=img.shape[:2]; V=np.zeros((cote*cote,3)); H=V.copy(); C=np.zeros(cote*cote); Q=C.copy(); s=2
+    for g in gestes:
+        if g not in m['r']['gestes'] or g not in t: continue
+        n=m['r']['gestes'][g][1]; bo=m['r']['gestes'][g][3]; c=t[g]; N,w,h=c['images'],c['cellW'],c['cellH']; P_=np.asarray(Image.open(f'{BASE}/troupes/{nom}-{g}.webp').convert('RGBA')).astype(float); col=c.get('colonnes',[dict(x=j*w,l=w,ancre=w//2) for j in range(5)])
+        for k in range(5):
+            x0,l,an=col[k]['x'],col[k]['l'],col[k]['ancre']; d,u,f=regard(-45*k,ELEV_)
+            for i in sorted({int(x) for x in np.linspace(0,N-(N/K if bo else 1),K)}):
+                P,no=pose(m,g,i*n/N if bo else i*(n-1)/max(1,N-1)); px=51.3*m['r']['echelle']*s; X=P@d*px+an*s; Y=c['ancreY']*s-P@u*px; F,W=trame(np.stack([X,Y],1),P@f,m['T'],l*s,h*s); q=P_[i*h:i*h+h,x0:x0+l]; plein=nd.binary_erosion(q[...,3]>200,iterations=1).repeat(s,0).repeat(s,1); vu=(F>=0).reshape(h*s,l*s); vu=nd.binary_erosion(vu,iterations=2)&plein
+                v=np.nonzero(vu.ravel())[0]
+                if not len(v): continue
+                T=m['T'][F[v]]; b=W[v]; a=(no[T]*b[...,None]).sum(1); a/=np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9); jour=.66+.54*np.maximum(a@SOLEIL,0)+.06*a[:,1]; uv=(m['uv'][T]*b[...,None]).sum(1); x=np.clip((uv[:,0]*l_).astype(int),0,l_-1); y=np.clip((uv[:,1]*h_).astype(int),0,h_-1)
+                voulu=np.stack([nd.zoom(q[...,e],s,order=1,mode='nearest',grid_mode=True) for e in range(3)],2).reshape(-1,3)[v]/jour[:,None]; r=(y*cote//h_)*cote+x*cote//l_
+                for e in range(3): V[:,e]+=np.bincount(r,voulu[:,e],cote*cote); H[:,e]+=np.bincount(r,img[y,x,e],cote*cote)
+                C+=np.bincount(r,minlength=cote*cote); Q+=np.bincount(r,np.minimum(voulu.mean(1),255)**2,cote*cote)
+    return V,H,C,Q
+RELIEF=float(os.environ.get('RELIEF','2.8'))
+def places_(m,cote):
+    """où est, sur le modèle, chaque case de la peinture : (la case est peinte, sa place en mètres)"""
+    X=m['uv']*cote; F,W=trame(X,np.zeros(len(X)),m['T'],cote,cote); G,U=trame(X*[1,-1]+[0,cote],np.zeros(len(X)),m['T'],cote,cote); G=G.reshape(cote,cote)[::-1].ravel(); U=U.reshape(cote,cote,3)[::-1].reshape(-1,3); F,W=np.where(F>=0,F,G),np.where((F>=0)[:,None],W,U)      # (une facette, à l'endroit ou à l'envers dans la peinture)
+    return F>=0,(m['P'][m['T'][np.maximum(F,0)]]*W[...,None]).sum(1)
+def lab(c):
+    c=np.clip(c/255,0,1); c=np.where(c>.04045,((c+.055)/1.055)**2.4,c/12.92); x=c@np.array([[.4124,.3576,.1805],[.2126,.7152,.0722],[.0193,.1192,.9505]]).T/[.9505,1,1.089]; f=np.where(x>.008856,np.cbrt(x),7.787*x+16/116); return np.stack([116*f[...,1]-16,500*(f[...,0]-f[...,1]),200*(f[...,1]-f[...,2])],-1)
+def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
+    m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
+    L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
+    c0=petit[vus,:3].mean(1); mv=(w*(V[vus]*f).mean(1)[j]).sum(1)/s; vv=np.maximum((w*(Q[vus]*f[:,0])[j]).sum(1)/s-mv**2,0)**.5/np.maximum(mv,8); mh=(w*c0[j]).sum(1)/s; vh=np.maximum((w*(c0**2)[j]).sum(1)/s-mh**2,0)**.5/np.maximum(mh,8); relief=np.clip(vv/np.maximum(vh,.03),1,RELIEF)      # (un métal vit de ses éclats et de ses creux : l'écart qu'on lui voit sur les planches, autour de sa clarté moyenne)
+    v0,h0=V[vus].sum(0),H[vus].sum(0); a=25.; moy=(petit[tous,:3]*a); v,h=v+moy*(v0.sum()/h0.sum()),h+moy      # (peu vu : la correction d'ensemble, sans la teinte)
+    r=v/np.maximum(h,1e-6); c=camp[tous]; r[c]=(v[c].max(1)/np.maximum(h[c].max(1),1e-6))[:,None]; r=np.clip(r,.3,1.7); fer=np.clip((r.max(1)/np.maximum(r.min(1),1e-3)-1.12)/.25,0,1)+np.clip((.90-r.max(1))/.12,0,1); relief=1+(relief-1)*np.clip(fer,0,1)*~c; l=petit[tous,:3].mean(1)/np.maximum(mh,1); r=r*np.clip((1+(l-1)*relief)/np.maximum(l,.05),.45,1.6)[:,None]; R=np.ones((cote*cote,3)); R[tous]=r; R=R.reshape(cote,cote,3); q=peint.reshape(cote,cote); x=nd.distance_transform_edt(~q,return_distances=False,return_indices=True); R=R[tuple(x)]; lis=nd.gaussian_filter(q.astype(float),.7)      # (hors des morceaux : comme leur bord)
+    grand=np.stack([nd.zoom(R[...,e],p,order=1,mode='nearest',grid_mode=True) for e in range(3)],2); B=img.copy(); B[...,:3]=np.clip(B[...,:3]*grand,0,255); I=Image.fromarray(B.round().astype(np.uint8),'RGBA'); I.save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return I,round(float(r.min()),2),round(float(np.median(r)),2),round(float(r.max()),2),round(float((C[tous]>=2).mean()),2)
+if __name__=='__main__':
+    D=os.environ.get('DOSSIER') or f'{BASE}/vue360'
+    import hashlib; faits=f'{D}/.couleurs.json'; marque=lambda n:hashlib.sha1(open(f'{D}/{n}.webp','rb').read()).hexdigest(); L_=lambda:json.load(open(faits)) if os.path.exists(faits) else {}
+    for nom in sys.argv[1:]:
+        if not os.environ.get('ESSAI') and L_().get(nom)==marque(nom): print(nom,'a déjà ses couleurs'); continue      # (repasser deux fois forcerait le trait)
+        print(nom,'correction (moindre, moyenne, plus forte), part vue :',*reprend_couleurs(nom,D,os.environ.get('ESSAI'),int(os.environ.get('QUALITE','88')))[1:],flush=True)
+        if not os.environ.get('ESSAI'):
+            import fcntl; verrou=open(f'{D}/.verrou','w'); fcntl.flock(verrou,fcntl.LOCK_EX); json.dump({**L_(),nom:marque(nom)},open(faits,'w')); r=json.load(open(f'{D}/modeles.json')); r[nom]['poids']=sum(os.path.getsize(f'{D}/{nom}{x}') for x in('.bin','-gestes.bin','.webp')); json.dump(r,open(f'{D}/modeles.json.c','w')); os.replace(f'{D}/modeles.json.c',f'{D}/modeles.json'); verrou.close()      # (deux séries peuvent écrire à la fois)

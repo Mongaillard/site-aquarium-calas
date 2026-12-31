@@ -47,6 +47,7 @@ if __name__=='__main__':
         for q in a: ok=lance(n,q,r); ok=ok and (q!='conserve' or relit(n)); bilan[not ok]+=1
         [os.remove(r+x) for x in('.pkl','.blend','.blend1') if os.path.exists(r+x)]      # (un relevé pèse 100 à 300 Mo)
         if 'jeu' in a and fait(n,'jeu'):
+            c=subprocess.run([sys.executable,f'{ICI}/couleurs360.py',n],capture_output=True,text=True,env=dict(os.environ,DOSSIER=D),cwd=ICI); note('      couleurs des planches :',c.stdout.strip() or c.stderr.strip()[-200:])      # (le bronze, l'acier, le cuir, délavés par la cuisson, reprennent ceux du jeu)
             lointain(n)
             c=subprocess.run([sys.executable,f'{ICI}/compare360.py',n,'',f'{J}/{n}.png'],capture_output=True,text=True,env={'ZOOM':'2',**os.environ,'DOSSIER':D},cwd=ICI); note('     ',c.stdout.strip() or c.stderr.strip()[-200:])
     if QUOI!='conserve': controles()
