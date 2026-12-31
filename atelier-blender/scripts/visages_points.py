@@ -8,7 +8,7 @@ VUES={'atl-jeune':dict(face=((90,620),(0,40,90),(620,670,720)),trois=((720,1290)
  'gobelin':dict(face=((130,590),(80,150,180),(570,620,690)),trois=((790,1300),(20,80,150),(570,620,690)))}
 # points lus à l'oeil : (x de face, x de trois quarts, x de profil)
 SURS={'gobelin':((495,1050,1683),(396,873,1512),(459,1045,1713),(500,1110,1797),(458,1008,1648),(437,980,1632))}
-from visages_mesures import PROFIL,DROITE,redresse
+from visages_mesures import PROFIL,DROITE,redresse; import visages_neufs as _n; VUES.update(_n.VUES)
 if __name__=='__main__':
     nom,f,ou=sys.argv[1:4]; R=redresse(nom,cv2.imread(f)); sg=-1 if nom in DROITE else 1; fm=mp.solutions.face_mesh.FaceMesh(static_image_mode=True,refine_landmarks=True,min_detection_confidence=.03,max_num_faces=1); T={}
     for v,((x0,x1),Y0,Y1) in VUES[nom].items():

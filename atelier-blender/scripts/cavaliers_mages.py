@@ -36,18 +36,18 @@ def housse_m(H,X,bas):
     from atlantide import lez_grille; K=caparacon(H,X,X.housse,X.hous_b,bas=bas); ju=H['jupon']; ju.data.materials[0]=X.hous_b; ju.data.materials[1]=X.hous_b; lez_grille(ju,14,len(ju.data.vertices)//14,'tour'); return K
 # ---- le messager : une jeune cavalière légère, tunique violette, cape du camp au vent, bandeau, lance à flamme
 def messager(X):
-    matieres_cm(X); X.cheveux=poil_('blondm',(.42,.235,.085)); A=corps_cavalier(X,.52,.36,'female',True,'magicienne'); vis='vis' in A; arm=A['arm']; zc=A['mes']['zc']; ep=A['mes']['ep']; q=mesures_tete(A); P=A['P']; vis or levres(X.chair,(P[A['I']['helper-upper-teeth'],2].min()+P[A['I']['helper-lower-teeth'],2].max())/2)
+    matieres_cm(X); X.cheveux=poil_('blondm',(.42,.235,.085)); X.chair=chair('chair_t',(.47,.215,.105)); A=corps_cavalier(X,.52,.36,'female',True,'mag-messagere'); vis='vis' in A; arm=A['arm']; zc=A['mes']['zc']; ep=A['mes']['ep']; q=mesures_tete(A); P=A['P']; vis or levres(X.chair,(P[A['I']['helper-upper-teeth'],2].min()+P[A['I']['helper-lower-teeth'],2].max())/2)
     O=peau_m(A,X)+tunique_m(A,X,X.violet,zc,X.or_,.92,.700,ep+.075)+braies_m(A,X,X.ivoirine)+bottes_(A,X,.42,X.violetc,X.or_)+brassards(A,X,.40,.94,X.violetc,.012,X.or_)+ceinture_m(A,X,zc,.050)
     O.append(peau(A,'corselet',lambda C,D:(tors_(D)>.45)&(C[:,2]>zc-.02),X.violetc,.030,1,.010,[((k*.150,0,ep-.03),(-k,0,.12)) for k in(1,-1)]+[((0,0,ep-.122),(0,-.30,-1)),((0,0,zc+.02),(0,0,1))],lisse=4,groupes=('helper-tights',)))
     O+=grande_cape(A,X,X.manteau,haut=ep+.045,bas=.70,ourlet=X.or_)+mantelet_(A,X,ep,bas=.085,etoiles=False); bv=arbre(O[-2]); O.append(lie(etoile_(tuple(np.array(sur(bv,[(0,0,ep-.045)],.012)[0])),(0,-1,.15),.034,X.or_,8,ep=.008),arm,'spine_03'))
     y,cy,zt=q['yeux'],q['cy'],q['zt']; z_=lambda C:(C[:,2]>y+.046)|((C[:,1]>cy-.030)&(C[:,2]>y-.055))|((C[:,1]>cy+.030)&(C[:,2]>y-.110))
-    if vis: O+=visages.coiffure(A,poil_('jais',(.016,.013,.014)))+visages.lien_ref(A,X.or_)
+    if vis: O+=__import__('poils_neufs').chevelure(A,X)
     else: O.append(peau(A,'calotte',lambda C,D:(D['head']>.8)&z_(C),X.cheveux,.006,lisse=2)); f=4 if os.environ.get('PORTRAIT') else 1
     f=4 if os.environ.get('PORTRAIT') else 1; p,nn=crane(A,900*f if not vis else 1,z_,2); d=np.stack([-p[:,0]*1.5,.95+0*p[:,0],.10-.75*(p[:,1]>cy+.03)],1); d-=nn*(d*nn).sum(1,keepdims=True); d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-6)
     if not vis: O.append(meches(A,'cheveux',p+nn*.005,d+nn*.13,X.cheveux,.085,.0085/f**.45,gravite=.25,fou=.025,racine=.3))
     R=random.Random(8); nq=(0,cy+q['ry']*1.02,y+.030)
     if not vis: O.append(meches(A,'queue',[(R.gauss(0,.013),nq[1]+R.gauss(0,.010),nq[2]+R.gauss(0,.013)) for _ in range(320*f)],[(R.gauss(0,.12),1.+R.gauss(0,.10),.10+R.gauss(0,.14)) for _ in range(320*f)],X.cheveux,.30,.0085/f**.45,gravite=1.0,graine=6,fou=.02,racine=.2))
-    t,cs=cercle_or(A,X,X.or_,[o for o in O if o.name.startswith('cheveux')] if vis else None,z=.060,penche=-8,gemme=X.cristal); O+=[lie(o,arm,'head') for o in t.pose([maille(o) for o in cs])]
+    t,cs=cercle_or(A,X,X.or_,[o for o in O if o.name.startswith(('rang','natte'))] if vis else None,z=.060,penche=-8,gemme=X.cristal); O+=[lie(o,arm,'head') for o in t.pose([maille(o) for o in cs])]
     O+=visage(A,X,((-.024,-.004),(-.010,.0035),(.008,.0065),(.030,-.004)),.0026,1.05); s=(X.bois,X.lame); X.bois,X.lame=X.boisclair,X.argent; from cavaliers import lance_; A['outils']={'lance':lance_(X,2.25),'flamme':flamme_(X)}; X.bois,X.lame=s
     H=CH.cheval(X,'perle',long=1.15); H['O']+=[tapis_m(H,X,-.36,.40,.62)]+selle(H,X,haut=.45,siege=X.siege_v)+sangles(H,X)+bridon(H,X)+frontal_(H,X)+etoiles_h(H,X,[(-.26,1.10,.050,5)],d=.030); return monte_(A,H,X,O)
 # ---- le mage monté : robe courte, chapeau pointu, barbe au vent, arc de lumière

@@ -82,13 +82,14 @@ REF={'orque':dict(ech=.000445,milieu=314,oeil=(317,1489),zz=((100,105),(227,235)
   crane=((1648,100),(1670,72),(1700,48),(1740,28),(1780,17),(1820,13),(1860,14),(1900,24),(1940,40),(1980,62),(2018,92),(2050,130),(2070,170),(2078,215),(2072,255),(2055,290),(2030,315),(2000,335),(1985,348)),centre=(1830,215),larg=((50,118),(75,150),(100,165),(130,180),(155,186)),
   cou=((420,None,None,1951),(470,None,None,1954),(510,113,1850,1965),(550,115,1850,1988)),oreille=(('pointe',(715,47),(2156,45)),('dos1',(668,148),(2068,148)),('dos2',(643,255),(2022,255)),('lobe',(543,380),(1874,383)),('haut',(558,160),(1872,163)),('bord',(613,100),(1995,99)),('tragus',(556,265),(1868,268))))}
 KT={'atl-jeune':1.12,'atl-soldat':1.12,'atl-veteran':1.12,'atl-pretresse':1.10,'mor-necro':1.12,'gobelin':1.36,'orque':1.13,'mage':1.12,'soldat':1.12,'magicienne':1.10,'sol-soldat':1.12,'sol-pretre':1.12,'sol-archere':1.10,'nor-guerrier':1.12,'nor-archere':1.10,'nor-voyante':1.10}   # grosseur de la tête du corps qui la portera
+import visages_neufs as _n; REF.update(_n.REF); KT.update(_n.KT)
 def source(nom,X):
     """la tête de départ : humaine, avec ses oreilles, son nez et son cou ; et le corps auquel la nouvelle tête est destinée"""
     if nom=='orque':
         garde=[(n,k) for n,k in VISAGE_ORQUE if n.startswith(('neck/','ears/','nose/'))]; A=anatomie(1.,.72,.30,details=garde+list(CARRURE_ORQUE)); grossir(A,'head',1.13); [grossir(A,'hand_'+c,1.36) for c in 'lr']; return A,corps_orque(X,ref=False)
     if nom=='gobelin':
         from orques2 import corps_gobelin,OREILLES_G; garde=[(n,k) for n,k in VISAGE_ORQUE if n.startswith('neck/')]; A=anatomie(.34,.26,.30,details=garde+[(n,k*.28) for n,k in CARRURE_ORQUE]+OREILLES_G+[('nose/nose-scale-vert-incr',.6)]); grossir(A,'head',1.36); [grossir(A,'hand_'+c,1.42) for c in 'lr']; return A,corps_gobelin(X,ref=False)
-    if nom in('magicienne','sol-archere','nor-archere','nor-voyante','atl-pretresse'): return corps_mage(X,.50,.40,'female',1.10),corps_mage(X,.50,.40,'female',1.10)
+    if nom in('magicienne','sol-archere','nor-archere','nor-voyante','atl-pretresse',*_n.FEMMES): return corps_mage(X,.50,.40,'female',1.10),corps_mage(X,.50,.40,'female',1.10)
     return corps_mage(X),corps_mage(X)
 def corres(img,pts,npz):
     from PIL import Image; X=matieres_tenues(); w,h=Image.open(img).size; q=np.load(pts); d=np.load(npz); P,e=d['P'],d['e']; A=corps_mage(X); F=[f for g,f in A['F'] if g=='body']; bv=BVHTree.FromPolygons([V(p) for p in P],F); k=.46*1.2/h; Z=np.full(len(q),-1); Fi=np.zeros((len(q),4),int); Po=np.zeros((len(q),4)); i=A['N'].index('head')
@@ -170,6 +171,15 @@ def forme(nom,ou):
             for sg in(1,-1): ks.append(P[v]*[sg,1,1]); kb.append((sg*l*s,zw)); ky.append(y_(ce))
     for z,av_ in R.get('gorge',()):   # le devant du cou, sous le menton
         zw=xz(0,z)[1]; r=B_[(np.abs(P[B_,2]-zw)<.007)&(np.abs(P[B_,0])<.012)]; v=r[np.argmin(P[r,1])]; print('gorge',z,(P[v]-e).round(3),'->',round(y_(av_)-e[1],3)); ks.append(P[v]*[0,1,1]); kb.append((0,zw)); ky.append(y_(av_))
+    if 'dessous' in R:   # un double menton : le dessous, du menton à la gorge, suit le contour de l'image à longueur égale ; plus bas, le cou reste où il est
+        c1=np.array([e[1]+.070*kt,e[2]-.108*kt]); so=[]
+        for th in np.radians(np.linspace(-12,-72,25)):
+            u=np.array([-cos(th),math.sin(th)]); h=bv.ray_cast(V((0,*(c1+u*.3))),V((0,*-u)))[0]; so.append(np.array(h)[1:])
+        so=np.array(so); i0=int(np.argmin(np.abs(so[:,0]-(e[1]-.018*kt)))); so=so[i0:]; to=np.array([(y_(x),xz(0,z)[1]) for z,x in R['dessous']]); ab=lambda C:np.r_[0,np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))]; asl,ato=ab(so),ab(to); print('dessous',(so[0]-e[1:]).round(3),(so[-1]-e[1:]).round(3),'->',(to[0]-e[1:]).round(3),(to[-1]-e[1:]).round(3))
+        for t in np.linspace(0,1,7): p_=[float(np.interp(t*asl[-1],asl,so[:,k])) for k in(0,1)]; b_=[float(np.interp(t*ato[-1],ato,to[:,k])) for k in(0,1)]; ks.append(np.array([0,*p_])); kb.append((0,b_[1])); ky.append(b_[0])
+        for dz in(.215,.245):
+            r=B_[(np.abs(P[B_,2]-e[2]+dz*kt)<.009)&(np.abs(P[B_,0])<.012)]
+            if len(r): v=r[np.argmin(P[r,1])]; ks.append(P[v]*[0,1,1]); kb.append((0,P[v,2])); ky.append(P[v,1])
     ls,lb,es,eb=map(np.array,(ls,lb,es,eb)); ks,kb,ky=np.array(ks).reshape(-1,3),np.array(kb).reshape(-1,2),np.array(ky); sy=lambda a:a*[-1,1,1]; sb=lambda a:a*[-1,1]
     Sx=np.concatenate([g,es,sy(es),cs,ls,sy(ls),ks]); Bx=np.concatenate([b,eb,sb(eb),np.stack([0*cb[:,0],cb[:,1]],1),lb,sb(lb),kb]); Sx,u=np.unique(Sx.round(6),axis=0,return_index=True); Bx=Bx[u]; fx=RBFInterpolator(Sx,Bx-Sx[:,[0,2]],kernel='thin_plate_spline',smoothing=2e-6,neighbors=None)
     # y, de profil : le contour du milieu, les points du côté, les oreilles, le crâne

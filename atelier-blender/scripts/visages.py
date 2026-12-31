@@ -22,6 +22,7 @@ INFO={'orque':dict(taille=(1303,793),coupe=1300,milieu=314,front=([0,30,70,110,1
  'atl-veteran':dict(droite=True,taille=(1392,724),coupe=1400,milieu=363.4,front=([0,60,110,135,150,160],[106,110,120,150,220,300]),ech=.000409,tete=1.12,oeil=(273.9,1575),cornee=1540,iris=dict(l=(442.7,273.4),r=(274.9,274.3)),rayon=35,gain=(1.18,1.12,1.06),creux=(.055,.022,.012),oeil_=1.10,vernis=.12,menton=576),
  'atl-pretresse':dict(droite=True,taille=(1432,724),coupe=1360,milieu=401.3,front=([0,50,90,115,135,150,162],[96,100,108,130,170,225,300]),ech=.000392,tete=1.10,oeil=(261.2,1511.5),cornee=1477,iris=dict(l=(480,260.4),r=(315.7,262.2)),rayon=34.5,gain=(1.16,1.10,1.06),creux=(.055,.024,.013),oeil_=1.05,vernis=.20,menton=549),
  'gobelin':dict(taille=(1352,724),coupe=1440,milieu=372,front=([0,60,110,150,170,186],[20,24,50,90,130,200]),ech=.00056,tete=1.36,oeil=(236.5,1675),cornee=1645,iris=dict(l=(458,237),r=(285,237)),rayon=30,gain=(.98,1.06,.74),creux=(.016,.018,.006),oeil_=1.10)}
+import visages_neufs as _nv; INFO.update(_nv.INFO)
 def prend(A,nom,k=1.,forme=True):
     R=_N.setdefault(nom,np.load(D+nom+'.npz')); P=A['P']; e0=P[A['I']['helper-l-eye']].mean(0)*[0,1,1]   # l'oeil d'avant : le point d'appui de toutes les mesures
     if forme: P+=R['delta']*k*A.get('tete',float(R['tete']))/float(R['tete'])

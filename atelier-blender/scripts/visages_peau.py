@@ -19,6 +19,7 @@ P={'orque':dict(coupe=(1300,1983),efface=[((182,452),(203,438),(222,470),(240,49
    'atl-veteran':dict(coupe=(1400,2172),efface=[],marque=[((203,328),(222,328),(240,352),(280,326),(294,332),(256,366),(226,424),(206,420),(226,372)),((326,304),(388,304),(388,332),(326,332)),((1534,282),(1552,282),(1574,338),(1602,324),(1614,334),(1592,364),(1628,414),(1612,424),(1578,388),(1548,330)),((1456,312),(1494,312),(1494,336),(1456,336))],peinture=False,lisse=.40,clair=((0,0,1,1,.0),)),
    'atl-pretresse':dict(col=520,coupe=(1360,2172),efface=[],marque=[((274,146),(376,146),(376,202),(274,202)),((386,112),(406,112),(406,220),(386,220)),((414,146),(512,146),(512,202),(414,202)),((1444,152),(1520,152),(1520,196),(1444,196))],peinture=False,lisse=.35,clair=((0,0,1,1,.0),)),
    'gobelin':dict(coupe=(1440,2172),efface=[((308,418),(332,420),(331,444),(311,445)),((424,444),(428,420),(450,418),(447,445)),((1622,419),(1646,419),(1646,446),(1622,446))],marque=[],peinture=False,lisse=.50,clair=((285,222,42,18,.45),(458,222,42,18,.45),(1665,222,36,18,.4),(372,400,60,30,.35)))}
+import visages_neufs as _n; P.update(_n.PEAU)
 def bouche_trou(I,m,r=7,graine=1):
     """remplace ce qui est masqué par la peau d'autour, grain compris"""
     J=cv2.inpaint(I,cv2.dilate(m,np.ones((5,5),np.uint8)),r,cv2.INPAINT_TELEA); g=I.astype(np.float32)-cv2.GaussianBlur(I,(0,0),4); y,x=np.nonzero(m)
@@ -35,9 +36,17 @@ def etend(I,k):
     from scipy.ndimage import distance_transform_edt; i=distance_transform_edt(k>0,return_distances=False,return_indices=True); J=I[tuple(i)]; return np.where((k>0)[...,None],cv2.GaussianBlur(J,(0,0),3),I)
 nom,f=sys.argv[1:3]; R=P[nom]; I=redresse(nom,cv2.imread(f)); k=fond(I)
 if 'col' in R: b=(I[...,0].astype(int)>I[...,2].astype(int)+14).astype(np.uint8); b[:R['col']]=0; k=np.maximum(k,cv2.dilate(b,np.ones((15,15),np.uint8)))   # un col d'étoffe bleue : la peau du cou le remplace
+def meches(I):
+    """les mèches fines qui passent devant la peau : des traits sombres et étroits ; la chevelure sculptée les remplace"""
+    m=np.zeros(I.shape[:2],np.uint8)
+    for x0,y0,x1,y1 in R['meches']:
+        g=cv2.cvtColor(I[y0:y1,x0:x1],cv2.COLOR_BGR2GRAY); h=np.max([cv2.morphologyEx(g,cv2.MORPH_BLACKHAT,cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(n,n))) for n in(13,27)],0); l=((h>26)&(g<150)).astype(np.uint8); n,e,st,_=cv2.connectedComponentsWithStats(l,connectivity=8); q=np.isin(e,[i for i in range(1,n) if max(st[i,2],st[i,3])>26]); m[y0:y1,x0:x1]|=(q*255).astype(np.uint8)
+    m=cv2.dilate(m,np.ones((3,3),np.uint8)); [m.__setitem__((slice(y0,y1),slice(x0,x1)),0) for x0,y0,x1,y1 in R.get('garde',())]; return m   # jamais dans l'œil ni le sourcil
 I=etend(I,k); I=bouche_trou(I,poly(I,R['efface'])) if R['efface'] else I
+if 'meches' in R: I=bouche_trou(I,meches(I),5)
 nue=bouche_trou(I,poly(I,R['marque'])) if R['marque'] else I.copy()
 sans=nue.copy()
+if 'fard' in R: nue=bouche_trou(nue,poly(nue,R['fard']))
 if R['peinture']:   # la peinture bleue redevient de la peau : même clair-obscur, couleur de la joue
     H=cv2.cvtColor(nue,cv2.COLOR_BGR2HSV); m=((H[...,0]>88)&(H[...,0]<135)&(H[...,1]>38)).astype(np.float32); m=np.clip(cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.5)*1.4,0,1)[...,None]; L=cv2.cvtColor(nue,cv2.COLOR_BGR2LAB).astype(np.float32); z=(m[...,0]<.02)&(k==0); z[:330]=0; z[480:]=0; z[:,:130]=0; z&=(np.arange(I.shape[1])[None]<490)|(np.arange(I.shape[1])[None]>1480)&(np.arange(I.shape[1])[None]<1650); c=np.median(L[z],0); b=m[...,0]>.6; l=L[...,0]; q=np.stack([np.clip((l-l[b].mean())*.95+c[0]*.93,0,255),np.full_like(l,c[1]),np.full_like(l,c[2])],-1); nue=(nue*(1-m)+cv2.cvtColor(q.astype(np.uint8),cv2.COLOR_LAB2BGR)*m).astype(np.uint8)
 Y_,X_=np.mgrid[:I.shape[0],:I.shape[1]].astype(np.float32)
