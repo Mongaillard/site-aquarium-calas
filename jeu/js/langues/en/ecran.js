@@ -313,4 +313,8 @@ export default {
   "Un tourbillon de pétales se lève 20 secondes où vous touchez : une flèche ennemie sur quatre s’y perd, les vôtres y courent, et un coup de sabre sur deux y vaut un premier coup": "A whirl of petals rises for 20 seconds where you tap: every fourth enemy arrow is lost in it, your troops run inside, and every other sword strike counts as a first strike",
   "Touchez les soldats à protéger": "Tap the soldiers to protect",
   "Les cerisiers fleurissent : {0} %. Le Vent des pétales se prépare tout seul": "The cherry trees are blooming: {0}%. The Petal Wind builds up on its own",
+  "La Jungle avance": "The Jungle Advances",
+  "Fougères et lianes poussent 25 secondes où vous touchez, près des vôtres : l’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf juste après chacun de leurs coups": "Ferns and vines grow for 25 seconds where you tap, near your own: the enemy can no longer see or target your troops inside, except right after each of their attacks",
+  "Touchez les soldats à cacher": "Tap the soldiers to hide",
+  "Les lianes poussent : {0} %. La Jungle se prépare toute seule": "The vines are growing: {0}%. The Jungle builds up on its own",
 };

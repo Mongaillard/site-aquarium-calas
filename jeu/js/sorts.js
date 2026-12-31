@@ -45,8 +45,10 @@ const LANCEURS = {
   'mort:hydra': { sort: 'feuVert', duree: 1.5, lacher: 0.62, bouts: GUEULE_OS },
   'samourai:priest': { sort: 'soinPetales', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
   'samourai:hydra': { sort: 'feuPerle', duree: 1.5, lacher: 0.62, bouts: GUEULE_PERLE },
+  'ocelan:priest': { sort: 'soinVert', duree: 1.5, lacher: 0.75, bouts: GESTE_BATON },
+  'ocelan:frondeur': { sort: 'follet', duree: 1.5, lacher: 0.75, bouts: GESTE_SORCIERE },
 };
-const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre', mort: 'soinSpectral', samourai: 'soinPetales' };
+const SOINS = { mage: 'soinOr', orque: 'soinVert', boreen: 'soinGivre', mort: 'soinSpectral', samourai: 'soinPetales', ocelan: 'soinVert' };
 
 /** Le cœur et le halo de chaque magie. */
 const COULEURS = {
@@ -61,12 +63,12 @@ const FEUX = { feu: ['#ff7ad9', '#ff6fd2', '#c06bff', '#ffe39a', '#3a3048'], feu
 const SOUFFLES = { feuVert: ['#efffc0', '#a6ff62', '#3fe05f', '#149a55', '#22372e'], feuPerle: ['#f4feff', '#a4ecff', '#45aeff', '#1f55d8', '#232a3c'] };
 const JET = { duree: 0.52, debit: 130, vite: 250 };   // secondes, flammèches par seconde, pixels monde par seconde
 /** Ce que les Boréens jettent à la main : la hache tourne en vol, le javelot file droit. */
-const LANCES = { boreen: { crossbowman: 'hache', frondeur: 'javelot' }, samourai: { crossbowman: 'balle', frondeur: 'shuriken' } };
+const LANCES = { boreen: { crossbowman: 'hache', frondeur: 'javelot' }, samourai: { crossbowman: 'balle', frondeur: 'shuriken' }, ocelan: { crossbowman: 'javelot' } };
 /** De quoi est fait ce tir ? Le peuple et la troupe le disent ; un navire tire du bois, chez tous. */
 export function natureDuTir(p) {
   const s = p.source || {}, civ = p.world?.players?.[s.playerIndex]?.civ || s.player?.civ, naval = !!s.def?.naval;
   if (civ === 'mage' && !naval) return LANCEURS[`mage:${s.type}`]?.sort || (p.sol ? 'globe' : s.type === 'tower' ? 'rayon' : 'etoile');
-  if (civ === 'mort' && !naval && LANCEURS[`mort:${s.type}`]) return LANCEURS[`mort:${s.type}`].sort;
+  if ((civ === 'mort' || civ === 'ocelan') && !naval && LANCEURS[`${civ}:${s.type}`]) return LANCEURS[`${civ}:${s.type}`].sort;
   if (p.ligne) return LANCEURS[`${civ}:${s.type}`]?.sort || 'feuPerle';
   if (p.sol) return naval ? 'roc' : { boreen: 'glace', mort: 'crane' }[civ] || 'roc';
   if (!naval && LANCES[civ]?.[s.type]) return LANCES[civ][s.type];

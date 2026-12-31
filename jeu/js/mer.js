@@ -10,6 +10,7 @@
 //   carte.large : l'eau à une case au moins de la terre — les navires de guerre,
 //                 trop longs pour raser une rive ou passer un chenal étroit ;
 //   carte.haute : à deux cases au moins — le grand navire.
+// Et, sur le même principe, carte.ciel : rien n'y bloque — ce que voit une troupe qui vole (`vole`, js/config.js).
 // ---------------------------------------------------------------------------
 
 import { TERRAIN, BLOCK } from './map.js';
@@ -42,6 +43,8 @@ export function dresserLaMer(carte) {
   carte.mer = carteMarine(carte, poissons);
   carte.large = carteMarine(carte, poissons);
   carte.haute = carteMarine(carte, poissons);
+  carte.ciel = Object.create(carte);
+  carte.ciel.blocked = new Uint8Array(carte.w * carte.h);
   carte.mer.removed = carte.large.removed = carte.haute.removed = new Set();   // les bancs pêchés jusqu'au dernier
   releverLaMer(carte);
   numeroterLesEaux(carte);

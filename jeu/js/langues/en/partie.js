@@ -563,5 +563,7 @@ export default {
   "La glace a cédé sous {0} des vôtres": "The ice gave way under {0} of yours",
   "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Enemy Great Freeze: get your soldiers out of the frost, they take more damage in it",
   "Le Vent des pétales est prêt : touchez son bouton, puis les soldats à protéger": "The Petal Wind is ready: tap its button, then the soldiers to protect",
-  "Des pétales protègent l’ennemi : la moitié de vos tirs s’y perdent. Attirez-le dehors": "Petals shield the enemy: half your shots are lost in them. Lure them out",
+  "Des pétales protègent l’ennemi : un de vos tirs sur quatre s’y perd. Attirez-le dehors": "Petals shield the enemy: every fourth shot of yours is lost in them. Lure them out",
+  "La Jungle est prête : touchez son bouton, puis les soldats à cacher": "The Jungle is ready: tap its button, then the soldiers to hide",
+  "La jungle pousse : vos soldats n’y voient plus l’ennemi. Reculez, il se montre dès qu’il frappe": "The jungle is growing: your soldiers can’t see the enemy inside. Fall back; they show themselves when they strike",
 };

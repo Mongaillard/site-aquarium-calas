@@ -339,7 +339,7 @@ export class AIPlayer {
   chasserLesReparateurs() {
     const parBatiment = new Map();
     for (const v of this.world.units) {
-      if (v.dead || v.garrisonedIn || !v.isVillager || this.world.allies(v.playerIndex, this.index)) continue;
+      if (v.dead || v.garrisonedIn || !v.isVillager || this.world.allies(v.playerIndex, this.index) || this.world.pouvoirs.cachee(v, this.index)) continue;
       const b = v.target;
       if (v.state !== STATE.BUILD || !b || b.dead || b.kind !== 'building' || !b.complete) continue;
       if (b.edgeDistanceTo(v.x, v.y) > TILE * 2) continue;   // encore en chemin : il ne répare rien
@@ -1318,6 +1318,7 @@ export class AIPlayer {
     for (const e of world.entities) {
       if (e.dead || this.world.allies(e.playerIndex, this.index) || e.isAnimal) continue;
       if (e.kind === 'building' || e.garrisonedIn || e.def.naval) continue;   // (un navire n'entre pas dans la base : sa flotte s'en charge)
+      if (world.pouvoirs.cachee(e, this.index)) continue;   // (ce que la jungle cache, l'ordinateur ne le sait pas non plus)
       // (Sur l'autre rive, personne n'ira l'y chercher — mais s'il arrive sur la glace d'un Grand Gel, on l'attend.)
       if (this.terre && this.terre[Math.floor(e.y / TILE) * world.map.w + Math.floor(e.x / TILE)] < 0 && !world.glace.en(e.x, e.y)) continue;
       let dedans = false;

@@ -313,4 +313,8 @@ export default {
   "Un tourbillon de pétales se lève 20 secondes où vous touchez : une flèche ennemie sur quatre s’y perd, les vôtres y courent, et un coup de sabre sur deux y vaut un premier coup": "Un torbellino de pétalos se alza 20 segundos donde tocas: una de cada cuatro flechas enemigas se pierde en él, los tuyos corren dentro, y uno de cada dos golpes de sable vale como un primer golpe",
   "Touchez les soldats à protéger": "Toca a los soldados que quieres proteger",
   "Les cerisiers fleurissent : {0} %. Le Vent des pétales se prépare tout seul": "Los cerezos florecen: {0}%. El Viento de pétalos se prepara solo",
+  "La Jungle avance": "La Selva avanza",
+  "Fougères et lianes poussent 25 secondes où vous touchez, près des vôtres : l’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf juste après chacun de leurs coups": "Helechos y lianas crecen 25 segundos donde tocas, cerca de los tuyos: el enemigo ya no ve a tus tropas ni puede apuntarles, salvo justo después de cada uno de sus golpes",
+  "Touchez les soldats à cacher": "Toca a los soldados que quieres ocultar",
+  "Les lianes poussent : {0} %. La Jungle se prépare toute seule": "Las lianas crecen: {0}%. La Selva se prepara sola",
 };

@@ -434,7 +434,7 @@ export const BUILDING_TYPES = {
     id: 'blacksmith', name: 'Forge', icon: 'blacksmith', fem: true,
     cost: { wood: 150 }, buildTime: 40, hp: 800, size: 3,
     meleeArmor: 2, pierceArmor: 7, los: 6, age: 1,
-    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches', 'rites', 'lames'],
+    techs: ['forging', 'scaleArmor', 'fletching', 'ecailles', 'marche', 'rage', 'chaine', 'haches', 'rites', 'lames', 'venin'],
     desc: 'Améliore l’armement et l’armure de toutes vos troupes.',
   },
   temple: {
@@ -537,6 +537,11 @@ export const TECHS = {
     id: 'lames', name: 'Lames pliées', icon: 'lames', civ: 'samourai',
     cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
     desc: 'Le premier coup de sabre revient après 5 secondes au lieu de 8, et passe à travers l’armure.',
+  },
+  venin: {
+    id: 'venin', name: 'Venin de grenouille', icon: 'venin', civ: 'ocelan',
+    cost: { food: 200, gold: 100 }, time: 40, age: 1, from: 'blacksmith',
+    desc: 'Le poison des fléchettes dure deux fois plus longtemps, et les javelots en portent aussi.',
   },
 };
 
@@ -766,7 +771,9 @@ export const DEFAULT_CIV = 'atlante';
  *             `balayage` (le coup touche tous les ennemis devant elle),
  *             `coupCassant` (secondes où sa cible reste cassante — js/pouvoirs.js),
  *             `premierCoup` (ce que vaut un coup donné après un moment sans frapper, en pour cent — World.premierCoup),
- *             `ligne` (son tir file droit sur tant de cases et touche tout en passant — World.brulerEnPassant) ;
+ *             `ligne` (son tir file droit sur tant de cases et touche tout en passant — World.brulerEnPassant),
+ *             `poison` (secondes où la blessure de son tir continue ; `poisonAppris` : avec la technologie seulement — World.empoisonner),
+ *             `vole` (rien ne l'arrête : ni mur, ni bois, ni eau — `carte.ciel`, js/mer.js) ;
  *   tech    : sa technologie propre (TECHS) ;
  *   armee, prefere : ce que son ordinateur forme, âge par âge, et le bâtiment
  *             militaire qu'il bâtirait d'abord (js/ai.js) — absents, il joue comme toujours ;
@@ -1180,6 +1187,52 @@ export const CIVILISATIONS = {
       archery: { name: 'Archerie', desc: 'Entraîne Archères au grand arc, Ninjas, Arquebusiers et Archères montées.' },
       temple: { name: 'Sanctuaire', desc: 'Forme les Prêtresses des cerisiers, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Dragon à la perle.' },
       tower: { name: 'Pagode de guet', pluriel: 'Pagodes de guet' },
+    },
+    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+  },
+  // Le peuple de la jungle. (Ses images : atelier-blender/scripts/jungle*.py ; se cacher : Pouvoirs.cachee, js/pouvoirs.js ; le poison : World.empoisonner, js/game.js ; le vol : `carte.ciel`, js/mer.js.)
+  ocelan: {
+    id: 'ocelan', name: 'Océlans', desc: 'Peuple de la jungle', enPreparation: true,
+    devise: 'On ne les voit pas venir.',
+    traits: [
+      'Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y prend pas.',
+      'Les fléchettes de leurs tireuses sont empoisonnées : la blessure fait encore mal pendant 5 secondes, quelle que soit l’armure. Un soin l’arrête.',
+      'Le Serpent à plumes vole : il passe par-dessus les murs, les arbres et les rivières.',
+      'Leur armure est légère : Guerrier-jaguar, Cavalier-jaguar et Colosse ont 10 % de points de vie en moins.',
+      'Technologie propre : Venin de grenouille, le poison dure deux fois plus longtemps, et les javelots en portent aussi.',
+    ],
+    mods: {},
+    troupes: {
+      militia: { hp: 40 }, knight: { hp: 90 }, champion: { hp: 76 },
+      archer: { poison: 5 }, horseArcher: { poison: 5 }, crossbowman: { poisonAppris: 5 },
+      hydra: { vole: true, morsures: 1, attack: 17, hp: 230, speed: 1.15, bonus: { building: 12 } },
+    },
+    tech: 'venin',
+    noms: {
+      villager: { name: 'Cueilleuse', fem: true },
+      militia: { name: 'Guerrier-jaguar', pluriel: 'Guerriers-jaguars', desc: 'Fantassin bon marché, au sabre de bois garni d’éclats d’obsidienne. Léger : il gagne à frapper depuis la jungle.' },
+      spearman: { name: 'Lancier aux plumes', pluriel: 'Lanciers aux plumes' },
+      archer: { name: 'Chasseresse à la sarbacane', pluriel: 'Chasseresses à la sarbacane', fem: true, desc: 'Tire à distance des fléchettes empoisonnées : la blessure fait encore mal un moment. Fragile au corps à corps.' },
+      crossbowman: { name: 'Lanceur de javelots', pluriel: 'Lanceurs de javelots', desc: 'Son javelot part de plus loin que la fléchette et perce l’armure de l’infanterie. Lent à relancer.' },
+      horseArcher: { name: 'Tireuse montée', pluriel: 'Tireuses montées', desc: 'Tireuse sur un jaguar noir : rapide, elle souffle sa fléchette empoisonnée puis s’esquive — idéale pour harceler. Craint les lances.' },
+      scout: { name: 'Jaguar éclaireur', pluriel: 'Jaguars éclaireurs' },
+      knight: { name: 'Cavalier-jaguar', pluriel: 'Cavaliers-jaguars', desc: 'Un guerrier sur son grand jaguar. Fonce sur les tireurs et les ouvriers.' },
+      champion: { name: 'Colosse', desc: 'Un géant tatoué à la massue d’obsidienne : il tient la ligne là où le Guerrier-jaguar plie.' },
+      priest: { name: 'Prêtresse au serpent', pluriel: 'Prêtresses au serpent' },
+      ram: { name: 'Bélier au jaguar', pluriel: 'Béliers au jaguar' },
+      catapult: { name: 'Catapulte de bambou', pluriel: 'Catapultes de bambou' },
+      pavoisier: { name: 'Porte-pavois', pluriel: 'Porte-pavois' },
+      frondeur: { name: 'Vieux chaman', pluriel: 'Vieux chamans', desc: 'Tireur bon marché : ses esprits verts abattent les archers et les archers montés. Portée courte, et rien pour se défendre au corps à corps.' },
+      sapeur: { name: 'Gardien de pierre', pluriel: 'Gardiens de pierre' },
+      triton: { name: 'Mercenaire atlante', pluriel: 'Mercenaires atlantes' },
+      hydra: { name: 'Serpent à plumes', pluriel: 'Serpents à plumes', desc: 'Un serpent géant appelé au Temple du serpent : il encaisse comme une escouade et vole par-dessus les murs et les rivières. Occupe 3 places de population.' },
+      trireme: { name: 'Pirogue de guerre', pluriel: 'Pirogues de guerre' },
+      grandNavire: { name: 'Temple flottant', pluriel: 'Temples flottants' },
+      towncenter: { name: 'Grande pyramide', fem: true, desc: 'Forme les cueilleuses, stocke les ressources et permet de passer à l’âge suivant.' },
+      stable: { name: 'Enclos aux jaguars', fem: false },
+      archery: { name: 'Archerie', desc: 'Entraîne Chasseresses à la sarbacane, Vieux chamans, Lanceurs de javelots et Tireuses montées.' },
+      temple: { name: 'Temple du serpent', desc: 'Forme les Prêtresses au serpent, qui soignent vos troupes ; à l’Âge des Châteaux, appelle le Serpent à plumes.' },
+      tower: { name: 'Tour de guet' },
     },
     portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
   },

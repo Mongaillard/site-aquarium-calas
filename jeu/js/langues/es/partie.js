@@ -565,5 +565,7 @@ export default {
   "La glace a cédé sous {0} des vôtres": "El hielo cedió bajo {0} de los tuyos",
   "Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts": "Gran Helada enemiga: saca a tus soldados de la escarcha, en ella reciben más daño",
   "Le Vent des pétales est prêt : touchez son bouton, puis les soldats à protéger": "El Viento de pétalos está listo: toca su botón y luego a los soldados que quieres proteger",
-  "Des pétales protègent l’ennemi : la moitié de vos tirs s’y perdent. Attirez-le dehors": "Unos pétalos protegen al enemigo: la mitad de tus tiros se pierde en ellos. Atráelo fuera",
+  "Des pétales protègent l’ennemi : un de vos tirs sur quatre s’y perd. Attirez-le dehors": "Unos pétalos protegen al enemigo: uno de cada cuatro tiros tuyos se pierde en ellos. Atráelo fuera",
+  "La Jungle est prête : touchez son bouton, puis les soldats à cacher": "La Selva está lista: toca su botón y luego a los soldados que quieres ocultar",
+  "La jungle pousse : vos soldats n’y voient plus l’ennemi. Reculez, il se montre dès qu’il frappe": "La selva crece: tus soldados ya no ven al enemigo dentro. Retrocede, se deja ver en cuanto golpea",
 };

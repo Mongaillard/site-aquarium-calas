@@ -149,6 +149,8 @@ const ATLAS = {
   },
   // Les arbres abattus (js/arbres-dessin.js) : souches et troncs couchés, sept écorces, sept côtés — où est chacun : troncs-planche.js.
   troncs: { src: 'assets/troncs.webp', surDemande: true },
+  // Les plantes et les lianes du pouvoir des Océlans (js/rendu-jungle.js) — où est chacune : plantes-planche.js.
+  jungle: { src: 'assets/jungle.webp', surDemande: true },
   // Le buisson à baies : quatre pieds différents. C'est la nourriture, il
   // faut que les baies se voient : un rien plus grand que nature.
   baies: {
@@ -1156,6 +1158,7 @@ export function chargerCivilisation(civ) {
   if (typeof document === 'undefined') return;
   chargerAttente(civ);
   for (const cle of clesDuPeuple(civ)) chargerAtlas(cle);
+  if (civ === 'ocelan') demanderAtlas('jungle');   // (son pouvoir : prête bien avant de servir)
 }
 
 function clesDuPeuple(civ) {

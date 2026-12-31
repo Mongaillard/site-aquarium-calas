@@ -185,6 +185,7 @@ export class Remparts {
 
   /** Cette unité peut-elle rejoindre ce point (ou le pourtour de ce bâtiment) sans rien abattre ? */
   peutRejoindre(unit, x, y, batiment = null) {
+    if (unit.def.vole) return true;   // (elle passe par-dessus)
     const carte = this.carteDe(unit.playerIndex), zones = this.zonesDe(unit.playerIndex);
     const zone = (tx, ty) => (carte.inBounds(tx, ty) ? zones[carte.idx(tx, ty)] : 0);
     const mienne = zone(Math.floor(unit.x / TILE), Math.floor(unit.y / TILE));

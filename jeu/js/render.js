@@ -1980,6 +1980,7 @@ export class Renderer {
         list.push({ kind: 'etendard', x: p.x, y: p.y });
       }
     }
+    this.pouvoirs.jungle.ranger(list, view);
     this.auDessus = []; this.marquesDesBatis = [];
     const rang = (e) => (e.kind === 'building' ? (e.def.rempart || e.enLigne ? rangDuRempart(e) : e.ty * TILE + 8) : e.kind === 'vegetation' ? (e.ty + 1) * TILE - 6 + rangDeLArbre(e.res) : e.kind === 'souche' ? e.res.ty * TILE : e.kind === 'decor' ? e.d.y - 1 : e.passage && e.passage.k > 0 ? rangSurLaPlanche(e) : e.y);
     list.sort((a, b) => rang(a) - rang(b));
@@ -2000,6 +2001,7 @@ export class Renderer {
       else if (e.kind === 'position') this.dessinerMonument(e.pos);
       else if (e.kind === 'etendard') this.dessinerEtendard(e.x, e.y);
       else if (e.kind === 'puits') this.pouvoirs.dessinerPuits(e.p);
+      else if (e.kind === 'plante') this.pouvoirs.jungle.dessiner(this.ctx, e);
       else if (e.kind === 'passerelle') dessinerPasserelle(this.ctx, e.navire);
       else {
         // Ce qui est au sol d'abord, pour toute une suite de troupes : leurs
@@ -2122,6 +2124,7 @@ export class Renderer {
 
   isEntityVisible(e) {
     const map = this.world.map;
+    if (this.world.pouvoirs.cachee(e, this.world.humanIndex)) return false;   // (la jungle la cache)
     if (e.kind === 'building') {
       for (let y = e.ty; y < e.ty + e.size; y++) {
         for (let x = e.tx; x < e.tx + e.size; x++) {
@@ -2197,6 +2200,7 @@ export class Renderer {
     } else if (e.kind === 'position') devant.repasser(this.ctx, e.pos.x - TILE * 1.2, e.pos.y - TILE * 4, e.pos.x + TILE * 1.6, e.pos.y + TILE, e.pos.y + 8);
     else if (e.kind === 'etendard') devant.repasser(this.ctx, e.x - TILE * 1.6, e.y - TILE * 4, e.x + TILE * 1.6, e.y + 8, e.y);
     else if (e.kind === 'puits') devant.repasser(this.ctx, e.p.x - TILE * 1.5, e.p.y - TILE * 1.6, e.p.x + TILE * 1.3, e.p.y + TILE * 1.2, e.p.y - 2);
+    else if (e.kind === 'plante') devant.repasser(this.ctx, e.x - 44, e.y - 76, e.x + 44, e.y + 14, e.y);
     else if (e.kind === 'passerelle') {
       const { hx, hy, px, py } = e.navire.passerelle;
       devant.repasser(this.ctx, Math.min(hx, px) - 12, Math.min(hy, py) - 34, Math.max(hx, px) + 16, Math.max(hy, py) + 26, Math.max(hy, py));

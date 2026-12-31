@@ -400,6 +400,44 @@ def _(X):   # le sabre et son fourreau croisés, l'acier plié en vagues le long
     S1,S2=_sam(X); a=S1.sabre(X,l=.40,w=.052,poignee=.145,main=.060); b=J('g',[o if o.type=='MESH' else maille(o) for o in S1.fourreau_(X,.42,poignee=False)])
     a=met(a,(0,0,0),(90,0,0),1.62) if False else met(a,(0,0,-.155),(0,0,0),1.0); b=met(b,(0,.055,.20),(0,0,0),1.0)
     return [J('lames',[met(a,(0,-.03,0),(0,40,0),1.62),met(b,(0,.05,0),(0,-40,0),1.62)])]
+# ---- les Océlans : la jungle qui regarde, et la fléchette empoisonnée
+def _limbe(l,w,mat,fentes=(),cote=None,bombe=.05):
+    """une grande feuille couchée dans le plan (x, z), la pointe en haut, fendue comme celles du monstera ; sa nervure en relief"""
+    e=lambda s:w*sin(pi*min(1,.05+.95*s**.80))**.72; P=[]
+    for s in sorted(set([round(x,3) for x in np.linspace(.02,.99,22)])):
+        if any(abs(s-q)<.030 for q in fentes): continue
+        P.append((e(s),s*l))
+    for q in fentes: P+=[(e(q-.03),(q-.030)*l),(e(q)*.40,(q-.055)*l),(e(q+.03),(q+.026)*l)]
+    P=sorted(P[:0]+P,key=lambda p:p[1]) if not fentes else _tour(e,l,fentes); C=[(0,0)]+P+[(0,l*1.02)]+[(-x,z) for x,z in P[::-1]]
+    o=taille('limbe',C,.010,.006,mat,bombe); c=cote or mat; return [o,tube('nerv',[(0,-.012-bombe*sin(pi*s)*.9,s*l) for s in np.linspace(-.18,.96,9)],lambda s:.014*(1-.75*s),c,res=2)]
+def _tour(e,l,F):
+    P=[]; S=np.linspace(.02,.99,34)
+    for s in S:
+        for q in F:
+            if abs(s-q)<.026: break
+        else: P.append((s,e(s),s*l))
+    for q in F: P+=[(q-.026,e(q-.026),(q-.026)*l),(q,e(q)*.42,(q-.075)*l),(q+.026,e(q+.026),(q+.022)*l)]
+    return [(x,z) for _,x,z in sorted(P)]
+@icone('jungle',az=0,el=4)
+def _(X):   # deux yeux d'ambre dans l'ombre des feuilles
+    def vert(n,a,b,c): m,t,p=nt(n); L(t,ramp(t,bruitr(t,5,4),[(.28,a),(.55,b),(.80,c)]),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.34; p.inputs['Coat Weight'].default_value=.25; return m
+    v1=vert('v1',(.012,.085,.016),(.035,.190,.030),(.10,.33,.06)); v2=vert('v2',(.020,.120,.012),(.075,.270,.022),(.22,.46,.06)); v3=vert('v3',(.006,.045,.014),(.016,.095,.026),(.04,.17,.04)); cl=vert('cl',(.20,.38,.07),(.32,.50,.12),(.46,.62,.20))
+    nuit=vert('nuit',(.002,.006,.003),(.004,.010,.005),(.007,.016,.008)); O=[met(boule_('ombre',(0,0,0),.30,nuit,(1.05,.30,.95),3),(0,.10,0))]
+    ambre=pierre_precieuse('ambre',(1.,.36,.005),.55); noir=lueur_('noir_i',(.002,.002,.002),.0)
+    for s in(-1,1):
+        q=[met(boule_('oeil',(0,0,0),.078,ambre,(1.22,.42,.80),4)),met(boule_('pup',(0,0,0),.060,noir,(.26,.30,.98),3),(0,-.022,0)),met(boule_('ec',(0,0,0),.013,lueur_('ecl',(1,1,1),2.5),(1,.5,1),2),(-.030,-.040,.026))]; O+=met(q,(s*.108,-.045,.030),(0,s*14,0))
+    for a,l,w,m,y,x,z,F in((8,.44,.150,v3,.06,.00,.10,(.36,.54,.72)),(62,.42,.150,v1,.03,.12,.06,(.34,.52,.70)),(-58,.43,.150,v3,.04,-.12,.06,(.34,.52,.70)),(112,.42,.160,v2,-.04,.13,-.07,(.32,.50,.68)),(-116,.42,.160,v1,-.05,-.13,-.07,(.32,.50,.68)),(160,.40,.165,v1,-.10,.10,-.12,(.34,.54,.72)),(-154,.42,.170,v2,-.13,-.07,-.12,(.34,.54,.72))):
+        O+=met(_limbe(l,w,m,F,cl),(x,y,z),(12,a,0))
+    return [J('jungle',[o if o.type=='MESH' else maille(o) for o in O])]
+@icone('venin',az=0,el=4)
+def _(X):   # la fléchette de sarbacane : sa pointe trempée, son empennage de plumes, la goutte qui tombe
+    ve=pierre_precieuse('venin_',(.10,.62,.02),.85); m,t,p=nt('hampe_v'); L(t,ramp(t,bruitr(t,9,4,(1,1,6)),[(.3,(.22,.105,.035)),(.7,(.46,.27,.10))]),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.5
+    def plume_(n,c): q,t_,p_=nt(n); L(t_,ramp(t_,bruitr(t_,14,3,(1,1,.2)),[(.3,tuple(x*.55 for x in c)),(.7,c)]),p_.inputs['Base Color']); p_.inputs['Roughness'].default_value=.55; return q
+    R_,J_,B_=plume_('pr',(.72,.045,.020)),plume_('pj',(.92,.50,.03)),plume_('pb',(.86,.82,.72)); O=[tube('h',[(0,0,-.30),(0,0,.34)],lambda s:.024+.010*s,m,res=3),tube('ptv',[(0,0,-.31),(0,0,-.385),(0,0,-.50)],lambda s:max(.003,.040*(1-s)**.8),ve,res=3),met(boule_('enduit',(0,0,0),.041,ve,(1,1,1.7),3),(0,0,-.300))]
+    O+=[tube('lien',[(.034*cos(a),.034*sin(a),.020+.011*a/tau) for a in np.linspace(0,tau*5,70)],.0085,X.rouille if hasattr(X,'rouille') else R_,res=2)]
+    for k,(a,l,w,q) in enumerate(((26,.33,.085,R_),(-26,.33,.085,R_),(0,.40,.090,J_),(48,.24,.070,B_),(-48,.24,.070,B_))): O+=met(_limbe(l,w,q,(.42,.70) if k<3 else(),B_ if k<3 else J_,.02),(0,-.02 if k<2 else .012*(k-2),.19),(0,a,0))
+    g=met(revolution('goutte',[(.001,.185),(.012,.150),(.040,.085),(.062,.030),(.058,-.020),(.034,-.050),(.001,-.060)],ve,32),(0,0,0)); O=met([J('fl',[o if o.type=='MESH' else maille(o) for o in O])],(.06,0,.06),(0,42,0),1.05)
+    return O+[met(g,(-.345,-.02,-.385),(0,0,0),.95),met(revolution('gt2',[(.001,.10),(.018,.055),(.028,.010),(.022,-.022),(.001,-.032)],ve,24),(-.190,-.03,-.455),(0,0,0),.8)]
 # ---- posé sur la carte, pas dans l'interface : vu de haut comme en jeu (icones_vers_jeu.py le range au bas de la planche)
 GRANDS={}
 def _puits(X):   # un puits d'étoiles : une margelle de vieilles pierres, huit bornes gravées d'or, l'eau de lumière au milieu

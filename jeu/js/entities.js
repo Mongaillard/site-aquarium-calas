@@ -211,6 +211,8 @@ export class Unit extends Entity {
     this.rallyAfterFight = null;  // destination d'un déplacement interrompu par un combat
     this.cassantJusque = 0;       // frappée par un Géant de givre : cassante jusqu'à cette heure (Pouvoirs.cassante)
     this.sabreTire = -99;         // l'heure de son dernier coup de sabre (World.premierCoup)
+    this.vueJusque = 0;           // elle vient de frapper : jusqu'à cette heure, la jungle ne la cache pas (Pouvoirs.cachee)
+    this.venin = null;            // touchée par une fléchette empoisonnée : { jusque, camp } (World.empoisonner)
     this.jusque = 0; this.relevee = false; this.repriseDuRite = 0; this.repriseDeLAppel = 0; this.leve = 0; this.rite = -9;   // un squelette de passage, un squelette relevé, un nécromancien (js/ossements.js)
     this.breche = null;           // mur que l'on perce pour atteindre sa cible : { cible, auto, revoir } (voir percer)
     this.reprise = null;          // bâtiment délaissé le temps d'une riposte : { batiment, auto, x, y }
@@ -222,7 +224,8 @@ export class Unit extends Entity {
 
   /** La carte qu'elle arpente : la terre, ou l'une des deux cartes marines pour un navire (js/mer.js). */
   // (Et, pour une équipe qui a des portails, la terre où ils sont ouverts : voir Remparts.carteDe.)
-  get carte() { return this.def.naval ? this.world.map[this.def.naval] : this.world.remparts.carteDe(this.playerIndex); }
+  // (Ou le ciel, pour qui vole : rien ne l'y arrête.)
+  get carte() { return this.def.naval ? this.world.map[this.def.naval] : this.def.vole ? this.world.map.ciel : this.world.remparts.carteDe(this.playerIndex); }
 
   speedPx() {
     // (L'ouvrier a sa brouette ; l'armée, la technologie de son peuple — en pour cent.)
@@ -733,6 +736,7 @@ export class Unit extends Entity {
   update(dt) {
     if (this.dead || this.garrisonedIn) return;   // à l'abri : hors du jeu
     if (this.attackCooldown > 0) this.attackCooldown -= dt;
+    if (this.venin && !this.world.souffrirDuVenin(this, dt)) return;
     // Une troupe qui se soigne seule (l'Hydre des Atlantes) : hors du combat — plus un coup reçu depuis un moment.
     if (this.def.regen && this.hp < this.maxHp && this.world.time - this.lastHitAt >= HORS_DU_COMBAT) {
       this.hp = Math.min(this.maxHp, this.hp + this.def.regen * dt);
@@ -768,9 +772,19 @@ export class Unit extends Entity {
 
   updateIdle(dt) {
     // Au repos là où un mur vient de se dresser (les bâtisseurs, le chantier fini) : elle en sort d'elle-même.
-    if (this.sortirDuMur(dt)) { this.guardPoint = null; return; }
+    if (this.def.vole ? this.sePoser() : this.sortirDuMur(dt)) { this.guardPoint = null; return; }
     if (!this.guardPoint) this.guardPoint = { x: this.x, y: this.y };
     this.tryAcquireTarget(dt);
+  }
+
+  /** Qui vole ne se repose que sur la terre ferme : arrêtée au-dessus de l'eau, d'un toit ou d'un bois, elle gagne la case ouverte la plus proche. */
+  sePoser() {
+    const { debords, remparts } = this.world, sol = remparts.carteDe(this.playerIndex), tx = Math.floor(this.x / TILE), ty = Math.floor(this.y / TILE);
+    if (!sol.isBlocked(tx, ty) && !debords.en(this.x, this.y, TILE)) return false;
+    const pied = this.world.map.findOpenTile(tx, ty, 30, 40, debords.cases ? (i) => debords.cases[i] !== 0 : null) || this.world.map.findOpenTile(tx, ty, 30);
+    if (!pied) return false;
+    this.moveTo(pied.tx * TILE + TILE / 2, pied.ty * TILE + TILE / 2);
+    return true;
   }
 
   /** Un pas vers la case ouverte la plus proche, si elle se tient dans un mur qui dépasse de son bâtiment (js/debords.js). */
@@ -871,7 +885,8 @@ export class Unit extends Entity {
     }
     // Une soigneuse a fini quand son patient est guéri (ou n'est plus des siens).
     const gueri = this.def.heal && target && (target.hp >= target.maxHp || target.playerIndex !== this.playerIndex);
-    if (!target || target.dead || target.garrisonedIn || gueri) {
+    // (La jungle vient de cacher sa cible : elle l'a perdue de vue.)
+    if (!target || target.dead || target.garrisonedIn || gueri || (this.world.pouvoirs.voile && this.world.pouvoirs.cachee(target, this.playerIndex))) {
       this.target = null;
       // Riposte finie : au prochain assaillant s'il en reste, sinon on
       // retourne au bâtiment délaissé.
@@ -1968,7 +1983,7 @@ export class Building extends Entity {
 
   updateDefense(dt) {
     if (this.arrowCount() <= 0) { this.target = null; return; }
-    if (this.target && (this.target.dead || this.target.garrisonedIn
+    if (this.target && (this.target.dead || this.target.garrisonedIn || (this.world.pouvoirs.voile && this.world.pouvoirs.cachee(this.target, this.playerIndex))
         || this.target.edgeDistanceTo(this.x, this.y) > this.rangePx() + TILE)) {
       this.target = null;
     }
@@ -2062,6 +2077,7 @@ export class Projectile {
       }
       if (enJeu) {
         this.target.takeDamage(this.damage, this.source);
+        this.world.empoisonner(this.target, this.source);
         const camp = this.world.players[this.source.playerIndex];
         if (camp && camp.mods.chaine && this.source.kind !== 'building' && this.source.def && !this.source.def.naval && UNIT_TYPES[this.source.type]) this.world.rebondir(this);
       }

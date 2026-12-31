@@ -22,7 +22,7 @@ const auCombat = (world, i) => world.units.filter((u) => u.playerIndex === i && 
 function ennemisPres(world, i, x, y, rayon) {
   const r = { troupes: [], tireurs: 0, tours: 0 };
   world.grid.forEachNear(x, y, rayon + TILE, (e) => {
-    if (e.dead || e.isAnimal || e.garrisonedIn || world.allies(e.playerIndex, i)) return;
+    if (e.dead || e.isAnimal || e.garrisonedIn || world.allies(e.playerIndex, i) || world.pouvoirs.cachee(e, i)) return;
     if (e.kind === 'building') { if (e.complete && e.arrowCount() > 0 && e.edgeDistanceTo(x, y) <= rayon) r.tours++; return; }
     if (e.def.naval || dist2(e.x, e.y, x, y) > rayon * rayon) return;
     r.troupes.push(e);
@@ -70,13 +70,13 @@ export function userDuPouvoir(world, i) {
     const amas = amasDEnnemis(world, i, miens, POUVOIRS.levee.rayon * TILE);
     return amas && amas.compte >= 3 && p.lancer(i, 'levee', amas.x, amas.y) ? 'levee' : null;
   }
-  if (c.genre === 'petales') {
-    // Sur le gros de sa troupe au contact : surtout si on lui tire dessus, sinon pour ce qu'y valent les coups de sabre.
-    const loin = carre(POUVOIRS.petales.rayon * TILE);
+  if (c.genre === 'petales' || c.genre === 'jungle') {
+    // Sur le gros de sa troupe au contact : surtout si on lui tire dessus, sinon pour ce qu'y valent les coups de sabre — ou pour que l'ennemi l'y perde de vue.
+    const loin = carre(POUVOIRS[c.genre].rayon * TILE);
     let mieux = null, n = 0;
     for (const u of miens) { const autour = miens.filter((v) => dist2(u.x, u.y, v.x, v.y) <= loin).length; if (autour > n) { n = autour; mieux = u; } }
     const menace = ennemisPres(world, i, mieux.x, mieux.y, TILE * 9), tirs = menace.tireurs + menace.tours * 2;
-    return n >= (tirs >= 2 ? 3 : 5) && p.lancer(i, 'petales', mieux.x, mieux.y) ? 'petales' : null;
+    return n >= (tirs >= 2 ? 3 : 5) && p.lancer(i, c.genre, mieux.x, mieux.y) ? c.genre : null;
   }
   // Les Astréens : un dôme quand les traits pleuvent sur leur troupe, sinon une pluie sur le gros de l'ennemi.
   const E = POUVOIRS.etoiles;

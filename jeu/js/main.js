@@ -1551,6 +1551,7 @@ class Game {
           : e.geste === 'gel' ? txt('Le Grand Gel est prêt : touchez son bouton, puis l’endroit à geler')
           : e.geste === 'levee' ? txt('La Levée est prête : touchez son bouton, puis l’endroit d’où vos morts doivent sortir')
           : e.geste === 'petales' ? txt('Le Vent des pétales est prêt : touchez son bouton, puis les soldats à protéger')
+          : e.geste === 'jungle' ? txt('La Jungle est prête : touchez son bouton, puis les soldats à cacher')
             : txt('Assez de poussière pour un sort : touchez un bouton, puis le terrain'), 'good');
     } else if (e.type === 'midi') {
       this.audio.play('midi');
@@ -1580,10 +1581,11 @@ class Game {
       this.audio.play('portail');
       if (!ami) { this.foyers.signaler(e.x2, e.y2); this.ui.toast(txt('Un portail ennemi s’ouvre ! Touchez pour voir où'), 'error', () => { this.lastAttackPoint = { x: e.x2, y: e.y2 }; this.voirAttaque(); }); }
     } else if (vu || ami) {
-      this.audio.play(e.geste === 'maree' || e.geste === 'gel' || e.geste === 'levee' || e.geste === 'petales' ? e.geste : 'sort');
+      this.audio.play(e.geste === 'maree' || e.geste === 'gel' || e.geste === 'levee' || e.geste === 'petales' || e.geste === 'jungle' ? e.geste : 'sort');
       if (!ami) this.ui.toast(e.geste === 'maree' ? txt('Marée ennemie : sortez vos soldats de l’eau') : e.geste === 'pluie' ? txt('Pluie d’étoiles : écartez vos soldats du cercle !')
         : e.geste === 'levee' ? txt('La terre s’ouvre : des squelettes ennemis en sortent. Ils ne tiennent que 30 secondes')
-        : e.geste === 'petales' ? txt('Des pétales protègent l’ennemi : la moitié de vos tirs s’y perdent. Attirez-le dehors')
+        : e.geste === 'petales' ? txt('Des pétales protègent l’ennemi : un de vos tirs sur quatre s’y perd. Attirez-le dehors')
+        : e.geste === 'jungle' ? txt('La jungle pousse : vos soldats n’y voient plus l’ennemi. Reculez, il se montre dès qu’il frappe')
         : e.geste === 'gel' ? txt('Grand Gel ennemi : sortez vos soldats du givre, ils y encaissent plus de dégâts') : txt('Un dôme protège l’ennemi : vos flèches n’y entrent pas'), 'warn', voir);
     }
   }

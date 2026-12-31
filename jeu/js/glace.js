@@ -128,7 +128,7 @@ export class Glace {
   fondre(fondues, noyes) {
     const w = this.world, { map } = w, sur = (u) => fondues.has(map.idx(caseDe(u.x), caseDe(u.y)));
     for (const u of [...w.units]) {
-      if (u.dead || u.def.naval || u.garrisonedIn || u.passage || !sur(u) || this.toucheLaRive(u)) continue;
+      if (u.dead || u.def.naval || u.def.vole || u.garrisonedIn || u.passage || !sur(u) || this.toucheLaRive(u)) continue;
       if (u.playerIndex >= 0) noyes[u.playerIndex]++;
       w.killEntity(u, null);
     }
@@ -178,7 +178,7 @@ export class Glace {
    * elle repart (ou fait le tour) une fois l'eau revenue. Lu à chaque pas de son chemin (Unit.followPath).
    */
   retient(u) {
-    if (!this.world.map.glace || u.def.naval || this.en(u.x, u.y)) return false;
+    if (!this.world.map.glace || u.def.naval || u.def.vole || this.en(u.x, u.y)) return false;
     const c = u.path[u.pathIndex], dx = milieu(c.tx) - u.x, dy = milieu(c.ty) - u.y, d = hypot(dx, dy) || 1, pas = Math.min(d, TILE * 0.75);
     const x = u.x + (dx / d) * pas, y = u.y + (dy / d) * pas;
     return this.en(x, y) === CRAQUE && this.tempsDeSortie(u) > this.resteEn(x, y) - MARGE;

@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // Ce que l'on voit des pouvoirs (js/pouvoirs.js), pour l'œil seulement : l'eau qui monte, la lumière de midi, la rage
-// aux pieds des guerriers, les puits d'étoiles, la pluie, le dôme, le portail, le givre (js/rendu-gel.js), la terre qui s'ouvre (js/rendu-ossements.js), les pétales (js/rendu-petales.js) — et le cercle de visée sous le doigt.
+// aux pieds des guerriers, les puits d'étoiles, la pluie, le dôme, le portail, le givre (js/rendu-gel.js), la terre qui s'ouvre (js/rendu-ossements.js), les pétales (js/rendu-petales.js), la jungle (js/rendu-jungle.js) — et le cercle de visée sous le doigt.
 //
 // Comme les sorts (js/sorts.js) : tout se place en coordonnées du monde (x, y au sol, h au-dessus) et la vue qui
 // dessine fournit `P(x, y, h)`, le point à l'écran { x, y, k }. La vue classique appelle `sous` (avant les troupes)
@@ -11,6 +11,7 @@ import { TILE } from './config.js';
 import { OBJETS, PLANCHE_OBJETS } from './icones-objets.js';
 import { POUVOIRS, POUSSIERE, soleilA } from './pouvoirs.js';
 import { RenduGel, forceDuGel, preparerLeGel } from './rendu-gel.js';
+import { RenduJungle } from './rendu-jungle.js';
 import { RenduPetales } from './rendu-petales.js';
 import { clamp } from './utils.js';
 
@@ -100,6 +101,7 @@ export class RenduPouvoirs {
     this.toiles = new Map(); // une toile par marée
     this.gels = new Map();   // une par Grand Gel (js/rendu-gel.js), gardée le temps que la glace s'enfonce
     this.petales = new RenduPetales(rendu);
+    this.jungle = new RenduJungle(rendu);
   }
 
   get monde() { return this.rendu.world; }
@@ -163,10 +165,11 @@ export class RenduPouvoirs {
     ctx.save();
     for (const g of this.gelsVus()) { ctx.globalAlpha = g.force; ctx.drawImage(g.toile, g.x - g.cote / 2, g.y - g.cote / 2, g.cote, g.cote); }
     this.petales.sous(ctx);
+    this.jungle.sous(ctx);
     for (const z of w.pouvoirs.zones) {
       if (!this.seVoit(z)) continue;
       if (z.genre === 'maree') this.poserLEau(ctx, z);
-      else if (z.genre === 'gel' || z.genre === 'levee' || z.genre === 'petales') continue;   // (posé plus haut, avec ceux qui fondent ; js/rendu-ossements.js, js/rendu-petales.js)
+      else if (z.genre === 'gel' || z.genre === 'levee' || z.genre === 'petales' || z.genre === 'jungle') continue;   // (posé plus haut, avec ceux qui fondent ; js/rendu-ossements.js, js/rendu-petales.js, js/rendu-jungle.js)
       else for (const [x, y, r, c, a] of this.cerclesDe(z)) this.cercleAuSol(ctx, x, y, r, c, a, t);
     }
     const remous = w.pouvoirs.zones.filter((z) => z.genre === 'maree' && this.seVoit(z));
@@ -265,8 +268,9 @@ export class RenduPouvoirs {
     const cl = (c) => rvb(c).map((v) => v / 255);
     for (const g of this.gelsVus()) vue.poserAPlat(g.toile, g.version, g.x, g.y, g.cote, g.force);
     this.petales.marques(vue);
+    this.jungle.marques(vue);
     for (const z of w.pouvoirs.zones) {
-      if (!this.seVoit(z) || z.genre === 'gel' || z.genre === 'petales') continue;
+      if (!this.seVoit(z) || z.genre === 'gel' || z.genre === 'petales' || z.genre === 'jungle') continue;
       if (z.genre === 'maree') { const m = montee(z), r = z.rayon * m; if (m > 0.02) vue.marquer(9, z.x, z.y, r * 1.08, r * 1.08, 0, cl(w.players[z.camp].color.light), Math.min(1, m * 1.6)); continue; }
       for (const [x, y, r, c, a] of this.cerclesDe(z)) {
         if (a <= 0) continue;
@@ -292,6 +296,7 @@ export class RenduPouvoirs {
     ctx.save();
     for (const p of w.pouvoirs.puits) if (this.rendu.fogMasque.connu[p.ty * w.map.w + p.tx]) this.lumiereDuPuits(ctx, P, p, t);
     this.petales.dessus(ctx, P);
+    this.jungle.dessus(ctx, P);
     ctx.globalCompositeOperation = 'lighter';
     for (const [u, c] of this.ardents()) this.braises(ctx, P, u, c, t);
     for (const z of w.pouvoirs.zones) {
@@ -465,7 +470,7 @@ export class RenduPouvoirs {
       ctx.fillStyle = '#1b1658'; brillant(ctx, p.x * un, p.y * un, Math.max(6, k * 2.7)); ctx.fillStyle = '#c9d8ff'; brillant(ctx, p.x * un, p.y * un, Math.max(4.4, k * 2));
     }
     for (const z of w.pouvoirs.zones) {
-      const c = z.genre === 'maree' ? '#5fe0ff' : z.genre === 'gel' ? '#eef9ff' : z.genre === 'levee' ? '#5dff8e' : z.genre === 'petales' ? '#ffb3cd' : '#b9a9ff', pouls = 0.65 + 0.35 * Math.sin(this.temps * 6);
+      const c = z.genre === 'maree' ? '#5fe0ff' : z.genre === 'gel' ? '#eef9ff' : z.genre === 'levee' ? '#5dff8e' : z.genre === 'petales' ? '#ffb3cd' : z.genre === 'jungle' ? '#8fe05a' : '#b9a9ff', pouls = 0.65 + 0.35 * Math.sin(this.temps * 6);
       ctx.strokeStyle = c; ctx.lineWidth = 1.6;
       if (z.genre === 'portail') for (const [x, y] of [[z.x, z.y], [z.x2, z.y2]]) { ctx.globalAlpha = pouls; ctx.beginPath(); ctx.arc(x * un, y * un, Math.max(5, k * 2.4), 0, TOUR); ctx.stroke(); }
       else if (this.seVoit(z)) { ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.arc(z.x * un, z.y * un, Math.max(3, z.rayon * un), 0, TOUR); ctx.stroke(); }

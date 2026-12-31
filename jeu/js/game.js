@@ -24,7 +24,7 @@ import { Remparts } from './remparts.js';
 import { Debords } from './debords.js';
 import { Transport } from './transport.js';
 import { Formation } from './formation.js';
-import { Pouvoirs, POUSSIERE } from './pouvoirs.js';
+import { Pouvoirs, POUVOIRS, POUSSIERE } from './pouvoirs.js';
 import { Glace } from './glace.js';
 import { Ossements } from './ossements.js';
 import { PROGRESSION } from './progression-config.js';
@@ -37,6 +37,8 @@ const PATHS_PER_TICK = 10;
 const FOG_INTERVAL = 0.25;
 /** Kazéens : tant de secondes sans frapper, et le sabre est rentré au fourreau — le coup d'après porte bien plus fort (World.premierCoup). */
 export const FOURREAU = 8;
+/** Ce que le poison des Océlans ôte par seconde, en points de vie (World.empoisonner). */
+export const VENIN = 1;
 /** La plus longue vue d'une troupe, en pixels : rayon où chercher qui voit un camarade frappé. */
 const VUE_MAX = Math.max(...Object.values(UNIT_TYPES).map((d) => d.los || 0)) * TILE;
 
@@ -209,7 +211,7 @@ export class World {
     this.formation = new Formation(this);   // l'ordre de bataille des groupes (js/formation.js)
     this.glace = new Glace(this);           // l'eau prise par un Grand Gel (js/glace.js)
     this.ossements = new Ossements(this);   // ce que laissent les squelettes des Sans-Repos (js/ossements.js)
-    this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute) };
+    this.chemins = { mer: new PathFinder(this.map.mer), large: new PathFinder(this.map.large), haute: new PathFinder(this.map.haute), ciel: new PathFinder(this.map.ciel) };
     // De combien l'adversaire lève le pied (js/adversaire.js) ; au cran zéro, la partie est celle d'avant.
     this.adouci = cranLu(options.adouci);
     this.difficulty = adoucir(DIFFICULTIES[this.difficultyId], this.adouci);
@@ -811,7 +813,7 @@ export class World {
       const req = unit.pathRequest;
       processed++;
       // (Un navire cherche sa route sur sa carte marine.)
-      const carte = unit.carte, pathfinder = unit.def.naval ? this.chemins[unit.def.naval] : this.remparts.cheminsDe(unit.playerIndex);
+      const carte = unit.carte, pathfinder = unit.def.naval ? this.chemins[unit.def.naval] : unit.def.vole ? this.chemins.ciel : this.remparts.cheminsDe(unit.playerIndex);
       // Une cible derrière un mur sans passage : au corps à corps, autant aller droit au mur (un tireur, lui, tente de tirer par-dessus).
       if (this.remparts.nombre > 0 && unit.state === STATE.ATTACK && unit.target && unit.def.range <= 2) {
         unit.pathPending = false;                          // (si elle change de but, elle redemande un chemin elle-même)
@@ -841,7 +843,7 @@ export class World {
       let adjacent = req.adjacent;
       // Envoyée dans un mur qui dépasse de son bâtiment : elle s'arrête au pied, sur la case ouverte la plus proche.
       const { cases: murs } = this.debords, but = unit.destination;
-      if (murs && !adjacent && !unit.def.naval && murs[this.map.idx(gx, gy)] && but && but.x === req.x && but.y === req.y) {
+      if (murs && !adjacent && !unit.def.naval && !unit.def.vole && murs[this.map.idx(gx, gy)] && but && but.x === req.x && but.y === req.y) {
         const pied = carte.findOpenTile(gx, gy, 4, 40, (i) => murs[i] !== 0);
         if (pied) { gx = pied.tx; gy = pied.ty; unit.destination = { x: gx * TILE + TILE / 2, y: gy * TILE + TILE / 2 }; }
       }
@@ -876,7 +878,7 @@ export class World {
   /** Tout ce que les chemins de cette unité contournent : les cases que son camp évite et, à terre, les murs qui dépassent (js/debords.js) — ou null. */
   casesContournees(unit) {
     const zone = this.zoneEvitee(unit.playerIndex);
-    return unit.def.naval ? zone : this.debords.avec(unit.playerIndex, zone);
+    return unit.def.naval || unit.def.vole ? zone : this.debords.avec(unit.playerIndex, zone);
   }
 
   /**
@@ -992,11 +994,12 @@ export class World {
   }
 
   findEnemyNear(entity, radius) {
-    const troupe = entity.kind === 'unit';
+    const troupe = entity.kind === 'unit', { voile } = this.pouvoirs;
     let best = null, bestScore = Infinity;
     this.grid.forEachNear(entity.x, entity.y, radius, (other) => {
       if (other.dead || this.allies(other.playerIndex, entity.playerIndex) || other.isAnimal) return;
       if (other.kind === 'building' && !other.complete && other.hp <= 1) return;
+      if (voile && this.pouvoirs.cachee(other, entity.playerIndex)) return;
       if (other.def.rempart) return;   // un mur ne menace personne : on l'abat sur ordre, ou parce qu'il barre la route
       if (troupe && this.laisseALAssaut(entity.playerIndex, other)) return;
       const horsElement = troupe && this.elementsOpposes(entity, other);
@@ -1024,6 +1027,7 @@ export class World {
     this.grid.forEachNear(entity.x, entity.y, radius, (other) => {
       if (other.dead || other.kind !== 'unit' || other.isAnimal || this.allies(other.playerIndex, entity.playerIndex)) return;
       if (other.state !== STATE.ATTACK || !other.target || !this.allies(other.target.playerIndex, entity.playerIndex)) return;
+      if (this.pouvoirs.voile && this.pouvoirs.cachee(other, entity.playerIndex)) return;
       const d = dist(entity.x, entity.y, other.x, other.y);
       if (d <= radius && d < bestD) { bestD = d; best = other; }
     });
@@ -1072,10 +1076,10 @@ export class World {
   /**
    * L'un est un navire, l'autre une troupe ou un bâtiment à terre : aucun des
    * deux n'ira au contact de l'autre. (Un port est des deux mondes. Un navire
-   * pris dans la glace aussi, pour une troupe : elle y va à pied.)
+   * pris dans la glace aussi, pour une troupe : elle y va à pied. Et qui vole va partout.)
    */
   elementsOpposes(a, b) {
-    if (a.kind !== 'unit' || (b.kind === 'building' && b.def.rive)) return false;
+    if (a.kind !== 'unit' || a.def.vole || (b.kind === 'building' && b.def.rive)) return false;
     if (!a.def.naval && b.def.naval && this.glace.pris(b)) return false;
     return !!a.def.naval !== !!b.def.naval;
   }
@@ -1200,11 +1204,13 @@ export class World {
     return d <= r * r ? d : -1;
   }
 
-  entityAt(x, y, playerIndex = null, tolerance = 0) {
+  /** (`regard` : le camp qui touche l'écran — une troupe que la jungle lui cache n'y est pour personne.) */
+  entityAt(x, y, playerIndex = null, tolerance = 0, regard = playerIndex ?? this.humanIndex) {
     let best = null, bestD = Infinity;
     for (const e of this.entities) {
       if (e.dead || e.garrisonedIn) continue;
       if (playerIndex !== null && e.playerIndex !== playerIndex) continue;
+      if (this.pouvoirs.cachee(e, regard)) continue;
       const d = this.hitTest(e, x, y, tolerance);
       if (d >= 0 && d < bestD) { bestD = d; best = e; }
     }
@@ -1215,7 +1221,7 @@ export class World {
   enemyAt(x, y, playerIndex, tolerance = 0) {
     let best = null, bestD = Infinity;
     for (const e of this.entities) {
-      if (e.dead || e.garrisonedIn || this.allies(e.playerIndex, playerIndex)) continue;
+      if (e.dead || e.garrisonedIn || this.allies(e.playerIndex, playerIndex) || this.pouvoirs.cachee(e, playerIndex)) continue;
       const d = this.hitTest(e, x, y, tolerance);
       if (d >= 0 && d < bestD) { bestD = d; best = e; }
     }
@@ -1230,10 +1236,13 @@ export class World {
     if (attacker.def.heal) {
       if (target.playerIndex !== attacker.playerIndex) return;
       target.hp = Math.min(target.maxHp, target.hp + attacker.def.heal);
+      target.venin = null;   // (et le soin chasse le poison)
       this.effects.push({ kind: 'soin', x: target.x, y: target.y - 8, life: 0.7, max: 0.7, civ: attacker.player.civ, source: attacker, cible: target });
       this.pushEvent({ type: 'heal', x: target.x, y: target.y, player: attacker.playerIndex });
       return;
     }
+    // (Qui frappe se montre : la jungle ne le cache plus, un court moment — Pouvoirs.cachee.)
+    if (attacker.kind === 'unit' && this.pouvoirs.zones.length > 0) attacker.vueJusque = this.time + POUVOIRS.jungle.decouvre;
     // (La Rage des Gorvaks : au corps à corps, une troupe sous la moitié de sa vie cogne plus fort.)
     const rage = attacker.kind === 'unit' && !attacker.def.projectile && attacker.hp * 2 < attacker.maxHp ? attacker.player.mods.rage || 0 : 0;
     const sabre = attacker.def.premierCoup && target.kind === 'unit' && this.premierCoup(attacker);
@@ -1262,6 +1271,30 @@ export class World {
     const oui = this.time - u.sabreTire >= FOURREAU - (u.player.mods.lamesPliees || 0);
     u.sabreTire = !oui && this.pouvoirs.zones.length > 0 && this.pouvoirs.sousLesPetales(u) ? -99 : this.time;   // (dans les pétales : un coup ordinaire, et le sabre est déjà rengainé)
     return oui;
+  }
+
+  /**
+   * Une fléchette des Océlans vient de toucher (`poison`, en secondes, js/config.js) : la blessure continue de faire mal un moment, sans que l'armure
+   * y change rien. Un second trait ne s'ajoute pas : il fait seulement repartir la durée. Un soin l'arrête. Ni les bâtiments, ni les navires, ni les
+   * engins, ni les bêtes, ni les squelettes. Le Venin de grenouille la fait durer deux fois plus, et enduit aussi les javelots (`poisonAppris`).
+   */
+  empoisonner(cible, tireur) {
+    const camp = this.players[tireur.playerIndex], def = tireur.def;
+    if (!camp || cible.dead || cible.kind !== 'unit' || cible.isAnimal || cible.def.naval || cible.def.os || cible.def.class === 'siege') return;
+    const duree = camp.mods.veninLong ? (def.poison || 0) * 2 || def.poisonAppris || 0 : def.poison || 0;
+    if (duree > 0) cible.venin = { jusque: Math.max(cible.venin ? cible.venin.jusque : 0, this.time + duree), camp: tireur.playerIndex };
+  }
+
+  /** Le poison à l'œuvre, à chaque pas. Rend faux si elle en meurt. */
+  souffrirDuVenin(u, dt) {
+    const { jusque, camp } = u.venin;
+    if (this.time >= jusque) { u.venin = null; return true; }
+    u.hp -= VENIN * dt;
+    u.lastHitAt = this.time;
+    if (u.hp > 0) return true;
+    u.hp = 0;
+    this.killEntity(u, { playerIndex: camp, x: u.x, y: u.y, dead: true, isAnimal: false, kind: 'sort', def: {} });
+    return false;
   }
 
   /**
@@ -1394,6 +1427,9 @@ export class World {
 
   onDamaged(entity, source, amount) {
     this.pouvoirs.coup(entity, source);
+    const combat = !!source && !source.isAnimal && !entity.isAnimal;
+    // (Un tireur que la jungle a déjà repris : personne ne sait d'où venait le trait.)
+    if (source && this.pouvoirs.voile && source.playerIndex !== entity.playerIndex && this.pouvoirs.cachee(source, entity.playerIndex)) source = null;
     // Riposte : une unité inoccupée rend les coups, sauf attitude « sans
     // attaque ». Les villageois ne se défendent que contre d'autres villageois
     // (comme dans AoE : face à un soldat, mieux vaut fuir ou se réfugier).
@@ -1431,7 +1467,7 @@ export class World {
     // Abattre son propre cochon n'est pas une attaque.
     const abattage = entity.isAnimal && source && source.playerIndex === entity.playerIndex;
     if (entity.playerIndex === this.humanIndex && !abattage) {
-      this.pushEvent({ type: 'underAttack', x: entity.x, y: entity.y, entity, combat: !!source && !source.isAnimal && !entity.isAnimal });
+      this.pushEvent({ type: 'underAttack', x: entity.x, y: entity.y, entity, combat });
     }
   }
 
@@ -1780,6 +1816,8 @@ export class World {
       case 'rites': mods.osDurables = 20; mods.vieRelevee = 100; break;
       // Kazéens : leur premier coup revient plus vite, et passe l'armure (premierCoup, performAttack).
       case 'lames': mods.lamesPliees = 3; break;
+      // Océlans : leur poison dure deux fois plus, et les javelots en portent aussi (empoisonner).
+      case 'venin': mods.veninLong = 1; break;
     }
   }
 
@@ -2029,7 +2067,7 @@ export class World {
     // doigt, un cerf qui passe transformerait chaque ordre de marche en chasse.
     const sansBeteFrolee = (e) => (e && e.isAnimal && this.hitTest(e, worldX, worldY, 0) < 0 ? null : e);
     return sansBeteFrolee(this.enemyAt(worldX, worldY, playerIndex, tolerance))
-      || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance));
+      || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance, playerIndex));
   }
 
   /** Ordre contextuel : la cible détermine l'action (déplacer / attaquer / récolter / construire). */

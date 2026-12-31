@@ -18,6 +18,8 @@
 //   Kazéens   — le Vent des pétales : une jauge se remplit seule ; pleine, un tourbillon de pétales se lève où l'on touche.
 //                             Un trait ennemi sur quatre s'y perd, les siens y courent, un de leurs coups de sabre sur deux
 //                             y vaut un premier coup (World.premierCoup, js/game.js).
+//   Océlans   — la Jungle   : une jauge se remplit seule ; pleine, fougères et lianes poussent où l'on touche. L'ennemi n'y voit
+//                             plus leurs troupes, ne les vise plus, sauf un court moment après chacun de leurs coups (`cachee`).
 //
 // La même règle pour tous : un moment fort d'une demi-minute, toutes les deux à trois minutes ; l'adversaire le
 // voit venir et peut y répondre. TOUT ce qui se règle est dans POUVOIRS, ci-dessous : outils/duels.mjs (armées
@@ -90,12 +92,19 @@ export const POUVOIRS = {
     pas: 125,               // l'allure des siens dans le vent
     perdus: 4,              // un trait ennemi sur tant s'y perd : compté, jamais tiré au sort
   },
+  jungle: {
+    recharge: 180,
+    montee: 2, duree: 25,   // la jungle pousse (sans effet encore), puis tient
+    rayon: 5.5,
+    appui: 7,               // comme la Marée
+    decouvre: 1.2,          // le temps où l'on voit une troupe qui vient de frapper : tout l'équilibre du pouvoir est là
+  },
 };
 
 /** Le pouvoir de chaque peuple. */
-export const POUVOIR_DE = { atlante: 'maree', solarien: 'zenith', orque: 'rage', mage: 'etoiles', boreen: 'gel', mort: 'levee', samourai: 'petales' };
+export const POUVOIR_DE = { atlante: 'maree', solarien: 'zenith', orque: 'rage', mage: 'etoiles', boreen: 'gel', mort: 'levee', samourai: 'petales', ocelan: 'jungle' };
 /** Les gestes de chaque pouvoir : ce que porte l'ordre « pouvoir » (js/ordres.js). Le soleil, lui, tourne tout seul. */
-export const GESTES = { maree: ['maree'], zenith: [], rage: ['rage'], etoiles: ['pluie', 'dome', 'portail'], gel: ['gel'], levee: ['levee'], petales: ['petales'] };
+export const GESTES = { maree: ['maree'], zenith: [], rage: ['rage'], etoiles: ['pluie', 'dome', 'portail'], gel: ['gel'], levee: ['levee'], petales: ['petales'], jungle: ['jungle'] };
 /** Ce que ramassent les ouvriers des Astréens aux puits d'étoiles : une ressource à eux seuls. */
 export const POUSSIERE = 'poussiere';
 
@@ -138,6 +147,7 @@ export class Pouvoirs {
       return { genre, jauge: 0, jusque: 0, combat: -999, poussiere: 0 };
     });
     this.actifs = this.camps.some(Boolean);
+    this.voile = false;      // une jungle cache-t-elle quelqu'un quelque part ? (Ce que `cachee` regarde d'abord : elle est demandée sans cesse.)
     if (this.camps.some((c) => c && c.genre === 'etoiles')) this.creuserLesPuits();
     this.accorder();
   }
@@ -217,9 +227,14 @@ export class Pouvoirs {
   dansLEau(x, y, camp, marge = 0) {
     for (const z of this.zones) {
       if (z.genre !== 'maree' || z.age < POUVOIRS.maree.montee || this.world.allies(z.camp, camp)) continue;
-      if (dist2(x, y, z.x, z.y) <= carre(z.rayon + marge)) return true;
+      if (dist2(x, y, z.x, z.y) <= carre(z.rayon + marge)) return !this.jungleEn(x, y, (c) => this.world.allies(c, camp));
     }
     return false;
+  }
+
+  /** Une jungle debout couvre-t-elle cet endroit, d'un camp qui répond à `aQui` ? Elle boit l'eau : une marée n'y fait plus rien, ni pour ni contre. */
+  jungleEn(x, y, aQui) {
+    return !!this.voile && this.zones.some((z) => z.genre === 'jungle' && z.age >= POUVOIRS.jungle.montee && aQui(z.camp) && dist2(x, y, z.x, z.y) <= carre(z.rayon));
   }
 
   /** L'attente entre deux salves d'un bâtiment, en part de la sienne. */
@@ -236,6 +251,21 @@ export class Pouvoirs {
   /** Le tourbillon de pétales des siens où se tient cette troupe, ou null. */
   sousLesPetales(e) {
     return this.zones.find((z) => z.genre === 'petales' && z.age >= POUVOIRS.petales.montee && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= carre(z.rayon)) || null;
+  }
+
+  /**
+   * Ce camp ignore-t-il où est cette troupe ? Dans la jungle des siens, elle est cachée à l'ennemi : il ne la voit plus, ne la vise plus, et qui la
+   * visait la perd — sauf `decouvre` secondes après chacun de ses coups (`vueJusque`, World.performAttack). Un trait déjà parti l'atteint, et ce qui
+   * frappe une zone aussi. Ni les bâtiments, ni les navires, ni les bêtes. (Lu par les règles, l'ordinateur, le doigt et le dessin.)
+   */
+  cachee(e, camp) {
+    if (!this.voile || e.kind !== 'unit' || e.isAnimal || e.def.naval || e.vueJusque > this.world.time || this.world.allies(e.playerIndex, camp)) return false;
+    return this.sousLesFeuilles(e);
+  }
+
+  /** Cette troupe se tient-elle dans la jungle des siens ? */
+  sousLesFeuilles(e) {
+    return this.zones.some((z) => z.genre === 'jungle' && z.age >= POUVOIRS.jungle.montee && this.world.allies(z.camp, e.playerIndex) && dist2(e.x, e.y, z.x, z.y) <= carre(z.rayon));
   }
 
   /** Ce trait, qui arrive sur elle, se perd-il dans les pétales ? Un sur `perdus`, compté par tourbillon — pas de hasard. Ni les boulets, ni le souffle d'un dragon. */
@@ -310,7 +340,7 @@ export class Pouvoirs {
    * Ce camp peut-il lancer ce geste ici ? Rend null si oui, sinon la raison :
    *   'attente'  la jauge n'est pas pleine, ou la réserve ne suffit pas ;
    *   'lieu'     hors de la carte, ou un endroit que l'on n'a pas exploré ;
-   *   'appui'    la Marée, le Grand Gel, la Levée, le Vent des pétales : aucun des siens à proximité ;
+   *   'appui'    la Marée, le Grand Gel, la Levée, le Vent des pétales, la Jungle : aucun des siens à proximité ;
    *   'ennemi'   le Portail : trop près d'un bâtiment ennemi ;
    *   'sol'      le Portail, la Levée : on ne peut pas s'y tenir ;
    *   'proche'   le Portail : l'arrivée touche le départ ;
@@ -323,7 +353,7 @@ export class Pouvoirs {
       && w.connait(i, Math.floor(px / TILE), Math.floor(py / TILE));
     if (!dedans(x, y)) return 'lieu';
     if (geste === 'levee' && !w.map.isOpenTile(Math.floor(x / TILE), Math.floor(y / TILE))) return 'sol';
-    if (geste === 'maree' || geste === 'gel' || geste === 'levee' || geste === 'petales') return this.appuyee(i, x, y, POUVOIRS[geste].appui) ? null : 'appui';
+    if (geste === 'maree' || geste === 'gel' || geste === 'levee' || geste === 'petales' || geste === 'jungle') return this.appuyee(i, x, y, POUVOIRS[geste].appui) ? null : 'appui';
     if (geste !== 'portail') return null;
     const depart = this.boucheEn(i, x, y);
     if (depart) return depart;
@@ -375,6 +405,9 @@ export class Pouvoirs {
     } else if (geste === 'petales') {
       c.jauge = 0;
       this.poser({ genre: 'petales', camp: i, x, y, rayon: POUVOIRS.petales.rayon * TILE, vie: POUVOIRS.petales.montee + POUVOIRS.petales.duree, traits: 0 });
+    } else if (geste === 'jungle') {
+      c.jauge = 0;
+      this.poser({ genre: 'jungle', camp: i, x, y, rayon: POUVOIRS.jungle.rayon * TILE, vie: POUVOIRS.jungle.montee + POUVOIRS.jungle.duree });
     } else if (geste === 'rage') {
       c.jauge = 0;
       c.jusque = w.time + POUVOIRS.rage.duree;
@@ -424,7 +457,7 @@ export class Pouvoirs {
         for (const u of w.units) if (u.playerIndex === i && u.def.peche && !u.dead && (u.state === STATE.GATHER || u.state === STATE.RETURN)) bateaux++;
         c.jauge = Math.min(1, c.jauge + (dt * vite * (1 + (Math.min(bateaux, m.bateaux) * m.parBateau) / 100)) / m.recharge);
         if (etait < 1 && c.jauge >= 1) w.pushEvent({ type: 'pouvoirPret', geste: 'maree', player: i });
-      } else if (c.genre === 'gel' || c.genre === 'levee' || c.genre === 'petales') {
+      } else if (c.genre === 'gel' || c.genre === 'levee' || c.genre === 'petales' || c.genre === 'jungle') {
         const etait = c.jauge;
         c.jauge = Math.min(1, c.jauge + (dt * vite) / POUVOIRS[c.genre].recharge);
         if (etait < 1 && c.jauge >= 1) w.pushEvent({ type: 'pouvoirPret', geste: c.genre, player: i });
@@ -448,6 +481,7 @@ export class Pouvoirs {
   /** Le pas et la force de chaque armée à cette heure (lus par Unit.speedPx et computeDamage). */
   accorder(dire = false) {
     const w = this.world, Z = POUVOIRS.zenith, R = POUVOIRS.rage;
+    this.voile = this.zones.some((z) => z.genre === 'jungle' && z.age >= POUVOIRS.jungle.montee);
     this.camps.forEach((c, i) => {
       if (!c) return;
       let pas = 100, force = 100;
@@ -482,7 +516,7 @@ export class Pouvoirs {
     const w = this.world, m = POUVOIRS.maree;
     if (z.age < m.montee) return;
     w.grid.forEachNear(z.x, z.y, z.rayon, (u) => {
-      if (!estSoldat(u) || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || dist2(u.x, u.y, z.x, z.y) > carre(z.rayon)) return;
+      if (!estSoldat(u) || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || dist2(u.x, u.y, z.x, z.y) > carre(z.rayon) || this.jungleEn(u.x, u.y, (c) => !w.allies(c, z.camp))) return;
       u.hp = Math.min(u.maxHp, u.hp + Math.min(m.soinMax, (u.maxHp * m.soin) / 100) * dt);
     });
   }

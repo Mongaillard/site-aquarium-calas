@@ -290,6 +290,11 @@ export class AudioEngine {
         [0, 0.28, 0.6].forEach((d, i) => this.noise({ duration: 0.9, gain: 0.07 + 0.02 * i, filter: 1500 + 500 * i, delay: d }));
         [587, 622, 880, 784].forEach((f, i) => this.tone({ freq: f, type: 'triangle', duration: 0.55 - i * 0.05, gain: 0.11, slide: -9, delay: 0.12 + i * 0.17 }));
         break;
+      case 'jungle':   // des feuilles qui se froissent, un bois qui craque, puis deux notes de flûte
+        [0, 0.16, 0.37, 0.52, 0.8].forEach((d, i) => this.noise({ duration: 0.34, gain: 0.10 - 0.012 * i, filter: 2600 - 340 * i, delay: d }));
+        [0.1, 0.44].forEach((d) => this.tone({ freq: 210, type: 'triangle', duration: 0.06, gain: 0.10, slide: -120, delay: d }));
+        [[440, 0.5, 0.42], [392, 0.86, 0.7]].forEach(([f, d, l]) => this.tone({ freq: f, type: 'sine', duration: l, gain: 0.10, slide: -14, delay: d }));
+        break;
       case 'releve':   // un squelette se remet debout : quatre petits chocs d'os
         [0, 0.07, 0.15, 0.26].forEach((d, i) => this.tone({ freq: 560 + i * 120, type: 'triangle', duration: 0.045, gain: 0.07, slide: -150, delay: d }));
         break;

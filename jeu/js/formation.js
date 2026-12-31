@@ -98,7 +98,7 @@ export class Formation {
     for (const e of w.units) {
       if (e.dead || e.isAnimal || e.isVillager || e.garrisonedIn || e.def.naval || !(e.def.attack > 0) || w.allies(e.playerIndex, camp)) continue;
       if (dist(e.x, e.y, but.x, but.y) > MENACE * TILE && dist(e.x, e.y, ici.x, ici.y) > MENACE * TILE) continue;
-      if (!w.voit(camp, e.x, e.y)) continue;   // (le brouillard ne se trahit pas)
+      if (!w.voit(camp, e.x, e.y) || w.pouvoirs.cachee(e, camp)) continue;   // (le brouillard ne se trahit pas, ni la jungle)
       vus.push(e);
     }
     const face = vus.length ? vers(but, centre(vus), TILE) : null;
@@ -295,7 +295,7 @@ export class Formation {
     let sur = false;
     this.world.grid.forEachNear(s.x, s.y, TILE * 2.5, (e) => {
       if (!sur && e.kind === 'unit' && !e.dead && !e.isAnimal && !e.garrisonedIn && e.def.attack > 0
-        && !this.world.allies(e.playerIndex, s.playerIndex) && dist(e.x, e.y, s.x, s.y) < TILE * 2.5) sur = true;
+        && !this.world.allies(e.playerIndex, s.playerIndex) && dist(e.x, e.y, s.x, s.y) < TILE * 2.5 && !this.world.pouvoirs.cachee(e, s.playerIndex)) sur = true;
     });
     return sur;
   }

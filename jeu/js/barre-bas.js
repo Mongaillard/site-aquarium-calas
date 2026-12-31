@@ -416,6 +416,7 @@ export const FICHES_DES_GESTES = {
   gel: { icone: 'gel', get nom() { return txt('Grand Gel'); }, get dit() { return txt('Le givre prend où vous touchez, près des vôtres : l’eau gelée se traverse à pied, les navires y restent pris, et l’ennemi y encaisse plus de dégâts'); }, get consigne() { return txt('Touchez l’endroit à geler'); } },
   levee: { icone: 'levee', get nom() { return txt('Levée'); }, get dit() { return txt('Des squelettes sortent de terre où vous touchez : un pour trois de vos soldats alentour, douze au plus, pour 30 secondes. Les ossements qui sont là se relèvent pour de bon'); }, get consigne() { return txt('Touchez l’endroit d’où vos morts doivent sortir'); } },
   petales: { icone: 'petales', get nom() { return txt('Vent des pétales'); }, get dit() { return txt('Un tourbillon de pétales se lève 20 secondes où vous touchez : une flèche ennemie sur quatre s’y perd, les vôtres y courent, et un coup de sabre sur deux y vaut un premier coup'); }, get consigne() { return txt('Touchez les soldats à protéger'); } },
+  jungle: { icone: 'jungle', get nom() { return txt('La Jungle avance'); }, get dit() { return txt('Fougères et lianes poussent 25 secondes où vous touchez, près des vôtres : l’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf juste après chacun de leurs coups'); }, get consigne() { return txt('Touchez les soldats à cacher'); } },
 };
 
 /** Les boutons du pouvoir, à gauche de l'écran, et le cadran du soleil, en haut, dès qu'un Solarien joue. */
@@ -514,6 +515,7 @@ export class BarrePouvoir {
     else if (geste === 'gel') this.ui.toast(txt`Le froid revient : ${part} %. Le Grand Gel se prépare tout seul`);
     else if (geste === 'levee') this.ui.toast(txt`La terre remue : ${part} %. La Levée se prépare toute seule`);
     else if (geste === 'petales') this.ui.toast(txt`Les cerisiers fleurissent : ${part} %. Le Vent des pétales se prépare tout seul`);
+    else if (geste === 'jungle') this.ui.toast(txt`Les lianes poussent : ${part} %. La Jungle se prépare toute seule`);
     else if (geste === 'rage') this.ui.toast(world.time < c.jusque ? txt('Le clan charge déjà !') : txt`Rage : ${part} %. Elle monte quand le clan se bat, et retombe en temps de paix`);
     else this.ui.toast(txt`Il faut ${world.pouvoirs.cout(geste)} de poussière d’étoiles : envoyez des ouvriers aux puits qui brillent`);
   }
