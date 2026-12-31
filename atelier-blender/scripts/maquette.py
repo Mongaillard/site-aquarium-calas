@@ -28,7 +28,7 @@ def allege(o,me):
     n=o.name.split('.')[0]; k=next((v for c,v in ALLEGE.items() if n==c or (c.endswith('-') and n.startswith(c))),1)
     if n=='houppe':   # des feuilles : une sur trois, plus grandes
         c=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('co',c); c=c.reshape(-1,4,3); k=max(1,len(c)//(900 if 'fleurf' in me.materials[0].name else FEUILLES)) if GENRE=='arbre' else 3; c=c[::k]; m=c.mean(1,keepdims=True); c=(m+(c-m)*(1+.42*(k**.62))).reshape(-1,3); q=len(c)//4; r=bpy.data.meshes.new('f'); r.from_pydata([],[],[]); r.vertices.add(len(c)); r.vertices.foreach_set('co',c.reshape(-1)); r.loops.add(4*q); r.loops.foreach_set('vertex_index',np.arange(4*q,dtype=np.int32)); r.polygons.add(q); r.polygons.foreach_set('loop_start',np.arange(0,4*q,4,dtype=np.int32)); r.update(calc_edges=True); [r.materials.append(x) for x in me.materials]; return r
-    if n in('equipier','peint') or GENRE=='remparts' and k==1 and not NOM.startswith(('boreens/','morts/')): return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
+    if n in('equipier','peint') or GENRE=='remparts' and k==1 and not NOM.startswith(('boreens/','morts/','samourais/')): return me   # (de petites pièces, vues de près et répétées : chaque tuile compte)
     taille=max(.01,sum(o.matrix_world.to_scale())/3); sculpture=(n.startswith('m-') or n=='dragon') and len(me.polygons)>200
     if sculpture:   # une statue, une bête : ses facettes arrivent par morceaux ; recollées, sinon la simplification l'éparpille
         b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.remove_doubles(b,verts=b.verts,dist=.0015/taille); b.to_mesh(me); b.free(); me.update(); k=.45
@@ -48,7 +48,7 @@ def dehors(me):
     e=np.empty(len(me.loops),np.int32); me.loops.foreach_get('edge_index',e)
     if not len(e) or (np.bincount(e,minlength=len(me.edges))!=2).mean()>.004: return   # (une ou deux facettes peuvent manquer au bord du calcul)
     c=np.empty(len(me.vertices)*3); me.vertices.foreach_get('co',c); c=c.reshape(-1,3); c=c-c.mean(0); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); t=t.reshape(-1,3)
-    if 'nor-' in NOM or NOM.startswith('boreens/'): b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(me); b.free(); me.update(); return   # (une seule face à l'envers, le dos d'un poisson pendu, se cuisait noire)
+    if 'nor-' in NOM or NOM.startswith(('boreens/','samourais/')): b=__import__('bmesh').new(); b.from_mesh(me); __import__('bmesh').ops.recalc_face_normals(b,faces=b.faces); b.to_mesh(me); b.free(); me.update(); return   # (une seule face à l'envers, le dos d'un poisson pendu, se cuisait noire)
     if np.einsum('ij,ij->i',c[t[:,0]],np.cross(c[t[:,1]],c[t[:,2]])).sum()<0: me.flip_normals(); me.update()
 PORTE={'FLOAT':('value',1,np.float32),'INT':('value',1,np.int32),'BOOLEAN':('value',1,bool),'FLOAT_VECTOR':('vector',3,np.float32),'FLOAT2':('vector',2,np.float32),'FLOAT_COLOR':('color',4,np.float32),'BYTE_COLOR':('color',4,np.float32)}
 def fusionne(P):
