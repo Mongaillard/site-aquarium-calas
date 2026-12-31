@@ -53,7 +53,7 @@ def paille(tri,P,part):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     n=tri.max()+1; _,lab=connected_components(coo_matrix((np.ones(len(tri)*2),(tri[:,[0,1]].ravel(),tri[:,[1,2]].ravel())),shape=(n,n)),directed=False); lab=lab[tri[:,0]]; nb=np.bincount(lab); o_=np.argsort(lab,kind='stable'); garde=np.ones(len(tri),bool); P=P.copy(); r=np.random.default_rng(3); s=[]
     for k in(1,2):
-        o=o_[nb[lab[o_]]==k].reshape(-1,k); Q=P[o].reshape(-1,3*k,3); m=(Q.min(1)+Q.max(1))[:,None]/2; e,A=np.linalg.eigh(np.einsum('nki,nkj->nij',Q-m,Q-m)); d=np.repeat(A[:,None,:,2],3*k,1); L=np.ptp(np.einsum('nki,nki->nk',Q-m,d),axis=1); fin=np.sqrt(np.maximum(e[:,1],0)/np.maximum(e[:,2],1e-12))<1/4; b=np.where(fin,(L>.10)&(L<.8),L<.17)
+        o=o_[nb[lab[o_]]==k].reshape(-1,k); Q=P[o].reshape(-1,3*k,3); m=(Q.min(1)+Q.max(1))[:,None]/2; e,A=np.linalg.eigh(np.einsum('nki,nkj->nij',Q-m,Q-m)); d=np.repeat(A[:,None,:,2],3*k,1); L=np.ptp(np.einsum('nki,nki->nk',Q-m,d),axis=1); fin=np.sqrt(np.maximum(e[:,1],0)/np.maximum(e[:,2],1e-12))<1/4; b=np.where(fin,(L>.10)&(L<.8),L<.34)
         t=r.random(len(o))<part; garde[o[b&~t].ravel()]=False; g=b&t; q=Q[g]-m[g]; l_=np.einsum('nki,nki->nk',q,d[g])[...,None]*d[g]; f_=fin[g][:,None,None]; P[o[g]]=(m[g]+np.where(f_,l_+(q-l_)*min(1/part,2.2),q*part**-.5)).reshape(-1,k,3,3); s+=[int((b&fin).sum()),int((b&~fin).sum())]
     print('brins',s[0]+s[2],'feuilles',s[1]+s[3],'gardés',part,end=' '); return garde,P
 def palette(tri,U,a,cote,rangs=3,c=8):
