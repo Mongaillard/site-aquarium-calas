@@ -160,7 +160,7 @@ def jaguar_o(pose,p,a=0.,s=1.):
     if not hasattr(X,'pelage_j'):
         m,t,q=nt('pelage_j'); k=_mul(t,_attr(t,'robe','Color'),(1.35,1.30,1.22)); k=mixc(t,plage(t,_ao(t,.10),.10,.85,.75,0),k,_mul(t,k,(.25,.18,.13))); tc=t.nodes.new('ShaderNodeTexCoord'); vo=t.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value=10.5; vo.inputs['Randomness'].default_value=.75; L(t,tc.outputs['Object'],vo.inputs[0]); an=_calc(t,'MULTIPLY',plage(t,vo.outputs['Distance'],.36,.44,1,0),plage(t,vo.outputs['Distance'],.10,.20,.35,1)); k=mixc(t,an,k,(.030,.018,.012))   # de grosses rosaces, qui se voient encore à la taille du jeu
         L(t,k,q.inputs['Base Color']); q.inputs['Roughness'].default_value=.62; q.inputs['Specular IOR Level'].default_value=.25; bosse(t,q,bruit(t,60.,2).outputs[0],.25,.01); X.pelage_j=m; veille(m)
-    o=objet('jaguar',P.tolist(),F.tolist(),X.pelage_j,True); o.data.materials.append(X.bleu_uni); o.data.attributes.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.clip(C,0,1),np.ones(len(C))].astype('f4').ravel()); o.data.polygons.foreach_set('material_index',bleu[F].all(1).astype('i4')); u=o.data.uv_layers.new(name='uv') if not o.data.uv_layers else o.data.uv_layers[0]; return ici([o],p,a,s)
+    o=objet('m-jaguar' if LEGER else 'jaguar',P.tolist(),F.tolist(),X.pelage_j,True); o.data.materials.append(X.bleu_uni); o.data.attributes.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.c_[np.clip(C,0,1),np.ones(len(C))].astype('f4').ravel()); o.data.polygons.foreach_set('material_index',bleu[F].all(1).astype('i4')); u=o.data.uv_layers.new(name='uv') if not o.data.uv_layers else o.data.uv_layers[0]; return ici([o],p,a,s)
 def os_o(p,a=0.,l=.42):
     """un gros os rongé"""
     O=[tube('os',[(-l/2,0,.05),(0,.01,.06),(l/2,0,.05)],lambda u:.030+.020*abs(2*u-1)**3,X.stuc,res=3)]+spheres([(s*l/2,e*.035,.055) for s in(-1,1) for e in(-1,1)],.045,X.stuc,2); return ici(O,p,a)
@@ -312,15 +312,14 @@ def camp_bucherons(g=400):
     graine(g); random.seed(g); O=[]; c=(-.25,1.55)
     O+=halle_o(1.92,.92,0,2.02,1.42,1.12,c,g,(3,1),.48,4,noeuds=4)+tas_grumes((c[0]-.55,c[1]+.15,0),0,1.5,3,.20,g)+ici([q for i in range(8) for q in bambou((-.62+.175*i,0,.05),(-.62+.175*i,0,1.75),.07,.5)]+[q for z in(.40,1.35) for q in perche((-.70,-.08,z),(.70,-.08,z),.045,X.boisb_)],(c[0]+.98,c[1]+.90,0))+ici(tenture_o(.62,1.25,.14,True,g+6,.03,.16,r=.036),(c[0]+1.92+.13,c[1]-.05,1.92),G)+ici(guirlande((-.78,0,0),(.78,0,0),.14,.34,g),(c[0]+.96,c[1]-1.05,1.90))
     O+=cour((-.35,-1.25),2.55,1.35,g+3)
-    # la pirogue taillée : le tronc couché, son creux, les cales
-    n=26; m=18; L_=2.75; vs=[];C=[]
-    for i in range(n+1):
-        u=i/n; y=(u-.5)*L_; k=(1-abs(2*u-1)**5)**.5*.30+.05; cr=max(0,1-(abs(u-.56)/.36)**4)
-        for j in range(m): q=tau*j/m; a,b=k*cos(q),k*.92*sin(q); b=b if b<k*.30 else k*.30+(b-k*.30)*(1-cr); b=b-(k*.95*cr)*max(0,1-(a/(k*.72))**2)**.5*(1 if sin(q)>.15 else 0); vs.append((a,y,.42+b+.10*abs(2*u-1)**3)); C.append(1)
-    q=objet('pirogue',vs,[(i*m+j,i*m+(j+1)%m,(i+1)*m+(j+1)%m,(i+1)*m+j) for i in range(n) for j in range(m)]+[tuple(range(m-1,-1,-1)),tuple(n*m+j for j in range(m))],X.boisc2,True); O+=ici([q]+[k for y in(-.85,.80) for k in grume_o((-.48,y,.09),(.48,y,.09),.095,g)]+[k for s in(-1,1) for y in(-.85,.80) for k in perche((s*.36,y,.10),(s*.30,y,.36),.045,X.boisb_)],(-1.55,-1.30,0),-.62,1.06)+copeaux_o(-2.6,-.4,-2.3,-.5,60,g)
+    # la pirogue qu'on creuse, en bois frais, sur ses cales : la coque de celles du port, sans bancs ni peinture
+    import navires_jungle as NJ; vieux=getattr(X,'coque_',None),getattr(X,'coquei',None)
+    if not hasattr(X,'coque_n'): X.coque_n=NJ.TN.bois_('coque-neuve',(.330,.185,.080),.78,.75); X.coquei_n=NJ.TN.bois_('coque-neuve-i',(.440,.275,.125),.84,.65); veille(X.coque_n); veille(X.coquei_n)
+    X.coque_,X.coquei=X.coque_n,X.coquei_n; q=NJ.creusee(NJ.Monoxyle(2.95,.80,.34,.13,.28,.24,.28,3.,4.,5.),.062,.06,(.10,.10),44,g); X.coque_,X.coquei=vieux
+    O+=ici(ici(q,(0,0,.33))+[k for y in(-.80,.75) for k in grume_o((-.52,y,.10),(.52,y,.10),.10,g)]+[k for s in(-1,1) for y in(-.80,.75) for k in perche((s*.50,y,.10),(s*.42,y,.52),.045,X.boisb_)],(-1.55,-1.30,0),-.62)+copeaux_o(-2.6,-.4,-2.3,-.5,90,g)
     # le billot, la hache ; le chevalet
     O+=grume_o((.35,-2.05,0),(.35,-2.05,.46),.27,g)+perche((.28,-2.20,.95),(.42,-1.95,.52),.030,X.boisc2)+ici(penche(lame_obs((0,0,0),.34,.11,.045,g=g),(0,0,0),'X',.9),(.44,-1.90,.52),1.2)+tours((.41,-1.96,.56),(.2,.35,-.6),.034,.09,.014)+[k for i,(x,y) in enumerate(((.95,-1.75),(1.05,-2.15),(.75,-2.45),(-.10,-2.45))) for k in grume_o((x-.16,y,.075),(x+.18,y+.08*(-1)**i,.075),.075,g+i)]
-    O+=tas_grumes((2.35,-.35,0),.10,1.9,4,.215,g+3)+corde_lovee((1.45,-1.05,0),.22,g)+banniere_o((-2.95,.35,0),2.8,.56,1.60,0,g+1)+banniere_o((1.95,-2.35,0),2.5,.52,1.45,.05,g+2,False)
+    O+=tas_grumes((2.35,-.35,0),.10,1.9,4,.215,g+3)+corde_lovee((1.45,-1.05,0),.22,g)+banniere_o((-2.95,.35,0),2.8,.56,1.60,0,g+1)+banniere_o((3.15,-1.45,0),2.6,.54,1.50,.05,g+2)
     O+=au_dos(g+31,lambda:ici(tenture_o(.60,1.25,.14,True,g+13,.03,.17,r=.036),(c[0],c[1]+1.06,1.90),pi)+massif((-1.4,3.05,0),.7,g+6,1)+massif((1.0,3.05,0),.8,g+7,1))
     O+=bananier((2.75,2.15,0),2.3,g+9)+bananier((-2.75,2.35,0),2.0,g+10,7)+massif((3.05,1.05,0),.75,g+1,1)+massif((-2.95,-.75,0),.55,g+2,1)+massif((-.95,-2.95,0),.48,g+3,1)+massif((3.05,-1.75,0),.52,g+4,0)+rochers_o([(-3.15,-1.45,.20),(1.15,-3.05,.18),(3.25,-1.15,.20),(-2.35,-2.45,.16)],g)
     return O+sol_o((3.72,3.52),g,.87,lambda x,y:False,42,32)
@@ -346,7 +345,7 @@ def camp_mineurs(g=410):
     d=(-1.95,.95); O+=halle_o(.92,.72,0,1.62,.92,.34,d,g+5,(2,1),.36,3,noeuds=2,r=.085)+ici(OB.table_b_(1.2,.55,.62),(d[0],d[1]+.1,0))+[roc((d[0]-.3+.16*i,d[1]+.05*(-1)**i,.72),(.08,.07,.06),g*60+i,X.pepite) for i in range(4)]+eclats([(d[0]+.35,d[1]+.05,.70),(d[0]+.48,d[1]-.05,.70)],.08,g)+ici(guirlande((-.70,0,0),(.70,0,0),.11,.28,g),(d[0],d[1]-.80,1.52))
     O+=cour((-.25,-1.05),2.45,1.45,g+3); q=perche((-.42,-1.15,.10),(-.30,1.35,.34),.055,X.boisb_)+perche((.42,-1.15,.10),(.30,1.35,.34),.055,X.boisb_)+[k for i in range(6) for k in perche((-.46,-1.0+.28*i,.17+.022*i),(.46,-1.0+.28*i,.17+.022*i),.036,X.boisb_)]+[roc((R.uniform(-.26,.26),R.uniform(-.90,-.05),.30+.10*(i%3)),(.13,.12,.10),g*70+i,X.pepite if i%2 else X.obs) for i in range(16)]; O+=ici(q,(-.85,-1.35,0),.45)
     O+=panier_o((.95,-.55,0),.30,.36,'obs',g)+panier_o((1.55,-.85,0),.28,.32,'obs',g+1)+[roc((1.55+.14*cos(a),-.85+.14*sin(a),.36),(.08,.07,.06),g*80+int(a*10),X.pepite) for a in np.linspace(0,tau,7)[:-1]]+jarre_o((-2.75,-.25,0),.20,.48,0)+[k for x,y,a in((1.05,-1.65,.5),) for k in ici(perche((0,-.45,.05),(0,.45,.05),.030,X.boisc2)+ici(lame_obs((0,0,0),.52,.075,.05,g=g),(0,.42,.08),G)+tours((0,.42,.06),(0,1,0),.034,.10,.014),(x,y,0),a)]+eclats([(.35+.2*i,-1.95+.13*(i%3),.04) for i in range(6)],.09,g+5)
-    O+=banniere_o((-2.95,-.75,0),2.8,.56,1.60,0,g+1)+banniere_o((4.05,-2.05,0),2.6,.54,1.50,.08,g+2)+ici(tenture_o(.50,1.05,.14,True,g+6,.03,.15,r=.034),(d[0]+1.05,d[1],1.55),G)[:0]
+    O+=banniere_o((-2.95,-.75,0),2.8,.56,1.60,0,g+1)+banniere_o((3.70,-1.70,0),2.6,.54,1.50,.08,g+2)+ici(tenture_o(.50,1.05,.14,True,g+6,.03,.15,r=.034),(d[0]+1.05,d[1],1.55),G)[:0]
     O+=au_dos(g+31,lambda:banniere_o((-1.2,3.05,0),2.6,.54,1.5,pi,g+13)+massif((.8,3.25,0),.7,g+6,1)+massif((-2.4,2.6,0),.8,g+7,1))
     O+=massif((2.95,-.45,0),.75,g+1,2)+massif((-2.35,-2.15,0),.55,g+2,1)+massif((.65,-2.75,0),.48,g+3,1)+plante((2.05,.75,1.32),.55,9,g+4)+plante((.55,2.0,3.55),.60,10,g+5)+plante((2.6,1.35,2.05),.50,9,g+6)+lierre_o([((1.6,-.02,1.30),(0,-1,0),.6,.6),((2.72,.0,1.0),(.3,-1,0),.5,.4),((-.1,1.45,1.95),(0,-1,0),.8,.6),((3.1,1.2,1.9),(1,0,0),.9,.7),((1.35,.75,2.2),(0,-1,0),.5,.5)],g+3)+rochers_o([(2.75,-.05,.30),(1.45,-.15,.24),(-.55,1.15,.22),(-3.15,-1.55,.18),(1.55,-2.55,.20),(3.25,1.55,.30)],g)
     return O+sol_o((3.72,3.52),g,.87,lambda x,y:False,42,32)
@@ -360,8 +359,8 @@ def pieds_mais(P,h,g=1,mur=0.):
         n=max(3,int(3+6*min(1,h)))
         for i in range(n): t=.12+.74*i/n; q=az+pi*i+R.normal(0,.35); u=ar(cos(q),sin(q),0); a_.append(ar(x,y,z)+d*k*t); b_.append(u*.62+ar(0,0,.80)); c_.append(ar(0,0,1)-u*.6); l_.append(k*R.uniform(.42,.62)); w_.append(.016+.020*h); co.append(col*R.uniform(.8,1.3)); cb.append(R.uniform(.45,.75))
         if h>.45:
-            for i in range(5): q=az+tau*i/5; a_.append(ar(x,y,z)+d*k*.97); b_.append(ar(cos(q)*.45,sin(q)*.45,1)); c_.append((cos(q+1),sin(q+1),.2)); l_.append(.20*h); w_.append(.010); co.append(ar(.46,.33,.11)*R.uniform(.8,1.2)); cb.append(.3)
-        if mur and R.uniform()<.75: q=az+R.uniform(-.5,.5); O+=epi_o((x+.03*cos(q),y+.03*sin(q),z+k*R.uniform(.42,.56)),(cos(q)*.60,sin(q)*.60,.8),.27,.047,g+int(x*50+y*170)%9999)
+            for i in range(5): q=az+tau*i/5; a_.append(ar(x,y,z)+d*k*.97); b_.append(ar(cos(q)*.45,sin(q)*.45,1)); c_.append((cos(q+1),sin(q+1),.2)); l_.append(.22*h); w_.append(.015); co.append(ar(.52,.36,.11)*R.uniform(.8,1.2)); cb.append(.3)
+        if mur and R.uniform()<.75: q=az+R.uniform(-.5,.5); O+=epi_o((x+.03*cos(q),y+.03*sin(q),z+k*R.uniform(.44,.58)*(1.30 if h>.9 else 1.)),(cos(q)*.60,sin(q)*.60,.8),.27+.05*(h>.9),.047+.008*(h>.9),g+int(x*50+y*170)%9999)
     return lames('mais',a_,b_,c_,l_,w_,np.array(co),np.array(cb),0.,mat=X.feuille,n=6,pied=.75,bout=1.2,pli=.45,profil=lambda t:np.where(t<.15,.65+.35*t/.15,np.cos(np.clip((t-.15)/.85,0,1)*pi/2)**.7+.06))+O
 def courges_sol(P,g=1,fruits=True):
     """les courges qui courent entre les pieds : de larges feuilles, des fruits"""

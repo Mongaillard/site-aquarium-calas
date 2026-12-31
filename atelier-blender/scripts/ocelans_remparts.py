@@ -28,6 +28,9 @@ def rouge_(x0,x1,g):
         for i in range(k): u=x0+l*(i+.5)/k; h=(.60,.40)[(i+(s>0))%2]; a=(.215,.155)[(i+(s>0))%2]; y=s*.42; B.append([(u-a,y-.12,ZT-.01),(u+a,y-.12,ZT-.01),(u+a,y+.12,ZT-.01),(u-a,y+.12,ZT-.01),(u-a*.78,y-.095,ZT+h),(u+a*.78,y-.095,ZT+h),(u+a*.78,y+.095,ZT+h),(u-a*.78,y+.095,ZT+h)])
     return O+blocs_o(B,g+4,.042,DALLE,mousse=.45)
 def oce_corps(x0,x1,g=1): return [boite('ame',x0,x1,-.34,.34,0,ZT-.06,X.joint,0)]+blocs_o(parois(x0,x1,.62,.46,0,ZB-.02,4,.60,.34,g),g,.045,PIERRE*.92,mousse=lambda c:.88-.26*c[2])+rouge_(x0,x1,g+5)
+def bout_(x,s,g):
+    """le bout d'un pan (s : de quel côté il regarde) : l'âme fermée de moellons"""
+    return blocs_o([pv(*sorted((x-s*.32,x+s*.055)),y0,y1,z0,z1) for k,(z0,z1) in enumerate(zip((0,.46,.92,1.36,1.78,2.12),(.46,.92,1.36,1.78,2.12,ZT-.05))) for y0,y1 in((-.36,(-.05,.10)[k%2]),((-.05,.10)[k%2],.36))],g,.04,PIERRE*.92,mousse=lambda c:.85-.25*c[2])
 def oce_montant(x,g=1):
     """tous les pans : un contrefort de grosses pierres et son masque sculpté, un créneau plus haut"""
     def f():
@@ -52,7 +55,7 @@ def oce_module(l,v,e):
         O=[boite('ame',a,b,-.32,.32,0,ZB-.12,X.sol_nu,0)]+blocs_o(parois(a,b,.62,.46,0,ZB-.02,4,.60,.34,g,lambda q:q[2]>1.45 and abs(q[0]-l*(.18 if v%2 else -.18))<l*.20),g,.045,PIERRE*.95,mousse=.22)+echafaud_o(-l*.32,l*.32,-.62,1.55,2,-1,g)
         return O+[q for x in(-l*.30,l*.30) for q in bambou((x,.80,0),(x+.02,.80,2.35),.042,.45)]+[q for z in(1.2,2.05) for q in bambou((a+.10,.80,z),(b-.10,.80,z),.036,.45)]
     if e==1:   # la brèche : le mur tombé en escalier, le blocage de terre et de moellons à nu
-        c=l*(.05 if v%2 else -.04); w=l*.25; H=lambda x:.62+(ZT-.62)*min(1,max(0,(abs(x-c)-w*.30)/(w*.85)))**1.15; O=oce_corps(a,c-w*1.05,g)+oce_corps(c+w*1.05,b,g+9)+oce_montant(a,g)
+        c=l*(.05 if v%2 else -.04); w=l*.25; H=lambda x:.62+(ZT-.62)*min(1,max(0,(abs(x-c)-w*.30)/(w*.85)))**1.15; O=oce_corps(a,c-w*1.05,g)+oce_corps(c+w*1.05,b,g+9)+oce_montant(a,g)+bout_(c-w*1.05,1,g+21)+bout_(c+w*1.05,-1,g+22)
         O+=blocs_o(parois(c-w*1.05,c+w*1.05,.62,.46,0,ZB-.02,5,.42,.30,g+3,lambda q:q[2]>H(q[0])),g+3,.045,PIERRE*.92,mousse=.55); R=R_(g+4); B=[]
         for i in range(int(2.1*w/.24)+1):
             for j in range(3):
@@ -62,7 +65,7 @@ def oce_module(l,v,e):
         O+=blocs_o(B,g+5,.05,PIERRE*.80,.25,mousse=.25)+eboulis(c,w*1.15,-1.05,11,g+6)+eboulis(c,w*1.1,1.05,7,g+7)+lierre_o([((c-w*1.0,-.52,ZB-.1),(0,-1,0),.8,.35),((c+w*1.0,-.52,ZB+.2),(0,-1,0),.6,.3)],g)
         return O+(oce_ban(a+(c-w-a)*.56,.44,1.05,g) if l>3.4 or v%2==0 else [])
     O=oce_corps(a,b,g)+oce_montant(a,g)
-    if l<2.4: O+=blocs_o([pv(b-.32,b-.005,y0,y1,z0,z1) for k,(z0,z1) in enumerate(zip((0,.46,.92,1.36,1.78,2.12),(.46,.92,1.36,1.78,2.12,ZT-.05))) for y0,y1 in((-.36,(-.05,.10)[k%2]),((-.05,.10)[k%2],.36))],g+20,.04,PIERRE*.92,mousse=lambda c:.85-.25*c[2])   # un demi-pan montre son bout : on le ferme
+    if l<2.4: O+=bout_(b,1,g+20)   # un demi-pan montre son bout : on le ferme
     if v==0: O+=deux(lambda:oce_ban(0,.74,1.42,g))
     elif v==1: O+=deux(lambda:oce_fente(-.40,1.16,g)+oce_ban(.42,.58,1.25,g+1))
     elif v==2: O+=deux(lambda:oce_ban(-.42,.58,1.25,g)+ici(bouclier_o(.30,g),(.44,-.64,1.30)))
@@ -83,7 +86,7 @@ def oce_joint(e):
     Z=[0,.46,.90,1.32,1.72,2.10]; B=[]
     for i in range(5): k=[1.06-.12*z/2.1 for z in(Z[i],Z[i+1])]; q=couronne_blocs(.62,1.,Z[i],Z[i+1],12,40+i,.26*i); q=np.array(q); s=np.where(q[...,2:]<Z[i]+.01,k[0],k[1]); q[...,:2]*=s; B+=[p for p in q if not(e and p.mean(0)[2]>1.4 and p.mean(0)[0]>.1 and p.mean(0)[1]<.3)]
     O=[prisme('coeur',(0,0,0),.80,.80,2.0 if not e else 1.35,X.joint,12,0)]+blocs_o(B,41,.045,PIERRE*.94,mousse=lambda c:.85-.24*c[2])
-    if e: return O+blocs_o(couronne_blocs(.55,.92,2.10,2.46,12,46)[4:9],46,.022,ROUGE_P,.13,mousse=.10,peint=.98)+eboulis(.35,.8,-1.35,10,47)+eboulis(1.2,.35,-.2,5,48)+lierre_o([((-.6,-.8,2.0),(-.6,-.8,0),.9,.5)],5)+quatre(lambda:[])
+    if e: return O+blocage(.86,lambda x,y:(1.52+.55*max(0,-.1-x-.4*y)) if x*x+y*y<.46 else 0,43)+blocs_o(couronne_blocs(.55,.92,2.10,2.46,12,46)[4:9],46,.022,ROUGE_P,.13,mousse=.10,peint=.98)+eboulis(.35,.8,-1.35,10,47)+eboulis(1.2,.35,-.2,5,48)+lierre_o([((-.6,-.8,2.0),(-.6,-.8,0),.9,.5)],5)+quatre(lambda:[])
     O+=blocs_o(couronne_blocs(.55,1.03,2.08,2.20,14,45,.1)+couronne_blocs(.55,1.06,2.54,2.72,14,47,.2),45,.030,DALLE*1.06,mousse=.44)+blocs_o(couronne_blocs(.55,.93,2.20,2.54,12,46),46,.022,ROUGE_P,.13,mousse=.10,peint=.98,joint=.006)+[prisme('coeur',(0,0,0),.90,.90,2.66,X.joint,12,0)]
     O+=[q for k in range(8) for q in ici(grecque_o(.52,.21,1,.05,X.stuc),(.925*sin(tau*k/8),-.925*cos(tau*k/8),2.265),tau*k/8)]+blocs_o([q for r0,r1,n in((.38,.70,9),(.02,.38,5)) for q in couronne_blocs(r0,r1,2.60,2.70,n,50+n)],49,.03,DALLE*.92,mousse=.5)
     B=[]; 

@@ -183,7 +183,7 @@ def forge_(g=330):
     # les braseros des deux coins, la verdure
     O+=brasero_o((hx-.02,y0+.02,0),1.15,1.02,.46,g+31)+brasero_o((-hx+.02,y0+.05,0),1.15,.86,.44,g+33)+massif((hx+.30,cy+1.15,0),1.05,g+1,2)+massif((hx+.32,cy-1.35,0),.62,g+2,0)+massif((2.70,y0-.26,0),.60,g+3,1)+massif((-2.65,y0+.42,H),.50,g+4,1)+massif((-.9,y0-.16,0),.36,g+5,0)+massif((.85,y0+1.1,H),.30,g+6,0)+massif((-hx-.3,cy+.9,0),.75,g+7,1)+au_dos(g+61,lambda:massif((2.,y1+.3,0),1.0,g+8,1)+massif((-1.5,y1+.3,0),.9,g+9,1))
     O+=rochers_o([(3.05,y0-.46,.26),(hx+.42,cy-.45,.22),(1.55,y0-.30,.12),(-3.15,y0-.36,.15),(hx+.35,cy+2.1,.26),(-.2,y0-.28,.10)],g)+mousse_bord(couronne_o(hx+.03,hy+.03,0,c),g+1,.12,.85,(.9,2.))+mousse_bord(couronne_o(hx-.05,hy-.05,H-.01,c),g+2,.15,.5,(.6,1.2))+lierre_o([((hx+.05,cy+.2,H+.6),(1,0,0),.7,.5),((hx+.05,cy-.9,H+.6),(1,0,0),.6,.4),((hx-.1,y0-.40,.95),(0,-1,0),.5,.3)],g+3)
-    from ocelans_bat2 import banniere_o; O+=banniere_o((3.30,cy+hy+.10,0),3.95,.74,1.9,-19*pi/180,g+16)+au_dos(g+62,lambda:banniere_o((-2.9,cy+hy+.28,0),2.65,.70,1.6,pi,g+17,False))
+    from ocelans_bat2 import banniere_o; O+=banniere_o((3.78,cy+hy-.10,0),3.75,.74,1.9,-19*pi/180,g+16)+au_dos(g+62,lambda:banniere_o((-2.9,cy+hy+.28,0),2.65,.70,1.6,pi,g+17,False))
     return O+sol_o((4.25,3.88),g,.87,lambda x,y:False,50,34)
 def natte_o(l,d,g=1):
     f=lambda u,v:A3((u-.5)*l*(1+.02*sin(v*7)),(v-.5)*d,.010+.006*sin(u*9+v*5)); O=[EJ.grille('natte',f,20,12,X.natte,lambda u,v:(u*l/1.3,v*d/1.3),ep=.018)]
