@@ -276,6 +276,24 @@ def jupe_c(c=12):
         f=lambda L:[((x+o)*c,y*c) for x,y in L]; _trait(T,f([(-2,13),(5,13),(5,6),(11,6),(11,1.6),(19,1.6),(19,6),(25,6),(25,13),(29,13)]),c*1.8,ROUGEV); _trait(T,f([(9,13),(9,9.6),(14,9.6),(14,5),(16,5),(16,9.6),(21,9.6),(21,13)]),c*1.1,BLEUV)
     for i in range(30): _trait(T,[((i*2+.4)*c,17*c),((i*2+1.2)*c,17*c)],c*1.3,BLEUV)
     _trait(T,[(-c,20.6*c),(W+c,20.6*c)],c*1.8,ROUGEV); _trait(T,[(-c,23.2*c),(W+c,23.2*c)],c*.9,BLEUV); T.ecrit('jupe-c',.30)
+def jupe_u(c=12):
+    """le bas de la tunique de la cueilleuse : la large grecque bleue, ses crochets, deux lignes au-dessous"""
+    W,H=c*24*3,c*22; T=T_(W,H,LIN,rx=True); T.m[:]=0; T.h[:]=.3
+    for o in range(-24,24*4,24): f=lambda L:[((x+o)*c,y*c) for x,y in L]; _trait(T,f([(-1,15),(5,15),(5,3.2),(17,3.2),(17,9.6),(11.6,9.6)]),c*3.1,BLEUV)
+    _trait(T,[(-c,16.0*c),(W+c,16.0*c)],c*2.6,BLEUV); _trait(T,[(-c,20.0*c),(W+c,20.0*c)],c*1.1,BLEUV); T.ecrit('jupe-u',.30)
+def manche_u(c=12):
+    """le bord des manches de la cueilleuse : une bande bleue, des crochets écrus"""
+    W,H=c*22*4,c*12; T=T_(W,H,BLEUV,rx=True); T.m[:]=1; T.h[:]=.55
+    for o in range(4): f=lambda L:[((x+o*22)*c,y*c) for x,y in L]; _trait(T,f([(3,9.6),(3,3.4),(10,3.4),(10,6.8),(6.8,6.8)]),c*1.5,LIN*1.02,h=.85); _trait(T,f([(13,9.6),(19,9.6),(19,5.8)]),c*1.4,LIN*1.02,h=.85)
+    T.ecrit('manche-u',.30)
+def echarpe_u(W=360,H=1500):
+    """les bouts de l'écharpe : le bleu du camp, tissé ; vers le bas, une grecque d'or entre deux filets"""
+    T=T_(W,H,BLEUV); T.m[:]=.6; T.h[:]=.35; y=np.arange(H)[:,None]; x=np.arange(W)[None]; T.c=T.c*(1+.10*np.sin(y*2*pi/11)[...,None]*np.sin(x*2*pi/9)[...,None])
+    for x0 in(16,W-16): _trait(T,[(x0,-9),(x0,H+9)],7,BLEUV*.62,h=.5)
+    b=H-250; o_=OR*[.98,.92,.86]
+    for i in range(3):
+        q=lambda L:[(28+(i*102)+a*10.2,b+k*11) for a,k in L]; _trait(T,q([(0,1),(0,15),(4.2,15),(4.2,5)]),13,o_); _trait(T,q([(4.2,5),(8.6,5),(8.6,15)]),13,o_)
+    _trait(T,[(18,H-46),(W-18,H-46)],14,o_); _trait(T,[(18,H-20),(W-18,H-20)],8,o_); T.ecrit('echarpe-u',.18)
 def _peint(nom,W,H,L,flouter=1.6):
     """des traits de peinture, noirs sur rien : [(points, largeur)] ; le bord bave un peu"""
     from PIL import ImageDraw
@@ -307,4 +325,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,jupe_u=jupe_u,manche_u=manche_u,echarpe_u=echarpe_u,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
