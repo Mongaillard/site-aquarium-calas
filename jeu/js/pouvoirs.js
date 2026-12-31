@@ -97,7 +97,8 @@ export const POUVOIRS = {
     montee: 2, duree: 25,   // la jungle pousse (sans effet encore), puis tient
     rayon: 5.5,
     appui: 7,               // comme la Marée
-    decouvre: 1.2,          // le temps où l'on voit une troupe qui vient de frapper : tout l'équilibre du pouvoir est là
+    decouvre: 0.5,          // le temps où l'on voit une troupe qui vient de frapper : tout l'équilibre du pouvoir est là
+    boit: 50,               // ce qui reste des soins d'une marée ennemie dans la jungle, en pour cent (et l'eau n'y ralentit plus les siens)
   },
 };
 
@@ -232,7 +233,7 @@ export class Pouvoirs {
     return false;
   }
 
-  /** Une jungle debout couvre-t-elle cet endroit, d'un camp qui répond à `aQui` ? Elle boit l'eau : une marée n'y fait plus rien, ni pour ni contre. */
+  /** Une jungle debout couvre-t-elle cet endroit, d'un camp qui répond à `aQui` ? Elle boit l'eau : une marée n'y ralentit plus les siens, et y soigne moins l'ennemi (`boit`). */
   jungleEn(x, y, aQui) {
     return !!this.voile && this.zones.some((z) => z.genre === 'jungle' && z.age >= POUVOIRS.jungle.montee && aQui(z.camp) && dist2(x, y, z.x, z.y) <= carre(z.rayon));
   }
@@ -516,8 +517,9 @@ export class Pouvoirs {
     const w = this.world, m = POUVOIRS.maree;
     if (z.age < m.montee) return;
     w.grid.forEachNear(z.x, z.y, z.rayon, (u) => {
-      if (!estSoldat(u) || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || dist2(u.x, u.y, z.x, z.y) > carre(z.rayon) || this.jungleEn(u.x, u.y, (c) => !w.allies(c, z.camp))) return;
-      u.hp = Math.min(u.maxHp, u.hp + Math.min(m.soinMax, (u.maxHp * m.soin) / 100) * dt);
+      if (!estSoldat(u) || u.hp >= u.maxHp || !w.allies(u.playerIndex, z.camp) || dist2(u.x, u.y, z.x, z.y) > carre(z.rayon)) return;
+      const boit = this.jungleEn(u.x, u.y, (c) => !w.allies(c, z.camp)) ? POUVOIRS.jungle.boit / 100 : 1;   // (la jungle d'en face en prend sa part)
+      u.hp = Math.min(u.maxHp, u.hp + Math.min(m.soinMax, (u.maxHp * m.soin) / 100) * boit * dt);
     });
   }
 

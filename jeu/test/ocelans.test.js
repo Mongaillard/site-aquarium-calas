@@ -109,12 +109,12 @@ console.log('--- La Jungle avance ---');
 }
 
 {
-  // Une marée atlante, une jungle dedans : l'eau n'y ralentit plus les Océlans, et n'y soigne plus les Atlantes.
+  // Une marée atlante, une jungle dedans : l'eau n'y ralentit plus les Océlans, et n'y soigne plus qu'à moitié les Atlantes.
   const w = partie(['ocelan', 'atlante']), O = plaine(w, 16), sec = solide(poser(w, 0, 'militia', O.x, O.y)), lui = poser(w, 1, 'militia', O.x + TILE, O.y);
   w.pouvoirs.camp(1).jauge = 1; w.pouvoirs.lancer(1, 'maree', O.x, O.y); avancer(w, POUVOIRS.maree.montee + 0.1);
   const mouille = w.pouvoirs.pas(sec), avant = (lui.hp = 10, avancer(w, 1), lui.hp);
   jungle(w, 0, O.x, O.y); lui.hp = 10; lui.x = O.x + TILE; lui.y = O.y; sec.x = O.x; sec.y = O.y; w.rebuildGrid(); const pas = w.pouvoirs.pas(sec); avancer(w, 1);
-  check('la jungle boit la marée : ni pas ralenti, ni soin à l’ennemi', mouille < 1 && avant > 10.5 && pas === 1 && lui.hp <= 10.01, `${mouille} ${avant} ${pas} ${lui.hp}`);
+  check('la jungle boit la marée : les siens n’y sont plus ralentis, l’ennemi n’y reçoit que la moitié des soins', mouille < 1 && avant > 10.5 && pas === 1 && Math.abs((lui.hp - 10) / (avant - 10) - J.boit / 100) < 0.06, `${mouille} ${avant} ${pas} ${lui.hp}`);
 }
 
 console.log('--- Le poison ---');

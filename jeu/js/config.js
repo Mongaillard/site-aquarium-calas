@@ -1195,7 +1195,7 @@ export const CIVILISATIONS = {
     id: 'ocelan', name: 'Océlans', desc: 'Peuple de la jungle', enPreparation: true,
     devise: 'On ne les voit pas venir.',
     traits: [
-      'Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y prend pas.',
+      'Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y ralentit plus personne.',
       'Les fléchettes de leurs tireuses sont empoisonnées : la blessure fait encore mal pendant 5 secondes, quelle que soit l’armure. Un soin l’arrête.',
       'Le Serpent à plumes vole : il passe par-dessus les murs, les arbres et les rivières.',
       'Leur armure est légère : Guerrier-jaguar, Cavalier-jaguar et Colosse ont 10 % de points de vie en moins.',

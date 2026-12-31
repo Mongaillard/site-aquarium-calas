@@ -588,7 +588,7 @@ export default {
   "Océlans": "Ocelanos",
   "Peuple de la jungle": "Pueblo de la selva",
   "On ne les voit pas venir.": "Nadie los ve venir.",
-  "Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y prend pas.": "Poder, la Selva avanza: helechos y lianas crecen 25 segundos donde tocas. El enemigo ya no ve a tus tropas dentro ni puede apuntarles, salvo un breve instante después de cada uno de sus golpes. La marea no prende allí.",
+  "Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y ralentit plus personne.": "Poder, la Selva avanza: helechos y lianas crecen 25 segundos donde tocas. El enemigo ya no ve a tus tropas dentro ni puede apuntarles, salvo un breve instante después de cada uno de sus golpes. Allí la marea no frena a nadie.",
   "Les fléchettes de leurs tireuses sont empoisonnées : la blessure fait encore mal pendant 5 secondes, quelle que soit l’armure. Un soin l’arrête.": "Los dardos de sus tiradoras están envenenados: la herida sigue doliendo 5 segundos, sea cual sea la armadura. Una cura lo detiene.",
   "Le Serpent à plumes vole : il passe par-dessus les murs, les arbres et les rivières.": "La Serpiente emplumada vuela: pasa por encima de muros, árboles y ríos.",
   "Leur armure est légère : Guerrier-jaguar, Cavalier-jaguar et Colosse ont 10 % de points de vie en moins.": "Su armadura es ligera: Guerrero jaguar, Jinete jaguar y Coloso tienen un 10% menos de puntos de vida.",
