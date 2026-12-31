@@ -69,7 +69,7 @@ def tresses(A,X,mat,casque=None):
     bv,E=crane_(A); peau_=nue_(A); q_=_lieu(A); s=_ech(A); z0=_zone(A); O=[]
     for k in(1,-1):
         no_=q_(k*150,398,1600); O+=tire(A,bv,mat,lambda f_,q,dx,p,k=k:z0(f_,q,dx,p)&(p[:,0]*k>.0006),no_,q_(0,250,1500),den(9000,800),gonfle=1.9,oreille=E,graine=5+k,casque=casque,fin_=.7)
-        C=np.array([q_(k*a,b,c) for a,b,c in((150,392,1604),(163,430,1592),(172,480,1574),(176,545,1556),(177,620,1538),(175,690,1520),(170,760,1500),(164,850,1480),(156,960,1470))]); C=devant_(peau_,lisse_(C,40),s*36,q_(0,560,1500)[2]); C=devant_(A['bv_habit'],C,s*40,q_(0,600,1500)[2]) if A.get('bv_habit') else C; n_=int(40*.80); B_=C[n_:]; C=C[:n_+1]; N=np.tile(P3(k*.75,-.66,0),(len(C),1)); O+=natte(A,'tresse',C,N,lambda u:s*float(np.interp(u,[0,.08,.3,1],[26,35,34,27])),mat,pas=4.2,dens=1.0,graine=21+k,fous=.09); O+=bouquet(A,X,C[-1],B_[-1]-C[-1]+P3(0,-.004,0),k)
+        C=np.array([q_(k*a,b,c) for a,b,c in((150,392,1604),(163,430,1592),(172,480,1574),(176,545,1556),(177,620,1538),(175,690,1520),(170,760,1500),(164,850,1480),(156,960,1470))]); C=devant_(peau_,lisse_(C,40),s*50,q_(0,560,1500)[2]); C=devant_(A['bv_habit'],C,s*54,q_(0,600,1500)[2]) if A.get('bv_habit') else C; n_=int(40*.80); B_=C[n_:]; C=C[:n_+1]; N=np.tile(P3(k*.75,-.66,0),(len(C),1)); O+=natte(A,'tresse',C,N,lambda u:s*float(np.interp(u,[0,.08,.3,1],[34,50,48,36])),mat,pas=4.2,dens=1.0,graine=21+k,fous=.09); O+=bouquet(A,X,C[-1],B_[-1]-C[-1]+P3(0,-.004,0),k)
     R=np.random.default_rng(8); S_=[]; n=24 if FIN else 13
     for k in(1,-1):   # quelques cheveux fins échappés, devant la joue
         for j in range(5):
@@ -119,11 +119,11 @@ def _toupet(A,X,mat):
         L_.append((np.array(G),r*R.uniform(.8,1.2),float(np.clip(.22+.5*max(0,o1/26)+R.normal(0,.14),0,1))))
     O.append(brins(A,'toupet',L_,mat)); L_=[]
     for p,no,f_,q in _racines(A,lambda f_,q,dx,p:z0(f_,q,dx,p)&(q[...,1]>215),den(12000,1100),np.random.default_rng(6)):      # le bas : libre, derrière l'oreille, jusqu'aux épaules
-        u=_nrm(p-C0); lx=float(np.clip(p[0]/.070,-1,1)); Lx=float(np.clip(lx*R.uniform(.85,1.08)+R.normal(0,.05),-1,1)); al=abs(Lx); mec=math.sin(Lx*15+1.3*math.sin(q[1]*.03)); cp=R.uniform(.05,1)**1.1; b=q_(Lx*152,440,1990-72*al**2); G1=_arc(bv,C0,u,_nrm(b-C0),n1,lambda t:-.0008 if t==0 else (.0010+(.0050+.0050*(mec*.5+.5))*cp)*float(st(t,0,.16))); f0=R.uniform(0,6.3); fin_=436+R.uniform(.60,1.)*(1-.12*mec)*285; Lz=np.linspace(462,fin_,n2); ec=1.08+.95*st(Lz,452,640)+.10*mec*st(Lz,540,760)
+        u=_nrm(p-C0); lx=float(np.clip(p[0]/.070,-1,1)); Lx=float(np.clip(lx*R.uniform(.85,1.08)+R.normal(0,.05),-1,1)); al=abs(Lx); mec=math.sin(Lx*15+1.3*math.sin(q[1]*.03)); cp=R.uniform(.05,1)**1.1; b=q_(Lx*168,440,1990-72*al**2); G1=_arc(bv,C0,u,_nrm(b-C0),n1,lambda t:-.0008 if t==0 else (.0010+(.0050+.0050*(mec*.5+.5))*cp)*float(st(t,0,.16))); f0=R.uniform(0,6.3); fin_=436+R.uniform(.62,1.)*(1-.12*mec)*350; Lz=np.linspace(462,fin_,n2); ec=1.12+1.25*st(Lz,440,620)+.12*mec*st(Lz,540,760)
         G2=np.array([q_(Lx*152*e+(6*math.sin(z*.021+f0)+10*math.sin(z*.024+4*math.sin(Lx*7)))*(z-462)/300,z,1996-(72+120*float(st(z,462,560)))*al**2+16*float(st(z,470,700))+cp*24*(1-al*.4)-8) for z,e in zip(Lz,ec)])
         for i,g in enumerate(G2):
             cote=float(st(al,.40,.62)); h=peau_.ray_cast(V((g[0],g[1]+.5,g[2])),V((0,-1,0)))
-            if h[0] is not None: G2[i,1]=g[1]*cote+max(g[1],h[0][1]+.004+.020*float(st(i/len(G2),.1,.6))+.014*cp)*(1-cote)
+            if h[0] is not None: G2[i,1]=g[1]*cote+max(g[1],h[0][1]+.004+.046*float(st(i/len(G2),.02,.35))*(1-.45*float(st(i/len(G2),.55,.95)))+.016*cp)*(1-cote)
             if cote>0 and A.get('bv_buste'):      # sur les côtés, elle se couche sur l'épaule au lieu de passer derrière
                 h=A['bv_buste'].ray_cast(V((g[0],g[1],g[2]+.25)),V((0,0,-1)))
                 if h[0] is not None: G2[i,2]=g[2]*(1-cote)+max(g[2],h[0][2]+.008+.018*cp)*cote

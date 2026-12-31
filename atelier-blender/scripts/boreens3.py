@@ -30,7 +30,7 @@ def sculpte_torse(A,o,force=1.):
     rg*=.85*bas; dn=(z+.75*(x-.10)-(ep-.300))/.034; de=.65*np.clip(np.cos(2*pi*dn),0,1)**3*st(x,xs+.012,xs+.035)*(1-st(z,zp-.030,zp-.012))*st(z,zc-.01,zc+.04); cr=np.maximum.reduce([sous,st_*.8,semi,rg,de])*av
     d=.0115*g(x-.085,.058)*g(z-(ep-.108),.042)*(1-bas)*av+.0052*bas*st(xs-x,.004,.018)*st(x,.004,.018)*av-.0068*cr
     for c,s_ in(('l',1),('r',-1)):
-        a,b=(np.array(A['B']['upperarm_'+c][j]) for j in(0,1)); e=(b-a)/np.linalg.norm(b-a); q=Q-a; t=q@e/np.linalg.norm(b-a); fr=np.array([0,-1.,0]); fr-=e*(fr@e); fr/=np.linalg.norm(fr); la=np.cross(e,fr)*s_; la*=np.sign(la[0]*s_); w=q-np.outer(q@e,e); th=np.arctan2(w@la,w@fr); br=st(t,.16,.30)*(1-st(t,1.0,1.10))*(np.linalg.norm(w,axis=1)<.12)*(Q[:,0]*s_>.13)
+        a,b=(np.array(A['B']['upperarm_'+c][j]) for j in(0,1)); e=(b-a)/np.linalg.norm(b-a); q=Q-a; t=q@e/np.linalg.norm(b-a); fr=np.array([0,-1.,0]); fr-=e*(fr@e); fr/=np.linalg.norm(fr); la=np.cross(e,fr)*s_; la*=np.sign(la[0]*s_); w=q-np.outer(q@e,e); th=np.arctan2(w@la,w@fr); br=st(t,.16,.30)*(1-st(t,1.0,1.10))*(1-st(np.linalg.norm(w,axis=1),.095,.135))*(Q[:,0]*s_>.13)
         v_=.80*g(t-(.50-.20*np.abs(th-1.15)),.030)*g(th-1.15,1.0); lo_=.70*(g(th-1.35,.13)+g(th+1.0,.15))*st(t,.42,.55); c_=np.maximum(v_,lo_)*br; d+=(.0085*g(th-.25,.75)*g(t-.66,.17)+.0070*g(th-1.15,.8)*g(t-.26,.16))*br-.0060*c_; cr=np.maximum(cr,c_)
     d*=force
     for v,n,h in zip(bm.verts,N,d):

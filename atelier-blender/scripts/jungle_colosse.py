@@ -166,18 +166,19 @@ def collier_c(A,X,B,Bt):
     Co=collier_j(A,X,Bt,.112,.116,.092,.0165,.0215,leve=.001,haut=.16); O=list(Co); z=sous_collier(Co,.052); O.append(pendentif(A,X,B,medaille(X,.056),z+.004,.014))
     for s in(1,-1): b=carre_jade(X,.030,.029,.020); b.data.transform(M.Rotation(s*.22,4,'Y')); O.append(pendentif(A,X,B,b,z+.040,.013,s*.082))
     return O
-def carrure(A,O,k=.085,kj=.115):
-    """la tête large de l'image : tout ce qui est au-dessus du cou s'élargit un peu, d'un seul tenant (peau, yeux, cheveux, bijoux d'oreille)"""
+def carrure(A,O,k=.085,kj=.115,pt=.875):
+    """la tête large et petite de l'image (le corps est immense) : tout ce qui est au-dessus du cou s'élargit un peu, d'un seul tenant (peau, yeux, cheveux, bijoux d'oreille)"""
     z0,z1=float(A['B']['head'][0][2])-.015,float(A['B']['head'][0][2])+.045
-    from poils_neufs import _lieu; q_=_lieu(A); zm=float(q_(0,492,1600)[2]); zb=float(q_(0,556,1600)[2]); ya,yb=float(q_(0,0,1650)[1]),float(q_(0,0,1800)[1])      # la mâchoire : large et lourde à l'angle, le menton un peu descendu
+    from poils_neufs import _lieu; q_=_lieu(A); zm=float(q_(0,492,1600)[2]); zb=float(q_(0,556,1600)[2]); ya,yb=float(q_(0,0,1650)[1]),float(q_(0,0,1800)[1]); yc=float(A['B']['head'][0][1])      # la mâchoire : large et lourde à l'angle, le menton un peu descendu
     def f(P):
         P=P.reshape(-1,3); pr=np.abs(P[:,0])<.30; P[:,0]*=1+k*np.clip((P[:,2]-z0)/(z1-z0),0,1)*pr
-        g=np.exp(-((P[:,2]-zm)/.034)**2)*np.clip((yb-P[:,1])/(yb-ya),0,1)*pr; P[:,0]*=1+kj*g; return P.ravel()
+        g=np.exp(-((P[:,2]-zm)/.034)**2)*np.clip((yb-P[:,1])/(yb-ya),0,1)*pr; P[:,0]*=1+kj*g
+        w=1-(1-pt)*np.clip((P[:,2]-z0+.02)/(z1-z0+.02),0,1)*pr; P[:,2]=z0+(P[:,2]-z0)*np.where(P[:,2]>z0,w,1); P[:,0]*=w; P[:,1]=yc+(P[:,1]-yc)*w; return P.ravel()
     for o in O:
         if o.type=='MESH': v=o.data.vertices; q=np.empty(len(v)*3); v.foreach_get('co',q)
         elif o.type=='CURVES': v=o.data.points; q=np.empty(len(v)*3); v.foreach_get('position',q)
         else: continue
-        if len(q) and q.reshape(-1,3)[:,2].max()>z0 and not o.name.startswith(('roche','perles','pans','folles')): v.foreach_set('co' if o.type=='MESH' else 'position',f(q).astype('f4')); o.data.update_tag()
+        if len(q) and q.reshape(-1,3)[:,2].max()>z0 and not o.name.startswith(('roche','perles')): v.foreach_set('co' if o.type=='MESH' else 'position',f(q).astype('f4')); o.data.update_tag()
 def colosse_j(X):
     """le colosse : torse nu et peint de clés noires, épaules de pierre en têtes de jaguar, grand masque de jade à la ceinture, pagne du camp sur les cuisses nues, la masse de pierre"""
     matieres_jungle(X); import jaguar_harnais as JH; X.sculpte=getattr(X,'sculpte',None) or sculpte_m('sculpte'); matieres_colosse(X); X.b_pagnec=tisse_('b_pagnec_j','jun-pagne-c'); X.equipe.append(X.b_pagnec)
@@ -188,7 +189,7 @@ def colosse_j(X):
     loin=lambda t,z,ax_,op,x:mth(t,'ADD',z,mth(t,'MULTIPLY',mth(t,op,mth(t,'ABSOLUTE',_sep(t).outputs[0]) if ax_==0 else _sep(t).outputs[2],x),99.)); demi=lambda t,q:mth(t,'ADD',q[0],pi)      # le droit est le reflet du gauche
     a,b=(np.array(q,float) for q in B_['upperarm_l'][:2]); la=float(np.linalg.norm(b-a)); peinte_(X.chair,lambda t:(lambda q:(demi(t,q),loin(t,q[1],0,'LESS_THAN',.225*kx)))(_axe(t,a,b-a,P3_(0,-1,0))),1.,-la*1.10,la*1.358,'jun-peinture-bras',.90,PEINT)
     a1,b1=(np.array(q,float) for q in B_['thigh_l'][:2]); lc=float(np.linalg.norm(b1-a1)); peinte_(X.chair,lambda t:(lambda q:(demi(t,q),loin(t,loin(t,q[1],2,'GREATER_THAN',zc-.05),0,'GREATER_THAN',.300)))(_axe(t,a1,b1-a1,P3_(0,-1,0))),1.,-lc*.93,lc*.93,'jun-peinture-cuisse',.90,PEINT)
-    O=[normales_(sculpte_torse(A,peau(A,'peau',lambda C,D:C[:,2]>-1,X.chair)))]; BV=appui([O[0]]); A['bv_dos']=BV[0]
+    O=[normales_(sculpte_torse(A,peau(A,'peau',lambda C,D:C[:,2]>-1,X.chair),1.7))]; sm=O[0].modifiers.new('lisse','CORRECTIVE_SMOOTH'); sm.factor=.5; sm.iterations=6; sm.rest_source='ORCO'; BV=appui([O[0]]); A['bv_dos']=BV[0]
     cu=peau(A,'culotte',lambda C,D:(D['pelvis']+D['thigh_l']+D['thigh_r']+D['spine_01']>.5)&(C[:,2]>zc-.24)&(C[:,2]<zc+.06),X.cuirn,.008,1,.004,[((0,0,zc-.165),(0,0,1))],groupes=('body',)); O.append(cu); tr_=peau(A,'tronc',lambda C,D:tors_(D)+D['thigh_l']+D['thigh_r']>.60,X.chair); Ta=Taille([cu,tr_],zc-.16,zc+.14); bu_=peau(A,'buste',lambda C,D:tors_(D)+D['neck_01']>.60,X.chair); Bt=appui([bu_]); A['bv_buste']=Bt[0]; jette([tr_,bu_]); A['tronc_bas']=Ta
     O.append(pan_s(A,X,180,.125,.480,ec=.022,mat=X.b_pagnec,uv=(0,1,0,1),evase=.10)); P=pan_brode(A,X,appui([cu]),.455,X.b_pagnec,.112,ec=.034,zh=zc-.040,evase=.04); O+=[P,frange_pan(A,P,.092,X.frange,pas=.0065)]
     for i,(a,l,n) in enumerate(((66,.36,8),(-66,.36,8),(108,.36,7),(-108,.36,7),(150,.32,5),(-150,.32,5))): O.extend(plumes_hanche(A,X,Ta,a,zc-.045,l,n,i))
