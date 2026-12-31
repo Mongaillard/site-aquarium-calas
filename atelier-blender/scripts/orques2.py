@@ -207,6 +207,7 @@ def massue_troll(X,l=1.22):
 def baton_crane(X,l=1.90):
     """le bâton du chamane : bois noueux, crâne cornu, plumes, une braise verte dans la gueule"""
     z0=l-.24; O=[tube('hampe',[(.020*sin(z*4.6),.014*sin(z*3.7+1),z) for z in np.linspace(.0,z0,20)],lambda u:.0185*(1+.14*sin(u*31)*.6+.22*u),X.bois2,res=3),tube('ligature',[(.034*cos(a)+.020*sin(z0*4.6)*0,.034*sin(a),z0-.10+.09*a/(2*pi*6)) for a in np.linspace(0,2*pi*6,70)],.0075,X.cuir,res=1)]
+    O.append(tube('emmanchure',[(.020*sin(z0*4.6)*(1-u),.014*sin(z0*3.7+1)*(1-u),z0-.02+.185*u) for u in np.linspace(0,1,6)],lambda u:.0225-.0035*u,X.bois2,res=3))      # le bois entre dans le crâne : sans lui, de dos, le crâne flottait
     k=_joint('crane',crane_(X,1.55)); k.data.transform(M.Translation((0,0,z0+.070))@M.Rotation(rad(6),4,'X')); O.append(k); O+=[boule_('oeil',(s*.034,-.074,z0+.076),.019,X.feu,n=2) for s in(-1,1)]+[boule_('ame',(0,.010,z0+.205),.038,X.feu,(1,1,1.35),3)]+[pointe((.045*cos(a),.045*sin(a)+.01,z0+.120),(cos(a)*.35,sin(a)*.35,1),.165,.0125,X.ivoire,-.5) for a in(.8,2.4,4.0,5.5)]
     for i in range(5):
         a=i*1.3+.4; g=[[(.030*cos(a)+.05*t*cos(a)-e*.018*sin(pi*min(1,.12+t*.9))*sin(a),.030*sin(a)+.05*t*sin(a)+e*.018*sin(pi*min(1,.12+t*.9))*cos(a),z0-.055-.215*t) for e in(-1,0,1)] for t in np.linspace(0,1,7)]; o=grille('plume',g,(X.bleu,X.plume,X.noirplume)[i%3],False); m=o.modifiers.new('e','SOLIDIFY'); m.thickness=.004; O.append(maille(o))

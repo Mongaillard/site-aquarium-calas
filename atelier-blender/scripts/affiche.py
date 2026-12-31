@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image,ImageFilter,ImageEnhance,ImageChops
 SORTIE=os.path.join(ICI,'..','sortie','affiches'); JEU=os.path.join(ICI,'..','..','jeu','assets','affiches'); L,H=1290,1290
 # héros : (nom, taille, x, bas) en parts de l'affiche, du plus loin au plus proche ; ciel : haut, milieu, horizon, soleil ; vue de la capitale (azimut, hauteur), sa taille, sa place
-PEUPLES={'atlante':dict(dossier='',heros=[('pretresse',.90,.175,1.00),('triton',.84,.80,1.02),('champion',.94,.505,1.06)],ciel=((38,62,104),(118,132,150),(246,196,126),(255,232,178)),brume=(236,190,132),vue=(28,9),cap=(1.02,.52,.70)),
+PEUPLES={'atlante':dict(dossier='',heros=[('pretresse',1.00,.185,1.03),('triton',.84,.80,1.03),('champion',1.03,.505,1.07)],ciel=((38,62,104),(118,132,150),(246,196,126),(255,232,178)),brume=(236,190,132),vue=(28,9),cap=(1.02,.52,.70)),
  'solarien':dict(dossier='solariens/',heros=[('sol-archer',.80,.205,1.02),('sol-pretre',.82,.80,1.03),('sol-elite',.95,.505,1.05)],ciel=((94,74,86),(196,128,82),(255,196,104),(255,236,170)),brume=(240,178,104),vue=(28,9),cap=(1.05,.52,.70)),
  'orque':dict(dossier='orques/',heros=[('orc-gobelin',.72,.185,1.03),('orc-chamane',1.035,.815,1.05),('orc-gros-bouclier',.96,.547,1.07)],ciel=((38,44,42),(104,102,74),(214,166,92),(250,214,140)),brume=(176,152,98),vue=(28,9),cap=(1.05,.52,.72)),
  'mage':dict(dossier='mages/',heros=[('mage-guerisseuse',.82,.205,1.03),('mage-garde',.84,.80,1.04),('mage-mage',.95,.505,1.05)],ciel=((26,22,62),(92,66,128),(232,150,138),(255,212,176)),brume=(196,140,160),vue=(28,9),cap=(1.0,.52,.72)),
