@@ -53,6 +53,12 @@ def rend_teinte(nom,D,sortie=None,qualite=88):
     ecart=np.abs(but/np.maximum(but.max(1,keepdims=True),1)-petit[:,:3]/np.maximum(petit[:,:3].max(1,keepdims=True),1)).max(1); k*=np.clip((ecart-.03)/.05,0,1); q=k.reshape(cote,cote); q=nd.gaussian_filter(nd.grey_opening(q,3),.7); R=np.clip(but/np.maximum(petit[:,:3],1),.45,1.25).reshape(cote,cote,3); n=nd.gaussian_filter(k.reshape(cote,cote),1.2)
     R=np.stack([nd.gaussian_filter(R[...,e]*k.reshape(cote,cote),1.2)/np.maximum(n,1e-6) for e in range(3)],2); R=1+(np.where(n[...,None]>1e-3,R,1)-1)*q[...,None]; G=np.stack([nd.zoom(R[...,e],p,order=1,mode='nearest',grid_mode=True) for e in range(3)],2); B=img.copy(); B[...,:3]=borne(B[...,:3]*G)
     Image.fromarray(B.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((q>.5).mean()),4)
+def rend_lueurs(nom,D,sortie=None,qualite=88):
+    """la lumière verte des Sans-Repos qui passe entre deux planches (le cercueil) : trop fine et trop vive pour la correction d'ensemble, elle se reprend point par point sur les planches"""
+    m=lit(nom,D); cote=256; img=m['image'].astype(float); p=img.shape[0]//cote; V,H,C=releve_(m,nom,cote=cote)[:3]; T=borne(V/np.maximum(C,1)[:,None]); petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4)
+    k=(C>=2)*(petit[:,3]>=215)*np.clip((T[:,1]/np.maximum(T[:,0],1)-1.08)/.12,0,1)*np.clip((T[:,1]/np.maximum(T[:,2],1)-1.03)/.10,0,1)*np.clip((T[:,1]-85)/45,0,1)*np.clip((T[:,1]/np.maximum(petit[:,1],1)-1.15)/.35,0,1)
+    z=lambda x:nd.zoom(x.reshape(cote,cote),p,order=1,mode='nearest',grid_mode=True); K=z(k)[...,None]; n=np.maximum(z(k),1e-3); but=np.stack([z(T[:,e]*k)/n for e in range(3)],2); B=img.copy(); B[...,:3]=B[...,:3]*(1-K)+borne(but*1.12)*K
+    Image.fromarray(np.clip(B,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((k>.5).mean()),4)
 def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote,gestes=GESTES+('mort',)*(ENGIN(nom) or nom in GRANDES)); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
     L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); E=np.concatenate([E,places_({**m,'P':m['no']},cote)[1]*1.2],1) if ENGIN(nom) or nom in GRANDES else E; vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
@@ -81,6 +87,9 @@ def tient(nom,D,maxi=286000):
     return q,p()
 if __name__=='__main__':
     D=os.environ.get('DOSSIER') or f'{BASE}/vue360'
+    if os.environ.get('LUEURS'):      # LUEURS=1 : la lumière verte entre les planches d'un cercueil
+        for nom in sys.argv[1:]: print(nom,'lueurs rendues, part de la peinture :',rend_lueurs(nom,D,os.environ.get('ESSAI')),flush=True)
+        sys.exit()
     if os.environ.get('TEINTE'):      # TEINTE=1 : la teinte des clairs, sur un modèle déjà corrigé
         for nom in sys.argv[1:]: print(nom,'teinte rendue, part de la peinture :',rend_teinte(nom,D,os.environ.get('ESSAI')),flush=True)
         sys.exit()
