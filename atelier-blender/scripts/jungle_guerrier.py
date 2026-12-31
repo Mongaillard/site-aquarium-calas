@@ -109,7 +109,7 @@ def collier_m(A,X,BV):
         nonlocal H,C,Me
         d=np.abs((Vv if v>=0 else -Lb)-v)/l; q=d<1; tors=.5+.5*np.sin(aa*150+(Vv-v)*900); z=h*np.sqrt(np.clip(1-d*d,0,1))*(.78+.22*tors); H=np.where(q,z+.001,H); C=np.where(q[...,None],OR_S*(1-z/h)[...,None]+OR_*(z/h)[...,None]*(1+.2*gg)[...,None],C); Me=np.where(q,1.,Me)
     J2=JADE*np.array((.62,.78,.76)); rang(0.,.0315,74,.0072,JADE*np.array((.55,.74,.76)),ronde=True); fil(.0338,.0017,.0036); rang(.0362,.0525,56,.0052,np.concatenate([[OS_J,OS_J*.86],J2[2:4]])); fil(.0548,.0017,.0036); rang(.0572,-.0265,34,.0072,J2,grave=True); fil(-.0240,.0019,.0042)
-    q=Lb<.0215; b=1-np.clip(np.abs(Lb-.0108)/.0108,0,1)**4; tr=np.sin(aa*430)*np.sin(Vv*2*pi/.0021); H=np.where(q,.0010+.0062*b**.5+.00025*tr,H); C=np.where(q[...,None],np.array(BLEU_S)*(1.05+.30*gr+.10*tr)[...,None]*(.35+.65*b)[...,None],C); Me=np.where(q,0.,Me); fil(-.0024,.0016,.0040)
+    q=Lb<.0215; b=1-np.clip(np.abs(Lb-.0108)/.0108,0,1)**4; tr=np.sin(aa*430)*np.sin(Vv*2*pi/.0021); H=np.where(q,.0010+.0062*b**.5+.00025*tr,H); C=np.where(q[...,None],np.array(BLEU_S)*np.array((.42,.46,.62))*(1.05+.30*gr+.10*tr)[...,None]*(.35+.65*b)[...,None],C); Me=np.where(q,0.,Me); fil(-.0024,.0016,.0040)
     G=Q+M_*H[...,None]; vs=np.concatenate([(Q-M_*.007)[:1],G,(Q-M_*.007)[-1:]]); K=np.concatenate([C[:1]*.4,C,C[-1:]*.4]); Mm=np.concatenate([Me[:1],Me,Me[-1:]]); o=nappe_('collier-m',vs[:,:-1],np.clip(K[:,:-1],.003,1.),X.mosaique,Mm[:,:-1],ferme=True); dehors(o,np.array([0,.01,1.15+dz]))
     po=poids_buste(A); pe=poids_peau(A)
     def poids(q):
