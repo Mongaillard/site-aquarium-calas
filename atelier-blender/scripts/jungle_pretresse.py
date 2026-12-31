@@ -224,12 +224,12 @@ def baton_p(X,l=1.62):
     O+=[plumes('plumes-b',[q for i,j,q in g if (i+j)%2],X.pl_f_v,11,pointue=True),plumes('plumes-b',[q for i,j,q in g if not (i+j)%2],X.pl_f,12,pointue=True)]
     return _joint('trident',[maille(o) if o.type!='MESH' else o for o in O]+serpent(X,z0))
 def touffes_dos(A,X,R):
-    """les longues plumes qui pendent derrière les manches, vertes dessous, rouges dessus"""
+    """les longues plumes qui pendent derrière les manches et dans le dos : celles du camp, quelques vertes, les rouges dessus"""
     f=poids_robe(A); rg=np.random.default_rng(31); V_,Ro=[],[]; zc=A['mes']['zc']
     for s in(1,-1):
-        for li,n,l,a0,a1,z,e in((V_,12,.56,78,142,zc+.02,.018),(V_,11,.47,76,146,zc-.01,.026),(Ro,10,.44,82,138,zc+.0,.034)):
+        for li,n,l,a0,a1,z,e in((V_,17,.60,76,166,zc+.02,.018),(V_,16,.50,74,168,zc-.01,.026),(Ro,8,.40,84,128,zc+.0,.034)):
             for i in range(n): t_=(i+rg.uniform(.2,.8))/n; a=s*(a0+(a1-a0)*t_); p=R.p(a,z,e)[0]; l_=l*rg.uniform(.84,1.08); q=R.p(a,z-l_*.95,e+.004+.030*(1-t_))[0]; no=nzv(nzv(P3_(p[0]-R.c[0],p[1]-R.c[1],0))*.55+P3_(rg.uniform(-.2,.2),-1.,0)); li.append((p,q-p,no,l_,.0215*rg.uniform(.9,1.1),(rg.uniform(-.02,.05),rg.uniform(-.05,.05))))
-    return [plumes('plumes-dos',V_[::2],X.pl_f_v,13,f,A,pointue='feuille'),plumes('plumes-dos',V_[1::2],X.pl_f_s,33,f,A,pointue='feuille'),plumes('plumes-dos',Ro,X.pl_f,14,f,A,pointue=True)]
+    return [plumes('plumes-dos',[q for i,q in enumerate(V_) if i%5],X.pl_b,13,f,A,pointue='feuille'),plumes('plumes-dos',V_[::5],X.pl_f_v,33,f,A,pointue='feuille'),plumes('plumes-dos',Ro,X.pl_f,14,f,A,pointue=True)]
 def crepe(m,force=1.):
     """le coton tissé à la main : un gros grain qui accroche la lumière, des fils plus sombres, des nuances de lavage"""
     t=m.node_tree; p=principe(m); g=bruitr(t,150,3,(1,1,.55),.6); f=bruitr(t,46,3,(1,1,.35),.6); k=p.inputs['Base Color'].links[0].from_socket; k=mixc(t,plage(t,g,.34,.52,.34*force,0),k,mixc(t,1.,k,(.52,.45,.38),'MULTIPLY')); k=mixc(t,plage(t,bruitr(t,6,4,rug=.65),.46,.74,0,.15),k,mixc(t,1.,k,(.66,.58,.48),'MULTIPLY')); L(t,k,p.inputs['Base Color'])
