@@ -125,5 +125,17 @@ def _va(p):
     return p
 def smash(C,t,f=courbe([(a,{**_G1,**p}) if a==0 else (a,p) for a,p in SMASH])): return _gd(C,_va(f(t)))
 def touche_gd(C,t,f=courbe([(0,_G1),(.30,dict(bassin=(.02,.07,-.07),bassin_r=(-4,2,4),dos=(-6,4,8),regard=(-8,5,14),wl=(.540,-.230,.880),wr=(-.530,-.060,.840))),(.6,dict(bassin=(.01,.03,-.08),bassin_r=(8,1,-4),dos=(15,1,0),regard=(2,2,6))),(1,_G1)],False)): return _gd(C,_va(f(t)))
-def mort_gd(C,t,f=mourir(())): p,D,ph=f(C,t); [C.doigts(D,c,_POING) for c in 'lr']; return p,D,ph
+def mort_gd(C,t,f=mourir(())):
+    """la chute d'un homme, mais d'un corps deux fois plus épais : il repose sur sa pierre (et non dedans), le menton rentré pour que la coiffe ne s'enterre pas, les poings posés sur l'herbe"""
+    p,D,ph=f(C,t); D=dict(D); L=lambda a,b:(lambda u:u*u*(3-2*u))(min(1,max(0,(t-a)/(b-a)))); h=np.array(ph,float)+[0,0,.080*L(.30,.62)]; a=np.radians(34*L(.42,.70)); R=np.asarray(D['spine_03']); x=R@np.array([1.,0,0]); x=x/np.linalg.norm(x)
+    r=lambda q:(lambda K:np.eye(3)+np.sin(q)*K+(1-np.cos(q))*K@K)(np.array([[0,-x[2],x[1]],[x[2],0,-x[0]],[-x[1],x[0],0]]))
+    for b,k in(('neck_01',.45),('head',1.)): D[b]=r(a*k)@np.asarray(D[b])
+    Q=C.place(D,h); k=L(.60,.92)
+    for c in 'lr':
+        A_,B_,E_=(np.array(Q[x+c],float) for x in('thigh_','calf_','foot_')); b=.080*L(.34,.74); E_[2]-=b; pl=B_-(A_+E_)/2; pi_=D['foot_'+c]   # les jambes restent couchées au sol, le genou du même côté
+        if b>0: C.deux_os(D,Q,'thigh_'+c,'calf_'+c,E_,pl/max(np.linalg.norm(pl),1e-6)); D['foot_'+c]=pi_
+        m=np.array(Q['hand_'+c],float); b=.205-m[2]
+        if b>0 and k>0: C.deux_os(D,Q,'upperarm_'+c,'lowerarm_'+c,m+[0,0,b*k],np.array([0,0,.6])+R@np.array([0,0,-1.])); D['hand_'+c]=D['lowerarm_'+c]
+        C.doigts(D,c,_POING)
+    return p,D,h
 GESTES_GARDIEN={'marche':dict(n=16,duree=1.30,f=marche_gd,foulee=1.10),'repos':dict(n=12,duree=3.2,f=garde_gd),'attaque':dict(n=18,duree=1.55,f=smash,lacher=.53),'touche':dict(n=5,duree=.4,f=touche_gd,boucle=False),'mort':dict(n=13,duree=1.4,f=mort_gd,boucle=False)}

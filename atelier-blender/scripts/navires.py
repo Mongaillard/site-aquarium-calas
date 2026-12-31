@@ -335,6 +335,7 @@ class Navire:
     def __init__(s,nom):
         if nom.startswith('nor-') and nom not in NAVIRES: import navires_boreens; NAVIRES.update(navires_boreens.NORD)   # la flotte des Boréens
         if nom.startswith('mor-') and nom not in NAVIRES: import navires_morts; NAVIRES.update(navires_morts.MORTS)   # la flotte des Morts-vivants
+        if nom.startswith('jun-') and nom not in NAVIRES: import navires_jungle; NAVIRES.update(navires_jungle.JUN)   # la flotte des Océlans
         if nom.startswith('sam-') and nom not in NAVIRES: import navires_samourais; NAVIRES.update(navires_samourais.SAM)   # la flotte des Samouraïs
         s.nom=nom; s.d=NAVIRES[nom]; s.avant=set(bpy.data.objects); s.c,s.fixe,s.anime=s.d['f'](); s.piv=bpy.data.objects.new('pivot',None); s.cap=bpy.data.objects.new('cap',None); sc=bpy.context.scene.collection.objects; sc.link(s.piv); sc.link(s.cap); s.piv.parent=s.cap; s.mob=[]
         perdus=[o for o in bpy.context.scene.objects if o not in s.avant and o not in set(s.fixe) and o not in(s.piv,s.cap)]; print('égarés',len(perdus),{o.name.split('.')[0] for o in perdus} or ''); [bpy.data.objects.remove(o) for o in perdus]

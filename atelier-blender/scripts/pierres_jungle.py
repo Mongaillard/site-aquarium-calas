@@ -1,6 +1,6 @@
 # pierres_jungle.py : les pierres sculptées des engins océlans, taillées en volume (numpy seul) d'après l'image : la tête de jaguar rugissante du bélier et le bloc à visage de la catapulte.
 # Repère : x sur le côté (la forme est symétrique), f vers l'avant, z en hauteur ; en mètres. On garde le résultat dans perso/ tant que ce fichier ne change pas.
-import os,hashlib,numpy as np
+import os,sys,hashlib,numpy as np
 import gardien_forme as GF
 from gardien_forme import Vol,ell,cap,loc,bloc,rx,ry,rz,st,bruit
 ICI=os.path.dirname(os.path.abspath(__file__))
@@ -56,6 +56,43 @@ def jaguar(pas=.0085):
     for i,(f,z) in enumerate(((.385,-.045),(.325,-.050),(.268,-.060))): D((.158+.012*i,f,.004-.012*i),(.150+.012*i,f,z),.0185); D((.148+.012*i,f,-.280+.012*i),(.146+.012*i,f,-.232+.014*i),.0170)
     B((0,.300,-.262),(.092,.165,.045),k=.012,g=13); _tuyau(v,[(0,.445,-.232),(0,.33,-.216),(0,.20,-.235)],.007,k=.006,creux=True)
     P,F,j,g=v.peau(200); return P,F,j,g
+def serpent(pas=.0085):
+    """la tête de serpent à plumes qui garde les escaliers et les proues : long museau plat, gueule en auge, le pli de la joue, le sourcil, trois bandes sur le front, et derrière les deux volutes de la crête"""
+    v=Vol((0,-.52,-.40),(.36,.86,.50),pas,True); B=v.boule; G=lambda *a,**k:v.boite(*a,**k); T=lambda P,r,**o:_tuyau(v,P,r,**{**dict(k=.010),**o})
+    G((0,.130,.130),(.210,.215,.132),.080,k=.05); G((0,.045,-.110),(.232,.150,.215),.075,k=.05)          # le crâne, la joue
+    v.boite((0,.460,.095),(.150,.290,.050),.045,rx(-4),k=.04); v.boite((0,.400,.150),(.085,.230,.040),.035,rx(9),k=.03)      # le museau, son arête
+    B((.082,.672,.138),(.078,.085,.048),k=.030); B((0,.690,.120),(.090,.070,.040),k=.03)                    # le bout du nez, relevé, deux bosses
+    v.moins(lambda p:bloc(loc(p,(0,.520,-.082),np.eye(3)),(.148,.380,.108),.050),(-.03,.10,-.24),(.20,.88,.06),.014)      # la gueule
+    v.moins(lambda p:ell(p,(.0,.30,-.080),(.225,.130,.088)),(-.03,.14,-.20),(.26,.46,.04),.016)
+    G((0,.440,-.256),(.166,.306,.058),.034,k=.022)
+    T([(0,.752,-.214),(.105,.748,-.214),(.150,.722,-.214),(.172,.640,-.214),(.180,.450,-.218),(.192,.290,-.228),(.212,.190,-.245)],.0255,k=.016)      # la lèvre du bas, presque carrée devant
+    T([(0,.768,.058),(.090,.762,.056),(.142,.728,.050),(.166,.650,.040),(.176,.500,.034),(.194,.350,.036),(.222,.240,.010),(.236,.170,-.070),(.234,.150,-.150),(.216,.190,-.235)],lambda u:.0265+.008*u,k=.014,g=2)      # la lèvre du haut tourne le coin et descend
+    T([(.176,.440,.082),(.218,.300,.092),(.256,.180,.062),(.274,.090,-.030),(.274,.062,-.140),(.244,.110,-.255),(.170,.180,-.312)],lambda u:.034+.008*np.sin(np.pi*u),k=.014,g=3)      # le grand pli de la joue
+    T([(.246,.160,.118),(.282,.050,.060),(.290,-.010,-.060),(.274,.000,-.200),(.190,.050,-.318)],.031,k=.014,g=3)
+    for d in(0,1): T([(.200+.034*d,.330-.13*d,.064+.040*d),(.246+.022*d,.200-.11*d,.036+.045*d),(.262+.018*d,.118-.085*d,-.060+.02*d),(.258+.014*d,.106-.07*d,-.150),(.234+.012*d,.150-.075*d,-.248)],.0095,k=.004,creux=True)
+    # le nez : deux narines profondes sur le dessus, le sillon du milieu
+    _creuse(v,(.084,.728,.168),(.034,.030,.020),.012); T([(0,.79,.06),(0,.765,.13),(0,.68,.180),(0,.50,.205),(0,.32,.255)],.0052,k=.004,creux=True)
+    for z in(.098,.076): T([(.060,.775,z),(.120,.752,z-.004),(.170,.670,z-.012)],.0050,k=.004,creux=True)
+    # l'œil sous son sourcil
+    o=np.array((.172,.315,.150)); d=GF.nz((.80,.55,.12)); _creuse(v,o+d*.020,(.052,.062,.044),.012); B(o-d*.004,(.036,.040,.036),k=.002,g=6); a=np.cross((0,0,1.),d); a/=np.linalg.norm(a); b=np.cross(d,a); T([o+d*.010+(a*np.cos(t)*.056+b*np.sin(t)*.038) for t in np.linspace(0,2*np.pi,17)],.0105,k=.006,n=34,g=5)
+    T([(.066,.520,.176),(.104,.470,.212),(.152,.390,.234),(.196,.280,.232),(.222,.180,.200),(.226,.120,.150)],lambda u:.032+.022*np.sin(np.pi*u),k=.026,g=7); T([(.080,.500,.214),(.140,.400,.262),(.205,.260,.262),(.238,.160,.215)],.0058,k=.004,creux=True)
+    # les trois bandes du front, le petit enroulement derrière l'œil
+    for i,f in enumerate((.225,.110,-.005)): T([(0,f+.018,.262+.018*i),(.090,f+.010,.255+.018*i),(.165,f-.010,.215+.018*i),(.208,f-.030,.150+.014*i)],.046,k=.007,g=8+i%2)
+    c=np.array((.228,.045,.170)); v.plus(lambda p:bloc([p[0]-c[0],np.hypot(p[1]-c[1],p[2]-c[2]),0*p[2]],(.050,.082,1.),.016),c-[.08,.12,.12],c+[.08,.12,.12],k=.010,g=10)
+    T([(.279,c[1]+(.064-.054*t)*np.cos(.4+8.6*t),c[2]+(.064-.054*t)*np.sin(.4+8.6*t)) for t in np.linspace(0,1,30)],.0105,k=.004,n=44,creux=True)
+    # la crête : deux rouleaux dont on voit la spirale de côté ; une bande peinte court sur leur dos
+    for (cf,cz,r,w),g_ in(((-.235,.205,.225,.205),11),((-.300,-.175,.150,.190),12)):
+        c=np.array((0,cf,cz)); v.plus(lambda p,c=c,r=r,w=w:bloc([p[0],np.hypot(p[1]-c[1],p[2]-c[2]),0*p[2]],(w,r,1.),.022),c-[.03,r+.03,r+.03],c+[w+.03,r+.03,r+.03],k=.010,g=g_)
+        v.moins(lambda p,c=c,r=r,w=w:np.maximum(np.abs(p[0])-w*.70,np.abs(np.hypot(p[1]-c[1],p[2]-c[2])-r-.006)-.016),c-[.03,r+.04,r+.04],c+[w,r+.04,r+.04],.006)      # la gorge du dos
+        T([(w+.004,c[1]+(r*.80-r*.72*t)*np.cos(1.9-12.2*t),c[2]+(r*.80-r*.72*t)*np.sin(1.9-12.2*t)) for t in np.linspace(0,1,60)],lambda u,r=r:.075*r*(1-.35*u),k=.005,n=84,creux=True)
+    G((0,-.150,-.030),(.165,.200,.250),.050,k=.02)      # la nuque, un bloc : elle entre dans l'escalier ou dans la proue
+    # les dents
+    D=lambda a,b,r,g=13:_dent(v,a,b,r,g=g)
+    D((.118,.676,.046),(.112,.690,-.120),.0370); D((.124,.612,-.215),(.120,.618,-.068),.0350)
+    for x in(.022,.062): D((x,.742,.040),(x,.746,-.018),.0165); D((x,.728,-.214),(x,.732,-.166),.0160)
+    for i in range(5): f=.560-.062*i; D((.146+.008*i,f,.030),(.140+.008*i,f+.004,-.024),.0165); (i>0) and D((.142+.010*i,f-.01,-.214),(.138+.010*i,f-.006,-.164),.0160)
+    B((0,.440,-.206),(.095,.250,.030),k=.010,g=14); T([(0,.650,-.180),(0,.45,-.174),(0,.26,-.190)],.0065,k=.005,creux=True)
+    P,F,j,g=v.peau(200); return P,F,j,g
 def visage(pas=.0065,h=.200):
     """le contrepoids : un cube de pierre, un masque sculpté devant : sourcils, yeux ronds cerclés, nez large, bouche carrée, crocs en crochet"""
     v=Vol((0,-h-.05,-h-.05),(h+.05,h+.09,h+.05),pas,True); G=lambda *a,**k:v.boite(*a,**k); f=h
@@ -80,16 +117,21 @@ def creux(P,F):
 GRIS=dict(PIERRE=(.345,.300,.232),PALE=(.500,.445,.350),SOMBRE=(.150,.128,.098))
 def pose(nom,pas=None):
     """la pierre prête à poser : points, faces, couleur, jade, mousse"""
-    pas=pas or(.0085 if nom=='jaguar' else .0065); k=hashlib.md5((open(ICI+'/pierres_jungle.py').read()+nom+str(pas)).encode()).hexdigest()[:10]; f=f'{ICI}/../perso/pierre-{nom}-{k}.npz'
+    pas=pas or(.0065 if nom=='visage' else .0085); k=hashlib.md5((open(ICI+'/pierres_jungle.py').read()+nom+str(pas)).encode()).hexdigest()[:10]; f=f'{ICI}/../perso/pierre-{nom}-{k}.npz'
     if os.path.exists(f): Z=np.load(f); return {n:Z[n] for n in Z.files}
     P,F,j,g=globals()[nom](pas); av={n:getattr(GF,n) for n in GRIS}; [setattr(GF,n,np.array(c)) for n,c in GRIS.items()]
-    try: T=GF.taille(P,F,j,np.where(g>0,1,0)*0+3,41 if nom=='jaguar' else 77,s=(.34,.30,.27) if nom=='jaguar' else (.60,.5,.5),f=.30,vert=.30)
+    try: T=GF.taille(P,F,j,np.where(g>0,1,0)*0+3,77 if nom=='visage' else 41,s=(.60,.5,.5) if nom=='visage' else (.34,.30,.27),f=.30,vert=.30)
     finally: [setattr(GF,n,c) for n,c in av.items()]
     C=T['C']; m=C.mean(0); v=(T['jade']<.4)[:,None]; C[:]=np.where(v,m+(C-m)*.62,np.minimum(C*(1.3,2.6,1.5),(.10,.42,.20)))      # une seule pierre, à peine marbrée
     cr=creux(P,F); C*=(1-.62*cr)[:,None]      # la poussière sombre dans les sillons
     if nom=='jaguar':
         x,q,z=P.T; C[g==12]=C[g==12]*.55+np.array((.46,.41,.31))*.55; C[g==13]*=(.62,.44,.36); dedans=(z<.005)&(z>-.30)&(np.abs(x)<.17)&(g!=12); C=C*(1-.72*st(.36-q,0,.16)*dedans)[:,None]
+    if nom=='serpent':
+        x,q,z=np.abs(P[:,0]),P[:,1],P[:,2]; us=.66+.34*st(bruit(P,.035,3,3),-.45,.05)-.30*st(bruit(P,.016,9,2),.35,.70); R=np.zeros(len(P))      # la peinture rouge, usée par la pluie
+        for cf,cz,r,w in((-.235,.205,.225,.205),(-.300,-.175,.150,.190)): d=np.hypot(q-cf,z-cz); R=np.maximum(R,(np.abs(d-r)<.030)*(x<w*.74)*(q<.10)*(z>-.10))
+        fr=(z>.215)&(q>-.03)&(q<.24)&(g<8); R=np.maximum(R,fr*1.); R=np.maximum(R,(x<.040)*(z>.12)*(q>.22)*(q<.76)*.80); C=C*(1-(R*us)[:,None])+np.array((.200,.018,.014))*(.65+.5*(C.mean(1)/C.mean()))[:,None]*(R*us)[:,None]
+        ge=(g!=13)&(z<.030)&(z>-.236)&(x<.146+.03*(q<.4))&(q<.745)&(q>.10); prof=st(.62-q,0,.40); C=np.where(ge[:,None],np.array((.260,.030,.024))*(1-.80*prof)[:,None],C); C[g==13]=C[g==13]*.45+np.array((.52,.46,.35))*.62; C[g==6]=np.array((.62,.60,.54)); o=np.array((.172,.315,.150)); d=GF.nz((.80,.55,.12)); pu=((np.c_[x,q,z]-o)@d>.012)&(np.linalg.norm(np.c_[x,q,z]-o-((np.c_[x,q,z]-o)@d)[:,None]*d,axis=1)<.013)&(g==6); C[pu]=(.02,.018,.016); C*=(1-.45*cr*(~ge))[:,None]
     T['C']=np.clip(C,.003,.9); os.makedirs(os.path.dirname(f),exist_ok=True); np.savez(f,**{n:np.asarray(a) for n,a in T.items()}); return T
 if __name__=='__main__':
     import time
-    for n in('jaguar','visage'): t=time.time(); T=pose(n); print(n,len(T['P']),len(T['F']),round(time.time()-t),'s',T['P'].min(0).round(3),T['P'].max(0).round(3))
+    for n in sys.argv[1:] or('jaguar','visage','serpent'): t=time.time(); T=pose(n); print(n,len(T['P']),len(T['F']),round(time.time()-t),'s',T['P'].min(0).round(3),T['P'].max(0).round(3))
