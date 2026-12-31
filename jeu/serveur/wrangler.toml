@@ -15,13 +15,13 @@ class_name = "Salon"
 tag = "v1"
 new_sqlite_classes = ["Salon"]
 
-# Au plus trente connexions par minute et par adresse (à peu près : le compte se tient dans chaque centre de Cloudflare).
+# Au plus soixante connexions par minute et par adresse (à peu près : le compte se tient dans chaque centre de Cloudflare).
 [[ratelimits]]
 name = "DEBIT"
 namespace_id = "1001"
 
   [ratelimits.simple]
-  limit = 30
+  limit = 60
   period = 60
 
 [vars]
