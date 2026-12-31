@@ -392,7 +392,7 @@ if __name__=='__main__':
         for k in (sys.argv[4] if len(sys.argv)>4 else '0.1.2.3.4').split('.'): N.tourne(k); sc.render.filepath=f'{D_}/reflet-{g}_{k}.png'; bpy.ops.render.render(write_still=True)
         print('FINI reflet',round(time.time()-t0),'s')
     if mode=='ombre':
-        import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155),'nor-barque':(180,130,80,70),'nor-drakkar':(290,220,130,120),'nor-grand-drakkar':(380,290,165,155),'mor-barque':(180,130,80,70),'mor-galere':(290,220,130,120),'mor-vaisseau':(380,290,165,155),'sam-barque':(180,130,80,70),'sam-jonque':(290,220,130,120),'sam-chateau-flottant':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
+        import ombres as Om; Om.W,Om.H,Om.AX,Om.AY={'bateau-peche':(180,130,80,70),'trireme':(290,220,130,120),'grand-navire':(380,290,165,155),'nor-barque':(180,130,80,70),'nor-drakkar':(290,220,130,120),'nor-grand-drakkar':(380,290,165,155),'mor-barque':(180,130,80,70),'mor-galere':(290,220,130,120),'mor-vaisseau':(380,290,165,155),'sam-barque':(180,130,80,70),'sam-jonque':(290,220,130,120),'sam-chateau-flottant':(380,290,165,155),'jun-barque':(180,130,80,70),'jun-pirogue':(290,220,130,120),'jun-temple':(380,290,165,155)}[nom]; Om.F=2; os.makedirs(f'{R_}/sortie/ombres',exist_ok=True)
         def points():
             dg=bpy.context.evaluated_depsgraph_get(); Q=[]
             for o in bpy.context.scene.objects:

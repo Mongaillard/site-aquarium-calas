@@ -11,7 +11,7 @@ Z_=V((0,0,1))
 def prepare():
     if getattr(X,'jun_flotte',False): return
     matieres_bor(); matieres_nor(); av={k:getattr(X,k) for k in('drap',) if hasattr(X,k)}; EJ.X=X; ES.X=X; EJ.mat_jungle(); X.jun_flotte=True; X.nor_nav=True; NV.ALLEGEUR=NV.ALLEGEUR or assemble; [setattr(X,k,v) for k,v in av.items()]
-    X.coque_=EJ.TN.bois_('coque-j',(.150,.064,.024),.74,.80); X.coquei=EJ.TN.bois_('coque-i',(.070,.030,.013),.86,.70); X.bord=X.bjs; X.pontb=X.bjc; X.clin=X.bj; X.boisc2=X.bjc; X.poutre=X.bj; X.cordage=X.corde_; X.dore=X.jade; X.paille=X.natte; X.feu=m_feu(); X.charbon=m_charbon()
+    X.coque_=EJ.TN.bois_('coque-j',(.150,.064,.024),.74,.80); X.coquei=EJ.TN.bois_('coque-i',(.070,.030,.013),.86,.70); X.bord=X.bjs; X.planche=EJ.TN.bois_('planche-j',(.165,.082,.038),.80,.60); X.pontb=X.planche; X.vmousse=EJ.JO.feuille_m('mousse-j',(.105,.135,.016),(.190,.215,.036)) if hasattr(EJ,'JO') else __import__('jungle_ouvriers').feuille_m('mousse-j',(.105,.135,.016),(.190,.215,.036)); X.clin=X.bj; X.boisc2=X.bjc; X.poutre=X.bj; X.cordage=X.corde_; X.dore=X.jade; X.paille=X.natte; X.feu=m_feu(); X.charbon=m_charbon()
     X.cuite=m_uni('cuite-j',(.255,.072,.030),.72,0,.35); X.creme=m_uni('creme-j',(.50,.40,.25),.80,0,.25); X.stuc=m_uni('stuc-j',(.215,.022,.018),.85,0,.45); X.noirj=m_uni('noir-j',(.010,.008,.007),.95); X.lianeb=m_uni('liane-b',(.075,.090,.022),.8); X.calebasse=m_uni('calebasse',(.33,.155,.040),.45,0,.45)
 # ============ LA COQUE CREUSÉE DANS UN TRONC
 class Monoxyle(NV.Coque):
@@ -45,7 +45,7 @@ def lie_lisse(c,ts,s_=(-1,1),e=.012,k=4):
         for s in s_:
             for i in range(k): q=c.p(t+(i-k/2)*.0045,1,s); O.append(tube('tl',[q+V((s*(.022),0,-.085)),q+V((s*.022,0,.0)),q+V((s*.004,0,.022)),q+V((-s*.052,0,.020)),q+V((-s*.066,0,-.02)),q+V((-s*.062,0,-.085))],e*.62,X.corde_,res=1))
     return O
-def banc(c,t,z,l=.16,ep=.035,mat=None): w=c.large(t,z)-.035; return madriers('banc',[((-w,c.y(t),z),(w,c.y(t),z),l,ep)],mat or X.bjc,.010)
+def banc(c,t,z,l=.16,ep=.035,mat=None): w=c.large(t,z)-.035; return madriers('banc',[((-w,c.y(t),z),(w,c.y(t),z),l,ep)],mat or X.planche,.010)
 def eventail(p,k=-1,s=1.,av=.42,g=60,n=(13,10,8),ouv=74):
     """la gerbe de plumes debout : les grandes bleues du camp, les rouges, les vertes ; k : le sens où elle se penche (-1 vers la proue)"""
     B_,R_,V_=[],[],[]; r=math.radians
@@ -55,15 +55,17 @@ def eventail(p,k=-1,s=1.,av=.42,g=60,n=(13,10,8),ouv=74):
     return ici([J.plumes('crb',B_,X.pl_b,g,pointue=True),J.plumes('crr',R_,X.pl_r,g+2,pointue=True),J.plumes('crv',V_,X.pl_v,g+4,pointue=True)]+disque(A3(0,k*.075,0),(0,k,.15),.085,.05),tuple(p),0,s)
 def toile_t(l,h,phase=0.,amp=.03,g=1):
     """une tenture du camp pendue à sa barre : le glyphe d'or, la frange ; elle pend de (0,0,0), dans le plan XZ, et bat vers +Y"""
-    f=lambda u,v:A3((u-.5)*l*(1+.02*v),amp*v*(1.2*sin(v*4.2-phase*tau+u*1.4)+.6*sin(u*6+v*3-phase*tau))+.10*amp*v,-h*v); return [grille('ten',f,14,22,X.tenture,lambda u,v:(u,1-v),ep=.012),frange_e([tuple(f(i/16,1)) for i in range(17)],.075,graine_=g)]
+    f=lambda u,v:A3((u-.5)*l*(1+.02*v),-.045+amp*v*(1.2*sin(v*4.2-phase*tau+u*1.4)+.6*sin(u*6+v*3-phase*tau)-1.),-h*v); return [grille('ten',f,14,22,X.tenture_s,lambda u,v:(u,1-v),ep=.012),frange_e([tuple(f(i/16,1)) for i in range(17)],.075,graine_=g)]
 def hampe_j(h,l): return bambous((0,0,0),(0,0,h),.022,1,.26)+bambous((-l/2-.07,-.03,h-.10),(l/2+.07,-.03,h-.10),.016,1,.18)+ligature((0,0,h-.18),(0,0,h-.02),.5,.030,.09,None,.009)+EJ.lot(touffe((l/2+.05,-.03,h-.12),.62,7))+EJ.lot(touffe((-l/2-.05,-.03,h-.12),.62,9))
 def jarre(p,r=.12,h=.26,g=0): m=(X.cuite,X.creme)[g%2]; b=(X.creme,X.cuite)[g%2]; pr=lambda z:r*(.52+.52*sin(pi*min(1,z*1.08+.02))**.8) if z<.86 else r*(.62+.9*(z-.86)); return [rond('jarre',p,[(.001,0)]+[(pr(z),h*z) for z in np.linspace(.0,1,16)]+[(r*.60,h*.99),(r*.52,h*.90),(.001,h*.82)],m,22)]+[rond('jb',(p[0],p[1],p[2]),[(pr(z)+.002,h*z) for z in np.linspace(a,b_,4)],b,22) for a,b_ in((.36,.42),(.56,.68))]
 def calebasse(p,r=.075): return [rond('cal',p,[(.001,0),(r*.7,r*.12),(r,r*.75),(r*.86,r*1.4),(r*.40,r*2.0),(r*.34,r*2.5),(r*.40,r*2.8),(.001,r*2.82)],X.calebasse,16),rond('cor',(p[0],p[1],p[2]+r*1.95),[(r*.44,0),(r*.50,r*.1),(r*.44,r*.2)],X.corde_,12)]
-def pagayeurs(c,T_,pl,g,x,s_=.60,noms=('jun-pagaie-g','jun-pagaie-d'),cotes=(1,-1),dec=0.,port=.445):
+def pagayeurs(c,T_,pl,g,x,s_=.60,noms=('jun-pagaie-g','jun-pagaie-d'),cotes=(1,-1),dec=0.,port=.445,dx=0.):
     """les rangs de pagayeurs, face à la proue, chacun de son côté ; au repos, la pagaie sort de l'eau"""
     ph=(x+dec)%1 if g=='marche' else .74+.02*sin(tau*x); i_=int(round(ph*8))%8; O=[]
     for t in T_:
-        for s in cotes: O+=NV.homme(f'{noms[0] if s>0 else noms[1]}{i_}',(s*(c.w(t)+.015-port*s_),c.y(t),pl),0,s_)
+        for s in cotes:
+            x0,y0=s*(c.w(t)+.015-port*s_),c.y(t); O+=NV.homme(f'{noms[0] if s>0 else noms[1]}{i_}',(x0,y0,pl),0,s_)
+            if g=='marche' and i_/8<.52: av=.5+.5*cos(pi*i_/8/.52); lo,up=A3(s*.475,-.215-.40*av,.80),A3(s*.155,-.350-.21*av,1.300); d=nz(lo-up); k=(up[2]+pl/s_)/-d[2]; e=up+d*min(k,1.9); NV.TRACES.append((round(dx+x0+float(e[0])*s_,3),round(y0+float(e[1])*s_,3)))      # la pelle entre dans l'eau : l'écume s'y pose
     return O
 # ============ LA PIROGUE DE LA PÊCHEUSE
 def barque():
@@ -105,7 +107,7 @@ def pirogue():
     O+=bande_c(c,.70,.92,X.frise,.075,.925,3.,n=130)+lisse_c(c,.675,.011,X.frg,.010,.07,.93,90)+lisse_c(c,.945,.011,X.frg,.010,.07,.93,90)+lie_lisse(c,(.205,.275,.345,.655,.725),e=.013)
     b=c.p(.975,1); a=c.p(.025,1)
     # la proue : la tête de jaguar de pierre, son collier de cordes, sa gerbe de plumes
-    t=pierre_('jaguar',None if EJ.FIN else .0110); t.matrix_basis=M.Translation((0,b.y+.02,b.z+.215))@M.Scale(.66,4); O+=[t]+ici(eventail((0,0,0),-1,.98,.30,60),(0,b.y+.17,b.z+.42))+[tube('col',[(.235*cos(q)*(abs(cos(q))**-.35 if abs(cos(q))>.01 else 0),b.y+.135+.012*(q/tau%1),b.z+.20+.285*sin(q)*(abs(sin(q))**-.35 if abs(sin(q))>.01 else 0)) for q in np.linspace(0,tau*3,90)],.017,X.corde_,res=2)]
+    t=patine(pierre_('jaguar',None if EJ.FIN else .0110),(.56,.54,.50)); t.matrix_basis=M.Translation((0,b.y+.02,b.z+.215))@M.Scale(.66,4); O+=[t]+ici(eventail((0,0,0),-1,.98,.30,60),(0,b.y+.17,b.z+.42))+[tube('col',[(.235*cos(q)*(abs(cos(q))**-.35 if abs(cos(q))>.01 else 0),b.y+.135+.012*(q/tau%1),b.z+.20+.285*sin(q)*(abs(sin(q))**-.35 if abs(sin(q))>.01 else 0)) for q in np.linspace(0,tau*3,90)],.017,X.corde_,res=2)]
     O+=madriers('socle',[((0,b.y+.32,b.z-.02),(0,b.y-.10,b.z-.02),.36,.07)],X.bjs,.012)
     # la poupe : l'éventail couché vers l'arrière, la grande bannière du camp
     O+=ici(eventail((0,0,0),1,.80,.55,70),(0,a.y-.13,a.z+.03)); yb=c.y(.088); O+=ici(hampe_j(1.95,.46),(0,yb,c.zs(.088)-.10),G)
@@ -117,8 +119,8 @@ def pirogue():
     T_=(.195,.270,.345,.655,.725)
     for t_ in T_: O+=banc(c,t_+.002,.355,.15)
     # le pont avant des tireuses
-    O+=NV.pont(c,.40,.775,.915,.085,.055,X.bjc); O+=jarre((-.24,c.y(.590)-.0,pl+.02),.085,.19,0)+NV.rouleau((.20,c.y(.600),pl+.01),.085,4)+calebasse((.02,c.y(.592),pl+.02),.05)
-    g_,m_=gouvernail_n(c,.085,-1,1.0,.026,.405+.98*.62); O+=g_+madriers('arr',[((-.30,c.y(.115)+.0,.385),(.30,c.y(.115),.385),.34,.04)],X.bjc,.008)
+    O+=NV.pont(c,.40,.775,.915,.085,.055,X.planche); O+=jarre((-.24,c.y(.590)-.0,pl+.02),.085,.19,0)+NV.rouleau((.20,c.y(.600),pl+.01),.085,4)+calebasse((.02,c.y(.592),pl+.02),.05)
+    g_,m_=gouvernail_n(c,.085,-1,1.0,.026,.405+.98*.62); O+=g_+madriers('arr',[((-.30,c.y(.115)+.0,.385),(.30,c.y(.115),.385),.34,.04)],X.planche,.008)
     def anime(g,x):
         Q=pagayeurs(c,T_,pl,g,x,.60)+NV.homme('jun-barreur',(m_.x+.36*.62,m_.y+.24*.62,.405),0,.62)+NV.homme('jun-capitaine',(.0,yh-1.62*.52-.16,pl+.02),0,.62)
         for i,(xx,t_,r) in enumerate(((-.21,.795,.35),(.22,.805,-.35),(.0,.885,.05))): Q+=NV.homme(f'jun-tir{int(round(x*6))%6}' if g=='attaque' else 'jun-tireuse-repos',(xx,c.y(t_),.42),0 if g=='attaque' else r,.62)
@@ -126,7 +128,7 @@ def pirogue():
     return c,O,anime
 # ============ LE TEMPLE FLOTTANT
 _BL=None
-def blocs(L_,g=1,b=.014,coul=(.345,.300,.232),var=.20,mousse=.45,nom='pierres',jeu=.004):
+def blocs(L_,g=1,b=.014,coul=(.150,.125,.094),var=.24,mousse=.75,nom='pierres',jeu=.004):
     """des pierres taillées en un seul maillage : chacune par ses huit coins (bas : 0-3, haut : 4-7, en tournant), arêtes abattues, sa teinte, la mousse sur le dessus et au pied"""
     from jungle_taille import attribut
     global _BL
@@ -151,7 +153,7 @@ def blocs(L_,g=1,b=.014,coul=(.345,.300,.232),var=.20,mousse=.45,nom='pierres',j
     vo,F=_BL; R=np.random.default_rng(g); vs=[];fs=[];C=[]; m0=np.array(coul)
     for k,Q in enumerate(L_):
         Q=np.array(Q,float); Q=Q+(Q.mean(0)-Q)*jeu/ max(.02,np.linalg.norm(Q[0]-Q[6])/2)+R.normal(0,b*.16,(8,3)); E_=Q[vo]-Q[:,None]; ln=np.linalg.norm(E_,axis=2,keepdims=True); E_=E_/np.maximum(ln,1e-6)*np.minimum(b*R.uniform(.7,1.35),ln*.45); D=(Q[:,None]+E_.sum(1,keepdims=True)-E_).reshape(-1,3); o=len(vs)*24; vs.append(D); fs+=[tuple(o+i for i in f) for f in F]; C.append(np.tile(m0*(1+R.normal(0,var))*(1+R.normal(0,.035,3)),(24,1)))
-    P=np.concatenate(vs); C=np.clip(np.concatenate(C),.004,.9); Zr=P[:,2]; n=EJ.__dict__.get('_br') or __import__('gardien_forme').bruit; q=n(P,.22,g%50,3); mo=np.clip((q-.10)*2.2,0,1)*mousse; C=C*(1-mo[:,None])+np.array((.070,.085,.016))*mo[:,None]*(1.15+.4*n(P,.05,(g+7)%50,2))[:,None]
+    P=np.concatenate(vs); C=np.clip(np.concatenate(C),.004,.9); Zr=P[:,2]; n=EJ.__dict__.get('_br') or __import__('gardien_forme').bruit; q=n(P,.22,g%50,3); mo=np.clip((q-.02)*2.4,0,1)*mousse; C=C*(1-mo[:,None])+np.array((.070,.085,.016))*mo[:,None]*(1.15+.4*n(P,.05,(g+7)%50,2))[:,None]
     o=objet(nom,P.tolist(),fs,X.ruine,False); o.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',P.astype('f4').ravel()); c=o.data.color_attributes.new('robe','FLOAT_COLOR','POINT'); c.data.foreach_set('color',np.c_[np.clip(C,.003,.9),np.ones(len(P))].astype('f4').ravel()); attribut(o,'jade',np.zeros(len(P))); attribut(o,'mousse',mo); return o
 def pave(x0,x1,y0,y1,z0,z1): return [(x0,y0,z0),(x1,y0,z0),(x1,y1,z0),(x0,y1,z0),(x0,y0,z1),(x1,y0,z1),(x1,y1,z1),(x0,y1,z1)]
 def assises(hx,hy,yc,z0,z1,talus,rangs,lb,ep=.12,g=1,saute=None):
@@ -179,8 +181,27 @@ def grecque_p(l,h,ep,n,mat):
     return [amas('grecque',B,mat,.003)]
 def brasero_p(p,s=1.):
     """le socle de pierre et la vasque noire ; les flammes viennent à part"""
-    return ici([blocs([pave(-.17,.17,-.17,.17,0,.15),pave(-.14,.14,-.14,.14,.15,.36),pave(-.18,.18,-.18,.18,.36,.44)],33,.012,mousse=.3),rond('vasque',(0,0,.44),[(.07,0),(.09,.03),(.07,.05),(.17,.11),(.205,.185),(.200,.200),(.175,.200),(.13,.13),(.001,.12)],X.noirj,20)]+braises((0,0,.575),.12,9,.045),p,0,s)
+    return ici([blocs([pave(-.17,.17,-.17,.17,0,.15),pave(-.14,.14,-.14,.14,.15,.36),pave(-.18,.18,-.18,.18,.36,.44)],33,.012,mousse=.5),rond('vasque',(0,0,.44),[(.07,0),(.09,.03),(.07,.05),(.17,.11),(.205,.185),(.200,.200),(.175,.200),(.13,.13),(.001,.12)],X.noirj,20)]+braises((0,0,.575),.12,9,.045),p,0,s)
 def feu_p(p,s,x,g): graine(900+g*8+int(round(x*8))%8); return ici(flammes((0,0,.57),.13,.40,8),p,0,s)
+def mousses(L_,g=1):
+    """des touffes de mousse et de lierre qui pendent d'une corniche : (point, dehors, longueur)"""
+    R=np.random.default_rng(g); F_=[]
+    for p,n,l in L_:
+        p,n=A3(*p),nz(n); t=np.cross(n,A3(0,0,1)); w=R.uniform(.05,.12)
+        for i in range(int(10+l*70)):
+            u=R.normal(0,.5); k=R.uniform(0,1); h=l*k*max(0,1-abs(u)*.8); d=nz(A3(0,0,-1)+n*R.uniform(.15,.9)+t*R.normal(0,.45)); F_.append((tuple(p+t*u*w-A3(0,0,h)+n*(.010+.012*k)),tuple(d),tuple(nz(n+A3(0,0,.6))),R.uniform(.035,.070),R.uniform(.012,.020),(-.15,R.normal(0,.1))))
+    return [J.plumes('mou',F_,X.vmousse,g,pointue='feuille')]
+def corniche(hx,hy,yc,z,n,g,l=.16,vide=None):
+    R=np.random.default_rng(g); O=[]
+    for k,(a,b) in enumerate(((hx,hy),(hy,hx),(hx,hy),(hy,hx))):
+        for i in range(n):
+            u=(i+R.uniform(.1,.9))/n*2-1; q=(u*a,-b,z); d=(0,-1,0); c,s=[(1,0),(0,1),(-1,0),(0,-1)][k]; P=(q[0]*c-q[1]*s,q[0]*s+q[1]*c+yc,z); D=(d[0]*c-d[1]*s,d[0]*s+d[1]*c,0)
+            if vide and vide(P): continue
+            O.append((P,D,l*R.uniform(.3,1.25)))
+    return O
+def patine(o,f):
+    """la même pierre, plus sombre : au soleil du large elle blanchirait"""
+    c=o.data.color_attributes['robe'].data; v=np.empty(len(c)*4,'f4'); c.foreach_get('color',v); v=v.reshape(-1,4); v[:,:3]*=np.asarray(f); c.foreach_set('color',v.ravel()); return o
 def fougere(p,r=.22,n=9,g=1,a=0.,ouv=tau):
     R=np.random.default_rng(g); L_=[]
     for i in range(n): q=a+ouv*(i+R.uniform(.2,.8))/n-ouv/2; d=nz((cos(q),sin(q),R.uniform(.55,1.3))); L_.append((tuple(d*.01),tuple(d),tuple(nz(A3(0,0,1)-d*d[2]*.6)),r*R.uniform(.8,1.2),r*.13,(-.32,R.normal(0,.08))))
@@ -191,42 +212,45 @@ class Jumelles(Monoxyle):
 def temple():
     prepare(); graine(703); random.seed(703); xc=1.06; c=Monoxyle(7.3,.98,.56,.30,.34,.42,.42,3.4,4.5,6.,.24); O=[]; H1=creusee(c,.060,.09,(.10,.09),96,7)+bande_c(c,.70,.92,X.frise,.09,.91,3.,n=130)+lisse_c(c,.675,.011,X.frg,.010,.08,.92,90)+lisse_c(c,.945,.011,X.frg,.010,.08,.92,90)
     pl=.105; zp=.86; b=c.p(.975,1); a_=c.p(.025,1); T_=(.175,.245,.735,.800,.865)
+    H2=[o.copy() for o in H1]; [bpy.context.collection.objects.link(o) for o in H2]
     for s in(-1,1):
-        q=[o.copy() for o in H1] if s>0 else H1
-        if s>0: [bpy.context.collection.objects.link(o) for o in q]
-        t=pierre_('serpent',None if EJ.FIN else .0110); t.matrix_basis=M.Translation((0,b.y+.13,b.z+.225))@M.Scale(.78,4); q+=[t]+[tube('col',[(.245*cos(k)*(abs(cos(k))**-.35 if abs(cos(k))>.01 else 0),b.y+.30+.012*(k/tau%1),b.z+.02+.21*sin(k)*(abs(sin(k))**-.35 if abs(sin(k))>.01 else 0)) for k in np.linspace(0,tau*3,90)],.015,X.corde_,res=2)]
+        q=H1 if s<0 else H2
+        t=patine(pierre_('serpent',None if EJ.FIN else .0110),(.58,.56,.52)); t.matrix_basis=M.Translation((0,b.y+.13,b.z+.225))@M.Scale(.78,4); q+=[t]+[tube('col',[(.245*cos(k)*(abs(cos(k))**-.35 if abs(cos(k))>.01 else 0),b.y+.30+.012*(k/tau%1),b.z+.02+.21*sin(k)*(abs(sin(k))**-.35 if abs(sin(k))>.01 else 0)) for k in np.linspace(0,tau*3,90)],.015,X.corde_,res=2)]
         q+=ici(eventail((0,0,0),1,.80,.45,70+s),(0,a_.y-.12,a_.z+.03))+[o for t_ in T_ for o in banc(c,t_+.002,.385,.15)]+[o for i,t_ in enumerate((.13,.21,.77,.90)) for o in EJ.lot(touffe(c.p(t_,.96,s,.035),.62,140+i+s))]
         O+=ici(q,(s*xc,0,0))
     # le plancher : des traverses de bambou sur les deux coques, des madriers, la frise du camp tout autour
     xb,ya,yb=1.62,-2.10,2.18; O+=[o for y in np.linspace(ya+.12,yb-.12,9) for o in bambous((-xb-.10,y,zp-.155),(xb+.10,y,zp-.155),.052,1,.30)]+madriers('longeron',[((s*x,ya-.05,zp-.080),(s*x,yb+.05,zp-.080),.10,.075) for s in(-1,1) for x in(.55,1.06,1.55)],X.bj,.010)
-    O+=[amas('plancher',[((0,ya+(yb-ya)*(i+.5)/34,zp-.020),(xb,(yb-ya)/68-.004,.022),0) for i in range(34)],X.bjc,.004)]
+    O+=[amas('plancher',[((0,ya+(yb-ya)*(i+.5)/34,zp-.020),(xb,(yb-ya)/68-.004,.022),0) for i in range(34)],X.planche,.004)]
     for s in(-1,1): f=lambda u,v:A3(s*(xb+.022+.012*v*(1+sin(u*31))),ya+(yb-ya)*(u if s>0 else 1-u),zp+.004-.225*v); O+=[grille('jupe',f,60,6,X.frise,lambda u,v:(u*(yb-ya)/(.225*3),1-v),ep=.012),frange_e([tuple(f(i/60,1)) for i in range(61)],.070,graine_=5+s)]
     for k,y in((-1,ya),(1,yb)): f=lambda u,v:A3((u-.5)*2*xb*(1 if k<0 else -1),y+k*(.022+.012*v*(1+sin(u*27))),zp+.004-.225*v); O+=[grille('jupe',f,44,6,X.frise,lambda u,v:(u*2*xb/(.225*3),1-v),ep=.012),frange_e([tuple(f(i/44,1)) for i in range(45)],.070,graine_=7+k)]
     O+=[tube('lisb',[(s*xb,ya-.02,zp+.012),(s*xb,yb+.02,zp+.012)],.022,X.corde_,res=2) for s in(-1,1)]+[tube('lisb',[(-xb-.02,y,zp+.012),(xb+.02,y,zp+.012)],.022,X.corde_,res=2) for y in(ya,yb)]
     # la pyramide : trois degrés en talus, leurs corniches, l'escalier et ses rampes
     yc=.66; hd=.345; D=[(1.16,1.24),(.94,1.02),(.72,.80)]; S0=zp+3*hd; sw=.36; P_=[]
     for i,(hx,hy) in enumerate(D):
-        z=zp+i*hd; P_+=assises(hx,hy,yc,z,z+hd-.055,.075,2 if i else 3,.27,.13,11+i,lambda q:abs(q[0])<sw-.10 and q[1]<yc-.3); hx2,hy2=hx-.035,hy-.035; nxt=(D[i+1] if i<2 else(.0,.0)); e=.30
-        P_+=[p for p in dalles(-hx2,hx2,yc-hy2,yc+hy2,z+hd,.055,.245,21+i) if i==2 or not(max(abs(x) for x,_,_ in p)<nxt[0]-.12 and max(abs(y-yc) for _,y,_ in p)<nxt[1]-.12)]
-    O.append(blocs(P_,41)); n=13; yf=yc-D[2][1]+.02; pas=(S0-zp)/n; run=1.02/n; O.append(blocs([pave(-sw+2*sw*j/3,-sw+2*sw*(j+1)/3,yf-run*(n-i),yf-run*(n-i-1)+.05,zp+pas*i-.02,zp+pas*(i+1)) for i in range(n) for j in range(3)],42,.010,(.375,.330,.262),mousse=.25))
+        z=zp+i*hd; P_+=assises(hx,hy,yc,z,z+hd-.075,.075,2 if i else 3,.27,.13,11+i,lambda q:abs(q[0])<sw-.10 and q[1]<yc-.3); hx2,hy2=hx-.010,hy-.010; nxt=(D[i+1] if i<2 else(.0,.0)); e=.30
+        P_+=[p for p in dalles(-hx2,hx2,yc-hy2,yc+hy2,z+hd,.075,.245,21+i) if i==2 or not(max(abs(x) for x,_,_ in p)<nxt[0]-.12 and max(abs(y-yc) for _,y,_ in p)<nxt[1]-.12)]
+    O.append(blocs(P_,41)); n=13; yf=yc-D[2][1]+.02; pas=(S0-zp)/n; run=1.02/n; O.append(blocs([pave(-sw+2*sw*j/3,-sw+2*sw*(j+1)/3,yf-run*(n-i),yf-run*(n-i-1)+.05,zp+pas*i-.02,zp+pas*(i+1)) for i in range(n) for j in range(3)],42,.010,(.165,.138,.104),mousse=.45))
     for s in(-1,1):
         x0,x1=s*sw,s*(sw+.135); L_=[]
         for i in range(5): u0,u1=i/5,(i+1)/5; A_=lambda u,z:(yf-1.02*(1-u)-.10,zp+(S0-zp)*u+z); ya0,za0=A_(u0,.075); ya1,za1=A_(u1,.075); L_.append([(min(x0,x1),ya0,zp-.0 if i==0 else za0-.30),(max(x0,x1),ya0,zp if i==0 else za0-.30),(max(x0,x1),ya1,za1-.30),(min(x0,x1),ya1,za1-.30),(min(x0,x1),ya0,za0),(max(x0,x1),ya0,za0),(max(x0,x1),ya1,za1),(min(x0,x1),ya1,za1)])
-        O.append(blocs(L_,43+s,.014,(.385,.340,.270),mousse=.30))
+        O.append(blocs(L_,43+s,.014,(.180,.150,.114),mousse=.55))
     # le temple rouge, sa porte, sa frise blanche, ses créneaux
-    tx,ty,tz=.46,.44,.56; yt=yc+.17; W_=assises(tx,ty,yt,S0,S0+tz,.025,4,.21,.09,51,lambda q:abs(q[0])<.15 and q[1]<yt-.2 and q[2]<S0+.42); O.append(blocs(W_,52,.008,(.235,.026,.020),.14,.10)); O.append(boite('dedans',-tx+.08,tx-.08,yt-ty+.09,yt+ty-.08,S0,S0+tz,X.noirj,0))
-    O.append(blocs([pave(s*.17-.045,s*.17+.045,yt-ty-.030,yt-ty+.07,S0,S0+.40) for s in(-1,1)]+[pave(-.26,.26,yt-ty-.040,yt-ty+.07,S0+.40,S0+.485)],53,.009,(.40,.355,.28),mousse=.15)); zz=S0+tz
-    O.append(blocs(assises(tx+.05,ty+.05,yt,zz,zz+.055,-.0,1,.24,.12,54)+assises(tx+.02,ty+.02,yt,zz+.055,zz+.235,-.03,1,.30,.12,55)[:0]+assises(tx+.075,ty+.075,yt,zz+.215,zz+.265,.0,1,.24,.14,56)+dalles(-tx,tx,yt-ty,yt+ty,zz+.255,.05,.24,57),58,.009,(.40,.355,.28),mousse=.20)); O.append(blocs(assises(tx+.015,ty+.015,yt,zz+.050,zz+.220,-.02,1,.30,.12,55),59,.008,(.235,.026,.020),.12,.08))
-    for k,(l,h) in enumerate(((tx,ty),(ty,tx),(tx,ty),(ty,tx))): O+=ici(grecque_p(2*l-.06,.115,.022,5,X.creme),(0,yt,zz+.078),k*G) if 0 else [o for o in ici(ici(grecque_p(2*l-.06,.115,.024,5,X.creme),(0,-h-.028,zz+.078)),(0,yt,0),k*G)]
-    me=[]; hh=zz+.265
+    tx,ty,tz=.54,.47,.50; yt=yc+.17; W_=assises(tx,ty,yt,S0,S0+tz,.025,4,.21,.09,51,lambda q:abs(q[0])<.15 and q[1]<yt-.2 and q[2]<S0+.42); O.append(blocs(W_,52,.008,(.215,.030,.022),.20,.22)); O.append(boite('dedans',-tx+.08,tx-.08,yt-ty+.09,yt+ty-.08,S0,S0+tz,X.noirj,0))
+    O.append(blocs([pave(s*.17-.045,s*.17+.045,yt-ty-.030,yt-ty+.07,S0,S0+.40) for s in(-1,1)]+[pave(-.26,.26,yt-ty-.040,yt-ty+.07,S0+.40,S0+.485)],53,.009,(.195,.165,.125),mousse=.25)); zz=S0+tz
+    O.append(blocs(assises(tx+.05,ty+.05,yt,zz,zz+.055,-.0,1,.24,.12,54)+assises(tx+.02,ty+.02,yt,zz+.055,zz+.235,-.03,1,.30,.12,55)[:0]+assises(tx+.045,ty+.045,yt,zz+.250,zz+.300,.0,1,.24,.14,56)+dalles(-tx+.03,tx-.03,yt-ty+.03,yt+ty-.03,zz+.290,.05,.24,57),58,.009,(.180,.150,.114),mousse=.50)); O.append(blocs(assises(tx+.025,ty+.025,yt,zz+.050,zz+.255,.035,1,.30,.12,55),59,.008,(.215,.030,.022),.18,.18))
+    for k,(l,h) in enumerate(((tx,ty),(ty,tx),(tx,ty),(ty,tx))): O+=ici(grecque_p(2*l-.06,.115,.022,5,X.creme),(0,yt,zz+.078),k*G) if 0 else [o for o in ici(ici([setattr(o,'matrix_basis',M.Rotation(.17,4,'X')@o.matrix_basis) or o for o in grecque_p(2*l-.10,.140,.026,4,X.creme)],(0,-h-.020,zz+.085)),(0,yt,0),k*G)]
+    me=[]; hh=zz+.300
     for k,(l,h) in enumerate(((tx+.03,ty+.03),(ty+.03,tx+.03))*2):
-        for i in range(4): x=-l+.06+(2*l-.12)*i/3; q=[pave(x-.055,x+.055,-h-.02,-h+.09,hh,hh+.085),pave(x-.032,x+.032,-h-.005,-h+.075,hh+.085,hh+.135)]; me+=[[({0:(a,b_),1:(-b_,a),2:(-a,-b_),3:(b_,-a)}[k][0],{0:(a,b_),1:(-b_,a),2:(-a,-b_),3:(b_,-a)}[k][1]+yt,z) for a,b_,z in p] for p in q]
-    O.append(blocs(me,60,.008,(.375,.330,.262),mousse=.25))
+        for i in range(4): x=-l+.06+(2*l-.12)*i/3; q=[pave(x-.058,x+.058,-h-.02,-h+.09,hh,hh+.070),pave(x-.046,x+.046,-h-.010,-h+.080,hh+.070,hh+.175)]; me+=[[({0:(a,b_),1:(-b_,a),2:(-a,-b_),3:(b_,-a)}[k][0],{0:(a,b_),1:(-b_,a),2:(-a,-b_),3:(b_,-a)}[k][1]+yt,z) for a,b_,z in p] for p in q]
+    O.append(blocs(me,60,.010,(.175,.147,.110),mousse=.45))
     # la gerbe de plumes au-dessus de la porte, les tentures sur les degrés, les vasques, les plantes, les lianes
-    O+=eventail((0,yt-ty-.05,zz+.27),-1,.62,.25,75)+eventail((0,yt+ty+.05,zz+.27),1,.62,.25,77)
+    O+=eventail((0,yt-ty-.05,zz+.31),-1,.62,.25,75)+eventail((0,yt+ty+.05,zz+.31),1,.62,.25,77)
     F_=[((s*.55,yf-1.24,zp),.66,s+2) for s in(-1,1)]+[((s*.56,yc-.66,S0-.0),.50,s+6) for s in(-1,1)]; O+=[o for p,k,_ in F_ for o in brasero_p(p,k)]
     for i,(x,y,z,r,a) in enumerate(((-1.03,yc-1.08,zp+hd,.24,-2.3),(1.03,yc-1.08,zp+hd,.22,-.8),(1.03,yc+1.10,zp+hd,.24,.8),(-1.03,yc+1.10,zp+hd,.22,2.3),(.82,yc+.88,zp+2*hd,.20,.8),(-.82,yc+.88,zp+2*hd,.22,2.3),(-.82,yc-.86,zp+2*hd,.17,-2.3),(.82,yc-.86,zp+2*hd,.17,-.8),(-1.30,yc-1.28,zp,.24,-2.3),(1.32,yc+1.22,zp,.26,.8),(-1.32,yc+1.24,zp,.22,2.3))): O+=fougere((x,y,z),r,10,80+i,a,3.6)
     for i,(p,q) in enumerate((((1.10,yc+.4,zp+hd),(1.20,yc+.5,zp+.02)),((-1.10,yc-.5,zp+hd),(-1.20,yc-.6,zp+.05)),((.88,yc-.2,zp+2*hd),(.96,yc-.3,zp+hd+.05)),((-.88,yc+.5,zp+2*hd),(-.97,yc+.6,zp+hd)),((.4,yc+1.18,zp+hd),(.5,yc+1.28,zp)),((-.3,yc+.96,zp+2*hd),(-.45,yc+1.06,zp+hd)))): O+=liane([tuple(A3(*p)+(A3(*q)-A3(*p))*t+A3(.04*sin(t*9+i),.05*sin(t*7),0)) for t in np.linspace(0,1,9)],.018,90+i,7)
+    L_=[]
+    for i,(hx,hy) in enumerate(D): L_+=corniche(hx-.005,hy-.005,yc,zp+(i+1)*hd-.01,5-i,60+i,.17,lambda p:abs(p[0])<sw+.18 and p[1]<yc)
+    L_+=corniche(tx+.05,ty+.05,yt,S0+tz+.29,3,66,.09); O+=mousses(L_,67)
     def pendue(l,h,p,a,pen): return ici(ici(bambous((-l/2-.06,-.03,0),(l/2+.06,-.03,0),.015,1,.18)+toile_t(l,h,0,.006,3),(0,0,0)),p,a)
     for s in(-1,1):
         q=pendue(.36,.56,(0,0,0),0,0); [setattr(o,'matrix_basis',M.Rotation(.20,4,'X')@o.matrix_basis) for o in q]; O+=ici(q,(s*.84,yc-1.02-.215,zp+hd*1.86),0)
@@ -234,11 +258,11 @@ def temple():
     for s in(-1,1): q=pendue(.36,.56,(0,0,0),0,0); [setattr(o,'matrix_basis',M.Rotation(.20,4,'X')@o.matrix_basis) for o in q]; O+=ici(q,(s*.45,yc+1.02+.215,zp+hd*1.86),pi)
     M_=[]
     for s in(-1,1): M_.append((s*(D[1][0]-.10),yc-.90,zp+2*hd-.02)); O+=ici(hampe_j(1.72,.40),M_[-1],s*.5)
-    for s in(-1,1): g_,m_=gouvernail_n(c,.085,-1,1.05,.028,.415+.98*.60); O+=ici(g_,(s*xc,0,0))+ici(madriers('arr',[((-.26,c.y(.115),.395),(.26,c.y(.115),.395),.32,.04)],X.bjc,.008),(s*xc,0,0))
+    for s in(-1,1): g_,m_=gouvernail_n(c,.085,-1,1.05,.028,.415+.98*.60); O+=ici(g_,(s*xc,0,0))+ici(madriers('arr',[((-.26,c.y(.115),.395),(.26,c.y(.115),.395),.32,.04)],X.planche,.008),(s*xc,0,0))
     O+=jarre((-1.38,-1.0,zp),.12,.27,0)+jarre((-1.36,-1.30,zp),.09,.20,1)+NV.panier((1.36,-1.12,zp),.13,.14,0)+NV.rouleau((1.34,-1.55,zp),.10,4)+calebasse((-1.18,-1.12,zp),.06)
     def anime(g,x):
         at=g=='attaque'; br=.02 if not at else (.02+1.32*NV.lisse(0,.16,x) if x<.45 else 1.34-1.32*NV.lisse(.45,1,x)); p_=X.poutre,X.bord,X.fer; X.poutre,X.bord,X.fer=X.bamb,X.bj,X.corde_; X.roche2=X.ruine; Q=NV.catapulte_nav((0,-1.56,zp),br,1.05); X.poutre,X.bord,X.fer=p_
-        for s in(-1,1): Q+=ici(pagayeurs(c,T_,pl,g,x,.56,cotes=(s,),dec=.0),(s*xc,0,0))+ici(NV.homme('jun-barreur',(m_.x+.36*.60,m_.y+.24*.60,.415),0,.60),(s*xc,0,0))
+        for s in(-1,1): Q+=ici(pagayeurs(c,T_,pl,g,x,.56,cotes=(s,),dx=s*xc),(s*xc,0,0))+ici(NV.homme('jun-barreur',(m_.x+.36*.60,m_.y+.24*.60,.415),0,.60),(s*xc,0,0))
         for p,k,i in F_: Q+=feu_p(p,k,x,i)
         for s,p in zip((-1,1),M_): Q+=ici(toile_t(.40,.92,x+.3*s,.045,3+s),(p[0],p[1],p[2]+1.60),s*.5)
         Q+=NV.homme('jun-pretresse-repos',(0,yc-.62,S0),0,.60)+NV.homme('jun-capitaine',(.72,-1.62,zp),.3,.60)+NV.homme('jun-lancier-repos',(-1.40,ya+.22,zp),-.3,.58)+NV.homme('jun-lancier-repos',(1.40,ya+.22,zp),.3,.58)+NV.homme('jun-lancier-repos',(1.42,yb-.20,zp),2.6,.58)+NV.homme('jun-lancier-repos',(-1.42,yb-.20,zp),-2.6,.58)
@@ -246,5 +270,5 @@ def temple():
         return Q
     j=Jumelles(7.3,.98,.56,.30,.34,.42,.42,3.4,4.5,6.,.24); j.ec=xc; return j,O,anime
 JUN={'jun-barque':dict(f=barque,cadre=(560,560,280,370),roulis=(2.0,1.5,.014),gestes={'marche':dict(n=8,duree=1.6,foulee=1.6),'repos':dict(n=6,duree=2.6),'recolte':dict(n=8,duree=1.9)}),
- 'jun-pirogue':dict(f=pirogue,cadre=(900,840,450,540),roulis=(1.2,.9,.013),gestes={'marche':dict(n=8,duree=1.3,foulee=1.9),'repos':dict(n=4,duree=2.4),'attaque':dict(n=6,duree=1.2,lacher=.60)}),
- 'jun-temple':dict(f=temple,cadre=(1160,1100,580,730),roulis=(.6,.5,.012),gestes={'marche':dict(n=8,duree=1.9,foulee=2.1),'repos':dict(n=4,duree=2.8),'attaque':dict(n=8,duree=2.4,lacher=.30)})}
+ 'jun-pirogue':dict(f=pirogue,cadre=(880,860,440,560),roulis=(1.2,.9,.013),gestes={'marche':dict(n=8,duree=1.5,foulee=1.9),'repos':dict(n=4,duree=2.4),'attaque':dict(n=6,duree=1.2,lacher=.60)}),
+ 'jun-temple':dict(f=temple,cadre=(1160,1160,580,790),roulis=(.6,.5,.012),gestes={'marche':dict(n=8,duree=2.0,foulee=2.1),'repos':dict(n=4,duree=2.8),'attaque':dict(n=8,duree=2.4,lacher=.30)})}

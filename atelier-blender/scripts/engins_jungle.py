@@ -19,7 +19,7 @@ def mat_jungle():
     import jungle as J,poils_jungle as PJ,samourais as SA,jungle_ouvriers as JO,jungle_gardien as JG
     L_=[J,PJ,SA,JO,JG]; av_=[(m,m.repos_) for m in L_ if hasattr(m,'repos_')]
     def tisse(nom,f,r,sale): return J.tisse_(nom,f,r,.86,.0050,sale)
-    X.natte=tisse('natte-e','jun-natte-e',True,.25); X.tenture=tisse('tenture-e','jun-tenture-e',False,.22); X.frise=tisse('frise-e','jun-frise-e',True,.22)
+    X.natte=tisse('natte-e','jun-natte-e',True,.25); X.tenture=tisse('tenture-e','jun-tenture-e',False,.22); X.tenture_s=tisse('tenture-s','jun-tenture-s',False,.22); X.frise=tisse('frise-e','jun-frise-e',True,.22)
     B=SA.BLEU_S if not FIN else(.0095,.030,.20)
     X.palmes=[JO.feuille_m('palme_%d'%i,c,d) for i,(c,d) in enumerate((((.100,.145,.020),(.170,.185,.050)),((.180,.205,.036),(.240,.230,.075)),((.050,.092,.013),(.100,.125,.028)),((.265,.225,.060),(.300,.245,.095))))]; X.feu_=JO.feuille_m('liane_f',(.060,.150,.020),(.075,.150,.030)); X.pl_r=J.plume_m('plume_re',(.36,.012,.018)); X.pl_v=J.plume_m('plume_ve',(.010,.085,.030)); X.pl_b=J.plume_m('plume_be',tuple(x*1.25 for x in B)); X.ruine=JG.ruine('ruine-e')
     TN.repos_=objet_coord; [setattr(m,'repos_',objet_coord) for m,_ in av_]
@@ -228,7 +228,7 @@ def catapulte_jungle():
         O+=ligature((s*(xs-.12)-.06,yt,zu),(s*(xs-.12)+.06,yt,zu),.5,.115,.09,None,.0145)
     def anime(g,x,m):
         P=essieux_j((-.74,.78),xs+.245,.345,m['roule']*4); u=(m['bras']-.17)/1.43; th=rad(49)+rad(84)*max(0,u)-rad(36)*(rampe(x,[(0,0),(.075,1),(.13,.0),(1,0)]) if g=='attaque' else 0); c=A3(0,yp,zt+.03); d=A3(0,cos(th),sin(th)); n=A3(0,-sin(th),cos(th)); a,b=c-d*.56,c+d*1.46
-        Q=bambous(tuple(a),tuple(b),.050,3,.30)+bambous(tuple(c+d*1.05),tuple(b+d*.10),.046,1,.24)+[o for t in(.05,.215,.42,.60,.76,.90) for o in ligature(tuple(a),tuple(b),t,.108,.13 if t==.76 else .075,None,.0150)]
+        Q=bambous(tuple(a),tuple(b),.050,3,.30)+bambous(tuple(c+d*1.05),tuple(b+d*.10),.046,1,.24)+[o for t in(.05,.215,.42,.60,.76,.832,.90) for o in ligature(tuple(a),tuple(b),t,.108,.13 if t==.76 else .075,None,.0150)]
         k=corbeille(); e=b+d*.20; ax=nz(n*.92+d*.38); xx=A3(1,0,0); yy=np.cross(ax,xx); W=M(((xx[0],yy[0],ax[0],e[0]-ax[0]*.045),(xx[1],yy[1],ax[1],e[1]-ax[1]*.045),(xx[2],yy[2],ax[2],e[2]-ax[2]*.045),(0,0,0,1)))
         for o in k: o.matrix_basis=W@o.matrix_basis
         Q+=k; Q+=[tube('cog',[tuple(b-d*.10+A3(s*.05,0,0)),tuple(e+A3(s*.21,0,0)+ax*.12-d*.03)],.013,X.corde_,res=2) for s in(-1,1)]
@@ -240,7 +240,7 @@ def catapulte_jungle():
         if g=='marche': v=nz(v+A3(0,.06*sin(tau*x),0))
         if g=='touche': v=nz(v+A3(0,.22*sin(pi*x),0))
         t=c+d*1.12-n*.09; up=-v; yy=nz(np.cross(up,A3(1,0,0))); ba=t+v*.40; ce=ba+v*.265; F=pierre_('visage',None if FIN else .0085); T_=M(((1,yy[0],up[0],ce[0]),(0,yy[1],up[1],ce[1]),(0,yy[2],up[2],ce[2]),(0,0,0,1)))@M.Scale(.94,4); F.matrix_basis=T_@M.Rotation(rad(24),4,'Z'); r_=.188*.94+.012; N_=[F,tube('bar',[tuple(ba-A3(.17,0,0)),tuple(ba+A3(.17,0,0))],.026,X.bjs,res=3)]
-        for s in(-1,1): N_+=[cordes(tuple(t+A3(s*.075,0,0)),tuple(ba+A3(s*.115,0,0)),.0145,mat=X.corde_)]+ligature(tuple(ba+A3(s*.115-.03,0,0)),tuple(ba+A3(s*.115+.03,0,0)),.5,.034,.06,None,.011)
+        for s in(-1,1): N_+=[cordes(tuple(t+n*.085+A3(s*.112,0,0)),tuple(ba+A3(s*.115,0,0)),.0145,mat=X.corde_)]+ligature(tuple(ba+A3(s*.115-.03,0,0)),tuple(ba+A3(s*.115+.03,0,0)),.5,.034,.06,None,.011)
         for s in(-1,1):      # deux cordes ceinturent le bloc
             L_=[(s*.10,-.215,0),(s*.10,-.215,-.215),(s*.10,.215,-.215),(s*.10,.215,.0),(s*.10,.205,.19),(s*.10,.0,.262),(s*.10,-.205,.19)]; o=tube('cei',[(p[0]*1.25,p[1],p[2]) for p in L_],.0145,X.corde_,True,2); o.matrix_basis=T_@M.Rotation(rad(24)*0,4,'Z')@M.Scale(1/.94,4); N_.append(o) if 0 else bpy.data.objects.remove(o)
             q=[ce+up*.196+A3(s*.10,0,0),ce+up*.196+A3(s*.10,0,0)+yy*.12]; N_+=[cordes(tuple(ba+A3(s*.115,0,0)),tuple(ce+up*.18+A3(s*.12,0,0)+yy*e_),.0130,mat=X.corde_) for e_ in(-.10,.10)]

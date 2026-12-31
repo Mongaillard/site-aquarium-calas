@@ -71,7 +71,7 @@ console.log('--- À quatre, avec tout ce qui peut arriver ---');
   await attendreLeJeu(cs, 40);
   // Une coupure de réseau.
   bo.prise.casser();
-  check('la connexion de l’un tombe : les autres l’attendent', await attendre(() => ana.quoi.includes('attente')) && ana.partie.enAttente.qui[0].place === 2);
+  check('la connexion de l’un tombe : les autres l’attendent', await attendre(() => ana.quoi.includes('attente')) && ana.attentes[0][0] === 2);
   check('… il revient tout seul, et la partie reprend', await attendre(() => ana.quoi.includes('reprise') && !bo.salon.coupee), `rattrapage : ${JSON.stringify(bo.partie.mesures.rattrapages.at(-1) || 'inutile')}`);
   await attendreLeJeu(cs, 75);
   // Une application tuée par le téléphone, puis rouverte.

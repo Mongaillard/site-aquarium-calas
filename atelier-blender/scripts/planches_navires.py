@@ -7,7 +7,7 @@ N={'bateau-peche':dict(cadre=(280,280,140,185),fort=.8),'trireme':dict(cadre=(44
 G={'bateau-peche':dict(marche=dict(n=8,foulee=1.6,duree=1.6),repos=dict(n=6,duree=2.6),recolte=dict(n=8,duree=1.9)),
    'trireme':dict(marche=dict(n=8,foulee=1.9,duree=1.5),repos=dict(n=4,duree=2.4),attaque=dict(n=6,duree=1.2,lacher=.60,boucle=False)),
    'grand-navire':dict(marche=dict(n=8,foulee=2.1,duree=2.0),repos=dict(n=4,duree=2.8),attaque=dict(n=8,duree=2.4,lacher=.30,boucle=False))}
-for a_,b_ in(('nor-barque','bateau-peche'),('nor-drakkar','trireme'),('nor-grand-drakkar','grand-navire'),('mor-barque','bateau-peche'),('mor-galere','trireme'),('mor-vaisseau','grand-navire'),('sam-barque','bateau-peche'),('sam-jonque','trireme'),('sam-chateau-flottant','grand-navire')): N[a_]=N[b_]; G[a_]=G[b_]   # la flotte des Boréens : mêmes cadres, mêmes gestes
+for a_,b_ in(('nor-barque','bateau-peche'),('nor-drakkar','trireme'),('nor-grand-drakkar','grand-navire'),('mor-barque','bateau-peche'),('mor-galere','trireme'),('mor-vaisseau','grand-navire'),('sam-barque','bateau-peche'),('sam-jonque','trireme'),('sam-chateau-flottant','grand-navire'),('jun-barque','bateau-peche'),('jun-pirogue','trireme'),('jun-temple','grand-navire')): N[a_]=N[b_]; G[a_]=G[b_]   # la flotte des Boréens : mêmes cadres, mêmes gestes
 rng=np.random.default_rng(5); T_=rng.random((64,64))
 def cran(k): k=str(k); return int(k[0])+(.5 if k[-1]=='h' else 0)   # « 2h » : à mi-chemin entre les vues 2 et 3
 def bruit(x,y,py):
@@ -40,7 +40,7 @@ def image(nom,geste,k,i,n,J):
     a=np.round(np.round(A*16)/16*127).astype(int)*2; a=np.where(A<.05,0,np.where(camp,np.clip(a,2,254),np.clip(a+1,1,255))); r=np.zeros((H,W,4),np.uint8); r[...,:3]=np.round(np.clip(C,0,1)*255); r[...,3]=a; return r
 def planche(a):
     # « marche-virage » : les vues à mi-chemin, dans leur planche à part ; une image sur deux pour les deux grands, si larges
-    nom,nom_g=a; geste,_,demi=nom_g.partition('-'); VK=[f'{k}h' for k in range(K-1)] if demi else [str(k) for k in range(K)]; saut=2 if demi and nom not in('bateau-peche','nor-barque','mor-barque','sam-barque') else 1; q=G[nom]['gestes'][geste] if 'gestes' in G[nom] else G[nom][geste]; n=q['n']; J=json.load(open(f'{R}/sortie/troupes/{nom}/eau.json')); W,H,ax,ay=N[nom]['cadre']; I=[[image(nom,geste,k,i,n,J) for i in range(0,n,saut)] for k in VK]; n=n//saut
+    nom,nom_g=a; geste,_,demi=nom_g.partition('-'); VK=[f'{k}h' for k in range(K-1)] if demi else [str(k) for k in range(K)]; saut=2 if demi and nom not in('bateau-peche','nor-barque','mor-barque','sam-barque','jun-barque') else 1; q=G[nom]['gestes'][geste] if 'gestes' in G[nom] else G[nom][geste]; n=q['n']; J=json.load(open(f'{R}/sortie/troupes/{nom}/eau.json')); W,H,ax,ay=N[nom]['cadre']; I=[[image(nom,geste,k,i,n,J) for i in range(0,n,saut)] for k in VK]; n=n//saut
     A=[np.stack([o[...,3] for o in l]).max(0)>0 for l in I]; ys=np.where(np.any(A,axis=(0,2)))[0]; y0,y1=max(0,ys.min()-MARGE),min(H,ys.max()+1+MARGE); bords=(ys.min(),H-1-ys.max()); col=[];X=0;xs=[]
     for k in range(len(VK)): p=np.where(A[k].any(0))[0]; g,d=min(ax,ax-min(p.min(),ax)+MARGE),min(W-ax,max(p.max()+1,ax)-ax+MARGE); bords+=(p.min(),W-1-p.max()); xs.append((ax-g,ax+d)); col.append(dict(x=int(X),l=int(g+d),ancre=int(g))); X+=int(g+d)
     h=int(y1-y0); P=np.zeros((h*n,X,4),np.uint8)

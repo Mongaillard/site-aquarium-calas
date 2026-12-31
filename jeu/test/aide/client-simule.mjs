@@ -30,7 +30,8 @@ export class ClientSimule {
     this.salon = new Salon({ relais, nom, civ, stockage: this.memoire, regles, maintenant: () => performance.now() * allure, ouvrir: (a) => (this.prise = priseLente(a, { latence, gigue, allure, hasard: this.hasard })) });
     this.attentes = []; this.effets = 0; this.arrets = 0; this.calcul = 0; this.pas = 0; this.quoi = [];
     this.salon.sur('depart', (partie) => { this.partie = partie; this.w = partie.brancher(new World(optionsDuMonde(partie.depart))).world; this.salon.charge(); });
-    this.salon.sur('partie', (m) => { this.quoi.push(m.m); });
+    // (Qui l'on attend se note quand le relais le dit : sur une machine chargée, l'attente est finie avant qu'on la regarde.)
+    this.salon.sur('partie', (m) => { this.quoi.push(m.m); if (m.m === 'attente') this.attentes.push(m.qui.map((q) => q.place)); });
     this.dernier = performance.now(); this.prochain = 0;
     this.battement = setInterval(() => this.image(), 1000 / imagesParSeconde);
   }
