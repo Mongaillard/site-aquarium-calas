@@ -1,5 +1,5 @@
 # jungle_gestes.py : les gestes propres aux Océlans : la sarbacane, portée droite au repos, amenée aux lèvres à deux mains, soufflée d'un coup.
-from mouvements5 import *; from mouvements5 import _P0,_suite,_pav,_pavois_tombe,_G; from mouvements import *
+from mouvements5 import *; from mouvements5 import _P0,_suite,_pav,_pavois_tombe,_G; from mouvements import *; from mouvements2 import _lance_tombee
 LONG_S=1.46      # de l'embouchure (z=0) à la bouche du tube
 LEVRES=(.0,-.112,-.034)      # les lèvres, vues de l'articulation de la tête (à l'échelle d'une tête de .172)
 def sarbacane(C,p,dard=0):

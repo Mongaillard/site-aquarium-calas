@@ -350,5 +350,21 @@ def carquois(W=1024,H=1024,c=16):
         for i in range(8):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
+# ---- les engins de siège : la natte de palme en chevrons, la tenture du camp à la pyramide d'or, la bande à grecques (les trois se répètent)
+def natte_e(N=640):
+    """la natte dorée tressée en chevrons : des brins couchés dans un sens puis dans l'autre, un creux sombre entre eux"""
+    T=T_(N,N,PAILLE,rx=True,ry=True); y,x=np.mgrid[0:N,0:N].astype(float); b=20; n=4; u,v=(x+y)/b,(x-y)/b; q=N/b; i,j=np.floor(u),np.floor(v); k=((i+j)%(2*n))<n; f=np.where(k,v-j,u-i); l=np.where(k,((i+j)%(2*n)+(u-i))/n,(((i+j)%(2*n))-n+(v-j))/n); br=np.sin(pi*f)**.55; bo=np.clip(np.sin(pi*np.clip(l,0,1))*2.2,0,1)**.7
+    R=np.random.default_rng(5); te=R.uniform(.80,1.16,(64,64))[(np.where(k,j,i)%64).astype(int),((np.where(k,1,0)*17+np.where(k,i,j)//n)%64).astype(int)]; T.h=.16+.60*br*bo; T.c=np.where(k,1.,.80)[...,None]*T.c*(.24+.90*br*(.35+.65*bo))[...,None]*te[...,None]; T.m[:]=1; T.ecrit('natte-e',fil=.05,brut=True)
+def tenture_e(W=760,H=620,c=26):
+    """la tenture jetée sur les longerons : bleu du camp, le cadre de natte dorée, la pyramide à degrés d'or et son porche"""
+    T=T_(W,H,NUIT*1.35); T.m[:]=1; T.h[:]=.24; b=64
+    for x0,y0,x1,y1 in((0,0,b,H),(W-b,0,W,H),(0,H-b,W,H)): T.barre(x0,y0,x1,y1,OR*.86,.80,8)
+    for i in range(0,W,26): T.barre(i,H-b+6,i+5,H-6,OR*.40,.30,2)
+    for i in range(0,H-b,26): [T.barre(x+6,i,x+b-6,i+5,OR*.40,.30,2) for x in(0,W-b)]
+    G=['.......####.......','.......#..#.......','.....###..###.....','.....#......#.....','...###..##..###...','...#...####...#...','.###..######..###.','.#...##....##...#.','##..##......##..##']; T.px(G,(W-len(G[0])*c)/2,(H-b-len(G)*c)/2+10,c,OR*1.02,.92,7); T.ecrit('tenture-e',fil=.08)
+def frise_e(W=832,H=230,c=18):
+    """la bande bleue à grands escaliers d'or entre deux galons ; se répète en long"""
+    T=T_(W,H,NUIT*1.35,rx=True); T.m[:]=1; T.h[:]=.24; [T.barre(0,y,W,y+24,OR*.88,.85,6) for y in(0,H-24)]; [T.barre(0,y,W,y+6,NUIT*.7,.2,2) for y in(26,H-32)]
+    G=['########..','.......#..','.####..#..','.#..#..#..','.#.##..#..','.#.....#..','.#######..']; n=W//(10*c); e=W/n; [T.px(G,i*e+c*.6,(H-7*c)/2,c,OR*1.02,.92,5) for i in range(n)]; T.ecrit('frise-e',fil=.08)
 if __name__=='__main__':
-    F=dict(mante_t=mante_t,cape_t=cape_t,pagne_t=pagne_t,grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,jupe_u=jupe_u,manche_u=manche_u,echarpe_u=echarpe_u,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(natte_e=natte_e,tenture_e=tenture_e,frise_e=frise_e,mante_t=mante_t,cape_t=cape_t,pagne_t=pagne_t,grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,jupe_u=jupe_u,manche_u=manche_u,echarpe_u=echarpe_u,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]

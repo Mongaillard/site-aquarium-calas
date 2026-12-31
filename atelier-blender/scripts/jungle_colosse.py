@@ -126,7 +126,7 @@ def languettes(A,X,Ta,zc,angles,l=.215,w=.040):
 def plumes_hanche(A,X,T,a0,z,l,n,graine):
     """un éventail de grandes plumes à la hanche, qui s'écarte de la cuisse : les vertes dessous, plus longues, les rouges dessus"""
     f=bas_(A); O=[]
-    for r,(mt,k,e) in enumerate(((X.pl_v,1.,.004),(X.pl_r,.68,.016))):
+    for r,(mt,k,e) in enumerate(((X.pl_v,1.,.004),(X.pl_b if abs(a0)>140 else X.pl_r,.74 if abs(a0)>140 else .68,.016))):      # derrière, les plumes du camp
         L_=[]; m=n+1-r
         for i in range(m): b=(i-(m-1)/2)/max(1,(m-1)/2); p=T.p(a0+b*15,z,.018+e)[0]; de=nzv(P3_(p[0]-T.c[0],p[1]-T.c[1],0)); la=P3_(-de[1],de[0],0); nf=nzv(de+P3_(0,-1.5 if abs(a0)<90 else 0,0)); la=nzv(np.cross(P3_(0,0,1),nf)); L_.append((p+nf*.004*(i%2),P3_(0,0,-1)+la*b*.34+de*.40,nf,l*k*(1-.16*abs(b)),.0215*(1 if FIN else 1.25),-.14))
         O.append(plumes('plumes-hanche',L_,mt,graine*2+r,lambda q:f(np.array([q[0],q[1],q[2]])),A,pointue=True))

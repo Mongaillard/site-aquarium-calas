@@ -14,6 +14,8 @@ def installe_j():
     AL.XAV,AL.XAR=JC.XV,JC.XR; MO.installe('jaguar'); M3.RAY.update(RAY_J)
 # ---- la robe vient de l'image (jaguar_robe.py) ; ici, le poil, les yeux, la truffe, les oreilles
 FAUVE,CREME,NOIR_J=(np.array(c) for c in((.400,.205,.070),(.560,.500,.420),(.016,.011,.009)))
+tau_=2*np.pi
+def mel_(A,b,k): k=np.asarray(k)[:,None]; return A*(1-k)+np.asarray(b)*k
 def clair_(C):
     """la robe lue sur l'image porte déjà l'ombre du studio, et le poil s'ombre lui-même : on l'éclaircit ; les brins mêlent les teintes : on creuse d'autant les taches"""
     l=C@np.array([.3,.55,.15]); return np.clip(C*(1.86*np.clip((l/.15)**.42,.25,1.06))[:,None]*np.array((.985,1.0,.90)),0,.92)
@@ -91,8 +93,14 @@ def jaguar(X):
     qo,Q,fq=MO.queue_(nom,m); cousu_(qo,arm); OO=JC.JAGUAR; q_=np.array([(OO[f'queue{i}'][0],OO[f'queue{i}'][1]) for i in range(1,6)]); Cq=np.stack([np.interp(np.linspace(0,4,80),range(5),q_[:,i]) for i in(0,1)],1)
     for _ in range(12): Cq[1:-1]=(Cq[:-2]+2*Cq[1:-1]+Cq[2:])/4
     aq=cKDTree(Cq); ou=lambda P_:aq.query(np.stack([-P_[:,1],P_[:,2]],1))[1]; tg=np.gradient(Cq,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)
-    def cq(P_):      # la queue : prise sur le profil de l'image, ramenée vers son axe pour ne pas mordre le fond
-        P_=np.asarray(P_,float); c_=Cq[ou(P_)]; r_=np.stack([-P_[:,1],P_[:,2]],1)-c_; p=c_+r_*.72; return clair_(JR.queue(np.stack([0*p[:,0],-p[:,0],p[:,1]],1)))
+    Sq=np.r_[0,np.cumsum(np.linalg.norm(np.diff(Cq,axis=0),axis=1))]; Rq=np.random.default_rng(23); An=[]; s_=.035      # les anneaux de la queue : des taches éclatées près de la croupe, de vrais anneaux fermés vers le bout
+    while s_<Sq[-1]*.90: u_=s_/Sq[-1]; An.append((s_,.0085+.0085*u_,*Rq.uniform(0,tau_,3),u_)); s_+=.040+.010*u_+Rq.uniform(-.005,.005)
+    def cq(P_):      # la queue : l'image n'en montre qu'un côté, et sur fond gris ; sa robe est peinte ici, comme sur les photos de jaguars
+        P_=np.asarray(P_,float); i_=ou(P_); c_=Cq[i_]; g_=tg[i_]; r_=np.stack([-P_[:,1],P_[:,2]],1)-c_; dv=-(r_[:,0]*-g_[:,1]+r_[:,1]*g_[:,0]); a_=np.arctan2(dv,P_[:,0]); s=Sq[i_]+(r_*g_).sum(1); u=np.clip(s/Sq[-1],0,1); v=st(-np.sin(a_),.05,.85)
+        C=mel_(np.tile([.50,.262,.088],(len(P_),1)),(.60,.52,.40),v*.92); C=mel_(C,(.60,.50,.38),.55*st(u,.55,.85)); n_=np.zeros(len(P_)); k_=np.zeros(len(P_))
+        for s0,w,f1,f2,f3,q in An:
+            d=np.abs(s-s0-.0085*np.sin(2*a_+f1)-.0040*np.sin(5*a_+f2)); e=1-st(d,w*.72,w*1.12); br=st(np.abs(np.sin(1.5*a_+f3)),.18,.42); br=br*(1-st(q,.42,.62))+st(q,.42,.62); n_=np.maximum(n_,e*br*(1-v*.80*(1-st(q,.50,.80)))); k_=np.maximum(k_,(1-st(d,w*.12,w*.42))*st(np.abs(np.sin(1.5*a_+f3)),.55,.85)*(1-st(q,.30,.45)))
+        C=mel_(C,(.016,.012,.010),n_); C=mel_(C,(.27,.125,.040),.75*k_); return mel_(C,(.012,.010,.009),st(u,.905,.935))
     peint(qo,cq(Q)*.72); O.append(qo); H['queue']=(qo,Q,fq,cq,lambda P_,n_:(np.full(len(P_),52000.),.0150+.012*st(ou(P_)/79.,.85,1.),unit(P3_n(tg[ou(P_)])+n_*.10),np.full(len(P_),.14))); return H
 def P3_n(t): return np.stack([0*t[:,0],-t[:,0],t[:,1]],1)
 def nu(X,H=None,O=()):

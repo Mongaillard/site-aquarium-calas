@@ -10,8 +10,8 @@ def monture_j(X):
     if bleu is None: matieres_jungle(X)
     H=JG.jaguar_harnache(X); en_selle(); return H
 def eclaireur_jaguar(X):
-    """le jaguar seul : ni selle ni tapis"""
-    import jaguar as JG,jaguar_harnais as JH; from jungle import matieres_jungle; matieres_jungle(X); matieres_monture(X); JH.matieres_harnais(X); H=JG.jaguar(X); return JG.nu(X,H,JH.collier_jade(H,X)+JG.bandeau(H,X))
+    """le jaguar seul, sans selle : le collier, le bandeau, et sur le dos un tapis court aux couleurs du camp, sanglé"""
+    import jaguar as JG,jaguar_harnais as JH; from jungle import matieres_jungle; matieres_jungle(X); matieres_monture(X); JH.matieres_harnais(X); H=JG.jaguar(X); T=JH.etoffes_j(H,X,True)+[JH.bande(H,'sangle',(0,-.150,1.),(0,1,.02),.052,X.cuirn,.030,lambda C_,D_:np.abs(-C_[:,1]-.150)<.12,groupes=('body',),epais=.008)]; return JG.nu(X,H,JH.collier_jade(H,X)+JG.bandeau(H,X)+T)
 def cavalier_j(X):
     """le guerrier-jaguar sur son jaguar"""
     from jungle_guerrier import guerrier_j; A=guerrier_j(X); O=A['O']; H=monture_j(X); return monte_(A,H,X,O)

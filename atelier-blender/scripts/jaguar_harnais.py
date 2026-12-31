@@ -49,16 +49,17 @@ def collier_jade(H,X):
 # ---- la selle, ses étoffes, ses cordes
 def flanc(H,k,s,z,dec):
     h=H['bv'].ray_cast(V((k*1.2,-s,z)),V((-k,0,0))); n=np.array(h[1]) if h[0] is not None else P3(k,0,0); n=n if n[0]*k>0 else -n; n=U_(n*np.array([1,1,.4])); return (np.array(h[0]) if h[0] is not None else P3(k*.1,-s,z))+n*dec
-def etoffes_j(H,X):
-    """la housse usée sous la selle, puis le tapis brodé du camp et sa frange"""
+def etoffes_j(H,X,seul=False):
+    """la housse usée sous la selle, puis le tapis brodé du camp et sa frange ; seul : le tapis sans la housse, plus court, pour la bête qui court sans cavalier"""
+    bas=.56 if seul else .735
     D=dos_(H); c=D['coupe']; f=voisins(D); O=[]; n,m=(34,61) if FIN else(18,37); g=[]
     for i in range(n):
         s=-.060+.520*i/(n-1); l=.60+.022*sin(i*1.3)+.016*sin(i*2.9+1); g.append([c.point(s,v*l,.017+.004*sin(i*.9+v*9)*abs(v)) for v in np.linspace(-1,1,m)])
-    o=drape(H,'housse',g,X.bleu_h,f,.009); lisere_(o,n,m,[X.or_],lambda i,j:int(i>=n-1 or j<1 or j>=m-1)); O.append(o)
+    if not seul: o=drape(H,'housse',g,X.bleu_h,f,.009); lisere_(o,n,m,[X.or_],lambda i,j:int(i>=n-1 or j<1 or j>=m-1)); O.append(o)
     for k in(1,-1):
         n,m=(30,44) if FIN else(16,22); G=[]
         for j in range(m):
-            b=j/(m-1); G.append([c.point(.062-.420*i/(n-1)-.018*b,k*((.735-.075*i/(n-1))*b),.028+.010*b*b*(1+sin(i*30/n*.8+k))) for i in range(n)])
+            b=j/(m-1); G.append([c.point(.062-.420*i/(n-1)-.018*b,k*((bas-.075*i/(n-1))*b),(.012 if seul else .028)+.010*b*b*(1+sin(i*30/n*.8+k))) for i in range(n)])
         o=drape(H,'tapis',G,X.b_tapis,f,.010); bro_(o,[((1-i/(n-1)) if k<0 else i/(n-1),1-j/(m-1)) for j in range(m) for i in range(n)]); O.append(o); B=np.array(G[-1]); s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(B,axis=0),axis=1))]; e=np.linspace(0,s[-1],int(s[-1]/.0052)); E=np.stack([np.interp(e,s,B[:,q]) for q in range(3)],1)
         O.append(franges(D,E+[0,0,.014],.125,X.frange,poids=f,graine=4+k)); O.append(franges(D,E[::2]+[k*.004,0,.012],.115,X.frange,poids=f,graine=14+k)); O.append(coud(D,tube('galon',[tuple(p+P3(k*.004,0,.008)) for p in B],.0052,X.frange,res=2),f))
     return O

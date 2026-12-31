@@ -121,7 +121,7 @@ def sonnailles(A,X,P,d,f,r,graine):
     return coud(_joint('sonnailles',L_),A,f)
 # ---- les plumes piquées dans les cheveux, à l'arrière
 def aigrette_c(A,X):
-    dz=A['dz']; R=np.random.default_rng(5); bv=PJ.crane_(A)[0]; c0=P3_(0,-.055,1.640+dz); h=bv.ray_cast(V(tuple(c0)),V(tuple(nzv(P3_(-.30,.62,1)))))[0]; p=np.array(h)+nzv(np.array(h)-c0)*.0085; K=[(p+P3_(.004*(i-2),.003*abs(i-2),0),P3_(-.16+.10*(i-2),.80,.62-.10*abs(i-2)),P3_(.10*(i-2),-.45,1),l,.0150,(-.05,.34)) for i,l in enumerate((.300,.345,.375,.340,.290))]; O=[plumes('plumes-c',K,X.plv,3,pointue='feuille'),plumes('plumes-c2',[(p+P3_(-.004,-.004,.004),P3_(-.18,.72,.80),P3_(0,-.5,1),.190,.0125,(-.05,.20)),(p+P3_(.006,-.004,.004),P3_(.06,.76,.76),P3_(0,-.5,1),.165,.0120,(-.05,.20))],X.plr,4,pointue='feuille')]; o=_joint('aigrette-c',O+[boule_('perle',tuple(p),.0110,X.os_p,(1,1,1.2),2)]); return [lie(o,A['arm'],'head')]
+    dz=A['dz']; R=np.random.default_rng(5); bv=PJ.crane_(A)[0]; c0=P3_(0,-.055,1.640+dz); h=bv.ray_cast(V(tuple(c0)),V(tuple(nzv(P3_(-.30,.62,1)))))[0]; p=np.array(h)+nzv(np.array(h)-c0)*.0085; K=[(p+P3_(.004*(i-2),.003*abs(i-2),0),P3_(-.16+.10*(i-2),.80,.62-.10*abs(i-2)),P3_(.10*(i-2),-.45,1),l,.0150,(-.05,.34)) for i,l in enumerate((.300,.345,.375,.340,.290))]; O=[plumes('plumes-c',[(*k[:3],k[3]*1.12,k[4]*1.35,k[5]) for k in K],X.pl_b,3,pointue='feuille'),plumes('plumes-c2',[(p+P3_(-.004,-.004,.004),P3_(-.18,.72,.80),P3_(0,-.5,1),.190,.0125,(-.05,.20)),(p+P3_(.006,-.004,.004),P3_(.06,.76,.76),P3_(0,-.5,1),.165,.0120,(-.05,.20))],X.plr,4,pointue='feuille')]; o=_joint('aigrette-c',O+[boule_('perle',tuple(p),.0110,X.os_p,(1,1,1.2),2)]); return [lie(o,A['arm'],'head')]
 # ---- la fronde : deux brins tressés, la poche de cuir du camp, la petite calebasse de venin
 def fronde_c(X):
     brin=lambda n,m:_joint(n,[maille(tube('b',[(.0009*math.sin(t*170),.0009*cos(t*170),t) for t in np.linspace(0,1,130 if FIN else 40)],.0050,m,res=2))]); g=[[(.064*u*(1-.25*v*v),.048*v,-.032*(1-u*u)*(1-.35*v*v)) for v in np.linspace(-1,1,9)] for u in np.linspace(-1,1,13)]; p=grille('poche',g,X.cuir_c,False); m=p.modifiers.new('e','SOLIDIFY'); m.thickness=.007; m.offset=-1; b=[maille(tube('ourlet',[g[i][j] for i in range(13)],.0042,X.bleu_j,res=2)) for j in(0,8)]
@@ -139,6 +139,7 @@ def chaman_j(X):
     for s,bas,w in((1,.440,.080),(-1,.500,.086)):
         Q=pan_brode(A,X,appui(J[:1]+Oj),bas*kz,X.b_pagnet,w,ec=.010,zh=zt-.004,evase=.04) if s>0 else None
         if Q: Q['posee']=2; O+=[Q,frange_pan(A,Q,.070,X.bleu_j,pas=.0055)]
+    D_=pan_s(A,X,180,.098,.455*kz,zh=zt-.004,ec=.024,mat=X.b_pagnet,evase=.10); D_['posee']=2; O+=[D_,frange_pan(A,D_,.060,X.bleu_j,pas=.0055)]      # le même pan derrière : on reconnaît le camp de dos
     O+=charge(A,X,Ta,zt-.026,.022); Pe,Mt=pelisse(A,X,BV); O+=Pe; O+=collier_c(A,X,appui([Pe[0],P_])); O+=membres_c(A,X,BV)+lacets_j(A,X,.098)
     nu=PJ.nue_; bp=appui([Pe[0]]); PJ.nue_=lambda A_:_Dos([nu(A_)]+list(bp))
     try: ch=PJ.chevelure(A,X)

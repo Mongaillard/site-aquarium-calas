@@ -126,6 +126,7 @@ def cueilleuse_j(X):
     H=tunique_u(A,X,X.haut_u,K); borde(H[0]); galonne(X.haut_u,((-1,.0165,BLEU_S),(.0165,.0185,tuple(x*.4 for x in BLEU_S)))); O+=H
     Ta=Taille(H+J[:1],zc-.14,zc+.14); A['tronc_bas']=Ta; O+=obi(A,X,Ta,zc+.045,.092,X.bleu_j,ec=.012,tours=4)
     B1=appui([o for o in O if o.name.split('.')[0] in('jupe','corsage','ceinture','obi')]+O[-1:]); P1=pan_brode(A,X,B1,.600,X.echarpe,.040,x0=.012,ec=.010,zh=zc+.060,evase=.30); P1['posee']=1; P2=pan_brode(A,X,appui([P1]+J[:1]+O[-2:-1]),.745,X.echarpe,.032,x0=.001,ec=.010,zh=zc+.070,evase=.32); P2['posee']=1; O+=[P1,frange_pan(A,P1,.070,X.frange,pas=.0050),P2]+coeur_u(A,X,Ta,zc+.052,2)
+    for g,b_,n_ in((171,.585,'pan'),(190,.640,'pan')): D_=pan_s(A,X,g,.050,b_*kz,zh=zc+.050,ec=.026,mat=X.echarpe,evase=.35,nom=n_); D_['posee']=2; O+=[D_,frange_pan(A,D_,.055,X.frange,pas=.0050)]      # les bouts de la ceinture, noués dans le dos
     # la hotte et ses bretelles
     bv=appui(H)[0]; R,k_,H_=.168,.80,.565; h=bv.ray_cast(V((0,.6,1.20+dz)),V((0,-1,0)))[0]; y=(h.y if h is not None else .12); T=M.Translation((-.070,y+R*k_*.80,.945+dz))@M.Rotation(rad(-4),4,'Y')@M.Rotation(rad(-5),4,'X'); pa=hotte(X,R,.088,H_,k_)+recolte(X,R*.86,k_,H_)
     pa=_joint('hotte',[maille(o) if o.type=='CURVE' else o for o in pa]); pa.data.transform(T); O.append(lie(pa,A['arm'],'spine_03')); O+=laniere(A,X,H,.100,.124,X.sangle_u,.044,zc+.100,d=.009)

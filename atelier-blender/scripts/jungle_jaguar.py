@@ -88,7 +88,7 @@ def eventail_j(A,X):
     for n,rec,l0,w,arr,ec,g in((25,.012,.262,.0345,.36,2.05,'rrvvrrvvrrvvrrvvrrvvr'),(26,.032,.345,.0395,.52,2.14,'vvrrvvrrvvrrvvrrvvrr'),(22,.052,.345,.0385,.75,2.02,'rvvrrvvrrvvrrvvrr')):
         for i,b in enumerate(np.linspace(-1,1,n)):
             a=b*ec+R.normal(0,.030); p,d=pied(a,rec,.012); l=l0*(1-.10*abs(b)**3)*R.uniform(.90,1.10); f=P3(0,-1,0); s=np.sign(a) or 1.; to=.25+.75*min(1,abs(a)/.9); S[g[i%len(g)]].append((p,d+P3(0,arr*.72+R.normal(0,.05),0),f,l,w*R.uniform(.80,.98),(-.46-R.uniform(0,.22),-s*(.62+.30*R.random())*to)))
-    return [plumes('plumes-casque',S['r'],X.pl_r,31,A=A,os_='head',pointue=True),plumes('plumes-casque',S['v'],X.pl_v,32,A=A,os_='head',pointue=True)]
+    return [plumes('plumes-casque',S['r'],X.pl_b,31,A=A,os_='head',pointue=True),plumes('plumes-casque',S['v'],X.pl_v,32,A=A,os_='head',pointue=True)]
 def pendants_j(A,X):
     """de chaque côté du visage : le disque de jade dans son cercle d'os, la plaquette, les brins de chanvre, les glands rouges"""
     bv=A['bv_casque']; O=[]; ja=PJ.jade_(); os_=m_uni('os_j',(.40,.30,.165),.60,0,.7,14)
