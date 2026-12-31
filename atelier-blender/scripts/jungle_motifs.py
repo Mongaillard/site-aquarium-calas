@@ -1,0 +1,143 @@
+# jungle_motifs.py : grecques, pyramides à degrés, oiseau, peau de jaguar, glyphes de pierre et mosaïque de jade des Océlans. Écrit broderies/jun-*.png (la couleur) et jun-*-rel.png (rouge : la hauteur ; vert : où passe le motif).
+#   $PY jungle_motifs.py [nom...]        (Python avec Pillow, scipy et numpy ; hors de Blender)
+import sys,numpy as np
+from math import sin,cos,pi
+from PIL import Image
+from samourais_motifs import sp,Toile,flou,edt,D
+CREME=np.array([.90,.84,.71]); ROUGE=np.array([.60,.060,.050]); NUIT=np.array([.040,.085,.330]); OR=np.array([.86,.62,.24]); JADE=np.array([.085,.36,.215]); JADEC=np.array([.24,.56,.38]); NOIR=np.array([.030,.026,.026]); PIERRE=np.array([.46,.445,.415]); PAILLE=np.array([.72,.54,.28]); VERT=np.array([.050,.235,.085])
+class T_(Toile):
+    def px(s,G,x0,y0,c,coul,h=.75,bord=None,m=1.,repete=False):
+        """un dessin fait de carrés : G, des lignes de texte ('#' : plein) ; c, le côté d'un carré en points"""
+        A=np.array([[ch!='.' for ch in l] for l in G]) if isinstance(G[0],str) else np.asarray(G,bool); 
+        if repete: A=np.tile(A,(1,int(np.ceil(s.W/c/A.shape[1]))+1))
+        B=np.repeat(np.repeat(A,c,0),c,1); x0,y0=int(round(x0)),int(round(y0)); P=np.pad(B,2); r=np.clip(edt(P)[2:-2,2:-2]/(bord or c*.42),0,1)**.6
+        a0,b0=max(0,-y0),max(0,-x0); B=B[a0:s.H-y0 if s.H-y0<len(B) else None,b0:s.W-x0 if s.W-x0<B.shape[1] else None]; r=r[a0:a0+B.shape[0],b0:b0+B.shape[1]]; w=(slice(max(0,y0),max(0,y0)+B.shape[0]),slice(max(0,x0),max(0,x0)+B.shape[1]))
+        s.c[w]=np.where(B[...,None],coul,s.c[w]); s.h[w]=np.where(B,h*r,s.h[w]); s.m[w]=np.where(B,m,s.m[w])
+    def barre(s,x0,y0,x1,y1,c,h=.7,bord=4,m=1.): s.aire([[(x0,y0),(x1,y0),(x1,y1),(x0,y1)]],c,h,bord,m)
+    def ecrit(s,n,fil=.12,graine=3,brut=False):
+        R=np.random.default_rng(graine); b=flou(R.normal(0,1,(s.H,s.W)),(.6,2.2),mode='wrap'); b/=b.std(); c=np.clip(s.c*(1+fil*.5*b[...,None]*s.m[...,None]),0,1); h=np.clip(flou(s.h,.6)*(1+(0 if brut else .10)*b),0,1); m=np.clip(flou(s.m,.5),0,1)
+        Image.fromarray((c*255).astype('u1')).save(f'{D}/jun-{n}.png'); Image.fromarray((np.stack([h,m,m*0],-1)*255).astype('u1')).save(f'{D}/jun-{n}-rel.png'); print(n,s.W,s.H,round(float(m.mean()),2))
+# ---- les dessins
+CLE=['########','.......#','.#####.#','.#...#.#','.#.###.#','.#.....#','.#######']       # la grecque : une spirale carrée, chaque clé tient à la suivante par le haut
+DEGRE=['........##......','.......####.....','......##..##....','.....##....##...','....##..##..##..','...##..####..##.','..##..######..##','.##..##....##..#','##..##......##..']      # l'escalier qui monte et redescend
+def pyramide(n,porte=True):
+    """la pyramide à degrés, son escalier et le temple au sommet"""
+    W=4*n+7; L=[]; mi=W//2; L+=[''.join('#' if abs(x-mi)<=2 else '.' for x in range(W)),''.join('#' if abs(x-mi)<=1 and x!=mi or abs(x-mi)==2 else '.' for x in range(W))]
+    for k in range(n):
+        d=3+2*k; L+=[''.join('#' if abs(x-mi)<=d and not(abs(x-mi)<=1 and porte and False) else '.' for x in range(W)),''.join('#' if abs(x-mi)<=d and abs(x-mi)!=2 else '.' for x in range(W))]
+    return L
+def grecque(c=14):
+    """la bande des ourlets sur le coton écru : la clé rouge, un filet bleu au-dessus, deux filets rouges au-dessous ; se répète en largeur"""
+    T=T_(8*c*8,15*c,CREME,rx=True); T.px(['#'],0,0,c,NUIT,repete=True); T.px(CLE,0,3*c,c,ROUGE,repete=True); T.px(['#'],0,12*c,c,ROUGE,repete=True); T.px(['##..'],0,14*c,c,NUIT,repete=True); T.ecrit('grecque')
+def grecque_b(c=14):
+    """la même, claire sur le bleu du camp, entre deux filets rouges"""
+    T=T_(8*c*8,13*c,NUIT,rx=True); T.m[:]=1; T.h[:]=.25; T.px(['#'],0,0,c,ROUGE,repete=True); T.px(CLE,0,3*c,c,CREME*.96,repete=True); T.px(['#'],0,12*c,c,ROUGE,repete=True); T.ecrit('grecque-b')
+def grecque_c(c=14):
+    """la ceinture : la clé écrue sur le cuir rouge"""
+    T=T_(8*c*8,11*c,ROUGE*.72,rx=True); T.m[:]=1; T.h[:]=.3; T.px(CLE,0,2*c,c,CREME*.94,repete=True); [T.px(['#.'],0,y,c//2,OR,repete=True) for y in(4,11*c-4-c//2)]; T.ecrit('grecque-c')
+def degres(c=13):
+    """l'escalier rouge et bleu, au bas des robes et des manches ; se répète en largeur"""
+    T=T_(16*c*4,15*c,CREME,rx=True); T.px(DEGRE,0,1*c,c,ROUGE,repete=True); T.px(DEGRE[4:6]+DEGRE[4:5],8*c,8*c,c,NUIT,repete=True); T.px(['#'],0,11*c,c,ROUGE,repete=True); T.px(['#'],0,13*c,c,NUIT,repete=True); T.ecrit('degres')
+def pagne(W=480,H=1200,c=20):
+    """le pan de devant, sur l'étoffe du camp : le cadre d'or, l'escalier qui le traverse, la pyramide au pied"""
+    T=T_(W,H); T.px(['#'],0,H-2*c,c,OR,repete=True)
+    for x in(c,W-2*c): T.barre(x,0,x+c*.7,H-c,OR)
+    for k,y in enumerate((H*.30,H*.44)): T.px(['####........','...####.....','......####..','.........###'][::1 if k==0 else 1],W/2-6*c,y,c,OR); T.px(['##..','.##.','..##'],W/2-2*c if k else W/2+3*c,y-3*c,c,CREME*.9)
+    T.px(pyramide(4),W/2-23*c*.75/2,H-2*c-10*c*.75*1.35,int(c*.75),OR); T.px(['#.#.#.#.#.#.#.#.#.#'],2*c,H-14*c,c,OR*.9); T.px(CLE,W/2-8*c*.8/2,H*.14,int(c*.8),OR); T.ecrit('pagne')
+def cadre(W=600,H=1100,c=22):
+    """le grand pagne du colosse : un double cadre d'or en escalier, la clé au milieu"""
+    T=T_(W,H); 
+    for e,co in((c,OR),(2.6*c,CREME*.92)): [T.barre(x,0,x+c*.6,H*.62,co) for x in(e,W-e-c*.6)]
+    L=['##..................##','.##................##.','..####..........####..','.....##........##.....','......####..####......','.........####.........']; T.px(L,W/2-11*c,H*.62,c,OR); T.px(L[:5]+['.........#..#.........'],W/2-11*c,H*.62+3.2*c,c,CREME*.92); T.px(CLE,W/2-4*c,H*.30,c,OR); T.px(CLE[::-1],W/2-4*c,H*.30+8*c,c,OR); T.px(['###..'],0,H-2*c,c,OR,repete=True); T.ecrit('cadre')
+def oiseau(T,x,y,k,s=1):
+    """l'oiseau de la jungle, les ailes levées, bleu et rouge"""
+    q=lambda P:[(x+s*k*u,y-k*v) for u,v in P]; T.aire([sp(q([(-.55,-.30),(-.20,-.42),(.25,-.30),(.52,.02),(.60,.30),(.52,.46),(.34,.44),(.18,.22),(-.10,.08),(-.40,-.05),(-.55,-.30)]),90)],NUIT,.8,k*.05)
+    T.aire([q([(.56,.44),(.88,.36),(.58,.28)])],OR,.8,3); T.aire([sp(q(P),40) for P in([(-.05,.10),(-.35,.55),(-.62,.86),(-.50,.45),(-.28,.05),(-.05,.10)],[(.05,.14),(-.12,.62),(-.26,1.0),(-.02,.66),(.16,.24),(.05,.14)])],NUIT*1.2,.85,k*.04); T.aire([sp(q(P),40) for P in([(-.16,.10),(-.50,.42),(-.86,.58),(-.60,.28),(-.34,.0),(-.16,.10)],[(-.45,-.18),(-.85,-.30),(-1.15,-.22),(-.85,-.44),(-.48,-.34),(-.45,-.18)],[(-.42,-.28),(-.70,-.56),(-1.0,-.66),(-.62,-.70),(-.34,-.40),(-.42,-.28)])],ROUGE,.85,k*.04)
+    T.traits([q([(.10,-.34),(.06,-.62)]),q([(-.10,-.38),(-.16,-.66)])],ROUGE,k*.06,h=.8); T.traits([q([(.44,.34)])],CREME,k*.11,h=1.)
+def tunique(W=640,H=1100,c=18):
+    """le devant de la robe de chasse : l'oiseau, l'escalier rouge ourlé de bleu, la bande du bas"""
+    T=T_(W,H,CREME); oiseau(T,W*.52,H*.33,W*.21); L=[''.join('#' if abs(abs(x-14.5)-(2+2*(k//1)))<=1.1 or (k==0 and abs(x-14.5)<4) else '.' for x in range(30)) for k in range(7)]
+    T.px(L,W/2-15*c,H*.55,c,ROUGE); T.px(L[:6],W/2-15*c,H*.55+2.6*c,c,NUIT); T.px(['######','.####.','..##..'],W/2-3*c,H*.55+7*c,c,ROUGE); T.barre(0,H-4*c,W,H-3*c,ROUGE); T.px(['##.'],0,H-2*c,c,NUIT,repete=True); T.ecrit('tunique')
+def robe(W=560,H=1800,c=16):
+    """le panneau de devant de la prêtresse : deux montants rouges, les carrés du camp et leurs pyramides d'or, la grande pyramide au pied"""
+    T=T_(W,H,CREME)
+    for x in(c,W-3*c): T.barre(x,0,x+c*.7,H*.80,ROUGE); T.px(['##','##','..']*60,x+(c if x<W/2 else -0)*0+c*.9 if x<W/2 else x-c*.6,0,c//2*2,NUIT)
+    for y,n in((H*.34,2),(H*.50,3),(H*.655,3)): a=W*.24; T.barre(W/2-a,y,W/2+a,y+H*.125,NUIT,.5,6); q=int(2*a/(4*n+11)); T.px(pyramide(n),W/2-(4*n+7)*q/2,y+H*.125-(2*n+3)*q,q,OR)
+    T.px(CLE,W/2-4*c,H*.24,c,ROUGE); T.barre(0,H*.815,W,H*.815+c*.8,ROUGE); q=20; T.px(pyramide(5),W/2-27*q*.8/2,H*.845,int(q*.8),OR); T.barre(0,H-3.2*c,W,H-2.2*c,ROUGE); T.px(['##.'],0,H-1.4*c,c,NUIT,repete=True); T.ecrit('robe')
+def plumes_(T,cx,cy,n,a0,a1,l,w,cs,h=.9):
+    """un éventail de plumes brodées"""
+    for i,a in enumerate(np.linspace(a0,a1,n)):
+        co=cs[i%len(cs)]; L_=l*(1-.10*(i%2)); q=lambda P:[(cx+u*cos(a)-v*sin(a),cy+u*sin(a)+v*cos(a)) for u,v in P]; T.aire([sp(q([(0,0),(L_*.35,-w*.6),(L_*.75,-w),(L_*1.,-w*.15),(L_*.98,w*.15),(L_*.75,w),(L_*.35,w*.6),(0,0)]),60)],co,h,w*.7); T.traits([q([(0,0),(L_*.96,0)])],co*.45,w*.22,w*.08,h=.5); T.traits([q([(L_*k,0),(L_*(k+.10),s*w*.75)]) for k in np.arange(.25,.88,.10) for s in(1,-1)],co*.62,w*.09,h=.6)
+def natte(W=900,H=1500,c=22):
+    """la face du grand bouclier de vannerie : la natte tressée, deux grecques du camp, l'éventail de plumes et la pyramide"""
+    T=T_(W,H,PAILLE); y,x=np.mgrid[0:H,0:W]; p=46; u,v=(x+y)/p,(x-y)/p; k=((np.floor(u/1)+np.floor(v/1))%2)>0; f=np.where(k,np.abs(np.modf(v)[0]),np.abs(np.modf(u)[0])); br=np.abs(np.sin(f*pi*4))**.6; ro=np.sin(pi*np.abs(np.modf(np.where(k,u,v))[0]))**.35; T.h=.18+.42*br*ro; T.c=T.c*(.42+.62*(br*ro))[...,None]*np.where(k,1.,.86)[...,None]; T.m[:]=1
+    for yy,s in((H*.045,1),(H*.845,1)): T.barre(W*.06,yy,W*.94,yy+H*.115,NUIT,.55,5); T.px([l*5 for l in CLE],W/2-20*c*.86,yy+H*.115/2-3.5*c*.86,int(c*.86),CREME*.95); [T.barre(W*.06,yy+e,W*.94,yy+e+7,ROUGE,.9,3) for e in(2,H*.115-9)]
+    plumes_(T,W/2,H*.475,15,pi*1.0,pi*2.0,W*.33,W*.030,(ROUGE*1.1,VERT*1.2)); plumes_(T,W/2,H*.475,9,pi*1.06,pi*1.94,W*.20,W*.026,(VERT*1.3,ROUGE*1.1)); T.traits([[(W/2,H*.475)]],OR,W*.155,h=1.); T.traits([[(W/2,H*.475)]],JADEC,W*.115,h=.9); T.traits([[(W/2,H*.475)]],JADE*.6,W*.035,h=.4)
+    n=6; q=int(W*.68/(4*n+7)); y0=H*.835-(2*n+2)*q*1.; P=np.array([[ch!='.' for ch in l] for l in pyramide(n)]); T.px(P,W/2-P.shape[1]*q/2,y0,q,OR*1.0,.85,3); T.px([['#' if abs(i-3)<=1 else '.' for i in range(7)]]*0 or ['###']*(2*n),W/2-1.5*q,y0+2*q,q,NUIT*1.3,.6,2); [T.barre(W/2-1.5*q,y0+(2+k)*q+q*.62,W/2+1.5*q,y0+(3+k)*q,CREME*.8,.9,2) for k in range(2*n)]
+    for x0 in(0,W-W*.045): T.barre(x0,0,x0+W*.045,H,PAILLE*.9,.95,18)
+    for y0 in(0,H-W*.045): T.barre(0,y0,W,y0+W*.045,PAILLE*.9,.95,18)
+    [T.barre(x0+2,yy,x0+W*.045-2,yy+16,PAILLE*.45,1.,6) for x0 in(0,W*.955) for yy in np.arange(30,H-30,64)]; T.ecrit('natte',fil=.06,brut=True)
+def jaguar(N=1024):
+    """la robe du jaguar : des rosettes noires brisées au cœur roux, des taches pleines entre elles ; se répète dans les deux sens"""
+    R=np.random.default_rng(12); T=T_(N,N,np.array([.80,.50,.175]),rx=True,ry=True); P=[]; d2=lambda a,b:min(((a[0]-b[0]+i)**2+(a[1]-b[1]+j)**2)**.5 for i in(-N,0,N) for j in(-N,0,N))
+    for r,essais in((88,2600),(50,900)):
+        for _ in range(essais):
+            p=(R.uniform(0,N),R.uniform(0,N)); k=r*R.uniform(.88,1.12)
+            if all(d2(p,q)>k*.55+qk*.55 for q,qk in((z[:2],z[2]) for z in P)): P.append((*p,k))
+    b=flou(R.normal(0,1,(N,N)),60,mode='wrap'); b/=b.std(); T.c*=(1+.10*b)[...,None]; T.c[...,2]*=(1+.12*b)
+    for x,y,k in P:
+        a0=R.uniform(0,2*pi); e=R.uniform(.80,1.); 
+        if k>60:
+            f=R.uniform(0,6.3,3); ra=lambda a,m:k*.44*m*(1+.10*np.sin(2*a+f[0])+.08*np.sin(3*a+f[1])); a=np.linspace(0,2*pi,60); T.aire([[(x+ra(t,.92)*cos(t),y+e*ra(t,.92)*sin(t)) for t in a]],np.array([.60,.285,.075]),.0,0,0); n=int(R.integers(3,6)); w=[]
+            for i in range(n):
+                t0=a0+2*pi*(i+R.uniform(-.10,.10))/n; dl=2*pi/n*R.uniform(.62,.86); t=np.linspace(t0,t0+dl,20); g=k*.105*(.55+.9*np.sin(np.linspace(.25,pi-.25,20))); o=[(x+(ra(u,1.)+gg)*cos(u),y+e*(ra(u,1.)+gg)*sin(u)) for u,gg in zip(t,g)]+[(x+(ra(u,1.)-gg*1.1)*cos(u),y+e*(ra(u,1.)-gg*1.1)*sin(u)) for u,gg in zip(t[::-1],g[::-1])]; w.append(sp(o,80))
+            T.aire(w,NOIR*1.2,.0,0,0)
+            if R.random()<.55: T.traits([[(x+R.uniform(-.1,.1)*k,y+R.uniform(-.1,.1)*k)]],NOIR*1.4,k*.11,h=0,m=0)
+        else: T.aire([sp([(x+k*.36*(1+.22*sin(2*t+a0))*cos(t),y+k*.30*(1+.18*sin(3*t+a0))*sin(t)) for t in np.linspace(0,2*pi,9)],50)],NOIR*1.3,.0,0,0)
+    f=flou(R.normal(0,1,(N,N)),(5.5,.9),mode='wrap'); f/=f.std(); g=flou(R.normal(0,1,(N,N)),(12,2.2),mode='wrap'); g/=g.std(); T.c=np.clip(flou(T.c,(2.4,1.0,0),mode='wrap')*(1+.13*f+.06*g)[...,None]+.012*np.maximum(f,0)[...,None],0,1); T.h=np.clip(.5+.17*f+.09*g,0,1); T.m[:]=1; T.ecrit('jaguar',fil=0,brut=True)
+def spirale(cx,cy,r,s=1,carre=True):
+    """la volute carrée des glyphes"""
+    L=[]; x=y=0.; pas=r*2; d=[(1,0),(0,1),(-1,0),(0,-1)]; L.append((-r,-r)); 
+    for i in range(7): k=pas*(1-(i//2)*.30) if i else pas; k=max(k,r*.2); x,y=L[-1]; dx,dy=d[i%4]; L.append((x+dx*k,y+dy*k))
+    return [(cx+s*u,cy+v) for u,v in L]
+def glyphes(N=1024):
+    """la pierre sculptée : des blocs aux joints creusés, chacun sa volute, son œil ou sa grecque ; se répète dans les deux sens"""
+    T=T_(N,N,PIERRE,rx=True,ry=True); R=np.random.default_rng(8); T.h[:]=0; T.m[:]=1; y=0; H_=[212,170,236,190,216]; L_=[]; C_=[]; r_=lambda x0,y0,x1,y1,q:sp([(x0+q,y0),(x1-q,y0),(x1,y0+q),(x1,y1-q),(x1-q,y1),(x0+q,y1),(x0,y1-q),(x0,y0+q),(x0+q,y0)],90)
+    for j,h in enumerate(H_):
+        x=R.uniform(0,120); fin=x+N; n=int(R.integers(4,6)); ws=R.uniform(.75,1.3,n); ws=ws/ws.sum()*N
+        for i,w in enumerate(ws):
+            T.aire([r_(x+7,y+7,x+w-7,y+h-7,16)],PIERRE*R.uniform(.90,1.12),.62,13.); cx,cy=x+w/2,y+h/2; r=min(w,h)*.30; g=int(R.integers(0,5)); e=min(w,h)*.052
+            if g==0: C_+=[spirale(cx,cy,r,1)]
+            elif g==1: C_+=[[(cx+r*q*cos(a),cy+r*q*sin(a)) for a in np.linspace(0,2*pi,60)] for q in(1.,.55)]+[[(cx,cy)]]
+            elif g==2: C_+=[spirale(cx,cy,r,-1)]
+            elif g==3: C_+=[[(cx-r*1.1,cy-r*.8),(cx+r*1.1,cy-r*.8)],[(cx-r*1.1,cy+r*.8),(cx-r*.4,cy+r*.8),(cx-r*.4,cy),(cx+r*.4,cy),(cx+r*.4,cy+r*.8),(cx+r*1.1,cy+r*.8)]]
+            else: C_+=[[(cx-r,cy+r*(q-.0)),(cx+r,cy+r*q)] for q in(-.7,0,.7)]
+            x+=w
+        y+=h
+    G=T_(N,N,PIERRE,rx=True,ry=True)
+    for P in C_:
+        P=np.array(P,float)
+        if len(P)>1 and len(P)<20: P=np.concatenate([np.linspace(a,b,40) for a,b in zip(P[:-1],P[1:])])
+        G.traits([P],PIERRE,15 if len(P)>1 else 30,h=1.)
+    g=flou(G.m,1.6,mode='wrap'); T.h=T.h*(1-.80*g); T.c=T.c*(1-.42*g[...,None])
+    b=flou(R.normal(0,1,(N,N)),2.2,mode='wrap'); b/=b.std(); d=flou(R.normal(0,1,(N,N)),26,mode='wrap'); d/=d.std(); T.h=flou(T.h,2.6,mode='wrap'); T.h=np.clip(T.h*(1+.05*d)+.045*b,0,1); T.c=np.clip(T.c*(1+.07*b+.10*d)[...,None]*(.45+.85*np.clip(T.h/.6,0,1))[...,None],0,1); mo=np.clip((d*.5+.7-T.h*1.9),0,1)[...,None]*.55; T.c=T.c*(1-mo)+np.array([.16,.19,.075])*mo; T.ecrit('glyphes',fil=0,brut=True)
+def mosaique(W=1024,H=384):
+    """le grand col de mosaïque : trois rangs de tesselles de jade, d'or et de corail ; se répète en largeur"""
+    T=T_(W,H,OR*.30,rx=True); R=np.random.default_rng(5); T.m[:]=1; y=8
+    for j,(h,n,cs) in enumerate(((54,32,(OR,OR*.92)),(92,16,(JADE,JADEC,JADE*.8,JADEC*.8)),(34,40,(OR,)),(92,20,(JADEC,JADE,ROUGE,JADE)),(54,32,(ROUGE,ROUGE*.8)))):
+        for i in range(n): w=W/n; T.aire([sp([(i*w+5,y+3),(i*w+w-5,y+3),(i*w+w-3,y+h/2),(i*w+w-5,y+h-3),(i*w+5,y+h-3),(i*w+3,y+h/2),(i*w+5,y+3)],40)],np.clip(cs[i%len(cs)]*R.uniform(.80,1.22),0,1),.85,7.)
+        y+=h+4
+    T.ecrit('mosaique',fil=.03,brut=True)
+def tatouage(W=1024,H=512,c=16):
+    """la peinture noire du colosse : de grandes clés et des barres, autour du bras ou de la cuisse ; se répète en largeur"""
+    T=T_(W,H,NOIR,rx=True); k=2*c; n=W//(8*k); T.px([l for l in CLE],0,4*c,k,NOIR,repete=True); T.px(['#'],0,0,k,NOIR,repete=True); T.px(['#'],0,H-2*k,k,NOIR,repete=True); T.px(['####..##'],0,H-4*k,k,NOIR,repete=True); T.m*=1; T.ecrit('tatouage',fil=0,brut=True)
+def carquois(W=1024,H=1024,c=16):
+    """le cuir rouge du carquois : deux clés écrues et, entre elles, trois rangs de glyphes vert et or"""
+    T=T_(W,H,ROUGE*.68,rx=True); T.m[:]=1; T.h[:]=.30; R=np.random.default_rng(3)
+    for y in(2*c,H-11*c): T.barre(0,y-c*.6,W,y+7.6*c,NUIT*.9,.4,0); T.px(CLE,0,y,c,CREME*.95,repete=True); [T.barre(0,q,W,q+8,OR,.9,3) for q in(y-c*.9,y+7.6*c)]
+    for j in range(3):
+        for i in range(8):
+            x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
+    T.ecrit('carquois',fil=.05,brut=True)
+if __name__=='__main__':
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tatouage=tatouage,carquois=carquois); [F[k]() for k in(sys.argv[1:] or F)]

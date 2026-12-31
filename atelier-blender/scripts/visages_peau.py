@@ -47,6 +47,13 @@ if 'meches' in R: I=bouche_trou(I,meches(I),5)
 nue=bouche_trou(I,poly(I,R['marque'])) if R['marque'] else I.copy()
 sans=nue.copy()
 if 'fard' in R: nue=bouche_trou(nue,poly(nue,R['fard']))
+def devoile(I,Q,garde,lo,hi,c0,c1,ombre=1.):
+    """une peinture sombre ou verte posée sur la peau : on la relève au ton de la peau d'autour, le grain et le modelé restent. Est peint ce dont l'écart entre deux canaux (c0 - c1) passe sous lo"""
+    F=I.astype(np.float32); d=cv2.GaussianBlur(F,(0,0),1.2); w=1-np.clip((d[...,c0]-d[...,c1]-lo)/(hi-lo),0,1); m=poly(I,[Q])>0; g=cv2.GaussianBlur((poly(I,garde)>0).astype(np.float32),(0,0),2.5) if garde else 0; w=cv2.GaussianBlur((w*m).astype(np.float32),(0,0),1.)*(1-g)
+    B=lambda X,sg:cv2.GaussianBlur(X.astype(np.float32),(0,0),sg); peau_=((w<.03)&(d[...,2]-d[...,0]>38)&(d.mean(-1)>52)&(k==0)&(B((w>.3),4)<.02)).astype(np.float32); moy=lambda p,sg:B(F*p[...,None],sg)/np.maximum(B(p,sg),1e-4)[...,None]   # dehors : la peau d'autour, étendue par-dessous ; dedans : la teinte moyenne de la peinture
+    p=w*(w>.5); r=np.where((B(p,9)>1e-3)[...,None],moy(peau_,30)/np.maximum(moy(p,9),4),1); J=B(F,.6)*np.clip(r,.8,5)*ombre
+    return np.clip(F*(1-w[...,None])+J*w[...,None],0,255).astype(np.uint8)
+for Q in R.get('voile',()): nue=devoile(nue,*Q)
 if R['peinture']:   # la peinture bleue redevient de la peau : même clair-obscur, couleur de la joue
     H=cv2.cvtColor(nue,cv2.COLOR_BGR2HSV); m=((H[...,0]>88)&(H[...,0]<135)&(H[...,1]>38)).astype(np.float32); m=np.clip(cv2.GaussianBlur(cv2.dilate(m,np.ones((5,5))),(0,0),1.5)*1.4,0,1)[...,None]; L=cv2.cvtColor(nue,cv2.COLOR_BGR2LAB).astype(np.float32); z=(m[...,0]<.02)&(k==0); z[:330]=0; z[480:]=0; z[:,:130]=0; z&=(np.arange(I.shape[1])[None]<490)|(np.arange(I.shape[1])[None]>1480)&(np.arange(I.shape[1])[None]<1650); c=np.median(L[z],0); b=m[...,0]>.6; l=L[...,0]; q=np.stack([np.clip((l-l[b].mean())*.95+c[0]*.93,0,255),np.full_like(l,c[1]),np.full_like(l,c[2])],-1); nue=(nue*(1-m)+cv2.cvtColor(q.astype(np.uint8),cv2.COLOR_LAB2BGR)*m).astype(np.uint8)
 Y_,X_=np.mgrid[:I.shape[0],:I.shape[1]].astype(np.float32)
