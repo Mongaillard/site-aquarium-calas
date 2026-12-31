@@ -31,7 +31,7 @@ def monte(p):
         X_,Y_=R[n][:2]
         for dx,dy in(((0,-1),(0,1)) if o=='ns' else ((-1,0),(1,0)) if o else ()): W.paste(I,(X_+dx,Y_+dy))   # un pixel de plus aux bords coupés : le lissage du navigateur ne va pas y chercher le vide
         W.paste(I,(X_,Y_))
-    f=f"{J}assets/{PEUPLES[p]['dossier']}remparts.webp"; W.save(f,quality=88,method=6,exact=False); print(f"remparts: {{ ...bati('assets/{PEUPLES[p]['dossier']}remparts.webp', {W.width}, {W.height}, {W.width/K:.1f}, 0, 0), surDemande: true, planche: '{p}' }}   // {os.path.getsize(f)//1024} Ko",flush=True)
+    f=f"{J}assets/{PEUPLES[p]['dossier']}remparts.webp"; W.save(f,quality=int(os.environ.get('QUALITE',88)),method=6,exact=False); print(f"remparts: {{ ...bati('assets/{PEUPLES[p]['dossier']}remparts.webp', {W.width}, {W.height}, {W.width/K:.1f}, 0, 0), surDemande: true, planche: '{p}' }}   // {os.path.getsize(f)//1024} Ko",flush=True)
     for nom in('mur','portail'):   # les vignettes : un bout de rempart entre deux tours, et son portail
         V_=Image.new('RGBA',(150*K,110*K)); X0,Y0=27*K,88*K
         def met(n,dx,dy): I,ax,ay,_=Q[n]; V_.alpha_composite(I,(X0+dx*K-ax,Y0+dy*K-ay))

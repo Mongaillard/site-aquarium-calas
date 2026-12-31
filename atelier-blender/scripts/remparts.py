@@ -255,7 +255,7 @@ def caches(peuple,sc):
 if __name__=='__main__':
     peuple=sys.argv[1]; fils=int(sys.argv[2]) if len(sys.argv)>2 else 2; ech=int(sys.argv[3]) if len(sys.argv)>3 else 64; mot=sys.argv[4] if len(sys.argv)>4 else ''
     from batiments import masque; garde=(lambda n:any(n.startswith(m) for m in mot.split(','))) if mot else None
-    from vivant import matieres_vives; matieres_batis(); matieres_vives(); PEUPLES[peuple]['matieres'](); sc=eclaire(ech,fils); appoint(); soleil_de_face(sc); sc.cycles.max_bounces=5; F=photos(peuple); rend(peuple,sc,F,None,'',garde)
+    from vivant import matieres_vives; matieres_batis(); matieres_vives(); PEUPLES[peuple]['matieres'](); sc=eclaire(ech,fils); sc.cycles.use_denoising=bool(os.environ.get('NET')); appoint(); soleil_de_face(sc); sc.cycles.max_bounces=5; F=photos(peuple); rend(peuple,sc,F,None,'',garde)
     if ech<24: sys.exit()
     rend(peuple,sc,caches(peuple,sc),None,'',garde)
     masque('',X.equipe); sc.view_settings.view_transform='Raw'; sc.view_settings.look='None'; sc.cycles.samples=12; sc.cycles.max_bounces=0; sc.world.node_tree.nodes['Background'].inputs[1].default_value=0; rend(peuple,sc,F,None,'-equipe',garde); print('FINI',peuple,flush=True)
