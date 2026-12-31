@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { BUILDING_TYPES, UNIT_TYPES } from '../js/config.js';
 import { degonfler, demeler, PAS_TOIT, toitsDe } from '../js/modele360.js';
+import { tendre } from '../outils/tendre.mjs';
 import { INCLINAISON, Tour } from '../js/tour.js';
 
 const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -95,6 +96,22 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
     check(`${kit} : les huit battants ont leurs gonds et s'ouvrent`, gonds.length === 8 && gonds.every(([x, z, , , a]) => Math.hypot(x, z) > 0.8 && Math.abs(a) > 1.5), JSON.stringify(r.gonds));
   }
   check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 4.3e6 && poids < 131e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
+}
+
+console.log('\n--- La même forme, plus courte (la page partagée) ---');
+{
+  // Un bâtiment, un rempart (ses pièces se prennent au numéro), une bête (ses os), un arbre (son feuillage) : relus de l'écriture tendue, ils sont les mêmes.
+  const memes = (a, b, marge = 0) => !a === !b && (!a || (a.length === b.length && a.every((v, i) => Math.abs(v - b[i]) <= marge)));
+  const facettes = (l) => { const s = []; for (let i = 0; l && i < l.length; i += 3) { const [a, b, c] = [l[i], l[i + 1], l[i + 2]]; s.push((a < b && a < c ? [a, b, c] : b < c ? [b, c, a] : [c, a, b]).join()); } return s.sort().join(' '); };
+  const faux = []; let avant = 0, apres = 0;
+  for (const nom of ['maison', 'remparts', 'cerf', 'chene-0', 'mor-barque']) {
+    const r = registre[nom], o = fs.readFileSync(path.join(JEU, 'assets/vue360', `${nom}.bin`)), { octets, tendu } = tendre(o, r), a = demeler(zlib.inflateSync(o), r), b = demeler(zlib.inflateSync(octets), { ...r, tendu });
+    avant += o.length; apres += octets.length;
+    if (!memes(a.facettes, b.facettes) || !memes(a.points, b.points) || !memes(a.places, b.places, r.os ? 0 : 33) || !(r.loins ? memes(a.legeres, b.legeres) : facettes(a.legeres) === facettes(b.legeres)) || !['attaches', 'parts', 'cotes'].every((c) => memes(a[c], b[c]))) faux.push(nom);
+    try { demeler(zlib.inflateSync(octets).subarray(0, -1), { ...r, tendu }); faux.push(`${nom} : coupé, il passe`); } catch { /* refusé : bien */ }
+  }
+  check('mêmes facettes, mêmes points, mêmes os ; les places à un centième d’homme près', faux.length === 0, faux.join(', '));
+  check('… pour un quart de poids en moins, au moins', apres < 0.75 * avant, `${(100 * (1 - apres / avant)).toFixed(0)} %`);
 }
 
 console.log('\n--- Le chargement ---');

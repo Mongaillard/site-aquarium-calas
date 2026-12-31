@@ -83,7 +83,9 @@ export function degonfler(e) {
   return s.subarray(0, n);
 }
 
-export function demeler(o, { n, i: m, loin = 0, os = 0 }) {
+export function demeler(o, r) {
+  if (r.tendu) return detendre(o, r);
+  const { n, i: m, loin = 0, os = 0 } = r;
   if (o.length !== 10 * n + 3 * m + 3 * loin + (os ? 11 * n : 0)) throw new Error('modèle illisible');
   const places = new Uint16Array(n * 4), points = new Uint16Array(n * 2);
   FINS.forEach((fin, c) => {
@@ -94,25 +96,132 @@ export function demeler(o, { n, i: m, loin = 0, os = 0 }) {
       vers[i * pas + rang] = v * k;
     }
   });
-  // Chaque sommet est cité pour la première fois dans l'ordre : on n'écrit que « combien en arrière ».
-  const facettes = new (n < 65536 ? Uint16Array : Uint32Array)(m), d = 10 * n;
-  for (let i = 0, haut = 0; i < m; i++) {
-    const v = haut - (o[d + i] | (o[d + m + i] << 8) | (o[d + 2 * m + i] << 16));
-    facettes[i] = v;
-    if (v === haut) haut++;
-  }
+  const d = 10 * n, facettes = facettesDe(o, d, m, n);
   // La liste courte (atelier-blender/vue-360/allege.mjs) : les mêmes sommets, bien moins de facettes, pour le lointain.
   // (Chez une bête ou une troupe, elle vient tout au bout, après ses os.)
-  const legeres = loin ? new facettes.constructor(loin) : null, q = d + 3 * m + (os ? 11 * n : 0);
+  const legeres = loin ? loinDe(o, d + 3 * m + (os ? 11 * n : 0), loin, facettes) : null;
+  if (!os) return { places, points, facettes, legeres };
+  return { places, points, facettes, legeres, ...ossatureDe(o, d + 3 * m, n) };
+}
+
+/** La liste de loin, chaque sommet par son écart au précédent. */
+function loinDe(o, q, loin, facettes) {
+  const legeres = new facettes.constructor(loin);
   for (let i = 0, v = 0; i < loin; i++) {
     const e = o[q + i] | (o[q + loin + i] << 8) | (o[q + 2 * loin + i] << 16);
     v += e & 1 ? -((e + 1) >> 1) : e >> 1;
     legeres[i] = v;
   }
-  if (!os) return { places, points, facettes, legeres };
-  // Une bête, une troupe (atelier-blender/scripts/betes360.py) : pour chaque sommet, ses quatre os, la part de chacun, et le côté où il regarde.
-  const suite = (c, k, vers) => { for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) vers[i * k + j] = o[d + 3 * m + (c + j) * n + i]; return vers; };
-  return { places, points, facettes, legeres, attaches: suite(0, 4, new Uint8Array(n * 4)), parts: suite(4, 4, new Uint8Array(n * 4)), cotes: suite(8, 3, new Int8Array(n * 3)) };
+  return legeres;
+}
+
+/** Chaque sommet est cité pour la première fois dans l'ordre : on n'écrit que « combien en arrière ». */
+function facettesDe(o, d, m, n) {
+  const facettes = new (n < 65536 ? Uint16Array : Uint32Array)(m);
+  for (let i = 0, haut = 0; i < m; i++) {
+    const v = haut - (o[d + i] | (o[d + m + i] << 8) | (o[d + 2 * m + i] << 16));
+    facettes[i] = v;
+    if (v === haut) haut++;
+  }
+  return facettes;
+}
+
+/** Une bête, une troupe (atelier-blender/scripts/betes360.py) : pour chaque sommet, ses quatre os, la part de chacun, et le côté où il regarde. */
+function ossatureDe(o, d, n) {
+  const suite = (c, k, vers) => { for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) vers[i * k + j] = o[d + (c + j) * n + i]; return vers; };
+  return { attaches: suite(0, 4, new Uint8Array(n * 4)), parts: suite(4, 4, new Uint8Array(n * 4)), cotes: suite(8, 3, new Int8Array(n * 3)) };
+}
+
+// ---- Le même modèle, tendu : l'écriture de la page partagée (outils/tendre.mjs), un cinquième plus légère. Les facettes d'abord ; un point déjà
+// cité ailleurs n'est pas récrit ; et la place de chacun dans l'image se devine d'après la forme : on n'écrit que l'écart, presque toujours nul.
+
+/**
+ * Où tombe dans l'image chaque sommet nouveau ? L'image est cousue à l'échelle : une facette y garde sa forme. `X` : les sommets, en mètres ; `U`, `V` : leurs
+ * places dans l'image. Pour chacun, dans l'ordre, appelle `suite(sommet, cas, u, v)`, qui doit avoir rempli `U` et `V` en rendant la main. Cas 0 : premier d'une
+ * pièce, rien à deviner ; 1 : un voisin connu, on reprend le sens d'une facette récente tournée comme lui ; 2 : deux voisins connus, tout est dit.
+ * (Écrire et relire passent par ici : seulement des calculs que tous les moteurs font pareil, au dernier chiffre.)
+ */
+export function devinerPoints(T, m, X, U, V, suite) {
+  const K = 24, B = new Float64Array(K * 9), borne = (v) => Math.max(-8192, Math.min(8192, Math.round(v)));
+  let haut = 0, bases = 0;
+  for (let t = 0; t < m; t += 3) {
+    if (T[t] < haut && T[t + 1] < haut && T[t + 2] < haut) continue;
+    const a0 = T[t] * 3, a1 = T[t + 1] * 3, a2 = T[t + 2] * 3, ax = X[a1] - X[a0], ay = X[a1 + 1] - X[a0 + 1], az = X[a1 + 2] - X[a0 + 2], bx = X[a2] - X[a0], by = X[a2 + 1] - X[a0 + 1], bz = X[a2 + 2] - X[a0 + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= l; ny /= l; nz /= l;
+    for (let j = 0; j < 3; j++) {
+      const v = T[t + j]; if (v !== haut) continue;
+      const p = T[t + (j + 1) % 3], q = T[t + (j + 2) % 3], v3 = v * 3;
+      if (p < haut && q < haut) {
+        const p3 = p * 3, q3 = q * 3, ex = X[q3] - X[p3], ey = X[q3 + 1] - X[p3 + 1], ez = X[q3 + 2] - X[p3 + 2], dx = X[v3] - X[p3], dy = X[v3 + 1] - X[p3 + 1], dz = X[v3 + 2] - X[p3 + 2], e2 = ex * ex + ey * ey + ez * ez || 1e-12;
+        const le = (ex * dx + ey * dy + ez * dz) / e2, tr = Math.sqrt(Math.max(0, (dx * dx + dy * dy + dz * dz) / e2 - le * le)), eu = U[q] - U[p], ev = V[q] - V[p];
+        suite(v, 2, borne(U[p] + le * eu + tr * ev), borne(V[p] + le * ev - tr * eu));
+      } else if (p < haut || q < haut) {
+        const c = p < haut ? p : q, c3 = c * 3, dx = X[v3] - X[c3], dy = X[v3 + 1] - X[c3 + 1], dz = X[v3 + 2] - X[c3 + 2]; let mieux = -2, x = -1;
+        for (let s = bases - 1; s >= 0 && s >= bases - K; s--) { const y = s % K * 9, f = B[y] * nx + B[y + 1] * ny + B[y + 2] * nz; if (f > mieux + 0.02) { mieux = f; x = y; } }
+        suite(v, 1, x < 0 ? U[c] : borne(U[c] + B[x + 3] * dx + B[x + 4] * dy + B[x + 5] * dz), x < 0 ? V[c] : borne(V[c] + B[x + 6] * dx + B[x + 7] * dy + B[x + 8] * dz));
+      } else suite(v, 0, haut ? U[haut - 1] : 0, haut ? V[haut - 1] : 0);
+      haut++;
+    }
+    // Le sens de cette facette : d'un pas dans l'espace, combien dans l'image ?
+    const a = ax * ax + ay * ay + az * az, b = ax * bx + ay * by + az * bz, c = bx * bx + by * by + bz * bz, D = a * c - b * b;
+    if (!(D > 1e-10)) continue;
+    const y = bases++ % K * 9; B[y] = nx; B[y + 1] = ny; B[y + 2] = nz;
+    for (let k = 0; k < 2; k++) { const W = k ? V : U, w1 = W[T[t + 1]] - W[T[t]], w2 = W[T[t + 2]] - W[T[t]], f = (w1 * c - w2 * b) / D, g = (w2 * a - w1 * b) / D; B[y + 3 + 3 * k] = f * ax + g * bx; B[y + 4 + 3 * k] = f * ay + g * by; B[y + 5 + 3 * k] = f * az + g * bz; }
+  }
+}
+
+/** Les sommets en mètres, d'après leurs nombres entiers (trois par sommet, de 0 à 8191). */
+export const enMetres = (P, { n, min, max }) => { const X = new Float64Array(3 * n); for (let i = 0; i < 3 * n; i++) X[i] = P[i] / FINS[i % 3] * (max[i % 3] - min[i % 3]); return X; };
+
+/** Un sommet connu de la facette qui cite celui-ci pour la première fois, ou le dernier point écrit : de là part l'écart de sa place. */
+export const voisinsDe = (T, m, n) => {
+  const connu = new Int32Array(n), cas = [0, 0, 0]; let haut = 0;
+  for (let t = 0; t < m; t += 3) for (let j = 0; j < 3; j++) {
+    if (T[t + j] !== haut) continue;
+    const p = T[t + (j + 1) % 3], q = T[t + (j + 2) % 3];
+    connu[haut] = p < haut ? p : q < haut ? q : -1; cas[(p < haut) + (q < haut)]++; haut++;
+  }
+  if (haut !== n) throw new Error('modèle illisible');
+  return { connu, cas };
+};
+
+function detendre(o, r) {
+  const { n, i: m, loin = 0, os = 0, tendu } = r, ecart = (e) => (e & 1 ? -((e + 1) >> 1) : e >> 1), quatre = (i) => o[i] | (o[i + 1] << 8) | (o[i + 2] << 16) | (o[i + 3] << 24);
+  const neufs = quatre(0), autres = quatre(4), bout = 8 + 3 * m + (os ? 11 * n : 0) + (r.loins ? 3 * loin : loin ? Math.ceil(m / 24) + 9 * autres : 0) + 3 * n + 6 * neufs + 4 * n;
+  if (o.length !== bout) throw new Error('modèle illisible');
+  let q = 8;
+  const facettes = facettesDe(o, q, m, n); q += 3 * m;
+  const ossature = os ? ossatureDe(o, q, n) : null; q += os ? 11 * n : 0;
+  // La liste de loin : lesquelles des grandes facettes elle garde, une par bit, puis les siennes. (Un rempart y prend ses pièces au numéro, `loins` : la sienne reste dans l'ordre.)
+  let legeres = null;
+  if (r.loins) { legeres = loinDe(o, q, loin, facettes); q += 3 * loin; } else if (loin) {
+    legeres = new facettes.constructor(loin); let g = 0;
+    for (let t = 0; t < m / 3; t++) if (o[q + (t >> 3)] & (1 << (t & 7))) { legeres[g++] = facettes[3 * t]; legeres[g++] = facettes[3 * t + 1]; legeres[g++] = facettes[3 * t + 2]; }
+    q += Math.ceil(m / 24);
+    if (g + 3 * autres !== loin) throw new Error('modèle illisible');
+    const N = autres, lire = (k, i) => o[q + k * N + i] | (o[q + (3 + k) * N + i] << 8) | (o[q + (6 + k) * N + i] << 16);
+    for (let i = 0, a = 0; i < N; i++) { a += lire(0, i); legeres[g++] = a; legeres[g++] = a + lire(1, i); legeres[g++] = a + lire(2, i); }
+    q += 9 * N;
+  }
+  // Les places : combien de points neufs en arrière (0 : il est neuf), puis les neufs.
+  const { connu, cas } = voisinsDe(facettes, m, n), P = new Int32Array(3 * n), qui = new Int32Array(neufs), f = q + 3 * n;
+  for (let i = 0, k = 0; i < n; i++) {
+    const d = o[q + i] | (o[q + n + i] << 8) | (o[q + 2 * n + i] << 16);
+    if (d) { const de = qui[k - d] * 3; P[3 * i] = P[de]; P[3 * i + 1] = P[de + 1]; P[3 * i + 2] = P[de + 2]; continue; }
+    const de = connu[i] >= 0 ? connu[i] : k ? qui[k - 1] : -1;
+    for (let c = 0; c < 3; c++) P[3 * i + c] = (de < 0 ? 0 : P[3 * de + c]) + tendu * ecart(o[f + 2 * c * neufs + k] | (o[f + (2 * c + 1) * neufs + k] << 8));
+    qui[k++] = i;
+  }
+  q = f + 6 * neufs;
+  // Les places dans l'image : une suite par cas, ses écarts en deux moitiés.
+  const U = new Int32Array(n), V = new Int32Array(n), debut = [q, q + 4 * cas[0], q + 4 * (cas[0] + cas[1])], lu = [0, 0, 0];
+  devinerPoints(facettes, m, enMetres(P, r), U, V, (v, k, u, w) => {
+    const d = debut[k], N = cas[k], i = lu[k]++;
+    U[v] = u + ecart(o[d + i] | (o[d + N + i] << 8)); V[v] = w + ecart(o[d + 2 * N + i] | (o[d + 3 * N + i] << 8));
+  });
+  const places = new Uint16Array(4 * n), points = new Uint16Array(2 * n);
+  for (let i = 0; i < n; i++) { for (let c = 0; c < 3; c++) places[4 * i + c] = P[3 * i + c] * (65535 / FINS[c]); points[2 * i] = U[i] * (65535 / FINS[3]); points[2 * i + 1] = V[i] * (65535 / FINS[4]); }
+  return { places, points, facettes, legeres, ...ossature };
 }
 
 /**
