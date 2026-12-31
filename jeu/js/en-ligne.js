@@ -168,6 +168,7 @@ export class Salon {
         break;
       default:
         if (!this.partie) return;
+        if (m.m === 't' && m.t > this.partie.recus) { this.perdre(null); return; }   // (un trou dans les tours : on rouvre la connexion, le relais renverra ce qui manque)
         this.partie.recevoir(m);
         if (m.m === 'journal' && Number.isInteger(m.n)) this.partie.renouer(m.n);
         if (m.m !== 't') this.dire('partie', m);
@@ -199,6 +200,7 @@ export class Salon {
     // (Remplacé, parti, refusé : il n'y a plus rien à reprendre. Ouvert sur un autre appareil : c'est l'autre qui garde la place.)
     if (pourquoi !== 'injoignable') this.oublier();
     if (this.prise) { const { prise } = this; this.prise = null; prise.onclose = prise.onmessage = null; try { prise.close(1000); } catch { /* déjà */ } }
+    if (this.partie && !this.partie.verdict) this.partie.rompue = pourquoi;   // (elle continue sans nous : le monde d'ici s'arrête là)
     this.dire('fini', pourquoi);
   }
 }

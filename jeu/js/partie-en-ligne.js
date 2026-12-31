@@ -85,6 +85,7 @@ export class PartieEnLigne {
     this.enAttente = null;        // qui l'on attend : { qui: [{ place, present, reste }], depuis }
     this.partie = false;          // le relais a-t-il donné le départ ?
     this.divergence = null;
+    this.rompue = null;           // le relais nous a sortis du salon en pleine partie : pourquoi (js/en-ligne.js, finir)
     this.finie = null;            // ce que nous avons dit au relais de la fin
     this.verdict = null;          // … et ce qu'il en dit, lui
     this.empreintes = [];         // les nôtres : [tour, empreinte]
@@ -98,7 +99,7 @@ export class PartieEnLigne {
   /** Pas reçus et pas encore joués. */
   get avance() { return (this.recus - this.tour) * PAS_PAR_TOUR - this.pas; }
   /** La partie est-elle arrêtée pour de bon, ici ? */
-  get arretee() { return !!this.divergence || !!(this.world && this.world.gameOver); }
+  get arretee() { return !!this.divergence || !!this.rompue || !!(this.world && this.world.gameOver); }
 
   // --- Ce qui arrive du relais ------------------------------------------------
 

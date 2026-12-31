@@ -9,7 +9,8 @@ import { Hasard, ordreAuHasard } from './au-hasard.mjs';
 /** Une WebSocket qui traîne : chaque message met `latence` ± `gigue` millisecondes (de jeu) à passer, sans jamais en doubler un autre. */
 export function priseLente(adresse, { latence, gigue, allure, hasard }) {
   const ws = new WebSocket(adresse), prise = { get readyState() { return ws.readyState; }, onopen: null, onmessage: null, onclose: null };
-  const file = () => { let libre = 0; return (f) => { const t = Date.now(), quand = Math.max(libre, t + (latence + (hasard.suivant() ** 3) * gigue) / allure); libre = quand; setTimeout(f, quand - t); }; };
+  // (Une file : à chaque échéance, le plus ancien passe — deux minuteries de même heure peuvent sonner dans le désordre.)
+  const file = () => { let libre = 0; const en = []; return (f) => { const t = performance.now(), quand = Math.max(libre, t + (latence + (hasard.suivant() ** 3) * gigue) / allure); libre = quand; en.push(f); setTimeout(() => en.shift()(), quand - t); }; };
   const aller = file(), retour = file();
   ws.onopen = () => prise.onopen?.();
   ws.onmessage = (e) => retour(() => prise.onmessage?.({ data: e.data }));

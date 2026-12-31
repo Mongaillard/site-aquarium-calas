@@ -43,16 +43,18 @@ console.log('=== En ligne ===\n--- Un contre un, jusqu’au bout ---');
     const o = c.salon.octets;
     console.log(`        ${c.nom} : par minute ${(o.recus / minutes / 1024).toFixed(1)} Ko et ${Math.round(o.messagesRecus / minutes)} messages reçus, ${(o.envoyes / minutes / 1024).toFixed(1)} Ko et ${Math.round(o.messagesEnvoyes / minutes)} envoyés ; un ordre revient en ${Math.round(mediane(p.mesures.delais))} ms (95 % sous ${Math.round(centile(p.mesures.delais, 0.95))}) ; avance gardée ${p.voulue} pas, ${p.mesures.famines} famines ; ${(c.calcul / Math.max(1, c.pas)).toFixed(2)} ms par pas`);
   }
-  const d = dossiers[dossiers.length - 1], t = performance.now(), r = rejouer(d);
-  check('son dossier, rejoué, donne le même gagnant et les mêmes empreintes', r.conforme && r.comparees > 50, `${(JSON.stringify(d).length / 1024).toFixed(1)} Ko, ${r.comparees} empreintes, rejouée en ${((performance.now() - t) / 1000).toFixed(1)} s`);
-  const triche = JSON.parse(JSON.stringify(d)); triche.resultat.gagnant = 1 - d.resultat.gagnant;
-  check('… et un résultat maquillé ne passe pas', !rejouer(triche).conforme);
+  const d = dossiers[dossiers.length - 1];
   // La revanche, dans le même salon ; puis l'un des deux se rend.
   bo.salon.pret(true); await attendre(() => ana.salon.vue.joueurs[1]?.pret); ana.salon.commencer();
   check('la revanche : même salon, nouvelle carte', await attendre(() => ana.partie !== a && bo.partie !== b && ana.partie.partie && ana.w.time > 3) && ana.w.seed !== d.graine && ana.salon.code === d.salon);
   bo.partie.donner({ type: 'quitter', place: 1 });
   check('l’un se rend : l’autre gagne, chez les deux', await attendre(() => ana.partie.verdict && bo.partie.verdict) && ana.w.gameOver.victory === true && bo.w.gameOver.victory === false && ana.partie.verdict.gagnant === 0);
   ana.arreter(); bo.arreter();
+  // (Le rejeu tient la machine quelques secondes, relais compris : il attend que tout le monde soit parti.)
+  const t = performance.now(), r = rejouer(d);
+  check('son dossier, rejoué, donne le même gagnant et les mêmes empreintes', r.conforme && r.comparees > 50, `${(JSON.stringify(d).length / 1024).toFixed(1)} Ko, ${r.comparees} empreintes, rejouée en ${((performance.now() - t) / 1000).toFixed(1)} s`);
+  const triche = JSON.parse(JSON.stringify(d)); triche.resultat.gagnant = 1 - d.resultat.gagnant;
+  check('… et un résultat maquillé ne passe pas', !rejouer(triche).conforme);
 }
 
 console.log('--- À quatre, avec tout ce qui peut arriver ---');
