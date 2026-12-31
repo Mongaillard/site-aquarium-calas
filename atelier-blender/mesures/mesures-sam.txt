@@ -12,3 +12,5 @@ samourais/camp-bucherons: bati('assets/samourais/camp-bucherons.webp', 379, 302,
 samourais/camp-mineurs: bati('assets/samourais/camp-mineurs.webp', 377, 294, 125.7, 159, 192)   // 37 Ko ; monte à 64.1 px, descend à 33.9 px, déborde de 52.9 / 72.8 px
 samourais/ferme: bati('assets/samourais/ferme.webp', 353, 281, 117.7, 162, 177)   // 39 Ko ; monte à 59.1 px, descend à 34.6 px, déborde de 53.9 / 63.8 px
 samourais/champ: bati('assets/samourais/champ.webp', 367, 250, 122.3, 174, 145)   // 3 cases, 99 Ko
+samourais/chantier-grand: bati('assets/samourais/chantier-grand.webp', 486, 366, 162.0, 242, 213)   // 3 cases, 150 Ko
+samourais/chantier-petit: bati('assets/samourais/chantier-petit.webp', 336, 254, 112.0, 163, 150)   // 3 cases, 81 Ko
