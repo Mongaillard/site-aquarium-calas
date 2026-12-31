@@ -522,7 +522,7 @@ l'épargne et forme ce qu'elle peut.
 
 Un joueur a écrit : « quand je fais des parties contre l'ordi, je perds à chaque fois ». La mesure
 lui a donné raison (tableau plus bas). L'ordinateur a donc un **cran**, de 0 — la force choisie, ou
-celle de la ligue — à 6. Il monte de 1, puis 2, puis 2 à chaque défaite de suite, et redescend de 1 à
+celle de la ligue — à 8. Il monte de 1, puis 2, puis 2 à chaque défaite de suite, et redescend de 1 à
 chaque victoire ; jamais sous zéro : gagner ne rend pas l'ordinateur plus fort que ce qu'on a choisi.
 À chaque cran il récolte et forme ses soldats moins vite, s'accorde moins d'ouvriers, attend davantage
 avant et entre ses vagues, qui grossissent moins. Il pense et se bat comme avant, et ses troupes ont
@@ -565,6 +565,10 @@ montée depuis la première ligue après.
 Ce tableau partait du cran 2. Le départ est passé au cran 3 ensuite : la toute première Escarmouche d'un
 débutant, en Facile, se gagne 42 fois sur cent au lieu de 17 (24 parties par case), et celle d'un joueur
 ordinaire presque toujours ; une victoire suffit à redescendre d'un cran.
+
+Les crans 7 et 8 sont venus après : sur une échelle arrêtée à 6, un débutant sur six perdait encore neuf
+Escarmouches d'affilée. Avec eux (douze débutants, vingt parties chacun), personne n'en perd plus de quatre
+de suite, et ils en gagnent 54 % en Facile, 49 % en Normal.
 
 Pourquoi il perdait : en Escarmouche, le débutant était **rasé** (neuf défaites sur dix en Normal) — la
 première attaque arrive à 1 min 22, quand il a un seul soldat ; en Express, on est battu **au score**, au bout

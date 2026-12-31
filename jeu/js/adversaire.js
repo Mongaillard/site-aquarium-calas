@@ -47,6 +47,9 @@ export const ADVERSAIRE = {
     { recolte: 60, formation: 50, ouvriers: 8, delai: 280, pas: 40, treve: 100 },
     { recolte: 50, formation: 42, ouvriers: 10, delai: 350, pas: 30, treve: 120 },
     { recolte: 42, formation: 35, ouvriers: 12, delai: 430, pas: 25, treve: 140 },
+    // (Les deux derniers ne servent qu'à qui a perdu cinq ou six fois de suite : ils arrêtent les longues séries.)
+    { recolte: 34, formation: 27, ouvriers: 14, delai: 520, pas: 20, treve: 160 },
+    { recolte: 26, formation: 20, ouvriers: 16, delai: 620, pas: 20, treve: 180 },
   ],
   ouvriersMin: 8,
   defaites: [1, 2, 2],

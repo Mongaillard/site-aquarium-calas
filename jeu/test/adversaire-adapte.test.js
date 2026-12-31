@@ -39,7 +39,8 @@ console.log('=== La marche des crans ===');
   const zero = { cran: 0, serie: 0 };
   check('des défaites de suite montent les crans, de plus en plus vite', depuis(zero, 'defaite').cran >= 1
     && depuis(zero, 'defaite', 'defaite').cran - depuis(zero, 'defaite').cran >= depuis(zero, 'defaite').cran, ['defaite', 'defaite', 'defaite'].map((_, i, l) => depuis(zero, ...l.slice(0, i + 1)).cran).join(', '));
-  check('… trois défaites de suite mènent au dernier cran ou presque', depuis(zero, 'defaite', 'defaite', 'defaite').cran >= DERNIER - 1);
+  check('… trois défaites de suite mènent au-delà de la mi-échelle, cinq au dernier cran', depuis(zero, 'defaite', 'defaite', 'defaite').cran > DERNIER / 2 && depuis(zero, ...Array(5).fill('defaite')).cran === DERNIER,
+    [3, 5].map((n) => depuis(zero, ...Array(n).fill('defaite')).cran).join(', '));
   check('… jamais plus haut que le dernier', depuis(zero, ...Array(12).fill('defaite')).cran === DERNIER);
   check('des victoires les redescendent', depuis({ cran: 4, serie: -3 }, 'victoire').cran < 4 && depuis({ cran: 4, serie: -3 }, 'victoire', 'victoire', 'victoire', 'victoire').cran === 0);
   check('… jamais sous zéro : gagner ne rend pas l’ordinateur plus fort que ce qu’on a choisi', depuis(zero, ...Array(9).fill('victoire')).cran === 0);
