@@ -59,6 +59,18 @@ def rend_lueurs(nom,D,sortie=None,qualite=88):
     k=(C>=2)*(petit[:,3]>=215)*np.clip((T[:,1]/np.maximum(T[:,0],1)-1.08)/.12,0,1)*np.clip((T[:,1]/np.maximum(T[:,2],1)-1.03)/.10,0,1)*np.clip((T[:,1]-85)/45,0,1)*np.clip((T[:,1]/np.maximum(petit[:,1],1)-1.15)/.35,0,1)
     z=lambda x:nd.zoom(x.reshape(cote,cote),p,order=1,mode='nearest',grid_mode=True); K=z(k)[...,None]; n=np.maximum(z(k),1e-3); but=np.stack([z(T[:,e]*k)/n for e in range(3)],2); B=img.copy(); B[...,:3]=B[...,:3]*(1-K)+borne(but*1.12)*K
     Image.fromarray(np.clip(B,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((k>.5).mean()),4)
+def repeint(nom,D,tete=None,sortie=None,qualite=88,part=.85,cote=512):
+    """un géant se voit de si près que sa peinture, cuite sur des poils et des mèches simplifiés, grouille : là où les planches sont sûres d'elles, ce sont elles qui le peignent ; sa tête (l'os `tete`) en entier, ce qu'elles n'ont pas vu prenant la couleur de ce qu'elles ont vu à côté. (Pour un homme, plus petit, on n'y gagne rien.)"""
+    from scipy.spatial import cKDTree
+    m=lit(nom,D); V,_,C,Q=releve_(m,nom,K=5,cote=cote); n=np.maximum(C,1); T=V/n[:,None]; B=borne(T); sd=np.sqrt(np.maximum(Q/n-np.minimum(T.mean(1),255)**2,0)); img=m['image'].astype(float); p=img.shape[0]//cote; z=lambda x:nd.zoom(x,p,order=1,mode='nearest',grid_mode=True)
+    def pose_(but,k,flou,detail):
+        g=img[...,:3].mean(2); fin=np.clip(g-nd.gaussian_filter(g,flou),-45,45)[...,None]*detail; K=z(k)[...,None]; img[...,:3]=img[...,:3]*(1-K)+(np.stack([z(but[...,e]) for e in range(3)],2)+fin)*K
+    k=(np.clip((C-1.5)/2,0,1)*np.clip(1.4-sd/38,0,1)).reshape(cote,cote)*(nd.uniform_filter((C>=2).reshape(cote,cote).astype(float),3)>.5); w=nd.gaussian_filter(k,.7); pose_(np.stack([nd.gaussian_filter(B[:,e].reshape(cote,cote)*k,.7)/np.maximum(w,1e-4) for e in range(3)],2),np.minimum(w,k)*part,2.,.45)
+    if tete is not None:
+        X=m['uv']*cote; F,W=trame(X,np.zeros(len(X)),m['T'],cote,cote); G,U=trame(X*[1,-1]+[0,cote],np.zeros(len(X)),m['T'],cote,cote); G=G.reshape(cote,cote)[::-1].ravel(); U=U.reshape(cote,cote,3)[::-1].reshape(-1,3); F,W=np.where(F>=0,F,G),np.where((F>=0)[:,None],W,U); f=m['T'][np.maximum(F,0)]
+        h=(F>=0)*((((m['at']==tete)*m['pa']).sum(1))[f]*W).sum(1); P=(m['P'][f]*W[...,None]).sum(1); vu=(C>=3)&(h>.3); a=np.nonzero(h>.05)[0]; d,i=cKDTree(P[vu]).query(P[a],k=12,distance_upper_bound=.2); ok=np.isfinite(d); g=np.exp(-(np.where(ok,d,9)/np.where(vu[a],.006,.02)[:,None])**2)+1e-9*ok
+        but=np.zeros((cote*cote,3)); but[a]=(B[vu][np.minimum(i,vu.sum()-1)]*g[...,None]).sum(1)/np.maximum(g.sum(1),1e-12)[:,None]; k=np.zeros(cote*cote); k[a]=ok.any(1)*np.clip((h[a]-.05)/.4,0,1); k=k.reshape(cote,cote); l,e=nd.distance_transform_edt(k<=0,return_indices=True); k=np.where(k>0,k,k[e[0],e[1]]*(l<=3)*(F.reshape(cote,cote)<0)); pose_(but.reshape(cote,cote,3)[e[0],e[1]],k,3.,.30)
+    Image.fromarray(np.clip(img,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True)
 def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote,gestes=GESTES+('mort',)*(ENGIN(nom) or nom in GRANDES)); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
     L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); E=np.concatenate([E,places_({**m,'P':m['no']},cote)[1]*1.2],1) if ENGIN(nom) or nom in GRANDES else E; vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
@@ -87,6 +99,9 @@ def tient(nom,D,maxi=286000):
     return q,p()
 if __name__=='__main__':
     D=os.environ.get('DOSSIER') or f'{BASE}/vue360'
+    if os.environ.get('REPEINT'):     # REPEINT=<os de la tête> : un géant repeint d'après ses planches (nor-geant : 18)
+        for nom in sys.argv[1:]: repeint(nom,D,int(os.environ['REPEINT']),os.environ.get('ESSAI')); print(nom,'repeint',flush=True)
+        sys.exit()
     if os.environ.get('LUEURS'):      # LUEURS=1 : la lumière verte entre les planches d'un cercueil
         for nom in sys.argv[1:]: print(nom,'lueurs rendues, part de la peinture :',rend_lueurs(nom,D,os.environ.get('ESSAI')),flush=True)
         sys.exit()
