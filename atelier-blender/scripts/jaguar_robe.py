@@ -62,11 +62,11 @@ def blanchit(C,k,ton=(.50,.445,.375)):
     """le ventre et l'intérieur des pattes : le fauve passe au crème, les taches restent noires"""
     l=C@np.array([.3,.5,.2]); a=st(l,.050,.17)[:,None]; B=np.array(ton)*(.80+.55*np.clip(l,0,.45)[:,None]); return C*(1-k[:,None])+(C*(1-a)+B*a)*k[:,None]
 def robe(P,N,front=.62):
-    x,s,z=P[:,0],-P[:,1],P[:,2]; ax=np.abs(x); nx=N[:,0]*np.sign(np.where(ax<1e-6,1,x)); nf,nz=-N[:,1],N[:,2]; C=rosaces(P,N)
+    x,s,z=P[:,0],-P[:,1],P[:,2]; ax=np.abs(x); nx=N[:,0]*np.sign(np.where(ax<1e-6,1,x)); nf,nz=-N[:,1],N[:,2]; C=rosaces(P,N); cr=st(s,1.00,1.12)*st(z,1.58,1.68); C=C*(1-cr[:,None])+rosaces(P*2.1,N)*cr[:,None]      # au crâne, de petites taches serrées
     p,dp,_=carte('profil'); u,v=S0-E*s-XP,Z0-E*z-YP; pr,vu=lit(p,u,v),st(lit(dp,u,v),1.,9.); w=st(np.abs(nx),.15,.50)*vu*(1-st(z,.60,.80)); C=C*(1-w[:,None])+pr*w[:,None]      # les membres : la même robe dehors et dedans
     ve=np.maximum.reduce([st(-nz,-.10,.80)*(z>.40),st(-nx,-.10,.80)*(1-st(z,.70,1.00))*st(ax,.03,.12),st(s,.45,.80)*st(nf,.20,.95)*(1-st(z,1.25,1.50))*(1-st(ax,.08,.30))]); C=blanchit(C,ve); pi_=.75*(1-st(z,.03,.19))*(1-w*.6); C=C*(1-pi_)[:,None]+pi_[:,None]*(np.array((.56,.44,.315))*(.75+.5*st(z,.02,.16))[:,None])
     p,dp,_=carte('profil'); u,v=S0-E*s-XP,Z0-E*z-YP; w=st(nx,.34,.62)*vu; C=C*(1-w[:,None])+pr*w[:,None]
-    f,df,_=carte('face'); u,v=CX+E*x-XF,Z0-E*z-YP; w=st(nf,.30,.62)*(1-st(nx,front,front+.22)*st(s,1.0,1.1))*(1-st(nx,.45,.70)*(1-st(s,1.0,1.1)))*st(lit(df,u,v),1.,8.)*st(s,.55,.68); return np.clip(C*(1-w[:,None])+lit(f,u,v)*w[:,None],0,1)
+    f,df,_=carte('face'); u,v=CX+E*x-XF,Z0-E*z-YP; fr=st(z,1.60,1.68)*st(s,1.0,1.1); w=(st(nf,.30,.62)*(1-fr)+st(nf,.08,.34)*fr)*(1-st(nx,front,front+.22)*st(s,1.0,1.1))*(1-st(nx,.45,.70)*(1-st(s,1.0,1.1)))*(st(lit(df,u,v),1.,8.)*(1-fr)+st(lit(df,u,v),.5,3.5)*fr)*st(s,.55,.68); return np.clip(C*(1-w[:,None])+lit(f,u,v)*w[:,None],0,1)
 def queue(P):
     p,_,al=carte('profil'); return lit(p,S0-E*-P[:,1]-XP,Z0-E*P[:,2]-YP)
 if __name__=='__main__': cartes(sys.argv[1])

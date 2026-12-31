@@ -158,6 +158,40 @@ def mosaique(W=1024,H=384):
 def tatouage(W=1024,H=512,c=16):
     """la peinture noire du colosse : de grandes clés et des barres, autour du bras ou de la cuisse ; se répète en largeur"""
     T=T_(W,H,NOIR,rx=True); k=2*c; n=W//(8*k); T.px([l for l in CLE],0,4*c,k,NOIR,repete=True); T.px(['#'],0,0,k,NOIR,repete=True); T.px(['#'],0,H-2*k,k,NOIR,repete=True); T.px(['####..##'],0,H-4*k,k,NOIR,repete=True); T.m*=1; T.ecrit('tatouage',fil=0,brut=True)
+def pagne_c(W=520,H=1135):
+    """le grand pagne du colosse : bleu du camp, deux cadres d'or en escalier l'un dans l'autre, les crans du bord, un rang de glyphes au bas"""
+    from PIL import ImageDraw
+    T=T_(W,H,NUIT*1.10); T.m[:]=1; T.h[:]=.22; k=1.745; P=lambda s:[((float(a)-757)*k,(float(b)+39)*k) for a,b in(q.split(',') for q in s.split())]; mi=lambda L:[(W-x,y) for x,y in L]; I=Image.new('L',(W,H),0); d=ImageDraw.Draw(I)
+    def trait(L,w):
+        for (a,b),(c,e) in zip(L[:-1],L[1:]): w2=w/2; d.rectangle([min(a,c)-w2,min(b,e)-w2,max(a,c)+w2,max(b,e)+w2],fill=255)
+    for L in(P('778,-60 778,366 806,366 806,430 851,430 851,476 907,476'),P('831,-60 831,320 871,320 871,366 907,366')): trait(L,20); trait(mi(L),20)
+    for y in(45,152,268):
+        for L in(P(f'778,{y} 800,{y}'),): trait(L,24); trait(mi(L),24)
+    trait(P('907,366 907,410'),52)
+    A=np.asarray(I)>127; q=np.clip(edt(np.pad(A,2))[2:-2,2:-2]/6,0,1); T.c=np.where(A[...,None],OR*.90,T.c); T.h=np.where(A,.42+.45*q,T.h); c=8; G=CLE; y0=int((562+39)*k); T.px(['#'],0,y0-c*3,c,OR*.8,repete=True); T.px(G,0,y0-c,c,OR*.9,repete=True); T.px(['#'],0,y0+c*7,c,OR*.8,repete=True)
+    us=flou(np.random.default_rng(5).normal(0,1,(H,W)),14); us/=us.std(); T.c=np.clip(T.c*(1-.16*np.clip(us,0,2)[...,None]),0,1); T.ecrit('pagne-c',.20)
+def _peint(nom,W,H,L,flouter=1.6):
+    """des traits de peinture, noirs sur rien : [(points, largeur)] ; le bord bave un peu"""
+    from PIL import ImageDraw
+    I=Image.new('L',(W*2,H*2),0); d=ImageDraw.Draw(I)
+    for P,w in L:
+        P=[(x*2,y*2) for x,y in P]; d.line(P,fill=255,width=int(w*2),joint='curve'); [d.rectangle([x-w,y-w,x+w,y+w],fill=255) for x,y in P[1:-1]]
+    a=np.asarray(I.resize((W,H),3),float)/255; R=np.random.default_rng(2); b=flou(R.normal(0,1,(H,W)),3); b/=b.std(); a=np.clip((flou(a,flouter)+.10*b*(a>.02)-.5)*3+.5,0,1); T=T_(W,H,NOIR); T.c[:]=NOIR; Image.fromarray((np.tile(NOIR,(H,W,1))*255).astype('u1')).save(f'{D}/jun-{nom}.png'); Image.fromarray((np.stack([a,a,a*0],-1)*255).astype('u1')).save(f'{D}/jun-{nom}-rel.png'); print(nom,W,H,round(float(a.mean()),3))
+_l=lambda s:[tuple(map(float,q.split(','))) for q in s.split()]
+def peinture_torse():
+    """la peinture de la poitrine et des flancs, à plat devant : cadre de 600 x 480 points de l'image, x 571..1171, y 440..920"""
+    L=[('655,650 655,530 805,530',24),('700,470 712,505',26),('700,606 700,574 748,574 748,600',11),('668,656 596,670 596,745',20),('575,786 628,772',20),('588,712 690,698 690,865 636,865',22),('652,734 652,832',18),('1000,536 1112,548 1126,640',22),('1062,474 1080,506',24),('1068,606 1068,580 1112,580',11),('1094,866 1098,694 1132,704',20),('1108,662 1150,672 1146,760',18)]
+    _peint('peinture-torse',600,480,[([(x-571,y-440) for x,y in _l(s)],w) for s,w in L])
+def peinture_bras():
+    """la peinture du haut des bras, enroulée : 0..512 le tour (256 : devant), 0..512 de l'épaule au coude"""
+    _peint('peinture-bras',512,512,[(_l(s),w) for s,w in(('40,200 470,150',34),('150,250 330,230 330,330',30),('70,250 70,345 190,345',26),('400,215 400,330',26),('440,330 505,330',24))])
+def peinture_cuisse():
+    """la peinture des cuisses, enroulée : 0..512 le tour (256 : devant), 0..512 du haut au genou"""
+    _peint('peinture-cuisse',512,512,[(_l(s),w) for s,w in(('330,20 330,230 250,230',30),('180,20 180,215 90,205',30),('180,130 330,130',26),('60,285 300,290 275,400 60,380',28),('150,345 60,335',24),('395,60 395,260 470,260',28),('360,330 500,330 500,420 400,420',26),('90,440 90,500',18),('20,60 20,200 -20,200',24))])
+def peinture_visage():
+    """les traits de guerre du front et des joues : cadre de 240 x 260 points de l'image du haut, x 737..977, y 80..340"""
+    L=[('806,98 812,122',4),('840,92 846,128',5),('872,92 868,126',5),('900,98 892,122',4),('800,130 914,124',4),('764,186 806,196',3.5),('762,200 808,212',3.5),('770,216 800,228',3),('908,192 936,184',3.5),('904,208 938,198',3.5),('910,226 934,214',3),('772,226 780,262',5),('932,222 926,258',5),('838,268 836,290',4),('852,270 852,294',4),('866,268 868,290',4)]
+    _peint('peinture-visage',480,520,[([((x-737)*2,(y-80)*2) for x,y in _l(s)],w*2) for s,w in L],1.2)
 def carquois(W=1024,H=1024,c=16):
     """le cuir rouge du carquois : deux clés écrues et, entre elles, trois rangs de glyphes vert et or"""
     T=T_(W,H,ROUGE*.68,rx=True); T.m[:]=1; T.h[:]=.30; R=np.random.default_rng(3)
@@ -167,4 +201,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
