@@ -102,29 +102,35 @@ def criniere(A,X,mat,casque=None):
     return [brins(A,'criniere',L_,mt) for L_,mt in zip(S_+[F_],T_+[T_[2]]) if L_]+sourcils(A,poil_('sourcil_j',(.190,.165,.140)),((20,268),(45,258),(80,250),(115,250),(150,266)),8,den(520,80),(.006,.011))
 def toupet(A,X,mat,casque=None):
     """le colosse : cheveux noirs tirés vers un toupet haut serré dans une bague d'or, le bas de la chevelure libre jusqu'aux épaules, de fines plumes sombres au nœud"""
-    vieille=LISIERE['jun-guerrier']; LISIERE['jun-guerrier']=(P_('1574,96 1600,92 1650,100 1690,136 1712,190 1722,248 1726,300 1737,350 1748,330 1758,290 1776,264 1815,246 1850,240 1884,262 1900,310 1895,360 1880,402 1880,440 1900,490 1930,530 1975,548 2300,548 2300,-150 1500,-150'),([0,60,110,140,160,172,180,195],[94,98,122,164,216,262,330,420]),1745)
+    vieille=LISIERE['jun-guerrier']; LISIERE['jun-guerrier']=(P_('1574,96 1600,92 1650,100 1690,136 1712,190 1722,248 1726,300 1737,350 1748,330 1758,290 1776,264 1815,246 1850,240 1884,262 1900,310 1895,360 1880,402 1880,440 1900,490 1930,530 1975,548 2300,548 2300,-150 1500,-150'),([0,50,90,120,145,160,172,184,195],[88,92,101,116,142,170,208,268,360]),1745)
     try: return _toupet(A,X,mat)
     finally: LISIERE['jun-guerrier']=vieille
 def _toupet(A,X,mat):
     bv,E=crane_(A); peau_=A.get('bv_dos') or nue_(A); q_=_lieu(A); s=_ech(A); C0=q_(0,190,1790); d=_nrm(P3(0,.34,1.)); h=bv.ray_cast(V(C0+d*.03),V(d)); no_=np.array(h[0])+d*.004; g_=_nrm(np.cross(d,P3(1,0,0))); R=np.random.default_rng(4); z0=_zone(A); n1,n2=(16,20) if FIN else (8,10); r=.00037/DENSE**.6 if FIN else .0016
     haut=lambda f_,q,dx,p:z0(f_,q,dx,p)&(q[...,1]<330); O=tire(A,bv,mat,haut,no_,C0,den(17000,1500),gonfle=1.5,oreille=E)
-    or_=X.or_; o=revolution('bague',[(20,-6),(27,-6),(29,0),(27,7),(25,12),(27,20),(26,34),(27,46),(25,52),(28,58),(29,66),(26,72),(20,72)],or_,40); o.data.transform(M.Scale(s*2.1,4)); O.append(pose_(o,no_,d,A,haut=P3(0,-1,0))); ja=jade_(); an=[2*pi*i/9 for i in range(9)]; b=[boule_('perle',(27*cos(a),27*math.sin(a),33),1,ja,(6,6,9),2) for a in an]; O+=[pose_((x_.data.transform(M.Scale(s*2.1,4)),x_)[1],no_,d,A,haut=P3(0,-1,0)) for x_ in b]
-    L_=[]; ME=[(2*pi*i/17+R.normal(0,.12),R.uniform(.25,1.)**.6,R.uniform(.80,1.12)) for i in range(17)]; bo=no_+d*s*125      # le toupet : une gerbe qui sort de la bague et retombe tout autour
-    for i in range(den(7000,620)):
-        a_,k_,l_=ME[R.integers(17)]; a=a_+R.normal(0,.13); k=float(np.clip(k_+R.normal(0,.10),0,1.15)); lo=s*l_*R.uniform(250,410); e=P3(cos(a),0,0)+g_*math.sin(a); G=[]; f0=R.uniform(0,6.3); m_=.5+.5*math.sin(a*6+3*k)
-        for w in np.linspace(-.18,1,n2): u=max(w,0); G.append(bo+d*(lo*(w*.80-.72*u**2.2*k*(.7+.5*m_))) + e*(s*46*k+lo*(.16*u+.46*u**1.8)*k*(.65+.5*m_))+e*(s*5*math.sin(u*7+f0)*u*m_))
-        L_.append((np.array(G),r*R.uniform(.8,1.2),float(np.clip(.25+.4*m_+R.normal(0,.16),0,1))))
+    or_=X.or_; o=revolution('bague',[(20,-6),(27,-6),(29,0),(27,7),(25,12),(27,20),(26,34),(27,46),(25,52),(28,58),(29,66),(26,72),(20,72)],or_,40); T_b=M.Diagonal((s*2.7,s*2.7,s*1.35,1.)); bas=no_-d*s*14; o.data.transform(T_b); O.append(pose_(o,bas,d,A,haut=P3(0,-1,0))); ja=jade_(); an=[2*pi*i/9 for i in range(9)]; b=[boule_('perle',(27*cos(a),27*math.sin(a),33),1,ja,(6,6,9),2) for a in an]; O+=[pose_((x_.data.transform(T_b),x_)[1],bas,d,A,haut=P3(0,-1,0)) for x_ in b]
+    L_=[]; bo=bas+d*s*78; nm=13; ME=[]      # le toupet : de grosses mèches lisses qui montent de la bague, s'arquent et retombent tout autour, chacune finit en pointe
+    for i in range(nm): ME.append((2*pi*i/nm+R.normal(0,.16),(1.,.55,.85,.30)[i%4]*R.uniform(.9,1.1),R.uniform(.86,1.16)))
+    for i in range(den(8000,700)):
+        a,k,l_=ME[i%nm]; e=P3(cos(a),0,0)+g_*math.sin(a); f=_nrm(np.cross(d,e)); rr=26*math.sqrt(R.random()); b=R.uniform(0,2*pi); o1,o2=rr*cos(b),rr*math.sin(b); fi=R.uniform(.84,1.); fou=R.random()<.03; G=[]
+        for w in np.linspace(-.16,1,n2):
+            u=max(w,0)*fi; q=(.62+.38*math.sin(pi*min(1,u*1.5)))*max(0.,1-u)**.75*(1+2.2*fou*u)+.05; ro=34*k+(148*k+10)*u**.95; z=l_*150*((3.1*u-(1.75+1.55*k)*u*u) if w>0 else w*1.6)
+            G.append(bo+(d*z+e*(ro+o1*q)+f*(o2*q+9*math.sin(u*3+i%nm)*u))*s)
+        L_.append((np.array(G),r*R.uniform(.8,1.2),float(np.clip(.22+.5*max(0,o1/26)+R.normal(0,.14),0,1))))
     O.append(brins(A,'toupet',L_,mat)); L_=[]
     for p,no,f_,q in _racines(A,lambda f_,q,dx,p:z0(f_,q,dx,p)&(q[...,1]>215),den(12000,1100),np.random.default_rng(6)):      # le bas : libre, derrière l'oreille, jusqu'aux épaules
-        u=_nrm(p-C0); lx=float(np.clip(p[0]/.070,-1,1)); Lx=float(np.clip(lx*R.uniform(.85,1.08)+R.normal(0,.05),-1,1)); al=abs(Lx); mec=math.sin(Lx*15+1.3*math.sin(q[1]*.03)); cp=R.uniform(.05,1)**1.1; b=q_(Lx*152,440,1990-72*al**2); G1=_arc(bv,C0,u,_nrm(b-C0),n1,lambda t:-.0008 if t==0 else (.0010+(.0050+.0050*(mec*.5+.5))*cp)*float(st(t,0,.16))); f0=R.uniform(0,6.3); fin_=436+R.uniform(.60,1.)*(1-.12*mec)*400; Lz=np.linspace(462,fin_,n2); ec=1.08+1.45*st(Lz,452,600)+.10*mec*st(Lz,540,760)
+        u=_nrm(p-C0); lx=float(np.clip(p[0]/.070,-1,1)); Lx=float(np.clip(lx*R.uniform(.85,1.08)+R.normal(0,.05),-1,1)); al=abs(Lx); mec=math.sin(Lx*15+1.3*math.sin(q[1]*.03)); cp=R.uniform(.05,1)**1.1; b=q_(Lx*152,440,1990-72*al**2); G1=_arc(bv,C0,u,_nrm(b-C0),n1,lambda t:-.0008 if t==0 else (.0010+(.0050+.0050*(mec*.5+.5))*cp)*float(st(t,0,.16))); f0=R.uniform(0,6.3); fin_=436+R.uniform(.60,1.)*(1-.12*mec)*285; Lz=np.linspace(462,fin_,n2); ec=1.08+.95*st(Lz,452,640)+.10*mec*st(Lz,540,760)
         G2=np.array([q_(Lx*152*e+(6*math.sin(z*.021+f0)+10*math.sin(z*.024+4*math.sin(Lx*7)))*(z-462)/300,z,1996-(72+120*float(st(z,462,560)))*al**2+16*float(st(z,470,700))+cp*24*(1-al*.4)-8) for z,e in zip(Lz,ec)])
         for i,g in enumerate(G2):
-            h=peau_.ray_cast(V((g[0],g[1]+.5,g[2])),V((0,-1,0)))
-            if h[0] is not None: G2[i,1]=max(g[1],h[0][1]+.003+.013*cp)
+            cote=float(st(al,.40,.62)); h=peau_.ray_cast(V((g[0],g[1]+.5,g[2])),V((0,-1,0)))
+            if h[0] is not None: G2[i,1]=g[1]*cote+max(g[1],h[0][1]+.004+.020*float(st(i/len(G2),.1,.6))+.014*cp)*(1-cote)
+            if cote>0 and A.get('bv_buste'):      # sur les côtés, elle se couche sur l'épaule au lieu de passer derrière
+                h=A['bv_buste'].ray_cast(V((g[0],g[1],g[2]+.25)),V((0,0,-1)))
+                if h[0] is not None: G2[i,2]=g[2]*(1-cote)+max(g[2],h[0][2]+.008+.018*cp)*cote
         G=np.concatenate([G1,G2])
         for _ in range(5): G[2:-1]=(G[1:-2]+2*G[2:-1]+G[3:])/4
         L_.append((contourne(G,E,1),r*R.uniform(.7,1.2),float(np.clip(.25+.25*mec+R.normal(0,.18),0,1))))
-    O.append(brins(A,'libres',L_,mat)); mt=poil_('plume_sombre',(.012,.032,.018))
+    O.append(brins(A,'libres',L_,mat,'neck_01')); mt=poil_('plume_sombre',(.012,.032,.018))
     for i in range(6):      # de fines plumes sombres, piquées au pied de la bague
         z=_nrm(P3(.55+.16*(i%3),.55-.12*i,.52-.26*(i%2)-.05*i)); f=_nrm(np.cross(z,P3(0,1,0))); y=-f; x=np.cross(y,z); o=feuille(s*(215-22*(i%3)),s*10,s*3,mt,base=.35,pointe=2.4,n=14,m=5,epais=.0008,courbe=s*46); T=np.eye(4); T[:3,0],T[:3,1],T[:3,2],T[:3,3]=x,y,z,no_+d*s*4+z*s*24; o.data.transform(M(T.tolist())); O.append(lie(o,A['arm'],'head'))
     return O

@@ -88,7 +88,7 @@ def collier_j(A,X,B,rx=.090,av=.128,ar=.074,r0=.0085,r1=.0135,mats=None,dos=168,
     """un rang de perles autour du cou, qui repose sur l'habit : un ovale vu d'en haut (rx de côté, av devant, ar derrière), chaque perle descend jusqu'à toucher ; pend : le devant tombe d'autant sur la poitrine"""
     mats=mats or(X.jade,); dz=A['dz']; kx=A['kx']; S={}; ry=lambda a,i:(r0+(r1-r0)*math.cos(rad(a/2))**3)*(1. if i%2==0 or len(mats)<2 else .62)
     def pos(a,rr):
-        c,s=cos(rad(a)),math.sin(rad(a)); x=rx*kx*s; y=cy-(av if c>0 else ar)*c; h=[t.ray_cast(V((x,y,1.475+dz+haut*float(st(abs(s),.42,.66))+.03*(c<0))),V((0,0,-1)),.40)[0] for t in B]; z=max([q.z for q in h if q is not None] or [1.42+dz])+rr*.6+leve
+        c,s=cos(rad(a)),math.sin(rad(a)); x=rx*kx*s; y=cy-(av if c>0 else ar)*c; h=[t.ray_cast(V((x,y,1.475+dz+haut*(1-float(st(c,.75,.91)))+.03*(c<0))),V((0,0,-1)),.40)[0] for t in B]; z=max([q.z for q in h if q is not None] or [1.42+dz])+rr*.6+leve
         if pend and c>0: z1=z-pend*c**3; y=min(y,devant_(B,x,z1)-rr*.7-leve); z=z1
         return P3_(x,y,z)
     for s in(1,-1):

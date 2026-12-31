@@ -170,6 +170,69 @@ def pagne_c(W=520,H=1135):
     trait(P('907,366 907,410'),52)
     A=np.asarray(I)>127; q=np.clip(edt(np.pad(A,2))[2:-2,2:-2]/6,0,1); T.c=np.where(A[...,None],OR*.90,T.c); T.h=np.where(A,.42+.45*q,T.h); c=8; G=CLE; y0=int((562+39)*k); T.px(['#'],0,y0-c*3,c,OR*.8,repete=True); T.px(G,0,y0-c,c,OR*.9,repete=True); T.px(['#'],0,y0+c*7,c,OR*.8,repete=True)
     us=flou(np.random.default_rng(5).normal(0,1,(H,W)),14); us/=us.std(); T.c=np.clip(T.c*(1-.16*np.clip(us,0,2)[...,None]),0,1); T.ecrit('pagne-c',.20)
+LIN=np.array([.775,.705,.590]); BLEUV=np.array([.118,.205,.545]); ROUGEV=np.array([.640,.105,.080])
+def _use(T,f=.16,g=5):
+    us=flou(np.random.default_rng(g).normal(0,1,(T.H,T.W)),14); us/=us.std(); fi=flou(np.random.default_rng(g+1).normal(0,1,(T.H,T.W)),1.6); fi/=fi.std(); T.c=np.clip(T.c*(1-f*np.clip(us,0,2)[...,None])*(1+.055*fi[...,None]),0,1)
+def _rects(T,L,c,k=1.,ox=0,oy=0,h=.78,bord=6):
+    """des rectangles pris sur l'image, réunis en un seul dessin"""
+    from PIL import ImageDraw
+    I=Image.new('L',(T.W,T.H),0); d=ImageDraw.Draw(I); [d.rectangle([(x0-ox)*k,(y0-oy)*k,(x1-ox)*k,(y1-oy)*k],fill=255) for x0,y0,x1,y1 in L]; A=np.asarray(I)>127; q=np.clip(edt(np.pad(A,2))[2:-2,2:-2]/bord,0,1); T.c=np.where(A[...,None],c,T.c); T.h=np.where(A,.40+(h-.40)*q,T.h); T.m=np.where(A,1.,T.m)
+def _trait(T,P,l,c,ferme=False,h=.78):
+    """un trait à angles droits qui passe par les points P"""
+    P=P+P[:1] if ferme else P; e=l/2; _rects(T,[(min(a,x)-e,min(b,y)-e,max(a,x)+e,max(b,y)+e) for (a,b),(x,y) in zip(P[:-1],P[1:])],c,h=h,bord=l*.42)
+def pagne_l(W=480,H=1158):
+    """le pagne du lancier : bleu du camp, le filet d'or au bord, les deux grands escaliers d'or qui le traversent"""
+    T=T_(W,H,BLEUV); T.m[:]=1; T.h[:]=.25; k=1.212; q=dict(k=k,ox=372,oy=40)
+    _rects(T,[(402,20,414,700),(402,782,414,830),(722,20,734,470),(722,570,734,640),(728,740,740,782),(735,822,747,945),(402,935,747,946)],OR*.86,**q,bord=4)
+    _rects(T,[(400,698,462,782),(400,698,565,724),(453,636,565,722),(535,546,580,722),(535,546,662,620),(622,470,664,620),(622,470,728,524),(690,500,728,530)],OR*.90,**q); _rects(T,[(398,856,428,948),(398,912,548,948),(502,793,548,948),(502,793,664,870),(615,698,664,870),(615,698,742,738),(692,648,742,738),(600,658,700,672)],OR*.90,**q)
+    R=np.random.default_rng(4); g=flou(R.normal(0,1,(H,W)),3.); g/=g.std(); o=(np.abs(T.c-OR*.90).sum(2)<.02)&(g>2.05); T.c=np.where(o[...,None],BLEUV*.8,T.c); _use(T); T.ecrit('pagne-l',.30)
+def jupe_l(c=12):
+    """la jupe du lancier : le grand escalier rouge, son écho bleu, la ligne du bas ; se répète en largeur"""
+    W,H=c*36*2,c*34; T=T_(W,H,LIN,rx=True); T.m[:]=0; T.h[:]=.3
+    for o in(-36,0,36,72):
+        f=lambda L:[((x+o)*c,y*c) for x,y in L]; _trait(T,f([(-2,29),(4,29),(4,22),(9,22),(9,15),(14,15),(14,8),(22,8),(22,15),(27,15),(27,22),(32,22),(32,29),(35,29)]),c*1.9,ROUGEV); _trait(T,f([(9,29),(9,26.5),(13,26.5),(13,19.5),(23,19.5),(23,26.5),(27,26.5),(27,29)]),c*1.15,BLEUV); _trait(T,f([(16.5,12.5),(19.5,12.5)]),c*1.3,BLEUV); _trait(T,f([(15.5,3.5),(20.5,3.5)]),c*1.3,ROUGEV)
+    _trait(T,[(-c,32.6*c),(W+c,32.6*c)],c*1.3,ROUGEV); T.ecrit('jupe-l',.30)
+def _libre(T,P,l,c,h=.80,plein=False,k=1.,ox=0,oy=0):
+    """un trait souple (ou une tache) brodé : points pris sur l'image"""
+    from PIL import ImageDraw
+    z=3; I=Image.new('L',(T.W*z,T.H*z),0); d=ImageDraw.Draw(I); Q=[((x-ox)*k*z,(y-oy)*k*z) for x,y in P]
+    if plein: d.polygon(Q,fill=255)
+    else: d.line(Q,fill=255,width=int(l*k*z),joint='curve'); [d.ellipse([x-l*k*z/2,y-l*k*z/2,x+l*k*z/2,y+l*k*z/2],fill=255) for x,y in(Q[0],Q[-1])]
+    A=np.asarray(I.resize((T.W,T.H),3))>127; q=np.clip(edt(np.pad(A,2))[2:-2,2:-2]/5,0,1); T.c=np.where(A[...,None],c,T.c); T.h=np.where(A,.40+(h-.40)*q,T.h); T.m=np.where(A,1.,T.m)
+def tablier_c(W=680,H=1476):
+    """le panneau de devant de la chasseresse : l'oiseau, puis le grand médaillon à degrés, calqués sur l'image"""
+    T=T_(W,H,LIN); T.m[:]=1; T.h[:]=.3; q=dict(k=2.4,ox=1220,oy=485); L=lambda s:_l(s); B=BLEUV*.95; Ro=ROUGEV
+    for s,l,c in(('1348,672 1300,640 1254,634',7,Ro),('1342,662 1296,632 1256,612',7,B),('1346,652 1306,614 1272,596',7,Ro),('1350,646 1318,612 1292,592',7,B),('1334,676 1290,660 1250,656',7,B),('1326,686 1288,680 1260,682',7,Ro),('1322,704 1284,722 1250,744',7,B),('1324,708 1290,738 1258,766',7,Ro),('1328,712 1302,742 1278,770',7,B),('1334,714 1316,744 1296,768',7,Ro),('1334,708 1331,764',7,Ro),('1352,704 1352,764',7,B),('1312,767 1340,767',6,Ro),('1342,767 1366,767',6,Ro),('1402,632 1432,632',7,Ro),('1396,656 1430,656',7,Ro)): _libre(T,L(s),l,c,**q)
+    _libre(T,L('1306,708 1322,680 1346,656 1368,640 1376,624 1392,618 1406,626 1408,642 1396,658 1388,680 1366,700 1336,716'),0,B,plein=True,**q); _libre(T,L('1318,702 1332,682 1352,664 1376,656 1380,676 1360,694 1334,708'),0,Ro,plein=True,**q)
+    for s in('1330,700 1346,676','1344,700 1358,672','1356,694 1370,668'): _libre(T,L(s),3.4,OR*.9,**q)
+    _libre(T,L('1390,630 1394,634'),6,CREME,**q)
+    f=lambda s:[((x-1220)*2.4,(y-485)*2.4) for x,y in L(s)]; _trait(T,f('1250,1050 1250,946 1302,946 1302,886 1330,886 1330,826 1368,826 1368,886 1424,886 1424,946 1480,946 1480,1050'),27,Ro,True); _trait(T,f('1272,1026 1272,968 1324,968 1324,908 1402,908 1402,968 1458,968 1458,1026'),11,B)
+    for s in('1349,842 1349,874','1230,962 1230,1036','1498,962 1498,1036','1268,908 1268,926 1284,926','1460,908 1460,926 1446,926'): _trait(T,f(s),14,B)
+    for x in range(1240,1500,13): _trait(T,f(f'{x},1068 {x+6},1068'),11,B)
+    _trait(T,f('1212,1087 1512,1087'),11,Ro); [_trait(T,f(f'{x},470 {x},1100'),9,c) for x,c in((1226,Ro),(1500,Ro))]; _use(T,.06); T.ecrit('tablier-c',.14)
+def haut_c(W=1040,H=760):
+    """la broderie de la poitrine, à plat devant : le grand degré rouge au-dessus de l'écharpe, les deux crochets sous l'encolure ; 1040 points pour .40 m"""
+    T=T_(W,H,LIN); T.m[:]=0; T.h[:]=.3; Ro=ROUGEV; B=BLEUV*.95; m=lambda P:[(W-x,y) for x,y in P]; c=W/2
+    _trait(T,[(c-292,H-20),(c-292,H-150),(c-220,H-150),(c-220,H-272),(c-108,H-272),(c-108,H-366),(c+108,H-366),(c+108,H-272),(c+220,H-272),(c+220,H-150),(c+292,H-150),(c+292,H-20)],34,Ro)
+    for P in([(c-196,H-60),(c-196,H-118),(c-148,H-118)],[(c-176,H-226),(c-130,H-226),(c-130,H-196)],[(c-60,H-318),(c-60,H-226),(c,H-226)]): _trait(T,P,20,B); _trait(T,m(P),20,B)
+    for P,l,k in(([(c-150,120),(c-222,120),(c-222,210),(c-318,210),(c-318,60),(c-392,60),(c-392,150)],28,Ro),([(c-190,60),(c-268,60),(c-268,150)],20,B),([(c-352,110),(c-352,196)],16,B)): _trait(T,P,l,k); _trait(T,m(P),l,k)
+    T.ecrit('haut-c',.20)
+def manche_c(c=12):
+    """le bas des manches : le crochet rouge et bleu, puis les galons ; deux motifs au tour"""
+    W,H=c*40*2,c*26; T=T_(W,H,LIN,rx=True); T.m[:]=0; T.h[:]=.3
+    for o in(0,40):
+        f=lambda L:[((x+o)*c,y*c) for x,y in L]; _trait(T,f([(12,13),(12,3),(26,3),(26,13),(19,13),(19,8)]),c*2.1,ROUGEV); _trait(T,f([(15.4,13),(15.4,6),(22.4,6),(22.4,9.5)]),c*1.2,BLEUV)
+        for i in range(10): _trait(T,f([(i*4+.6,20.4),(i*4+2.4,20.4)]),c*1.3,LIN*1.04)
+    A=T.c.copy(); _trait(T,[(-c,20.4*c),(W+c,20.4*c)],c*3.6,ROUGEV)
+    for o in range(20): _trait(T,[((o*4+.9)*c,19.4*c),((o*4+.9)*c,21.2*c),((o*4+2.5)*c,21.2*c)],c*.75,LIN*1.05,h=.85)
+    _trait(T,[(-c,16.6*c),(W+c,16.6*c)],c*1.2,BLEUV); _trait(T,[(-c,24.2*c),(W+c,24.2*c)],c*2.,BLEUV); T.ecrit('manche-c',.30)
+def jupe_c(c=12):
+    """le bas de la jupe : un degré rouge doublé de bleu, un galon de tirets, la ligne rouge"""
+    W,H=c*30*2,c*24; T=T_(W,H,LIN,rx=True); T.m[:]=0; T.h[:]=.3
+    for o in(-30,0,30,60):
+        f=lambda L:[((x+o)*c,y*c) for x,y in L]; _trait(T,f([(-2,13),(5,13),(5,6),(11,6),(11,1.6),(19,1.6),(19,6),(25,6),(25,13),(29,13)]),c*1.8,ROUGEV); _trait(T,f([(9,13),(9,9.6),(14,9.6),(14,5),(16,5),(16,9.6),(21,9.6),(21,13)]),c*1.1,BLEUV)
+    for i in range(30): _trait(T,[((i*2+.4)*c,17*c),((i*2+1.2)*c,17*c)],c*1.3,BLEUV)
+    _trait(T,[(-c,20.6*c),(W+c,20.6*c)],c*1.8,ROUGEV); _trait(T,[(-c,23.2*c),(W+c,23.2*c)],c*.9,BLEUV); T.ecrit('jupe-c',.30)
 def _peint(nom,W,H,L,flouter=1.6):
     """des traits de peinture, noirs sur rien : [(points, largeur)] ; le bord bave un peu"""
     from PIL import ImageDraw
@@ -201,4 +264,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]

@@ -1,0 +1,24 @@
+# jungle_chasse.py : la chasseresse à la sarbacane, d'après tenues.png et chasseresse-tete.png. Tunique de coton écru, broderies calquées sur l'image (jungle_motifs.py : haut_c, manche_c, jupe_c, tablier_c), le panneau à l'oiseau par-dessus la jupe.
+from jungle import *; from jungle import _tour,_axe,_joint,_sep
+ECRU=(.560,.470,.345)
+def a_plat(m,f,larg,x0,z1,haut,garde=None):
+    """brode un dessin à plat, vu de devant : larg mètres de large, le haut à z1 ; garde(t) : où il passe"""
+    t=m.node_tree; p=principe(m); s=_sep(t); u=mth(t,'ADD',mth(t,'DIVIDE',mth(t,'SUBTRACT',s.outputs[0],x0),larg),.5); v=mth(t,'ADD',mth(t,'DIVIDE',mth(t,'SUBTRACT',s.outputs[2],z1),haut),1.); de=1.
+    for e in(mth(t,'GREATER_THAN',u,0.),mth(t,'LESS_THAN',u,1.),mth(t,'GREATER_THAN',v,0.),mth(t,'LESS_THAN',v,1.),mth(t,'LESS_THAN',s.outputs[1],0.)): de=e if de==1. else mth(t,'MULTIPLY',de,e)
+    _brode(t,p,uv_(t,u,v),de,f); return m
+def chasseresse_j(X):
+    """la chasseresse à la sarbacane : tunique brodée, écharpe du camp, panneau à l'oiseau, carquois peint en bandoulière, plumes à la hanche et derrière l'oreille"""
+    matieres_jungle(X); X.plume_b=etoffe('ouate',(.70,.67,.60),.6,ech=30); X.b_carq=tisse_('b_carq_j','jun-carquois',True); X.b_tun=tisse_('b_tun_j','jun-tablier-c',rug=.93,prof=.0032); A=corps_sam(X,.50,.28,'jun-chasseresse',sexe='female',tete=1.05); zc,dz,kz=A['mes']['zc'],A['dz'],A['kz']
+    a_,d_,_=manche_(A); lb=float(np.linalg.norm(d_)); hors=lambda t,z,op='GREATER_THAN',x=.165:mth(t,'ADD',z,mth(t,'MULTIPLY',mth(t,op,mth(t,'ABSOLUTE',_sep(t).outputs[0]),x*A['kx']),9.))
+    X.haut_c=bande_m(coton_('haut_c',ECRU),lambda t:(lambda q:(q[0],hors(t,mth(t,'SUBTRACT',lb*.62,q[1]),'LESS_THAN',.175)))(_axe(t,*manche_(A))),1.,.132,'jun-manche-c',0.); a_plat(X.haut_c,'jun-haut-c',.350,0.,1.405+dz,.256); lisere_col(X.haut_c,(0,0,1.470+dz),(0,.10,-1),.019,(.300,.020,.018)); lisere_col(X.haut_c,(0,0,1.470+dz),(0,.10,-1),.0085,(.030,.075,.330))
+    X.jupe_c=bande_m(coton_('jupe_c',ECRU),lambda t:_tour(t),3.,.150,'jun-jupe-c',.592)
+    O=[peau(A,'peau',lambda C,D:~((tors_(D)>.70)&(C[:,2]>1.02)&(C[:,2]<1.34+dz)&(np.abs(C[:,0])<.150)),X.chair)]; J=jupe_j(A,X,X.jupe_c,.590,d=.016,frange=.062,evase=.16); O+=J; H=haut_s(A,X,X.haut_c,-.62,d=.015,ouvre=False,col=(1.470,.10)); O+=H
+    P=pan_brode(A,X,appui(J[:1]),.500,X.b_tun,.112,ec=.014,zh=zc-.010,evase=.18); O+=[P,frange_pan(A,P,.088,X.frange,pas=.0048)]
+    Ta=Taille(H+J[:1]+[P],zc-.14,zc+.14); A['tronc_bas']=Ta; O+=obi(A,X,Ta,zc+.040,.092,X.bleu_j,ec=.022,tours=4)+noeud_obi(A,X,Ta,zc+.038,-74,X.bleu_j,(.15,.21),.023,.85,ec=.020); [O.extend(touffe_hanche(A,X,Ta,a,zc-.002,l_,n=n,graine=i,ec=.024,w=.018)) for i,(a,n,l_) in enumerate(((-62,6,.32),(104,4,.22)))]
+    O+=[bande(A,'bandouliere',(0,0,1.235+dz),(.88,0,.47),.036,X.cuir,.030,lambda C,D:(tors_(D)+D['clavicle_r']+D['upperarm_r']>.5)&(C[:,2]>zc+.045)&(C[:,2]<1.52+dz),epais=.008,lisse=2)]; O.append(pose_taille(A,carquois_j(X),Ta,52,zc-.045,.078,-9))
+    B=appui(H+O[:1]); Co=collier_j(A,X,B,.080,.108,.066,.0080,.0125,leve=.003,haut=.08); O+=Co; O.append(pendentif(A,X,B,masque_j(X,.033,.037,.015,X.jade),sous_collier(Co,.036),.010)); O+=collier_j(A,X,B,.092,.118,.076,.0036,.0042,(X.or_,),pend=.075,dos=112)
+    O+=[bande(A,'brassard',*avantbras(A,c,.52,.94),X.cuir,.0085,(lambda c:lambda C,D:D['lowerarm_'+c]+D['hand_'+c]>.5)(c),groupes=('body',),epais=.006) for c in 'lr']+[bande(A,'lien-r',avantbras(A,c,k,k)[0],avantbras(A,c,k,k)[1],.011,X.or_ if k>.9 else X.cuirn,.0135,(lambda c:lambda C,D:D['lowerarm_'+c]+D['hand_'+c]>.5)(c),groupes=('body',),epais=.005) for c in 'lr' for k in(.55,.91)]+[o for c in 'lr' for o in plaque_jade(A,X,c,.73,.019,.034,.004)]
+    O+=jambiere_j(A,X,X.frange,.395,.345,frange=.100,lien=X.rouge_j)+lacees(A,X,.235); O+=visage(A,X)+cheveux_s(A,X)+bijoux(A,X)
+    # les plumes derrière l'oreille gauche : elles partent vers l'arrière et retombent
+    q_=PN._lieu(A); p=np.array(q_(150,330,1690),float); R=np.random.default_rng(8); G=lambda n,l,w,mat,g,dz_:plumes('aigrette',[(p,nzv(P3_(.80+.30*R.random(),.55,.28-.95*(i/(n-1))+dz_)),nzv(P3_(.25,-.35,-.9)),l*R.uniform(.85,1.08),w,.30) for i in range(n)],mat,g,A=A,os_='head',pointue=True); O+=[G(6,.215,.0125,X.pl_r,4,0.),G(4,.185,.0135,X.pl_v,5,-.10)]
+    A['outils']={'lance':sarbacane_j(X),'dard':dard_j(X)}; A['O']=O; return A

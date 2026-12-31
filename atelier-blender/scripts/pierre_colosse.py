@@ -60,7 +60,7 @@ def tete():
     b1,b2=_bruit(X.shape,2.2,11,3),_bruit(X.shape,14,12,3); H+=.014*b1+.024*b2; H-=.10*_st(b2+.6*b1,1.25,2.2)*np.exp(-E/7)*(H>.3); f=np.abs(_bruit(X.shape,26,13,4)); H-=.05*np.exp(-(f/.028)**2)*(H>.35)*(_bruit(X.shape,40,14,2)>.2)
     H=np.clip(H,0,1.15); flou=gaussian_filter(H,9)
     # la couleur : une pierre grise, chaque bloc son ton, sombre et moussue dans les creux, claire sur les arêtes
-    R=np.random.default_rng(5); T_=R.uniform(.82,1.18,60); C=np.array((.176,.158,.134))*T_[N][...,None]; C=C*(1+.11*_bruit(X.shape,3,21,3)+.12*_bruit(X.shape,30,22,3))[...,None]; cr=_st(flou-H,.02,.22)[...,None]; C=C*(1-.72*cr)+np.array((.050,.042,.030))*.72*cr
+    R=np.random.default_rng(5); T_=R.uniform(.82,1.18,60); C=np.array((.188,.162,.122))*T_[N][...,None]; C=C*(1+.11*_bruit(X.shape,3,21,3)+.12*_bruit(X.shape,30,22,3))[...,None]; cr=_st(flou-H,.02,.22)[...,None]; C=C*(1-.72*cr)+np.array((.050,.042,.030))*.72*cr
     mo=(_st(flou-H,-.02,.12)*_st(_bruit(X.shape,20,23,3),.1,1.1))[...,None]; C=C*(1-.62*mo)+np.array((.115,.120,.040))*.62*mo; ar=_st(H-flou,.03,.20)[...,None]; C=C*(1+.42*ar); C=np.where((N==40)[...,None],C*1.75,C)
     # le contour : jusqu'où va la pierre vers la gueule, à chaque hauteur (0 : le haut de l'image)
     s=(poly(X,Y,B[0][0])<0)|(H>.36); bd=np.array([np.argmax(l) if l.any() else np.nan for l in s],float); v=np.isfinite(bd); bd=np.interp(np.arange(len(bd)),np.flatnonzero(v),bd[v]); _T['t']=(H,np.clip(C,.006,.9),gaussian_filter(bd,2.)/(x1-x0)); return _T['t']
@@ -104,7 +104,7 @@ def boulet():
     for cx in(282,350): H-=.50*_st(12-np.hypot((X-cx)/1.15,Y-846),-3,4)
     H-=gr('256,872 384,868',2.4,.22)+gr('140,816 170,814 172,850 144,850 142,832 158,832',3.4,.30)+gr('454,826 478,830 480,868 460,868',3.2,.28)+gr('266,926 266,1006 290,1006',2.6,.22)+gr('340,928 340,1008 360,1008',2.6,.22)+gr('230,1084 380,1082',2.,.18)+gr('44,912 84,910 82,930',2.8,.24)+gr('60,1030 170,1062',2.,.18)+gr('252,1130 312,1128 312,1158',2.8,.24)+gr('240,742 244,776',1.8,.2)
     b1,b2=_bruit(X.shape,2.2,31,3),_bruit(X.shape,14,32,3); H+=.016*b1+.030*b2; H-=.10*_st(b2+.6*b1,1.2,2.2)*np.exp(-E/7)*(H>.3); H=np.clip(H,0,1.15); fl=gaussian_filter(H,9)
-    R=np.random.default_rng(6); T_=R.uniform(.84,1.16,60); C=np.array((.150,.138,.116))*T_[N][...,None]; C=C*(1+.12*_bruit(X.shape,3,41,3)+.13*_bruit(X.shape,30,42,3))[...,None]; cr=_st(fl-H,.0,.20)[...,None]; C=C*(1-.74*cr)+np.array((.050,.046,.026))*.74*cr; C=C*(1+.42*_st(H-fl,.03,.20)[...,None]); _T['b']=(H,np.clip(C,.006,.9)); return _T['b']
+    R=np.random.default_rng(6); T_=R.uniform(.84,1.16,60); C=np.array((.164,.142,.106))*T_[N][...,None]; C=C*(1+.12*_bruit(X.shape,3,41,3)+.13*_bruit(X.shape,30,42,3))[...,None]; cr=_st(fl-H,.0,.20)[...,None]; C=C*(1-.74*cr)+np.array((.050,.046,.026))*.74*cr; C=C*(1+.42*_st(H-fl,.03,.20)[...,None]); _T['b']=(H,np.clip(C,.006,.9)); return _T['b']
 def lis(M,x,y):
     """lit une carte : x, 0 au cou et 1 à la gueule ; y, 0 en bas et 1 en haut"""
     h,w=M.shape[:2]; c=[(1-np.asarray(y,float))*(h-1),(1-np.asarray(x,float))*(w-1)]
