@@ -1320,10 +1320,10 @@ Ce que montre la vue à 360° :
 |---|---|
 | Bâtiments, chantiers, navires, arbres, or, baies | les modèles de l'atelier Blender, lumière déjà cuite dans leur image (`assets/vue360/`) ; une version allégée de chacun sert au loin |
 | Murs, portails, tours prises dans la ligne | un seul modèle par peuple, dont chaque pièce (demi-pan, nœud, battant) est répétée par la carte graphique le long du rempart (`js/remparts360.js`) |
-| Cerfs, biches, cochons | de vrais corps, pliés par leur squelette (`Troupeau`, `js/vue360.js`) : les gestes de l'atelier, fondus d'une image à l'autre et d'un geste au suivant |
+| Troupes et engins, cerfs, biches, cochons | de vrais corps, que la carte graphique plie os par os (`js/troupes360.js`) : les gestes de l'atelier, fondus d'une image à l'autre et d'un geste au suivant ; tous ceux d'une sorte en un seul dessin ; l'ombre exacte de la planche, calée sur leur cap, est dépliée au sol |
 | Poissons | un petit corps en volume qui ondule de la tête à la queue, vu à travers l'eau (`js/poissons360.js`) |
 | Oiseaux | un petit corps et deux ailes à deux articulations, que la carte graphique fait battre (`js/oiseaux360.js`) |
-| Troupes | les planches de la vue classique, dressées face à l'œil : la direction affichée est celle de la troupe *moins* celle de la caméra, l'ombre exacte est dépliée au sol |
+| Troupes sans modèle, ou dont le modèle est en route | leur planche de la vue classique, dressée face à l'œil : la direction affichée est celle de la troupe *moins* celle de la caméra |
 | Sol, routes, rivages | les tronçons peints par la vue classique, posés à plat ; l'eau y ondule et brille |
 | Brouillard de guerre | le même masque ; ce qu'on n'a jamais vu est une mer de nuages |
 | Barres de vie, ordres, cadre de sélection | les dessins de la vue classique, sur une toile transparente par-dessus |
@@ -1333,6 +1333,13 @@ dressé cache le sol qui est derrière lui, on ne peut donc pas s'en tenir au po
 (`Tour.viser`, `Game.pointVise`). `js/vue360-matieres.js` porte les matières (sol, modèles, images dressées ou
 couchées, marques), `js/modele360.js` relit un modèle comprimé.
 
+**Une troupe en volume** a une ligne `"troupe": true` dans `assets/vue360/modeles.json`, au nom de sa planche
+(`assets/troupes/<nom>.json`), et trois fichiers : `<nom>.bin` (sa forme, ses os), `<nom>-gestes.bin`, `<nom>.webp`. Ses
+gestes portent les noms des clips de la planche ; c'est la planche qui dit où en est le geste (sa *part*, de 0 à 1), le
+nombre d'images peut différer. L'opacité de son image dit l'étoffe du camp : 255, rien ; 128, toute — bleue telle quelle,
+rouge en face ; une teinture achetée se cuit sur le reste à l'arrivée du modèle. Les modèles viennent trois par trois, ceux
+qu'on regarde puis ceux du joueur ; ils s'en vont quand plus personne de cette sorte n'est en vie, ou au-delà de 96 Mo.
+
 Rien de tout cela n'est chargé tant qu'on n'ouvre pas la vue : three.js et les modèles de ce qui est à l'écran viennent
 alors (barre dans le bouton), les autres à mesure ; ils sont gardés dans un cache à part (`aem-vue-360-…` dans `sw.js`
 — **changer son numéro quand un modèle change**). Si le téléphone peine, la vue réduit d'elle-même sa finesse ; s'il
@@ -1340,7 +1347,8 @@ ne sait pas faire de 3D ou que la mémoire graphique manque, la partie continue 
 retour en vue classique, elle rend sa mémoire.
 
 Refaire les modèles : `atelier-blender/vue-360/LISEZMOI.md`.
-Tests : `node test/tour.test.js`, et dans un navigateur `node test/vue360.test.mjs`.
+Tests : `node test/tour.test.js`, `node test/troupes360.test.js` (ce que l'atelier a livré, contre les planches), et dans un navigateur
+`node test/vue360.test.mjs`, `node test/troupes360.test.mjs` (`VRAIS=nor-guerrier` : la taille de ce modèle-là, contre son image).
 
 ## Architecture
 
@@ -1382,6 +1390,7 @@ jeu/
 │   ├── decor-pieces.js   table des pièces de decor.webp (générée)
 │   ├── icones.js         pictogrammes vectoriels (game-icons.net)
 │   ├── vue360.js         la vue à 360° : la partie en cours en vraie 3D (chargée à la demande)
+│   ├── troupes360.js     … ses troupes et ses bêtes en volume : poses, fondus, camps et teintures
 │   ├── vue360-matieres.js  … ses matières (nuanceurs) : sol et eau, modèles, images dressées, marques au sol
 │   ├── remparts.js       les règles des remparts : raccords, portail, verrou, brèche, tracé
 │   ├── remparts-dessin.js   … leurs images dans la vue classique ; remparts-planche.js, la table de ces images (écrite par l'atelier)
