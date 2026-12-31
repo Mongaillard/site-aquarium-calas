@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { TILE } from './config.js';
+import { cos, hypot, sin } from './calcul.js';
 
 /** Ce qu'on a tiré d'un arbre quand il tombe : quatre ou cinq coups de hache. */
 export const SEUIL = 3;
@@ -22,7 +23,7 @@ export const SEUIL = 3;
  */
 export const COTES = [0, 35, 145, 180, 215, 270, 325];
 
-const VERS = COTES.map((d) => { const a = d * Math.PI / 180; return { x: Math.cos(a), y: -Math.sin(a) }; });
+const VERS = COTES.map((d) => { const a = d * Math.PI / 180; return { x: cos(a), y: -sin(a) }; });
 /** Le côté d'une chute, en vecteur de la carte (y vers le bas). */
 export const versDe = (chute) => VERS[chute] || VERS[0];
 
@@ -42,7 +43,7 @@ export function etapeDe(res) {
  */
 export function coteDeChute(map, tx, ty, qui = null) {
   let mieux = 0, note = Infinity;
-  const vx = qui ? qui.x / TILE - tx - 0.5 : 0, vy = qui ? qui.y / TILE - ty - 0.5 : 0, loin = Math.hypot(vx, vy);
+  const vx = qui ? qui.x / TILE - tx - 0.5 : 0, vy = qui ? qui.y / TILE - ty - 0.5 : 0, loin = hypot(vx, vy);
   VERS.forEach((v, k) => {
     let n = (((tx * 73856093) ^ (ty * 19349663) ^ (k * 83492791)) >>> 0) % 97 / 97;
     for (const l of [0.95, 1.7, 2.35]) {

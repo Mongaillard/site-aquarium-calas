@@ -31,6 +31,7 @@ import { PROGRESSION } from './progression-config.js';
 import { definitionAuNiveau } from './progression.js';
 import { txt } from './langue.js';
 import { repartir, tenirLesParts } from './parts.js';
+import { atan2, carre, cos, hypot, sin } from './calcul.js';
 
 const PATHS_PER_TICK = 10;
 const FOG_INTERVAL = 0.25;
@@ -174,6 +175,9 @@ export class World {
       equipe, controle: ['local', 'ordinateur', 'distant'].includes(tenues[i]) ? tenues[i] : (i === 0 ? 'local' : 'ordinateur'),
     }));
     this.parEquipes = equipes.length > 2;
+    // Une partie entre joueurs, chacun sur son appareil (js/en-ligne.js) : tous y font le même monde. Rien n'y dépend donc de
+    // qui la regarde, et les règles sont les mêmes pour chaque humain — sans niveaux, ni aide, ni troupe à débloquer.
+    this.enLigne = !!options.enLigne;
     // Le relief : des terres et leurs lacs, ou une côte (RELIEFS, js/config.js). Les positions à prendre se posent sur la ligne
     // du milieu, que la mer couperait : ce format et les scénarios gardent les terres.
     this.reliefId = !scenario && !this.mode.positions && Object.hasOwn(RELIEFS, options.relief || '') ? options.relief : DEFAULT_RELIEF;
@@ -229,9 +233,9 @@ export class World {
     if (!this.parEquipes) {
       this.players = [
         makePlayer(0, options.playerName || txt('Vous'), false, civDe(civs[0])),
-        makePlayer(1, this.rival ? ficheDuRival(this.rival).nom : txt('Adversaire'), true, civDe(civs[1])),
+        makePlayer(1, this.rival ? ficheDuRival(this.rival).nom : txt('Adversaire'), !this.enLigne || this.places[1].controle === 'ordinateur', civDe(civs[1])),
       ];
-      this.players[1].mods.gatherRate = this.difficulty.gatherBonus;
+      if (!this.enLigne || this.ordinateurDEnFace(1)) this.players[1].mods.gatherRate = this.difficulty.gatherBonus;
     } else {
       // Par équipes : un nom et une couleur par place. Un allié sans peuple dit
       // prend celui du joueur ; un adversaire, celui du premier adversaire.
@@ -244,11 +248,12 @@ export class World {
         const joueur = makePlayer(i, nom, place.controle === 'ordinateur', civDe(civs[i] || civs[premier]));
         joueur.color = COULEURS_EQUIPES[i % COULEURS_EQUIPES.length];
         // (La difficulté règle la récolte des ordinateurs d'en face, pas celle d'un allié.)
-        if (place.controle === 'ordinateur' && !dela) joueur.mods.gatherRate = this.difficulty.gatherBonus;
+        if (this.ordinateurDEnFace(i)) joueur.mods.gatherRate = this.difficulty.gatherBonus;
         return joueur;
       });
     }
     this.players.forEach((joueur, i) => { joueur.equipe = this.places[i].equipe; });
+    if (this.enLigne && Array.isArray(options.noms)) this.players.forEach((joueur, i) => { if (options.noms[i]) joueur.name = String(options.noms[i]).slice(0, 24); });
     // (Prise de positions : les points de chaque camp, rangés avec ses statistiques — la sauvegarde les garde sans rien de plus.)
     if (this.positions.length) for (const joueur of this.players) joueur.stats.positions = 0;
     const niveaux = Array.isArray(options.niveaux) ? options.niveaux : [];
@@ -271,7 +276,7 @@ export class World {
     // (Et ses casernes, quand la difficulté les ralentit — celles de l'autre bord, jamais celles d'un allié.)
     const casernes = this.difficulty.formation || 100;
     if (casernes !== 100) this.places.forEach((place, i) => {
-      if (place.controle === 'ordinateur' && !this.allies(i, this.humanIndex)) this.players[i].mods.formation = Math.round((this.players[i].mods.formation * casernes) / 100);
+      if (this.ordinateurDEnFace(i)) this.players[i].mods.formation = Math.round((this.players[i].mods.formation * casernes) / 100);
     });
     // Partie d'essai : trois exemplaires de cette troupe attendent le joueur
     // près de son centre (voir setupStartingPositions). Jamais l'ouvrier. Leurs
@@ -288,6 +293,14 @@ export class World {
     this.pouvoirs = new Pouvoirs(this, this.tutoriel || this.atelier ? false : options.pouvoirs ?? true);
 
     this.fog = this.createFog();
+    // En ligne, le brouillard compte dans les règles (où l'on peut bâtir, viser un pouvoir) : chaque appareil tient donc celui
+    // de chaque équipe où joue quelqu'un, et n'en montre qu'un, le sien (`fog`).
+    this.brouillards = null;
+    if (this.enLigne) {
+      this.brouillards = [];
+      for (const p of this.places) if (p.controle !== 'ordinateur') this.brouillards[p.equipe] ||= this.createFog();
+      this.fog = this.brouillards[this.places[this.humanIndex].equipe] ||= this.fog;
+    }
     this.ais = [];
     // (Le scénario se pose sur la carte encore neuve : ses portes ne dépendent que d'elle — partie neuve ou reprise.)
     if (scenario) this.scenario = new Scenario(this, refScenario, scenario);
@@ -346,8 +359,8 @@ export class World {
       for (let i = 0; i < villagers; i++) {
         const angle = (Math.PI * 2 * i) / villagers + 0.6;
         this.spawnUnit(index, 'villager',
-          spawn.x + Math.cos(angle) * TILE * 1.6,
-          spawn.y + Math.sin(angle) * TILE * 1.6);
+          spawn.x + cos(angle) * TILE * 1.6,
+          spawn.y + sin(angle) * TILE * 1.6);
       }
       if (!(scenario && scenario.sansEclaireur)) this.spawnUnit(index, 'scout', spawn.x + TILE * 2.5, spawn.y + TILE * 1.2);
       this.poserBatimentsDeDepart(index, start);
@@ -355,7 +368,7 @@ export class World {
       if (this.essai && index === this.humanIndex) {
         for (let i = 0; i < ESSAI_NOMBRE; i++) {
           const angle = Math.PI * (0.6 + 0.15 * i);
-          this.spawnUnit(index, this.essai, spawn.x + Math.cos(angle) * TILE * 2.6, spawn.y + Math.sin(angle) * TILE * 2.6);
+          this.spawnUnit(index, this.essai, spawn.x + cos(angle) * TILE * 2.6, spawn.y + sin(angle) * TILE * 2.6);
         }
       }
     });
@@ -372,7 +385,7 @@ export class World {
    */
   poserBatimentsDeDepart(index, start) {
     const cx = this.map.w / 2, cy = this.map.h / 2;
-    const d = Math.hypot(cx - start.tx, cy - start.ty) || 1;
+    const d = hypot(cx - start.tx, cy - start.ty) || 1;
     const ux = (cx - start.tx) / d, uy = (cy - start.ty) / d;
     for (const type of this.mode.batimentsDeDepart || []) {
       const demi = (BUILDING_TYPES[type].size - 1) / 2;
@@ -403,12 +416,12 @@ export class World {
     }
     const rng = new RNG((this.seed ^ 0x5eed) >>> 0 || 1);
     const bases = map.startPositions;
-    const loinDesBases = (tx, ty, min) => bases.every((b) => Math.hypot(tx - b.tx, ty - b.ty) >= min);
+    const loinDesBases = (tx, ty, min) => bases.every((b) => hypot(tx - b.tx, ty - b.ty) >= min);
     const poserHarde = (type, cx, cy, n) => {
       let poses = 0;
       for (let k = 0; k < n * 6 && poses < n; k++) {
         const a = rng.next() * Math.PI * 2, r = rng.next() * 1.8;
-        const tx = Math.round(cx + Math.cos(a) * r), ty = Math.round(cy + Math.sin(a) * r);
+        const tx = Math.round(cx + cos(a) * r), ty = Math.round(cy + sin(a) * r);
         if (!map.isOpenTile(tx, ty)) continue;
         const animal = this.spawnAnimal(type, tx * TILE + TILE / 2, ty * TILE + TILE / 2);
         animal.home = { x: cx * TILE + TILE / 2, y: cy * TILE + TILE / 2 };
@@ -419,7 +432,7 @@ export class World {
     for (const b of bases) {
       for (let essai = 0; essai < 40; essai++) {
         const a = rng.next() * Math.PI * 2, d = 6 + rng.next() * 3;
-        const tx = Math.round(b.tx + Math.cos(a) * d), ty = Math.round(b.ty + Math.sin(a) * d);
+        const tx = Math.round(b.tx + cos(a) * d), ty = Math.round(b.ty + sin(a) * d);
         if (!map.isOpenTile(tx, ty) || map.floodSize(tx, ty, 30) < 30) continue;
         if (poserHarde('pig', tx, ty, 4) >= 3) break;
       }
@@ -501,6 +514,27 @@ export class World {
   }
 
   newEntityId() { return this.nextId++; }
+
+  /** Cette place est-elle un ordinateur que la difficulté règle : en face du joueur — en ligne, dans une équipe où ne joue personne ? */
+  ordinateurDEnFace(i) {
+    if (this.places[i].controle !== 'ordinateur') return false;
+    const { equipe } = this.places[i];
+    return this.enLigne ? !this.places.some((p) => p.equipe === equipe && p.controle !== 'ordinateur') : equipe !== this.places[this.humanIndex].equipe;
+  }
+
+  /**
+   * En ligne : ce joueur quitte la partie, de lui-même ou parce que le relais ne l'attend plus. S'il reste quelqu'un dans son
+   * équipe, un ordinateur prend sa place à partir de ce pas — à armes égales, ni aide ni frein. Sinon l'équipe a perdu.
+   */
+  quitter(i) {
+    if (this.gameOver || !this.places[i] || this.places[i].controle === 'ordinateur') return null;
+    if (!this.places.some((p, j) => j !== i && p.equipe === this.places[i].equipe && p.controle !== 'ordinateur')) { this.resign(i); return 'fin'; }
+    this.places[i].controle = 'ordinateur';
+    const joueur = this.players[i];
+    joueur.isAI = true; joueur.autoWorkers = true; joueur.parts = null;
+    this.addAI(i);
+    return 'ordinateur';
+  }
 
   /** Branche une intelligence artificielle sur un joueur (mise en place ou reprise). */
   addAI(playerIndex) {
@@ -851,7 +885,7 @@ export class World {
    * droit de sortir d'une zone.)
    */
   segmentHorsZone(evite, x0, y0, x1, y1, permis) {
-    const { map } = this, n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (TILE / 4)), depart = map.idx(Math.floor(x0 / TILE), Math.floor(y0 / TILE)), M = 4;
+    const { map } = this, n = Math.ceil(hypot(x1 - x0, y1 - y0) / (TILE / 4)), depart = map.idx(Math.floor(x0 / TILE), Math.floor(y0 / TILE)), M = 4;
     // (À quatre pixels près : couper court n'est pas frôler l'angle.)
     const pire = (x, y) => { const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE); return map.inBounds(tx, ty) && map.idx(tx, ty) !== depart && evite[map.idx(tx, ty)] > permis; };
     for (let k = 1; k <= n; k++) {
@@ -874,7 +908,7 @@ export class World {
       fx += (dx / d) * push;
       fy += (dy / d) * push;
     });
-    const len = Math.hypot(fx, fy);
+    const len = hypot(fx, fy);
     if (len > 1) { fx /= len; fy /= len; }
     return { x: fx * 0.85, y: fy * 0.85 };
   }
@@ -1051,11 +1085,11 @@ export class World {
     let choix = null, plusPres = rayon * rayon;
     for (const banc of this.map.mer.resources.values()) {
       if (banc.inaccessible) continue;
-      let d = (banc.tx - tx) ** 2 + (banc.ty - ty) ** 2;
+      let d = carre(banc.tx - tx) + carre(banc.ty - ty);
       if (d >= plusPres) continue;
       let bateaux = 0;
       for (const u of this.units) if (u.def.peche && !u.dead && u.resourceTile && u.resourceTile.tx === banc.tx && u.resourceTile.ty === banc.ty) bateaux++;
-      d += (bateaux * 5) ** 2;
+      d += carre(bateaux * 5);
       if (d < plusPres) { plusPres = d; choix = banc; }
     }
     return choix;
@@ -1156,9 +1190,9 @@ export class World {
     if (entity.def.naval) {
       // Un navire est tout en longueur : le doigt le prend n'importe où entre l'étrave et la poupe, voile comprise.
       const q = entity._mouillage, cap = q && q.x === entity.x && q.y === entity.y && q.f === entity.facing ? q.cap : entity.facing;   // (au mouillage, rangé le long de la rive : rendu-mer.js, capMontre)
-      const demi = entity.def.longueur / 2 - entity.radius * 0.6, c = Math.cos(cap), s = Math.sin(cap) * 0.64;
+      const demi = entity.def.longueur / 2 - entity.radius * 0.6, c = cos(cap), s = sin(cap) * 0.64;
       const t = clamp(((x - entity.x) * c + (y - entity.y) * s) / (c * c + s * s), -demi, demi), r = entity.radius * 0.95 + 4 + tolerance * 0.6;
-      const e2 = (x - entity.x - c * t) ** 2 + (y - entity.y - s * t) ** 2;
+      const e2 = carre(x - entity.x - c * t) + carre(y - entity.y - s * t);
       const voile = Math.abs(x - entity.x) < entity.radius * 1.2 && y < entity.y && y > entity.y - entity.def.longueur * 0.55;
       return e2 <= r * r || voile ? d : -1;
     }
@@ -1213,7 +1247,7 @@ export class World {
       target.takeDamage(damage, attacker);
       // (Le Géant de givre : qui survit à son coup reste cassant un moment. Ni un bâtiment, ni un navire, ni une bête : Pouvoirs.cassante.)
       if (attacker.def.coupCassant && target.kind === 'unit' && !target.dead) target.cassantJusque = this.time + attacker.def.coupCassant;
-      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ, ...(sabre ? { sabre: Math.atan2(target.y - attacker.y, target.x - attacker.x) } : {}) });
+      this.effects.push({ kind: 'hit', x: target.x, y: target.y - 6, life: 0.25, max: 0.25, par: attacker.type, civ: attacker.player?.civ, ...(sabre ? { sabre: atan2(target.y - attacker.y, target.x - attacker.x) } : {}) });
       this.pushEvent({ type: 'melee', x: attacker.x, y: attacker.y, player: attacker.playerIndex, combat });
       if (attacker.def.morsures > 1) this.morsuresVoisines(attacker, target);
       else if (attacker.def.balayage) this.balayer(attacker, target);
@@ -1271,7 +1305,7 @@ export class World {
       this.effects.push({ kind: 'hit', x: e.x, y: e.y - 6, life: 0.25, max: 0.25 });
     }
     // (L'arc de sa patte, pour l'œil : voir Renderer.drawEffects.)
-    this.effects.push({ kind: 'balayage', x: sphinx.x, y: sphinx.y, angle: Math.atan2(ay, ax), rayon: portee, life: 0.3, max: 0.3 });
+    this.effects.push({ kind: 'balayage', x: sphinx.x, y: sphinx.y, angle: atan2(ay, ax), rayon: portee, life: 0.3, max: 0.3 });
   }
 
   /**
@@ -1587,7 +1621,7 @@ export class World {
     const list = (sites || this.constructionSites(villager.playerIndex))
       .filter((b) => !b.dead && !b.complete);
     if (list.length === 0) return null;
-    const crowdPenalty = (6 * TILE) ** 2;
+    const crowdPenalty = carre(6 * TILE);
     let best = null, bestScore = Infinity;
     for (const site of list) {
       const score = dist2(villager.x, villager.y, site.x, site.y)
@@ -1839,7 +1873,7 @@ export class World {
   // --- Construction ---------------------------------------------------------
 
   canPlace(playerIndex, type, tx, ty, ignoreFog = false) {
-    const def = BUILDING_TYPES[type];
+    const def = BUILDING_TYPES[type], brouillard = ignoreFog ? null : this.brouillardDe(playerIndex);
     const player = this.players[playerIndex];
     if (!def) return false;
     if ((def.age || 0) > player.age) return false;
@@ -1863,7 +1897,7 @@ export class World {
         if (libre !== 0) return false;
         // Une carcasse ne bloque pas sa case : elle finissait sous le bâtiment.
         if (this.map.resources.has(i)) return false;
-        if (!ignoreFog && playerIndex === this.humanIndex && !this.fog.explored[i]) return false;
+        if (brouillard && !brouillard.explored[i]) return false;
       }
     }
     if (def.rive && capDuPort(this.map, tx, ty) < 0) return false;
@@ -1939,7 +1973,7 @@ export class World {
       const { poses } = this.remparts.poser(playerIndex, portail ? portail.cases : [{ tx, ty }], portail ? [{ tx, ty }] : [], builders);
       return poses.find((b) => b.type === type) || null;
     }
-    if (!this.canPlace(playerIndex, type, tx, ty, playerIndex !== this.humanIndex)) {
+    if (!this.canPlace(playerIndex, type, tx, ty)) {
       if (playerIndex === this.humanIndex) this.pushEvent({ type: 'notice', text: txt('Emplacement impossible ici.') });
       return null;
     }
@@ -1984,6 +2018,20 @@ export class World {
 
   // --- Ordres du joueur -----------------------------------------------------
 
+  /**
+   * Ce que vise un ordre donné en ce point, ou null : le sol. À l'interface de le demander, et de le dire dans l'ordre : elle
+   * seule sait ce que montre l'écran, et de combien le doigt déborde.
+   */
+  cibleDe(playerIndex, worldX, worldY, tolerance = TILE * 0.6) {
+    // Un ennemi sous le doigt l'emporte sur un allié : quand on a ses troupes
+    // en main et qu'on touche une mêlée, l'intention est d'attaquer.
+    // Un animal ne se vise qu'en le touchant vraiment : avec la tolérance du
+    // doigt, un cerf qui passe transformerait chaque ordre de marche en chasse.
+    const sansBeteFrolee = (e) => (e && e.isAnimal && this.hitTest(e, worldX, worldY, 0) < 0 ? null : e);
+    return sansBeteFrolee(this.enemyAt(worldX, worldY, playerIndex, tolerance))
+      || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance));
+  }
+
   /** Ordre contextuel : la cible détermine l'action (déplacer / attaquer / récolter / construire). */
   commandUnits(units, worldX, worldY, options = {}) {
     if (!units || units.length === 0) return null;
@@ -1992,16 +2040,9 @@ export class World {
     // appelé sans contexte d'affichage (tests, IA). L'interface la remplace par
     // une valeur calculée sur le zoom courant.
     const tolerance = options.tolerance ?? TILE * 0.6;
-    // Un ennemi sous le doigt l'emporte sur un allié : quand on a ses troupes
-    // en main et qu'on touche une mêlée, l'intention est d'attaquer.
-    // Un animal ne se vise qu'en le touchant vraiment : avec la tolérance du
-    // doigt, un cerf qui passe transformerait chaque ordre de marche en chasse.
-    const sansBeteFrolee = (e) => (e && e.isAnimal && this.hitTest(e, worldX, worldY, 0) < 0 ? null : e);
-    // `options.cible` : l'interface a déjà reconnu ce qui est sous le doigt (un
-    // des siens à réparer ou à soigner) — on ne le redevine pas d'après le point.
-    const target = options.cible
-      || sansBeteFrolee(this.enemyAt(worldX, worldY, playerIndex, tolerance))
-      || sansBeteFrolee(this.entityAt(worldX, worldY, null, tolerance));
+    // `options.cible` : l'interface a déjà reconnu ce qui est sous le doigt, ou
+    // qu'il n'y a là que le sol (null) — on ne le redevine pas d'après le point.
+    const target = options.cible !== undefined ? options.cible : this.cibleDe(playerIndex, worldX, worldY, tolerance);
     let res = this.resourceNear(worldX, worldY);
     if (res && res.type === POUSSIERE && !this.pouvoirs.puise(playerIndex)) res = null;   // (un puits d'étoiles : pour les autres, du sol)
 
@@ -2230,7 +2271,7 @@ export class World {
     const { tiles: occupancy } = this.gatherOccupancy(villagers[0].playerIndex, excluded);
     // Une case déjà prise coûte autant qu'un détour de sept cases : on préfère
     // marcher un peu plus loin plutôt que de se marcher dessus.
-    const crowdPenalty = (7 * TILE) ** 2;
+    const crowdPenalty = carre(7 * TILE);
     const anchorX = tx * TILE + TILE / 2, anchorY = ty * TILE + TILE / 2;
     const pris = new Set();
     // Les plus proches du point visé choisissent en premier.
@@ -2269,7 +2310,7 @@ export class World {
     }
     const excluded = new Set(villagers);
     const { farms: occupancy } = this.gatherOccupancy(playerIndex, excluded);
-    const crowdPenalty = (10 * TILE) ** 2;
+    const crowdPenalty = carre(10 * TILE);
     const order = [...villagers].sort(
       (a, b) => dist2(a.x, a.y, farm.x, farm.y) - dist2(b.x, b.y, farm.x, farm.y));
     const prises = new Set();
@@ -2439,9 +2480,10 @@ export class World {
     for (const u of units) if (u.kind === 'unit') u.setStance(stanceId);
   }
 
-  setRally(building, x, y) {
+  /** `cible` : l'un des siens que l'interface a reconnu sous le doigt, ou null — sans rien, on le devine d'après le point. */
+  setRally(building, x, y, cible = undefined) {
     building.rally = { x, y };
-    building.rallyEntity = this.entityAt(x, y, building.playerIndex);
+    building.rallyEntity = cible === undefined ? this.entityAt(x, y, building.playerIndex) : cible;
     const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     const res = this.map.resourceAt(tx, ty);
     building.rallyResource = res ? { tx, ty } : null;
@@ -2450,13 +2492,18 @@ export class World {
   // --- Brouillard de guerre -------------------------------------------------
 
   updateFog(initial = false) {
-    const fog = this.fog;
+    if (!this.brouillards) { this.percer(this.fog, this.humanIndex, initial); return; }
+    this.brouillards.forEach((fog, equipe) => this.percer(fog, this.places.findIndex((p) => p.equipe === equipe), initial));
+  }
+
+  /** Ce que voient ce camp et ses alliés, dans ce brouillard-là. */
+  percer(fog, camp, initial) {
     if (this.bacASable || this.atelier) { if (initial) { fog.visible.fill(1); fog.explored.fill(1); fog.dirty = true; } return; }   // tout se voit
     fog.visible.fill(0);
     const { w, h } = this.map;
     for (const e of this.entities) {
       // (Le joueur voit ce que voient les siens et ceux de ses alliés.)
-      if (e.dead || e.garrisonedIn || !this.allies(e.playerIndex, this.humanIndex)) continue;
+      if (e.dead || e.garrisonedIn || !this.allies(e.playerIndex, camp)) continue;
       // Une fondation ne voit que ses abords : posée au loin puis annulée
       // (tout est rendu), elle explorait la carte sans rien coûter.
       const vue = e.kind === 'building' && !e.complete ? 1 : (e.def.los || 4);
@@ -2483,6 +2530,25 @@ export class World {
     const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
     if (!this.map.inBounds(tx, ty)) return false;
     return this.fog.visible[ty * this.map.w + tx] === 1;
+  }
+
+  /** Le brouillard qui arrête ce camp, ou null : l'ordinateur n'en a pas (ni, hors ligne, personne d'autre que le joueur d'ici). */
+  brouillardDe(i) {
+    if (!this.brouillards) return i === this.humanIndex ? this.fog : null;
+    const place = this.places[i];
+    return place && place.controle !== 'ordinateur' ? this.brouillards[place.equipe] || null : null;
+  }
+
+  /** Ce camp voit-il ce point ? */
+  voit(i, x, y) {
+    const fog = this.brouillardDe(i), tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
+    return !fog || (this.map.inBounds(tx, ty) && fog.visible[this.map.idx(tx, ty)] === 1);
+  }
+
+  /** Ce camp a-t-il déjà vu cette case ? */
+  connait(i, tx, ty) {
+    const fog = this.brouillardDe(i);
+    return !fog || (this.map.inBounds(tx, ty) && fog.explored[this.map.idx(tx, ty)] === 1);
   }
 
   isExplored(tx, ty) {
@@ -2636,12 +2702,13 @@ export class World {
     this.pushEvent({ type: 'gameOver', result: this.gameOver });
   }
 
-  resign() {
+  /** Ce camp se rend (le joueur d'ici, si l'on ne dit rien) : la partie est finie. */
+  resign(i = this.humanIndex) {
     if (this.gameOver) return;
-    this.players[this.humanIndex].defeated = true;
+    this.players[i].defeated = true;
     // (Le vainqueur : l'adversaire, ou le premier d'entre eux par équipes. À deux camps, c'est la place 1, comme avant.)
-    const face = this.adversairesDe(this.humanIndex)[0];
-    this.gameOver = this.avecScores({ winner: face ? face.index : 1, victory: false, time: this.time, resigned: true,
+    const face = this.adversairesDe(i)[0], winner = face ? face.index : 1;
+    this.gameOver = this.avecScores({ winner, victory: this.allies(winner, this.humanIndex), time: this.time, resigned: true,
       ...(this.parEquipes && face ? { equipe: face.equipe } : {}) });
     this.pushEvent({ type: 'gameOver', result: this.gameOver });
   }

@@ -65,7 +65,7 @@ function interfaceDe(w, partie = {}) {
     attackMoveArmed: false, garrisonArmed: false, rallyArmed: false,
     ouvrier: (n = 1) => nomDe('villager', civ, n).toLowerCase(),
     demolitionEnAttente: () => false, hasSpareWorker: () => false,
-    speedId: 'normal', finesse: 'fine', musique: { voulue: true },
+    speedId: 'normal', enLigne: null, finesse: 'fine', musique: { voulue: true },
     renderer: { dpr: 2, dprForce: false, cadence: null },
     mesures: () => ({ ips: 58.6, mo: 123.4, troupes: 3, dpr: 2, incidents: [] }),
     workerStats: () => ({}), constructionSites: () => [], allieOrdinateur: () => ({}),

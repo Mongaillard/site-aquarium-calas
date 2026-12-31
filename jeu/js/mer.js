@@ -16,6 +16,7 @@ import { TERRAIN, BLOCK } from './map.js';
 import { RELIEFS, TILE } from './config.js';
 import { RNG } from './utils.js';
 import { varianteDeCase } from './carte-dessinee.js';
+import { carre, hypot } from './calcul.js';
 
 /** Un plan d'eau plus petit n'est qu'une mare : ni poissons, ni port. */
 export const EAU_MINIMALE = 60;
@@ -141,7 +142,7 @@ function semerLesPoissons(carte) {
     const [parBanc, auPlus] = RELIEFS[carte.relief].poissons;
     let voulus = Math.max(1, Math.min(auPlus, Math.round(plan.length / parBanc)));
     for (const p of carte.startPositions) {
-      const proches = ouvertes.map((i) => [Math.hypot((i % w) - p.tx, ((i / w) | 0) - p.ty), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const proches = ouvertes.map((i) => [hypot((i % w) - p.tx, ((i / w) | 0) - p.ty), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
       if (proches[0][0] > 32) continue;
       let poses = 0;
       for (let k = 0; k < 40 && poses < presDuCamp; k++) {
@@ -160,7 +161,7 @@ export function bancPres(carte, tx, ty, rayon = 1) {
     for (let x = tx - rayon; x <= tx + rayon; x++) {
       const banc = carte.inBounds(x, y) ? carte.mer.resourceAt(x, y) : null;
       if (!banc) continue;
-      const d = (x - tx) ** 2 + (y - ty) ** 2;
+      const d = carre(x - tx) + carre(y - ty);
       if (d < plusPres) { plusPres = d; choix = banc; }
     }
   }

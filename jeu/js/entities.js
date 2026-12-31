@@ -12,6 +12,7 @@ import { BLOCK } from './map.js';
 import { pointDeCoupe } from './abattage.js';
 import { CAPS, capDuPort, releverLaMer } from './mer.js';
 import { POUSSIERE } from './pouvoirs.js';
+import { atan2, carre, cos, hypot, pow, sin } from './calcul.js';
 
 /** Une troupe est « hors du combat » quand elle n'a plus reçu de coup depuis tant de secondes (voir `regen`). */
 const HORS_DU_COMBAT = 5;
@@ -138,7 +139,7 @@ class Entity {
       const half = (this.size * TILE) / 2;
       const dx = Math.max(Math.abs(x - this.x) - half, 0);
       const dy = Math.max(Math.abs(y - this.y) - half, 0);
-      return Math.hypot(dx, dy);
+      return hypot(dx, dy);
     }
     return Math.max(0, dist(this.x, this.y, x, y) - this.radius);
   }
@@ -684,7 +685,7 @@ export class Unit extends Entity {
     if (b.edgeDistanceTo(this.x, this.y) > PORTEE_GENEE) return false;
     const half = (b.size * TILE) / 2;
     const px = clamp(this.x, b.x - half, b.x + half), py = clamp(this.y, b.y - half, b.y + half);
-    const d = Math.hypot(this.x - px, this.y - py);
+    const d = hypot(this.x - px, this.y - py);
     if (d < 1) return true;
     // Le point visé s'arrête 2 px avant le bord : la case du bâtiment est bloquée.
     return this.carte.segmentClear(this.x, this.y, px + ((this.x - px) / d) * 2, py + ((this.y - py) / d) * 2, 1);
@@ -720,7 +721,7 @@ export class Unit extends Entity {
     if (!this.suffixes || this.suffixes.path !== path) {
       const s = new Array(path.length).fill(0);
       for (let k = path.length - 2; k >= 0; k--) {
-        s[k] = s[k + 1] + Math.hypot(path[k + 1].tx - path[k].tx, path[k + 1].ty - path[k].ty) * TILE;
+        s[k] = s[k + 1] + hypot(path[k + 1].tx - path[k].tx, path[k + 1].ty - path[k].ty) * TILE;
       }
       this.suffixes = { path, s };
     }
@@ -941,7 +942,7 @@ export class Unit extends Entity {
       return;
     } else if (target.kind === 'unit' && this.repathCooldown <= 0) {
       const last = this.path[this.path.length - 1];
-      if (dist2(last.tx * TILE + TILE / 2, last.ty * TILE + TILE / 2, target.x, target.y) > (TILE * 2.5) ** 2) {
+      if (dist2(last.tx * TILE + TILE / 2, last.ty * TILE + TILE / 2, target.x, target.y) > carre(TILE * 2.5)) {
         this.repathCooldown = 0.7;
         this.requestPathTo(target.x, target.y, true);
       }
@@ -1392,15 +1393,15 @@ export class Unit extends Entity {
   // --- Déplacement ---------------------------------------------------------
 
   faceTowards(x, y) {
-    this.facing = Math.atan2(y - this.y, x - this.x);
+    this.facing = atan2(y - this.y, x - this.x);
   }
 
   /** Approche directe, pour les derniers pas qu'un chemin ne couvre pas. */
   stepToward(x, y, dt) {
     const dx = x - this.x, dy = y - this.y;
-    const len = Math.hypot(dx, dy);
+    const len = hypot(dx, dy);
     if (len < 0.001) return;
-    this.facing = Math.atan2(dy, dx);
+    this.facing = atan2(dy, dx);
     const step = this.speedPx() * dt;
     this.tryMove((dx / len) * step, (dy / len) * step);
   }
@@ -1490,7 +1491,7 @@ export class Unit extends Entity {
       if (path[j].tx === tx && path[j].ty === ty) { this.pathIndex = j + 1; break; }
     }
     const goalX = path[last].tx * TILE + TILE / 2, goalY = path[last].ty * TILE + TILE / 2;
-    const dGoal = Math.hypot(goalX - this.x, goalY - this.y);
+    const dGoal = hypot(goalX - this.x, goalY - this.y);
     if (dGoal < TILE * 0.3) { this.pathIndex = path.length; return true; }
     // Destination encombrée par des camarades : à portée de bras et sans
     // progrès, on se considère arrivé — c'est ce que fait AoE.
@@ -1532,16 +1533,16 @@ export class Unit extends Entity {
     const dx = nodeX - this.x, dy = nodeY - this.y;
     // Pile au centre du nœud visé (déposée là par un recalage) : pas de 0/0,
     // qui rendait l'orientation NaN.
-    const d = Math.hypot(dx, dy) || 0.001;
+    const d = hypot(dx, dy) || 0.001;
     if (aveugle) this.stuckTime += dt;
 
     let vx = dx / d, vy = dy / d;
     const sep = this.world.separationForce(this);
     vx += sep.x; vy += sep.y;
-    const len = Math.hypot(vx, vy) || 1;
+    const len = hypot(vx, vy) || 1;
     vx /= len; vy /= len;
 
-    this.facing = Math.atan2(vy, vx);
+    this.facing = atan2(vy, vx);
     const step = this.speedPx() * dt;
     this.tryMove(vx * step, vy * step, dx, dy);
 
@@ -1549,7 +1550,7 @@ export class Unit extends Entity {
     // en longeant un obstacle, une unité avance à pleine vitesse tout en
     // s'éloignant de sa cible. Sans progression réelle, on recalcule un chemin
     // depuis la position courante — un nombre borné de fois.
-    const after = Math.hypot(nodeX - this.x, nodeY - this.y);
+    const after = hypot(nodeX - this.x, nodeY - this.y);
     // Le progrès se juge aussi sur le trajet entier. Poussée par des voisins
     // contre un angle, une unité peut viser un nœud puis le précédent, un
     // tick sur deux : chaque pas la rapproche de celui qu'elle vise, jamais
@@ -1615,12 +1616,12 @@ export class Unit extends Entity {
     };
 
     if (apply(dx, dy)) return;
-    const len = Math.hypot(dx, dy);
+    const len = hypot(dx, dy);
     if (len < 0.0001) return;
     // Les glissements suivent le cap voulu (capX, capY), pas le pas lui-même :
     // la poussée d'un voisin, ajoutée au pas, envoyait glisser du mauvais
     // côté d'un angle — vers le bas, puis vers le haut au tick suivant, sans fin.
-    const lc = Math.hypot(capX, capY) || 1;
+    const lc = hypot(capX, capY) || 1;
     const ux = capX / lc, uy = capY / lc;
 
     // Glissement le long de l'axe dominant, puis de l'autre.
@@ -1710,12 +1711,12 @@ export class Animal extends Unit {
   brouter() {
     const rng = this.world.rng;
     const a = rng.next() * Math.PI * 2, r = (0.4 + rng.next() * 0.6) * (this.def.patureCases || 2) * TILE;
-    this.allerVers(this.home.x + Math.cos(a) * r, this.home.y + Math.sin(a) * r);
+    this.allerVers(this.home.x + cos(a) * r, this.home.y + sin(a) * r);
   }
 
   fuir(menace, cases) {
     const dx = this.x - menace.x, dy = this.y - menace.y;
-    const n = Math.hypot(dx, dy) || 1;
+    const n = hypot(dx, dy) || 1;
     this.fleeTimer = 1.5;
     this.wanderTimer = 3 + this.world.rng.next() * 3;
     const x = this.x + (dx / n) * cases * TILE, y = this.y + (dy / n) * cases * TILE;
@@ -1815,7 +1816,7 @@ export class Building extends Entity {
    */
   buildEfficiency() {
     const n = Math.max(1, this.builderCount);
-    return Math.pow(n, BUILDER_EXPONENT) / n;
+    return pow(n, BUILDER_EXPONENT) / n;
   }
 
   addBuildProgress(dt) {
@@ -1881,7 +1882,7 @@ export class Building extends Entity {
       for (let y = cy - r; y <= cy + r; y++) {
         for (let x = cx - r; x <= cx + r; x++) {
           if (Math.max(Math.abs(x - cx), Math.abs(y - cy)) !== r || carte.isBlocked(x, y)) continue;
-          const d = (x - cx) ** 2 + (y - cy) ** 2;
+          const d = carre(x - cx) + carre(y - cy);
           if (d < plusPres && carte.floodSize(x, y, 40) >= 40) { plusPres = d; choix = { x: x * TILE + TILE / 2, y: y * TILE + TILE / 2 }; }
         }
       }
@@ -2023,7 +2024,7 @@ export class Projectile {
   update(dt) {
     if (this.sol) {
       const dx = this.sol.x - this.x, dy = this.sol.y - this.y;
-      const d = Math.hypot(dx, dy);
+      const d = hypot(dx, dy);
       const step = this.speed * dt;
       this.travel += step;
       if (d <= step) {
@@ -2034,7 +2035,7 @@ export class Projectile {
       }
       this.x += (dx / d) * step;
       this.y += (dy / d) * step;
-      this.angle = Math.atan2(dy, dx);
+      this.angle = atan2(dy, dx);
       if (this.ligne) this.world.brulerEnPassant(this);
       return;
     }
@@ -2045,7 +2046,7 @@ export class Projectile {
     const ty = enJeu ? this.target.y : this.lastY;
     this.lastX = tx; this.lastY = ty;
     const dx = tx - this.x, dy = ty - this.y;
-    const d = Math.hypot(dx, dy);
+    const d = hypot(dx, dy);
     const step = this.speed * dt;
     this.travel += step;
     if (d <= step) {
@@ -2068,7 +2069,7 @@ export class Projectile {
     }
     this.x += (dx / d) * step;
     this.y += (dy / d) * step;
-    this.angle = Math.atan2(dy, dx);
+    this.angle = atan2(dy, dx);
     if (this.travel > this.totalDist * 3 + TILE * 10) this.dead = true;
   }
 }

@@ -16,6 +16,7 @@
 import { TILE } from './config.js';
 import { STATE } from './entities.js';
 import { dist2 } from './utils.js';
+import { atan2, carre, cos, sin } from './calcul.js';
 
 /** Les réglages : secondes, cases, et la part de sa vie, en pour cent, que retrouve un squelette relevé. */
 export const OSSEMENTS = { duree: 20, vie: 50, passage: 30, tasMax: 80, lever: 0.9, sortir: 1.5 };   // (`lever`, `sortir` : le temps de se remettre debout, ou de sortir de terre, sans rien faire d'autre)
@@ -53,7 +54,7 @@ export class Ossements {
     if (u.repriseDuRite > 0) u.repriseDuRite -= dt;
     if (u.repriseDeLAppel > 0) u.repriseDeLAppel -= dt;
     if (u.repriseDuRite > 0 || (u.state !== STATE.IDLE && u.state !== STATE.ATTACK)) return;
-    let choix = null, pres = (u.def.releve.portee * TILE) ** 2;
+    let choix = null, pres = carre(u.def.releve.portee * TILE);
     for (const o of this.tas) {
       if (o.camp !== u.playerIndex) continue;
       const d = dist2(o.x, o.y, u.x, u.y);
@@ -67,8 +68,8 @@ export class Ossements {
   /** Rien à relever : l'ennemi en vue, un squelette de passage sort de terre entre lui et le nécromancien. */
   appeler(u) {
     const { vue, cadence } = u.def.appelle, e = this.world.findEnemyNear(u, vue * TILE);
-    const cap = e ? Math.atan2(e.y - u.y, e.x - u.x) : 0;
-    if (!e || !this.sortir(u.playerIndex, u.x + Math.cos(cap) * TILE * 1.4, u.y + Math.sin(cap) * TILE * 1.4, 1, cap).length) { u.repriseDeLAppel = 0.5; return; }
+    const cap = e ? atan2(e.y - u.y, e.x - u.x) : 0;
+    if (!e || !this.sortir(u.playerIndex, u.x + cos(cap) * TILE * 1.4, u.y + sin(cap) * TILE * 1.4, 1, cap).length) { u.repriseDeLAppel = 0.5; return; }
     this.officier(u, e);
     u.repriseDeLAppel = cadence;
   }
@@ -97,7 +98,7 @@ export class Ossements {
     const w = this.world, sortis = [];
     for (let k = 0; k < nombre; k++) {
       const a = k * 2.4, r = nombre > 1 ? TILE * (0.5 + 0.55 * Math.sqrt(k)) : 0;
-      const pied = w.map.findOpenTile(Math.floor((x + Math.cos(a) * r) / TILE), Math.floor((y + Math.sin(a) * r) / TILE), 3);
+      const pied = w.map.findOpenTile(Math.floor((x + cos(a) * r) / TILE), Math.floor((y + sin(a) * r) / TILE), 3);
       if (!pied || w.map.planDe((pied.tx + 0.5) * TILE, (pied.ty + 0.5) * TILE) >= 0) continue;
       const u = w.spawnUnit(camp, 'militia', (pied.tx + 0.5) * TILE, (pied.ty + 0.5) * TILE);
       u.jusque = w.time + OSSEMENTS.passage;

@@ -1,4 +1,4 @@
-// Le jeu en espagnol (js/langues/es.js et ses sept cahiers js/langues/es/*.js) :
+// Le jeu en espagnol (js/langues/es.js et ses huit cahiers js/langues/es/*.js) :
 // les cahiers couvrent tout ce que le jeu écrit, sans trou inventé ni balise
 // changée ; les accents, les ¿ ¡ et les guillemets sont ceux de l'espagnol ;
 // et une demi-douzaine d'écrans et de messages se lisent en espagnol, dans un
@@ -164,6 +164,7 @@ const CAHIERS = {
   fiches: [['js/fiches-troupes.js', 'js/icones.js'], ['js/fiches-troupes.js:textesATraduire']],
   progression: [['js/progression-ecrans.js', 'js/tournette.js', 'js/progression-config.js', 'js/progression.js', 'js/achats.js', 'js/edition.js', 'js/rangement-durable.js'], ['js/progression-config.js:textesATraduire']],
   collections: [['js/collections-ecrans.js', 'js/blason.js', 'js/teintures.js', 'js/collections-config.js'], ['js/collections-config.js:textesATraduire']],
+  enligne: [['js/en-ligne-ecrans.js', 'js/partie-en-ligne.js'], []],
   partie: [['js/main.js', 'js/game.js', 'js/remparts.js', 'js/transport.js', 'js/parts.js', 'js/save.js', 'js/ai.js', 'js/sprites.js', 'js/modele3d.js', 'js/reserve.js', 'js/ordres.js', 'js/render.js', 'js/guide.js', 'js/guide-ecran.js', 'js/rappels.js', 'js/rivaux.js', 'js/scenarios.js', 'js/defis-ecrans.js', 'js/cartes-ecrans.js', 'js/atelier.js'], ['js/sprites.js:textesATraduire', 'js/rivaux.js:textesATraduire', 'js/scenarios.js:textesATraduire']],
 };
 for (const [nom, [fichiers, tables]] of Object.entries(CAHIERS)) {
@@ -176,7 +177,7 @@ const etat = await etatDe('es', source);
 check(`tout le jeu est traduit : ${etat.traduites} textes sur ${etat.total}, et aucune traduction ne reste sans emploi`, etat.manquantes.length === 0 && etat.orphelines.length === 0 && etat.total >= 1190,
   [...etat.manquantes, ...etat.orphelines].slice(0, 3).join(' | '));
 const { CAHIERS: cahiers, default: dictionnaire } = await import('../js/langues/es.js');
-check('les sept cahiers sont assemblés', egal(Object.keys(cahiers), ['reglages', 'accueil', 'fiches', 'ecran', 'progression', 'collections', 'partie']));
+check('les huit cahiers sont assemblés', egal(Object.keys(cahiers), ['reglages', 'accueil', 'fiches', 'ecran', 'progression', 'collections', 'partie', 'enligne']));
 
 const traductions = Object.entries(dictionnaire).flatMap(([cle, v]) => (typeof v === 'string' ? [[cle, v]] : Object.values(v).map((forme) => [cle, forme])));
 const sansHtml = (t) => t.replace(/<[^>]+>/g, '');

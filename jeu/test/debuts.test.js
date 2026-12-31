@@ -143,7 +143,7 @@ console.log('--- Le branchement ---');
     /noeuds\.cadeau\.textContent = cadeau \|\| '';/.test(guide) && /if \(cadeau\) boutons\.push\(\{ mot: txt\('Ouvrir mon coffre'\), ecran: 'coffres'/.test(guide) && /data-ecran="\$\{b\.ecran\}"/.test(guide) && /\.guide-cadeau \{/.test(css));
   check('… et la première partie dit sa durée sur son bouton', /txt`Jouer ma première partie · \$\{minutes\} min`/.test(guide) && /duree: \(\) => Math\.round\(\(GAME_MODES\[settings\.mode\]\.timeLimit \|\| 0\) \/ 60\)/.test(main));
   check('la fin de partie propose de rejouer, avec la durée du format quand il a un chronomètre',
-    /data-act="again">\$\{this\.world\.mode\.timeLimit \? txt`Rejouer · \$\{Math\.round\(this\.world\.mode\.timeLimit \/ 60\)\} min` : txt\('Rejouer'\)\}/.test(ui));
+    /data-act="again">\$\{this\.game\.enLigne \? txt\('Revanche'\) : this\.world\.mode\.timeLimit \? txt`Rejouer · \$\{Math\.round\(this\.world\.mode\.timeLimit \/ 60\)\} min` : txt\('Rejouer'\)\}/.test(ui));
   check('le script des essais lance aussi celui-ci', lire('package.json').includes('node test/debuts.test.js'));
 }
 

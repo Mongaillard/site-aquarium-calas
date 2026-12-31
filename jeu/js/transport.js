@@ -22,6 +22,7 @@ import { TAILLE_NAVIRES, TILE } from './config.js';
 import { STATE } from './entities.js';
 import { txt } from './langue.js';
 import { dist, dist2 } from './utils.js';
+import { atan2, cos, hypot } from './calcul.js';
 
 /** Du mouillage au pied de la passerelle, au plus, en cases : la trirème se tient à une case de la terre, le grand navire à deux. */
 const PORTEE = { mer: 1.6, large: 2.9, haute: 4.3 };
@@ -207,9 +208,9 @@ export class Transport {
       let gene = null;
       for (let ly = Math.max(0, my - r); ly <= Math.min(map.h - 1, my + r); ly++) {
         for (let lx = Math.max(0, mx - r); lx <= Math.min(w - 1, mx + r); lx++) {
-          const l = ly * w + lx, d = Math.hypot(lx - mx, ly - my);
+          const l = ly * w + lx, d = hypot(lx - mx, ly - my);
           if (d > portee || terre.isBlocked(lx, ly) || (loin && loin[l] < 0) || (murs && murs[l]) || glace(l)) continue;
-          if (gene === null) gene = pris.some(([x, y, q]) => Math.hypot(x - milieu(mx), y - milieu(my)) < q * TILE) ? 40 : 0;
+          if (gene === null) gene = pris.some(([x, y, q]) => hypot(x - milieu(mx), y - milieu(my)) < q * TILE) ? 40 : 0;
           const cout = prix(loin ? loin[l] : 0, route[m]) + d * 0.6 + gene + (eviter ? eviter[l] : 0);
           if (cout >= moindre || !this.eauEntre(lx, ly, mx, my) || (!loin && terre.floodSize(lx, ly, 14) < 14)) continue;
           const cale = this.boutsAuSec(navire, lx, ly, mx, my) * 4;
@@ -225,7 +226,7 @@ export class Transport {
 
   /** Rangé le long de cette rive, combien des deux bouts du navire passeraient au-dessus de la terre (0 à 2) ? */
   boutsAuSec(navire, lx, ly, mx, my) {
-    const { mer } = this.world.map, l = Math.hypot(lx - mx, ly - my) || 1, demi = navire.def.longueur / 2 / TILE;
+    const { mer } = this.world.map, l = hypot(lx - mx, ly - my) || 1, demi = navire.def.longueur / 2 / TILE;
     const dx = -(ly - my) / l * demi, dy = (lx - mx) / l * demi;
     let n = 0;
     for (const s of [1, -1]) if (mer.isBlocked(Math.round(mx + dx * s), Math.round(my + dy * s))) n++;
@@ -234,7 +235,7 @@ export class Transport {
 
   /** De la rive au navire, rien que de l'eau libre sous la passerelle. */
   eauEntre(lx, ly, mx, my) {
-    const { mer } = this.world.map, n = Math.ceil(Math.hypot(mx - lx, my - ly) * 3);
+    const { mer } = this.world.map, n = Math.ceil(hypot(mx - lx, my - ly) * 3);
     for (let i = 1; i <= n; i++) {
       const x = Math.round(lx + (mx - lx) * i / n), y = Math.round(ly + (my - ly) * i / n);
       if ((x !== lx || y !== ly) && mer.isBlocked(x, y)) return false;
@@ -284,8 +285,8 @@ export class Transport {
     }
     navire.path = null; navire.destination = null; navire.target = null; navire.state = STATE.IDLE; navire.groupSpeed = 0;
     navire.guardPoint = { x: navire.x, y: navire.y };
-    const dx = e.lx - navire.x, dy = e.ly - navire.y, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
-    const long = Math.atan2(uy, ux) + Math.PI / 2, ecart = Math.cos(navire.facing - long);
+    const dx = e.lx - navire.x, dy = e.ly - navire.y, l = hypot(dx, dy) || 1, ux = dx / l, uy = dy / l;
+    const long = atan2(uy, ux) + Math.PI / 2, ecart = cos(navire.facing - long);
     navire.facing = ecart >= 0 ? long : long - Math.PI;
     const bord = navire.radius * TAILLE_NAVIRES * 0.72;
     navire.passerelle = { hx: navire.x + ux * bord, hy: navire.y + uy * bord, px: e.lx - ux * TILE * 0.3, py: e.ly - uy * TILE * 0.3, fin: 0 };
@@ -362,12 +363,12 @@ export class Transport {
     const p = u.passage, { navire } = p;
     if (navire.dead) { if (p.monte) this.rebrousser(u); } else if (navire.passerelle) navire.passerelle.fin = Math.max(navire.passerelle.fin, this.world.time + 0.6);
     if (u.passage !== p) return;
-    const [x0, y0, x1, y1, x2, y2] = p.points, a = Math.hypot(x1 - x0, y1 - y0), b = Math.hypot(x2 - x1, y2 - y1);
+    const [x0, y0, x1, y1, x2, y2] = p.points, a = hypot(x1 - x0, y1 - y0), b = hypot(x2 - x1, y2 - y1);
     p.fait += Math.max(0.9, Math.min(1.6, u.def.speed)) * TILE * dt;
     const premier = p.fait < a, q = premier ? p.fait / a : Math.min(1, (p.fait - a) / (b || 1));
     const [ax, ay, bx, by] = premier ? [x0, y0, x1, y1] : [x1, y1, x2, y2];
     u.x = ax + (bx - ax) * q; u.y = ay + (by - ay) * q;
-    if (bx !== ax || by !== ay) u.facing = Math.atan2(by - ay, bx - ax);
+    if (bx !== ax || by !== ay) u.facing = atan2(by - ay, bx - ax);
     // La hauteur sur la planche : 1 au bord du navire, 0 à terre.
     p.k = p.monte ? (premier ? 0 : q) : premier ? 1 - q : 0;
     if (p.fait < a + b) return;
@@ -386,7 +387,7 @@ export class Transport {
     u.target = null; u.state = STATE.IDLE;
     const [, , px, py] = p.points;
     if (p.k <= 0) { u.passage = null; return; }   // encore à terre
-    u.passage = { navire: p.navire, monte: false, points: [p.points[4], p.points[5], px, py, px, py], fait: (1 - p.k) * Math.hypot(px - p.points[4], py - p.points[5]), k: p.k, chemin: false };
+    u.passage = { navire: p.navire, monte: false, points: [p.points[4], p.points[5], px, py, px, py], fait: (1 - p.k) * hypot(px - p.points[4], py - p.points[5]), k: p.k, chemin: false };
   }
 
   dire(navire, text) { if (navire.playerIndex === this.world.humanIndex) this.world.pushEvent({ type: 'notice', text }); }

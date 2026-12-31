@@ -26,6 +26,7 @@
 import { TILE } from './config.js';
 import { STATE } from './entities.js';
 import { clamp, dist } from './utils.js';
+import { atan2, cos, hypot, sin } from './calcul.js';
 
 /** À partir de cette portée, en cases, on se bat à distance. */
 const PORTEE_DE_TIR = 3;
@@ -83,7 +84,7 @@ const centre = (l) => ({ x: l.reduce((s, u) => s + u.x, 0) / l.length, y: l.redu
 
 /** Le vecteur unité de `a` vers `b`, ou null s'ils se touchent. */
 function vers(a, b, minimum = 1) {
-  const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+  const dx = b.x - a.x, dy = b.y - a.y, d = hypot(dx, dy);
   return d < minimum ? null : { x: dx / d, y: dy / d };
 }
 
@@ -97,12 +98,12 @@ export class Formation {
     for (const e of w.units) {
       if (e.dead || e.isAnimal || e.isVillager || e.garrisonedIn || e.def.naval || !(e.def.attack > 0) || w.allies(e.playerIndex, camp)) continue;
       if (dist(e.x, e.y, but.x, but.y) > MENACE * TILE && dist(e.x, e.y, ici.x, ici.y) > MENACE * TILE) continue;
-      if (camp === w.humanIndex && !w.isVisible(e.x, e.y)) continue;   // (le brouillard ne se trahit pas)
+      if (!w.voit(camp, e.x, e.y)) continue;   // (le brouillard ne se trahit pas)
       vus.push(e);
     }
     const face = vus.length ? vers(but, centre(vus), TILE) : null;
     if (face) return face;
-    return vers(ici, but, TILE) || { x: Math.cos(unites[0].facing || 0), y: Math.sin(unites[0].facing || 0) };
+    return vers(ici, but, TILE) || { x: cos(unites[0].facing || 0), y: sin(unites[0].facing || 0) };
   }
 
   /** La place de chacun autour du but : [{ u, x, y, recul, front }]. */
@@ -119,7 +120,7 @@ export class Formation {
       [...rang].sort((a, b) => cote(a) - cote(b) || a.id - b.id).forEach((u, i) => {
         const d = (i - (rang.length - 1) / 2) * ecart;
         places.push({
-          u, recul, front: Math.atan2(face.y, face.x),
+          u, recul, front: atan2(face.y, face.x),
           x: clamp(x - face.x * fond - face.y * d, TILE, map.pixelWidth - TILE),
           y: clamp(y - face.y * fond + face.x * d, TILE, map.pixelHeight - TILE),
         });

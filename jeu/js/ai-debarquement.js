@@ -22,6 +22,7 @@ import { BLOCK, TERRAIN } from './map.js';
 import { EAU_MINIMALE } from './mer.js';
 import { encombrement } from './transport.js';
 import { dist2 } from './utils.js';
+import { carre, hypot } from './calcul.js';
 
 /** Tant de secondes entre deux regards sur la carte : l'adversaire est-il joignable à pied ? */
 const REVOIR = 30;
@@ -181,7 +182,7 @@ export function prendreLaMer(ia, vague, cible) {
   const { world, mer } = ia, { map } = world, tc = ia.townCenter;
   const maison = terreDe(map, casesDe(map, tc)), pas = Math.min(...casesDe(map, cible).map((c) => (maison[c] < 0 ? Infinity : maison[c])));
   if (ia.debarquement) return pas < Infinity ? 'pied' : 'attendre';
-  const partants = vague.filter((u) => !ia.auLoin.has(u.id) && dist2(u.x, u.y, tc.x, tc.y) <= (AU_CAMP * TILE) ** 2);
+  const partants = vague.filter((u) => !ia.auLoin.has(u.id) && dist2(u.x, u.y, tc.x, tc.y) <= carre(AU_CAMP * TILE));
   if (pas < Infinity) {
     // On y va aussi à pied : une vague sur deux par la mer, si elle rapproche pour de bon. (Ceux d'une vague d'avant se
     // battent déjà là-bas ; seuls ceux du camp prennent la mer.)
@@ -280,7 +281,7 @@ function rivesAEviter(ia) {
     const cx = b.x / TILE - 0.5, cy = b.y / TILE - 0.5;
     for (let y = Math.max(0, Math.ceil(cy - r)); y <= Math.min(h - 1, cy + r); y++) {
       for (let x = Math.max(0, Math.ceil(cx - r)); x <= Math.min(w - 1, cx + r); x++) {
-        const d = Math.hypot(x - cx, y - cy), i = y * w + x;
+        const d = hypot(x - cx, y - cy), i = y * w + x;
         prix[i] = Math.max(prix[i], d <= tire ? SOUS_LES_FLECHES : d <= pres ? TROP_PRES : 0);
       }
     }

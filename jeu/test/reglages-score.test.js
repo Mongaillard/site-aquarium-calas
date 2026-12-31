@@ -5,6 +5,7 @@
 // Lancement : node test/reglages-score.test.js
 
 import { World } from '../js/game.js';
+import { Guichet } from '../js/guichet.js';
 import { AIPlayer } from '../js/ai.js';
 import {
   serializeWorld, restoreWorld, clearSave, saveGame, loadSave, SAVE_VERSION, SAVE_KEY,
@@ -720,12 +721,14 @@ function methodesDe(fichier, noms) {
     return m[0];
   };
   // (`txt` : par où passent les messages du jeu, js/langue.js.)
-  return new Function('nomDe', 'ficheDe', 'txt', `return class {${noms.map(methode).join('')}};`)(nomDe, ficheDe, txt);
+  return new Function('nomDe', 'ficheDe', 'txt', 'ids', `return class {${noms.map(methode).join('')}};`)(nomDe, ficheDe, txt, (l) => l.map((e) => e.id));
 }
 function fauxJeu(w, selection = []) {
   const Jeu = methodesDe('../js/main.js', ['cancelConstruction', 'demolitionEnAttente', 'demolish', 'deleteSelected']);
   const jeu = new Jeu();
   jeu.world = w;
+  const guichet = new Guichet(w);
+  jeu.donner = (ordre, suite) => guichet.donner(ordre, suite);
   jeu.civ = w.players[w.humanIndex].civ;
   jeu.selection = selection;
   jeu.demolitionArmee = null;

@@ -536,7 +536,7 @@ console.log('=== Direction artistique : le brouillard ===');
   for (let i = 0; i < m.connu.length; i++) n += m.connu[i] - avec.w.fog.explored[i];
   const regles = lire('../js/game.js');
   check('les règles lisent toujours l’exploré, pas les cases à montrer (une de plus, pour l’œil seulement)',
-    n > 0 && /this\.fog\.explored\[i\]\) return false/.test(regles) && !/fogMasque|\.connu\b/.test(regles), `${n} cases montrées en plus de l’exploré`);
+    n > 0 && /if \(brouillard && !brouillard\.explored\[i\]\) return false;/.test(regles) && !/fogMasque|\.connu\b/.test(regles), `${n} cases montrées en plus de l’exploré`);
 }
 
 console.log(`\n${failures === 0 ? '✅ Tous les tests passent' : '❌ ' + failures + ' test(s) en échec'}`);

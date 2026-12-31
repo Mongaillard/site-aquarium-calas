@@ -16,6 +16,7 @@ import { txt } from './langue.js';
 import { POUSSIERE } from './pouvoirs.js';
 import { heureDeLaVague, rentrerParPortail, tenirLesPuits, userDuPouvoir } from './ai-pouvoirs.js';
 import { menerLePassage, passerSurLaGlace } from './ai-glace.js';
+import { carre, cos, hypot, sin } from './calcul.js';
 
 const JOB_RATIOS = [
   { food: 0.45, wood: 0.40, gold: 0.15 }, // Âge Sombre
@@ -230,7 +231,7 @@ export class AIPlayer {
     if (adverses.length === 0) return;
     const nous = port || this.flotte[0];
     const proche = (de, liste) => liste.reduce((a, b) => (!a || dist2(de.x, de.y, b.x, b.y) < dist2(de.x, de.y, a.x, a.y) ? b : a), null);
-    const menace = proche(nous, adverses.filter((e) => e.kind === 'unit' && dist2(nous.x, nous.y, e.x, e.y) < (TILE * 14) ** 2));
+    const menace = proche(nous, adverses.filter((e) => e.kind === 'unit' && dist2(nous.x, nous.y, e.x, e.y) < carre(TILE * 14)));
     const libres = this.flotte.filter((u) => u.state === STATE.IDLE && !u.garrison?.length && !enMission(this, u));
     if (menace) { for (const u of libres) u.attackEntity(menace); return; }
     if (isole && (this.mer.attente || this.army.length >= this.armyTarget)) return;   // (la prochaine vague les attend)
@@ -314,7 +315,7 @@ export class AIPlayer {
   tenirPositions() {
     if (this.gardes.size === 0) return;
     const reglage = this.world.mode.positions;
-    const pres = ((reglage ? reglage.rayon : 3) * TILE * 0.7) ** 2;
+    const pres = carre((reglage ? reglage.rayon : 3) * TILE * 0.7);
     for (const [id, poste] of this.gardes) {
       const u = this.world.byId.get(id);
       // Un numéro : une position de la carte. Sinon un poste donné par une consigne, qui a une fin.
@@ -431,7 +432,7 @@ export class AIPlayer {
 
   /** Dans la base : à moins de treize cases d'un de ses bâtiments (la mesure de findThreat) ? */
   presDeLaBase(e) {
-    return this.buildings.some((m) => !m.def.rempart && dist2(m.x, m.y, e.x, e.y) < (TILE * 13) ** 2);
+    return this.buildings.some((m) => !m.def.rempart && dist2(m.x, m.y, e.x, e.y) < carre(TILE * 13));
   }
 
   /**
@@ -1022,7 +1023,7 @@ export class AIPlayer {
       const shelters = this.completed.filter((b) => b.def.garrison);
       for (const v of this.villagers) {
         if (v.fleeUntil > now || v.garrisonedIn) continue;
-        if (dist2(v.x, v.y, threat.x, threat.y) > (TILE * 3.5) ** 2) continue;
+        if (dist2(v.x, v.y, threat.x, threat.y) > carre(TILE * 3.5)) continue;
         let best = null, bestD = Infinity;
         for (const b of shelters) {
           if (!b.canGarrison(v)) continue;
@@ -1123,7 +1124,7 @@ export class AIPlayer {
       for (const u of auCamp) {
         // (Ni au loin, ni au repos dans une zone à éviter : on s'y fait tirer dessus sans rien rendre.)
         const expose = this.niveauZone(u.x, u.y) > 0;
-        if (expose || dist2(u.x, u.y, tc.x, tc.y) > (TILE * 11) ** 2) {
+        if (expose || dist2(u.x, u.y, tc.x, tc.y) > carre(TILE * 11)) {
           const poste = this.posteAuCamp();
           u.moveTo(poste.x, poste.y, !expose);
         }
@@ -1163,7 +1164,7 @@ export class AIPlayer {
     for (const r of [5, 8, 10.5]) {
       let best = null, bestD = -1;
       for (let k = 0; k < 8; k++) {
-        const x = tc.x + Math.cos((k * Math.PI) / 4) * r * TILE, y = tc.y + Math.sin((k * Math.PI) / 4) * r * TILE;
+        const x = tc.x + cos((k * Math.PI) / 4) * r * TILE, y = tc.y + sin((k * Math.PI) / 4) * r * TILE;
         const tx = Math.floor(x / TILE), ty = Math.floor(y / TILE);
         if (!map.inBounds(tx, ty) || map.isBlocked(tx, ty) || this.niveauZone(x, y) > 0) continue;
         let d = Infinity;
@@ -1220,7 +1221,7 @@ export class AIPlayer {
   troupesAuCamp() {
     const tc = this.townCenter;
     if (!tc) return [];
-    return this.army.filter((u) => dist2(u.x, u.y, tc.x, tc.y) <= (TILE * CAMP) ** 2 && !this.auLoin.has(u.id));
+    return this.army.filter((u) => dist2(u.x, u.y, tc.x, tc.y) <= carre(TILE * CAMP) && !this.auLoin.has(u.id));
   }
 
   /**
@@ -1323,7 +1324,7 @@ export class AIPlayer {
       for (const b of this.buildings) {
         if (b.def.rempart) continue;   // (la base se mesure à ses bâtiments, pas à son enceinte)
         const d = dist2(e.x, e.y, b.x, b.y);
-        if (d >= (TILE * 13) ** 2) continue;
+        if (d >= carre(TILE * 13)) continue;
         dedans = true;
         if (d < bestD) { bestD = d; best = e; }
       }
@@ -1498,7 +1499,7 @@ export class AIPlayer {
     const tombes = new Set();
     for (const z of this.zones) {
       const b = world.byId.get(z.id);
-      const court = (z.portee + ZONE_BATTUE * TILE) ** 2;
+      const court = carre(z.portee + ZONE_BATTUE * TILE);
       const battue = (c) => dist2(c.tx * TILE + TILE / 2, c.ty * TILE + TILE / 2, z.x, z.y) <= court;
       const entree = chemin.findIndex(battue);
       const fleches = b && !b.dead ? b.arrowCount() : 0;
@@ -1507,7 +1508,7 @@ export class AIPlayer {
       // sans fin s'il s'arrête là, faute de passage (il mène alors au plus près).
       let longueur = TILE;
       for (let k = entree + 1, d = 0; k < chemin.length; k++) {
-        d += Math.hypot(chemin[k].tx - chemin[k - 1].tx, chemin[k].ty - chemin[k - 1].ty) * TILE;
+        d += hypot(chemin[k].tx - chemin[k - 1].tx, chemin[k].ty - chemin[k - 1].ty) * TILE;
         if (battue(chemin[k])) longueur = TILE + d;
       }
       if (battue(chemin[chemin.length - 1])) longueur = Infinity;
@@ -1516,7 +1517,7 @@ export class AIPlayer {
       const cadence = b.def.attackSpeed;
       const file = soldats.filter((u) => !tombes.has(u)).map((u) => ({
         u, v: u.def.speed * TILE,
-        entre: (Math.hypot(u.x - guide.x, u.y - guide.y) + entree * TILE) / (u.def.speed * TILE),
+        entre: (hypot(u.x - guide.x, u.y - guide.y) + entree * TILE) / (u.def.speed * TILE),
         salves: Math.ceil(u.hp / (fleches * computeDamage(b.def, b.player, u))),
       })).sort((p, q) => p.entre - q.entre);
       file.forEach((r, k) => {
