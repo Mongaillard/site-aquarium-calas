@@ -59,7 +59,8 @@ def matieres_jungle(X):
 def plumes(nom,L_,mat,graine=1,poids=None,A=None,os_=None,pointue=False):
     """des plumes d'une seule pièce : (pied, sens, face, longueur, demi-largeur, courbure vers la face ou (courbure, retombée dans son plan))"""
     n,m=(15,7) if FIN else(6,3); R=np.random.default_rng(graine); vs=[];fs=[];br=[]; T=np.linspace(0,1,n); U=np.linspace(-1,1,m); w_=np.where(T<.10,.10+.35*(T/.10),0)+np.where(T>=.10,.45+.55*np.sin(np.clip((T-.10)/.62,0,1)*pi/2),0); w_=w_*np.where(T>.62,np.sqrt(np.clip(1-((T-.62)/.385)**2,.0,1)),1)
-    if pointue: w_=np.where(T<.10,.07,0)+np.where(T>=.10,np.sin(np.clip((T-.10)/.90,0,1)**.62*pi)**.80+.05,0)*np.where(T>.985,.25,1.); w_=np.where(T<.10,.07,w_)
+    if pointue=='feuille': w_=np.where(T<.05,.10,np.sin(np.clip((T-.05)/.95,0,1)**1.08*pi)**.82*.97+.05)*np.where(T>.985,.25,1.)      # la longue feuille : large jusqu'aux trois quarts, la pointe fine
+    elif pointue: w_=np.where(T<.10,.07,0)+np.where(T>=.10,np.sin(np.clip((T-.10)/.90,0,1)**.62*pi)**.80+.05,0)*np.where(T>.985,.25,1.); w_=np.where(T<.10,.07,w_)
     for p,d,f,l,w,c in L_:
         c,pl=c if isinstance(c,tuple) else (c,0.); z=nzv(np.array(d,float)); f=np.array(f,float); f=nzv(f-z*(f@z)); x=np.cross(f,z); b=len(vs); de=1-.16*R.random((n,2))*(T[:,None]>.2)*(1 if FIN else 0); v_=R.uniform(-.06,.06)+pl
         for i,t in enumerate(T):

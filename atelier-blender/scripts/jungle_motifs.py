@@ -197,6 +197,38 @@ def pagne_g(W=480,H=1330):
     n=np.random.default_rng(5); a=flou(n.normal(0,1,(H,W)),2.6); a/=a.std(); o=(np.abs(T.c-g).sum(2)<.02)&(a>2.0); T.c=np.where(o[...,None],B_*.8,T.c)
     for x in range(20,W,44): T.aire([[(x-7,H-14),(x+7,H-14),(x,H-34)]],B_*.9,.35,2,1.)
     _use(T,.14,6); T.ecrit('pagne-g',.30)
+def _signes(T,x,y0,y1,pas,l,c,k,ox,oy,graine=3):
+    """une colonne de petits signes tissés : crochets, carrés percés, doubles traits"""
+    R=np.random.default_rng(graine); M=[[(0,0,1,.24),(0,0,.32,1),(0,.76,1,1),(.68,.5,1,1)],[(0,0,.42,1),(.58,0,1,1),(0,.4,1,.6)],[(0,0,1,.3),(.6,0,1,1),(.1,.7,1,1)],[(.1,0,.9,.42),(.1,.58,.9,1)],[(0,0,1,.26),(.36,0,.66,1),(0,.74,1,1)],[(0,.1,.44,1),(.44,0,1,.4),(.7,.4,1,.9)]]; L=[]; y=y0
+    while y+pas<=y1: m=M[R.integers(len(M))]; h=pas*.74; L+=[(x+a*l,y+b*h,x+d*l,y+e*h) for a,b,d,e in m]; y+=pas
+    _rects(T,L,c,k,ox,oy,bord=3)
+def panneau_p(W=585,H=2062):
+    """le devant de la robe de la prêtresse : deux bords rouges, leurs signes, deux galons d'or, le champ bleu du camp en escalier et ses deux temples d'or"""
+    T=T_(W,H,CREME*[.96,.95,.95]); q=dict(k=1.5,ox=100,oy=80); r,g,b=ROUGE*1.02,OR*.90,BLEUV*[1.,.95,.86]
+    _rects(T,[(100,80,120,1455),(470,80,490,1455),(100,1436,490,1455)],r,**q,bord=5); _signes(T,132,92,1430,41,30,r,1.5,100,80,3); _signes(T,430,92,1430,41,30,r,1.5,100,80,7)
+    _rects(T,[(172,80,188,1428),(404,80,420,1428),(172,1414,420,1428)],g,**q,bord=5); _rects(T,[(200,805,232,1412),(336,805,392,1412),(200,856,262,1412),(308,856,392,1412),(200,900,392,1412),(360,805,392,1412)],b,**q,h=.5,bord=5)
+    _rects(T,[(262,1020,314,1052),(240,1057,342,1086),(218,1091,362,1114),(205,1119,281,1216),(307,1119,386,1216),(272,1280,326,1312),(246,1317,354,1350),(224,1355,288,1384),(310,1355,374,1384),(202,1389,288,1412),(310,1389,392,1412)],g,**q,h=.9,bord=7); _rects(T,[(270,1034,276,1046),(286,1034,292,1046),(301,1034,307,1046),(212,1150,276,1154),(312,1150,380,1154),(212,1184,276,1188),(312,1184,380,1188),(280,1294,286,1306),(296,1294,302,1306),(312,1294,318,1306)],g*.42,**q,h=.3,bord=2)
+    _use(T,.06,6); return T
+def socle_p(W=690,H=600):
+    """le bas du panneau : la grande pyramide d'or et son escalier, un gradin rouge et bleu à chaque coin, la barre rouge au-dessus de la frange"""
+    T=T_(W,H,CREME*[.96,.95,.95]); q=dict(k=1.5,ox=85,oy=1460); r,g,b=ROUGE*1.02,OR*.90,BLEUV; m=lambda L:L+[(630-c,y0,630-a,y1) for a,y0,c,y1 in L]
+    _rects(T,m([(100,1466,112,1600),(196,1466,210,1534),(148,1520,210,1534),(148,1520,162,1600),(100,1586,162,1600)]),r,**q,bord=4); _rects(T,m([(126,1488,184,1506),(126,1488,140,1570)]),b,**q,bord=4)
+    _rects(T,[(262,1530,368,1578),(222,1583,408,1622),(190,1627,440,1678),(158,1683,472,1718),(132,1723,498,1768)],g,**q,h=.95,bord=8); _rects(T,[(200,1645,290,1649),(345,1645,430,1649),(180,1700,285,1703),(350,1700,452,1703),(150,1744,280,1747),(355,1744,480,1747),(278,1545,288,1564),(302,1545,328,1564),(342,1545,352,1564)],g*.42,**q,h=.3,bord=2)
+    for s in(1,-1): _rects(T,[(315+s*(20+i*6.0)-3,1583+i*31,315+s*(20+i*6.0)+3,1614+i*31) for i in range(6)],r*.8,**q,h=.4,bord=2)
+    _rects(T,[(97,1782,533,1804)],r,**q,bord=5); _use(T,.06,8); return T
+def robe_p():
+    """tout le devant d'un seul tenant : le panneau, puis son socle ; la limite est à SOCLE_P du bas"""
+    a,b=panneau_p(),socle_p(); from scipy.ndimage import zoom; k=b.W/a.W; h=int(round(a.H*k)); T=T_(b.W,h+b.H,CREME); z=lambda q:np.stack([zoom(q[...,i],(h/a.H,b.W/a.W),order=1) for i in range(q.shape[2])],-1) if q.ndim==3 else zoom(q,(h/a.H,b.W/a.W),order=1)
+    T.c[:h],T.h[:h],T.m[:h]=z(a.c),z(a.h),z(a.m); T.c[h:],T.h[h:],T.m[h:]=b.c,b.h,b.m; T.ecrit('robe-p',.26); print('socle :',round(b.H/T.H,4))
+def ourlet_p(c=12):
+    """l'ourlet de la robe : la grecque rouge en créneaux, l'arche bleue dans chacun, un filet rouge au-dessous ; se répète en largeur"""
+    B_=CREME*[.96,.95,.95]; T=T_(20*c*6,17*c,B_,rx=True); R=['..############......','..############......','..##........##......'[:19]+'.','..##........##......','..##........##......','..##........##......','..##........##......','..##........##......','####........########','####........########']
+    R=[(l+'.'*20)[:20] for l in R]; R[2:8]=['..##.......###......'[:12]+'##......' if 0 else '..##........##......' for _ in range(6)]; R[0]=R[1]='..############......'; R[8]=R[9]='####........########'
+    N=['....................','....................','....................','.....######.........','.....######....###..'[:20],'.....##..##....####.','.....##..##....#.##.','.....##..##.........','.....##..##.........','.....##..##.........']
+    T.px(R,0,c,c,ROUGE*1.02,repete=True); T.px(N,0,c,c,BLEUV,repete=True); T.px(['#'],0,int(12.4*c),c,ROUGE*1.02,repete=True); _use(T,.05,9); T.ecrit('ourlet-p',.26)
+def galon_p(c=12):
+    """le bord des manches et du manteau : entre deux filets rouges, des carreaux bleus et des signes rouges ; se répète en largeur"""
+    T=T_(24*c*5,9*c,CREME*[.96,.95,.95],rx=True); T.px(['#'],0,c,int(c*1.4),ROUGE*1.02,repete=True); T.px(['.###.##..####.#..###.##..','.#.#.##..#..#.##.#...##..','.###.##..##.#.##.###.##..'][0:3],0,int(3.1*c),c,BLEUV,repete=True); T.px(['....................##..'],0,int(3.1*c),c,ROUGE,repete=True); T.px(['#'],0,int(6.8*c),c,ROUGE*1.02,repete=True); T.ecrit('galon-p',.26)
 def jupe_l(c=12):
     """la jupe du lancier : le grand escalier rouge, son écho bleu, la ligne du bas ; se répète en largeur"""
     W,H=c*36*2,c*34; T=T_(W,H,LIN,rx=True); T.m[:]=0; T.h[:]=.3
@@ -275,4 +307,4 @@ def carquois(W=1024,H=1024,c=16):
             x,y=(i+.5)*W/8+(j%2)*W/16,H*.27+(j+.5)*H*.155; r=44; co=(JADEC,OR,CREME)[(i+j)%3]; T.traits([np.concatenate([np.linspace(a,b,26) for a,b in zip(*(lambda P:(P[:-1],P[1:]))(np.array(spirale(x,y,r,1 if (i+j)%2 else -1))))])],co*.95,13,h=.9)
     T.ecrit('carquois',fil=.05,brut=True)
 if __name__=='__main__':
-    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
+    F=dict(grecque=grecque,grecque_b=grecque_b,grecque_c=grecque_c,grecque_n=grecque_n,degres=degres,pagne=pagne,cadre=cadre,tunique=tunique,robe=robe,natte=natte,jaguar=jaguar,glyphes=glyphes,mosaique=mosaique,tapis=tapis,tatouage=tatouage,carquois=carquois,pagne_c=pagne_c,pagne_l=pagne_l,pagne_g=pagne_g,robe_p=robe_p,ourlet_p=ourlet_p,galon_p=galon_p,jupe_l=jupe_l,tablier_c=tablier_c,haut_c=haut_c,manche_c=manche_c,jupe_c=jupe_c,peinture_torse=peinture_torse,peinture_bras=peinture_bras,peinture_cuisse=peinture_cuisse,peinture_visage=peinture_visage); [F[k]() for k in(sys.argv[1:] or F)]
