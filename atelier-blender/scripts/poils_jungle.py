@@ -25,9 +25,12 @@ def disques(A,X):
         if A.get('toupet'): O.append(pose_(maille(tube('cercle',[(54*s*cos(a),54*s*math.sin(a),0) for a in np.linspace(0,2*pi,49)[:-1]],lambda u:9*s,X.or_,ferme=True,res=4)),q_(k*192,424,1808),(k*.88,-.46,.10),A))
         O.append(pose_(maille(tube('tige',[(0,0,-10*s),(0,0,10*s)],lambda u:10*s,ja,res=3)),q_(k*186,398,1816),(k*.88,-.46,.10),A))
     return O
+def jade_pale():
+    """le jade ancien des anneaux : vert d'olive pâle, marbré"""
+    m,t,p=nt('jade_pale'); n=bruitr(t,52,6,rug=.65); k=ramp(t,n,[(.30,(.050,.085,.035)),(.46,(.120,.175,.075)),(.60,(.235,.295,.145)),(.78,(.420,.450,.270))]); L(t,creuse(t,k,.010,.45,(.03,.04,.02)),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.30; p.inputs['Subsurface Weight'].default_value=.10; p.inputs['Subsurface Radius'].default_value=(.004,.006,.003); p.inputs['Coat Weight'].default_value=.3; p.inputs['Coat Roughness'].default_value=.12; return m
 def anneaux(A,X):
     """deux gros anneaux de jade ouverts, passés dans les lobes étirés"""
-    q_=_lieu(A); s=_ech(A); ja=jade_(); O=[]
+    q_=_lieu(A); s=_ech(A); ja=jade_pale(); O=[]
     for k in(1,-1):
         a=np.linspace(math.radians(112),math.radians(112+322),46); r=lambda u:s*float(np.interp(u,[0,.04,.25,.55,.85,.97,1],[4,9,15,20,15,10,4])); o=maille(tube('anneau',[(math.cos(t)*33*s,math.sin(t)*40*s,0) for t in a],r,ja,res=6)); O.append(pose_(o,q_(k*180,527,1530),(k*.86,-.50,0),A))
     return O
@@ -82,8 +85,9 @@ def criniere(A,X,mat,casque=None):
     """le vieux chaman : de longs cheveux gris rejetés en arrière, passés derrière l'oreille, qui tombent dans le dos et sur les épaules"""
     bv,E=crane_(A); peau_=nue_(A); q_=_lieu(A); s=_ech(A); C0=q_(0,250,1500); R=np.random.default_rng(6); R0_=.55; LM=np.array([q_(0,z,x)[1:] for x,z in LISIERE['jun-chaman'][0]]); visage_=lambda G:bool((~_dedans(G[1:,1:]+np.array([.014,.012]),LM)&(G[1:,1]<q_(0,0,1480)[1])).any()); T_=[mat,poil_('gris_k',(.200,.186,.168)),poil_('gris_l',(.720,.705,.675))]; S_=[[] for _ in T_]; n1,n2=(16,20) if FIN else (8,10); r=.00040 if FIN else .0017
     for p,no,f_,q in _racines(A,_zone(A),den(15000,1300),R):
-        u=_nrm(p-C0); lx=float(np.clip(p[0]/.076,-1,1)); c=np.sign(p[0]) or 1; Lx=float(np.clip(lx*R.uniform(.80,1.05)+R.normal(0,.05),-1,1)); mec=math.sin(Lx*17+1.3*math.sin(q[1]*.03)); al=abs(Lx); b=q_(Lx*158,436,1694-62*al**2); w1=_nrm(b-C0); cp=R.uniform(.05,1)**1.1; haut=1-float(st(q[1],200,420)); vol=(.0040+.0150*haut+.0090*(mec*.5+.5))*cp+.0035*haut*max(0,mec); f0=R.uniform(0,6.3)
+        u=_nrm(p-C0); lx=float(np.clip(p[0]/.076,-1,1)); c=np.sign(p[0]) or 1; Lx=float(np.clip(lx*R.uniform(.80,1.05)+R.normal(0,.05),-1,1)); mec=math.sin(Lx*17+1.3*math.sin(q[1]*.03)); al=abs(Lx); b=q_(Lx*158,436,1694-62*al**2); w1=_nrm(b-C0); cp=R.uniform(.05,1)**1.1; haut=1-float(st(q[1],200,420)); vol=(.0030+.0120*haut+.0085*(mec*.5+.5))*cp+.0045*haut*max(0,mec); vol*=1-.50*float(st(abs(p[0]),.040,.070)); f0=R.uniform(0,6.3)
         G1=_arc(bv,C0,u,w1,n1,lambda t:-.0008 if t==0 else (.0010+vol+.0026*haut*math.sin(t*8+3*math.sin(Lx*9)))*float(st(t,0,.16)))
+        t1=np.linspace(0,1,len(G1)); cote=_nrm(np.cross(w1-u,u)); G1=G1+cote*((.0030*np.sin(t1*10+5*math.sin(Lx*7))+.0016*np.sin(t1*19+f0)+R.normal(0,.0022)*t1)*np.clip(t1/.12,0,1))[:,None]      # il ondule, il n'est pas peigné
         if visage_(G1): continue   # un cheveu ne traverse pas le visage
         lon=R.uniform(.62,1.)*(1-.10*mec); fin_=436+lon*490; Lz=np.linspace(470,fin_,n2); ec=1+.62*st(Lz,470,680)+.10*mec*st(Lz,560,900); G2=np.array([q_(Lx*158*e+(6*math.sin(z*.021+f0)+13*math.sin(z*.024+4*math.sin(Lx*7)))*(z-470)/300,z,1700-62*al**2+22*float(st(z,470,700))+cp*30*(1-al*.4)-10+7*math.cos(z*.024+f0*.7)) for z,e in zip(Lz,ec)])
         for i,g in enumerate(G2):
@@ -95,11 +99,11 @@ def criniere(A,X,mat,casque=None):
         if haut_(G[:n1],casque): continue
         i=int(R.choice(3,p=(.50,.22,.28))); S_[i].append((G,r*R.uniform(.7,1.2),float(np.clip(.30+.22*mec+R.normal(0,.20),0,1))))
     F_=[]
-    for p,no,f_,q in _racines(A,_zone(A),260 if FIN else 40,np.random.default_rng(31)):
+    for p,no,f_,q in _racines(A,_zone(A),900 if FIN else 60,np.random.default_rng(31)):
         if q[0]<1420 and abs(p[0])<.062: continue   # aucun ne tombe devant le visage
-        u=_nrm(p-C0); w=_nrm(q_(np.sign(p[0])*R.uniform(90,190),R.uniform(380,520),R.uniform(1640,1720))-C0); a_=R.uniform(.35,.9); G=_arc(bv,C0,u,w,18,lambda t:.001+.030*math.sin(t*a_*2.2)*R0_); 
+        u=_nrm(p-C0); w=_nrm(q_(np.sign(p[0])*R.uniform(90,190),R.uniform(380,520),R.uniform(1640,1720))-C0); a_=R.uniform(.35,.9); G=_arc(bv,C0,u,w,18,lambda t:.001+(.012+.026*a_)*math.sin(t*a_*2.2)*R0_+.0022*math.sin(t*13+a_*40)*t); 
         if not visage_(G): F_.append((contourne(G,E,1),r*.8,.7))
-    return [brins(A,'criniere',L_,mt) for L_,mt in zip(S_+[F_],T_+[T_[2]]) if L_]+sourcils(A,poil_('sourcil_j',(.190,.165,.140)),((20,268),(45,258),(80,250),(115,250),(150,266)),8,den(520,80),(.006,.011))
+    return [brins(A,'criniere',L_,mt) for L_,mt in zip(S_+[F_],T_+[T_[2]]) if L_]+sourcils(A,poil_('sourcil_j',(.075,.060,.048)),((20,268),(45,258),(80,250),(115,250),(150,266)),8,den(520,80),(.006,.011))
 def toupet(A,X,mat,casque=None):
     """le colosse : cheveux noirs tirés vers un toupet haut serré dans une bague d'or, le bas de la chevelure libre jusqu'aux épaules, de fines plumes sombres au nœud"""
     vieille=LISIERE['jun-guerrier']; LISIERE['jun-guerrier']=(P_('1574,96 1600,92 1650,100 1690,136 1712,190 1722,248 1726,300 1737,350 1748,330 1758,290 1776,264 1815,246 1850,240 1884,262 1900,310 1895,360 1880,402 1880,440 1900,490 1930,530 1975,548 2300,548 2300,-150 1500,-150'),([0,50,90,120,145,160,172,184,195],[88,92,101,116,142,170,208,268,360]),1745)

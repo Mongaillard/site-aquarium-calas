@@ -10,6 +10,7 @@ def sarbacane(C,p,dard=0):
     for c,s in(('r',rr),('l',rl)):
         g=o+d*s; ax=-d; k=p.pop('tient_'+c); w,f,n=(np.array(p.pop(q+c),float) for q in('w','f','n')); fer=p.pop('ferme_'+c); f,n=nz(f),nz(n)
         if k>.999: p['main_'+c]=('tient',tuple(g),tuple(ax)); continue
+        if k<.001 and 'main_'+c in p: continue      # la main tient déjà les rênes
         R,w1=C.saisie(c,g,ax,nz(g-w+Vv(0,-.05,0)),.017,14); m=C.main[c]; w=w*(1-k)+w1*k; f=nz(f*(1-k)+R@m['f']*k); n=nz(n*(1-k)+R@m['n']*k); fer=fer*(1-k)+58*k; p['main_'+c]=('va',w,f,n,(fer,fer*1.2,fer*.8))
     x=Vv(0,0,1) if abs(d[2])<.7 else Vv(0,-1,0); x=nz(x-d*(x@d)); p['rayon'],p['biais']=.017,14; p['outil']=(tuple(o),tuple(d)); q={'lance':(o,x,np.cross(d,x),d)}; r=C.pose(p)
     if dard: P=C.place(*r); H=r[0]['hand_r']; m=C.main['r']; g=P['hand_r']+H@(m['f']*m['L']*1.06+m['n']*.026); u=nz(H@m['f']); q['dard']=(g-u*.02,nz(np.cross(u,Vv(.1,1,.2))),nz(np.cross(u,np.cross(u,Vv(.1,1,.2)))),u)
@@ -76,3 +77,30 @@ _HV=[(0,{**_PV,'regard':(6,0,0),'outil_p':(-.355,-.225,1.045),'outil_a':(62,-16)
 _HV.append((1,dict(_HV[0][1])))
 def hache_pavois(C,t,f=courbe(_suite(_HV),False)): return _pav(C,deplie(f(t)))
 GESTES_PVJ=_G(dict(f=marche_pavois,foulee=1.16),garde_pavois,dict(n=14,duree=1.05,f=hache_pavois,lacher=.46,garde=True),touche_pavois,_pavois_tombe())
+# ---- la sarbacane en selle : dressée contre la cuisse en marche, amenée aux lèvres par-dessus l'encolure
+import mouvements3 as M3
+_SC=dict(wr=(-.33,-.05,1.00),fr=(.18,-.42,-.95),nr=(1,.1,0),wl=(.12,-.33,1.06),fl=(-.10,-.80,-.55),nl=(-.8,.1,-.5),bassin_r=(2,0,0),dos=(3,0,-3),regard=(4,0,2),G=(-.300,-.270,1.140),vise=(80,-14),bec=0.,rec_r=.300,rec_l=.420,tient_r=1.,tient_l=0.,ferme_r=30.,ferme_l=40.,coude_r=(-.60,.45,-.65),coude_l=(.62,.35,-.75),epaule=.12)
+SOUFFLE_C=[(0,{}),
+ (.11,dict(dos=(5,0,-6),regard=(16,0,8),G=(-.090,-.360,1.200),vise=(12,20),rec_l=.440,tient_l=1.,coude_l=(.60,.15,-.75))),
+ (.19,dict(tient_r=0.,wr=(-.060,-.255,1.060),fr=(.62,-.10,-.76),nr=(.1,.95,-.2),ferme_r=48.,regard=(24,0,14),dos=(8,0,2),coude_r=(-.75,.10,-.60))),
+ (.25,dict(wr=(-.040,-.240,1.020),ferme_r=58.)),
+ (.36,dict(wr=(-.170,-.300,1.260),fr=(.78,-.34,.30),nr=(-.25,.10,-.95),regard=(14,0,8),dos=(3,0,-3),vise=(6,12),G=(-.085,-.350,1.235),coude_r=(-.80,.20,-.55))),
+ (.43,dict(wr=(-.120,-.290,1.290),tient_r=.55,rec_r=.10,vise=(2,8))),
+ (.50,dict(dos=(1,0,-10),regard=(2,0,2),vise=(-1,2),bec=1.,tient_r=1.,rec_r=.085,rec_l=.265,coude_r=(-.72,.05,-.68),coude_l=(.72,-.05,-.68),epaule=.18)),
+ (.60,dict(dos=(-6,0,-10),regard=(-3,0,1),vise=(2,1))),
+ (.655,dict(dos=(9,0,-9),regard=(4,0,1),vise=(-2,1))),
+ (.74,dict(dos=(5,0,-9),regard=(1,0,1),vise=(-1,1))),
+ (.88,dict(bec=0.,vise=(52,-4),G=(-.235,-.330,1.185),rec_r=.300,tient_l=0.,wl=(.12,-.33,1.06),dos=(3,0,-4),regard=(5,0,4)))]
+_soufc=courbe([(a,{**_SC,**p}) if a==0 else (a,p) for a,p in SOUFFLE_C])
+def souffler_selle(C,t):
+    e=_soufc(t); [e.__setitem__(k,float(np.clip(e[k],0,1))) for k in('bec','tient_r','tient_l')]; w=2*pi*t; q=M3.debout(dict(z=-.016-.010*sin(w),tangage=.6*sin(w),cou=(12+3*sin(w-.4),8+2*sin(w-.6),3.),cou_l=(-3.,-3.,-3.),tete=-4.,oreille=16.+14*lisse_(t,.3,.5)*(1-lisse_(t,.75,.95)),queue=(10+5*sin(w),0,-3,-3),queue_l=(9*sin(w),12*sin(w-.5),15*sin(w-1.),17*sin(w-1.5)),crin=0.),dict(av_l=.05,av_r=-.04,ar_l=-.09,ar_r=.06))
+    return M3.porte(C,q,lambda p:sarbacane(C,{**p,**e},int(.235<t<.45)),leve=.04*lisse_(t,.05,.45)*(1-lisse_(t,.74,.98)),renes=False)
+def repos_sarb_c(C,t):
+    s=sin(2*pi*t); c=cos(2*pi*t); return M3.porte(C,M3.souffle(t),lambda p:sarbacane(C,{**{k:v for k,v in _SC.items() if k not in('wl','fl','nl','coude_l')},'wl':_SC['wl'],'fl':_SC['fl'],'nl':_SC['nl'],**p,'dos':(2+1.5*s,.5*c,-4),'regard':(3,0,14*sin(2*pi*t+.8)),'G':(-.300,-.270,1.140+.004*s),'vise':(80+.8*s,-14)}),main_l=M3.RENE(),coude_l=(.62,.35,-.75))
+def trot_sarb(C,t):
+    w=2*pi*t; e=max(0,sin(w+.35))**1.3
+    return M3.trot_(C,t,lambda p:sarbacane(C,{**{k:v for k,v in _SC.items() if k not in('bassin_r','dos','regard')},**p,'G':(-.300,-.270+.010*cos(2*w),1.140+.012*sin(2*w)-.02*e),'vise':(77+3*sin(2*w-.5),-14)}))
+def _sarb_c_touche(C,p,t): k=float(np.exp(-((t-.32)/.2)**2)); return sarbacane(C,{**{a:b for a,b in _SC.items() if a not in('bassin_r','dos','regard')},**p,'G':(-.300-.07*k,-.270+.10*k,1.140+.03*k),'vise':(80-20*k,-14-40*k)})
+def _sarb_c_tombee(C,t,D,ph,g,h,n,prise):
+    k=lisse_(t,.40,.66); d=nz(h*(1-k)+Vv(-.42,-.90,.012)*k); o=(g-h*prise)*(1-k)+Vv(-.45,.55,.030)*k; o[2]=max(o[2],.03-min(0,d[2]*1.46)); x=nz(np.cross(d,Vv(.3,.2,1) if abs(d[2])<.9 else Vv(0,1,0))); return dict(montre=('lance',),pose_outils={'lance':(o,x,np.cross(d,x),d)}),D,ph
+GESTES_SARB_C={'marche':dict(n=16,duree=.80,f=trot_sarb,foulee=M3.ft*M3.ECHELLE),'repos':dict(n=12,duree=2.6,f=repos_sarb_c),'attaque':dict(n=16,duree=1.25,f=souffler_selle,lacher=.655),'touche':dict(n=5,duree=.4,f=M3.touche_cheval(_sarb_c_touche),boucle=False),'mort':dict(n=13,duree=1.35,f=M3.mourir_cheval(_sarb_c_tombee,'r',.30),boucle=False)}

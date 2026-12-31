@@ -162,4 +162,6 @@ class Seule(AL.Squelette):
 CORPS=dict(chacal=chacal,lion=sphinx)
 def monte(nom,T_):
     if nom=='sam-renard': import samourais_renard; return samourais_renard.monte(T_)
-    from commun import vide as v_; import commun; vide(); X=matieres_tenues(); H=CORPS[T_['fauve']](X); return X,dict(O=H['O'],arm=H['arm']),Seule(H,T_['fauve']),{},T_
+    from commun import vide as v_; import commun; vide(); X=matieres_tenues()
+    if T_['fauve']=='jaguar': import jungle_montures as JM; CORPS['jaguar']=JM.eclaireur_jaguar
+    H=CORPS[T_['fauve']](X); return X,dict(O=H['O'],arm=H['arm']),Seule(H,T_['fauve']),{},T_
