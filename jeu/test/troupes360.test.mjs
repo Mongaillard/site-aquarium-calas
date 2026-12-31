@@ -46,8 +46,8 @@ const navigateur = await chromium.launch({ args: ['--enable-unsafe-swiftshader',
 const erreurs = [];
 
 /** Une partie des Boréens, carte découverte, sur un pré dégagé, sans autre troupe que celles de l'essai. */
-async function partie() {
-  const contexte = await navigateur.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, locale: 'fr-FR', serviceWorkers: 'block' }), page = await contexte.newPage();
+async function partie(finesse = 1) {
+  const contexte = await navigateur.newContext({ ...devices['Pixel 7'], deviceScaleFactor: finesse, locale: 'fr-FR', serviceWorkers: 'block' }), page = await contexte.newPage();
   page.on('pageerror', (e) => erreurs.push(`pageerror : ${e.message}`));
   page.on('console', (m) => { if ((m.type() === 'error' || /THREE|INVALID_/.test(m.text())) && !(page.panne && /Context Lost|WEBGL_lose_context/.test(m.text()))) erreurs.push(m.text().slice(0, 300)); });
   await page.goto(`http://127.0.0.1:${PORT}/index.html`); await page.waitForSelector('#btn-play');
@@ -293,11 +293,11 @@ try {
   console.log(`\n--- Les vrais modèles, à côté de leurs images (${voulues.length}) ---`);
   if (voulues.length) {
     mannequins = false;
-    const trois = await partie(), p3 = trois.page;
+    const trois = await partie(2), p3 = trois.page;
     await ouvrir(p3);
     await p3.evaluate(async (noms) => {
-      const { E } = window, g = window.__jeu, { nomDeTroupe } = await import('./js/sprites.js'), { CIVILISATIONS, UNIT_TYPES } = await import('./js/config.js');
-      await E.attendre(() => !g.vue.tour.enMouvement); await E.figer(); E.qui = {};
+      const { E } = window, g = window.__jeu, { nomDeTroupe } = await import('./js/sprites.js'), { CIVILISATIONS, TAILLE_TROUPES, UNIT_TYPES } = await import('./js/config.js');
+      await E.attendre(() => !g.vue.tour.enMouvement); await E.figer(); E.qui = {}; E.metre = TAILLE_TROUPES * 25.65 / 32;
       for (const civ of Object.keys(CIVILISATIONS)) for (const type of Object.keys(UNIT_TYPES)) if (!UNIT_TYPES[type].naval && noms.includes(nomDeTroupe(type, civ))) E.qui[nomDeTroupe(type, civ)] ||= [type, civ];
     }, voulues);
     for (const nom of voulues) {
@@ -309,14 +309,17 @@ try {
         for (const k of [0, 1, 2, 3, 4]) {   // (celles que l'atelier a dessinées ; les trois autres n'en sont que le reflet)
           u.facing = Math.PI / 2 - k * Math.PI / 4; u._vue3d = null; u._os = null; u._vue360 = null; E.image(0); const vrai = E.corps(nom), c = E.boite(vrai);
           v.deLoin = () => true; E.image(0); const e = E.boite(E.corps(nom)); v.deLoin = () => false;   // (sa version légère, s'il en a une)
-          v.troupe = () => null; u._vue360 = null; E.image(0); const plat = E.dressees(), d = E.boite(plat); delete v.troupe; R.push({ k, clarte: E.clarte(vrai) / E.clarte(plat), corps: [c.l, c.h], image: [d.l, d.h], leger: [e.l, e.h] });
+          v.troupe = () => null; u._vue360 = null; E.image(0); const plat = E.dressees(), d = E.boite(plat); delete v.troupe;
+          // Une image dressée est plate ; un corps a sa tête plus près de l'œil que ses pieds, et la perspective l'y grandit, comme elle grandit un toit : cette part-là n'est pas un écart de taille.
+          const { r: q } = v, x = u.x / 32, z = u.y / 32, D = Math.hypot(x - q.px, q.py, z - q.pz), m = v.registre[nom], h = m.max[1] * m.echelle * E.metre, F = D / (D - h * q.py / D);
+          R.push({ k, F, clarte: E.clarte(vrai) / E.clarte(plat), corps: [c.l, c.h], image: [d.l, d.h], leger: [e.l, e.h] });
         }
         return R;
       }, nom);
-      const parts = (vu || []).map(({ corps: c, image: i }) => [c[1] / i[1], c[0] / i[0]]), pareil = (vu || []).every(({ corps: c, leger: l }) => Math.abs(l[1] / c[1] - 1) < 0.05 && Math.abs(l[0] / c[0] - 1) < 0.07), moyenne = (n) => parts.reduce((t, q) => t + q[n], 0) / parts.length;
-      check(`${nom} : la taille de son image dressée, de près comme de loin`, parts.length === 5 && Math.abs(moyenne(0) - 1) < 0.05 && Math.abs(moyenne(1) - 1) < 0.08 && parts.every(([h]) => Math.abs(h - 1) < 0.1) && pareil, vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(2)}/${l.toFixed(2)}`).join(' ')})${pareil ? '' : ` ; sa version légère n’a pas la même silhouette : ${vu.map(({ corps: c, leger: l }) => `${(l[1] / c[1]).toFixed(2)}/${(l[0] / c[0]).toFixed(2)}`).join(' ')}`}` : 'son modèle n’arrive pas');
+      const parts = (vu || []).map(({ corps: c, image: i, F }) => [c[1] / i[1], c[0] / i[0], F]), pareil = (vu || []).every(({ corps: c, leger: l }) => Math.abs(l[1] / c[1] - 1) < 0.03 && Math.abs(l[0] / c[0] - 1) < 0.04), moyenne = (n) => parts.reduce((t, q) => t + q[n], 0) / parts.length;
+      check(`${nom} : la taille de son image dressée, de près comme de loin`, parts.length === 5 && moyenne(0) > 0.96 && moyenne(0) < moyenne(2) + 0.03 && Math.abs(moyenne(1) - 1) < 0.06 && parts.every(([h, , F]) => h > 0.93 && h < F + 0.06) && pareil, vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(3)}/${l.toFixed(3)}`).join(' ')}), dont la perspective ×${moyenne(2).toFixed(3)}${pareil ? '' : ` ; sa version légère n’a pas la même silhouette : ${vu.map(({ corps: c, leger: l }) => `${(l[1] / c[1]).toFixed(2)}/${(l[0] / c[0]).toFixed(2)}`).join(' ')}`}` : 'son modèle n’arrive pas');
       const clarte = (vu || []).reduce((t, q) => t + q.clarte, 0) / parts.length;
-      check(`${nom} : … et sa clarté`, Math.abs(clarte - 1) < 0.15, `×${clarte.toFixed(2)}${Math.abs(clarte - 1) < 0.15 ? '' : ` : son image est à éclaircir de ×${(1 / clarte).toFixed(2)} à l’atelier`}`);
+      check(`${nom} : … et sa clarté`, Math.abs(clarte - 1) < 0.15, `×${clarte.toFixed(2)}${Math.abs(clarte - 1) < 0.15 ? '' : ` : la lumière de son image est à multiplier par ${(1 / clarte).toFixed(2)} à l’atelier`}`);
     }
     await trois.contexte.close();
   }
