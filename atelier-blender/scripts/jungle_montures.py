@@ -2,7 +2,7 @@
 # Le jaguar vient de jaguar.py, ses allures de celles du cheval (allures.py), les cavaliers de leurs propres fichiers : ils gardent leur tenue entière.
 import mouvements3 as M3,harnais as HA,numpy as np
 from boreens_betes import *
-SELLE_J=dict(siege=(0,-.080,1.478),etrier=(.345,-.215,.735),garrot=(0,-.50,1.60))      # le creux de la selle, la semelle du pied gauche, le garrot
+SELLE_J=dict(siege=(0,-.080,1.478),etrier=(.345,-.215,.710),garrot=(0,-.50,1.60))      # le creux de la selle, la semelle du pied gauche, le garrot
 def en_selle():
     M3.SIEGE,M3.ETRIER,M3.GARROT=(np.array(SELLE_J[k],float) for k in('siege','etrier','garrot')); HA.ETRIER=M3.ETRIER
 def monture_j(X):

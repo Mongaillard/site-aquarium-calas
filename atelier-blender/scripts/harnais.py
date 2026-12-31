@@ -159,6 +159,6 @@ class Renes:
         """main : le point (du monde) où les deux rênes se rejoignent"""
         B=r.H['B']; W=[]
         for k in(1,-1):
-            a=P['tete']+D['tete']@(r.H['mors'][k]-np.array(B['tete'][0])); c=P['cou1']+D['cou1']@(np.array([k*.40,-.72,1.56])-np.array(B['cou1'][0])); b=np.array(main,float); t=np.linspace(0,1,r.N)[:,None]; fl=np.array([0,0,-.06]); m=c+fl*0; q=(1-t)**2*a+2*t*(1-t)*(m*1.0)+t*t*b; q[:,2]-=.075*np.sin(np.pi*t[:,0]); tg=np.gradient(q,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); u=np.cross(tg,[0,0,1.]); u/=np.maximum(np.linalg.norm(u,axis=1,keepdims=True),1e-6); w=np.cross(tg,u)
+            a=P['tete']+D['tete']@(r.H['mors'][k]-np.array(B['tete'][0])); c=P['cou1']+D['cou1']@(np.array([k,1,1])*r.H.get('guide',(.40,-.72,1.56))-np.array(B['cou1'][0])); b=np.array(main,float); t=np.linspace(0,1,r.N)[:,None]; fl=np.array([0,0,-.06]); m=c+fl*0; q=(1-t)**2*a+2*t*(1-t)*(m*1.0)+t*t*b; q[:,2]-=.075*np.sin(np.pi*t[:,0]); tg=np.gradient(q,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True); u=np.cross(tg,[0,0,1.]); u/=np.maximum(np.linalg.norm(u,axis=1,keepdims=True),1e-6); w=np.cross(tg,u)
             W.append(np.stack([q+(u*cos(2*pi*j/r.K)*.55+w*math.sin(2*pi*j/r.K)*1.7)*r.ray for j in range(r.K)],1).reshape(-1,3))
         r.o.data.vertices.foreach_set('co',np.concatenate(W).astype('f4').ravel()); r.o.data.update()

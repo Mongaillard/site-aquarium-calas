@@ -105,7 +105,9 @@ def bandeau(H,X):
     PE=.407; Z=lambda s:1.655+(s-1.04)*PE; ray=lambda a,e=0.:(lambda d:(P3(0,-1.16,Z(1.16)+e)+d*.8,-d))(unit(np.array([sin(a),-cos(a),cos(a)*PE]))); A=np.linspace(-1.98,1.98,61); te=lambda q:{'tete':1.}; O=courroie(H,X,[ray(a) for a in A],.036,X.bleu_j,.010,.006,poids=te)
     for e in(-.019,.019): P,N=nappe(H,[[ray(a,e)] for a in A],.0135,0); O.append(coud(H,tube('jonc',[tuple(p) for p in P[:,0]],.0031,X.or_,res=2),te))
     P,N=nappe(H,[[ray(a,e) for a in np.linspace(-1.9,1.9,75)] for e in(-.010,.010)],.0155,0); z_=[(P[0 if (i//2)%2 else 1,i],N[0,i]) for i in range(75)]; O.append(coud(H,tube('fil',[tuple(p) for p,_ in z_],.0016,X.or_,res=1),te))      # le fil d'or en dents
+    
+    for k in(1,-1): p,q=sol_(H,*ray(k*1.90)); q=np.array(q); q=q if q[0]*k>0 else -q; p=np.array(p)+q*.030; O.append(coud(H,maille(tube('anneau',[tuple(p+P3(0,.024*cos(a),.024*sin(a))) for a in np.linspace(0,2*pi,19)[:-1]],.0058,X.or_,ferme=True,res=2)),te)); H.setdefault('mors',{})[k]=p+P3(0,.024,0)      # l'anneau d'où partent les rênes
     p,q=sol_(H,P3(0,-2.,1.783),P3(0,1.,-.0)); q=np.array(q); q=q if q[1]<0 else -q; b=_joint('cabochon',[boule_('jade',(0,0,0),.041,X.jade,(1.,.45,1.25),3),tube('chaton',[(.046*cos(a),0,.056*sin(a)) for a in np.linspace(0,2*pi,33)[:-1]],.0075,X.or_,ferme=True,res=2)]+[boule_('grain',(.059*cos(a),0,.069*sin(a)),.0066,X.or_,n=1) for a in np.linspace(0,2*pi,19)[:-1]]); y=-V(q); z=V((0,0,1)); z=(z-y*z.dot(y)).normalized(); x=y.cross(z); c=np.array(p)+q*.024; b.data.transform(M(((x[0],y[0],z[0],c[0]),(x[1],y[1],z[1],c[1]),(x[2],y[2],z[2],c[2]),(0,0,0,1)))); O.append(coud(H,b,te)); return O
 def jaguar_harnache(X):
-    matieres_monture(X); JH.matieres_harnais(X); H=jaguar(X); H['mors']={1:P3(.13,-1.10,1.42),-1:P3(-.13,-1.10,1.42)}
+    matieres_monture(X); JH.matieres_harnais(X); H=jaguar(X); H['mors']={1:P3(.22,-1.10,1.62),-1:P3(-.22,-1.10,1.62)}; H['guide']=(.58,-.76,1.76)
     O=JH.etoffes_j(H,X)+JH.selle_j(H,X)+JH.collier_jade(H,X)+bandeau(H,X)+JH.cordes_j(H,X); return nu(X,H,O)
