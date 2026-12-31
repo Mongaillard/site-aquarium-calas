@@ -30,26 +30,27 @@ def arquebuse(C,p,bag=0):
     p=dict(p); rr=p.pop('recul_r',0.); bo=p.pop('bourre',0.); av=p['avance']; G=np.array(p['G'],float); r=_ARB(C,p,1); q=r[0]
     if rr>0:
         p2=dict(p); k=p2.pop('tient_r'); w,f,n=(np.array(p2.pop(x),float) for x in('wr','fr','nr')); fer=p2.pop('ferme_r')
+        kg=min(1.,rr/.15); n1,kp=q['paume_r']; bi=12*kg+q['biais_r']*(1-kg); pa=(n1,kp*(1-kg)); q['biais_r'],q['paume_r']=bi,pa      # loin de la crosse, la main tient le canon ou la baguette, plus la poignée
         if k>.999: q['prise_r']=rr; q.pop('main_r',None)
         else:
-            o,h,y,d=(np.array(v,float) for v in q['pose_outils']['arbalete']); g=o+d*rr; R,w1=C.saisie('r',g,d,nz(g-w+Vv(0,-.05,0)),.024,12); m=C.main['r']; w=w*(1-k)+w1*k; f=nz(nz(f)*(1-k)+R@m['f']*k); n=nz(nz(n)*(1-k)+R@m['n']*k); fer=fer*(1-k)+56*k; q['main_r']=('va',w,f,n,(fer,fer*1.2,fer*.8))
+            o,h,y,d=(np.array(v,float) for v in q['pose_outils']['arbalete']); g=o+d*rr; R,w1=C.saisie('r',g,d,nz(g-w+Vv(0,-.05,0)),.024,bi,pa); m=C.main['r']; w=w*(1-k)+w1*k; f=nz(nz(f)*(1-k)+R@m['f']*k); n=nz(nz(n)*(1-k)+R@m['n']*k); fer=fer*(1-k)+56*k; q['main_r']=('va',w,f,n,(fer,fer*1.2,fer*.8))
         X_={a:q.pop(a) for a in('pose_outils','montre','bande')}; r=(q,*C.pose(q)); q.update(X_)
     o,h,y,d=(np.array(v,float) for v in q['pose_outils']['arbalete']); q['pose_outils']['carreau']=(o+d*(.150 if not bag else BOUCHE-bo)-h*(.0215 if not bag else -.0265),h,y,d); q['montre']=tuple(q['pose_outils']); return (q,*r[1:])
-_A0={**{k:v for k,v in M4._B0.items()},'avance':.300,'recul_r':0.,'bourre':0.}
-_DEB=dict(crosse=0.,haut_crosse=0.,bassin=(.01,.02,-.03),bassin_r=(3,0,-16),dos=(6,0,-2),regard=(14,-2,-2),pied_l=(.03,-.13,0,6,0),pied_r=(-.03,.13,0,-36,0),haut=(0,.3,1),G=(-.030,-.330,.300),vise=(86,20),avance=.540,coude_r=(-.85,.25,-.35),coude_l=(.80,.20,-.60))
-TIR_Q=[(0,{}),(.07,dict(bassin=(0,.0,-.04),bassin_r=(1,0,-33),dos=(3,0,-6),vise=(-5,6),regard=(4,-4,2),coude_r=(-.70,.05,-.70))),
- (.13,dict(bassin=(0,-.010,-.055),bassin_r=(2,0,-37),dos=(6,0,-6),regard=(13,-13,-3),vise=(2,2),haut_crosse=.028,coude_r=(-.80,.02,-.60),coude_l=(.30,-.10,-1.))),(.225,dict(vise=(2,1.5))),
- (.240,dict(bande=0.,vise=(9,1.5),dos=(-3,0,-10),bassin=(0,.012,-.050))),(.300,dict(vise=(2,2),dos=(5,0,-6),bassin=(0,-.005,-.05))),
+_A0={**{k:v for k,v in M4._B0.items()},'avance':.270,'long_crosse':.262,'chute':.061,'recul_r':0.,'bourre':0.}
+_DEB=dict(crosse=0.,haut_crosse=0.,joue=0.,hausse_r=(0.,0.),bassin=(.01,.02,-.03),bassin_r=(3,0,-16),dos=(6,0,-2),regard=(14,-2,-2),pied_l=(.03,-.13,0,6,0),pied_r=(-.03,.13,0,-36,0),haut=(0,.3,1),G=(-.030,-.330,.300),vise=(86,20),avance=.540,coude_r=(-.85,.25,-.35),coude_l=(.80,.20,-.60))
+TIR_Q=[(0,{}),(.06,dict(bassin=(0,.0,-.04),bassin_r=(1,0,-32),dos=(5,0,-10),vise=(-14,7),regard=(6,-5,2),joue=.35,hausse_r=(8.,3.),coude_r=(-.62,-.45,-.62),coude_l=(.20,.0,-1.))),
+ (.12,dict(bassin=(0,-.012,-.055),bassin_r=(3,0,-40),dos=(9,0,-12),regard=(9,-17,-2),vise=(1.5,1.5),joue=1.,hausse_r=(16.,4.),coude_r=(-.49,-.63,-.60),coude_l=(.10,.05,-1.))),(.225,dict(vise=(1.5,1.))),
+ (.240,dict(bande=0.,vise=(8,1.),dos=(1,0,-16),bassin=(0,.014,-.050))),(.300,dict(vise=(1.5,1.5),dos=(9,0,-12),bassin=(0,-.008,-.055))),
  (.40,dict(tient_r=.6,wr=(-.33,-.18,1.06),**{k:v for k,v in _DEB.items()})),(.46,dict(tient_r=0.,wr=(-.235,-.255,1.045),fr=(.55,-.35,-.75),nr=(.8,.2,.5),ferme_r=50.)),
  (.53,dict(tient_r=0.,wr=(-.090,-.350,1.215),fr=(.60,-.62,-.30),nr=(.2,-.1,-1),ferme_r=50.,recul_r=1.12)),(.585,dict(recul_r=1.18,tient_r=1.,regard=(6,-2,-2),ferme_r=30.)),(.640,dict(recul_r=.90,bourre=.30,regard=(14,-2,-2),dos=(8,0,-2))),(.690,dict(recul_r=1.16,bourre=.02,dos=(5,0,-2))),(.745,dict(recul_r=.88,bourre=.32,dos=(8,0,-2))),
  (.80,dict(recul_r=1.10,bourre=.02,tient_r=1.)),(.855,dict(recul_r=.30,bourre=0.,tient_r=.1,wr=(-.30,-.20,1.13),fr=(.3,-.5,-.8),nr=(1,.1,0),bande=.4,avance=.42,G=(-.075,-.290,.700),vise=(62,24),haut=(0,.1,1),bassin_r=(3,0,-24))),
- (.92,dict(crosse=.55,recul_r=0.,tient_r=.9,bande=1.,avance=.31,G=(-.120,-.250,1.05),vise=(6,24),haut=(0,0,1),bassin_r=(2,0,-29),dos=(5,0,-6),regard=(8,0,3)))]
+ (.92,dict(crosse=.55,hausse_r=(1.,2.),recul_r=0.,tient_r=.9,bande=1.,avance=.31,G=(-.120,-.250,1.05),vise=(6,24),haut=(0,0,1),bassin_r=(2,0,-29),dos=(5,0,-6),regard=(8,0,3)))]
 _tirq=courbe([(a,{**_A0,**p}) if a==0 else (a,p) for a,p in TIR_Q])
 def tirer_arquebuse(C,t):
     p=_tirq(t); p['bourre']=float(np.clip(p['bourre'],0,.34)); p['recul_r']=max(0.,p['recul_r']); p['tient_r']=float(np.clip(p['tient_r'],0,1)); return arquebuse(C,p,int(.545<t<.83))
 def _sur(f):
     def g(C,t):
-        s=M4._B0['avance']; a=f.__globals__['arbalete']; f.__globals__['arbalete']=lambda C_,p_,c=1:arquebuse(C_,{**p_,'avance':.300},0)
+        s=M4._B0['avance']; a=f.__globals__['arbalete']; f.__globals__['arbalete']=lambda C_,p_,c=1:arquebuse(C_,{**p_,'avance':.270,'long_crosse':.262,'chute':.061},0)
         try: return f(C,t)
         finally: f.__globals__['arbalete']=a
     return g

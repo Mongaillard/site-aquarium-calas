@@ -48,6 +48,7 @@ class Corps:
         if 'regard' in p: # la tête garde le regard : penchée / tournée dans l'absolu
             G=euler(p['regard']); D['neck_01']=slp(R,G,.45); D['head']=slp(R,G,.92)
         else: D['neck_01']=R@euler(t*.4); D['head']=D['neck_01']@euler(t*.6)
+        if 'cou' in p: v,k=np.array(p['cou'][:3],float),p['cou'][3]; a=.5*(degrees(np.arctan2(R[1,0],R[0,0]))+p.get('regard',(0,0,0))[2]); Y=rz(a); D['neck_01']=slp(D['neck_01'],minrot(Y@s.d['neck_01'],v)@Y,k)      # le cou couché dans une direction : la joue va à la crosse
         P=s.place(D,ph)
         for c,sg in(('l',1),('r',-1)):   # jambes
             q=p.get('pied_'+c,(0,0,0,0,0)); s.pied(D,P,c,q,p.get('genou_'+c))
@@ -57,24 +58,24 @@ class Corps:
         """q : (dx, dy, dz, tourné, talon levé) ; talon levé > 0 : les orteils restent au sol ; < 0 : on pose le talon"""
         B=s.B; dx,dy,dz,ya,pi_=q; pv=B['ball_'+c][0]*[1,1,0] if pi_>=0 else B['foot_'+c][0]*[1,1,0]+Vv(0,.045,0); R=rz(ya)@rx(pi_); ch=pv+Vv(dx,dy,dz)+R@(B['foot_'+c][0]-pv); D['foot_'+c]=R; D['ball_'+c]=rz(ya) if pi_>0 else R
         s.deux_os(D,P,'thigh_'+c,'calf_'+c,ch,rz(ya)@Vv(.10*(1 if c=='l' else -1),-1,0) if pole is None else np.array(pole,float))
-    def saisie(s,c,g,h,e,r=.016,biais=22):
-        """la main c fermée sur un manche : g le point tenu, h l'axe (vers le pouce), e la direction de l'avant-bras"""
-        m=s.main[c]; h=nz(h); u=e-h*(e@h); u=nz(u) if np.linalg.norm(u)>1e-3 else nz(np.cross(h,Vv(0,0,1))); b=radians(biais); f=cos(b)*u+sin(b)*h; a=cos(b)*h-sin(b)*u; n=np.cross(f,a)*(1 if c=='l' else -1); R=np.stack([f,a,n],1)@np.stack([m['f'],m['a'],m['n']],1).T
+    def saisie(s,c,g,h,e,r=.016,biais=22,paume=None):
+        """la main c fermée sur un manche : g le point tenu, h l'axe (vers le pouce), e la direction de l'avant-bras ; paume : (où elle regarde, avec quelle force 0..1), si on veut en décider"""
+        m=s.main[c]; h=nz(h); u=e-h*(e@h); u=nz(u) if np.linalg.norm(u)>1e-3 else nz(np.cross(h,Vv(0,0,1))); u=u if paume is None else nz(u*(1-paume[1])+nz(np.cross(np.array(paume[0],float),h))*(1 if c=='r' else -1)*paume[1]); b=radians(biais); f=cos(b)*u+sin(b)*h; a=cos(b)*h-sin(b)*u; n=np.cross(f,a)*(1 if c=='l' else -1); R=np.stack([f,a,n],1)@np.stack([m['f'],m['a'],m['n']],1).T
         o=m['poigne']; return R,g-f*m['L']*o.k-n*(o.paume+r-.0015)
     def bras(s,D,P,c,sg,p):
-        B=s.B; ch=D['spine_03']; ep='clavicle_'+c; ua,la,ha='upperarm_'+c,'lowerarm_'+c,'hand_'+c; q=p.get('main_'+c); D[ep]=ch.copy()
+        B=s.B; ch=D['spine_03']; ep='clavicle_'+c; ua,la,ha='upperarm_'+c,'lowerarm_'+c,'hand_'+c; q=p.get('main_'+c); a_,b_=p.get('hausse_'+c,(0.,0.)); D[ep]=ch@rz(-sg*b_)@ry(-sg*a_); E0=D[ep]@ch.T; P[ua]=P[ep]+D[ep]@(B[ua][0]-B[ep][0])      # hausse : l'épaule levée de tant, avancée de tant (degrés)
         coude=np.array(p.get('coude_'+c,(.55*sg,.45,-.75)),float); coude=ch@coude if not p.get('coude_monde') else coude
         if 'outil' in p and ('prise_'+c) in p:   # tenir l'outil
             g0,h=np.array(p['outil'][0],float),nz(np.array(p['outil'][1],float)); g=g0+h*p['prise_'+c]; q=('tient',g,h)
         def epaule(but):
-            v=but-P[ep]; k=p.get('epaule',.22); D[ep]=slp(np.eye(3),minrot(ch@(B[ua][0]-B[ep][0]),v),k)@ch; P[ua]=P[ep]+D[ep]@(B[ua][0]-B[ep][0])
+            v=but-P[ep]; k=p.get('epaule',.22); D[ep]=slp(np.eye(3),minrot(ch@(B[ua][0]-B[ep][0]),v),k)@E0@ch; P[ua]=P[ep]+D[ep]@(B[ua][0]-B[ep][0])
         if c=='l' and 'ecu' in p: g0,nn,hh=(np.array(x,float) for x in p['ecu']); nn=nz(nn); q=('tient',g0-nn*.060,nz(hh-nn*(hh@nn)))   # la poignée derrière le bouclier
         if q is None: q=('pend',8,14,12)
         if q[0]=='tient':
-            _,g,h=q; epaule(g); e=nz(g-P[ua])
+            _,g,h=q; epaule(g); e=nz(g-P[ua]); bi=p.get('biais_'+c,p.get('biais',22))
             for _ in range(6):
-                R,w=s.saisie(c,g,h,e,p.get('rayon',s.rayon),p.get('biais',22)); fin=s.deux_os(D,P,ua,la,w,coude); e=nz(P[ha]-P[la])
-            D[ha]=R; ferme=('manche',p.get('rayon',s.rayon),p.get('biais',22)); s.torsion(D,c)
+                R,w=s.saisie(c,g,h,e,p.get('rayon',s.rayon),bi,p.get('paume_'+c)); fin=s.deux_os(D,P,ua,la,w,coude); e=nz(P[ha]-P[la])
+            D[ha]=R; ferme=('manche',p.get('rayon',s.rayon),bi); s.torsion(D,c)
         elif q[0]=='va':   # le poignet va à un point ; doigts selon f (direction) et n (paume)
             _,w,f,n=q[:4]; epaule(np.array(w,float)); s.deux_os(D,P,ua,la,np.array(w,float),coude); f=nz(np.array(f,float)); n=np.array(n,float); n=nz(n-f*(n@f)); a=np.cross(n,f)*(1 if c=='l' else -1); m=s.main[c]; D[ha]=np.stack([f,a,n],1)@np.stack([m['f'],m['a'],m['n']],1).T; ferme=q[4] if len(q)>4 else (22,28,18); s.torsion(D,c)
         else:   # pend : (écarté, en avant, coude plié[, tourné]) le long du corps

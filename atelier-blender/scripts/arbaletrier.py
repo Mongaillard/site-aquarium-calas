@@ -17,12 +17,13 @@ def chapeau_fer(A,X,metal,crin):
 ARB=dict(noix=.030,repos=.215,arc=.330,nez=.440)     # le long du fût (Z = vers la cible), depuis la main de tir : la noix, la corde détendue, l'arc, l'étrier
 def arbalete_(X):
     """l'arbalète : 0 à la main de tir, Z vers la cible, X vers le haut ; une clé de forme la bande"""
-    fut=[(-.330,.034,.052,-.030),(-.300,.038,.066,-.030),(-.200,.034,.052,-.014),(-.085,.029,.040,-.004),(-.020,.032,.044,.0),(.030,.036,.050,.002),(.160,.034,.046,.003),(.300,.036,.048,.003),(.362,.034,.042,.004),(.372,.026,.032,.004)]; k=12
+    fut=[(-.330,.032,.100,-.062),(-.324,.037,.110,-.062),(-.300,.038,.106,-.060),(-.235,.036,.084,-.050),(-.155,.032,.061,-.034),(-.090,.030,.047,-.019),(-.035,.031,.042,-.007),(.010,.034,.047,.0),(.040,.036,.050,.002),(.160,.034,.046,.003),(.300,.036,.048,.003),(.362,.034,.042,.004),(.372,.026,.032,.004)]; k=12      # la crosse tombe vers l'épaule et s'élargit, comme celle d'un fusil
     def rang(z,l,h,x0): return [(x0+h/2*np.sign(cos(a))*abs(cos(a))**.7,l/2*np.sign(sin(a))*abs(sin(a))**.7,z) for a in(2*pi*j/k for j in range(k))]
     G=[rang(*f) for f in fut]; O=[objet('fut',[p for l in G for p in l],[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(len(G)-1) for j in range(k)]+[tuple(range(k))[::-1],tuple((len(G)-1)*k+j for j in range(k))],X.bois)]
-    O+=[revolution('frette',[(.0,z-.010),(1.06,z-.010),(1.12,z),(1.06,z+.010),(.0,z+.010)],X.or_,20,(h/2*1.05,l/2*1.05)) for z,l,h in((-.085,.036,.050),(.120,.040,.054),(.300,.042,.056))]
+    O+=[revolution('frette',[(.0,z-.010),(1.06,z-.010),(1.12,z),(1.06,z+.010),(.0,z+.010)],X.or_,20,(h/2*1.05,l/2*1.05)) for z,l,h in((.120,.040,.054),(.300,.042,.056))]
+    T_=[rang(z,l,h,-.062) for z,l,h in((-.3345,.030,.100),(-.3345,.041,.114),(-.3290,.044,.117),(-.3180,.0415,.1145),(-.3180,.030,.100))]; O.append(objet('talon',[p for l in T_ for p in l],[(i*k+j,i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j) for i in range(len(T_)-1) for j in range(k)]+[tuple(range(k))[::-1]],X.or_))      # la plaque de couche
     O.append(tube('gouttiere',[(.0275,0,.045),(.0275,0,.36)],.0045,X.if_,res=2)); O.append(_joint('noix',[revolution('n',[(.001,-.011),(.021,-.011),(.021,.011),(.001,.011)],X.bronze,16)])); O[-1].data.transform(M.Translation((.016,0,ARB['noix']))@M.Rotation(pi/2,4,'X'))
-    O.append(tube('gachette',[(-.022,0,.010),(-.040,0,-.010),(-.052,0,-.060),(-.055,0,-.130)],.0062,X.fer,res=2)); O.append(tube('etrier',[(.018,-.030,.362),(.022,-.046,.400),(.012,-.046,.455),(.004,-.030,.478),(.0,0,.484),(.004,.030,.478),(.012,.046,.455),(.022,.046,.400),(.018,.030,.362)],.0070,X.fer,res=2))
+    O.append(tube('gachette',[(-.020,0,.056),(-.036,0,.055),(-.051,0,.048),(-.062,0,.052)],.0050,X.fer,res=2)); O.append(tube('etrier',[(.018,-.030,.362),(.022,-.046,.400),(.012,-.046,.455),(.004,-.030,.478),(.0,0,.484),(.004,.030,.478),(.012,.046,.455),(.022,.046,.400),(.018,.030,.362)],.0070,X.fer,res=2))
     O.append(tube('ligature',[(.027*cos(a)*1.05+.004,.024*sin(a)*1.05,.318+.024*(a/(2*pi*4))) for a in np.linspace(0,2*pi*4,64)],.0040,X.cordelette,res=1))
     base=_joint('arbalete',O); base.data.attributes.new('repos','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.array([v.co for v in base.data.vertices],dtype='f4').ravel())
     # l'arc d'acier et sa corde : deux états, la clé passe de l'un à l'autre
