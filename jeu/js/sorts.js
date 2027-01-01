@@ -107,6 +107,12 @@ function flammeche(couleur, i) {
   return c;
 }
 let eclat = 1;   // (dans la vue à 360°, tout se dessine sur une toile à part, posée par-dessus : la lumière y pèse plus lourd)
+/**
+ * L'épaisseur d'un trait qui vole. À la distance ordinaire, celle d'avant ; de près, il grossit bien moins vite que les
+ * personnages, et ne dépasse jamais le sixième de sa longueur : une flèche vue par l'arrière devenait un gros bâton blanc.
+ */
+const mince = (w, k, a, b) => Math.max(1, Math.min(w * (k > 1 ? 1 + (k - 1) * 0.3 : k), Math.hypot(b.x - a.x, b.y - a.y) / 6));
+
 function lueur(ctx, x, y, r, couleur, force = 1, aplati = 1, franc = true) {
   if (force <= 0.01 || r <= 0.2) return;
   ctx.globalAlpha = Math.min(1, force) * eclat;
@@ -523,13 +529,13 @@ export class Sorts {
     if (n === 'trait') {
       const z = this.place(p, v, 12), a = P(z.x, z.y, z.h);
       if (!a) return;
-      ctx.globalAlpha = 1; ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = 2 * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = mince(2, b.k, a, b); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       return;
     }
     if (n === 'balle') {   // un trait plus court et plus vif que la flèche
       const z = this.place(p, v, 9), a = P(z.x, z.y, z.h);
       if (!a) return;
-      ctx.globalAlpha = 0.95; ctx.strokeStyle = '#fff0cf'; ctx.lineWidth = 1.7 * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = '#fff0cf'; ctx.lineWidth = mince(1.7, b.k, a, b); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       return;
     }
     if (n === 'shuriken') {   // l'étoile de fer du ninja, qui tourne vite
@@ -541,8 +547,8 @@ export class Sorts {
       const z = this.place(p, v, 21), m = this.place(p, v, 5), a = P(z.x, z.y, z.h), c = P(m.x, m.y, m.h);
       if (!a || !c) return;
       ctx.globalAlpha = 1; ctx.lineCap = 'round';
-      for (const [t, w, u] of [['#2b1c10', 3, c], ['#a87c4c', 1.7, c]]) { ctx.strokeStyle = t; ctx.lineWidth = w * b.k; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(u.x, u.y); ctx.stroke(); }
-      ctx.lineCap = 'butt'; ctx.strokeStyle = '#e4e9ee'; ctx.lineWidth = 2.6 * b.k; ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      for (const [t, w, u] of [['#2b1c10', 3, c], ['#a87c4c', 1.7, c]]) { ctx.strokeStyle = t; ctx.lineWidth = mince(w, b.k, a, b); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(u.x, u.y); ctx.stroke(); }
+      ctx.lineCap = 'butt'; ctx.strokeStyle = '#e4e9ee'; ctx.lineWidth = mince(2.6, b.k, a, b); ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       return;
     }
     if (n === 'hache') {   // elle tourne sur elle-même, le fer en avant
