@@ -72,8 +72,7 @@ G=[("Un long dragon qui encaisse comme une escouade ; son feu brûle tous les en
 s=lire('js/fiches-troupes.js'); i=s.index("  mort: {\n    hydra: {"); k=s.index("\n    },\n  },\n",i)+len("\n    },\n  },\n"); E['js/fiches-troupes.js']=s[:k]+"  samourai: {\n    hydra: {\n"+''.join(f"      {c}: '{g[0]}',\n" for c,g in zip(('role','bat','craint','conseil'),G))+"    },\n  },\n"+s[k:]
 for n,l in enumerate(('en','es')): ligne_apres(f'js/langues/{l}/fiches.js','"Envoie-le au plus fort de la mêlée : même abattu',''.join(f'  "{g[0]}": "{g[n+1]}",\n' for g in G))
 change('js/fiches-troupes.js',"laisse sortir des squelettes.\n","laisse sortir des squelettes ; le Dragon à la perle brûle toute une ligne.\n")
-# la page à partager, les vignettes de teinture (leur fer noir et leur or changent comme chez les Atlantes)
-change('outils/artefact.mjs','l’un des six peuples','l’un des sept peuples'); change('outils/artefact.mjs','boreens|morts','boreens|morts|samourais',9)
+# les vignettes de teinture (leur fer noir et leur or changent comme chez les Atlantes). La page à partager, pleine, garde ses six peuples (outils/artefact.mjs, HORS_PAGE)
 change('outils/origines-teintures.py',"('mort','mor-soldat')","('mort','mor-soldat'),('samourai','sam-samourai')"); change('outils/vignettes-teintures.py',"('mort', 'morMilitia')","('mort', 'morMilitia'), ('samourai', 'samMilitia')")
 # la fiche App Store (4000 signes au plus)
 F='magasin/fiche/'

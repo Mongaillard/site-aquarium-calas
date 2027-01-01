@@ -75,7 +75,7 @@ s=lire('js/fiches-troupes.js'); i=s.index("  samourai: {\n    hydra: {"); k=s.in
 for n,l in enumerate(('en','es')): ligne_apres(f'js/langues/{l}/fiches.js','"Garde-le un pas derrière tes {militia:p}',''.join(f'  "{g[0]}": "{g[n+1]}",\n' for g in G))
 change('js/fiches-troupes.js',"brûle toute une ligne.\n","brûle toute une ligne ; le Serpent à plumes vole par-dessus les murs.\n")
 # la page à partager, les vignettes de teinture (leur or et leur jade changent comme chez les Atlantes)
-change('outils/artefact.mjs','l’un des sept peuples','l’un des huit peuples'); change('outils/artefact.mjs','boreens|morts|samourais','boreens|morts|samourais|ocelans',9)
+# (La page à partager, pleine, garde ses six peuples : outils/artefact.mjs, HORS_PAGE.)
 change('outils/origines-teintures.py',"('samourai','sam-samourai')","('samourai','sam-samourai'),('ocelan','jun-jaguar')"); change('outils/vignettes-teintures.py',"('samourai', 'samMilitia')","('samourai', 'samMilitia'), ('ocelan', 'junMilitia')")
 # la fiche App Store (4000 signes au plus)
 F='magasin/fiche/'

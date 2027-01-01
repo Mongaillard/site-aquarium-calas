@@ -22,9 +22,11 @@ const caches = [...lire('sw.js').matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
 // Les musiques et les modèles de la vue à 360° se chargent à la demande, hors du cache : on les prend aussi. Le reste des modules suit js/ en entier.
 const dossier = (d, garde) => fs.readdirSync(path.join(RACINE, d), { recursive: true }).map((f) => `${d}/${f}`)
   .filter((f) => fs.statSync(path.join(RACINE, f)).isFile() && garde(f));
-// (Un peuple en préparation ne se choisit pas encore : ses modèles restent à l'atelier.)
-const FERMES = Object.entries({ samourai: 'samourais-|sam-', ocelan: 'ocelans-|jun-' }).filter(([civ]) => CIVILISATIONS[civ]?.enPreparation).map(([, noms]) => noms).join('|');
-const pasEncore = (f) => !!FERMES && new RegExp(`^assets/vue360/(${FERMES})`).test(f);
+// Les peuples que cette page n'a plus la place de porter (256 Mio, dont 239 pris par les six premiers, et il en faut une trentaine de plus à chacun) : ici, ils restent « en préparation ».
+// L'application et la page à deux (serveur/page) les ont, elles.
+const HORS_PAGE = { samourai: ['samourais', 'sam-'], ocelan: ['ocelans', 'jun-'] };
+const FERMES = new RegExp(`^assets/(${Object.entries(HORS_PAGE).map(([civ, [dossier, noms]]) => `vue360/(${dossier}-|${noms})|troupes/(${noms}|attente-${civ}\\.)|portrait-${noms}|affiches/${civ}[-.]|hauteurs-${dossier}\\.|${dossier}/|teintures/\\w+-${civ}\\.`).join('|')})`);
+const pasEncore = (f) => FERMES.test(f);
 const fichiers = [...new Set([...caches, ...dossier('js', (f) => f.endsWith('.js')), ...dossier('assets/musique', (f) => f.endsWith('.mp4')), ...dossier('assets/vue360', () => true), ...dossier('assets/tours', () => true)])]
   .filter((f) => !['index.html', 'manifest.webmanifest', 'sw.js', 'icons/icone-512.png'].includes(f) && !pasEncore(f)).sort();   // (la grande icône : le manifeste seul la demande)
 
@@ -36,6 +38,13 @@ if (page.includes('rel="manifest"') || page.includes('note-autonome') || !page.i
 
 const base = path.resolve(sortie); fs.mkdirSync(base, { recursive: true });
 for (const f of fichiers) { const d = path.join(base, f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(path.join(RACINE, f), d); }
+for (const civ of Object.keys(HORS_PAGE)) {   // (ni à l'accueil, ni dans les missions)
+  const ecrit = (f, de) => { const c = path.join(base, f), t = fs.readFileSync(c, 'utf8'), n = de(t); if (n !== t) fs.writeFileSync(c, n); };
+  if (!CIVILISATIONS[civ].enPreparation) ecrit('js/config.js', (t) => t.replace(new RegExp(`(id: '${civ}', name: '[^']+', desc: '[^']+',)`), '$1 enPreparation: true,'));
+  if (!new RegExp(`id: '${civ}',[^\\n]*enPreparation: true`).test(fs.readFileSync(path.join(base, 'js/config.js'), 'utf8'))) { console.error(`js/config.js : ${civ} ne se ferme pas`); process.exit(1); }
+  ecrit('js/progression-config.js', (t) => t.replace(new RegExp(`^.*genre: 'gagner', civ: '${civ}'.*\\n`, 'm'), ''));
+  page = page.replace(new RegExp(`^.*data-civ="${civ}".*\\n`, 'gm'), '');
+}
 fs.writeFileSync(path.join(base, 'index.html'), page);
 
 const LIMITE = 512, VUE = 'assets/vue360/', LOTS = {
