@@ -38,6 +38,7 @@ console.log('\n--- La teinture ---');
   teindreModele(p, regles, acier);
   const [plein, etoffe, demi] = [0, 4, 8].map((i) => [...p.slice(i, i + 4)]);
   check('l’acier devient de jade, l’étoffe du camp ne bouge pas, entre les deux on fond', plein[1] > plein[0] + 40 && etoffe.join() === '128,124,120,128' && demi[0] < 128 && demi[0] > plein[0] && [...p.slice(12)].join() === '40,74,190,128,214,160,128,255', JSON.stringify([plein, etoffe, demi]));
+  check('la doublure vue de dos est repoussée : elle ne perce pas l’étoffe', /w\.z - \.022 \* pose\.w \* clamp\(/.test(fs.readFileSync(new URL('../js/vue360-matieres.js', import.meta.url), 'utf8')));
   check('… et l’opacité, qui dit l’étoffe, reste telle quelle', [3, 7, 11, 15, 19].map((i) => p[i]).join() === '255,128,191,128,255' && partDEtoffe(255) === 0 && partDEtoffe(128) === 1 && partDEtoffe(0) === 1);
 }
 

@@ -164,7 +164,8 @@ export function atelier(commun) {
             x += part * q; y += part * r; z += part * s; }
           float c = sin(lieu.w), d = cos(lieu.w); vec3 q = vec3(dot(x, a), dot(y, a), dot(z, a)) * pose.w, m = vec3(dot(x.xyz, cotes), dot(y.xyz, cotes), dot(z.xyz, cotes));   // (tournée de π/2 − cap)
           p = lieu.xyz + vec3(c * q.x + d * q.z, q.y, c * q.z - d * q.x); n = vec3(c * m.x + d * m.z, m.y, c * m.z - d * m.x); t = uv; k = etat.xyz; pied = lieu.xz;
-          gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+          // (La doublure d'une robe, d'une cape, vue de dos : deux centimètres plus loin, pour ne pas percer l'étoffe qu'elle borde.)
+          vec4 w = viewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * w; w = projectionMatrix * vec4(w.xy, w.z - .022 * pose.w * clamp(-6. * dot(normalize(n), normalize(cameraPosition - p)), 0., 1.), 1.); gl_Position.z = w.z / w.w * gl_Position.w; }`,
       fragmentShader: `${AIR} uniform sampler2D peinture, teinte; varying vec2 t, pied; varying vec3 p, n, k;
         float trame(){ return fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))); }
         void main(){ float v = voileEn(pied); if (v > .93 || p.y > k.z || k.x < trame()) discard; vec3 s = normalize(n); if (dot(s, cameraPosition - p) < 0. && !gl_FrontFacing) s = -s;
