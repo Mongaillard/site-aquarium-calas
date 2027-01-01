@@ -143,7 +143,7 @@ def leger(R,facettes=4000,plafond=45,h=None,bavard=dit):
     gV=[];gT=[];gX=[];gw=[];gp=[];n0=0
     for i,q in enumerate(corps): v,t=gros(q.V,q.T,int(max(400,26000*c[i]/sum(c)) if not engin else max(700,45000*c[i]**.7/sum(x**.7 for x in c)))); d_,j=cKDTree(q.V).query(v,3,workers=2); gV.append(v); gT.append(t+n0); n0+=len(v); gX.append(np.concatenate([v[None],suivi(q,v,cotes_(v,t),po)]) if po else v[None]); gw.append(importance(v,q.vis[j].mean(1),rep)*rond(v,q.pieces)); gp.append(np.full(len(v),i))
     # (fil : un rondin d'un mètre et demi, gros comme le poignet, n'est fait que de longues facettes. Refusées comme trop minces, elles lui gardaient cinq cents facettes, prises aux crânes, aux roues, aux cornes)
-    X=np.concatenate(gX,1); t=np.concatenate(gT); w=np.concatenate(gw); bavard('dégrossi',len(t)); gp=np.concatenate(gp); X2,t2=reduit(X,t,reste,w,fil=.004 if engin else None); bavard('réduit',len(t2),'facettes'); _,j=cKDTree(X[0]).query(X2[0]); fam=famille_de(t2,X2[0],X[0],t,gp,engin)
+    X=np.concatenate(gX,1); t=np.concatenate(gT); w=np.concatenate(gw); bavard('dégrossi',len(t)); gp=np.concatenate(gp); X2,t2,ou_=reduit(X,t,reste,w,fil=.004 if engin else None,qui=True); bavard('réduit',len(t2),'facettes'); fam=gp[ou_]      # (à quelle peau est chaque point : on le sait, on ne le devine plus d'après les voisins — un tibia de cavalier, réduit à quatorze points, passait pour sa culotte)
     for i,q in enumerate(corps):
         k=fam[t2[:,0]]==i
         if k.any(): v_,t_=compacte(t2[k]); L.append((q,X2[0][v_],t_))
@@ -188,18 +188,6 @@ def grands(T,k,V,aire):
     """les miettes (moins de `aire` mètres carrés d'un seul tenant) ne comptent pas"""
     if not k.any(): return k
     c=_ilots(T[k],len(V))[T[k][:,0]]; a=np.linalg.norm(np.cross(V[T[k][:,1]]-V[T[k][:,0]],V[T[k][:,2]]-V[T[k][:,0]]),axis=1)/2; s=np.bincount(c,a); r=k.copy(); r[np.nonzero(k)[0]]=s[c]>aire; return r
-def famille_de(t2,v2,v,t,gp,engin=False):
-    """la réduction renumérote : à quelle peau est chaque point ? (les peaux ne se touchent pas : un morceau, une famille)"""
-    c=_ilots(t2,len(v2)); d,j=cKDTree(v).query(v2); f=np.zeros(len(v2),int)
-    if engin:      # (deux poutres d'un engin se touchent, et un os d'un mètre finit en trente points, loin de ceux d'avant : trois d'entre eux tout contre la roue suffisaient à l'y clouer, et il tournait avec elle. On compare donc les surfaces entières)
-        def seme(x,f,n):      # (des points tirés au sort selon la surface, et tous les sommets)
-            r=np.random.default_rng(0); a=np.linalg.norm(np.cross(x[f[:,1]]-x[f[:,0]],x[f[:,2]]-x[f[:,0]]),axis=1)+1e-12; k=f[r.choice(len(f),n,p=a/a.sum())]; b=r.dirichlet([1,1,1],n); u=np.unique(f); return np.concatenate([(x[k]*b[...,None]).sum(1),x[u]]),np.concatenate([k[:,0],u])
-        X,g=seme(v,t,250000); g=gp[g]; A={i:cKDTree(X[g==i]) for i in np.unique(g)}; Y,cy=seme(v2,t2,60000); cy=c[cy]; q=np.unique(cy)
-        o=np.argsort(cy,kind='stable'); y_=np.split(Y[o],np.searchsorted(cy[o],q[1:])); G_=gp[cKDTree(v).query(v2,12)[1]]
-        for x,y in zip(q,y_): m=c==x; l=np.unique(G_[m]); f[m]=l[int(np.argmin([np.minimum(A[i].query(y)[0],.05).mean() for i in l]))]
-        return f
-    for x in np.unique(c): m=c==x; w=np.exp(-(d[m]/.003)**2)+1e-6; f[m]=np.bincount(gp[j[m]],w).argmax()
-    return f
 def squelette_(M,plafond,seuil=.006,libre=True,bavard=dit,doigts=False,sur=None):
     """les os : ceux de l'atelier qui servent, ceux qu'il faut ajouter aux étoffes, un (ou plus) par arme. Une arme que le geste ne montre pas se réduit à un point, dans la main."""
     R=M.R; F=R.n; oc=[i for i,q in enumerate(M.peaux) if not q.outil]; oo=[i for i,q in enumerate(M.peaux) if q.outil]; doigt=lambda n:n.split('_')[0] in('index','middle','ring','pinky','thumb')
