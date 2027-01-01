@@ -163,11 +163,11 @@ def tassettes_s(A,X,angles=((0,.066),(62,.082),(-62,.082),(117,.080),(-117,.080)
 def axe_bras(A,c,os_='upperarm_'): a,b=(np.array(x,float) for x in A['B'][os_+c][:2]); l=np.linalg.norm(b-a); d=(b-a)/l; h=nzv(P3(0,0,1)-d*d[2]); return a,d,h,np.cross(d,h),l
 def epaules_s(A,X,L_=.262,W=.232,nr=6,R=.092,mat=None,haut=-.050):
     """les grands volets d'épaule : une plaque d'or en haut, six rangs lacés, la bordure ciselée ; ils pendent du bras"""
-    mat=mat or X.lames; O=[]
+    import os; SR,ST=map(float,os.environ.get('SODR','.020,.020').split(',')); mat=mat or X.lames; O=[]
     for c in 'lr':
-        a,d,h,k,l=axe_bras(A,c); rho=.24; th=np.linspace(-1,1,17)*(W/2)/rho; G=[[a+d*(haut+L_*v)+(h*math.cos(t)+k*math.sin(t))*rho*(1+.0*v)+h*(R+.012*math.sin(pi*v*.9)-rho+.020*v) for t in th] for v in np.linspace(0,1,14)]; G=np.array(G); c0=a+d*.10; sens=1 if c=='l' else -1
+        a,d,h,k,l=axe_bras(A,c); rho=.24; th=np.linspace(-1,1,17)*(W/2)/rho; G=[[a+d*(haut+L_*v)+(h*math.cos(t)+k*math.sin(t))*rho*(1+.0*v)+h*(R-SR-ST*(1-v)**2+.012*math.sin(pi*v*.9)-rho+.020*v) for t in th] for v in np.linspace(0,1,14)]; G=np.array(G); c0=a+d*.10; sens=1 if c=='l' else -1
         P=[rangs('volet',G,c0,nr,round(W/.0118),mat,.0085,.0044,haut=.130,bas=.150),plaque_('or-plaque',G,c0,.0,.150,X.g_or,.0095,.005,(1.6,0,1)),plaque_('or-plaque',G,c0,.862,1.,X.g_or,.0110,.005,(1.6,0,1))]+bord_('jonc',G,c0,0,1.,X.or_,.0100,.0052)+bord_('jonc',G,c0,.152,.99,X.or_,.0115,.0030,'h')
-        n0=G[0].mean(0); P.append(corde('corde',[G[0][5]-h*.004,n0-d*.045-h*.010,G[0][11]-h*.004],.0052,X.rouge,3)); w={'upperarm_'+c:.62,'clavicle_'+c:.38}; O+=[coud(o,A,lambda q,w=w:w) for o in P]
+        n0=G[0].mean(0); P.append(corde('corde',[G[0][5]-h*.004,n0-d*.045-h*.010,G[0][11]-h*.004],.0052,X.rouge,3)); import os; pw=float(os.environ.get('SODE','.88')); w={'upperarm_'+c:pw,'clavicle_'+c:1-pw}; O+=[coud(o,A,lambda q,w=w:w) for o in P]
     return O
 def uv_manches(A,o,ech=2.4,bout=None,haut=.13,tours=3):
     """la place dans le motif : à plat sur le buste, autour du bras ensuite ; bout : la part de l'avant-bras où finit la manche, pour la bande du bord"""
