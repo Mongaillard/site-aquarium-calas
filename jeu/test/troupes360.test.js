@@ -55,10 +55,12 @@ console.log('\n--- Les troupes livrées ---');
   const registre = JSON.parse(fs.readFileSync(path.join(DEPOT, 'modeles.json'))), livrees = Object.entries(registre).filter(([, r]) => r.troupe), noms = new Set(), tous = (r) => Object.values(r.gestes);
   for (const civ of Object.keys(CIVILISATIONS)) for (const [type, d] of Object.entries(UNIT_TYPES)) if (!d.naval && d.class !== 'animal') { const n = nomDeTroupe(type, civ); if (n) noms.add(n); }
   check('un bâtiment, une troupe inconnue : pas de planche', nomDeTroupe('towncenter', 'boreen') === null && nomDeTroupe('militia', 'boreen') === 'nor-guerrier' && nomDeTroupe('ram', 'boreen') === 'nor-belier', `${noms.size} troupes au jeu`);
+  // Un peuple en préparation n'a pas encore donné ses noms au jeu : ses modèles se comparent déjà à leurs planches.
+  const enAtelier = (n) => [['samourai', 'sam-'], ['ocelan', 'jun-']].some(([civ, debut]) => CIVILISATIONS[civ].enPreparation && n.startsWith(debut));
   const faux = [];
   for (const [nom, r] of livrees) {
     const dire = (quoi) => faux.push(`${nom} : ${quoi}`), existe = (f) => fs.existsSync(path.join(DEPOT, f));
-    if (!noms.has(nom)) { dire('aucune troupe de ce nom'); continue; }
+    if (!noms.has(nom) && !enAtelier(nom)) { dire('aucune troupe de ce nom'); continue; }
     if (!existe(`${nom}.bin`) || !existe(`${nom}-gestes.bin`) || !existe(`${r.image}.webp`)) { dire('fichier absent'); continue; }
     const { clips } = lire(`assets/troupes/${nom}.json`);
     for (const [geste, c] of Object.entries(clips)) {

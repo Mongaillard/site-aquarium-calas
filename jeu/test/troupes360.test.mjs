@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, devices } from 'playwright';
 import { mannequinDe } from './mannequin.mjs';
+import { CIVILISATIONS } from '../js/config.js';
 
 const JEU = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +(process.env.PORT || 8143), PHOTOS = process.env.SHOT_DIR || null;
 const GENRES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2' };
@@ -25,6 +26,8 @@ const registre = { ...vrai }, livrees = Object.keys(vrai).filter((n) => vrai[n].
 const demandes = [], faux = new Map(), hauteurs = {}, clips = {};
 let mannequins = true;
 for (const n of livrees) delete registre[n];
+// Un peuple en préparation n'a pas encore donné ses troupes au jeu : ses modèles attendent, comparés à leurs planches par troupes360.test.js.
+const enAtelier = (n) => [['samourai', 'sam-'], ['ocelan', 'jun-']].some(([civ, debut]) => CIVILISATIONS[civ].enPreparation && n.startsWith(debut));
 for (const nom of ['nor-guerrier', 'nor-belier']) {
   const fiche = lire(`assets/troupes/${nom}.json`), m = mannequinDe(fiche, { loin: true });
   registre[nom] = { ...m.ligne, image: nom }; hauteurs[nom] = m.ligne.max[1]; clips[nom] = fiche.clips;
@@ -291,8 +294,9 @@ try {
   check('la carte graphique perdue, puis retrouvée : les troupes reviennent en volume', panne.quittee && panne.neuve && panne.corps === 2, JSON.stringify(panne));
   await deux.contexte.close();
 
-  const voulues = process.env.VRAIS === '0' ? [] : livrees.filter((n) => !process.env.VRAIS || process.env.VRAIS.split(',').includes(n));
-  console.log(`\n--- Les vrais modèles, à côté de leurs images (${voulues.length}) ---`);
+  const voulues = process.env.VRAIS === '0' ? [] : livrees.filter((n) => !enAtelier(n)).filter((n) => !process.env.VRAIS || process.env.VRAIS.split(',').includes(n));
+  const attente = livrees.filter(enAtelier);
+  console.log(`\n--- Les vrais modèles, à côté de leurs images (${voulues.length}${attente.length ? ` ; ${attente.length} d’un peuple en préparation, que le jeu ne sait pas encore appeler` : ''}) ---`);
   // (Une page neuve tous les seize modèles : à cinquante d'affilée, elle finissait par manquer de mémoire.)
   for (let lot = 0; lot < voulues.length; lot += 16) {
     mannequins = false;
