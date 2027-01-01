@@ -6,7 +6,7 @@ ocelans/archerie: bati('assets/ocelans/archerie.webp', 512, 385, 170.7, 223, 243
 ocelans/ecurie: bati('assets/ocelans/ecurie.webp', 535, 361, 178.3, 235, 221)   // 74 Ko ; monte à 73.7 px, descend à 46.6 px, déborde de 78.3 / 100.1 px
 ocelans/atelier-siege: bati('assets/ocelans/atelier-siege.webp', 539, 387, 179.7, 230, 235)   // 78 Ko ; monte à 78.2 px, descend à 50.8 px, déborde de 76.6 / 103.1 px
 ocelans/temple: bati('assets/ocelans/temple.webp', 559, 418, 186.3, 235, 271)   // 75 Ko ; monte à 90.5 px, descend à 48.9 px, déborde de 78.2 / 108.1 px
-ocelans/moulin: bati('assets/ocelans/moulin.webp', 370, 307, 123.3, 154, 199)   // 42 Ko ; monte à 66.4 px, descend à 35.9 px, déborde de 51.2 / 72.1 px
+ocelans/moulin: bati('assets/ocelans/moulin.webp', 368, 306, 122.7, 152, 198)   // 41 Ko ; monte à 66.1 px, descend à 35.9 px, déborde de 50.5 / 72.1 px
 ocelans/maison: bati('assets/ocelans/maison.webp', 377, 283, 125.7, 166, 182)   // 42 Ko ; monte à 60.8 px, descend à 33.6 px, déborde de 55.2 / 70.5 px
 ocelans/camp-bucherons: bati('assets/ocelans/camp-bucherons.webp', 369, 264, 123.0, 157, 165)   // 39 Ko ; monte à 55.1 px, descend à 32.9 px, déborde de 52.2 / 70.8 px
 ocelans/camp-mineurs: bati('assets/ocelans/camp-mineurs.webp', 351, 277, 117.0, 152, 173)   // 36 Ko ; monte à 57.8 px, descend à 34.6 px, déborde de 50.5 / 66.5 px
