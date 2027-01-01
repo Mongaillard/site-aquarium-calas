@@ -5,6 +5,7 @@
 // l'éditeur à renseigner, et la préparation du dossier de l'application.
 // Lancement : node test/magasin.test.js
 
+import { CIVILISATIONS } from '../js/config.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -186,6 +187,12 @@ console.log('\n--- Le dossier de l’application ---');
     cites.every((f) => fs.existsSync(path.join(sortie, f))) && modules.every((f) => fs.existsSync(path.join(sortie, 'js', f)))
     && ['assets/collections/bassecour.webp', 'assets/teintures/jade-atlante.webp', 'assets/troupes/milicien.json', 'assets/polices/alegreya-sans-500.woff2', 'assets/interface/cuir.webp', 'assets/musique/menu.mp4', 'icons/icone-512.png'].every((f) => fs.existsSync(path.join(sortie, f))));
   check('le compte est rendu : des fichiers, un poids', r.fichiers > 200 && r.octets > 50 * 1048576 && r.octets < 480 * 1048576, `${r.fichiers} fichiers, ${Math.round(r.octets / 1048576)} Mo`);
+  {
+    const P = [['samourai', 'samourais', 'sam-'], ['ocelan', 'ocelans', 'jun-']], dedans = fs.readdirSync(path.join(sortie, 'assets/vue360')).concat(fs.readdirSync(path.join(sortie, 'assets/troupes'))), registre = Object.keys(JSON.parse(fs.readFileSync(path.join(sortie, 'assets/vue360/modeles.json'), 'utf8')));
+    const des = (L, dossier, noms) => L.filter((f) => f.startsWith(`${dossier}-`) || f.startsWith(noms)).length;
+    check('un peuple en préparation n’y est pas, ni ses images ni ses modèles ; un peuple ouvert y est tout entier',
+      P.every(([civ, dossier, noms]) => { const ferme = !!CIVILISATIONS[civ].enPreparation; return (des(dedans, dossier, noms) === 0) === ferme && (des(registre, dossier, noms) === 0) === ferme; }) && dedans.includes('nor-guerrier.bin') && registre.every((n) => dedans.includes(`${n}.bin`)));
+  }
   const politique = fs.readFileSync(path.join(sortie, 'confidentialite.html'), 'utf8');
   check('la politique de confidentialité est écrite, en français et en anglais, au nom du jeu',
     politique.includes(`<title>${nomComplet()} — Politique de confidentialité</title>`) && /ne collecte aucune donnée personnelle/.test(politique) && /does not collect any personal data/.test(politique)

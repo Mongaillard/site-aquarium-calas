@@ -33,6 +33,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CIVILISATIONS } from '../js/config.js';
 import { NOM_DU_JEU, EDITEUR, IDENTIFIANT, nomComplet, nomDuJeuEn, manquesAvantMagasin } from '../js/edition.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -143,6 +144,13 @@ export function configDeLApplication(nom = nomDuJeuEn('fr'), identifiant = IDENT
   };
 }
 
+/** Ce qui n'appartient qu'à un peuple encore en préparation : personne ne peut le voir, l'application ne le porte pas. */
+export function ferme(f) {
+  const ATELIER = { samourai: ['samourais', 'sam-'], ocelan: ['ocelans', 'jun-'] };
+  return Object.entries(ATELIER).some(([civ, [dossier, noms]]) => CIVILISATIONS[civ].enPreparation
+    && new RegExp(`^assets/(vue360/(${dossier}-|${noms})|troupes/(${noms}|attente-${civ}\\.)|portrait-${noms}|affiches/${civ}[-.]|hauteurs-${dossier}\\.|${dossier}/|teintures/\\w+-${civ}\\.)`).test(f));
+}
+
 function copier(source, cible, garder) {
   const stat = fs.statSync(source);
   if (stat.isDirectory()) {
@@ -174,8 +182,11 @@ export function preparer({ sortie = SORTIE, force = quandMeme, enveloppe = false
   fs.rmSync(sortie, { recursive: true, force: true });
   fs.mkdirSync(sortie, { recursive: true });
   // Ni notes, ni fichiers cachés ; les images et les modèles tels quels.
-  const garder = (chemin) => !/(^|\/)\.|SOURCES\.md$|\.map$/.test(path.relative(RACINE, chemin));
+  const garder = (chemin) => { const f = path.relative(RACINE, chemin); return !/(^|\/)\.|SOURCES\.md$|\.map$/.test(f) && !ferme(f); };
   for (const dossier of ['css', 'js', 'assets', 'icons']) copier(path.join(RACINE, dossier), path.join(sortie, dossier), garder);
+
+  const registre = path.join(sortie, 'assets/vue360/modeles.json');
+  fs.writeFileSync(registre, JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(registre, 'utf8'))).filter(([nom]) => !ferme(`assets/vue360/${nom}`)))));
 
   // La page : sans manifeste web (donc sans service worker : l'application est déjà hors ligne), marquée « magasin ».
   let page = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');

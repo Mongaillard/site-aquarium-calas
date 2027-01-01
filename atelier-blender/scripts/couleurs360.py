@@ -7,7 +7,7 @@ import sys,os,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))
 from regarde360 import lit,pose; from dessin360 import regard,trame,SOLEIL; from compare360 import ELEV_
 BASE=f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/../jeu/assets'
 ENGIN=lambda nom:any(x in nom for x in('belier','catapulte','lance-rocs','canon'))
-GRANDES=('hydre','mor-dragon','mage-dragon','sam-dragon','sol-chacal','sol-sphinx'); GESTES=('marche','repos','attaque','touche','construire','porter','bois')
+GRANDES=('hydre','mor-dragon','mage-dragon','sam-dragon','jun-serpent','sol-chacal','sol-sphinx'); GESTES=('marche','repos','attaque','touche','construire','porter','bois')
 def releve_(m,nom,K=4,cote=256,gestes=GESTES,note=None):
     """(voulu, peint, combien, clartés voulues : leur carré) par case de la peinture (cote × cote) : ce que montrent les planches là où le modèle montre cette case, la lumière du jeu retirée ; note(cases, couleurs) : à qui veut les voir une à une"""
     t=json.load(open(f'{BASE}/troupes/{nom}.json'))['clips']; img=m['image'].astype(float); h_,l_=img.shape[:2]; V=np.zeros((cote*cote,3)); H=V.copy(); C=np.zeros(cote*cote); Q=C.copy(); s=2

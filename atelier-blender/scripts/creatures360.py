@@ -1,7 +1,7 @@
 # creatures360.py : l'hydre et les dragons pour releve360.py. Leurs scripts refont la bête à chaque image, d'un jet : une peau sculptée autour de chaînes de points (jamais
 # deux fois les mêmes sommets), des vertèbres dont le nombre change avec la longueur du cou. Ici la peau de la première image est gardée et suit les chaînes ; les vertèbres gardent leur nombre ; les gueules, dans la pose de base, sont ouvertes.
 import numpy as np, sys
-NOMS=('hydre','mage-dragon','mor-dragon','sam-dragon')
+NOMS=('hydre','mage-dragon','mor-dragon','sam-dragon','jun-serpent')
 FEU=('halo','souffle','feu','jet','lgu','lgf')      # (le feu, c'est le jeu qui le peint ; une lueur n'a pas de peau. Mais les flammes qui couvent dans la cage du dragon d'os en sont : releve360.py)
 class Suivi:
     """les chaînes de l'image courante, et la peau de la première accrochée à elles"""
@@ -78,10 +78,22 @@ def dragon_perle(SD):
             o=fin(s,mat,nom,M0); n=len(o.data.vertices); V=np.empty(n*3,'f4'); o.data.vertices.foreach_get('co',V); V=V.reshape(-1,3).astype(float); or_.update(V=V,F=np.concatenate(s.F),p=sv.accroche(V)); return o
         o=SD.maille_q(nom,sv.suit(or_['p'],len(or_['V'])),or_['F'],mat); o.data.attributes['repos'].data.foreach_set('vector',or_['V'].astype('f4').ravel()); return o
     SD.etat_s=etat; SD.patte_s=patte; SD.main_perle=main; SD.Tubes.fin=fin_; SD.tete_s=lambda M0,o,ph,v,ferme=False,tombe=0.: t(M0,o,ph,v,False,tombe); return sv
+def serpent_plumes(JS):
+    """le serpent à plumes des Océlans : un seul corps, des plumes en nombre constant ; sa langue reste là (fermée, elle rentre), ses paupières ne se ferment pas"""
+    import random; t,m=JS.tete_j,JS.monte_j; sv=JS.peau=Suivi(JS.peau,14); JS.tete_j=lambda M0,o,ferme=False:t(M0,BAILLE[0] or o,False)
+    def monte_(g,x): random.seed(4); return m(g,x)      # (chaque plume garde son grain de hasard d'une image à l'autre)
+    corps=sv.cadres
+    def cadres(W):
+        """le corps, puis chaque aile : ses trois os, et sept rangs de ses grandes plumes qui s'ouvrent en éventail"""
+        L=corps(W); W=np.array(W,float); r=np.cbrt(abs(np.linalg.det(W[:3,:3])))
+        for c,t_,n in JS.REPERES: T=t_/np.linalg.norm(t_); D=n-T*(n@T); D/=np.linalg.norm(D); q=np.eye(4); q[:3,0]=np.cross(T,D); q[:3,1]=T; q[:3,2]=D; q[:3,3]=c; q=W@q; q[:3,:3]/=r; L.append(q)
+        return L
+    sv.cadres=cadres; return monte_,sv
 def monte(nom):
     """la bête prête à prendre ses poses : (elle, ses gestes, les matières du camp, son suivi)"""
     import hydre as H_
     if nom=='sam-dragon': import samourais_dragon as SD; SD.matieres_dragon_s(); N=SD.DragonS(); H_.monte=SD.monte_s; return N,H_.GESTES[nom],list(getattr(H_.X,'equipe',())),dragon_perle(SD)
+    if nom=='jun-serpent': import jungle_serpent as JS; JS.matieres_serpent(); N=JS.Serpent(); H_.monte,sv=serpent_plumes(JS); return N,H_.GESTES[nom],list(getattr(H_.X,'equipe',())),sv
     if nom=='hydre': H_.matieres_hydre(); N=H_.Hydre(); mod=H_
     elif nom=='mage-dragon': import dragon as mod; mod.matieres_dragon(); H_.monte=mod.monte_d; N=mod.Dragon()
     else: import dragon_os as mod; mod.matieres_os_d(); mod.file_=vertebres(mod); H_.monte=lambda g,x:list(mod.attr_reste(mod.monte_o(g,x))); N=mod.DragonOs()

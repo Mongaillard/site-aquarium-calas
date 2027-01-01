@@ -159,6 +159,8 @@ def ailes(Pl,s,fr,rs):
         for j in range(n):
             q=j/(n-1); r=la(E,W,q/.52) if q<.52 else la(W,F_,(q-.52)/.48); km=1.06 if q<.52 else 1.22; R=(E_+tourne(r-E,1.12)) if q<.52 else W_+tourne(r-W,1.30)
             d=la(A_((.10-.12*q,.16+.34*q,.98-.10*q)),A_((np.interp(q,[0,.25,.52,.75,1],[.10,.22,.46,.80,1.05]),0,np.interp(q,[0,.25,.52,.75,1],[1.,.98,.88,.56,.02]))),oe); d=un(d); nn=la(A_((.74,-.66,.12)),A_((.0,1.,.0)),oe); l=la(np.interp(q,[0,.3,.52,.8,1],[.52,.92,1.44,1.52,1.60]),np.interp(q,[0,.3,.52,.8,1],[.72,.86,.98,1.12,1.02]),oe); J.append((R,tourne(d,km),tourne(nn,km),l,q))
+        for a,b,j in((0,1,0),(1,2,6),(2,3,18)): REPERES.append((P[a],P[b]-P[a],mo(J[j][2]).reshape(3)))
+        for j in(0,5,10,13,17,21,24): REPERES.append((w3(J[j][0]).reshape(3),mo(J[j][1]).reshape(3),mo(J[j][2]).reshape(3)))
         for j,(R,d,nn,l,q) in enumerate(J):
             nn=un(nn-d*(nn@d)); st=.0035*(j if oe<.5 else n-j)*(1-.4*oe); w=la(.062,.074,oe)*(1.-.18*q); wv=lambda v:mo(v).reshape(3); p=w3(R-nn*.020+nn*st).reshape(3); f=lambda k:-wv(nn)*k
             Pl.met('pl_b',p,wv(d),f(1.),l*random.uniform(.97,1.03),w,la(.10,-.05,oe)+random.uniform(-.04,.04),c*la(-.05,.18,oe),c*-.16)
@@ -175,8 +177,9 @@ def ailes(Pl,s,fr,rs):
             for z in range(34):
                 h_=1-2*(z+.5)/34; th=z*2.39996; e=A_(((1-h_*h_)**.5*cos(th),(1-h_*h_)**.5*sin(th),h_)); e2=d-e*(d@e); e2=un(e2+A_((.01,0,-.02))); Pl.met('pl_v' if z%3 else 'pl_t',w3(c_+e*ra*.95).reshape(3),mo(un(e2+e*.14)).reshape(3),-mo(e).reshape(3),random.uniform(.105,.140),.036,.35,0.,0.)
     return arm
+REPERES=[]      # (les os des ailes à cette image, pour la version en volume : creatures360.py)
 def monte_j(g,x):
-    s=etat_j(g,x); F=s['F']; O=[]; Pl=Plumes(); I=np.linspace(0,N_-1,150); C=CubicSpline(IDX,F)(I); Tn=unit(np.gradient(C,axis=0)); Dc=np.stack([np.interp(I,IDX,s['D'][:,k]) for k in range(3)],1); Dd=unit(Dc-Tn*(Dc*Tn).sum(1,keepdims=True)); ep=1+(s.get('gros',1.)-1)*lis_(2.,7.,I); rs=PchipInterpolator(IDX,RS)(I)*ep; rh=PchipInterpolator(IDX,RH)(I)*ep; C[:,2]=np.maximum(C[:,2],np.minimum(rs,rh)*.96)
+    REPERES.clear(); s=etat_j(g,x); F=s['F']; O=[]; Pl=Plumes(); I=np.linspace(0,N_-1,150); C=CubicSpline(IDX,F)(I); Tn=unit(np.gradient(C,axis=0)); Dc=np.stack([np.interp(I,IDX,s['D'][:,k]) for k in range(3)],1); Dd=unit(Dc-Tn*(Dc*Tn).sum(1,keepdims=True)); ep=1+(s.get('gros',1.)-1)*lis_(2.,7.,I); rs=PchipInterpolator(IDX,RS)(I)*ep; rh=PchipInterpolator(IDX,RH)(I)*ep; C[:,2]=np.maximum(C[:,2],np.minimum(rs,rh)*.96)
     corps=Chaine(C,rs,rh,Dd,.05,ech=.092); rm=max(rs.max(),rh.max()); V_,Fa,U_,W,Ta=peau([corps],C.min(0)-rm-.05,C.max(0)+rm+.05,.013 if PRES else .019); _,ip=corps.arbre.query(V_); U_[:,0]=(corps.u[ip]+((V_-corps.C[ip])*corps.T[ip]).sum(1))/corps.ech; nb=max(6,round(tau*float(np.median(corps.rs))/corps.ech)); an=np.abs(U_[:,1]/nb*tau); chev=pi-np.minimum(pi,an); o=maille_peau(V_,Fa,U_,W,Ta); chev=chev*np.interp(ip/len(corps.C),[NC/N_*.92,NC/N_*1.12,.80,.95],[1.,.70,.70,1.]); [o.data.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',v.astype('f4')) for n,v in(('chev',chev),('or',np.zeros(len(V_))))]; O.append(o)
     au=lambda i,A:A_([np.interp(i,I,A[:,k]) for k in range(3)])
     def rep(i,C=C,Tn=Tn,Dd=Dd): T=un(au(i,Tn)); D=au(i,Dd); D=un(D-T*(D@T)); return au(i,C),np.cross(T,D),D,T
