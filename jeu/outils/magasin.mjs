@@ -20,7 +20,8 @@
 //   5. écrit la politique de confidentialité, en français et en anglais
 //      (confidentialite.html) — la même page est à publier à une adresse
 //      publique pour la fiche des magasins ;
-//   6. écrit, à côté, les réglages de l'enveloppe native : capacitor.config.json
+//   6. récrit plus court les modèles de la vue à 360° ;
+//   7. écrit, à côté, les réglages de l'enveloppe native : capacitor.config.json
 //      (nom, identifiant, extensions) et, s'il manque, package.json (les
 //      paquets de Capacitor, versions fixées).
 //
@@ -34,6 +35,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CIVILISATIONS } from '../js/config.js';
+import { tendre } from './tendre.mjs';
 import { NOM_DU_JEU, EDITEUR, IDENTIFIANT, nomComplet, nomDuJeuEn, manquesAvantMagasin } from '../js/edition.js';
 
 const RACINE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -185,8 +187,15 @@ export function preparer({ sortie = SORTIE, force = quandMeme, enveloppe = false
   const garder = (chemin) => { const f = path.relative(RACINE, chemin); return !/(^|\/)\.|SOURCES\.md$|\.map$/.test(f) && !ferme(f); };
   for (const dossier of ['css', 'js', 'assets', 'icons']) copier(path.join(RACINE, dossier), path.join(sortie, dossier), garder);
 
-  const registre = path.join(sortie, 'assets/vue360/modeles.json');
-  fs.writeFileSync(registre, JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(registre, 'utf8'))).filter(([nom]) => !ferme(`assets/vue360/${nom}`)))));
+  // Les modèles de la vue à 360°, récrits plus court (outils/tendre.mjs, comme sur la page partagée) : un tiers de moins, les mêmes formes.
+  const registre = path.join(sortie, 'assets/vue360/modeles.json'), modeles = Object.fromEntries(Object.entries(JSON.parse(fs.readFileSync(registre, 'utf8'))).filter(([nom]) => !ferme(`assets/vue360/${nom}`)));
+  for (const [nom, r] of Object.entries(modeles)) {
+    const f = path.join(sortie, 'assets/vue360', `${nom}.bin`);
+    if (r.tendu || !fs.existsSync(f)) continue;
+    const { octets, tendu } = tendre(fs.readFileSync(f), r);
+    fs.writeFileSync(f, octets); r.tendu = tendu;
+  }
+  fs.writeFileSync(registre, JSON.stringify(modeles));
 
   // La page : sans manifeste web (donc sans service worker : l'application est déjà hors ligne), marquée « magasin ».
   let page = fs.readFileSync(path.join(RACINE, 'index.html'), 'utf8');

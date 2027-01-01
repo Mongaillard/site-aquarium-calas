@@ -8,6 +8,8 @@
 import { CIVILISATIONS } from '../js/config.js';
 import fs from 'node:fs';
 import os from 'node:os';
+import zlib from 'node:zlib';
+import { demeler } from '../js/modele360.js';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -192,6 +194,17 @@ console.log('\n--- Le dossier de l’application ---');
     const des = (L, dossier, noms) => L.filter((f) => f.startsWith(`${dossier}-`) || f.startsWith(noms)).length;
     check('un peuple en préparation n’y est pas, ni ses images ni ses modèles ; un peuple ouvert y est tout entier',
       P.every(([civ, dossier, noms]) => { const ferme = !!CIVILISATIONS[civ].enPreparation; return (des(dedans, dossier, noms) === 0) === ferme && (des(registre, dossier, noms) === 0) === ferme; }) && dedans.includes('nor-guerrier.bin') && registre.every((n) => dedans.includes(`${n}.bin`)));
+  }
+  {
+    const D = path.join(sortie, 'assets/vue360'), registre = JSON.parse(fs.readFileSync(path.join(D, 'modeles.json'), 'utf8')), faux = [], ou = (n) => fs.statSync(path.join(RACINE, 'assets/vue360', `${n}.bin`)).size;
+    let avant = 0, apres = 0;
+    for (const [nom, r] of Object.entries(registre)) {
+      const f = path.join(D, `${nom}.bin`);
+      if (!fs.existsSync(f)) continue;
+      try { if (!r.tendu || demeler(zlib.inflateSync(fs.readFileSync(f)), r).facettes.length !== r.i) faux.push(nom); } catch (e) { faux.push(`${nom} : ${e.message}`); }
+      avant += ou(nom); apres += fs.statSync(f).size;
+    }
+    check('les modèles de la vue à 360° y sont récrits plus court, et le jeu les relit tous', !faux.length && apres < 0.8 * avant, faux.slice(0, 5).join(' ; ') || `${Math.round(avant / 1048576)} → ${Math.round(apres / 1048576)} Mo`);
   }
   const politique = fs.readFileSync(path.join(sortie, 'confidentialite.html'), 'utf8');
   check('la politique de confidentialité est écrite, en français et en anglais, au nom du jeu',

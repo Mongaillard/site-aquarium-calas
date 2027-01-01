@@ -3,7 +3,7 @@
 #   DOSSIER (jeu/assets/vue360) SORTIE (modeles) JOURNAL (serie360/) : <JOURNAL>/journal.txt (une ligne par troupe : temps, poids, facettes, os, écart), <nom>-jeu.txt, <nom>-conserve.txt, et <nom>.png, le contrôle à l'œil contre les planches
 #   Après chaque troupe, sa version pour le lointain (vue-360/allege.mjs : `loin` au registre) — MESHOPT=<dossier de meshoptimizer> ; et à la fin du lot les essais du jeu (test/troupes360.test.js, et .mjs si NODE_PATH mène à playwright) — JEU=<dossier jeu où ils sont>
 #   Les réglages d'anime360.py et de conserve360.py passent tels quels (FILS, ECH, FACETTES, TEX…). FILS=1 et deux séries sur deux listes vont plus vite que FILS=2 et une seule.
-import sys,os,json,subprocess,time,re,fcntl
+import shutil,sys,os,json,subprocess,time,re,fcntl
 ICI=os.path.dirname(os.path.abspath(__file__)); RAC=os.path.dirname(os.path.dirname(ICI)); D=os.path.abspath(os.environ.get('DOSSIER') or f'{RAC}/jeu/assets/vue360'); S=os.path.abspath(os.environ.get('SORTIE') or f'{RAC}/modeles'); J=os.path.abspath(os.environ.get('JOURNAL') or f'{RAC}/serie360'); QUOI=os.environ.get('QUOI','jeu'); REF=bool(int(os.environ.get('REFAIRE','0')))
 def toutes():
     """les noms que l'atelier sait monter et dont les planches existent"""
@@ -47,6 +47,7 @@ if __name__=='__main__':
         for q in a: ok=lance(n,q,r); ok=ok and (q!='conserve' or relit(n)); bilan[not ok]+=1
         [os.remove(r+x) for x in('.pkl','.blend','.blend1') if os.path.exists(r+x)]      # (un relevé pèse 100 à 300 Mo)
         if 'jeu' in a and fait(n,'jeu'):
+            os.makedirs(f'{J}/brut',exist_ok=True); shutil.copy(f'{D}/{n}.webp',f'{J}/brut/{n}.webp')      # (la peinture telle qu'elle sort de la cuisson : une retouche se reprend d'elle, jamais d'une image déjà retouchée)
             c=subprocess.run([sys.executable,f'{ICI}/couleurs360.py',n],capture_output=True,text=True,env=dict(os.environ,DOSSIER=D),cwd=ICI); note('      couleurs des planches :',c.stdout.strip() or c.stderr.strip()[-200:])      # (le bronze, l'acier, le cuir, délavés par la cuisson, reprennent ceux du jeu)
             lointain(n)
             c=subprocess.run([sys.executable,f'{ICI}/compare360.py',n,'',f'{J}/{n}.png'],capture_output=True,text=True,env={'ZOOM':'2',**os.environ,'DOSSIER':D},cwd=ICI); note('     ',c.stdout.strip() or c.stderr.strip()[-200:])
