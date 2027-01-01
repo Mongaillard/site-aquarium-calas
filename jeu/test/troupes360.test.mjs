@@ -228,14 +228,15 @@ try {
     // Le doigt, au milieu de son corps, sous plusieurs angles.
     const A = w.spawnUnit(0, 'militia', x, y + 30); E.passer(0.3); R.doigt = [];
     for (const [az, el] of [[0, 0.74], [2.1, 0.5], [-1.2, 1.1]]) { v.tour.az = v.tour.versAz = az; v.tour.el = v.tour.versEl = el; E.image(); const p = v.tour.versEcran(A.x, A.y, 14); R.doigt.push(v.viser(p.x, p.y).quoi === A); }
-    // Sa barre de vie : juste au-dessus de sa tête, que l'on regarde de haut ou au ras du sol.
-    A.hp = A.maxHp * 0.6; w.units = [A]; R.barre = [];
+    // Sa barre de vie : juste au-dessus de sa tête, que l'on regarde de haut ou au ras du sol. (Sans les arbres de la carte, tirée au sort : au
+    // ras du sol, l'un d'eux, quatre cases devant, la cache — à raison, et l'essai tombait de temps en temps. Derrière un arbre, elle se tait.)
+    A.hp = A.maxHp * 0.6; w.units = [A]; R.barre = []; const arbre = { type: 'wood' }; w.map.resourceAt = () => arbre; R.derriere = v.enVue(A.x / 32, A.y / 32, 0.9); w.map.resourceAt = () => null; R.decouvert = v.enVue(A.x / 32, A.y / 32, 0.9);
     for (const el of [0.45, 0.74, 1.15]) {
       v.tour.az = v.tour.versAz = 0; v.tour.el = v.tour.versEl = el; E.image(1 / 60); const b = E.boite(E.corps('nor-guerrier')), H = gl.domElement.height, p = v.tour.versEcran(A.x, A.y);
       const cx = Math.round(p.x) - 30, d = v.ctx.getImageData(cx, 0, 60, H).data; let haut = H, bas = -1; for (let i = 0; i < 60 * H; i++) if (Math.abs(d[4 * i] - 99) + Math.abs(d[4 * i + 1] - 195) + Math.abs(d[4 * i + 2] - 99) < 12) { const yy = (i / 60) | 0; haut = Math.min(haut, yy); bas = Math.max(bas, yy); }
       R.barre.push({ el, haut, bas, tete: H - 1 - b.y1 });
     }
-    A.hp = A.maxHp;
+    A.hp = A.maxHp; delete w.map.resourceAt;
     // Cachée par le brouillard ; sortant de terre.
     v.tour.el = v.tour.versEl = 0.74; const M = w.spawnUnit(1, 'militia', x + 60, y + 30); E.passer(0.3); R.vus = v.troupeaux.get('nor-guerrier').nombre;
     const { visible } = w.fog, plein = visible.slice(); visible.fill(0); E.image(1 / 60); R.caches = v.troupeaux.get('nor-guerrier').nombre; visible.set(plein);
@@ -251,6 +252,7 @@ try {
   check('une troupe sans modèle garde son image, sans rien demander au réseau', reste.archer > 100 && !reste.demande && !demandes.some((d) => /archere/.test(d)), `${reste.archer} points`);
   check('le doigt posé sur elle la désigne, sous tous les angles', reste.doigt.every(Boolean), JSON.stringify(reste.doigt));
   check('sa barre de vie est juste au-dessus de sa tête, vue de haut ou du ras du sol', reste.barre.every((b) => b.bas < b.tete + 3 && b.bas > b.tete - 14), JSON.stringify(reste.barre));
+  check('… et elle se tait derrière un arbre', reste.decouvert && !reste.derriere);
   check('cachée par le brouillard, on ne la voit pas ; les nôtres, toujours', reste.vus === 2 && reste.caches === 1, `${reste.vus} → ${reste.caches}`);
   check('celle qui sort de terre y est enfoncée d’autant', Math.abs(reste.enfouie + 0.5) < 1e-6, `${reste.enfouie}`);
   check('de loin, sa version légère prend le relais, sans changer sa silhouette', !reste.loin[0][0] && reste.loin[1][0] && reste.seuil && Math.abs(reste.loin[0][1] - reste.loin[1][1]) <= 1 && Math.abs(reste.loin[0][2] - reste.loin[1][2]) <= 1, JSON.stringify(reste.loin));
