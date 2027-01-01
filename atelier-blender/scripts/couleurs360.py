@@ -98,6 +98,17 @@ def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     r=v/np.maximum(h,1e-6); c=camp[tous]; r[c]=(v[c].max(1)/np.maximum(h[c].max(1),1e-6))[:,None]; r=np.clip(r,.3,3. if nom in GRANDES else 1.7); pale=np.zeros((cote*cote,3)); pale[tous[c]]=((v[c]-h[c]*r[c])/(s[c]+a)[:,None])*(ENGIN(nom) or nom in GRANDES); fer=np.clip((r.max(1)/np.maximum(r.min(1),1e-3)-1.12)/.25,0,1)+np.clip((.90-r.max(1))/.12,0,1); relief=1+(relief-1)*np.clip(fer,0,1)*~c; l=petit[tous,:3].mean(1)/np.maximum(mh,1); r=r*np.clip((1+(l-1)*relief)/np.maximum(l,.05),.45,1.6)[:,None]; R=np.ones((cote*cote,3)); R[tous]=r; R=R.reshape(cote,cote,3); q=peint.reshape(cote,cote); x=nd.distance_transform_edt(~q,return_distances=False,return_indices=True); R=R[tuple(x)]; lis=nd.gaussian_filter(q.astype(float),.7)      # (hors des morceaux : comme leur bord)
     # (le toit de toile d'un bélier est en plein soleil : sur les planches, ses rayures bleues sont presque blanches. Une étoffe d'engin prend donc aussi leur pâleur, que le jeu garde quand il passe du bleu au rouge ; et le corps bleu du dragon des Samouraïs, leur vivacité)
     G_=lambda z:np.stack([nd.zoom(z[...,e],p,order=1,mode='nearest',grid_mode=True) for e in range(3)],2); grand=G_(R); B=img.copy(); x_=B[...,:3]*grand+(G_(pale.reshape(cote,cote,3)[tuple(x)]) if ENGIN(nom) or nom in GRANDES else 0); B[...,:3]=np.clip(x_,0,255) if ENGIN(nom) or nom in GRANDES else borne(x_); I=Image.fromarray(B.round().astype(np.uint8),'RGBA'); I.save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return I,round(float(r.min()),2),round(float(np.median(r)),2),round(float(r.max()),2),round(float((C[tous]>=2).mean()),2)
+def accorde(nom,D,sortie=None,qualite=90):
+    """la peinture brute d'une bête aux motifs fins (sam-dragon : ses volutes d'or), dont la correction point par point brouille le dessin : seulement la teinte d'ensemble des planches, une par famille — l'étoffe ou les écailles du camp, les couleurs vives, les pâles. Rend les trois gains"""
+    m=lit(nom,D); cote=256; img=m['image'].astype(float); V,H,C,_=releve_(m,nom,cote=cote,gestes=GESTES); peint,_=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4)
+    vif=lambda c:(c.max(-1)-c.min(-1))/np.maximum(c.max(-1),1); k=np.nonzero(peint&(C>=4))[0]; v,h=V[k]/C[k,None],H[k]/C[k,None]; camp=petit[k,3]<215; so=vif(petit[k,:3]); G=[]
+    for q in (camp&(vif(v)>.35),~camp&(so>.4)&(vif(v)>.3),~camp&(so<.25)&(vif(v)<.3)): G.append(np.median(v[q],0)/np.maximum(np.median(h[q],0),1) if q.sum()>40 else np.ones(3))
+    G=np.clip(G,.6,1.6); G[1]=G[1].max() if G[1].max()<1 else min(G[1].mean(),1.1); c=(img[...,3]<215)[...,None];      # (un or garde sa chaleur)
+    t=np.clip((vif(img[...,:3])-.25)/.15,0,1)[...,None]; B=img.copy(); B[...,:3]=np.clip(img[...,:3]*np.where(c,G[0],G[1]*t+G[2]*(1-t)),0,255)
+    # (la racine de la crinière, cuite à l'ombre des mèches, fait une raie noire le long du dos quand la bête est à terre : rien n'y descend sous le tiers de la clarté de sa famille)
+    for q in (c[...,0],~c[...,0]&(t[...,0]<.5)):
+        k=q&(img[...,:3].sum(2)>0); cl=B[...,:3].max(2); med=np.median(cl[k]); ton=np.median(B[k][:,:3],0); x=cl/med; y=np.where(x<.6,.6-(.6-x)*.35,x); g_=np.clip((.45-x)/.3,0,1)[...,None]; B[...,:3]=np.where(q[...,None],B[...,:3]*(y/np.maximum(x,.05))[...,None]*(1-g_)+ton*y[...,None]*g_,B[...,:3])
+    Image.fromarray(np.clip(B,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True,use_sharp_yuv=True); return G.round(2).tolist()
 def demasque(nom,D,sortie=None,qualite=88):
     """les dessous (semelles, intérieur des mains, revers) : contre le sol à la cuisson, ils sortent noirs. Les planches ne les montrent que lorsque l'homme est à terre : ils y prennent leur couleur"""
     m=lit(nom,D); cote=256; en=ENGIN(nom)      # (un engin a aussi des dessous qui tournent : le tambour d'un treuil, là où le cuilleron s'y couche, est noir sur toutes les photographies ; tous ses gestes les montrent)
@@ -158,6 +169,9 @@ if __name__=='__main__':
     if os.environ.get('RECOPIE'):     # RECOPIE=<os>:<os de sa jumelle>[,…] : une pièce répétée, mal peinte, prend la peinture de sa voisine (le fanion noir de sam-belier : 95:94)
         for nom in sys.argv[1:]:
             for q in os.environ['RECOPIE'].split(','): print(nom,q,'points repris :',recopie(nom,D,*map(int,q.split(':')),os.environ.get('ESSAI')),flush=True)
+        sys.exit()
+    if os.environ.get('ACCORDE'):     # ACCORDE=1, sur la peinture brute ($J/brut/<nom>.webp) : la teinte d'ensemble seulement (sam-dragon)
+        for nom in sys.argv[1:]: print(nom,'teintes accordées, gains du camp, des vives, des pâles :',accorde(nom,D,os.environ.get('ESSAI')),flush=True); print(nom,'dessous éclaircis, part de la peinture :',demasque(nom,os.environ.get('ESSAI') or D,None,90),flush=True)
         sys.exit()
     if os.environ.get('PEIGNE'):      # PEIGNE=1 : un pelage gris qui grouille (orc-chevaucheur, orc-sanglier, orc-pisteur)
         for nom in sys.argv[1:]: print(nom,'pelage adouci, part de la peinture :',peigne(nom,D,os.environ.get('ESSAI')),flush=True)
