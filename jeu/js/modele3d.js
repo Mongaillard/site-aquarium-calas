@@ -145,7 +145,7 @@ export const MODELES = {
 };
 
 // Les Solariens (atelier-blender/scripts : soleil.py, fauves.py, engins_soleil.py), les Gorvaks (orques*.py,
-// montures_orques.py) les Astréens (mages*.py, cavaliers_mages.py, dragon.py), les Boréens (boreens*.py, engins_nor.py), les Sans-Repos (morts*.py) et les Kazéens (samourais*.py) : les gestes de chacun sont ceux de
+// montures_orques.py) les Astréens (mages*.py, cavaliers_mages.py, dragon.py), les Boréens (boreens*.py, engins_nor.py), les Sans-Repos (morts*.py) les Kazéens (samourais*.py) et les Océlans (jungle*.py) : les gestes de chacun sont ceux de
 // l'Atlante du même rôle — sauf le Chacal, le Sphinx, le Troll et le Golem, qui ont les leurs (peuples_gestes.py).
 const PLANCHES_DES_PEUPLES = {
   solVillager: 'sol-fellah', solMilitia: 'sol-garde', solSpearman: 'sol-lancier', solArcher: 'sol-archer',
@@ -175,6 +175,11 @@ const PLANCHES_DES_PEUPLES = {
   samChampion: 'sam-general', samPriest: 'sam-pretresse', samRam: 'sam-belier', samCatapult: 'sam-catapulte',
   samPavoisier: 'sam-pavois', samFrondeur: 'sam-ninja', samSapeur: 'sam-colosse', samHydra: 'sam-dragon',
   samBateauPeche: 'sam-barque', samTrireme: 'sam-jonque', samGrandNavire: 'sam-chateau-flottant',
+  junVillager: 'jun-cueilleuse', junMilitia: 'jun-jaguar', junSpearman: 'jun-lancier', junArcher: 'jun-chasseresse',
+  junCrossbowman: 'jun-javelots', junHorseArcher: 'jun-tireuse', junScout: 'jun-eclaireur', junKnight: 'jun-cavalier',
+  junChampion: 'jun-colosse', junPriest: 'jun-pretresse', junRam: 'jun-belier', junCatapult: 'jun-catapulte',
+  junPavoisier: 'jun-pavois', junFrondeur: 'jun-chaman', junSapeur: 'jun-gardien', junHydra: 'jun-serpent',
+  junBateauPeche: 'jun-barque', junTrireme: 'jun-pirogue', junGrandNavire: 'jun-temple',
 };
 for (const [cle, nom] of Object.entries(PLANCHES_DES_PEUPLES)) {
   const role = cle[3].toLowerCase() + cle.slice(4);   // (« norTrireme » : la trirème de ce peuple)

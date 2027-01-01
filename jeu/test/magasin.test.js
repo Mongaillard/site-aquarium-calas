@@ -188,7 +188,7 @@ console.log('\n--- Le dossier de l’application ---');
   check(`les fichiers que la page cite (${cites.length}) et les ${modules.length} modules du jeu y sont, avec les planches, les modèles et les sons`,
     cites.every((f) => fs.existsSync(path.join(sortie, f))) && modules.every((f) => fs.existsSync(path.join(sortie, 'js', f)))
     && ['assets/collections/bassecour.webp', 'assets/teintures/jade-atlante.webp', 'assets/troupes/milicien.json', 'assets/polices/alegreya-sans-500.woff2', 'assets/interface/cuir.webp', 'assets/musique/menu.mp4', 'icons/icone-512.png'].every((f) => fs.existsSync(path.join(sortie, f))));
-  check('le compte est rendu : des fichiers, un poids', r.fichiers > 200 && r.octets > 50 * 1048576 && r.octets < 480 * 1048576, `${r.fichiers} fichiers, ${Math.round(r.octets / 1048576)} Mo`);
+  check('le compte est rendu : des fichiers, un poids', r.fichiers > 200 && r.octets > 50 * 1048576 && r.octets < 560 * 1048576, `${r.fichiers} fichiers, ${Math.round(r.octets / 1048576)} Mo`);
   {
     const P = [['samourai', 'samourais', 'sam-'], ['ocelan', 'ocelans', 'jun-']], dedans = fs.readdirSync(path.join(sortie, 'assets/vue360')).concat(fs.readdirSync(path.join(sortie, 'assets/troupes'))), registre = Object.keys(JSON.parse(fs.readFileSync(path.join(sortie, 'assets/vue360/modeles.json'), 'utf8')));
     const des = (L, dossier, noms) => L.filter((f) => f.startsWith(`${dossier}-`) || f.startsWith(noms)).length;

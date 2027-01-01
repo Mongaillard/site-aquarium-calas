@@ -490,8 +490,8 @@ essai('images d’attente', () => {
   const tailles = {}, coupees = Object.entries(ATTENTE).filter(([, [p, x, y, l, , cellH]]) => { const [large, haut] = tailles[p] ||= mesure(p); return x + l > large || y + cellH > haut; }).map(([n]) => n);
   check('elle tient tout entière dans sa planche, dans ses cinq directions', coupees.length === 0, coupees.join(', '));
   const sprites = lire('js/sprites.js'), sw = lire('sw.js'), planches = [...new Set(Object.values(ATTENTE).map(([p]) => p))];
-  check('les huit planches d’attente existent et sont gardées hors ligne dès l’installation',
-    planches.length === 8 && planches.every((p) => existsSync(new URL(`../assets/troupes/attente-${p}.webp`, import.meta.url))
+  check('les neuf planches d’attente existent et sont gardées hors ligne dès l’installation',
+    planches.length === 9 && planches.every((p) => existsSync(new URL(`../assets/troupes/attente-${p}.webp`, import.meta.url))
       && sprites.includes(`'assets/troupes/attente-${p}.webp'`) && sw.slice(0, sw.indexOf('const PLUS_TARD')).includes(`'./assets/troupes/attente-${p}.webp'`)), planches.join(', '));
   const code = readdirSync(new URL('../js/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => lire(`js/${f}`)).join('\n') + sw + lire('index.html');
   const anciens = ["'./assets/milicien-marche.webp", 'chevalier-3d', "'assets/chevalier.webp", "'assets/villageois.webp", "'assets/eclaireur.webp", 'lancier.png', 'rendu3d', 'styleUnites()'];

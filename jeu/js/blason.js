@@ -17,7 +17,7 @@ const n = (v) => Math.round(v * 100) / 100;
 /** Le peuple dont les teintures montrent le soldat (voir reglerPeupleDesTeintures). */
 let peuple = 'atlante';
 /** Les peuples qui ont leurs images de teinture (assets/teintures). */
-const PEUPLES_TEINTS = ['atlante', 'solarien', 'orque', 'mage', 'boreen', 'mort', 'samourai'];
+const PEUPLES_TEINTS = ['atlante', 'solarien', 'orque', 'mage', 'boreen', 'mort', 'samourai', 'ocelan'];
 /** Dit de quel peuple montrer le soldat sur les vignettes des teintures. */
 export function reglerPeupleDesTeintures(civ) { peuple = PEUPLES_TEINTS.includes(civ) ? civ : 'atlante'; }
 /** L'image d'une matière (clé de js/teintures.js, ou « origine ») sur le soldat du peuple choisi. */

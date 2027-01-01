@@ -239,6 +239,7 @@ export default {
   "{0} boréen": "Borean {0}",
   "{0} des Sans-Repos": "Restless {0}",
   "{0} kazéen": "Kazean {0}",
+  "{0} océlan": "Ocelan {0}",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 

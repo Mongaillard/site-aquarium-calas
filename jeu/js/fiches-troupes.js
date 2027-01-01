@@ -131,7 +131,7 @@ export const FICHES = {
  * des Solariens n'est pas « elle », il ne mord pas : sa patte balaie tout ce
  * qui se tient devant lui (World.balayer), et il ne se soigne pas seul. Le
  * Troll des Gorvaks n'assomme qu'un ennemi à la fois ; le Dragon des Astréens
- * tire de loin ; le Géant des Boréens rend cassant ce qu'il frappe ; le Dragon d'os laisse sortir des squelettes ; le Dragon à la perle brûle toute une ligne.
+ * tire de loin ; le Géant des Boréens rend cassant ce qu'il frappe ; le Dragon d'os laisse sortir des squelettes ; le Dragon à la perle brûle toute une ligne ; le Serpent à plumes vole par-dessus les murs.
  */
 export const FICHES_CIV = {
   solarien: {
@@ -180,6 +180,14 @@ export const FICHES_CIV = {
       bat: 'Les colonnes qui arrivent de face, et les engins derrière leur escorte.',
       craint: 'Les {knight:p} qui le prennent de côté, et les tireurs bien écartés les uns des autres.',
       conseil: 'Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi, il brûle toute sa ligne. Il occupe 3 places.',
+    },
+  },
+  ocelan: {
+    hydra: {
+      role: 'Un serpent géant qui vole par-dessus les murs, les bois et les rivières, et encaisse comme une escouade.',
+      bat: 'Les tireurs et les engins mal gardés, et les bâtiments (+12) que l’ennemi croit à l’abri derrière ses murs.',
+      craint: 'Les tireurs en nombre qui le visent ensemble, et la foule : il ne mord qu’un ennemi à la fois.',
+      conseil: 'Passe là où il n’y a pas de chemin et frappe l’arrière de la cité, tes {militia:p} à la porte. Il occupe 3 places.',
     },
   },
 };

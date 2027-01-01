@@ -129,4 +129,8 @@ export default {
   "Les colonnes qui arrivent de face, et les engins derrière leur escorte.": "A las columnas que llegan de frente y a las máquinas de asedio tras su escolta.",
   "Les {knight:p} qui le prennent de côté, et les tireurs bien écartés les uns des autres.": "A los {knight:p} que lo atacan de lado y a los tiradores bien separados entre sí.",
   "Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi, il brûle toute sa ligne. Il occupe 3 places.": "Tenlo un paso detrás de tus {militia:p}: ellos frenan la línea y él la quema de un soplo. Ocupa 3 plazas de población.",
+  "Un serpent géant qui vole par-dessus les murs, les bois et les rivières, et encaisse comme une escouade.": "Una serpiente gigante que vuela sobre muros, bosques y ríos, y aguanta como un escuadrón.",
+  "Les tireurs et les engins mal gardés, et les bâtiments (+12) que l’ennemi croit à l’abri derrière ses murs.": "A los tiradores y las máquinas mal protegidos, y a los edificios (+12) que el enemigo cree a salvo tras sus muros.",
+  "Les tireurs en nombre qui le visent ensemble, et la foule : il ne mord qu’un ennemi à la fois.": "A muchos tiradores apuntándole a la vez, y a la multitud: solo muerde a un enemigo por golpe.",
+  "Passe là où il n’y a pas de chemin et frappe l’arrière de la cité, tes {militia:p} à la porte. Il occupe 3 places.": "Pasa por donde no hay camino y golpea la retaguardia, con tus {militia:p} en la puerta. Ocupa 3 plazas de población.",
 };

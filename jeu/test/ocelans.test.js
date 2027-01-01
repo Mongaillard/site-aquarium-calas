@@ -51,7 +51,7 @@ console.log('--- Le peuple ---');
   check('les textes disent les chiffres du jeu', O_.traits[0].includes(`${J.duree} secondes`) && O_.traits[1].includes(`pendant ${T('archer').poison} secondes`) && T('horseArcher').poison === T('archer').poison
     && O_.traits.some((t) => t.includes('10 % de points de vie en moins')) && ['militia', 'knight', 'champion'].every((t) => Math.abs(T(t).hp / UNIT_TYPES[t].hp - 0.9) < 0.015)
     && O_.traits.some((t) => t.includes('la Tireuse montée 15 % et la Chasseresse à la sarbacane 20 %')) && T('horseArcher').hp === UNIT_TYPES.horseArcher.hp * 0.85 && T('archer').hp === UNIT_TYPES.archer.hp * 0.8);
-  check('en préparation, l’accueil ne le propose pas ; une partie peut le jouer', O_.enPreparation === true && !peuplesOfferts().includes(O_));
+  check('l’accueil le propose, et chacune de ses troupes a son portrait', !O_.enPreparation && peuplesOfferts().includes(O_) && Object.keys(O_.portraits).length === 19);
 }
 
 console.log('--- La Jungle avance ---');

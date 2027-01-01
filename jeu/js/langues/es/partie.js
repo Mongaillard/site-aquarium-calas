@@ -241,6 +241,7 @@ export default {
   "{0} boréen": "{0} boreano",
   "{0} des Sans-Repos": "{0} de los Sin Reposo",
   "{0} kazéen": "{0} kaceano",
+  "{0} océlan": "{0} ocelano",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 

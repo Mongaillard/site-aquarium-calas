@@ -118,6 +118,7 @@ export const PROGRESSION = figer(traduire({
       { id: 'gagnerBoreen', genre: 'gagner', civ: 'boreen', nom: 'Gagner avec les Boréens' },
       { id: 'gagnerMort', genre: 'gagner', civ: 'mort', nom: 'Gagner avec les Sans-Repos' },
       { id: 'gagnerSamourai', genre: 'gagner', civ: 'samourai', nom: 'Gagner avec les Kazéens' },
+      { id: 'gagnerOcelan', genre: 'gagner', civ: 'ocelan', nom: 'Gagner avec les Océlans' },
       { id: 'former20', genre: 'former', seuil: 20, nom: 'Former 20 unités dans une partie' },
       { id: 'batir4', genre: 'batir', seuil: 4, nom: 'Bâtir 4 bâtiments dans une partie' },
     ],

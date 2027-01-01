@@ -91,6 +91,10 @@ body[data-civ="samourai"], .portrait[data-civ="samourai"] {
   --fond-portrait: radial-gradient(circle at 50% 30%, #e2aeb4, #5a2430);
   --fond-vignette: radial-gradient(circle at 50% 40%, #d8b9b6, #7d5553);
 }
+body[data-civ="ocelan"], .portrait[data-civ="ocelan"] {
+  --fond-portrait: radial-gradient(circle at 50% 30%, #a8cbb0, #1d4438);
+  --fond-vignette: radial-gradient(circle at 50% 40%, #b4cdb4, #4d7263);
+}
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 

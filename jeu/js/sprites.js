@@ -441,6 +441,46 @@ const IMAGES_CIV = {
       bateauPeche: 'samBateauPeche', trireme: 'samTrireme', grandNavire: 'samGrandNavire',
     },
   },
+  ocelan: {
+    // Leurs bannières ont un bleu profond : tourné tel quel, il donnait un bordeaux.
+    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32, saturer: 1.5 },
+    batiments: {
+      towncenter: bati('assets/ocelans/centre-ville.webp', 512, 438, 170.7, 247, 284),
+      barracks: bati('assets/ocelans/caserne.webp', 548, 381, 182.7, 233, 238),
+      archery: bati('assets/ocelans/archerie.webp', 512, 385, 170.7, 223, 243),
+      stable: bati('assets/ocelans/ecurie.webp', 535, 361, 178.3, 235, 221),
+      siege: bati('assets/ocelans/atelier-siege.webp', 539, 387, 179.7, 230, 235),
+      blacksmith: bati('assets/ocelans/forge.webp', 468, 362, 156.0, 204, 252),
+      temple: bati('assets/ocelans/temple.webp', 559, 418, 186.3, 235, 271),
+      house: bati('assets/ocelans/maison.webp', 377, 283, 125.7, 166, 182),
+      mill: bati('assets/ocelans/moulin.webp', 368, 306, 122.7, 152, 198),
+      lumbercamp: bati('assets/ocelans/camp-bucherons.webp', 369, 264, 123.0, 157, 165),
+      miningcamp: bati('assets/ocelans/camp-mineurs.webp', 351, 277, 117.0, 152, 173),
+      farm: bati('assets/ocelans/ferme.webp', 358, 291, 119.3, 173, 189),
+      tower: bati('assets/ocelans/tour-guet.webp', 354, 338, 118.0, 135, 249),
+      mur: bati('assets/ocelans/mur.webp', 450, 218, 150.0, 225, 184),
+      portail: bati('assets/ocelans/portail.webp', 317, 242, 105.7, 158, 204),
+      remparts: { ...bati('assets/ocelans/remparts.webp', 1024, 2309, 341.3, 0, 0), surDemande: true, planche: 'ocelan' },
+      port: bati('assets/ocelans/port.webp', 466, 361, 155.3, 239, 229),
+      portSudEst: { ...bati('assets/ocelans/port-sud-est.webp', 538, 362, 179.3, 274, 240), surDemande: true },
+      portEst: { ...bati('assets/ocelans/port-est.webp', 482, 333, 160.7, 238, 198), surDemande: true },
+      portNordEst: { ...bati('assets/ocelans/port-nord-est.webp', 553, 409, 184.3, 289, 219), surDemande: true },
+      portNord: { ...bati('assets/ocelans/port-nord.webp', 450, 374, 150.0, 216, 234), surDemande: true },
+      portNordOuest: { ...bati('assets/ocelans/port-nord-ouest.webp', 495, 415, 165.0, 202, 219), surDemande: true },
+      portOuest: { ...bati('assets/ocelans/port-ouest.webp', 473, 322, 157.7, 180, 198), surDemande: true },
+      portSudOuest: { ...bati('assets/ocelans/port-sud-ouest.webp', 518, 368, 172.7, 202, 246), surDemande: true },
+      champ: { ...bati('assets/ocelans/champ.webp', 360, 295, 120.0, 174, 189), cases: 3 },
+      chantierGrand: { ...bati('assets/ocelans/chantier-grand.webp', 458, 346, 152.7, 230, 192), cases: 3 },
+      chantierPetit: { ...bati('assets/ocelans/chantier-petit.webp', 319, 250, 106.3, 160, 141), cases: 3 },
+    },
+    unites: {
+      villager: 'junVillager', militia: 'junMilitia', spearman: 'junSpearman', archer: 'junArcher',
+      crossbowman: 'junCrossbowman', horseArcher: 'junHorseArcher', scout: 'junScout', knight: 'junKnight',
+      champion: 'junChampion', priest: 'junPriest', ram: 'junRam', catapult: 'junCatapult',
+      pavoisier: 'junPavoisier', frondeur: 'junFrondeur', sapeur: 'junSapeur', hydra: 'junHydra',
+      bateauPeche: 'junBateauPeche', trireme: 'junTrireme', grandNavire: 'junGrandNavire',
+    },
+  },
 };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
@@ -790,7 +830,7 @@ const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'ho
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
  * place, et c'est la phrase entière qui se traduit.
  */
-const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen`, mort: (troupe) => txt`${troupe} des Sans-Repos`, samourai: (troupe) => txt`${troupe} kazéen` };
+const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen`, mort: (troupe) => txt`${troupe} des Sans-Repos`, samourai: (troupe) => txt`${troupe} kazéen`, ocelan: (troupe) => txt`${troupe} océlan` };
 const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${troupe} ${civ}`);
 
 /**
@@ -990,6 +1030,7 @@ const PLANCHES_ATTENTE = {
   boreen: 'assets/troupes/attente-boreen.webp',
   mort: 'assets/troupes/attente-mort.webp',
   samourai: 'assets/troupes/attente-samourai.webp',
+  ocelan: 'assets/troupes/attente-ocelan.webp',
 };
 const attentes = new Map();   // planche → { image, pret, perdue, troupes : clé de troupe → sprite }
 

@@ -43,7 +43,7 @@ Estrategia en tiempo real como las de antes, hecha para el móvil: tocas, mandas
 
 Empieza con una aldea y unos pocos trabajadores. Recolecta madera, oro y comida, construye tu ciudad, avanza de edad, levanta un ejército y derriba la ciudad de enfrente antes de que vengan a por la tuya.
 
-SIETE PUEBLOS
+OCHO PUEBLOS
 • Los atlantes, pueblo del mar: mármol blanco, tejados azules, hombres pez y la Hidra.
 • Los solarianos, pueblo del desierto: arenisca ocre, camelleros y la Esfinge.
 • Los gorvaks, orcos de los pantanos: hueso y pieles, lobos, jabalíes de guerra y el Trol.
@@ -51,7 +51,7 @@ SIETE PUEBLOS
 • Los boreanos, guerreros del gran Norte: casas largas, drakares, osos de guerra y el Gigante de escarcha.
 • Los Sin Reposo, ejército de los muertos: esqueletos a docenas, espectros y el Dragón de hueso.
 • Los Kaceanos, samuráis de los cerezos: el primer golpe decide, y un largo dragón lo sigue.
-Cada uno tiene sus edificios, sus tropas y su forma de jugar.
+• Los Ocelanos, pueblo de la selva: guerreros jaguar, dardos envenenados y una Serpiente emplumada que vuela.
 
 CADA UNO CON SU PODER
 • La Marea de los atlantes: el agua sube donde tocas, el enemigo se atasca y tus soldados se curan.
@@ -61,11 +61,11 @@ CADA UNO CON SU PODER
 • La Gran Helada de los boreanos: el agua se vuelve hielo y tu ejército la cruza a pie.
 • El Alzamiento de los Sin Reposo: los muertos salen de la tierra donde tocas.
 • El Viento de pétalos de los Kaceanos: las flechas se pierden en él y tus sables golpean más fuerte.
+• La Selva de los Ocelanos: crece donde tocas y esconde a tu ejército.
 
 CINCO MAPAS, CINCO CLIMAS
 • Las islas tropicales: un gran archipiélago, palmeras, lagunas llenas de peces.
 • La pradera y sus bosques, el desierto y sus palmerales, la tundra dorada, la nieve.
-• Tus soldados dejan sus huellas en la arena y en la nieve.
 
 Y LOS TUYOS
 • Dibuja tu mapa con el dedo: la tierra, el agua, los bosques, el oro, los animales y el lugar de las dos bases.
@@ -102,7 +102,7 @@ SIN TRAMPAS
 • Gratis y sin publicidad. Se juega sin conexión, en cualquier parte.
 • Compras opcionales: Coronas, para desbloquear una tropa, elegir tus colores o abrir un cofre sorpresa (al azar, probabilidades visibles). Todo lo que sirve en batalla también se gana jugando.
 • Sin cuenta, sin recoger datos.
-• La partida se guarda sola: atiende una llamada, cambia de tren y sigue donde la dejaste.
+• La partida se guarda sola.
 • Una partida guiada para aprender en pocos minutos.
 
 En español, inglés y francés.
@@ -114,5 +114,5 @@ En español, inglés y francés.
 2. Rodéala en 360°
 3. Hazte a la mar
 4. Dirige tu ejército
-5. Siete pueblos, siete formas de jugar
+5. Ocho pueblos, ocho formas de jugar
 6. Cinco mapas, cinco climas

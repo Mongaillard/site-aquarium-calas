@@ -18,7 +18,7 @@ for (const m of code.matchAll(/(\w+): (?:\{ \.\.\.)?bati\('assets\/(?:(solariens
     if (p[2] !== Math.ceil(+L) || p[3] !== Math.ceil(H * L / W)) mal.push(`${peuple}:${nom}`);
   }
 }
-check('chaque bâtiment des sept peuples a la sienne', n > 100 && !manque.length, `${n} cartes ${manque.slice(0, 5).join(', ')}`);
+check('chaque bâtiment des huit peuples a la sienne', n > 100 && !manque.length, `${n} cartes ${manque.slice(0, 5).join(', ')}`);
 check('… à la taille de son image (sinon : relancer hauteurs.py)', !mal.length, mal.slice(0, 5).join(', '));
 check('leurs planches sont là', Object.keys(HAUTEURS).every((p) => fs.existsSync(new URL(`../assets/hauteurs-${p}.webp`, import.meta.url))));
 

@@ -129,4 +129,8 @@ export default {
   "Les colonnes qui arrivent de face, et les engins derrière leur escorte.": "Columns coming head-on, and siege engines behind their escort.",
   "Les {knight:p} qui le prennent de côté, et les tireurs bien écartés les uns des autres.": "{knight:p} that hit it from the side, and ranged troops spread well apart.",
   "Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi, il brûle toute sa ligne. Il occupe 3 places.": "Keep it a step behind your {militia:p}: they hold the enemy, it burns the whole line. It takes 3 population slots.",
+  "Un serpent géant qui vole par-dessus les murs, les bois et les rivières, et encaisse comme une escouade.": "A giant serpent that flies over walls, woods and rivers, and soaks up damage like a squad.",
+  "Les tireurs et les engins mal gardés, et les bâtiments (+12) que l’ennemi croit à l’abri derrière ses murs.": "Poorly guarded ranged troops and siege engines, and buildings (+12) the enemy thinks are safe behind its walls.",
+  "Les tireurs en nombre qui le visent ensemble, et la foule : il ne mord qu’un ennemi à la fois.": "Large groups of ranged troops aiming at it together, and crowds: it bites only one enemy at a time.",
+  "Passe là où il n’y a pas de chemin et frappe l’arrière de la cité, tes {militia:p} à la porte. Il occupe 3 places.": "Go where there is no path and hit the back of the city, your {militia:p} at the gate. It takes 3 population slots.",
 };

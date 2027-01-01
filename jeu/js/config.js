@@ -1212,7 +1212,7 @@ export const CIVILISATIONS = {
   },
   // Le peuple de la jungle. (Ses images : atelier-blender/scripts/jungle*.py ; se cacher : Pouvoirs.cachee, js/pouvoirs.js ; le poison : World.empoisonner, js/game.js ; le vol : `carte.ciel`, js/mer.js.)
   ocelan: {
-    id: 'ocelan', name: 'Océlans', desc: 'Peuple de la jungle', enPreparation: true,
+    id: 'ocelan', name: 'Océlans', desc: 'Peuple de la jungle',
     devise: 'On ne les voit pas venir.',
     traits: [
       'Pouvoir, la Jungle avance : fougères et lianes poussent 25 secondes là où vous touchez. L’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf un court instant après chacun de leurs coups. La marée n’y ralentit plus personne.',
@@ -1254,7 +1254,27 @@ export const CIVILISATIONS = {
       temple: { name: 'Temple du serpent', desc: 'Forme les Prêtresses au serpent, qui soignent vos troupes ; à l’Âge des Châteaux, appelle le Serpent à plumes.' },
       tower: { name: 'Tour de guet' },
     },
-    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+    portraits: {
+      villager: 'assets/portrait-jun-cueilleuse.webp',
+      militia: 'assets/portrait-jun-jaguar.webp',
+      spearman: 'assets/portrait-jun-lancier.webp',
+      archer: 'assets/portrait-jun-chasseresse.webp',
+      crossbowman: 'assets/portrait-jun-javelots.webp',
+      horseArcher: 'assets/portrait-jun-tireuse.webp',
+      scout: 'assets/portrait-jun-eclaireur.webp',
+      knight: 'assets/portrait-jun-cavalier.webp',
+      champion: 'assets/portrait-jun-colosse.webp',
+      priest: 'assets/portrait-jun-pretresse.webp',
+      ram: 'assets/portrait-jun-belier.webp',
+      catapult: 'assets/portrait-jun-catapulte.webp',
+      pavoisier: 'assets/portrait-jun-pavois.webp',
+      frondeur: 'assets/portrait-jun-chaman.webp',
+      sapeur: 'assets/portrait-jun-gardien.webp',
+      hydra: 'assets/portrait-jun-serpent.webp',
+      bateauPeche: 'assets/portrait-jun-barque.webp',
+      trireme: 'assets/portrait-jun-pirogue.webp',
+      grandNavire: 'assets/portrait-jun-temple.webp',
+    },
   },
 };
 

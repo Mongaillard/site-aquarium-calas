@@ -41,7 +41,7 @@ Un jeu de stratégie en temps réel comme on les aimait, taillé pour le télép
 
 Partez d’un village et de quelques ouvriers. Récoltez le bois, l’or et la nourriture, bâtissez votre cité, passez les âges, levez une armée, et allez raser la cité d’en face avant qu’on ne vienne raser la vôtre.
 
-SEPT PEUPLES
+HUIT PEUPLES
 • Les Atlantes, peuple de la mer : marbre blanc, toits bleus, hommes-poissons et Hydre.
 • Les Solariens, peuple du désert : grès ocre, méharistes et Sphinx.
 • Les Gorvaks, orques des marais : os et peaux de bêtes, loups, sangliers de guerre et Troll.
@@ -49,7 +49,7 @@ SEPT PEUPLES
 • Les Boréens, guerriers du grand Nord : longues halles, drakkars, ours de guerre et Géant de givre.
 • Les Sans-Repos, armée des morts : squelettes par dizaines, spectres et Dragon d’os.
 • Les Kazéens, samouraïs des cerisiers : le premier coup de sabre décide, un long dragon le suit.
-Chacun a ses bâtiments, ses troupes et sa façon de jouer.
+• Les Océlans, peuple de la jungle : guerriers-jaguars, poison et Serpent à plumes qui vole.
 
 À CHACUN SON POUVOIR
 • La Marée des Atlantes : l’eau monte où vous touchez, l’ennemi s’y enlise, vos soldats s’y soignent.
@@ -59,11 +59,11 @@ Chacun a ses bâtiments, ses troupes et sa façon de jouer.
 • Le Grand Gel des Boréens : l’eau devient glace, et votre armée la traverse à pied.
 • La Levée des Sans-Repos : les morts sortent de terre où vous touchez.
 • Le Vent des pétales des Kazéens : des flèches s’y perdent, vos sabres y frappent plus fort.
+• La Jungle des Océlans : elle pousse où vous touchez, et cache votre armée.
 
 CINQ CARTES, CINQ CLIMATS
 • Les îles tropicales : un grand archipel, des palmiers, des lagons pleins de poissons.
 • La prairie et ses forêts, le désert et ses palmeraies, la toundra tout en or, la neige.
-• Vos soldats laissent leurs pas dans le sable et dans la neige.
 
 ET LES VÔTRES
 • Dessinez votre carte au doigt : la terre, l’eau, les forêts, l’or, les bêtes, les camps.
@@ -100,7 +100,6 @@ SANS PIÈGE
 • Gratuit, sans publicité. Se joue sans connexion, partout.
 • Achats facultatifs : des Couronnes pour débloquer une troupe, choisir ses couleurs, ouvrir un coffre surprise (au hasard, chances affichées, pas en Belgique). Tout ce qui sert au combat se gagne en jouant.
 • Aucun compte à créer, aucune donnée collectée.
-• La partie se garde toute seule.
 • Une partie guidée, avec la voix, pour apprendre en quelques minutes.
 
 En français, en anglais et en espagnol.
@@ -112,5 +111,5 @@ En français, en anglais et en espagnol.
 2. Tournez autour, à 360°
 3. Prenez la mer
 4. Menez votre armée
-5. Sept peuples, sept façons de jouer
+5. Huit peuples, huit façons de jouer
 6. Cinq cartes, cinq climats
