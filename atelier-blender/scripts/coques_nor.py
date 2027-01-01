@@ -82,7 +82,7 @@ def bon_cote(O):
         if g not in('int','vir'): continue
         m=o.data; m.update(); dehors=sum((f.normal.x*(1 if f.center.x>0 else -1)-f.normal.z)*f.area for f in m.polygons)   # (une coque s'évase : son dehors regarde au large et vers le bas)
         if (dehors>0)!=(g=='vir'): m.flip_normals(); m.update()
-        m.attributes.new('endroit','INT','FACE').data.foreach_set('value',[1]*len(m.polygons))
+        (m.attributes.get('endroit') or m.attributes.new('endroit','INT','FACE')).data.foreach_set('value',[1]*len(m.polygons))
 def coque_nor(c,n=7,mats=None,e=.018,m=44,membres=11,lisse=True):
     """le bordé à clins, l'intérieur, les membrures, le plat-bord et ses rivets"""
     mats=mats or [X.brai,X.clin,X.bord]; M_=[mats[j%len(mats)] for j in range(n)]; O=NV.virures(c,n,M_,e,m,.04)+NV.dedans(c,X.clin,.08,30,membres)

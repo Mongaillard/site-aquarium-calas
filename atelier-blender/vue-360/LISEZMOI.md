@@ -22,6 +22,7 @@ Puis changer le numéro de `VUE_360` dans `jeu/sw.js` (les téléphones gardent 
   chacune une plage de facettes (`pieces`, `loins` dans `modeles.json`) que le jeu répète le long de la ligne ; `gonds` dit où tournent les battants.
 - **Navires** (`navire/<nom>`, image de 2048 réduite à 1024) : l'équipage passe par `navires_boreens.leger`, qui ôte cordons, clous et doublures, et remplace chapeaux et paniers tressés par une enveloppe ;
   puis `degraisse.mjs`, sinon une jonque pèse cent mille facettes. Chaque palme d'un abri, chaque plume d'une proue se retourne vers le ciel avant la cuisson.
+  Les planches de la coque (`navires.virures`, `navires.dedans`) sortent déjà du bon côté et portent la marque `endroit` : sans elle, le tri selon la lumière en retourne une, qui se cuit noire. À regarder sous tous les angles, les deux flancs et l'arrière.
 - **Toiles** (stores, bannières) : une seule face, cuite du côté le mieux éclairé.
 - **Images** : le vide entre les morceaux est rempli des couleurs voisines ; noir, il baverait sur les murs vus de loin.
 - **Allègement** : `ECART` borne la perte à moins d'un point d'écran ; plus grand, les dalles, les cyprès puis les coupoles

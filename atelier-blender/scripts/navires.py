@@ -31,6 +31,9 @@ class Coque:
     def n(s,t,u,c=1): a=s.p(min(.999,t+.01),u,c)-s.p(max(.001,t-.01),u,c); b=s.p(t,min(1,u+.03),c)-s.p(t,u-.03,c); q=a.cross(b).normalized(); return q if q.x*c>0 else -q
     def u_a(s,t,z): return (z-s.zk(t))/(s.zs(t)-s.zk(t))
     def large(s,t,z): return s.p(t,max(.02,min(1,s.u_a(t,z)))).x
+def a_l_endroit(o):
+    """(vue à 360°) ses faces sont déjà du bon côté : maquette.py ne les retourne plus selon la lumière"""
+    o.data.attributes.new('endroit','INT','FACE').data.foreach_set('value',[1]*len(o.data.polygons)); return o
 def virures(c,n,mats,e=.016,m=44,u0=.10):
     """bordé à clins : chaque virure recouvre la suivante, et se compose de deux ou trois planches"""
     O=[]
@@ -40,12 +43,13 @@ def virures(c,n,mats,e=.016,m=44,u0=.10):
             q=[.004]+sorted(U(.18,.82) for _ in range(2 if n>5 else 1))+[.996]
             for t0,t1 in zip(q,q[1:]):
                 k=max(4,int(m*(t1-t0))); T=[t0+.0012+(t1-t0-.0024)*i/k for i in range(k+1)]; vs=[c.p(t,a,s,-.004) for t in T]+[c.p(t,a,s,e) for t in T]+[c.p(t,a+(b-a)*.5,s,e*.80) for t in T]+[c.p(t,b,s,.003) for t in T]
-                O.append(objet('vir',vs,[(r*(k+1)+i,r*(k+1)+i+1,(r+1)*(k+1)+i+1,(r+1)*(k+1)+i) for r in range(3) for i in range(k)],mats[j%len(mats)]))
+                O.append(objet('vir',vs,[(r*(k+1)+i,r*(k+1)+i+1,(r+1)*(k+1)+i+1,(r+1)*(k+1)+i)[::-s] for r in range(3) for i in range(k)],mats[j%len(mats)])); a_l_endroit(O[-1])   # (chaque bord regarde dehors)
                 O[-1].data.shade_auto_smooth(angle=.6) if hasattr(O[-1].data,'shade_auto_smooth') else None
     return O
 def dedans(c,mat,u0=.22,n=30,membres=9):
+    """le dedans du bordé, chaque bord tourné vers l'autre (sinon, à 360°, l'un des deux se cuit noir)"""
     O=[]
-    for s in(-1,1): T=[.02+.96*i/n for i in range(n+1)]; Q=[u0,.45,.7,1]; vs=[c.p(t,u,s,-.035 if c.w(t)>.05 else -.012) for u in Q for t in T]; O.append(objet('int',vs,[(r*(n+1)+i,r*(n+1)+i+1,(r+1)*(n+1)+i+1,(r+1)*(n+1)+i) for r in range(3) for i in range(n)],mat)); O+=[tube('mbr',[c.p(t,u,s,-.05) for u in(.25,.45,.7,.97)],.020,X.bord,res=2) for t in[.12+.76*i/(membres-1) for i in range(membres)]]
+    for s in(-1,1): T=[.02+.96*i/n for i in range(n+1)]; Q=[u0,.45,.7,1]; vs=[c.p(t,u,s,-.035 if c.w(t)>.05 else -.012) for u in Q for t in T]; O.append(a_l_endroit(objet('int',vs,[(r*(n+1)+i,r*(n+1)+i+1,(r+1)*(n+1)+i+1,(r+1)*(n+1)+i)[::s] for r in range(3) for i in range(n)],mat))); O+=[tube('mbr',[c.p(t,u,s,-.05) for u in(.25,.45,.7,.97)],.020,X.bord,res=2) for t in[.12+.76*i/(membres-1) for i in range(membres)]]
     return O
 def lisse_(c,u,r,mat,off=.012,t0=.01,t1=.99,n=40): return [tube('lis',[c.p(t0+(t1-t0)*i/n,u,s,off) for i in range(n+1)],r,mat,res=3) for s in(-1,1)]
 def clous(c,u,k,r=.013,mat=None,t0=.08,t1=.92): return spheres([c.p(t0+(t1-t0)*i/(k-1),u,s,.022) for i in range(k) for s in(-1,1)],r,mat or X.dore)
