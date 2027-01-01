@@ -22,6 +22,9 @@ def _suite(L_):
     for t,p in L_: q={**q,**p}; R.append((t,q))
     return _cles(R)
 def coup_pavois(C,t,f=courbe(_suite([(a,{**p,'pied_l':(.03,-.26,0,8,0),'pied_r':(-.06,.22,0,-38,8),'tranchant':(.2,-.3,-1)}) for a,p in _B1]))): return _pav(C,deplie(f(t)))
+# (un pantalon bouffant : à la fente, le genou passait au travers du bouclier. On le tient plus loin devant, et moins de biais)
+_B2=[(a,{**p,**({'dos':(p['dos'][0]*.45,*p['dos'][1:])} if a>0 and 'dos' in p else {}),**({'ecu':((p['ecu'][0][0],y,p['ecu'][0][2]),(p['ecu'][1][0]*.72,-1,.05),(0,.05,1))} if (y:={.26:-.48,.38:-.51,.46:-.47,.80:-.465}.get(a)) else {})}) for a,p in _B1]
+def coup_pavois_large(C,t,f=courbe(_suite([(a,{**p,'pied_l':(.03,-.26,0,8,0),'pied_r':(-.06,.22,0,-38,8),'tranchant':(.2,-.3,-1)}) for a,p in _B2]))): return _pav(C,deplie(f(t)))
 def touche_pavois(C,t,f=courbe(_suite([(0,_P0),(.28,dict(bassin=(.01,.11,-.12),bassin_r=(-6,2,-14),dos=(-9,3,-4),regard=(-5,5,14),outil_p=(-.42,-.08,1.00),outil_a=(44,-36),ecu=((.14,-.30,.93),(.10,-1,.24),(0,.24,1)))),(.6,dict(bassin=(.0,.05,-.10),bassin_r=(8,1,-16),dos=(13,1,-2),regard=(13,2,8),outil_p=(-.35,-.22,.98),outil_a=(48,-12),ecu=((.15,-.41,.88),(.12,-1,.0),(0,.0,1)))),(1,_P0)]),False)): return _pav(C,deplie(f(t)))
 _CP=[(x,y) for x in(-.86,.40) for y in(-.32,0,.32)]
 def _pavois_tombe():
@@ -140,6 +143,7 @@ def soigner(C,t):
 def touche_baton(C,t,f=courbe([(0,_R0),(.28,dict(bassin=(.02,.08,-.05),bassin_r=(-8,3,2),dos=(-13,5,8),regard=(-9,7,20),main=(-.37,-.11,1.06),hampe=(74,-60))),(.6,dict(bassin=(.01,.04,-.04),bassin_r=(5,1,-4),dos=(11,2,0),regard=(13,2,8),main=(-.32,-.20,1.05),hampe=(82,-20))),(1,_R0)],False)):
     k=float(np.exp(-((t-.32)/.2)**2)); return baton(C,{**f(t),'main_l':('va',Vv(.24+.06*k,-.20-.12*k,1.02+.20*k),(-.3,-.55,.65),(-.6,.2,-.3),(26,34,22))})
 _G=lambda ma,re,at,to,mo:{'marche':dict(n=16,duree=1.0,**ma),'repos':dict(n=12,duree=2.6,f=re),'attaque':at,'touche':dict(n=5,duree=.4,f=to,boucle=False),'mort':dict(n=13,duree=1.2,f=mo,boucle=False)}
+gestes_pavois_large=lambda:_G(dict(f=marche_pavois,foulee=1.16),garde_pavois,dict(n=12,duree=.95,f=coup_pavois_large,lacher=.44,garde=True),touche_pavois,_pavois_tombe())
 TROUPES.update({
  'pavoisier':dict(corps='pavoisier_a',echelle=1.02,gestes=_G(dict(f=marche_pavois,foulee=1.16),garde_pavois,dict(n=12,duree=.95,f=coup_pavois,lacher=.44,garde=True),touche_pavois,_pavois_tombe())),
  'frondeur':dict(corps='frondeur_a',gestes=_G(dict(f=marche_fronde,foulee=1.30),garde_fronde,dict(n=22,duree=1.45,f=tirer_fronde,lacher=round(1.45*LACHE,2)),touche_fronde,mourir_long(_fronde_tombe,'r',0.,.3))),
