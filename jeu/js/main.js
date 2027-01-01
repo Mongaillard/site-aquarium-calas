@@ -2214,7 +2214,6 @@ class Game {
     this.ecouteurs.abort();
     this.running = false;
     this.rendreLeReseau?.();
-    setTimeout(suiteHorsLigne, 3000);
     this.camera.tour = null;
     this.jeterVue360();
     this.renderer.viderTroncons();   // le sol de cette partie ne servira plus : sa mémoire tout de suite
@@ -2662,11 +2661,13 @@ function suivreLeFormatConseille() {
 }
 
 function showStartScreen() {
+  const retour = !!currentGame;   // (d'une partie ; sinon, la page vient de s'ouvrir)
   currentGame = null;
   musique.mettre('menu');
   suivreLeFormatConseille();
   if (aReparer) { aReparer = false; if (reparationPermise()) { recharger(); return; } }
   if (versionNeuve && !achatEnCours()) { location.reload(); return; }
+  if (retour) setTimeout(() => suiteHorsLigne(), 3000);
   habiller(settings.civ);
   document.getElementById('start-screen').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
