@@ -93,7 +93,8 @@ def rassemble(O):
         q=bpy.data.objects.new('p',me); bpy.context.collection.objects.link(q); q.matrix_world=o.matrix_world.copy(); P.append(q); COMPTE[o.name.split('.')[0]]+=len(me.polygons)
     bpy.data.batch_remove(O)
     bpy.context.view_layer.update()
-    if len(P)>500: return fusionne(P)
+    # le bloc de `join` garde le repère de sa première pièce : une coque tournée et étirée y faussait le haut, le dehors et les distances, et tout l'arrière du navire passait pour caché
+    if len(P)>500 or np.abs(np.array(P[0].matrix_world)-np.eye(4)).max()>1e-5: return fusionne(P)
     bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in P]; bpy.context.view_layer.objects.active=P[0]; bpy.ops.object.join(); return bpy.context.view_layer.objects.active
 def rattache(m):
     """les matières lisent les coordonnées d'origine au lieu de celles du bloc"""
