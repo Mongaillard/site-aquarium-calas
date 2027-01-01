@@ -205,9 +205,13 @@ def ecurie(g=360):
     O+=rochers_o([(-4.95,-.55,.28),(4.75,1.35,.34),(3.35,-3.95,.26),(-3.95,-3.95,.24),(.25,-4.55,.16)],g)+lierre_o([((cx+hx-.02,cy+.7,hm-.05),(1,0,0),.9,.6),((cx-2.25,yf+.02,hm-.05),(0,-1,0),.5,.7),((cx+2.25,yf+.02,hm-.05),(0,-1,0),.45,.5)],g+3)
     return O+sol_o((5.40,4.95),g,.87,lambda x,y:abs(x-.23)<.6 and y<-4,64,46)
 # ============ L'ATELIER DE SIÈGE
+def endroit_(o,garde=1.):
+    """la vue à 360° : les palmes d'un toit d'engin, leur face vers le ciel (c'est elle qu'on cuit), et une partie seulement"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; me=o.data; n=len(me.vertices); v=np.empty(n*3,'f4'); me.vertices.foreach_get('co',v); v=v.reshape(-1,3); ed=np.empty(len(me.edges)*2,'i4'); me.edges.foreach_get('vertices',ed); ed=ed.reshape(-1,2); k,lab=connected_components(coo_matrix((np.ones(len(ed)),(ed[:,0],ed[:,1])),shape=(n,n)))
+    bm=bmesh.new(); bm.from_mesh(me); bm.normal_update(); z=np.zeros(k); pr=[lab[f.verts[0].index] for f in bm.faces]; np.add.at(z,pr,[f.normal.z*f.calc_area() for f in bm.faces]); ote=R_(k).uniform(0,1,k)>garde; [f.normal_flip() for f,q in zip(bm.faces,pr) if z[q]<0]; bmesh.ops.delete(bm,geom=[f for f,q in zip(list(bm.faces),pr) if ote[q]],context='FACES'); bm.to_mesh(me); bm.free(); me.update(); print(o.name,k,'palmes, retournées',int((z<0).sum()),flush=True)
 def engin(f,p,a=0.,s=1.,**k):
     """le bélier ou la catapulte des Océlans (engins_jungle.py), à l'arrêt"""
-    av={n:getattr(X,n) for n in('mousse',) if hasattr(X,n)}; O,an=f(); O=O+an('repos',0.,{**dict(roule=0,elan=0,bras=.17,mou=.3,boulet=True,treuil=0.),**k}); [setattr(X,n,v) for n,v in av.items()]; return ici(O,p,a,s)
+    av={n:getattr(X,n) for n in('mousse',) if hasattr(X,n)}; O,an=f(); O=O+an('repos',0.,{**dict(roule=0,elan=0,bras=.17,mou=.3,boulet=True,treuil=0.),**k}); [setattr(X,n,v) for n,v in av.items()]; [endroit_(o,.62) for o in O if LEGER and o.name.startswith('plm')]; return ici(O,p,a,s)
 def atelier_siege(g=370):
     """le chantier des machines : la longue halle de palmes, ses troncs et son établi ; devant, la catapulte de bambou et le bélier à tête de jaguar"""
     graine(g); random.seed(g); O=[]; c=(.15,2.55)
@@ -283,7 +287,7 @@ def mare_o(P,g=1,pierres=.17):
     return O+rochers_o(Q,g)
 def meule_o(p,g=1):
     """la meule : le grand plat de pierre, la pierre roulante, la farine et les grains d'or"""
-    O=blocs_o(couronne_blocs(0,.50,0,.30,6,g),g,.05,PIERRE*1.05,mousse=.45)+[en_pierre(rond('plat',(0,0,.28),[(.001,.10),(.42,.10),(.50,.17),(.60,.18),(.62,.10),(.55,.0)],X.pierre,34),DALLE*1.05,.25),en_pierre(penche([rond('roul',(0,0,-.14),[(.001,0),(.27,0),(.30,.03),(.30,.25),(.27,.28),(.001,.28)],X.pierre,24)],(0,0,0),'X',G)[0],DALLE*1.15,.1)]
+    O=blocs_o(couronne_blocs(0,.50,0,.30,6,g),g,.05,PIERRE*1.05,mousse=.45)+[en_pierre(rond('plat',(0,0,.28),[(.55,.0),(.62,.10),(.60,.18),(.50,.17),(.42,.10),(.001,.10)],X.pierre,34),DALLE*1.05,.25),en_pierre(penche([rond('roul',(0,0,-.14),[(.001,0),(.27,0),(.30,.03),(.30,.25),(.27,.28),(.001,.28)],X.pierre,24)],(0,0,0),'X',G)[0],DALLE*1.15,.1)]
     q=O[-1]; q.location=V(q.location)+V((.12,.0,.66)); O+=perche((.12,-.52,.68),(.12,.75,.68),.040,X.boisb_)+[rond('farine',(-.22,-.05,.37),[(.24,.0),(.16,.05),(.001,.09)],X.creme,16)]+[k for i in range(4) for k in epi_o((-.30+.12*i,-.34,.45),(cos(i*1.3),sin(i*1.3)*.5,.12),.22,.034,g+i,False)]; return ici(O,p)
 def epis_pendus(a,b,n,g=1,z=.0):
     """les épis de maïs qui sèchent, tresse après tresse, sous l'égout"""
@@ -302,7 +306,10 @@ def moulin(g=390):
     xr,yr,zr=-1.72,.05,1.32; O+=ici(roue_eau_o(1.26,.27,g),(xr,yr,zr)); O+=[k for s in(-1,1) for k in ici(blocs_o(assises_o(.24,.17,0,zr-.14,.05,4,.40,.17,g+s),g+s,.04,mousse=.65)+blocs_o([pv(-.22,.22,-.17,.17,zr-.15,zr+.0)],g+4+s,.04,DALLE,mousse=.5),(xr,yr+s*.60,0))][:0]+[k for s in(-1,1) for q in(-1,1) for k in bambou((xr+q*.62,yr+s*.60,0),(xr-q*.05,yr+s*.56,zr+.06),.075,.55)]+[k for s in(-1,1) for k in croise((xr,yr+s*.60,zr-.02),(1,0,2),(-1,0,2),.09,.022,3)]
     zc=zr+1.26+.42; O+=[k for y,zz in((1.25,zc+.02),(2.35,zc+.12)) for q in(-1,1) for k in bambou((xr+q*.42,y,0),(xr+q*.24,y,zz+.18),.070,.55)]+[k for y,zz in((1.25,zc-.08),(2.35,zc+.02)) for k in perche((xr-.46,y,zz),(xr+.46,y,zz),.055,X.boisb_)]
     O+=madriers('rigole',[((xr+x,.18,zc+z_),(xr+x,2.95,zc+.14+z_),l,e_,n_) for x,z_,l,e_,n_ in((0,0,.40,.05,(0,0,1)),(-.20,.12,.26,.05,(1,0,0)),(.20,.12,.26,.05,(1,0,0)))],X.boisb_,.010)+[objet('eau',[(xr-.17,.16,zc+.10),(xr+.17,.16,zc+.10),(xr+.17,2.95,zc+.24),(xr-.17,2.95,zc+.24)],[(0,1,2,3)],X.eau_o,False)]
-    O+=rocs_o([(xr-.05,3.22,0,.62,.50,1.45),(xr+.10,3.28,1.15,.52,.44,1.30),(xr-.10,3.34,2.15,.44,.38,1.18),(xr+.55,3.05,0,.36,.34,.85)],g+7,.55)+lierre_o([((xr+.05,2.86,2.95),(0,-1,0),.9,.5),((xr+.50,3.2,2.2),(1,0,0),.9,.4)],g+9)
+    # la prise d'eau : une pile d'aqueduc maçonnée, en deux retraits, son bassin en tête d'où part la rigole
+    ys=3.34; zt=zc+.02; O+=blocs_o(assises_o(.74,.62,0,1.02,.07,3,.46,.30,g+7,centre=(xr,ys)),g+7,.045,mousse=lambda c:.60-.12*c[2])+coeur(.74,.62,0,1.0,.07,.12,(xr,ys))+blocs_o(assises_o(.64,.52,1.02,zt-.16,.05,5,.44,.28,g+8,centre=(xr,ys)),g+8,.045,mousse=.40)+coeur(.64,.52,.9,zt-.18,.05,.12,(xr,ys))
+    O+=blocs_o([pv(xr-.72,xr+.72,ys-.60,ys+.60,zt-.18,zt+.01)],g+9,.05,DALLE,mousse=.55)+blocs_o([pv(xr-.66,xr-.44,ys-.54,ys+.54,zt,zt+.36),pv(xr+.44,xr+.66,ys-.54,ys+.54,zt,zt+.36),pv(xr-.44,xr+.44,ys+.32,ys+.54,zt,zt+.38),pv(xr-.44,xr-.22,ys-.54,ys-.34,zt,zt+.34),pv(xr+.22,xr+.44,ys-.54,ys-.34,zt,zt+.34)],g+10,.045,DALLE,mousse=.50)+[objet('eau',[(xr-.45,ys-.36,zt+.235),(xr+.45,ys-.36,zt+.235),(xr+.45,ys+.34,zt+.235),(xr-.45,ys+.34,zt+.235)],[(0,1,2,3)],X.eau_o,False)]
+    O+=lierre_o([((xr+.60,ys-.10,zt-.10),(1,0,0),1.1,.5),((xr-.25,ys+.50,zt-.15),(0,1,0),1.3,.6),((xr-.62,ys+.20,zt-.55),(-1,0,0),1.0,.5)],g+9)+rochers_o([(xr+.95,ys+.20,.24),(xr-.90,ys-.35,.26),(xr-.30,ys+.85,.22)],g+12)
     ch=[(.16,zc+.10),(.02,zc+.05),(-.07,zc-.10),(-.10,zc-.34)]; O.append(objet('chute',[(xr+s*.15,yr+.0+y,z) for y,z in ch for s in(-1,1)],[(2*i,2*i+1,2*i+3,2*i+2) for i in range(3)],getattr(X,'jet',X.eau_o),True))
     O+=mare_o([(-3.35,-.55),(-2.55,-1.25),(-1.45,-1.30),(-.82,-.80),(-.78,.35),(-1.05,1.05),(-2.35,1.10),(-3.20,.55)],g+5,.19)+au_dos(g+31,lambda:ici(tenture_o(.60,1.25,.14,True,g+13,.03,.17,r=.036),(cx,cy+hy-.02,H+1.72),pi)+massif((cx-.9,cy+hy+.35,0),.7,g+6,1)+massif((cx+1.1,cy+hy+.35,0),.8,g+7,1))
     # devant : la meule, les corbeilles, les jarres
