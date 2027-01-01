@@ -331,6 +331,17 @@ try {
       check(`${nom} : la taille de son image dressée, de près comme de loin`, parts.length === 5 && moyenne(0) > 0.96 && moyenne(0) < moyenne(2) + 0.03 && Math.abs(moyenne(1) - 1) < 0.06 && parts.every(([h, , F]) => h > 0.93 && h < F + 0.06) && pareil, vu ? `hauteur ×${moyenne(0).toFixed(3)}, largeur ×${moyenne(1).toFixed(3)} (${parts.map(([h, l]) => `${h.toFixed(3)}/${l.toFixed(3)}`).join(' ')}), dont la perspective ×${moyenne(2).toFixed(3)}${pareil ? '' : ` ; sa version légère n’a pas la même silhouette : ${vu.map(({ corps: c, leger: l }) => `${(l[1] / c[1]).toFixed(2)}/${(l[0] / c[0]).toFixed(2)}`).join(' ')}`}` : 'son modèle n’arrive pas');
       const clarte = (vu || []).reduce((t, q) => t + q.clarte, 0) / parts.length;
       check(`${nom} : … et sa clarté`, Math.abs(clarte - 1) < 0.15, `×${clarte.toFixed(2)}${Math.abs(clarte - 1) < 0.15 ? '' : ` : la lumière de son image est à multiplier par ${(1 / clarte).toFixed(2)} à l’atelier`}`);
+      // Qui vole passe au-dessus des toits : le plafond qui cache la tête d'une troupe sous un auvent ne le concerne pas.
+      const survol = await p3.evaluate(async (nom) => {
+        const { E } = window, g = window.__jeu, v = g.vue, w = g.world, [type, civ] = E.qui[nom] || []; if (!type || !w.players[0].civ) return null;
+        const h = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter'), R = {}; w.players[0].civ = civ; w.units = [];
+        const u = w.spawnUnit(0, type, h.x, h.y); if (!u.def.vole) return null; u.x = h.x; u.y = h.y;   // (le jeu l'avait fait naître à côté, sur l'herbe)
+        v.deLoin = () => false; u.facing = 0; g.camera.centerOn(h.x, h.y - 60); g.camera.zoom = 1.2; E.passer(3); R.haut = u._vol.h;
+        R.toit = v.plafond(u.x / 32, u.y / 32); R.corps = E.boite(E.corps(nom)).n; v.plafond = () => Infinity; E.image(0); R.libre = E.boite(E.corps(nom)).n; delete v.plafond;
+        v.troupe = () => null; u._vue360 = null; E.image(0); R.image = E.boite(E.dressees()).n; v.plafond = () => Infinity; E.image(0); R.imageLibre = E.boite(E.dressees()).n; delete v.plafond; delete v.troupe; delete v.deLoin;
+        return R;
+      }, nom);
+      if (survol) check(`${nom} : il vole au-dessus d’un toit sans y disparaître`, survol.toit < survol.haut + 1 && survol.libre > 400 && survol.corps === survol.libre && survol.imageLibre > 400 && survol.image === survol.imageLibre, JSON.stringify(survol));
     }
     await trois.contexte.close();
   }

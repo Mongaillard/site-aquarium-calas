@@ -1103,7 +1103,7 @@ export class Vue360 {
       cap = u._vue3d.cap;
       const terre = rendu.sousTerre(u), planchette = hauteurSurLaPlanche(u), haut = planchette || altitudeDe(u, monde, rendu.horloge);
       ombre = planchette > 0 || (planche && !!def.ombre && this.ombreSuivie(e, def.ombre, clip, k, image, x, z, 1 - terre / SOUS_TERRE, grand));
-      corps.poser(e, this.nomDuGeste(def, clip), partDe(clip, image), x, haut - terre / TILE, z, cap, grand * TAILLE_TROUPES * METRE, this.campDe(u.playerIndex), 1, this.toits.length ? this.plafond(x, z) + 0.12 : Infinity, this.deLoin(x, z));
+      corps.poser(e, this.nomDuGeste(def, clip), partDe(clip, image), x, haut - terre / TILE, z, cap, grand * TAILLE_TROUPES * METRE, this.campDe(u.playerIndex), 1, this.toitDe(u, x, z, haut) + 0.12, this.deLoin(x, z));
       this.passer(u, e, x, z, grand);
     } else if (sprite) {
       const { clip, image, angle } = rendu.poseModele3D(u, sprite, anim);
@@ -1150,7 +1150,7 @@ export class Vue360 {
    * ou c'est la caméra —, la nouvelle se fond très vite sur l'ancienne, comme en vue classique.
    */
   corpsDe(u, source, clip, image, cap, x, z, grand) {
-    const toit = this.toits.length ? this.plafond(x, z) : Infinity, haut = (hauteurSurLaPlanche(u) || altitudeDe(u, this.monde, this.rendu.horloge)) - this.rendu.sousTerre(u) / TILE;
+    const haut = (hauteurSurLaPlanche(u) || altitudeDe(u, this.monde, this.rendu.horloge)) - this.rendu.sousTerre(u) / TILE, toit = this.toitDe(u, x, z, haut);
     const pas = clip.virage ? 0.5 : 1, a = this.angleVu(cap) / DEMI_TOUR, t = this.temps;
     let v = u._vue360;
     if (!v || t - v.t > 0.25) v = u._vue360 = { k: null, t, avant: null, debut: 0, dernier: null };
@@ -1353,6 +1353,9 @@ export class Vue360 {
     }
     return true;
   }
+
+  /** Le toit qui cache ce qui le dépasse d'une troupe ; aucun pour celle qui vole (js/vol.js) : elle est au-dessus. */
+  toitDe(u, x, z, haut) { return this.toits.length && !(u.def.vole && haut > 0) ? this.plafond(x, z) : Infinity; }
 
   /**
    * Le toit au-dessus de ces pieds (cases de jeu), ou Infinity. Les murs et les auvents débordent de l'emprise : une troupe qui les
