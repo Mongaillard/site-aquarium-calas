@@ -267,7 +267,7 @@ def _vannerie(o,n):
 def leger(Q,e=.085,g=4):
     """une figure d'équipage pour la vue à 360° : la menue quincaillerie s'en va, puis tout ce qu'on ne voit jamais (doublures, peau sous l'étoffe) ; ce qui reste
     tient en larges facettes, la tête en plus fines, et la fourrure en une enveloppe (_toison). Rend un seul objet"""
-    import bmesh; from mathutils.bvhtree import BVHTree; R=[]; orient=Q[0].name.startswith(('sam-','jun-')); banc=Q[0].name.startswith(('rameur','mor-rameur','sam-rameur','jun-pagayeuse')); e=.130 if banc else e; RIEN=('bandelette','lacet','clou','semelle','guetre','jonc','bague','oeil','bride','lien','filet','entrelacs')+(('besace','mollet') if banc else ())+(('halo','bandes_j','bandes_p','l') if banc else ('halo',))   # (un rameur est assis au fond : ses jambes ne se voient pas)
+    import bmesh; from mathutils.bvhtree import BVHTree; R=[]; orient=Q[0].name.startswith(('sam-','jun-')); banc=Q[0].name.startswith(('rameur','mor-rameur','sam-rameur','jun-pagayeuse')); e=.130 if banc else e; RIEN=('bandelette','lacet','clou','semelle','guetre','jonc','bague','oeil','bride','lien','filet','entrelacs')+(('besace','mollet') if banc else ())+(('halo','bandes_j','bandes_p','l') if banc else ('halo',))+(('corde','cordon','gland','coque','point','perle-c','disque','lisiere','pendant','grelot')+(('jupe','tassette','jambiere','genouillere','mollet','besace') if banc else ()) if orient else ())   # (un rameur est assis au fond : ses jambes ne se voient pas)
     rng=np.random.default_rng(g); lit=lambda q,ch,n,t=np.float32:(lambda a:(q.foreach_get(ch,a),a)[1])(np.empty(n,t)); S_=bpy.context.scene.collection; sorte=lambda o:next((k for k in('natte','queue','tresse','poils','peau','carquois') if '-'+k in o.name),o.name.split('-')[-1].split('.')[0])
     if orient: [_vannerie(o,sorte(o)) for o in Q if sorte(o) in('chapeau','panier','gourde')]
     yeux=[o for o in Q if sorte(o)=='oeil']; tete=None
@@ -299,7 +299,7 @@ def leger(Q,e=.085,g=4):
             S_.objects.link(r); d=r.modifiers.new('d','DECIMATE'); d.ratio=k; bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); q=bpy.data.meshes.new_from_object(r.evaluated_get(dg),preserve_all_data_layers=True,depsgraph=dg); bpy.data.objects.remove(r); r=bpy.data.objects.new('equipier',q)
         R.append(r)
     for o,n,natte in G:
-        bm=bmesh.new(); bm.from_mesh(o.data); vus=set(); FIN={'casque':.028,'bouclier':.055,'carquois':.050,'lance':.045,'epee':.045,'hache':.045,'capuche':.055,'mitre':.045,'faux':.045,'bandes_j':.040,'bandes_p':.035,'brassard':.045}|({'jupe':.060,'basque':.060,'manteau':.060} if yeux and not banc else {})|({'corsage':.060,'robe':.060,'pan':.050,'kabuto':.032,'masque':.030,'chapeau':.05,'panier':.05} if orient else {})
+        bm=bmesh.new(); bm.from_mesh(o.data); vus=set(); FIN={'casque':.028,'bouclier':.055,'carquois':.050,'lance':.045,'epee':.045,'hache':.045,'capuche':.055,'mitre':.045,'faux':.045,'bandes_j':.040,'bandes_p':.035,'brassard':.045}|({'jupe':.060,'basque':.060,'manteau':.060} if yeux and not banc else {})|({'kabuto':.040,'masque':.040} if banc else {'corsage':.065,'robe':.065,'pan':.060,'kabuto':.034,'masque':.032,'chapeau':.05,'panier':.05} if orient else {})
         if n in('casque','bouclier','ceinture','bandouliere'): _rivets(bm)
         for q in bm.faces:
             c0=q.calc_center_median(); no=q.normal; P_=[c0]+([c0.lerp(v.co,.7) for v in q.verts] if len(q.verts)>4 or n=='os' else [])   # (un grand polygone peut avoir le milieu caché : le plat d'un fer de lance, sous sa nervure)
