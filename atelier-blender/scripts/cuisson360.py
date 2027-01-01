@@ -144,10 +144,10 @@ def sobre(sc,cote):
 def memoire(): import resource; return f'{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1048576:.1f} Go au plus'
 def mailles_de(o):
     me=o.data; v=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',v); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); p=np.empty(len(me.loop_triangles),np.int32); me.loop_triangles.foreach_get('polygon_index',p); return v.reshape(-1,3).astype(float),t.reshape(-1,3),p
-def au_jour(L,rayons=5,facettes=6,trace=False):
-    """une facette qui regarde vers le dedans sort noire à la cuisson (le rendu ordinaire, lui, s'en moque). Chaque morceau d'un seul tenant est mis du bon côté : fermé, son volume le dit ; ouvert, c'est le côté qui voit le plus de ciel. trace : chaque point retient (« envers ») qu'on l'a retourné"""
+def au_jour(L,rayons=5,facettes=6,trace=False,murs=None):
+    """une facette qui regarde vers le dedans sort noire à la cuisson (le rendu ordinaire, lui, s'en moque). Chaque morceau d'un seul tenant est mis du bon côté : fermé, son volume le dit ; ouvert, c'est le côté qui voit le plus de ciel. trace : chaque point retient (« envers ») qu'on l'a retourné. murs (V,T) : ce que les autres pièces cachent ; sans le corps du cheval, les deux faces d'une lamelle qui pend sur son flanc voient autant de ciel, et le côté se tirait au sort"""
     import bmesh; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    Q=[mailles_de(o) for o in L]; d=np.cumsum([0]+[len(v) for v,_,_ in Q]); V=np.concatenate([v for v,_,_ in Q]); T=np.concatenate([t+d[i] for i,(_,t,_) in enumerate(Q)]); b=BVHTree.FromPolygons(V.tolist(),T.tolist()); n=len(V); c=connected_components(coo_matrix((np.ones(2*len(T)),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(n,n)),directed=False)[1]; c=np.unique(c[T[:,0]],return_inverse=True)[1]; K=c.max()+1
+    Q=[mailles_de(o) for o in L]; d=np.cumsum([0]+[len(v) for v,_,_ in Q]); V=np.concatenate([v for v,_,_ in Q]); T=np.concatenate([t+d[i] for i,(_,t,_) in enumerate(Q)]); b=BVHTree.FromPolygons(V.tolist()+(murs[0].tolist() if murs else []),T.tolist()+((murs[1]+len(V)).tolist() if murs else [])); n=len(V); c=connected_components(coo_matrix((np.ones(2*len(T)),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(n,n)),directed=False)[1]; c=np.unique(c[T[:,0]],return_inverse=True)[1]; K=c.max()+1
     A,B,C=(V[T[:,i]] for i in range(3)); N=np.cross(B-A,C-A); ar=np.linalg.norm(N,axis=1); N/=np.maximum(ar,1e-15)[:,None]; ce=(A+B+C)/3; o=np.stack([np.bincount(c,ce[:,i]) for i in range(3)],1)/np.bincount(c)[:,None]; vol=np.bincount(c,((ce-o[c])*N).sum(1)*ar)
     e=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1); k=e[:,0].astype(np.int64)*n+e[:,1]; _,j,nb=np.unique(k,return_inverse=True,return_counts=True); ouvert=np.bincount(np.tile(c,3),nb[j]==1,K)>0; envers=~ouvert&(vol<0); rng=np.random.default_rng(0); ordre=np.argsort(c,kind='stable'); deb=np.searchsorted(c[ordre],np.arange(K+1)); D=rng.normal(size=(64,3)); D[:,2]=np.abs(D[:,2])*.8+D[:,2]*.2; D/=np.linalg.norm(D,axis=1,keepdims=True); h=0
     if trace and ouvert.sum()>20000: rayons,facettes=2,3      # (cent soixante-dix mille brins : au plus court)
@@ -233,7 +233,7 @@ def cuit(M,TEX=512,GR=None,garde=None):
             me=R.pieces[i].haut.data; c=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',c)
             for k_,y in enumerate(R.pieces[i].Y[1:]): me.attributes.new(f'jour{k_}','FLOAT_VECTOR','POINT').data.foreach_set('vector',y.astype('f4').ravel() if y.size==c.size else c)
         q.fins=reunit([R.pieces[i].haut for i in q.pieces if R.pieces[i].haut])
-        r=au_jour(q.fins,trace=grand); dit('  remis du bon côté :',r[0],'morceaux sur',r[1])
+        autres=[] if grand or q.outil else [(v,t) for o,v,t in M.parts if o is not q and not o.outil]; d_=np.cumsum([0]+[len(v) for v,_ in autres]); r=au_jour(q.fins,trace=grand,murs=(np.concatenate([v for v,_ in autres]),np.concatenate([t+k for (_,t),k in zip(autres,d_)])) if autres else None); dit('  remis du bon côté :',r[0],'morceaux sur',r[1])
         for h in q.fins: h.location=tuple(d); h.hide_render=False
     N=TEX*GR; bas=[]; cages=[]; larg=[]; reculs=[]; moitie=2 if GR>=2 else 1
     for j,(q,v,t) in enumerate(M.parts):
