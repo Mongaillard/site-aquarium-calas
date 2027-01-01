@@ -33,7 +33,7 @@ def cases(nom,n):
         for y in range(K): print(' '.join(f"{int(100*O[y,x]):3d}{' ' if dehors[y,x] else '#'}" for x in range(K)))
     return [[int(x)-MARGE,int(y)-MARGE] for y,x in zip(*np.nonzero((O>=.5)&dehors))]
 table={}
-for m in re.finditer(r"(\w+): (?:\{ \.\.\.)?bati\('assets/(?:(solariens|orques|mages|boreens|morts)/)?([\w-]+)\.webp'",spr):
+for m in re.finditer(r"(\w+): (?:\{ \.\.\.)?bati\('assets/(?:(solariens|orques|mages|boreens|morts|samourais|ocelans)/)?([\w-]+)\.webp'",spr):
     cle,peuple,nom=m.groups(); modele=(peuple+'-' if peuple else '')+nom
     if cle not in TAILLES or cle in('mur','portail','farm') or cle.startswith('port') or modele not in R: continue
     c=cases(modele,TAILLES[cle]); table.setdefault(peuple or 'atlantes',{})[cle]=c; print(f'{modele:28s}{TAILLES[cle]} cases : {len(c)}  {c}',flush=True)
