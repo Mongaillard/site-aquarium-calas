@@ -112,6 +112,14 @@ def tenture_(p,l,h,a,ph=0.,vent=0.):
     """une tenture au dragon, pendue à sa barre par des passants"""
     f=lambda u,v:A3((u-.5)*l,-.020-(.020+.030*v)*sin(u*2*pi*2.0+ph)-.030*v*v*vent,-.03-v*h+.012*sin(u*pi*4+ph)*v)
     O=[grille('ten',f,30,16,X.tenture,lambda u,v:(u,1-v))]+[tube('tps',[(x,-.030,-.05),(x,-.012,.022),(x,.022,.018),(x,.014,-.04)],.013,X.soie_b,res=2) for x in np.linspace(-l/2+.03,l/2-.03,5)]+[tube('tbo',[(-l/2-.05,0,0),(l/2+.05,0,0)],.013,X.or_,res=2)]; return lot(ici(O,tuple(p),a))
+def oriflamme(p,s,h=1.42,l=.36,hb=.86,ph=0.):
+    """la longue bannière de bataille : une hampe de bambou, sa traverse, l'étoffe du camp tenue le long des deux, qui pend vers le côté s"""
+    p=A3(*p); z=h-.06; u0=.030
+    f=lambda u,v:A3(s*(u0+u*l),(.016+.026*v)*sin(v*5.2+u*3.1+ph)*(.25+.75*u)+.030*u*u*sin(v*3.3+ph*1.7),z-.02-v*hb-.05*u*v)
+    O=[grille('ori',f,14,34,X.tenture,lambda u,v:(.16+.68*(u if s>0 else 1-u),1-v)),tube('hmp',[(0,0,0),(0,0,h*.5),(0,0,h)],lambda t:.021-.005*t,X.bamb,res=5),tube('trv',[(-s*.03,0,z),(s*(l+.06),0,z+.012)],.011,X.ln,res=3)]+spheres([(0,0,h+.018)],.030,X.or_,2)+spheres([(s*(l+.07),0,z+.013)],.016,X.or_,1)
+    O+=[tube('atc',[(s*.032,-.004,w-.012),(0,-.026,w),(-s*.026,0,w),(0,.026,w),(s*.032,.004,w-.012)],.0065,X.soie_b,res=1) for w in np.linspace(z-.05,z-hb+.05,6)]+[tube('ath',[(s*w,-.014,z-.030),(s*w,0,z+.020),(s*w,.014,z-.030)],.0065,X.soie_b,res=1) for w in(.10,.22,.34)]
+    for o in O: o.matrix_basis=M.Translation(tuple(p))@o.matrix_basis
+    return lot(O)
 TD={}
 def tete_dragon(s=1.28,ouvre=.52):
     """la tête du grand dragon, coulée en bronze : cornes, crinière de flammes, crocs ; le museau vers -Y"""
@@ -205,6 +213,9 @@ def catapulte_bambou():
         for p,g in((av,-1),(ar,1)): a,b=p+A3(s*.02,g*.20,.0),T+A3(s*.015,g*.13,-.10); O+=bambous(a,b,.030,2,.27)+[o for t in(.10,.52,.90) for o in ligature(a,b,t,.066,.085,X.rouge if t==.52 else None)]
         O+=[poutre(tuple(T+A3(0,-.17,-.02)),tuple(T+A3(0,.17,-.02)),.085,.095,X.lr)]+bague_p(tuple(T+A3(0,-.17,-.02)),tuple(T+A3(0,.17,-.02)),.10,.085,.095)+bague_p(tuple(T+A3(0,-.17,-.02)),tuple(T+A3(0,.17,-.02)),.90,.085,.095)+rondelle(T+A3(s*.090,0,0),(s,0,0),.060,.02,X.br)
         q=.46; a,b=av+(T-av)*q,ar+(T-ar)*q; O+=[poutre(tuple(a+A3(0,-.16,0)),tuple(b+A3(0,.16,0)),.045,.055,X.lb2)]+bague_p(tuple(a+A3(0,-.16,0)),tuple(b+A3(0,.16,0)),.03,.045,.055)+bague_p(tuple(a+A3(0,-.16,0)),tuple(b+A3(0,.16,0)),.97,.045,.055)
+        # les couleurs du camp : deux tentures au dragon sous la traverse de chaque flanc, une longue bannière à chaque coin arrière
+        for k in(-1,1): O+=tenture_((s*(abs(a[0])+.062),(a[1]+b[1])/2+k*.215,a[2]-.050),.37,.47,s*pi/2,k*1.3+s,.25)
+        O+=[poutre((s*(xs+.02),Y1+.045,zb+.06),(s*(xs+.02),Y1+.045,zb+.34),.042,.042,X.lr)]+bague_p((s*(xs+.02),Y1+.045,zb+.06),(s*(xs+.02),Y1+.045,zb+.34),.93,.042,.042)+oriflamme((s*(xs+.02),Y1+.045,zb+.30),s,ph=s*.9+.4)
         O+=gland_e(tuple(b+A3(s*.05,.17,-.02)),.20,.042,X.cordb)+gland_e(tuple(a+A3(s*.05,-.17,-.02)),.20,.042,X.cordb)
     for t,g in((.46,-1),(.46,1),(.80,1)): p=(A3(xs,Y0+.34 if g<0 else Y1-.30,zb+.10)); q=p+(A3(xh,yp,zt)-p)*t; a,b=(-q[0]-.15,q[1],q[2]),(q[0]+.15,q[1],q[2]); O+=[poutre(a,b,.048,.058,X.lr)]+bague_p(a,b,.03,.048,.058)+bague_p(a,b,.97,.048,.058)
     a,b=(-xh-.10,yp,zt),(xh+.10,yp,zt); O+=[tube('axe',[a,b],.046,X.br,res=5)]
