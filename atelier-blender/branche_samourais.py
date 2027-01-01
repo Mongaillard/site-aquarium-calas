@@ -40,6 +40,7 @@ change('js/modele3d.js',"boreens*.py, engins_nor.py) et les Sans-Repos (morts*.p
 s=lire('js/debords.js'); s=s.replace("samourai: 'atlantes'","samourai: 'samourais'"); E['js/debords.js']=re.sub(r" *// \(les Kazéens empruntent[^\n]*","",s)
 change('js/devant.js','boreens|morts)','boreens|morts|samourais)')
 change('js/vue360.js',"grandNavire: 'mor-vaisseau' }","grandNavire: 'mor-vaisseau' }, samourai: { bateauPeche: 'sam-barque', trireme: 'sam-jonque', grandNavire: 'sam-chateau-flottant' }")
+if '\n  samourai: {' not in lire('js/remparts-planche.js') and os.path.exists(S+'remparts-planche-samourai.txt'): ligne_apres('js/remparts-planche.js','  mort: {',open(S+'remparts-planche-samourai.txt',encoding='utf8').read().rstrip().rstrip(',')+',\n')
 change('js/blason.js',"'boreen', 'mort']","'boreen', 'mort', 'samourai']")
 s=lire('js/config.js'); i=s.index("id: 'samourai', name: 'Kazéens'"); assert ', enPreparation: true,' in s[i:i+120]; s=s[:i]+s[i:].replace(', enPreparation: true,',',',1)
 a="    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)\n"; k=s.index(a,i); E['js/config.js']=s[:k]+"    portraits: {\n"+''.join(f"      {t}: 'assets/portrait-sam-{n}.webp',\n" for t,n in T.items())+"    },\n"+s[k+len(a):]
