@@ -321,6 +321,7 @@ export default {
   "Gagner avec les Astréens": "Win as the Astreans",
   "Gagner avec les Boréens": "Win as the Boreans",
   "Gagner avec les Sans-Repos": "Win as the Restless",
+  "Gagner avec les Kazéens": "Win as the Kazeans",
   "Gagner avec 2 peuples différents": "Win with 2 different peoples",
   "Pendant tes {0} premiers jours, tes points de saison comptent double.": "For your first {0} days, your season points count double.",
   "Glisse pour tourner, touche pour voir en grand": "Drag to turn, tap for a closer look",

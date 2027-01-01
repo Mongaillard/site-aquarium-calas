@@ -125,4 +125,8 @@ export default {
   "L’infanterie serrée et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "Tightly packed infantry and siege engines, which it burns before they reach it.",
   "Les {knight:p} qui lui foncent dessus, et les tireurs en nombre.": "{knight:p} charging straight at it, and massed ranged troops.",
   "Envoie-le au plus fort de la mêlée : même abattu, il laisse sortir quatre {militia:p}. Il occupe 3 places.": "Send it into the thick of the fight: even when it falls, four {militia:p} climb out. It takes 3 population slots.",
+  "Un long dragon qui encaisse comme une escouade ; son feu brûle tous les ennemis alignés devant lui, jusqu’à 4 cases.": "A long dragon that soaks up damage like a squad; its fire burns every enemy lined up in front of it, up to 4 tiles away.",
+  "Les colonnes qui arrivent de face, et les engins derrière leur escorte.": "Columns coming head-on, and siege engines behind their escort.",
+  "Les {knight:p} qui le prennent de côté, et les tireurs bien écartés les uns des autres.": "{knight:p} that hit it from the side, and ranged troops spread well apart.",
+  "Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi, il brûle toute sa ligne. Il occupe 3 places.": "Keep it a step behind your {militia:p}: they hold the enemy, it burns the whole line. It takes 3 population slots.",
 };

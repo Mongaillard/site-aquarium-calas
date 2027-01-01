@@ -240,6 +240,7 @@ export default {
   "{0} astréen": "{0} astréano",
   "{0} boréen": "{0} boreano",
   "{0} des Sans-Repos": "{0} de los Sin Reposo",
+  "{0} kazéen": "{0} kaceano",
   "{0} : {1}": "{0}: {1}",
   " ; ": "; ",
 

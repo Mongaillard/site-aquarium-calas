@@ -322,6 +322,7 @@ export default {
   "Gagner avec les Astréens": "Ganar con los Astreanos",
   "Gagner avec les Boréens": "Ganar con los Boreanos",
   "Gagner avec les Sans-Repos": "Ganar con los Sin Reposo",
+  "Gagner avec les Kazéens": "Ganar con los Kaceanos",
   "Gagner avec 2 peuples différents": "Ganar con 2 pueblos distintos",
   "Pendant tes {0} premiers jours, tes points de saison comptent double.": "Durante tus primeros {0} días, tus puntos de temporada cuentan el doble.",
   "Glisse pour tourner, touche pour voir en grand": "Desliza para girar, toca para verlo en grande",

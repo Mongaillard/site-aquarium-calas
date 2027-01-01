@@ -1144,7 +1144,7 @@ export const CIVILISATIONS = {
   },
   // Les samouraïs. (Leur idée et leurs images : atelier-blender/samourais-consignes.md ; leur premier coup : World.premierCoup, js/game.js.)
   samourai: {
-    id: 'samourai', name: 'Kazéens', desc: 'Armée de samouraïs', enPreparation: true,
+    id: 'samourai', name: 'Kazéens', desc: 'Armée de samouraïs',
     devise: 'Le premier coup décide.',
     traits: [
       'Pouvoir, le Vent des pétales : un tourbillon de pétales se lève 20 secondes là où vous touchez. Un trait ennemi sur quatre s’y perd, et vos troupes y vont 25 % plus vite.',
@@ -1188,7 +1188,27 @@ export const CIVILISATIONS = {
       temple: { name: 'Sanctuaire', desc: 'Forme les Prêtresses des cerisiers, qui soignent vos troupes ; à l’Âge des Châteaux, éveille le Dragon à la perle.' },
       tower: { name: 'Pagode de guet', pluriel: 'Pagodes de guet' },
     },
-    portraits: {},   // (à remplir une fois les fichiers livrés, et listés dans sw.js)
+    portraits: {
+      villager: 'assets/portrait-sam-paysanne.webp',
+      militia: 'assets/portrait-sam-samourai.webp',
+      spearman: 'assets/portrait-sam-lancier.webp',
+      archer: 'assets/portrait-sam-archere.webp',
+      crossbowman: 'assets/portrait-sam-arquebusier.webp',
+      horseArcher: 'assets/portrait-sam-archere-montee.webp',
+      scout: 'assets/portrait-sam-renard.webp',
+      knight: 'assets/portrait-sam-cavalier.webp',
+      champion: 'assets/portrait-sam-general.webp',
+      priest: 'assets/portrait-sam-pretresse.webp',
+      ram: 'assets/portrait-sam-belier.webp',
+      catapult: 'assets/portrait-sam-catapulte.webp',
+      pavoisier: 'assets/portrait-sam-pavois.webp',
+      frondeur: 'assets/portrait-sam-ninja.webp',
+      sapeur: 'assets/portrait-sam-colosse.webp',
+      hydra: 'assets/portrait-sam-dragon.webp',
+      bateauPeche: 'assets/portrait-sam-barque.webp',
+      trireme: 'assets/portrait-sam-jonque.webp',
+      grandNavire: 'assets/portrait-sam-chateau-flottant.webp',
+    },
   },
   // Le peuple de la jungle. (Ses images : atelier-blender/scripts/jungle*.py ; se cacher : Pouvoirs.cachee, js/pouvoirs.js ; le poison : World.empoisonner, js/game.js ; le vol : `carte.ciel`, js/mer.js.)
   ocelan: {

@@ -30,13 +30,14 @@ Six réglages se choisissent sur l'écran d'accueil, avant de lancer la partie :
 votre civilisation, celle de l'adversaire, le format, la difficulté, la taille
 de la carte et la vitesse de jeu.
 
-**Six civilisations.** Les **Atlantes** (peuple de la mer : marbre blanc, toits
+**Sept civilisations.** Les **Atlantes** (peuple de la mer : marbre blanc, toits
 bleus, tridents), les **Solariens** (peuple du désert : grès ocre, toits en
 terrasse, disques solaires), les **Gorvaks** (des orques, peuple des marais : os, peaux de
 bêtes et rondins), les **Astréens** (des mages, peuple des étoiles : tours blanches, toits
 violets, cristaux) les **Boréens** (peuple du grand Nord : longues halles, dragons sculptés,
-fourrures, drakkars) et les **Sans-Repos** (une armée
-de squelettes que son nécromancien relève : cryptes, pierres tombales, feux verts). Une civilisation change ce que l'on voit, ce que
+fourrures, drakkars), les **Sans-Repos** (une armée
+de squelettes que son nécromancien relève : cryptes, pierres tombales, feux verts) et les **Kazéens** (des samouraïs : châteaux aux toits relevés,
+cerisiers, jonques, un long dragon à la perle). Une civilisation change ce que l'on voit, ce que
 l'interface nomme — et la façon de jouer (voir « Les peuples se jouent
 autrement », plus bas) ; les prix, les âges et les bâtiments restent les mêmes
 pour tous. Les Solariens ont leurs treize bâtiments (Palais du
@@ -50,10 +51,10 @@ Sapeur, les deux engins en bois blond cerclé de bronze doré — et le **Sphinx
 lion à tête de pharaon, qui tient chez eux le rôle de l'Hydre (mêmes chiffres,
 autre nom, autre portrait, sa propre fiche : `FICHES_CIV`, `js/fiches-troupes.js`).
 Seul le Mercenaire atlante garde, à dessein, l'allure atlante. Les Solariens, les
-Gorvaks, les Astréens, les Boréens et les Sans-Repos ont tout à eux — bâtiments, chantiers, port, seize troupes
+Gorvaks, les Astréens, les Boréens, les Sans-Repos et les Kazéens ont tout à eux — bâtiments, chantiers, port, seize troupes
 chacun, montures, machines et créature (le **Sphinx**, le **Troll des marais**, le
 **Dragon des étoiles**, le **Géant de givre**,
-le **Dragon d’os**) —, nés dans l'atelier Blender : leurs planches sont livrées
+le **Dragon d’os**, le **Dragon à la perle**) —, nés dans l'atelier Blender : leurs planches sont livrées
 toutes faites (`PLANCHES_DES_PEUPLES`, `js/modele3d.js`). Le style choisi au menu de
 pause n'agit que sur les troupes atlantes, et son message le dit (`troupesSelonStyle`,
 `js/sprites.js`). Seuls l'ouvrier et l'éclaireur se chargent au lancement ; les

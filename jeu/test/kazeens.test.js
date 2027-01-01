@@ -50,7 +50,7 @@ console.log('--- Le peuple ---');
     && ['militia', 'knight', 'champion'].every((t) => T(t).premierCoup === 200) && Math.floor(T('hydra').ligne) === 4 && K.traits.some((t) => t.includes('à 4 cases'))
     && K.traits.some((t) => t.includes('10 % de points de vie en moins')) && ['militia', 'knight', 'champion'].every((t) => Math.abs(T(t).hp / UNIT_TYPES[t].hp - 0.9) < 0.015) && TECHS.lames.desc.includes(`au lieu de ${FOURREAU}`));
   check('l’Esprit renard va plus vite et voit plus loin que les autres éclaireurs', T('scout').speed > UNIT_TYPES.scout.speed && T('scout').los > UNIT_TYPES.scout.los);
-  check('en préparation, l’accueil ne le propose pas ; une partie peut le jouer', K.enPreparation === true && !peuplesOfferts().includes(K));
+  check('l’accueil le propose, et chacune de ses troupes a son portrait', !K.enPreparation && peuplesOfferts().includes(K) && Object.keys(K.portraits).length === 19);
 }
 
 console.log('--- Le premier coup ---');

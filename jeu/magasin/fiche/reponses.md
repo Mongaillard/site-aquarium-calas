@@ -33,7 +33,7 @@ n'en envoie rien nulle part.
 | Violence de dessin animé ou fantastique | **Fréquente** — des petits soldats se battent, tombent et s'effacent ; ni sang ni blessure |
 | Violence réaliste, graphique ou sadique | Aucune |
 | Armes à feu ou autres armes | **Peu fréquentes** — épées, lances et arcs du Moyen Âge, aucune arme à feu |
-| Horreur ou épouvante | **Peu fréquente** — un des six peuples est une armée de squelettes et de spectres, sans sang ni blessure |
+| Horreur ou épouvante | **Peu fréquente** — un des sept peuples est une armée de squelettes et de spectres, sans sang ni blessure |
 | Grossièretés, alcool, tabac, drogue, contenu sexuel, nudité, thèmes médicaux | Aucun |
 | Jeux d'argent, jeux d'argent simulés, concours | Non |
 | Coffres à butin (« loot boxes ») | **Oui** — les « coffres surprise » s'ouvrent avec des Couronnes, qui s'achètent, et leur contenu est tiré au sort. Leurs chances s'affichent avant l'achat, comme Apple le demande (règle 3.1.1). Conséquence : **18+ au Brésil** et un âge plus haut en Australie ; rien de particulier en France |

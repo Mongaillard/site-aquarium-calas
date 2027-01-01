@@ -9,7 +9,7 @@
 
 import { DEBORDS } from './debords-planche.js';
 
-const PEUPLES = { atlante: 'atlantes', solarien: 'solariens', orque: 'orques', mage: 'mages', boreen: 'boreens', mort: 'morts', samourai: 'atlantes', ocelan: 'atlantes' };   // (les Kazéens et les Océlans empruntent les images des Atlantes, en attendant les leurs)
+const PEUPLES = { atlante: 'atlantes', solarien: 'solariens', orque: 'orques', mage: 'mages', boreen: 'boreens', mort: 'morts', samourai: 'samourais', ocelan: 'atlantes' };   // (les Océlans empruntent les images des Atlantes, en attendant les leurs)
 export const MUR = 2;             // le niveau de ces cases pour les chemins : huit cases de détour
 
 export class Debords {

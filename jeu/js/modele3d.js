@@ -145,7 +145,7 @@ export const MODELES = {
 };
 
 // Les Solariens (atelier-blender/scripts : soleil.py, fauves.py, engins_soleil.py), les Gorvaks (orques*.py,
-// montures_orques.py) les Astréens (mages*.py, cavaliers_mages.py, dragon.py), les Boréens (boreens*.py, engins_nor.py) et les Sans-Repos (morts*.py) : les gestes de chacun sont ceux de
+// montures_orques.py) les Astréens (mages*.py, cavaliers_mages.py, dragon.py), les Boréens (boreens*.py, engins_nor.py), les Sans-Repos (morts*.py) et les Kazéens (samourais*.py) : les gestes de chacun sont ceux de
 // l'Atlante du même rôle — sauf le Chacal, le Sphinx, le Troll et le Golem, qui ont les leurs (peuples_gestes.py).
 const PLANCHES_DES_PEUPLES = {
   solVillager: 'sol-fellah', solMilitia: 'sol-garde', solSpearman: 'sol-lancier', solArcher: 'sol-archer',
@@ -170,6 +170,11 @@ const PLANCHES_DES_PEUPLES = {
   morChampion: 'mor-revenant', morPriest: 'mor-necromancien', morRam: 'mor-belier', morCatapult: 'mor-catapulte',
   morPavoisier: 'mor-cercueil', morFrondeur: 'mor-sorciere', morSapeur: 'mor-spectre', morHydra: 'mor-dragon',
   morBateauPeche: 'mor-barque', morTrireme: 'mor-galere', morGrandNavire: 'mor-vaisseau',
+  samVillager: 'sam-paysanne', samMilitia: 'sam-samourai', samSpearman: 'sam-lancier', samArcher: 'sam-archere',
+  samCrossbowman: 'sam-arquebusier', samHorseArcher: 'sam-archere-montee', samScout: 'sam-renard', samKnight: 'sam-cavalier',
+  samChampion: 'sam-general', samPriest: 'sam-pretresse', samRam: 'sam-belier', samCatapult: 'sam-catapulte',
+  samPavoisier: 'sam-pavois', samFrondeur: 'sam-ninja', samSapeur: 'sam-colosse', samHydra: 'sam-dragon',
+  samBateauPeche: 'sam-barque', samTrireme: 'sam-jonque', samGrandNavire: 'sam-chateau-flottant',
 };
 for (const [cle, nom] of Object.entries(PLANCHES_DES_PEUPLES)) {
   const role = cle[3].toLowerCase() + cle.slice(4);   // (« norTrireme » : la trirème de ce peuple)

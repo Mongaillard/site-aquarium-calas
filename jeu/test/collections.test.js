@@ -372,6 +372,11 @@ console.log('\n--- Les teintures ---');
   check('les quatorze troupes des Astréens changent d’étoffe et d’or ; peau et tissu du camp ne bougent pas',
     deux('mag').every((modele) => Object.keys(TEINTURES).every((m) => { const [a, b, c] = essai(m, modele, [PRUNE], [OR_], [NUIT]); return !egal(a, PRUNE) && !egal(b, OR_) && !egal(c, NUIT)
       && egal(essai(m, modele, [PEAU], [TISSU, ALPHA_EQUIPE]), [PEAU, TISSU]); })));
+  const LAQUE_ = [112, 26, 30];
+  check('les quatorze troupes des Kazéens changent de laque et d’or ; peau, lin blanc, encre et tissu du camp ne bougent pas, et leurs engins non plus',
+    deux('sam').every((modele) => MODELES[modele] && Object.keys(TEINTURES).every((m) => { const [a, b] = essai(m, modele, [LAQUE_], [OR_]); return !egal(a, LAQUE_) && !egal(b, OR_)
+      && intacts(m, modele); }))
+    && ['samRam', 'samCatapult'].every((modele) => MODELES[modele] && Object.keys(TEINTURES).every((m) => reglesDeTeinture(m, modele).length === 0 && acierDeTeinture(m, modele) === null)));
   check('une matière inconnue ne teint rien, et rien ne lève d’erreur', reglesDeTeinture('rubis', 'militia').length === 0 && acierDeTeinture('rubis', 'militia') === null
     && teindrePixels(new Uint8ClampedArray([...OR_, 255]), [], null) === 0 && teindrePixels(new Uint8ClampedArray(0), reglesDeTeinture('jade', 'militia')) === 0);
 }
@@ -503,7 +508,7 @@ console.log('\n--- D’une saison à l’autre ---');
     (() => { const e = r.profil.journal.at(-1); return e.op === 'saison' && e.saison === 1 && e.numero === r.profil.operations; })());
   const jouee = appliquerResultat(p, partie('victoire', '2026-11-02'));
   check('une partie jouée le mois suivant ferme d’abord la saison, puis compte pour la nouvelle',
-    jouee.profil.saison === 2 && jouee.profil.route.points === 80 && jouee.profil.elo === 880 && jouee.evenements.findIndex((e) => e.type === 'saison') < jouee.evenements.findIndex((e) => e.type === 'elo'));
+    jouee.profil.saison === 2 && jouee.profil.route.points - pointsDesObjectifs(jouee.evenements) === 80 && jouee.profil.elo === 880 && jouee.evenements.findIndex((e) => e.type === 'saison') < jouee.evenements.findIndex((e) => e.type === 'elo'));
   const avecPasse = ouvrirLaSaison({ ...p, route: { points: 4 * S.pointsParPalier + 50, passe: true, pris: { gratuit: [1, 2, 3, 4], passe: [1] } } }, '2026-11-01');
   check('avec le Passe : ses paliers atteints sont donnés aussi, et le Passe ne vaut que pour sa saison',
     parType(avecPasse.evenements, 'palierPris').map((e) => `${e.voie}${e.palier}`).join() === 'passe2,passe3,passe4' && avecPasse.profil.route.passe === false);

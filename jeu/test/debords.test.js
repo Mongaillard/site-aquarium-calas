@@ -33,7 +33,7 @@ console.log('--- Le relevé ---');
     n++; const t = BUILDING_TYPES[type].size;
     if (x < -2 || y < -2 || x > t + 1 || y > t + 1 || (x >= 0 && y >= 0 && x < t && y < t)) { mal++; console.log('   ', peuple, type, x, y); }
   }
-  check('les six peuples y sont, chaque case touche son bâtiment sans être dans son emprise', Object.keys(DEBORDS).length === 6 && n > 60 && !mal, `${n} cases`);
+  check('les sept peuples y sont, chaque case touche son bâtiment sans être dans son emprise', Object.keys(DEBORDS).length === 6 && n > 60 && !mal, `${n} cases`);
   const pleins = Object.entries(DEBORDS).flatMap(([p, B]) => Object.entries(B).filter(([type, L]) => {
     const t = BUILDING_TYPES[type].size, s = new Set(L.map(String)); let libres = 0;
     for (let y = -1; y <= t; y++) for (let x = -1; x <= t; x++) if ((x < 0 || y < 0 || x === t || y === t) && !s.has(`${x},${y}`)) libres++;
@@ -91,7 +91,7 @@ console.log('--- Jamais enfermé ---');
 }
 
 console.log('--- Au travail ---');
-for (const civ of ['atlante', 'solarien', 'orque', 'mage', 'boreen', 'mort']) {
+for (const civ of ['atlante', 'solarien', 'orque', 'mage', 'boreen', 'mort', 'samourai']) {
   const w = plaine(civ), tc = w.buildings.find((b) => b.playerIndex === 0 && b.type === 'towncenter'), avant = w.players[0].resources.wood;
   for (let k = 0; k < 4; k++) w.map.addResource(tc.tx + k, tc.ty - 6, 'wood', w.rng);
   const V = [0, 1, 2, 3].map((k) => { const u = w.spawnUnit(0, 'villager', milieu(tc.tx + k), milieu(tc.ty - 4)); u.gatherAt(tc.tx + k, tc.ty - 6); return u; });

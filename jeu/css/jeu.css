@@ -87,6 +87,10 @@ body[data-civ="mort"], .portrait[data-civ="mort"] {
   --fond-portrait: radial-gradient(circle at 50% 30%, #8f9c84, #2b3329);
   --fond-vignette: radial-gradient(circle at 50% 40%, #7f8a70, #3a4337);
 }
+body[data-civ="samourai"], .portrait[data-civ="samourai"] {
+  --fond-portrait: radial-gradient(circle at 50% 30%, #e2aeb4, #5a2430);
+  --fond-vignette: radial-gradient(circle at 50% 40%, #d8b9b6, #7d5553);
+}
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 

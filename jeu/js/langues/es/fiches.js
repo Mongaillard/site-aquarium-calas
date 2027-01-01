@@ -125,4 +125,8 @@ export default {
   "L’infanterie serrée et les engins, qu’il brûle avant qu’ils n’arrivent au contact.": "A la infantería apretada y a las máquinas de asedio, que quema antes de que lleguen al contacto.",
   "Les {knight:p} qui lui foncent dessus, et les tireurs en nombre.": "A los {knight:p} que se le echan encima y a los tiradores en grupo.",
   "Envoie-le au plus fort de la mêlée : même abattu, il laisse sortir quatre {militia:p}. Il occupe 3 places.": "Mándalo a lo más duro de la pelea: aun abatido, deja salir cuatro {militia:p}. Ocupa 3 plazas de población.",
+  "Un long dragon qui encaisse comme une escouade ; son feu brûle tous les ennemis alignés devant lui, jusqu’à 4 cases.": "Un largo dragón que aguanta como un escuadrón; su fuego quema a todos los enemigos alineados frente a él, hasta 4 casillas.",
+  "Les colonnes qui arrivent de face, et les engins derrière leur escorte.": "A las columnas que llegan de frente y a las máquinas de asedio tras su escolta.",
+  "Les {knight:p} qui le prennent de côté, et les tireurs bien écartés les uns des autres.": "A los {knight:p} que lo atacan de lado y a los tiradores bien separados entre sí.",
+  "Garde-le un pas derrière tes {militia:p} : ils retiennent l’ennemi, il brûle toute sa ligne. Il occupe 3 places.": "Tenlo un paso detrás de tus {militia:p}: ellos frenan la línea y él la quema de un soplo. Ocupa 3 plazas de población.",
 };

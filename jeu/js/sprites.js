@@ -401,6 +401,46 @@ const IMAGES_CIV = {
       bateauPeche: 'morBateauPeche', trireme: 'morTrireme', grandNavire: 'morGrandNavire',
     },
   },
+  samourai: {
+    // Leurs bannières ont le bleu profond de l’indigo : tourné tel quel, il donnait un bordeaux.
+    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32, saturer: 1.5 },
+    batiments: {
+      towncenter: bati('assets/samourais/centre-ville.webp', 536, 529, 178.7, 239, 377),
+      barracks: bati('assets/samourais/caserne.webp', 552, 420, 184.0, 227, 269),
+      archery: bati('assets/samourais/archerie.webp', 570, 394, 190.0, 221, 252),
+      stable: bati('assets/samourais/ecurie.webp', 557, 404, 185.7, 233, 265),
+      siege: bati('assets/samourais/atelier-siege.webp', 530, 398, 176.7, 235, 257),
+      blacksmith: bati('assets/samourais/forge.webp', 422, 340, 140.7, 202, 213),
+      temple: bati('assets/samourais/temple.webp', 520, 415, 173.3, 224, 270),
+      house: bati('assets/samourais/maison.webp', 348, 301, 116.0, 172, 202),
+      mill: bati('assets/samourais/moulin.webp', 376, 310, 125.3, 169, 210),
+      lumbercamp: bati('assets/samourais/camp-bucherons.webp', 379, 302, 126.3, 168, 196),
+      miningcamp: bati('assets/samourais/camp-mineurs.webp', 377, 294, 125.7, 159, 192),
+      farm: bati('assets/samourais/ferme.webp', 353, 281, 117.7, 162, 177),
+      tower: bati('assets/samourais/tour-guet.webp', 366, 355, 122.0, 145, 270),
+      mur: bati('assets/samourais/mur.webp', 450, 204, 150.0, 225, 174),
+      portail: bati('assets/samourais/portail.webp', 321, 242, 107.0, 160, 210),
+      remparts: { ...bati('assets/samourais/remparts.webp', 1024, 2598, 341.3, 0, 0), surDemande: true, planche: 'samourai' },
+      port: bati('assets/samourais/port.webp', 453, 390, 151.0, 216, 258),
+      portSudEst: { ...bati('assets/samourais/port-sud-est.webp', 530, 431, 176.7, 263, 305), surDemande: true },
+      portEst: { ...bati('assets/samourais/port-est.webp', 469, 388, 156.3, 233, 260), surDemande: true },
+      portNordEst: { ...bati('assets/samourais/port-nord-est.webp', 532, 396, 177.3, 265, 213), surDemande: true },
+      portNord: { ...bati('assets/samourais/port-nord.webp', 452, 357, 150.7, 216, 222), surDemande: true },
+      portNordOuest: { ...bati('assets/samourais/port-nord-ouest.webp', 513, 393, 171.0, 207, 213), surDemande: true },
+      portOuest: { ...bati('assets/samourais/port-ouest.webp', 465, 345, 155.0, 181, 225), surDemande: true },
+      portSudOuest: { ...bati('assets/samourais/port-sud-ouest.webp', 526, 398, 175.3, 207, 272), surDemande: true },
+      champ: { ...bati('assets/samourais/champ.webp', 367, 250, 122.3, 174, 145), cases: 3 },
+      chantierGrand: { ...bati('assets/samourais/chantier-grand.webp', 486, 366, 162.0, 242, 213), cases: 3 },
+      chantierPetit: { ...bati('assets/samourais/chantier-petit.webp', 336, 254, 112.0, 163, 150), cases: 3 },
+    },
+    unites: {
+      villager: 'samVillager', militia: 'samMilitia', spearman: 'samSpearman', archer: 'samArcher',
+      crossbowman: 'samCrossbowman', horseArcher: 'samHorseArcher', scout: 'samScout', knight: 'samKnight',
+      champion: 'samChampion', priest: 'samPriest', ram: 'samRam', catapult: 'samCatapult',
+      pavoisier: 'samPavoisier', frondeur: 'samFrondeur', sapeur: 'samSapeur', hydra: 'samHydra',
+      bateauPeche: 'samBateauPeche', trireme: 'samTrireme', grandNavire: 'samGrandNavire',
+    },
+  },
 };
 /** civ → type → clé d'atlas. Table fixe : aucune chaîne fabriquée à chaque image dessinée. */
 const CLES_CIV = {};
@@ -750,7 +790,7 @@ const NOMS_DE_MODELES = { villager: 'ouvrier', militia: 'chevalier', triton: 'ho
  * l'identifiant du peuple sert d'adjectif ; ailleurs l'adjectif change de
  * place, et c'est la phrase entière qui se traduit.
  */
-const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen`, mort: (troupe) => txt`${troupe} des Sans-Repos` };
+const DU_PEUPLE = { solarien: (troupe) => txt`${troupe} solarien`, orque: (troupe) => txt`${troupe} gorvak`, mage: (troupe) => txt`${troupe} astréen`, boreen: (troupe) => txt`${troupe} boréen`, mort: (troupe) => txt`${troupe} des Sans-Repos`, samourai: (troupe) => txt`${troupe} kazéen` };
 const duPeuple = (troupe, civ) => (DU_PEUPLE[civ] ? DU_PEUPLE[civ](troupe) : `${troupe} ${civ}`);
 
 /**
@@ -949,6 +989,7 @@ const PLANCHES_ATTENTE = {
   mage: 'assets/troupes/attente-mage.webp',
   boreen: 'assets/troupes/attente-boreen.webp',
   mort: 'assets/troupes/attente-mort.webp',
+  samourai: 'assets/troupes/attente-samourai.webp',
 };
 const attentes = new Map();   // planche → { image, pret, perdue, troupes : clé de troupe → sprite }
 

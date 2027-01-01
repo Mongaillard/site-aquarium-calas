@@ -26,7 +26,7 @@ from PIL import Image
 RACINE = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 DOSSIER = os.path.join(RACINE, 'assets', 'teintures')
 # (Le soldat de chaque vignette : son modèle dit quelles fenêtres de couleur la teinture lui applique.)
-PEUPLES = [('atlante', 'militia'), ('solarien', 'solMilitia'), ('orque', 'orcMilitia'), ('mage', 'magMilitia'), ('boreen', 'norMilitia'), ('mort', 'morMilitia')]
+PEUPLES = [('atlante', 'militia'), ('solarien', 'solMilitia'), ('orque', 'orcMilitia'), ('mage', 'magMilitia'), ('boreen', 'norMilitia'), ('mort', 'morMilitia'), ('samourai', 'samMilitia')]
 COTE = 112
 
 TEINDRE = """

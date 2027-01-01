@@ -44,6 +44,8 @@ const OR = [
  */
 const CUIR = [{ teinte: [14, 40], satMin: 0.3, lumMin: 0.12, lumMax: 0.8, fondu: 0 }];
 const ETOFFE = [...OR, { teinte: [250, 304], satMin: 0.08, lumMin: 0.08, lumMax: 0.86, fondu: 0 }];
+// La laque rouge des Kazéens — leurs lames, leurs plaques —, avec l'or de ses bords. Leur peau commence à 15°.
+const LAQUE = { teinte: [344, 12], satMin: 0.38, lumMin: 0.08, lumMax: 0.62, fondu: 0 };
 // La fourrure grise, la maille et les casques des Boréens : tout ce qui est gris, comme l'acier des autres, d'une couleur un peu moins vive.
 const FOURRURE = { satMax: 0.12, fondu: 0.05, lumMin: 0.26, lumMax: 0.92, doux: 0.85 };
 const EN_FOURRURE = ['norVillager', 'norMilitia', 'norSpearman', 'norArcher', 'norCrossbowman', 'norChampion', 'norPriest', 'norPavoisier', 'norFrondeur', 'norSapeur'];
@@ -68,6 +70,10 @@ const FENETRES = {
   ...Object.fromEntries(EN_FOURRURE.map((m) => [m, []])),
   // Sans-Repos : pas d'or ; leurs os changent (OS).
   ...Object.fromEntries(['morVillager', 'morMilitia', 'morSpearman', 'morArcher', 'morCrossbowman', 'morHorseArcher', 'morScout', 'morKnight', 'morChampion', 'morPriest', 'morRam', 'morCatapult', 'morPavoisier', 'morFrondeur', 'morSapeur', 'morHydra'].map((m) => [m, []])),
+  // Kazéens : la laque et l'or ; leurs engins restent comme ils sont (la teinture n'y laissait que des taches).
+  ...Object.fromEntries(['samVillager', 'samMilitia', 'samSpearman', 'samArcher', 'samCrossbowman', 'samHorseArcher', 'samScout', 'samKnight',
+    'samChampion', 'samPriest', 'samPavoisier', 'samFrondeur', 'samSapeur', 'samHydra'].map((m) => [m, [LAQUE, ...OR]])),
+  samRam: [], samCatapult: [],
   // Astréens : l'étoffe violette, avec l'or de leurs galons.
   ...Object.fromEntries(['magVillager', 'magMilitia', 'magSpearman', 'magArcher', 'magCrossbowman', 'magHorseArcher', 'magScout', 'magKnight',
     'magChampion', 'magPriest', 'magPavoisier', 'magFrondeur', 'magSapeur', 'magHydra'].map((m) => [m, ETOFFE])),

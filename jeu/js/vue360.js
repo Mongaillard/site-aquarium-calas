@@ -77,7 +77,7 @@ const MODELES = {
 const BETES = { deer: 'cerf', doe: 'biche', pig: 'cochon' };
 const NAVIRES = { bateauPeche: 'bateau-peche', trireme: 'trireme', grandNavire: 'grand-navire' };
 /** Les peuples qui ont leur propre flotte ; les autres naviguent sur celle des Atlantes. */
-const FLOTTES = { boreen: { bateauPeche: 'nor-barque', trireme: 'nor-drakkar', grandNavire: 'nor-grand-drakkar' }, mort: { bateauPeche: 'mor-barque', trireme: 'mor-galere', grandNavire: 'mor-vaisseau' } };
+const FLOTTES = { boreen: { bateauPeche: 'nor-barque', trireme: 'nor-drakkar', grandNavire: 'nor-grand-drakkar' }, mort: { bateauPeche: 'mor-barque', trireme: 'mor-galere', grandNavire: 'mor-vaisseau' }, samourai: { bateauPeche: 'sam-barque', trireme: 'sam-jonque', grandNavire: 'sam-chateau-flottant' } };
 /** Ce que le décor a de couché : cuit dans le sol. Tout le reste s'y dresse. */
 const A_PLAT = new Set(['nenuphar', 'couvre', 'galet']);
 

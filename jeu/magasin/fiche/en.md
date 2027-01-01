@@ -43,13 +43,14 @@ Real-time strategy the way you loved it, made for your phone: you touch, you com
 
 Start with a village and a handful of workers. Gather wood, gold and food, build your city, advance through the ages, raise an army, and tear down the city across the map before it comes for yours.
 
-SIX PEOPLES
+SEVEN PEOPLES
 • The Atlanteans, people of the sea: white marble, blue roofs, fish-men and the Hydra.
 • The Solarians, people of the desert: ochre sandstone, camel riders and the Sphinx.
 • The Gorvaks, orcs of the marshes: bone and hide, wolves, war boars and the Troll.
 • The Astreans, mages of the stars: white towers, purple roofs, lightning and the Dragon.
 • The Boreans, warriors of the far North: longhouses, longships, war bears and the Frost Giant.
 • The Restless, army of the dead: skeletons by the dozen, specters and the Bone Dragon.
+• The Kazeans, samurai of the cherry trees: the first strike decides, and a long dragon follows.
 Each has its own buildings, troops and way of playing.
 
 EACH WITH ITS OWN POWER
@@ -59,6 +60,7 @@ EACH WITH ITS OWN POWER
 • The Stardust of the Astreans: star shower, dome against arrows, portal from one end of the map to the other.
 • The Great Freeze of the Boreans: water turns to ice, and your army walks across.
 • The Rising of the Restless: the dead climb out of the ground where you tap.
+• The Petal Wind of the Kazeans: arrows get lost in it, and your swords strike harder.
 
 FIVE MAPS, FIVE CLIMATES
 • The Tropical Islands: a vast archipelago, palm trees, lagoons full of fish.
@@ -70,14 +72,14 @@ AND YOUR OWN
 • Play on it against the computer, or build in peace in the sandbox: every age unlocked, a full stockpile, no opponent.
 
 A LIVING WORLD
-• Forests, lakes and coasts, herds of deer to hunt, pigs to capture, shoals of fish to net, sparrows that take flight as you approach.
+• Herds of deer to hunt, pigs to capture, shoals of fish to net, sparrows that take flight as you approach.
 • A port, fishing boats, triremes and great warships that land your troops on the far shore.
 • Buildings and soldiers sculpted one by one, shadows and armor included.
 
 WALLS AROUND YOUR CITY
 • Draw your wall with a fingertip, from shore to shore or all around the village.
 • Set a gate in it: it opens for your people and stays shut to the enemy.
-• Raise watchtowers along the line, and hold fast when the rams close in.
+• Raise watchtowers along the line.
 
 MADE FOR YOUR THUMB
 • Drag a building up from the bottom of the screen and drop it right on the ground: the nearest workers get to it.
@@ -98,7 +100,6 @@ GAMES THAT FIT YOUR DAY
 AND BETWEEN GAMES
 • A story campaign, “The Far Shore”, and a new challenge every day.
 • Ten leagues to climb, troops to upgrade, chests earned by playing.
-• Collections, a coat of arms to design, colors for your army.
 
 NO STRINGS ATTACHED
 • Free, with no ads. Plays offline, anywhere.
@@ -116,5 +117,5 @@ In English, French and Spanish.
 2. Circle it in 360°
 3. Take to the sea
 4. Lead your army
-5. Six peoples, six ways to play
+5. Seven peoples, seven ways to play
 6. Five maps, five climates
