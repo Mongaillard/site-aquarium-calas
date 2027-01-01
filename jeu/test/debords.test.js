@@ -33,7 +33,7 @@ console.log('--- Le relevé ---');
     n++; const t = BUILDING_TYPES[type].size;
     if (x < -2 || y < -2 || x > t + 1 || y > t + 1 || (x >= 0 && y >= 0 && x < t && y < t)) { mal++; console.log('   ', peuple, type, x, y); }
   }
-  check('les sept peuples y sont, chaque case touche son bâtiment sans être dans son emprise', Object.keys(DEBORDS).length === 6 && n > 60 && !mal, `${n} cases`);
+  check('les sept peuples y sont, chaque case touche son bâtiment sans être dans son emprise', Object.keys(DEBORDS).length === 7 && n > 60 && !mal, `${n} cases`);
   const pleins = Object.entries(DEBORDS).flatMap(([p, B]) => Object.entries(B).filter(([type, L]) => {
     const t = BUILDING_TYPES[type].size, s = new Set(L.map(String)); let libres = 0;
     for (let y = -1; y <= t; y++) for (let x = -1; x <= t; x++) if ((x < 0 || y < 0 || x === t || y === t) && !s.has(`${x},${y}`)) libres++;

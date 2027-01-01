@@ -229,7 +229,9 @@ console.log('\n--- Les cours ---');
     const size = BUILDING_TYPES[type].size, frange = (ax / l) * largeur - (size * TILE) / 2 - debordImage(type, size);
     lus++;
     // (Les Sans-Repos : la Nécropole est plus étroite que les autres capitales, et le bout du terrain de tir ne porte que des cailloux et des touffes d'herbe.)
-    const [mini, maxi] = image.includes('/morts/') ? [type === 'towncenter' ? -14.5 : -5, 10.5] : [/orques|mages|boreens|samourais/.test(image) ? -5 : 0, 8];
+    // (Les Kazéens bâtissent en hauteur : leur château et leur forge sont plus étroits encore ; la marge y est large, jamais courte.)
+    const etroit = image.includes('/samourais/') ? { towncenter: -16.5, blacksmith: -12 }[type] ?? -6 : image.includes('/morts/') ? (type === 'towncenter' ? -14.5 : -5) : /orques|mages|boreens/.test(image) ? -5 : 0;
+    const [mini, maxi] = [etroit, image.includes('/morts/') ? 10.5 : 8];
     if (frange < mini || frange > maxi) accord = false;
   }
   // (Le port solarien a la même assise ; ce qui dépasse, chez lui, ce sont ses palmes, en l'air, et leur ombre.)

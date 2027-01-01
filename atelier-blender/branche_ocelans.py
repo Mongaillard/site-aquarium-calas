@@ -105,8 +105,8 @@ change('README.md','les Sans-Repos et les Kazéens ont tout à eux','les Sans-Re
 TT="'boreen', 'mort', 'samourai']"; NT="'boreen', 'mort', 'samourai', 'ocelan']"
 change('test/da-troupes.test.js',"Boréens, Sans-Repos et Kazéens : seize","Boréens, Sans-Repos, Kazéens et Océlans : seize"); change('test/da-troupes.test.js',TT,NT,9); change('test/da-troupes.test.js','.size === 96','.size === 112'); change('test/da-troupes.test.js','des sept peuples','des huit peuples')
 change('test/langues-fiches.test.js',"TROUPES.length + 6","TROUPES.length + 7"); change('test/langues-fiches.test.js',TT,NT)
-change('test/debords.test.js',TT,NT,9); change('test/debords.test.js',"les sept peuples y sont","les huit peuples y sont")
-change('test/devant.test.js','des sept peuples','des huit peuples'); change('test/da-desert.test.js','/orques|mages|boreens|samourais/','/orques|mages|boreens|samourais|ocelans/',9)
+change('test/debords.test.js',TT,NT,9); change('test/debords.test.js',"les sept peuples y sont","les huit peuples y sont"); change('test/debords.test.js','Object.keys(DEBORDS).length === 7','Object.keys(DEBORDS).length === 8')
+change('test/devant.test.js','des sept peuples','des huit peuples'); change('test/da-desert.test.js','/orques|mages|boreens/','/orques|mages|boreens|ocelans/',9)
 change('test/boreens.test.js',"'atlante,solarien,orque,mage,boreen,mort,samourai'","'atlante,solarien,orque,mage,boreen,mort,samourai,ocelan'")
 change('test/da-desert.test.js','accord && lus === 91','accord && lus === 104'); change('test/simulation.test.js','faites.length === 128','faites.length === 147')
 change('test/reglages-integration.test.js','les huit planches d’attente','les neuf planches d’attente'); change('test/reglages-integration.test.js','planches.length === 8 &&','planches.length === 9 &&')
