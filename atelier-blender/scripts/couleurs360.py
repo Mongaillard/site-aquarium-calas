@@ -78,8 +78,9 @@ def retouche(nom,D,sortie=None,qualite=88,cote=256,seuil=13.,pic=24.,aire=14):
     if not nb: return 0
     bon=i[(nd.maximum(d,la,i)>pic)&(nd.sum(vu,la,i)>=aire)&(nd.maximum(nd.distance_transform_edt(la>0),la,i)>=2)]      # (un filet d'un point de large est un bord mal visé, pas une tache)
     if not len(bon): return 0
+    dit_=os.environ.get('BAVARD') and print('plaques (cases) :',sorted((int(x) for x in nd.sum(vu,la,bon)),reverse=True),flush=True)
     k=nd.binary_dilation(np.isin(la,bon),iterations=2)&vu; q=lambda x:x[tuple(nd.distance_transform_edt(~vu,return_distances=False,return_indices=True))]; z=lambda x:nd.zoom(x,p,order=1,mode='nearest',grid_mode=True); K=z(np.clip(nd.gaussian_filter(q(k*1.),1.)*1.6,0,1))[...,None]; but=np.stack([z(q(f(T,.6))[...,e]) for e in range(3)],2)
-    g=img[...,:3].mean(2); grain=np.clip(g-nd.gaussian_filter(g,2.),-16,16)[...,None]*.5; B=(but[...,2]-np.maximum(but[...,0],but[...,1]))/np.maximum(but.max(-1),40.); camp=pt[...,3][vu&(pt[...,3]<200)]; a=np.where(B>.42,np.median(camp) if len(camp)>20 else 255.,255.)[...,None]
+    g=img[...,:3].mean(2); grain=np.clip(g-nd.gaussian_filter(g,2.),-16,16)[...,None]*.5; B=(but[...,2]-np.maximum(but[...,0],but[...,1]))/np.maximum(but.max(-1),40.); camp=pt[...,3][vu&(pt[...,3]<200)]; a=np.where(B>.17,np.median(camp) if len(camp)>20 else 255.,255.)[...,None]
     img[...,:3]=img[...,:3]*(1-K)+(but+grain)*K; img[...,3:]=np.where(K>.5,a,img[...,3:]); Image.fromarray(np.clip(img,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return len(bon)
 def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote,gestes=GESTES+('mort',)*(ENGIN(nom) or nom in GRANDES)); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
@@ -112,8 +113,8 @@ if __name__=='__main__':
     if os.environ.get('REPEINT'):     # REPEINT=<os de la tête> : un géant repeint d'après ses planches (nor-geant : 18)
         for nom in sys.argv[1:]: repeint(nom,D,int(os.environ['REPEINT']),os.environ.get('ESSAI')); print(nom,'repeint',flush=True)
         sys.exit()
-    if os.environ.get('PLAQUES'):     # PLAQUES=1 : les taches compactes que les planches ne montrent pas (un tapis de selle pris dans les poils)
-        for nom in sys.argv[1:]: print(nom,'plaques reprises :',retouche(nom,D,os.environ.get('ESSAI')),flush=True)
+    if os.environ.get('PLAQUES'):     # PLAQUES=1 (AIRE=14 : la plus petite, en cases ; BAVARD=1 les compte) : les taches compactes que les planches ne montrent pas (un tapis de selle pris dans les poils)
+        for nom in sys.argv[1:]: print(nom,'plaques reprises :',retouche(nom,D,os.environ.get('ESSAI'),aire=int(os.environ.get('AIRE','14'))),flush=True)
         sys.exit()
     if os.environ.get('LUEURS'):      # LUEURS=1 : la lumière verte entre les planches d'un cercueil
         for nom in sys.argv[1:]: print(nom,'lueurs rendues, part de la peinture :',rend_lueurs(nom,D,os.environ.get('ESSAI')),flush=True)

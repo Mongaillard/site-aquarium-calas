@@ -106,13 +106,14 @@ def toits(R,noms=('tuiles','bardeaux'),pas=.025):
         t=Delaunay(u).simplices; e1,e2=u[t[:,1]]-u[t[:,0]],u[t[:,2]]-u[t[:,0]]; s_=e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]; t=t[np.abs(s_)>1e-7]; s_=s_[np.abs(s_)>1e-7]; t=np.where((s_>0)[:,None],t,t[:,::-1]); N=len(u); w=np.arange(m); v=(w+1)%m; zu=haut(u); D=c+np.concatenate([u,u])@B.T+np.concatenate([zu,zu-ep])[:,None]*n; T=np.concatenate([t,t[:,::-1]+N,np.stack([w,w+N,v],1),np.stack([v,w+N,v+N],1)])
         j=sorted(b for b in set(R.blocs.values()) if b<1000).index(R.blocs[i]); f=.006; a,b=semis(X,q.T,.0045); v=(X[a]*b[...,None]).sum(1)-c; g=np.floor((v@B-lo)/f).astype(int); Z=np.full((np.array(k.shape)*pas/f).astype(int)+2,-9.); np.maximum.at(Z,tuple(g.T),v@n); Z=np.where(Z<-8,nd.maximum_filter(Z,3),Z); u=(np.stack(np.indices(Z.shape),-1)+.5)*f+lo; e_=haut(u.reshape(-1,2)).reshape(Z.shape); d=np.clip(e_-Z,0,ep); l=(1+sum(x*x for x in np.gradient(nd.gaussian_filter(d,1.),f)))**-.5*(1-.6*np.clip((nd.gaussian_filter(d,.7)-.35*ep)/(.6*ep),0,1)); l=np.where(Z>-8,l,.3)**1.5; l/=l[Z>-8].mean(); L.append((q,q.T,q.Y,dict(i=i,c=c,B=B,n=n,lo=lo,pas=f,e=e_,l=l,crete=c+u[Z>-8]@B.T+Z[Z>-8][:,None]*n))); q.T=T; q.Y=np.concatenate([D[None],applique_(R.os['piece',f'piece{j}'][1:,:3],D)]).astype('f4')
     return L
+def en_loques(R): return getattr(R,'sorte','')=='creature' or R.nom.startswith('mor-') and getattr(R,'sorte','')!='engin'
 def leger(R,facettes=4000,plafond=45,h=None,bavard=dit):
     """la forme légère, ses points suivis et ses os. Rend un objet M : V,T,N (pose de base), W,B,noms, piece (à quelle peau est chaque facette)…"""
     vrais=toits(R)
     grand=float(max(np.ptp(np.concatenate([q.Y[0] for q in R.pieces if not q.outil]),0))); engin=getattr(R,'sorte','')=='engin'; h=h or max(.0048,grand/(420 if engin else 520)); comble=max(COMBLE,1.9*h)      # (un navire n'a pas besoin du grain d'un visage)
     TOUT=np.concatenate([q.Y for q in R.pieces],1); d=0
     for q in R.pieces: q.debut=d; d+=q.Y.shape[1]; q.Y=TOUT[:,q.debut:d]
-    if getattr(R,'sorte','')=='creature':      # (une aile en loques : ses lambeaux se découpent sur le ciel, ses trous sont de vrais trous)
+    if en_loques(R):      # (une aile en loques, la peau d'un cheval mort, une robe de spectre : leurs lambeaux se découpent sur le ciel, leurs trous sont de vrais trous)
         from cuisson360 import perce
         for q in R.pieces: q.seme=perce(q,h*.7) if not q.outil and q.genre=='maille' else None
     G=familles(R); F=[[i for i in G if G[i]==g] for g in dict.fromkeys(G.values())]; outils=sorted({q.outil for q in R.pieces if q.outil}); ts=list(range(1,R.n)); peaux=[]; cote=jambes(R,TOUT)
