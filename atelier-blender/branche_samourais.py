@@ -30,7 +30,7 @@ for c,n in B.items():
     b=M.get(n,f"bati('assets/samourais/{n}.webp', 1, 1, 1, 0, 0)")
     L.append(f"      {c}: "+(f"{{ ...{b}, cases: 3 }}," if c.startswith(('champ','chantier')) else f"{{ ...{b}, surDemande: true }}," if c.startswith('port') and c not in('port','portail') else b+','))
     if c=='portail': L.append(f"      remparts: {{ ...{M.get('remparts','bati()')}, surDemande: true, planche: 'samourai' }},")
-u=[f"{t}: '{sam(t)}'" for t in T]; bloc="  samourai: {\n    batiments: {\n"+'\n'.join(L)+"\n    },\n    unites: {\n"+'\n'.join('      '+', '.join(u[i:i+4])+',' for i in range(0,19,4))+"\n    },\n  },\n"
+u=[f"{t}: '{sam(t)}'" for t in T]; bloc="  samourai: {\n    // Leurs bannières ont le bleu profond de l’indigo : tourné tel quel, il donnait un bordeaux.\n    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32, saturer: 1.5 },\n    batiments: {\n"+'\n'.join(L)+"\n    },\n    unites: {\n"+'\n'.join('      '+', '.join(u[i:i+4])+',' for i in range(0,19,4))+"\n    },\n  },\n"
 s=lire('js/sprites.js'); i=s.index('const IMAGES_CIV = {'); j=s.index('\n};',i)+1; E['js/sprites.js']=s[:j]+bloc+s[j:]
 change('js/sprites.js',"mort: (troupe) => txt`${troupe} des Sans-Repos` }","mort: (troupe) => txt`${troupe} des Sans-Repos`, samourai: (troupe) => txt`${troupe} kazéen` }")
 apres('js/sprites.js',"  mort: 'assets/troupes/attente-mort.webp',\n","  samourai: 'assets/troupes/attente-samourai.webp',\n")

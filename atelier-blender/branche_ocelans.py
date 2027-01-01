@@ -30,7 +30,7 @@ for c,n in B.items():
     b=M.get(n,f"bati('assets/ocelans/{n}.webp', 1, 1, 1, 0, 0)")
     L.append(f"      {c}: "+(f"{{ ...{b}, cases: 3 }}," if c.startswith(('champ','chantier')) else f"{{ ...{b}, surDemande: true }}," if c.startswith('port') and c not in('port','portail') else b+','))
     if c=='portail': L.append(f"      remparts: {{ ...{M.get('remparts','bati()')}, surDemande: true, planche: 'ocelan' }},")
-u=[f"{t}: '{jun(t)}'" for t in T]; bloc="  ocelan: {\n    batiments: {\n"+'\n'.join(L)+"\n    },\n    unites: {\n"+'\n'.join('      '+', '.join(u[i:i+4])+',' for i in range(0,19,4))+"\n    },\n  },\n"
+u=[f"{t}: '{jun(t)}'" for t in T]; bloc="  ocelan: {\n    // Leurs bannières ont un bleu profond : tourné tel quel, il donnait un bordeaux.\n    recolorage: { teinte: [200, 255], vers: 0, satMin: 0.32, saturer: 1.5 },\n    batiments: {\n"+'\n'.join(L)+"\n    },\n    unites: {\n"+'\n'.join('      '+', '.join(u[i:i+4])+',' for i in range(0,19,4))+"\n    },\n  },\n"
 s=lire('js/sprites.js'); i=s.index('const IMAGES_CIV = {'); j=s.index('\n};',i)+1; E['js/sprites.js']=s[:j]+bloc+s[j:]
 change('js/sprites.js',"samourai: (troupe) => txt`${troupe} kazéen` }","samourai: (troupe) => txt`${troupe} kazéen`, ocelan: (troupe) => txt`${troupe} océlan` }")
 apres('js/sprites.js',"  samourai: 'assets/troupes/attente-samourai.webp',\n","  ocelan: 'assets/troupes/attente-ocelan.webp',\n")
