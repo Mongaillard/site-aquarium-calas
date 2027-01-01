@@ -14,7 +14,7 @@ def R_(g): return np.random.default_rng(int(g) if g==int(g) else int(abs(g)*977)
 def nz_(a): return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
 def ar(*p): return np.array(p,float)
 # La maquette de la vue à 360° (maquette.py) se tient plus loin de l'œil et doit rester légère : moins de lames, plus larges ; des pierres à six faces ; des cordes en simples anneaux
-LEGER='maquette' in sys.argv[0]; GARDE={'palmes':.34,'sous':.10,'gerbe':.50,'faite':.50,'plante':.50,'tige':.5,'mousse':.10,'frange':.30,'lierre':.26,'fleur':.6,'botte':.4,'mais':.55,'fcourge':.6,'poisson':1.,'pale':1.}
+LEGER='maquette' in sys.argv[0]; GARDE={'palmes':.42,'sous':.12,'gerbe':.50,'faite':.50,'plante':.50,'tige':.5,'mousse':.10,'frange':.30,'lierre':.26,'fleur':.6,'botte':.4,'mais':.55,'fcourge':.6,'poisson':1.,'pale':1.}
 # ======== les matières
 def _attr(t,n,s='Fac'): a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name=n; return a.outputs[s]
 def _mul(t,k,c): return mixc(t,1.,k,c,'MULTIPLY')
@@ -166,7 +166,7 @@ def rochers_o(P,g=0):
     """des rochers arrondis, fendus, moussus : (x, y, taille)"""
     O=[]
     for i,(x,y,s) in enumerate(P):
-        q=R_(5200+g*37+i); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=2 if LEGER else 4 if s>.2 else 3,radius=1); p=np.array([v.co[:] for v in bm.verts]); fs=[tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); a=q.uniform(0,tau); o_=float(q.uniform(0,90)); D=nz_(q.normal(size=(16,3))*(1,1,.8)); k=q.uniform(.68,.90,16); d=np.maximum(p@D.T,.05); m=-np.log(np.exp(-40*np.concatenate([k/d,np.ones((len(p),1))],1)).sum(1))/40; H=float(q.uniform(.80,1.05)); vs=[]
+        q=R_(5200+g*37+i); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=(3 if s>.16 else 2) if LEGER else 4 if s>.2 else 3,radius=1); p=np.array([v.co[:] for v in bm.verts]); fs=[tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); a=q.uniform(0,tau); o_=float(q.uniform(0,90)); D=nz_(q.normal(size=(16,3))*(1,1,.8)); k=q.uniform(.68,.90,16); d=np.maximum(p@D.T,.05); m=-np.log(np.exp(-40*np.concatenate([k/d,np.ones((len(p),1))],1)).sum(1))/40; H=float(q.uniform(.80,1.05)); vs=[]
         for v,e in zip(p,m): e=e*(1+.05*perlin.noise(V(v*2.0)+V((o_,0,0)))+.022*perlin.noise(V(v*7))); w=v*e*np.array((1.10,.88,H))*s*1.1; vs.append((x+w[0]*cos(a)-w[1]*sin(a),y+w[0]*sin(a)+w[1]*cos(a),s*H*.40+w[2]))
         O.append(en_pierre(objet('roc',vs,fs,X.pierre,True),PIERRE*q.uniform(.85,1.25),q.uniform(.35,.72)))
     return O
@@ -181,7 +181,7 @@ def lames(nom,P,D,N,L_,W,C,courbe=0.,vrille=0.,mat=None,n=7,profil=None,pli=.25,
     P,D,N=[np.asarray(a,float).reshape(-1,3) for a in(P,D,N)]; k=len(P)
     if not k: return []
     if LEGER:
-        q=GARDE.get(nom,.5) if k>12 else 1.; m=max(8,int(k*q)) if k>12 else k; ix=np.sort(R_(k).permutation(k)[:m]); s_=lambda a:np.asarray(a,float)[ix] if np.ndim(a) and len(np.asarray(a))==k and m<k else a; P,D,N=[a_[ix] if len(a_)==k else a_ for a_ in(P,D,N)]; L_,W,C,courbe,vrille,C2=s_(L_),s_(W),s_(C),s_(courbe),s_(vrille),(None if C2 is None else s_(C2)); W=np.asarray(W,float)*(k/m)**.62; k=m; n=3 if n<9 else 4; nom='brins'
+        q=GARDE.get(nom,.5) if k>12 else 1.; m=max(8,int(k*q)) if k>12 else k; ix=np.minimum(((np.arange(m)+R_(k).uniform(0,1,m))*k/m).astype(int),k-1); s_=lambda a:np.asarray(a,float)[ix] if np.ndim(a) and len(np.asarray(a))==k and m<k else a; P,D,N=[a_[ix] if len(a_)==k else a_ for a_ in(P,D,N)]; L_,W,C,courbe,vrille,C2=s_(L_),s_(W),s_(C),s_(courbe),s_(vrille),(None if C2 is None else s_(C2)); W=np.asarray(W,float)*(k/m)**.62; k=m; n=3 if n<9 else 4; nom='brins'
     f=lambda a:np.broadcast_to(np.asarray(a,float).reshape(-1,1,1) if np.ndim(a) else np.full((1,1,1),float(a)),(k,1,1)); d=nz_(D); N=nz_(N-d*(N*d).sum(1,keepdims=True)); X_=np.cross(N,d); T=np.linspace(0,1,n); pr=profil or (lambda t:np.where(t<.35,.50+.50*np.sin(np.clip(t/.35,0,1)*pi/2),np.cos(np.clip((t-.35)/.65,0,1)**1.5*pi/2)**.80)); w=np.maximum(pr(T),.04)[None,:,None]; t=T[None,:,None]
     S_=P[:,None]+d[:,None]*f(L_)*(t-.12*f(courbe)**2*t**3)-N[:,None]*f(L_)*f(courbe)*t**2+X_[:,None]*f(L_)*f(vrille)*t**2; W_=f(W)*w; G_=S_-X_[:,None]*W_-N[:,None]*W_*pli; H_=S_+X_[:,None]*W_-N[:,None]*W_*pli; vs=np.stack([G_,S_,H_],2).reshape(-1,3); o=(np.arange(k)*3*n)[:,None,None]; i=np.arange(n-1)[None,:,None]*3+o; q=np.concatenate([i,i+1,i+4,i+3],2).reshape(-1,4); q2=q+1; fs=np.concatenate([q,q2]).tolist()
     C=np.asarray(C,float); C=np.broadcast_to(C,(k,3))[:,None]*(pied+(1-pied)*np.clip((T-ombre[0])/(ombre[1]-ombre[0]),0,1)+(bout-1)*np.clip((T-.55)/.45,0,1))[None,:,None]

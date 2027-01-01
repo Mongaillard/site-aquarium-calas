@@ -70,6 +70,8 @@ def port_o(vent=0.,g=440):
     # l'autel du feu, la vie du quai
     O+=autel_feu((2.42,2.02,H-.02),g+50)+sechoir_o((2.62,-.32,H),.14,1.70,1.32,g)+panier_poissons((2.30,-1.02,H),.29,.32,g)+panier_poissons((1.66,-1.08,H),.26,.28,g+1)+jarre_o((.92,.75,H),.21,.50,0)+jarre_o((1.22,.42,H),.17,.40,1)+panier_o((.82,.25,H),.23,.26,'mais',g)+jarre_o((-3.34,-.55,H),.22,.52,1)+panier_o((-3.36,.05,H),.24,.28,'feuilles',g+1)+corde_lovee((-2.20,-1.95,H-.02),.22,g)+corde_lovee((1.25,-1.98,H-.02),.20,g)+panier_poissons((2.35,-3.05,H-.03),.26,.28,g+2)+jarre_o((2.60,-3.50,H-.03),.16,.38,0)+grume_o((-3.20,-1.22,H+.16),(-2.35,-1.30,H+.16),.15,g)
     for s in(-1,1): O+=banniere_o((s*2.95+s*.12,-4.60,H-.05),2.75,.56,1.65,0,g+s)+brasero_o((s*1.62,-2.27+.02,H-.02),.90,.30,.20,g+20+s,9)
+    # deux étendards tournés vers chaque flanc : de l'est et de l'ouest, ceux des jetées se présentent par la tranche
+    O+=au_dos(g+36,lambda:[q for s in(-1,1) for i,(y,h) in enumerate(((-1.28,2.75),(.42,2.55))) for q in banniere_o((s*3.58,y,H-.03),h,.58,1.62,s*G,g+40+i+s)])
     # les pirogues amarrées
     c,D=pirogue_o(2.85,.80,g+2,True,.30,.26); B_+=ici(D+[q for q in pagaie_o((.05,.9,.33),(.10,-1.,.02),1.3)]+panier_o((0,-.15,.10),.20,.22,'mais',g+4),(.10,-3.55,.02),.20,1.12)+[tube('am',[(-.25,-2.35,H+.02),(-.10,-2.44,.38),(-.18,-2.62,.52)],.022,X.corde,res=2)]
     # la jungle au bord

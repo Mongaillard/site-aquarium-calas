@@ -401,13 +401,13 @@ def ferme(etape=3,g=420):
         a,b=ar(*a,0),ar(*b,0); L_=float(np.linalg.norm(b-a)); n=max(2,round(L_/.62)); d=(b-a)/L_
         for i in range(n+1): p=a+d*L_*i/n; O+=perche(tuple(p),tuple(p+ar(0,0,.50+R.normal(0,.04))),.040,X.boisb_)
         O+=[y for z in(.18,.38) for i in range(n) for y in perche(tuple(a+d*L_*(i-.08)/n+ar(0,0,z+R.normal(0,.02))),tuple(a+d*L_*(i+1.08)/n+ar(0,0,z+R.normal(0,.02))),.026,X.boisb_)]+rochers_o([(*(a+d*L_*u+ar(d[1],-d[0],0)*.10)[:2],R.uniform(.06,.12)) for u in R.uniform(0,1,int(L_/.4))],g+k)
-    if etape==0: O+=[y for x,y_ in((-s*.98,-s*.98),(s*.98,-s*.98),(s*.98,s*.98),(-s*.98,s*.98)) for y in perche((x,y_,0),(x,y_,.75),.04,X.boisb_)]+perche((.55,-.35,.02),(.95,.25,1.05),.036,X.boisb_)+panier_o((.15,.35,.05),.24,.26,'mais',g)+banniere_o((-s-.05,s-.35,0),2.1,.46,1.15,0,g+2,False)
+    if etape==0: O+=[y for x,y_ in((-s*.98,-s*.98),(s*.98,-s*.98),(s*.98,s*.98),(-s*.98,s*.98)) for y in perche((x,y_,0),(x,y_,.75),.04,X.boisb_)]+perche((.55,-.35,.02),(.95,.25,1.05),.036,X.boisb_)+panier_o((.15,.35,.05),.24,.26,'mais',g)
     else:
         O+=cour((1.25,1.75),1.5,1.15,g+3)+grenier_o(.45,2.15,1.30,2.40,g+5)+ici(tenture_o(.50,1.05,.14,True,g+6,.03,.15,r=.034),(2.15+.12,1.85,1.66),G)+ici(tenture_o(.46,.95,.14,True,g+7,.03,.14,r=.034),(.75,1.30-.13,1.66))+au_dos(g+31,lambda:ici(tenture_o(.50,1.05,.14,True,g+13,.03,.15,r=.034),(1.3,2.53,1.66),pi)); ep=ici(mannequin_o((0,0,0),0,1),(1.05,-.62,.05),.22,1.02); O+=ep+[rond('chapeau',(1.05,-.62,1.66),[(.30,0),(.28,.03),(.14,.09),(.10,.20),(.001,.24)],X.osier,20)]
         O+=panier_o((.02,1.02,.04),.24,.28,'mais',3)+jarre_o((2.52,1.02,.02),.19,.44,0)
         if etape==3: O+=banniere_o((-s-.30,s-.10,0),2.7,.54,1.55,0,g+1)+panier_o((1.55,-1.85,.04),.28,.30,'mais',4)+panier_o((2.15,-2.05,.04),.26,.28,'courge',5)+[k for i,(x,y) in enumerate(((1.55,-2.35),(1.95,-1.55),(2.30,-1.65))) for k in courge((x,y,.03),.15,i)]
     O+=massif((3.25,1.35,0),.62,g+1,2 if etape else 1)+massif((-3.20,-1.75,0),.42,g+2,0)+massif((.45,-3.30,0),.42,g+3,1)+massif((3.05,2.65,0),.70,g+4,1)+massif((-3.05,2.95,0),.50,g+5,0)+rochers_o([(-3.35,1.2,.20),(3.30,-.8,.18),(-1.2,-3.40,.15)],g)
-    if etape==3: O+=bananier((-3.05,-.15,0),1.7,g+9,7)[:0]
+    if etape<3: O+=au_dos(g+35,lambda:banniere_o((-s-.30,s-.10,0),2.7,.54,1.55,0,g+1))   # (l'étendard de la ferme est planté dès le premier labour)
     return O+sol_o((3.80,3.60),g,.87,lambda x,y:abs(x-al)<.4 and y<-2.8,46,30)
 # ============ LES CHANTIERS
 def echafaud_o(x0,x1,y,h,n=3,sens=-1,g=1):
