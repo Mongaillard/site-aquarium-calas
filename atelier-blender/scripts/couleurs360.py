@@ -8,8 +8,8 @@ from regarde360 import lit,pose; from dessin360 import regard,trame,SOLEIL; from
 BASE=f'{os.path.dirname(os.path.dirname(os.path.abspath(__file__)))}/../jeu/assets'
 ENGIN=lambda nom:any(x in nom for x in('belier','catapulte','lance-rocs','canon'))
 GRANDES=('hydre','mor-dragon','mage-dragon','sam-dragon','jun-serpent','sol-chacal','sol-sphinx'); GESTES=('marche','repos','attaque','touche','construire','porter','bois')
-def releve_(m,nom,K=4,cote=256,gestes=GESTES,note=None):
-    """(voulu, peint, combien, clartés voulues : leur carré) par case de la peinture (cote × cote) : ce que montrent les planches là où le modèle montre cette case, la lumière du jeu retirée ; note(cases, couleurs) : à qui veut les voir une à une"""
+def releve_(m,nom,K=4,cote=256,gestes=GESTES,note=None,camp=None):
+    """(voulu, peint, combien, clartés voulues : leur carré) par case de la peinture (cote × cote) : ce que montrent les planches là où le modèle montre cette case, la lumière du jeu retirée ; note(cases, couleurs) : à qui veut les voir une à une ; camp : un tableau où compter les fois où la planche y marque l'étoffe du camp (opacité paire)"""
     t=json.load(open(f'{BASE}/troupes/{nom}.json'))['clips']; img=m['image'].astype(float); h_,l_=img.shape[:2]; V=np.zeros((cote*cote,3)); H=V.copy(); C=np.zeros(cote*cote); Q=C.copy(); s=2
     for g in gestes:
         if g not in m['r']['gestes'] or g not in t: continue
@@ -23,6 +23,7 @@ def releve_(m,nom,K=4,cote=256,gestes=GESTES,note=None):
                 T=m['T'][F[v]]; b=W[v]; a=(no[T]*b[...,None]).sum(1); a/=np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9); jour=.66+.54*np.maximum(a@SOLEIL,0)+.06*a[:,1]; uv=(m['uv'][T]*b[...,None]).sum(1); x=np.clip((uv[:,0]*l_).astype(int),0,l_-1); y=np.clip((uv[:,1]*h_).astype(int),0,h_-1)
                 voulu=np.stack([nd.zoom(q[...,e],s,order=1,mode='nearest',grid_mode=True) for e in range(3)],2).reshape(-1,3)[v]/jour[:,None]; r=(y*cote//h_)*cote+x*cote//l_
                 if note: note(r,voulu)
+                if camp is not None: camp+=np.bincount(r,(q[...,3]%2==0).repeat(s,0).repeat(s,1).ravel()[v],cote*cote)
                 for e in range(3): V[:,e]+=np.bincount(r,voulu[:,e],cote*cote); H[:,e]+=np.bincount(r,img[y,x,e],cote*cote)
                 C+=np.bincount(r,minlength=cote*cote); Q+=np.bincount(r,np.minimum(voulu.mean(1),255)**2,cote*cote)
     return V,H,C,Q
@@ -87,9 +88,12 @@ def peigne(nom,D,sortie=None,qualite=88,garde=.4,seuil=9.):
     I=Image.open(f'{D}/{nom}.webp').convert('RGBA'); img=np.asarray(I).astype(float); g=img[...,:3].mean(2); m=np.stack([nd.median_filter(img[...,e],5) for e in range(3)],2); vif_=(m.max(2)-m.min(2))/np.maximum(m.max(2),1); r=g-nd.median_filter(g,5); grain=np.sqrt(nd.gaussian_filter(np.clip(r,-60,60)**2,3.))
     k=np.clip((grain-seuil)/6,0,1)*np.clip((.30-vif_)/.08,0,1)*(img[...,3]>=215); k=nd.gaussian_filter(k,1.)[...,None]*(1-garde); img[...,:3]=img[...,:3]*(1-k)+m*k
     Image.fromarray(img.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((k>.3).mean()),3)
+def vus_propres(V,H,C,camp,peint,ecart=.05):
+    """les points de peinture bien vus sur les planches. Au bord d'une étoffe du camp, un point de peau tombe une fois sur deux sur le bleu du pagne (le modèle léger n'a pas tout à fait le contour de l'image) : la correction teignait la cuisse du troll en bleu. Un point qui n'est pas de l'étoffe du camp et que les planches voient nettement plus bleu que sa propre peinture ne témoigne donc pas ; sauf s'il est déjà bleu, mais terne (le drap sombre de jun-gardien)"""
+    part=lambda z:z[:,2]/np.maximum(z.sum(1),1e-6); return np.nonzero(peint&(C>=2)&(camp|(part(V)-part(H)<ecart)|(H[:,2]>=H[:,:2].max(1))))[0]
 def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote,gestes=GESTES+('mort',)*(ENGIN(nom) or nom in GRANDES)); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
-    L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); E=np.concatenate([E,places_({**m,'P':m['no']},cote)[1]*1.2],1) if ENGIN(nom) or nom in GRANDES else E; vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
+    L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); E=np.concatenate([E,places_({**m,'P':m['no']},cote)[1]*1.2],1) if ENGIN(nom) or nom in GRANDES else E; vus=vus_propres(V,H,C,camp,peint); tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
     # (une grande bête ne montre son ventre qu'à terre. Un engin tombe en pièces sans se tordre : ses débris montrent, aux mêmes places que sur les planches, le creux d'un cuilleron, l'envers d'un bouclier. Et ses planches, ses toiles, ses ailes de dragon sont minces : la face et le dos, à deux centimètres, n'ont pas la même lumière, le sens de la peau les sépare)
     c0=petit[vus,:3].mean(1); mv=(w*(V[vus]*f).mean(1)[j]).sum(1)/s; vv=np.maximum((w*(Q[vus]*f[:,0])[j]).sum(1)/s-mv**2,0)**.5/np.maximum(mv,8); mh=(w*c0[j]).sum(1)/s; vh=np.maximum((w*(c0**2)[j]).sum(1)/s-mh**2,0)**.5/np.maximum(mh,8); relief=np.clip(vv/np.maximum(vh,.03),1,RELIEF)      # (un métal vit de ses éclats et de ses creux : l'écart qu'on lui voit sur les planches, autour de sa clarté moyenne)
     v0,h0=V[vus].sum(0),H[vus].sum(0); a=25.; moy=(petit[tous,:3]*a); v,h=v+moy*(v0.sum()/h0.sum()),h+moy      # (peu vu : la correction d'ensemble, sans la teinte)
@@ -98,6 +102,14 @@ def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     r=v/np.maximum(h,1e-6); c=camp[tous]; r[c]=(v[c].max(1)/np.maximum(h[c].max(1),1e-6))[:,None]; r=np.clip(r,.3,3. if nom in GRANDES else 1.7); pale=np.zeros((cote*cote,3)); pale[tous[c]]=((v[c]-h[c]*r[c])/(s[c]+a)[:,None])*(ENGIN(nom) or nom in GRANDES); fer=np.clip((r.max(1)/np.maximum(r.min(1),1e-3)-1.12)/.25,0,1)+np.clip((.90-r.max(1))/.12,0,1); relief=1+(relief-1)*np.clip(fer,0,1)*~c; l=petit[tous,:3].mean(1)/np.maximum(mh,1); r=r*np.clip((1+(l-1)*relief)/np.maximum(l,.05),.45,1.6)[:,None]; R=np.ones((cote*cote,3)); R[tous]=r; R=R.reshape(cote,cote,3); q=peint.reshape(cote,cote); x=nd.distance_transform_edt(~q,return_distances=False,return_indices=True); R=R[tuple(x)]; lis=nd.gaussian_filter(q.astype(float),.7)      # (hors des morceaux : comme leur bord)
     # (le toit de toile d'un bélier est en plein soleil : sur les planches, ses rayures bleues sont presque blanches. Une étoffe d'engin prend donc aussi leur pâleur, que le jeu garde quand il passe du bleu au rouge ; et le corps bleu du dragon des Samouraïs, leur vivacité)
     G_=lambda z:np.stack([nd.zoom(z[...,e],p,order=1,mode='nearest',grid_mode=True) for e in range(3)],2); grand=G_(R); B=img.copy(); x_=B[...,:3]*grand+(G_(pale.reshape(cote,cote,3)[tuple(x)]) if ENGIN(nom) or nom in GRANDES else 0); B[...,:3]=np.clip(x_,0,255) if ENGIN(nom) or nom in GRANDES else borne(x_); I=Image.fromarray(B.round().astype(np.uint8),'RGBA'); I.save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return I,round(float(r.min()),2),round(float(np.median(r)),2),round(float(r.max()),2),round(float((C[tous]>=2).mean()),2)
+def etoffe(nom,D,sortie=None,qualite=90,seuil=None,ecrit=True):
+    """l'étoffe du camp, d'après les planches. À la cuisson, seules les matières que l'atelier déclare prennent la marque ; un tapis de selle, des plumes bleues oubliées restaient bleus chez l'adversaire, quand ses images, elles, les passent au rouge. Un point bleu que les planches marquent le plus souvent devient donc de l'étoffe, entièrement (à demi marqué, il virait au mauve) (ou, mal vu, comme ses voisins de même couleur). Rend la part de la peau gagnée"""
+    seuil=seuil or(.42 if nom.startswith('jun-') else .55); m=lit(nom,D); cote=256; E_=np.zeros(cote*cote); img=m['image'].astype(float); _,_,C,_=releve_(m,nom,cote=cote,gestes=GESTES+('mort',),camp=E_); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4)
+    L=lab(petit[:,:3]); X=np.concatenate([ou/m['r']['echelle']/.05,L*[.35,1,1]/10],1); vus=np.nonzero(peint&(C>=3))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(X[vus]).query(X[tous],min(24,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],10)+1e-9; part=np.zeros(cote*cote); part[tous]=(w*(E_[vus]/C[vus])[j]).sum(1)/w.sum(1)
+    x=nd.distance_transform_edt(~peint.reshape(cote,cote),return_distances=False,return_indices=True); part=part.reshape(cote,cote)[tuple(x)].repeat(p,0).repeat(p,1); c=img[...,:3]/255; mx,mn=c.max(-1),c.min(-1); t=(mx-mn)/np.maximum(mx,1e-6); bleu=(c[...,2]>=mx-1e-6)&(c[...,1]>=c[...,0]-.02)&(t>.24)&(mx>.10)
+    k=bleu&(part>seuil)&(img[...,3]>136); q,n=nd.label(k|(img[...,3]<215)); k&=nd.binary_dilation(nd.binary_opening(k|(img[...,3]<215)),iterations=2); uv=(m['uv'][m['T']].mean(1)*img.shape[0]).astype(int).clip(0,img.shape[0]-1); P=m['P'][m['T']]; a=np.linalg.norm(np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]),axis=1); gagne=float((a*k[uv[:,1],uv[:,0]]).sum()/a.sum()); avant=float((a*(img[uv[:,1],uv[:,0],3]<215)).sum()/a.sum())
+    if ecrit: img[...,3]=np.where(k,128,img[...,3]); Image.fromarray(img.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True)
+    return round(gagne,4),round(avant,4)
 def pelage(nom,D,brute,sortie=None,qualite=88,garde=.45):
     """une grande bête claire (l'ours blanc) : d'un point à l'autre, la correction laisse une plaque lisse sur une cuisse et du sombre sur l'autre, là où les planches la voient mal. Son pelage — les grands morceaux pâles et clairs de la peinture brute — reprend cette peinture, à la clarté d'ensemble qu'il avait, le grain adouci ; étoffes, cuirs et métaux gardent la leur. Rend la part du pelage et les gains"""
     I=Image.open(f'{D}/{nom}.webp').convert('RGBA'); img=np.asarray(I).astype(float); b=np.asarray(Image.open(brute).convert('RGBA')).astype(float); m=np.stack([nd.median_filter(b[...,e],7) for e in range(3)],2)
@@ -192,6 +204,9 @@ if __name__=='__main__':
     if os.environ.get('PEIGNE'):      # PEIGNE=1 : un pelage gris qui grouille (orc-chevaucheur, orc-sanglier, orc-pisteur)
         for nom in sys.argv[1:]: print(nom,'pelage adouci, part de la peinture :',peigne(nom,D,os.environ.get('ESSAI')),flush=True)
         sys.exit()
+    if os.environ.get('ETOFFE'):      # ETOFFE=mesure|1 : l'étoffe du camp d'après les planches (sol-archer-monte : son tapis de selle)
+        for nom in sys.argv[1:]: print(nom,'étoffe du camp, part de la peau gagnée, déjà marquée :',*etoffe(nom,D,os.environ.get('ESSAI'),ecrit=os.environ['ETOFFE']!='mesure'),flush=True)
+        sys.exit()
     if os.environ.get('PELAGE'):      # PELAGE=<dossier des peintures brutes> : le pelage clair d'une grande bête (nor-ours)
         for nom in sys.argv[1:]: print(nom,'pelage repris, part de la peinture, gains :',*pelage(nom,D,f"{os.environ['PELAGE']}/{nom}.webp",os.environ.get('ESSAI')),flush=True)
         sys.exit()
@@ -207,6 +222,7 @@ if __name__=='__main__':
         if deja and M_().get(nom)==marque(nom): print(nom,'a déjà ses couleurs'); continue      # (repasser deux fois forcerait le trait)
         if not deja: print(nom,'correction (moindre, moyenne, plus forte), part vue :',*reprend_couleurs(nom,D,essai,q)[1:],flush=True)
         if not essai: print(nom,'dessous éclaircis, part de la peinture :',demasque(nom,D,None,q),flush=True)
+        if not essai and os.path.exists(f'{BASE}/troupes/{nom}.json'): print(nom,'étoffe du camp d’après les planches, part gagnée, déjà marquée :',*etoffe(nom,D,None,q),flush=True)
         if not essai and (ENGIN(nom) or nom in GRANDES): print(nom,'image à la qualité, poids :',*tient(nom,D),flush=True)
         if not essai:
             import fcntl; verrou=open(f'{D}/.verrou','w'); fcntl.flock(verrou,fcntl.LOCK_EX); json.dump({**L_(),nom:marque(nom)},open(faits,'w')); json.dump({**M_(),nom:marque(nom)},open(faits2,'w')); r=json.load(open(f'{D}/modeles.json')); r[nom]['poids']=sum(os.path.getsize(f'{D}/{nom}{x}') for x in('.bin','-gestes.bin','.webp')); json.dump(r,open(f'{D}/modeles.json.c','w')); os.replace(f'{D}/modeles.json.c',f'{D}/modeles.json'); verrou.close()      # (deux séries peuvent écrire à la fois)
