@@ -11,6 +11,6 @@ ocelans/maison: bati('assets/ocelans/maison.webp', 377, 283, 125.7, 166, 182)   
 ocelans/camp-bucherons: bati('assets/ocelans/camp-bucherons.webp', 369, 264, 123.0, 157, 165)   // 39 Ko ; monte à 55.1 px, descend à 32.9 px, déborde de 52.2 / 70.8 px
 ocelans/camp-mineurs: bati('assets/ocelans/camp-mineurs.webp', 351, 277, 117.0, 152, 173)   // 36 Ko ; monte à 57.8 px, descend à 34.6 px, déborde de 50.5 / 66.5 px
 ocelans/ferme: bati('assets/ocelans/ferme.webp', 358, 291, 119.3, 173, 189)   // 40 Ko ; monte à 63.1 px, descend à 33.9 px, déborde de 57.5 / 61.8 px
-ocelans/champ: bati('assets/ocelans/champ.webp', 360, 258, 120.0, 174, 152)   // 3 cases, 97 Ko
+ocelans/champ: bati('assets/ocelans/champ.webp', 360, 295, 120.0, 174, 189)   // 3 cases, 100 Ko
 ocelans/chantier-grand: bati('assets/ocelans/chantier-grand.webp', 458, 346, 152.7, 230, 192)   // 3 cases, 170 Ko
 ocelans/chantier-petit: bati('assets/ocelans/chantier-petit.webp', 319, 250, 106.3, 160, 141)   // 3 cases, 90 Ko
