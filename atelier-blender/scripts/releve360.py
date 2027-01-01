@@ -43,6 +43,11 @@ def fige(o,dg,nom='haut'):
     if W.determinant()<0: me.flip_normals()
     for i,s in enumerate(o.material_slots):
         if i<len(me.materials): me.materials[i]=s.material
+    halo=[i for i,m in enumerate(me.materials) if m and m.name.startswith('halo')]      # (une lueur soudée à un bâton : la photo passerait à travers elle avant de toucher le bâton)
+    if halo:
+        b=__import__('bmesh').new(); b.from_mesh(me); F=[f for f in b.faces if f.material_index in halo]
+        if len(F)<len(b.faces): __import__('bmesh').ops.delete(b,geom=F,context='FACES_ONLY'); b.to_mesh(me)
+        b.free()
     return n
 def facettes(o,dg):
     e=o.evaluated_get(dg); me=e.to_mesh(); me.calc_loop_triangles(); T=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',T); mi=np.empty(len(me.loop_triangles),np.int32); me.loop_triangles.foreach_get('material_index',mi); e.to_mesh_clear(); return T.reshape(-1,3),mi
@@ -167,6 +172,8 @@ def defait(o,dg,T,mi):
     def fume(m):
         if not(m and m.use_nodes): return False
         N=m.node_tree.nodes; p=next((x for x in N if x.type=='BSDF_PRINCIPLED'),None); return bool(p and p.inputs['Emission Strength'].is_linked and any(x.type=='BSDF_TRANSPARENT' for x in N) and any(x.type=='ATTRIBUTE' and x.attribute_name=='dech' for x in N))
+    halo=[k for k,s in enumerate(o.material_slots) if s.material and s.material.name.startswith('halo')]      # (une lueur soudée à un bâton n'a pas plus de peau qu'une lueur seule : elle ferait une boule au bout)
+    if halo: g=~np.isin(np.asarray(mi),halo); dit('lueur ôtée',o.name,int((~g).sum())); T,mi=np.asarray(T)[g],np.asarray(mi)[g]
     if not any(fume(s.material) for s in o.material_slots): return T,mi
     from mathutils import noise,Vector
     e=o.evaluated_get(dg); me=e.to_mesh(); a=me.attributes.get('dech')

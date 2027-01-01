@@ -71,6 +71,16 @@ def repeint(nom,D,tete=None,sortie=None,qualite=88,part=.85,cote=512):
         h=(F>=0)*((((m['at']==tete)*m['pa']).sum(1))[f]*W).sum(1); P=(m['P'][f]*W[...,None]).sum(1); vu=(C>=3)&(h>.3); a=np.nonzero(h>.05)[0]; d,i=cKDTree(P[vu]).query(P[a],k=12,distance_upper_bound=.2); ok=np.isfinite(d); g=np.exp(-(np.where(ok,d,9)/np.where(vu[a],.006,.02)[:,None])**2)+1e-9*ok
         but=np.zeros((cote*cote,3)); but[a]=(B[vu][np.minimum(i,vu.sum()-1)]*g[...,None]).sum(1)/np.maximum(g.sum(1),1e-12)[:,None]; k=np.zeros(cote*cote); k[a]=ok.any(1)*np.clip((h[a]-.05)/.4,0,1); k=k.reshape(cote,cote); l,e=nd.distance_transform_edt(k<=0,return_indices=True); k=np.where(k>0,k,k[e[0],e[1]]*(l<=3)*(F.reshape(cote,cote)<0)); pose_(but.reshape(cote,cote,3)[e[0],e[1]],k,3.,.30)
     Image.fromarray(np.clip(img,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True)
+def retouche(nom,D,sortie=None,qualite=88,cote=256,seuil=13.,pic=24.,aire=14):
+    """une plaque de la peinture, d'un seul tenant, loin de ce que montrent les planches (le bord d'un tapis de selle que la cuisson a pris dans les poils de la bête) : elle reprend leur couleur, et redevient du camp si elles la montrent bleue. Rend le nombre de plaques reprises"""
+    m=lit(nom,D); V,_,C,Q=releve_(m,nom,K=6,cote=cote); n=np.maximum(C,1); T=borne(V/n[:,None]).reshape(cote,cote,3); img=m['image'].astype(float); p=img.shape[0]//cote; pt=img.reshape(cote,p,cote,p,4).mean((1,3)); C=C.reshape(cote,cote); vu=C>=2; sd=np.sqrt(np.maximum(Q/n-np.minimum((V/n[:,None]).mean(1),255)**2,0)).reshape(cote,cote)
+    f=lambda x,s=1.5:np.stack([nd.gaussian_filter(x[...,e]*vu,s)/np.maximum(nd.gaussian_filter(vu*1.,s),1e-3) for e in range(x.shape[-1])],2); d=np.linalg.norm((lab(f(pt[...,:3]))-lab(f(T)))*[.6,1,1],axis=-1)*vu*(sd<60); la,nb=nd.label(d>seuil); i=np.arange(1,nb+1)
+    if not nb: return 0
+    bon=i[(nd.maximum(d,la,i)>pic)&(nd.sum(vu,la,i)>=aire)&(nd.maximum(nd.distance_transform_edt(la>0),la,i)>=2)]      # (un filet d'un point de large est un bord mal visé, pas une tache)
+    if not len(bon): return 0
+    k=nd.binary_dilation(np.isin(la,bon),iterations=2)&vu; q=lambda x:x[tuple(nd.distance_transform_edt(~vu,return_distances=False,return_indices=True))]; z=lambda x:nd.zoom(x,p,order=1,mode='nearest',grid_mode=True); K=z(np.clip(nd.gaussian_filter(q(k*1.),1.)*1.6,0,1))[...,None]; but=np.stack([z(q(f(T,.6))[...,e]) for e in range(3)],2)
+    g=img[...,:3].mean(2); grain=np.clip(g-nd.gaussian_filter(g,2.),-16,16)[...,None]*.5; B=(but[...,2]-np.maximum(but[...,0],but[...,1]))/np.maximum(but.max(-1),40.); camp=pt[...,3][vu&(pt[...,3]<200)]; a=np.where(B>.42,np.median(camp) if len(camp)>20 else 255.,255.)[...,None]
+    img[...,:3]=img[...,:3]*(1-K)+(but+grain)*K; img[...,3:]=np.where(K>.5,a,img[...,3:]); Image.fromarray(np.clip(img,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return len(bon)
 def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote,gestes=GESTES+('mort',)*(ENGIN(nom) or nom in GRANDES)); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
     L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); E=np.concatenate([E,places_({**m,'P':m['no']},cote)[1]*1.2],1) if ENGIN(nom) or nom in GRANDES else E; vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
@@ -101,6 +111,9 @@ if __name__=='__main__':
     D=os.environ.get('DOSSIER') or f'{BASE}/vue360'
     if os.environ.get('REPEINT'):     # REPEINT=<os de la tête> : un géant repeint d'après ses planches (nor-geant : 18)
         for nom in sys.argv[1:]: repeint(nom,D,int(os.environ['REPEINT']),os.environ.get('ESSAI')); print(nom,'repeint',flush=True)
+        sys.exit()
+    if os.environ.get('PLAQUES'):     # PLAQUES=1 : les taches compactes que les planches ne montrent pas (un tapis de selle pris dans les poils)
+        for nom in sys.argv[1:]: print(nom,'plaques reprises :',retouche(nom,D,os.environ.get('ESSAI')),flush=True)
         sys.exit()
     if os.environ.get('LUEURS'):      # LUEURS=1 : la lumière verte entre les planches d'un cercueil
         for nom in sys.argv[1:]: print(nom,'lueurs rendues, part de la peinture :',rend_lueurs(nom,D,os.environ.get('ESSAI')),flush=True)
