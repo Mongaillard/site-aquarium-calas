@@ -71,6 +71,8 @@ async function partie(finesse = 1) {
     /** Attend que ce soit vrai, l'image continuant d'avancer. */
     E.attendre = async (vrai, ms = 40000) => { const t = performance.now(); while (!vrai() && performance.now() - t < ms) await dors(40); return !!vrai(); };
     E.planches = (type, camp = 0) => E.attendre(() => { const s = spriteDe(type, w.players[camp].civ); return s && !s.attente && s.def.clips.repos; });
+    /** Un soldat de plus, qui respire au même instant que tous ceux qu'on a fait venir ainsi (render.js décale chacun d'après son numéro) : on compare deux corps, pas deux poses. */
+    E.soldat = (camp, x, y) => { for (;;) { const u = w.spawnUnit(camp, 'militia', x, y); if (u.id % 7 === 0) return u; w.units = w.units.filter((v) => v !== u); } };
     /** Fige la partie : l'essai compose lui-même chaque image, d'un pas de temps choisi, et n'en peint que ce qu'il regarde (`seuls`). */
     E.figer = async () => {
       const { vue: v } = g, { vignette } = v; g.running = false; E.images = new Set(); E.peindre = v.gl.render;
@@ -110,7 +112,7 @@ try {
 
   console.log('\n--- Le modèle arrive après la vue ---');
   fermer();
-  await page.evaluate(() => { const { x, y } = window.E, w = window.__jeu.world; window.U = w.spawnUnit(0, 'militia', x, y); window.U.facing = Math.PI / 2; });
+  await page.evaluate(() => { const { x, y } = window.E, w = window.__jeu.world; window.U = window.E.soldat(0, x, y); window.U.facing = Math.PI / 2; });
   await page.evaluate(() => window.E.planches('militia'));
   await ouvrir(page);
   const avant = await page.evaluate(async () => { const { E } = window, v = window.__jeu.vue; await E.dors(400); await E.figer(); E.image(); return { corps: v.troupeaux.has('nor-guerrier'), image: E.boite(E.dressees()) }; });
@@ -129,6 +131,8 @@ try {
   const tour = await page.evaluate(async () => {
     const { E } = window, g = window.__jeu, v = g.vue, t = v.tour, R = { volume: [], image: [], face: [], dos: [], hauts: [] }, { troupe } = v;
     window.U.facing = Math.PI / 2; g.camera.zoom = 2.1; g.camera.centerOn(window.U.x, window.U.y);
+    // (Toujours le même instant de sa respiration : la hache qu'il balance change la silhouette d'un ou deux points.)
+    g.renderer.horloge = 100; E.passer(0.5);
     for (const genre of ['volume', 'image']) {
       v.troupe = genre === 'image' ? () => null : troupe;
       let avant = null;
@@ -146,7 +150,7 @@ try {
   const pire = Math.max(...tour.volume), pireImage = Math.max(...tour.image), moyen = tour.volume.reduce((a, b) => a + b) / tour.volume.length, coins = (l) => [0, 45, 90, 135, 180].map((i) => l[i]);
   check('la caméra fait le tour, de 2° en 2° : la troupe tourne continûment, sans aucun saut', pire < 2.2 * moyen && pire < 0.3 * pireImage, `elle change de ${(100 * moyen).toFixed(1)} % à chaque pas, de ${(100 * pire).toFixed(1)} % au pire ; son image dressée sautait de ${(100 * pireImage).toFixed(0)} %`);
   check('on la voit de face, de dos, puis de nouveau de face', tour.face[0] > 60 && tour.face[90] < 0.35 * tour.face[0] && tour.dos[90] > 60 && tour.dos[0] < 0.2 * tour.dos[90] && Math.abs(tour.face[180] - tour.face[0]) < 4, JSON.stringify({ face: coins(tour.face), dos: coins(tour.dos) }));
-  check('… toujours de la même hauteur', Math.max(...tour.hauts) - Math.min(...tour.hauts) <= 0.07 * tour.hauts[0], JSON.stringify(coins(tour.hauts)));
+  check('… toujours de la même hauteur', Math.max(...tour.hauts) - Math.min(...tour.hauts) <= 0.07 * tour.hauts[0], `${JSON.stringify(coins(tour.hauts))}, de ${Math.min(...tour.hauts)} à ${Math.max(...tour.hauts)}`);
   await photo('tour');
 
   const pivot = await page.evaluate(() => {
@@ -173,7 +177,7 @@ try {
 
   console.log('\n--- Les deux camps ---');
   const camps = await page.evaluate(async () => {
-    const { E, U } = window, g = window.__jeu, v = g.vue, w = g.world, B = window.B = w.spawnUnit(1, 'militia', U.x + 60, U.y); U.facing = B.facing = Math.PI / 2;
+    const { E, U } = window, g = window.__jeu, v = g.vue, w = g.world, B = window.B = E.soldat(1, U.x + 60, U.y); U.facing = B.facing = Math.PI / 2;
     E.passer(0.3); const calls = v.troupeaux.size, im = E.corps('nor-guerrier'), x = Math.round((v.tour.versEcran(U.x, U.y).x + v.tour.versEcran(B.x, B.y).x) / 2);
     const moi = E.couleurs(im, 0, x), autre = E.couleurs(im, x);
     await E.planches('militia', 1); v.troupe = () => null; U._vue360 = B._vue360 = null; E.image(); const plat = E.dressees(), a = E.couleurs(plat, 0, x), b = E.couleurs(plat, x); delete v.troupe; U._vue360 = B._vue360 = null;
