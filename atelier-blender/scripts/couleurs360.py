@@ -98,6 +98,22 @@ def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     r=v/np.maximum(h,1e-6); c=camp[tous]; r[c]=(v[c].max(1)/np.maximum(h[c].max(1),1e-6))[:,None]; r=np.clip(r,.3,3. if nom in GRANDES else 1.7); pale=np.zeros((cote*cote,3)); pale[tous[c]]=((v[c]-h[c]*r[c])/(s[c]+a)[:,None])*(ENGIN(nom) or nom in GRANDES); fer=np.clip((r.max(1)/np.maximum(r.min(1),1e-3)-1.12)/.25,0,1)+np.clip((.90-r.max(1))/.12,0,1); relief=1+(relief-1)*np.clip(fer,0,1)*~c; l=petit[tous,:3].mean(1)/np.maximum(mh,1); r=r*np.clip((1+(l-1)*relief)/np.maximum(l,.05),.45,1.6)[:,None]; R=np.ones((cote*cote,3)); R[tous]=r; R=R.reshape(cote,cote,3); q=peint.reshape(cote,cote); x=nd.distance_transform_edt(~q,return_distances=False,return_indices=True); R=R[tuple(x)]; lis=nd.gaussian_filter(q.astype(float),.7)      # (hors des morceaux : comme leur bord)
     # (le toit de toile d'un bélier est en plein soleil : sur les planches, ses rayures bleues sont presque blanches. Une étoffe d'engin prend donc aussi leur pâleur, que le jeu garde quand il passe du bleu au rouge ; et le corps bleu du dragon des Samouraïs, leur vivacité)
     G_=lambda z:np.stack([nd.zoom(z[...,e],p,order=1,mode='nearest',grid_mode=True) for e in range(3)],2); grand=G_(R); B=img.copy(); x_=B[...,:3]*grand+(G_(pale.reshape(cote,cote,3)[tuple(x)]) if ENGIN(nom) or nom in GRANDES else 0); B[...,:3]=np.clip(x_,0,255) if ENGIN(nom) or nom in GRANDES else borne(x_); I=Image.fromarray(B.round().astype(np.uint8),'RGBA'); I.save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return I,round(float(r.min()),2),round(float(np.median(r)),2),round(float(r.max()),2),round(float((C[tous]>=2).mean()),2)
+def pelage(nom,D,brute,sortie=None,qualite=88,garde=.45):
+    """une grande bête claire (l'ours blanc) : d'un point à l'autre, la correction laisse une plaque lisse sur une cuisse et du sombre sur l'autre, là où les planches la voient mal. Son pelage — les grands morceaux pâles et clairs de la peinture brute — reprend cette peinture, à la clarté d'ensemble qu'il avait, le grain adouci ; étoffes, cuirs et métaux gardent la leur. Rend la part du pelage et les gains"""
+    I=Image.open(f'{D}/{nom}.webp').convert('RGBA'); img=np.asarray(I).astype(float); b=np.asarray(Image.open(brute).convert('RGBA')).astype(float); m=np.stack([nd.median_filter(b[...,e],7) for e in range(3)],2)
+    k=(m.mean(2)>118)&((m.max(2)-m.min(2))/np.maximum(m.max(2),1)<.27)&(m[...,0]>=m[...,2])&(b[...,3]>=215)&(img[...,3]>=215); k=nd.binary_opening(k,iterations=3); q,n=nd.label(k); a=nd.sum(k,q,range(1,n+1)) if n else []; k=np.isin(q,1+np.nonzero(np.array(a)>k.size*.0035)[0]); k=nd.binary_dilation(k,iterations=2)&(img[...,3]>=215)&(b[...,3]>=215)
+    G=np.clip(np.median(img[k][:,:3],0)/np.maximum(np.median(b[k][:,:3],0),1),.7,1.4); d=np.stack([nd.median_filter(b[...,e],5) for e in range(3)],2); neuf=(b[...,:3]*garde+d*(1-garde))*G; f=nd.gaussian_filter(k.astype(float),.8)[...,None]*(b[...,3:]>=215); img[...,:3]=img[...,:3]*(1-f)+neuf*f
+    # (le ventre, cuit dans sa propre ombre, sort olive et moucheté : il prend le ton du pelage, et n'en garde qu'un peu d'ombre)
+    from PIL import ImageDraw
+    M=lit(nom,D); C_=M['image'].shape[0]; T=M['T']; uv=M['uv']*([C_,C_] if M['uv'].max()<=1.01 else [1,1]); mt=M['at'][np.arange(len(M['at'])),M['pa'].argmax(1)][T[:,0]]; ce=np.clip(uv[T].mean(1).astype(int),0,C_-1); ou=np.zeros(k.shape,bool)
+    for (x,y) in [(ce[:,0],ce[:,1]),(ce[:,0],C_-1-ce[:,1])]:      # (le sens du dessin : celui où le pelage tombe sur des facettes entières)
+        ou_=k[y,x]; ou=max(ou,ou_,key=lambda z:z.sum()) if ou.ndim==1 else ou_
+    haut=(ou==k[ce[:,1],ce[:,0]]).all(); os_=[j for j in np.unique(mt) if (mt==j).sum()>8 and ou[mt==j].mean()>.3]; I_=Image.new('1',(C_,C_)); d_=ImageDraw.Draw(I_)      # (les os de la bête : ceux dont la peau est surtout du pelage ; le cavalier garde sa pelisse et son pantalon)
+    for t in T[np.isin(mt,os_)]: d_.polygon([(float(a),float(c if haut else C_-1-c)) for a,c in uv[t]],fill=1)
+    bete=nd.binary_dilation(np.asarray(I_),iterations=2)
+    o=np.stack([nd.median_filter(b[...,e],9) for e in range(3)],2); v=((o.max(2)-o.min(2))/np.maximum(o.max(2),1)>.2)&(np.abs(o[...,0]-o[...,1])<.17*o[...,0])&(o[...,2]<o[...,1])&(o.mean(2)>45)&bete&(b[...,3]>=215)&(img[...,3]>=215)&~k; v=nd.binary_opening(v,iterations=2); v=nd.binary_dilation(v,iterations=3)&(img[...,3]>=215)&~k&bete
+    ton=np.median(img[k][:,:3],0); cl=nd.gaussian_filter(o.mean(2),2.)/ton.mean(); f=nd.gaussian_filter(v.astype(float),.8)[...,None]; img[...,:3]=img[...,:3]*(1-f)+ton*(np.clip(cl,.2,1)**.35)[...,None]*f
+    Image.fromarray(np.clip(img,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float(k.mean()),3),G.round(2).tolist()
 def accorde(nom,D,sortie=None,qualite=90):
     """la peinture brute d'une bête aux motifs fins (sam-dragon : ses volutes d'or), dont la correction point par point brouille le dessin : seulement la teinte d'ensemble des planches, une par famille — l'étoffe ou les écailles du camp, les couleurs vives, les pâles. Rend les trois gains"""
     m=lit(nom,D); cote=256; img=m['image'].astype(float); V,H,C,_=releve_(m,nom,cote=cote,gestes=GESTES); peint,_=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4)
@@ -175,6 +191,9 @@ if __name__=='__main__':
         sys.exit()
     if os.environ.get('PEIGNE'):      # PEIGNE=1 : un pelage gris qui grouille (orc-chevaucheur, orc-sanglier, orc-pisteur)
         for nom in sys.argv[1:]: print(nom,'pelage adouci, part de la peinture :',peigne(nom,D,os.environ.get('ESSAI')),flush=True)
+        sys.exit()
+    if os.environ.get('PELAGE'):      # PELAGE=<dossier des peintures brutes> : le pelage clair d'une grande bête (nor-ours)
+        for nom in sys.argv[1:]: print(nom,'pelage repris, part de la peinture, gains :',*pelage(nom,D,f"{os.environ['PELAGE']}/{nom}.webp",os.environ.get('ESSAI')),flush=True)
         sys.exit()
     if os.environ.get('LUEURS'):      # LUEURS=1 : la lumière verte entre les planches d'un cercueil
         for nom in sys.argv[1:]: print(nom,'lueurs rendues, part de la peinture :',rend_lueurs(nom,D,os.environ.get('ESSAI')),flush=True)
