@@ -14,20 +14,25 @@ def R_(g): return np.random.default_rng(int(g) if g==int(g) else int(abs(g)*977)
 def nz_(a): return a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
 def ar(*p): return np.array(p,float)
 # La maquette de la vue à 360° (maquette.py) se tient plus loin de l'œil et doit rester légère : moins de lames, plus larges ; des pierres à six faces ; des cordes en simples anneaux
-LEGER='maquette' in sys.argv[0]; GARDE={'palmes':.20,'sous':.05,'gerbe':.34,'faite':.34,'plante':.50,'tige':.5,'mousse':.10,'frange':.30,'lierre':.26,'fleur':.6,'botte':.4,'mais':.55,'fcourge':.6,'poisson':1.,'pale':1.}
+LEGER='maquette' in sys.argv[0]; GARDE={'palmes':.34,'sous':.10,'gerbe':.50,'faite':.50,'plante':.50,'tige':.5,'mousse':.10,'frange':.30,'lierre':.26,'fleur':.6,'botte':.4,'mais':.55,'fcourge':.6,'poisson':1.,'pale':1.}
 # ======== les matières
 def _attr(t,n,s='Fac'): a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name=n; return a.outputs[s]
 def _mul(t,k,c): return mixc(t,1.,k,c,'MULTIPLY')
 def _coord(t):
     """les coordonnées de l'objet, décalées d'un morceau à l'autre : le grain ne traverse pas les joints"""
     r=ile(t); o=t.nodes.new('ShaderNodeTexCoord'); d=t.nodes.new('ShaderNodeCombineXYZ'); [L(t,plage(t,r,0,1,0,k),d.inputs[i]) for i,k in enumerate((23,17,9))]; a=t.nodes.new('ShaderNodeVectorMath'); a.operation='ADD'; L(t,o.outputs['Object'],a.inputs[0]); L(t,d.outputs[0],a.inputs[1]); return a.outputs[0],o.outputs['Object']
-def _ao(t,d,n=6,dedans=False): a=t.nodes.new('ShaderNodeAmbientOcclusion'); a.samples=n; a.inside=dedans; a.inputs['Distance'].default_value=d; return a.outputs['AO']
+def _ao(t,d,n=6,dedans=False): a=t.nodes.new('ShaderNodeAmbientOcclusion'); a.samples=2 if LEGER else n; a.inside=dedans; a.inputs['Distance'].default_value=d; return a.outputs['AO']
 def m_pierre_o(nom='pierre_o'):
     """la pierre taillée des Océlans : « robe » sa couleur, « arete » les bords usés, « mousse » ce que la mousse a pris, « peint » l'enduit rouge qui s'écaille"""
     m,t,p=nt(nom); v,w=_coord(t); k=_attr(t,'robe','Color'); n1=_bruit(t,v,2.4,7,.66,.4); n2=_bruit(t,v,10.,6,.68); n3=_bruit(t,v,30.,3,.6)
     k=mixc(t,1.,k,ramp(t,n1,[(.26,(.50,.49,.50)),(.44,(.88,.87,.86)),(.58,(1.10,1.08,1.03)),(.76,(1.50,1.44,1.32))]),'MULTIPLY'); k=mixc(t,plage(t,n2,.54,.68,0,.60),k,_mul(t,k,(.42,.40,.39))); k=mixc(t,plage(t,n3,.56,.70,0,.40),k,_mul(t,k,(1.65,1.60,1.50)))
     pe=_attr(t,'peint'); q=_calc(t,'ADD',plage(t,_bruit(t,w,2.1,7,.70),.30,.70,0,1),plage(t,_attr(t,'arete'),0,1,0,-.17)); q=_calc(t,'MULTIPLY',plage(t,q,.17,.27,0,1),pe); rg=ramp(t,_bruit(t,w,3.1,6,.66),[(.28,(.150,.014,.013)),(.48,(.275,.024,.021)),(.66,(.365,.042,.033)),(.80,(.46,.080,.058))]); rg=mixc(t,plage(t,n2,.56,.72,0,.5),rg,(.095,.012,.012)); k=mixc(t,q,k,rg)
     k=mixc(t,_calc(t,'MULTIPLY',plage(t,_attr(t,'arete'),.35,1.,0,1),plage(t,n2,.34,.60,.10,.70)),k,mixc(t,1.,k,(.075,.068,.056),'ADD'))
+    if LEGER:
+        co,de=[t.nodes.new('ShaderNodeSeparateXYZ') for _ in(0,1)]; L(t,_attr(t,'coin','Vector'),co.inputs[0]); L(t,_attr(t,'demi','Vector'),de.inputs[0]); bd=t.nodes.new('ShaderNodeSeparateColor'); L(t,_attr(t,'bords','Color'),bd.inputs[0]); al=_attr(t,'bords','Alpha'); trem=plage(t,n2,.3,.7,-.014,.014); J=U=None
+        for x_,sg,fl in((0,'SUBTRACT',bd.outputs[0]),(0,'ADD',bd.outputs[1]),(1,'SUBTRACT',bd.outputs[2]),(1,'ADD',al)):
+            d_=_calc(t,'ADD',_calc(t,sg,de.outputs[x_],co.outputs[x_]),trem); j_=_calc(t,'MULTIPLY',plage(t,d_,.006,.026,1,0),fl); u_=_calc(t,'MULTIPLY',plage(t,d_,.012,.050,1,0),plage(t,fl,0,1,1,.30)); J=j_ if J is None else _calc(t,'MAXIMUM',J,j_); U=u_ if U is None else _calc(t,'MAXIMUM',U,u_)
+        J=_calc(t,'MULTIPLY',J,de.outputs[2]); U=_calc(t,'MULTIPLY',U,de.outputs[2]); k=mixc(t,_calc(t,'MULTIPLY',U,plage(t,n2,.34,.60,.15,.75)),k,mixc(t,1.,k,(.075,.068,.056),'ADD')); k=mixc(t,_calc(t,'MULTIPLY',J,.88),k,_mul(t,k,(.16,.145,.13)))
     ao=_ao(t,.16); mo=_calc(t,'ADD',_calc(t,'ADD',_calc(t,'MULTIPLY',_attr(t,'mousse'),.52),plage(t,_bruit(t,w,1.5,7,.68),.25,.75,0,.62)),_calc(t,'ADD',plage(t,_haut(t),.2,.95,0,.15),plage(t,ao,.35,.85,.20,0))); mo=plage(t,mo,.70,.82,0,.93); ve=ramp(t,_bruit(t,w,9.,5,.7),[(.30,(.040,.058,.008)),(.50,(.105,.128,.014)),(.68,(.200,.215,.030)),(.82,(.300,.290,.060))])
     k=mixc(t,plage(t,ao,.10,.72,.88,0),k,_mul(t,k,(.16,.145,.13))); k=mixc(t,mo,k,ve); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.88; p.inputs['Specular IOR Level'].default_value=.25
     bosse(t,p,_calc(t,'ADD',_calc(t,'ADD',_calc(t,'MULTIPLY',n1,.9),_calc(t,'MULTIPLY',n2,.55)),_calc(t,'MULTIPLY',mo,.4)),1.,.085); return m
@@ -95,8 +100,13 @@ def blocs_o(L_,g=1,b=.035,coul=PIERRE,var=.17,mousse=.45,peint=0.,joint=.012,bom
     global _GAB
     if not L_: return []
     if LEGER:
-        Q=np.asarray(L_,float); n=len(Q); R=R_(g); c=Q.mean(1); C=np.asarray(coul,float)[None]*np.clip(1+R.normal(0,var,(n,1)),.45,1.7); fn=lambda f:np.array([float(f(q)) for q in c]) if callable(f) else np.full(n,float(f)); o=(np.arange(n)*8)[:,None,None]; fs=(np.array([(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])[None]+o).reshape(-1,4).tolist(); ob=objet('equipier',Q.reshape(-1,3).tolist(),fs,X.pierre,False); A=ob.data.attributes; A.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.repeat(np.c_[np.clip(C,.004,.95),np.ones(n)],8,0).astype('f4').ravel())
-        for k,v in(('arete',np.full(n,.30)),('mousse',fn(mousse)),('peint',fn(peint))): A.new(k,'FLOAT','POINT').data.foreach_set('value',np.repeat(v,8).astype('f4'))
+        # six faces par pierre ; les joints et les arêtes usées sont peints : chaque coin sait où il est dans sa face (« coin », « demi »), chaque bord s'il touche une autre pierre (« bords »)
+        Q=np.asarray(L_,float); n=len(Q); R=R_(g); c=Q.mean(1); C=np.asarray(coul,float)[None]*np.clip(1+R.normal(0,var,(n,1)),.45,1.7)*(1+R.normal(0,.030,(n,3))); fn=lambda f:np.array([float(f(q)) for q in c]) if callable(f) else np.full(n,float(f))
+        V_=Q[:,np.array([(3,2,1,0),(4,5,6,7),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7)])]; eu=(V_[:,:,1]-V_[:,:,0]+V_[:,:,2]-V_[:,:,3])/2; ev=(V_[:,:,3]-V_[:,:,0]+V_[:,:,2]-V_[:,:,1])/2; hu,hv=np.linalg.norm(eu,axis=2)/2,np.linalg.norm(ev,axis=2)/2; no=nz_(np.cross(eu,ev)); mi=V_.mean(2); no=no*np.sign(((mi-c[:,None])*no).sum(2)+1e-12)[...,None]
+        pt=np.stack([(V_[:,:,1]+V_[:,:,2])/2+nz_(eu)*.05,(V_[:,:,0]+V_[:,:,3])/2-nz_(eu)*.05,(V_[:,:,2]+V_[:,:,3])/2+nz_(ev)*.05,(V_[:,:,0]+V_[:,:,1])/2-nz_(ev)*.05],2)-no[:,:,None]*.05; pt=pt.reshape(-1,3); of=(no*mi).sum(2); bo=np.concatenate([((np.einsum('pk,nfk->pnf',pt[s:s+1500],no)-of[None]).max(2).min(1)<.006) for s in range(0,len(pt),1500)]).reshape(n,6,4).astype('f4')
+        ob=objet('equipier',V_.reshape(-1,3).tolist(),np.arange(n*24).reshape(-1,4).tolist(),X.pierre,False); A=ob.data.attributes; A.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.repeat(np.c_[np.clip(C,.004,.95),np.ones(n)],24,0).astype('f4').ravel())
+        for k,v in(('arete',np.full(n,.0)),('mousse',fn(mousse)),('peint',fn(peint))): A.new(k,'FLOAT','POINT').data.foreach_set('value',np.repeat(v,24).astype('f4'))
+        sg=np.array([(-1,-1),(1,-1),(1,1),(-1,1)]); de=np.stack([hu,hv],2)[:,:,None]; A.new('coin','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.concatenate([de*sg,np.ones((n,6,4,1))],3).astype('f4').ravel()); A.new('demi','FLOAT_VECTOR','POINT').data.foreach_set('vector',np.repeat(np.concatenate([de,np.ones((n,6,1,1))],3),4,2).astype('f4').ravel()); A.new('bords','FLOAT_COLOR','POINT').data.foreach_set('color',np.repeat(bo[:,:,None],4,2).ravel())
         return [ob]
     _GAB=_GAB or _gabarit(); vo,q4,q3=_GAB; R=R_(g); Q=np.asarray(L_,float); n=len(Q); c=Q.mean(1,keepdims=True); dg=np.linalg.norm(Q[:,0]-Q[:,6],axis=1)[:,None,None]; Q=Q+(c-Q)*np.minimum(joint/np.maximum(dg*.5,.02),.25)+R.normal(0,use*.5,(n,8,3))*np.minimum(1,dg)
     E_=Q[:,vo]-Q[:,:,None]; ln=np.linalg.norm(E_,axis=3,keepdims=True); U_=E_/np.maximum(ln,1e-6); ch=b*R.uniform(.55,1.35,(n,8,1,1))*(1+1.7*(R.uniform(0,1,(n,8,1,1))>.86)); e1=U_*np.minimum(ch,ln*.32); e2=U_*np.minimum(ch+.045,ln*.42); som=lambda e:Q[:,:,None]+e.sum(2,keepdims=True)-e
@@ -176,6 +186,8 @@ def lames(nom,P,D,N,L_,W,C,courbe=0.,vrille=0.,mat=None,n=7,profil=None,pli=.25,
     S_=P[:,None]+d[:,None]*f(L_)*(t-.12*f(courbe)**2*t**3)-N[:,None]*f(L_)*f(courbe)*t**2+X_[:,None]*f(L_)*f(vrille)*t**2; W_=f(W)*w; G_=S_-X_[:,None]*W_-N[:,None]*W_*pli; H_=S_+X_[:,None]*W_-N[:,None]*W_*pli; vs=np.stack([G_,S_,H_],2).reshape(-1,3); o=(np.arange(k)*3*n)[:,None,None]; i=np.arange(n-1)[None,:,None]*3+o; q=np.concatenate([i,i+1,i+4,i+3],2).reshape(-1,4); q2=q+1; fs=np.concatenate([q,q2]).tolist()
     C=np.asarray(C,float); C=np.broadcast_to(C,(k,3))[:,None]*(pied+(1-pied)*np.clip((T-ombre[0])/(ombre[1]-ombre[0]),0,1)+(bout-1)*np.clip((T-.55)/.45,0,1))[None,:,None]
     if C2 is not None: q_=np.clip((T-.55)/.45,0,1)[None,:,None]**1.5*.8; C=C*(1-q_)+np.asarray(C2,float).reshape(-1,1,3)*q_
+    if LEGER:
+        F_=np.asarray(fs); nf=np.cross(vs[F_[:,1]]-vs[F_[:,0]],vs[F_[:,2]]-vs[F_[:,0]]); la=F_[:,0]//(3*n); so=np.bincount(la,nf@ar(-.42,-.05,.9),minlength=k); F_[so[la]<0]=F_[so[la]<0][:,::-1]; fs=F_.tolist()
     ob=objet(nom,vs.tolist(),fs,mat or X.lame,True); A=ob.data.attributes; A.new('robe','FLOAT_COLOR','POINT').data.foreach_set('color',np.repeat(np.concatenate([np.clip(C,.002,.95),np.ones((k,n,1))],2),3,1).astype('f4').ravel()); br=np.zeros((k,n,3,3),'f4'); br[...,0]=(-1,0,1); br[...,1]=T[None,:,None]; A.new('bro','FLOAT_VECTOR','POINT').data.foreach_set('vector',br.ravel()); return [ob]
 PAILLE=ar((.400,.262,.098),(.300,.188,.066),(.210,.126,.046),(.330,.250,.130),(.140,.084,.034)); PAILLE_V=ar((.190,.180,.042),(.115,.135,.022),(.240,.210,.058)); VERTS=ar((.050,.140,.014),(.085,.190,.020),(.145,.250,.034),(.030,.090,.012)); MOUSSE=ar((.110,.150,.016),(.180,.210,.026),(.260,.265,.045),(.070,.105,.012))
 def teintes_p(P,R,vert=.10,g=0):

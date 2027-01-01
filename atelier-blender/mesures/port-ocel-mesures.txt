@@ -1,0 +1,8 @@
+ocelans/port: bati('assets/ocelans/port.webp', 466, 361, 155.3, 239, 229)   // 67 Ko ; monte à 76.3 px, descend à 44.0 px, déborde de 79.8 / 75.6 px
+ocelans/port-sud-est: bati('assets/ocelans/port-sud-est.webp', 538, 362, 179.3, 274, 240)   // 68 Ko ; monte à 80.0 px, descend à 40.7 px, déborde de 91.4 / 87.9 px
+ocelans/port-est: bati('assets/ocelans/port-est.webp', 482, 333, 160.7, 238, 198)   // 65 Ko ; monte à 66.0 px, descend à 45.0 px, déborde de 79.4 / 81.2 px
+ocelans/port-nord-est: bati('assets/ocelans/port-nord-est.webp', 553, 409, 184.3, 289, 219)   // 68 Ko ; monte à 73.0 px, descend à 63.3 px, déborde de 96.4 / 87.9 px
+ocelans/port-nord: bati('assets/ocelans/port-nord.webp', 450, 374, 150.0, 216, 234)   // 62 Ko ; monte à 78.0 px, descend à 46.7 px, déborde de 72.1 / 77.9 px
+ocelans/port-nord-ouest: bati('assets/ocelans/port-nord-ouest.webp', 495, 415, 165.0, 202, 219)   // 70 Ko ; monte à 73.0 px, descend à 65.3 px, déborde de 67.4 / 97.6 px
+ocelans/port-ouest: bati('assets/ocelans/port-ouest.webp', 473, 319, 157.7, 180, 195)   // 65 Ko ; monte à 65.0 px, descend à 41.3 px, déborde de 60.1 / 97.6 px
+ocelans/port-sud-ouest: bati('assets/ocelans/port-sud-ouest.webp', 518, 368, 172.7, 202, 246)   // 70 Ko ; monte à 82.0 px, descend à 40.7 px, déborde de 67.4 / 105.2 px

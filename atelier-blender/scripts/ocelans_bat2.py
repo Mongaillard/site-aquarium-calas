@@ -329,15 +329,16 @@ def rocs_o(L_,g=1,mousse=.40):
     R=R_(g); O=[]
     for i,(x,y,z,a,b,h) in enumerate(L_):
         q=R_(g*31+i); bm=bmesh.new(); bmesh.ops.create_icosphere(bm,subdivisions=4 if LEGER else 6,radius=1); p=np.array([v.co[:] for v in bm.verts]); fs=[tuple(v.index for v in f.verts) for f in bm.faces]; bm.free(); D=nz_(q.normal(size=(15,3))*(1,1,.75)); k=q.uniform(.54,.84,15); d=np.maximum(p@D.T,.04); m=-np.log(np.exp(-190*np.concatenate([k/d,np.ones((len(p),1))],1)).sum(1))/190; o=q.uniform(0,90); w=p*m[:,None]*np.array((a,b,h/2))*1.32
-        # les fentes : des cellules couchées le long des lits de la roche ; chacune avance ou recule, l'entaille est nette et sombre
+        # les pans : des cellules couchées le long des lits de la roche ; chacune est un plan incliné, en avant ou en retrait de ses voisines (une marche franche) ; quelques bords seulement s'ouvrent en fente sombre
         T_=np.array(M.Rotation(q.uniform(-.30,.30),3,'X')@M.Rotation(q.uniform(-.30,.30),3,'Y')); u=w@T_.T; e=np.zeros(len(p)); cr=np.zeros(len(p)); te=np.ones(len(p))
-        for pas,re,fe,la in((.52,.105,.085,.035),(.23,.036,.030,.018)):
-            E=np.array((pas,pas,pas*.46)); B=np.array((a,b,h/2))*1.6; n=int(np.prod(2*B/E)*1.1)+8; C=q.uniform(-1,1,(n,3))*B; f=u+.10*pas*np.sin(u[:,[1,2,0]]*(5./pas)*.55+o); dd,ii=cKDTree(C/E).query(f/E,k=2); s=(dd[:,1]-dd[:,0])*pas*.5
-            r_=q.uniform(-1,1,n); e+=re*r_[ii[:,0]]*np.clip(s/(la*1.1),0,1)-fe*np.exp(-(s/la)**2); cr=np.maximum(cr,np.exp(-(s/(la*.8))**2)*(1. if pas>.4 else .55)); te*=1+(.16 if pas>.4 else .07)*q.uniform(-1,1,n)[ii[:,0]]
-        if not LEGER: e+=np.array([.022*perlin.noise(V(v*3.)+V((o,0,0)))+.014*perlin.noise(V(v*11.)) for v in w])
+        for pas,re,pe,fe,la in((.74,.100,.30,.075,.022),(.31,.022,.20,.022,.012)):
+            E=np.array((pas,pas,pas*.52)); B=np.array((a,b,h/2))*1.6; n=int(np.prod(2*B/E)*1.1)+8; C=q.uniform(-1,1,(n,3))*B; dd,ii=cKDTree(C/E).query(u/E,k=2); s=(dd[:,1]-dd[:,0])*pas*.5; i1,i2=ii[:,0],ii[:,1]
+            r_=q.uniform(-1,1,n); pl=q.normal(0,pe,(n,3)); ou=q.uniform(0,1,n); f_=np.clip((ou[i1]+ou[i2]-1.05)*2.4,0,1); pan=lambda k:re*r_[k]+np.clip(((u-C[k])*pl[k]).sum(1),-re*1.3,re*1.3); k_=.5+.5*np.clip(s/.018,0,1)
+            e+=pan(i1)*k_+pan(i2)*(1-k_)-fe*f_*np.exp(-(s/la)**2); cr=np.maximum(cr,(.25+.75*f_)*np.exp(-(s/la)**2)*(1. if pas>.5 else .5)); te*=1+(.14 if pas>.5 else .06)*q.uniform(-1,1,n)[i1]
+        if not LEGER: e+=np.array([.016*perlin.noise(V(v*4.)+V((o,0,0)))+.010*perlin.noise(V(v*13.)) for v in w])
         w=w+p*e[:,None]; t_=q.uniform(-.3,.3); c,s=cos(t_),sin(t_)
         O.append(en_pierre(objet('roc',np.c_[x+w[:,0]*c-w[:,1]*s,y+w[:,0]*s+w[:,1]*c,z+h/2+w[:,2]].tolist(),fs,X.pierre,True),PIERRE*R.uniform(.86,1.10),mousse*R.uniform(.6,1.3),0.,.22)); A=O[-1].data.attributes
-        col=np.c_[(np.asarray(PIERRE)*R.uniform(.88,1.10))[None,:]*(te*(1-.62*cr))[:,None],np.ones(len(p))]; A['robe'].data.foreach_set('color',col.ravel().astype('f4'))
+        col=np.c_[(np.asarray(PIERRE)*R.uniform(.88,1.10))[None,:]*(te*(1-.55*cr))[:,None],np.ones(len(p))]; A['robe'].data.foreach_set('color',col.ravel().astype('f4'))
     return O
 def camp_mineurs(g=410):
     """le camp des mineurs : la falaise veinée d'or et d'obsidienne, la bouche de la mine sous son linteau au visage de pierre, le traîneau chargé, l'abri de palmes"""
