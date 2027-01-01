@@ -115,7 +115,7 @@ def debruite(sc,im,guide,f):
 if __name__=='__main__':
     D=f'{S}/sortie/maquettes'; os.makedirs(os.path.dirname(f'{D}/{NOM}'),exist_ok=True)
     if GENRE=='navire':
-        import navires as NAV; NAV.matieres_navires(); NOM.startswith(('navire/nor-','navire/mor-')) and setattr(NAV,'ALLEGEUR',__import__('navires_boreens').leger); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
+        import navires as NAV; NAV.matieres_navires(); NOM.startswith(('navire/nor-','navire/mor-','navire/sam-','navire/jun-')) and setattr(NAV,'ALLEGEUR',__import__('navires_boreens').leger); NV=NAV.Navire(NOM.split('/')[1]); NV.pose('marche',0); NV.piv.rotation_euler=(0,0,0); NV.piv.location=(0,0,0); sc=eclaire(ECH,FILS,True); bpy.context.view_layer.update(); O=[o for o in bpy.context.scene.objects if o.type in('MESH','CURVE')]
         # un navire tourne : la lumière cuite vient d'en haut, de partout ; le côté du soleil se calcule en direct
         so=bpy.data.objects['soleil']; so.rotation_euler=(0,0,0); so.data.angle=2.2; so.data.energy=4.4; sc.world.node_tree.nodes['Background'].inputs[1].default_value=.95
     else:
@@ -132,7 +132,7 @@ if __name__=='__main__':
     if os.environ.get('COMPTE'): dit(COMPTE.most_common(16)); os._exit(0)   # (ce que pèse chaque sorte de pièce, sans rien cuire)
     [rattache(m) for m in {x for x in me.materials if x and x.node_tree}]
     # ce que personne ne verra jamais (l'envers des murs, le dallage sous les pièces) s'en va : l'image cuite ne sert qu'à ce qui se voit
-    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=[V((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_))) for e_,k_ in((.20,12),(.46,16),(.80,14),(1.18,8),(1.5,2)) for a_ in (2*math.pi*(j_+.37*e_)/k_ for j_ in range(k_))]; R_=[R_[i_] for i_ in g_.permutation(len(R_))]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre'))};
+    from mathutils.bvhtree import BVHTree; bm=__import__('bmesh').new(); bm.from_mesh(me); bvh=BVHTree.FromBMesh(bm); g_=np.random.default_rng(3); R_=[V((math.cos(e_)*math.cos(a_),math.cos(e_)*math.sin(a_),math.sin(e_))) for e_,k_ in((.20,12),(.46,16),(.80,14),(1.18,8),(1.5,2)) for a_ in (2*math.pi*(j_+.37*e_)/k_ for j_ in range(k_))]; R_=[R_[i_] for i_ in g_.permutation(len(R_))]; feuille={i for i,m in enumerate(me.materials) if m and any(k in m.name for k in('feuil','houppe','cypres','buis','brin','petale','alfa','palme','chene','olivier','lierre')) and not(GENRE=='navire' and 'palme' in m.name)};
     etoffe={i for i,m in enumerate(me.materials) if GENRE=='remparts' and m and m in(X.drap,X.dore,getattr(X,'peinte',None))}; mort=[]
     def semis(q,c0):
         """une grande face (terrasse, dalle, mur) peut n'être vue que par un bord : un point tous les 20 cm, pas seulement son milieu et ses coins"""
@@ -192,7 +192,7 @@ if __name__=='__main__':
         A_=[q.calc_area() for q in morceau]
         if tourne_ and q0[tourne_]: continue   # (une figure d'équipage déjà débarrassée de ses doublures : ce qui reste regarde dehors)
         if GENRE=='remparts' and (q0.material_index not in etoffe or len(morceau)<40): continue   # (ses murs et leurs frises, coupés à la case, sont ouverts aussi, mais tournés comme il faut)
-        if not ouvert or q0.material_index in feuille or len(morceau)>4000 or sum(A_)<.004: continue
+        if not ouvert or q0.material_index in feuille or len(morceau)>4000 or sum(A_)<(.0004 if GENRE=='navire' else .004): continue   # (à bord, chaque palme d'un abri, chaque plume d'une proue)
         libre=lambda c0,n_,r,cote: bvh.ray_cast(c0+n_*(.004*cote),r)[0] is None
         grandes=[morceau[i] for i in np.argsort(A_)[::-1][:6]]
         if any(q.normal.dot(R2[0])>.1 and libre(q.calc_center_median(),q.normal,R2[0],1) for q in grandes[:3]): continue   # déjà au soleil
