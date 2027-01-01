@@ -333,8 +333,33 @@ def camp_bucherons(g=400):
     O+=au_dos(g+31,lambda:ici(tenture_o(.60,1.25,.14,True,g+13,.03,.17,r=.036),(c[0],c[1]+1.06,1.90),pi)+massif((-1.4,3.05,0),.7,g+6,1)+massif((1.0,3.05,0),.8,g+7,1))
     O+=bananier((2.75,2.15,0),2.3,g+9)+bananier((-2.75,2.35,0),2.0,g+10,7)+massif((3.05,1.05,0),.75,g+1,1)+massif((-2.95,-.75,0),.55,g+2,1)+massif((-.95,-2.95,0),.48,g+3,1)+massif((3.05,-1.75,0),.52,g+4,0)+rochers_o([(-3.15,-1.45,.20),(1.15,-3.05,.18),(3.25,-1.15,.20),(-2.35,-2.45,.16)],g)
     return O+sol_o((3.72,3.52),g,.87,lambda x,y:False,42,32)
-def rocs_o(L_,g=1,mousse=.40):
+def taille_(N,d,T=None,c=(0,0,0),e=.040):
+    """un bloc taillé à plat par les plans N.x <= d : ses pans francs, chacun bordé d'un liseré (« arete ») où l'angle s'use ; rend (points, facettes, arete)"""
+    from scipy.spatial import HalfspaceIntersection
+    q=np.linalg.norm(N,axis=1); N,d=N/q[:,None],d/q; P=HalfspaceIntersection(np.c_[N,-d],np.zeros(3)).intersections; P=P[np.isfinite(P).all(1)]; vs,fs,ar_=[],[],[]
+    for n,k in zip(N,d):
+        v=P[np.abs(P@n-k)<1e-6]; v=v[np.unique(np.round(v,5),axis=0,return_index=True)[1]] if len(v) else v
+        if len(v)<3: continue
+        m=v.mean(0); u=nz_(np.cross(n,(1,0,0) if abs(n[0])<.8 else (0,1,0))); w=np.cross(n,u); v=v[np.argsort(np.arctan2((v-m)@w,(v-m)@u))]; r=np.linalg.norm(v-m,axis=1).mean(); j=m+(v-m)*max(.45,1-e/r); b,l=len(vs),len(v); vs+=list(v)+list(j); ar_+=[1.]*l+[0.]*l; fs+=[tuple(range(b+l,b+2*l))]+[(b+o,b+(o+1)%l,b+l+(o+1)%l,b+l+o) for o in range(l)]
+    vs=np.array(vs); return (vs@T if T is not None else vs)+np.asarray(c),fs,ar_
+def rocs_leger(L_,g=1,mousse=.40,vide=None):
+    """la falaise de la vue à 360° : chaque grand bloc est taillé à plans francs, et des écailles de roche, couchées dans le même lit, en débordent tout autour"""
+    R=R_(g); vs,fs,ar_,co,mo=[],[],[],[],[]; lit=M.Rotation(.16,3,'X')@M.Rotation(-.13,3,'Y')
+    def pose(q,coul,m,noyau=False):
+        if vide and not noyau and ((q[0][:,0]>vide[0])&(q[0][:,0]<vide[1])&(q[0][:,1]<vide[2])&(q[0][:,2]<vide[3])).any(): return   # l'entrée de la mine reste libre
+        b=sum(map(len,vs)); vs.append(q[0]); fs.extend(tuple(k+b for k in f) for f in q[1]); ar_.extend(q[2]); co.append(np.tile(np.asarray(PIERRE)*coul,(len(q[0]),1))); mo.append(np.full(len(q[0]),m))
+    for i,(x,y,z,a,b,h) in enumerate(L_):
+        q=R_(g*31+i); S=np.array((a,b,h/2))*1.16; C=np.array((x,y,z+h/2)); D=nz_(q.normal(size=(15,3))*(1,1,.75)); k=q.uniform(.56,.82,15); B=np.r_[np.eye(3),-np.eye(3)]; N=np.r_[D,B]; kk=np.r_[k,np.full(6,.92)]; Nc,kc=N/S,kk
+        if vide and z<vide[3]: dv,nv=max([(C[1]-vide[2],(0,-1,0)),(C[0]-vide[1],(-1,0,0)),(vide[0]-C[0],(1,0,0))]); Nc,kc=(np.r_[Nc,[nv]],np.r_[kc,dv]) if dv>.05 else (Nc,kc)
+        pose(taille_(Nc,kc,None,C),R.uniform(.80,.95),mousse*.8,True)
+        n=int(6+6*(a*b*h)**.5); az=q.uniform(0,tau); cap=.35+q.normal(0,.22)
+        for j in range(n):   # réparties en spirale sur le pourtour et le dessus
+            zz=1-1.55*(j+.5)/n; r=max(0,1-zz*zz)**.5; f=az+j*2.39996+q.normal(0,.12); u=np.array((r*cos(f),r*sin(f),zz)); m=(kk/np.maximum(N@u,1e-3)).min(); T=np.array(lit@M.Rotation(cap+q.normal(0,.13),3,'Z')@M.Rotation(q.normal(0,.07),3,'X')).T
+            s=(a*b*h)**(1/3)*np.array((.42,.40,.27))*q.uniform(.72,1.25,3); E=nz_(q.normal(size=(7,3))*(1,1,.9)); pose(taille_(np.r_[B/np.maximum(s,.05),E/s.mean()],np.r_[np.ones(6),q.uniform(.84,1.16,7)],T,C+u*m*S*.91),R.uniform(.82,1.16),mousse*q.uniform(.5,1.5))
+    V_=np.concatenate(vs); V_[:,2]=np.maximum(V_[:,2],-.05); o=en_pierre(objet('roc',V_.tolist(),fs,X.pierre,False),PIERRE); A=o.data.attributes; n=len(V_); A['robe'].data.foreach_set('color',np.c_[np.concatenate(co),np.ones(n)].ravel().astype('f4')); A['arete'].data.foreach_set('value',np.array(ar_,'f4')); A['mousse'].data.foreach_set('value',np.concatenate(mo).astype('f4')); print('falaise',len(fs),'facettes',flush=True); return [o]
+def rocs_o(L_,g=1,mousse=.40,vide=None):
     """une falaise : de grands blocs de pierre brute empilés, chacun taillé à grands pans, débité par ses fentes en lits et en écailles : (x, y, z du pied, demi-largeur, demi-profondeur, hauteur)"""
+    if LEGER: return rocs_leger(L_,g,mousse,vide)
     from scipy.spatial import cKDTree
     R=R_(g); O=[]
     for i,(x,y,z,a,b,h) in enumerate(L_):
@@ -353,13 +378,13 @@ def rocs_o(L_,g=1,mousse=.40):
 def camp_mineurs(g=410):
     """le camp des mineurs : la falaise veinée d'or et d'obsidienne, la bouche de la mine sous son linteau au visage de pierre, le traîneau chargé, l'abri de palmes"""
     graine(g); random.seed(g); O=[]
-    O+=rocs_o([(1.25,2.15,0,1.25,1.05,2.7),(2.55,1.55,0,.82,.95,2.1),(-.15,2.35,0,.95,.90,2.05),(1.95,.55,0,.90,.62,1.35),(.55,2.45,1.5,.92,.78,2.1),(1.85,2.05,1.7,.85,.80,1.55),(2.85,.55,0,.52,.60,1.0),(-.95,2.25,0,.55,.62,1.15),(1.35,1.25,.9,.72,.55,1.35)],g)
+    O+=rocs_o([(1.25,2.15,0,1.25,1.05,2.7),(2.55,1.55,0,.82,.95,2.1),(-.15,2.35,0,.95,.90,2.05),(1.95,.55,0,.90,.62,1.35),(.55,2.45,1.5,.92,.78,2.1),(1.85,2.05,1.7,.85,.80,1.55),(2.85,.55,0,.52,.60,1.0),(-.95,2.25,0,.55,.62,1.15),(1.35+.55*LEGER,1.25+.1*LEGER,.9,.72,.55,1.35)],g,vide=(-.42,1.26,1.30,1.50))
     # la bouche de la mine
     xm,ym=.42,1.12; O+=blocs_o([pv(xm+s*.72-.24,xm+s*.72+.24,ym-.34,ym+.34,z*.46,(z+1)*.46-.01) for s in(-1,1) for z in range(3)]+[pv(xm-1.08,xm+1.08,ym-.40,ym+.36,1.38,1.74)],g+1,.045,DALLE,mousse=.45)+[boite('noirm',xm-.50,xm+.50,ym+.10,ym+.35,0,1.40,X.noir,0)]; v=pierre_('visage',.0085); eclaircit(v,(1.1,1.04,.96)); O+=ici([v],(xm,ym-.44,1.58),0,1.35)+blocs_o([pv(xm-.40,xm+.40,ym-.24,ym+.30,1.74,2.02)],g+2,.05,PIERRE,mousse=.5)
     O+=[q for s in(-1,1) for q in perche((xm+s*.42,ym-.20,0),(xm+s*.40,ym-.20,1.32),.065,X.boisb_)]+perche((xm-.52,ym-.22,1.30),(xm+.52,ym-.22,1.30),.070,X.boisb_)+[q for s in(-1,1) for q in croise((xm+s*.41,ym-.22,1.28),(1,0,0),(0,0,1),.07,.018,2)]
     # les veines : l'or et l'obsidienne affleurent
     R=R_(g+4); bv=[(1.45,.02,.85),(1.70,.0,1.10),(2.05,-.02,.95),(2.35,.10,.60),(1.95,.75,1.75),(1.30,.80,2.05),(1.55,.78,1.95),(2.55,.62,1.65),(-.25,1.55,1.35),(-.55,1.62,.95),(.60,1.68,2.75),(.90,1.65,2.55),(.30,1.72,2.35)]
-    for i,(x,y,z) in enumerate(bv): O+=[roc((x+R.normal(0,.10),y+R.normal(0,.03),z+R.normal(0,.10)),(R.uniform(.07,.15),R.uniform(.09,.14),R.uniform(.06,.13)),g*50+i*4+j,X.pepite if i%3 else X.obs) for j in range(4)]
+    for i,(x,y,z) in enumerate(bv): O+=[roc((x+R.normal(0,.10),y-.17*LEGER+R.normal(0,.03),z+R.normal(0,.10)),(R.uniform(.07,.15),R.uniform(.09,.14),R.uniform(.06,.13)),g*50+i*4+j,X.pepite if i%3 else X.obs) for j in range(4)]
     # l'abri, les corbeilles, le traîneau
     d=(-1.95,.95); O+=halle_o(.92,.72,0,1.62,.92,.34,d,g+5,(2,1),.36,3,noeuds=2,r=.085)+ici(OB.table_b_(1.2,.55,.62),(d[0],d[1]+.1,0))+[roc((d[0]-.3+.16*i,d[1]+.05*(-1)**i,.72),(.08,.07,.06),g*60+i,X.pepite) for i in range(4)]+eclats([(d[0]+.35,d[1]+.05,.70),(d[0]+.48,d[1]-.05,.70)],.08,g)+ici(guirlande((-.70,0,0),(.70,0,0),.11,.28,g),(d[0],d[1]-.80,1.52))
     O+=cour((-.25,-1.05),2.45,1.45,g+3); q=perche((-.42,-1.15,.10),(-.30,1.35,.34),.055,X.boisb_)+perche((.42,-1.15,.10),(.30,1.35,.34),.055,X.boisb_)+[k for i in range(6) for k in perche((-.46,-1.0+.28*i,.17+.022*i),(.46,-1.0+.28*i,.17+.022*i),.036,X.boisb_)]+[roc((R.uniform(-.26,.26),R.uniform(-.90,-.05),.30+.10*(i%3)),(.13,.12,.10),g*70+i,X.pepite if i%2 else X.obs) for i in range(16)]; O+=ici(q,(-.85,-1.35,0),.45)
