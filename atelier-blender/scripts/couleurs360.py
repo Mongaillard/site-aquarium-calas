@@ -82,6 +82,11 @@ def retouche(nom,D,sortie=None,qualite=88,cote=256,seuil=13.,pic=24.,aire=14):
     k=nd.binary_dilation(np.isin(la,bon),iterations=2)&vu; q=lambda x:x[tuple(nd.distance_transform_edt(~vu,return_distances=False,return_indices=True))]; z=lambda x:nd.zoom(x,p,order=1,mode='nearest',grid_mode=True); K=z(np.clip(nd.gaussian_filter(q(k*1.),1.)*1.6,0,1))[...,None]; but=np.stack([z(q(f(T,.6))[...,e]) for e in range(3)],2)
     g=img[...,:3].mean(2); grain=np.clip(g-nd.gaussian_filter(g,2.),-16,16)[...,None]*.5; B=(but[...,2]-np.maximum(but[...,0],but[...,1]))/np.maximum(but.max(-1),40.); camp=pt[...,3][vu&(pt[...,3]<200)]; a=np.where(B>.17,np.median(camp) if len(camp)>20 else 255.,255.)[...,None]
     img[...,:3]=img[...,:3]*(1-K)+(but+grain)*K; img[...,3:]=np.where(K>.5,a,img[...,3:]); Image.fromarray(np.clip(img,0,255).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return len(bon)
+def peigne(nom,D,sortie=None,qualite=88,garde=.4,seuil=9.):
+    """un pelage gris cuit poil à poil (le loup des orques) : sur un modèle léger il ne reste qu'un semis de points noirs et blancs, que les planches ne montrent pas. Là où la peinture grouille, le grain est adouci ; les contours restent (médiane). Rend la part de la peinture adoucie"""
+    I=Image.open(f'{D}/{nom}.webp').convert('RGBA'); img=np.asarray(I).astype(float); g=img[...,:3].mean(2); m=np.stack([nd.median_filter(img[...,e],5) for e in range(3)],2); vif_=(m.max(2)-m.min(2))/np.maximum(m.max(2),1); r=g-nd.median_filter(g,5); grain=np.sqrt(nd.gaussian_filter(np.clip(r,-60,60)**2,3.))
+    k=np.clip((grain-seuil)/6,0,1)*np.clip((.30-vif_)/.08,0,1)*(img[...,3]>=215); k=nd.gaussian_filter(k,1.)[...,None]*(1-garde); img[...,:3]=img[...,:3]*(1-k)+m*k
+    Image.fromarray(img.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((k>.3).mean()),3)
 def reprend_couleurs(nom,D,sortie=None,qualite=88,grain=None,voisins=160):
     m=lit(nom,D); cote=256; img=m['image'].astype(float); g=(grain or float(os.environ.get('GRAIN','3.2')))/100; V,H,C,Q=releve_(m,nom,cote=cote,gestes=GESTES+('mort',)*(ENGIN(nom) or nom in GRANDES)); peint,ou=places_(m,cote); p=img.shape[0]//cote; petit=img.reshape(cote,p,cote,p,4).mean((1,3)).reshape(-1,4); camp=petit[:,3]<215
     L=lab(petit[:,:3]); E=np.concatenate([ou/m['r']['echelle']/g,L*[.35,1,1]/14,camp[:,None]*20.],1); E=np.concatenate([E,places_({**m,'P':m['no']},cote)[1]*1.2],1) if ENGIN(nom) or nom in GRANDES else E; vus=np.nonzero(peint&(C>=2))[0]; tous=np.nonzero(peint)[0]; d,j=cKDTree(E[vus]).query(E[tous],min(voisins,len(vus)),workers=2); w=np.exp(-.5*d*d)*np.minimum(C[vus][j],12); f=1/C[vus,None]; v=(w[...,None]*(V[vus]*f)[j]).sum(1); h=(w[...,None]*(H[vus]*f)[j]).sum(1); s=w.sum(1)
@@ -115,6 +120,9 @@ if __name__=='__main__':
         sys.exit()
     if os.environ.get('PLAQUES'):     # PLAQUES=1 (AIRE=14 : la plus petite, en cases ; BAVARD=1 les compte) : les taches compactes que les planches ne montrent pas (un tapis de selle pris dans les poils)
         for nom in sys.argv[1:]: print(nom,'plaques reprises :',retouche(nom,D,os.environ.get('ESSAI'),aire=int(os.environ.get('AIRE','14'))),flush=True)
+        sys.exit()
+    if os.environ.get('PEIGNE'):      # PEIGNE=1 : un pelage gris qui grouille (orc-chevaucheur, orc-sanglier, orc-pisteur)
+        for nom in sys.argv[1:]: print(nom,'pelage adouci, part de la peinture :',peigne(nom,D,os.environ.get('ESSAI')),flush=True)
         sys.exit()
     if os.environ.get('LUEURS'):      # LUEURS=1 : la lumière verte entre les planches d'un cercueil
         for nom in sys.argv[1:]: print(nom,'lueurs rendues, part de la peinture :',rend_lueurs(nom,D,os.environ.get('ESSAI')),flush=True)
