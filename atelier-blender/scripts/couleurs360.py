@@ -108,6 +108,20 @@ def demasque(nom,D,sortie=None,qualite=88):
     K=np.zeros(cote*cote); K[tous]=k; G=np.zeros((cote*cote,3)); G[tous]=voulu; q=peint.reshape(cote,cote); x=tuple(nd.distance_transform_edt(~q,return_distances=False,return_indices=True)); K=K.reshape(cote,cote)[x]; G=G.reshape(cote,cote,3)[x]; sur=K>0; y=tuple(nd.distance_transform_edt(~sur,return_distances=False,return_indices=True)); G=G[y]
     a=lambda z:nd.zoom(z,p,order=1,mode='nearest',grid_mode=True); K=a(K)[...,None]; G=np.stack([a(G[...,e]) for e in range(3)],2); fond=np.stack([nd.uniform_filter(img[...,e],2*p) for e in range(3)],2).mean(2,keepdims=True); grain=np.clip((img[...,:3].mean(2,keepdims=True)+12)/(fond+12),.7,1.35); B=img.copy(); B[...,:3]=np.clip(img[...,:3]*(1-K)+G*grain*K,0,255)
     Image.fromarray(B.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True); return round(float((k>.5).sum()/len(tous)),3)
+def acier(nom,D,ilot,de,a_,clair=1.,sortie=None,qualite=90,teinte=(.985,.990,1.030)):
+    """une lame mince : deux ou trois points de peinture entre des pièces dorées, dont la couleur bave sur elle quand l'image se comprime. De `de` à `a_` (mètres, le long de la pièce, depuis son milieu), elle garde sa clarté (ou `clair` fois) et reprend la teinte de l'acier, débordée de deux points sur le vide autour. ilot=None : dit les pièces longues et minces, et où elles vont. Rend le nombre de points repris"""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    m=lit(nom,D); P,T=m['P'],m['T']; n,c=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(len(P),)*2),directed=False)
+    def axe(k): q=P[c==k]; s=np.linalg.svd(q-q.mean(0),full_matrices=False)[2]; t=(q-q.mean(0))@s.T; return q.mean(0),s[0],t
+    if ilot is None:
+        for k in range(n):
+            if (c==k).sum()<8: continue
+            o,s,t=axe(k); L=np.ptp(t,axis=0)
+            if L[0]>.25 and L[1]<.14: print('  pièce',k,'facettes',int((c[T[:,0]]==k).sum()),'de %.2f à %.2f, large %.3f'%(t[:,0].min(),t[:,0].max(),L[1]))
+        return 0
+    img=m['image'].astype(float); cote=img.shape[0]; o,s,_=axe(ilot); z=np.zeros(len(P)); F,W=trame(m['uv']*cote,z,T,cote,cote); G,U=trame(m['uv']*cote*[1,-1]+[0,cote],z,T,cote,cote); G=G.reshape(cote,cote)[::-1].ravel(); U=U.reshape(cote,cote,3)[::-1].reshape(-1,3); F,W=np.where(F>=0,F,G),np.where((F>=0)[:,None],W,U)
+    u=((P[T[np.maximum(F,0)]]*W[...,None]).sum(1)-o)@s; mien=(F>=0)&(c[T[np.maximum(F,0),0]]==ilot)&(u>=min(de,a_))&(u<=max(de,a_)); mien=mien.reshape(cote,cote); vide=(F<0).reshape(cote,cote); large=mien|(nd.binary_dilation(mien,iterations=2)&vide); x=nd.distance_transform_edt(~mien,return_distances=False,return_indices=True); g=img[...,:3].mean(2)[tuple(x)]
+    img[...,:3]=np.where(large[...,None],np.clip(g[...,None]*np.array(teinte)*clair,0,255),img[...,:3]); Image.fromarray(img.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True,use_sharp_yuv=True); return int(mien.sum())
 def tient(nom,D,maxi=286000):
     """un engin, une grande créature : trois cents Ko en tout, sa version du lointain comprise (dix de plus, allege.mjs). Au-delà, l'image se serre un peu"""
     p=lambda:sum(os.path.getsize(f'{D}/{nom}{x}') for x in('.bin','-gestes.bin','.webp')); I=Image.open(f'{D}/{nom}.webp').convert('RGBA'); I.load(); q=88
@@ -120,6 +134,10 @@ if __name__=='__main__':
         sys.exit()
     if os.environ.get('PLAQUES'):     # PLAQUES=1 (AIRE=14 : la plus petite, en cases ; BAVARD=1 les compte) : les taches compactes que les planches ne montrent pas (un tapis de selle pris dans les poils)
         for nom in sys.argv[1:]: print(nom,'plaques reprises :',retouche(nom,D,os.environ.get('ESSAI'),aire=int(os.environ.get('AIRE','14'))),flush=True)
+        sys.exit()
+    if os.environ.get('ACIER'):       # ACIER=? : les pièces longues et minces ; ACIER=<pièce>:<de>:<à>[:<clarté>] : la lame d'un sabre, dorée par ses voisines
+        for nom in sys.argv[1:]:
+            q=os.environ['ACIER']; print(nom,flush=True); print(nom,'points de lame repris :',acier(nom,D,*((None,0,0) if q=='?' else (int(q.split(':')[0]),*map(float,q.split(':')[1:]))),sortie=os.environ.get('ESSAI')),flush=True)
         sys.exit()
     if os.environ.get('PEIGNE'):      # PEIGNE=1 : un pelage gris qui grouille (orc-chevaucheur, orc-sanglier, orc-pisteur)
         for nom in sys.argv[1:]: print(nom,'pelage adouci, part de la peinture :',peigne(nom,D,os.environ.get('ESSAI')),flush=True)
