@@ -82,6 +82,7 @@ const FENETRES = {
   ...Object.fromEntries(['junVillager', 'junMilitia', 'junSpearman', 'junArcher', 'junCrossbowman', 'junHorseArcher', 'junScout', 'junKnight',
     'junChampion', 'junPriest', 'junPavoisier', 'junFrondeur', 'junSapeur', 'junHydra'].map((m) => [m, [PLUMES, JADE, { ...OR[0], satMin: 0.6 }, OR[1]]])),
   junMilitia: FAUVE, junKnight: FAUVE,
+  junPavoisier: [PLUMES, JADE],   // (son casque est de bois blond, son bouclier de roseau : pas d'or à changer)
   junRam: [], junCatapult: [],
   // Astréens : l'étoffe violette, avec l'or de leurs galons.
   ...Object.fromEntries(['magVillager', 'magMilitia', 'magSpearman', 'magArcher', 'magCrossbowman', 'magHorseArcher', 'magScout', 'magKnight',

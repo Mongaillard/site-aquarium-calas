@@ -219,6 +219,7 @@ def releve(nom,finesse=1,haut=True):
         for q in P:
             if haut and t==(ref[q.outil] if q.outil else 0): q.haut=fige(q.o,dg,'haut-'+q.o.name); q.haut.hide_render=True; q.haut.hide_set(True)
         if t%20==0: dit('image',t,'/',n)
+    P=[q for q in P if q.Y.shape[1]]      # (une pièce dont plus rien ne se voit, tout ôté sous une autre)
     for q in P:
         assert np.isfinite(q.Y).all(),('point perdu',q.o.name)
         if q.outil: q.vu[0]=False; q.ref=ref[q.outil]; q.Y[0]=q.Y[q.ref]      # (sa pose de base : là où on l'a figée)
