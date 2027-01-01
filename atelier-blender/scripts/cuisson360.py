@@ -176,10 +176,27 @@ def sobre(sc,cote):
 def memoire(): import resource; return f'{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/1048576:.1f} Go au plus'
 def mailles_de(o):
     me=o.data; v=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',v); me.calc_loop_triangles(); t=np.empty(len(me.loop_triangles)*3,np.int32); me.loop_triangles.foreach_get('vertices',t); p=np.empty(len(me.loop_triangles),np.int32); me.loop_triangles.foreach_get('polygon_index',p); return v.reshape(-1,3).astype(float),t.reshape(-1,3),p
+def brins_de(o,n):
+    a=o.data.attributes.get('brin'); z=np.zeros(n,'f4')
+    if a: a.data.foreach_get('value',z)
+    return z>.5
+def retourne(me,F):
+    """les facettes F d'un maillage, retournées sur place : le même premier coin, les autres à rebours, et tout ce que portent les coins avec eux (sans passer par bmesh, qui recopie le maillage entier)"""
+    n=len(me.polygons); de=np.empty(n,np.int32); me.polygons.foreach_get('loop_start',de); nb=np.diff(np.r_[de,len(me.loops)]); F=np.asarray(F); P=np.arange(len(me.loops)); E=P.copy()
+    for k in np.unique(nb[F]): d=de[F[nb[F]==k]][:,None]; j=np.arange(k)[None]; P[d+j]=d+(k-j)%k; E[d+j]=d+k-1-j
+    for x,Q in(('vertex_index',P),('edge_index',E)): v=np.empty(len(P),np.int32); me.loops.foreach_get(x,v); me.loops.foreach_set(x,v[Q])
+    for a in list(me.attributes):
+        if a.domain!='CORNER' or a.name.startswith('.'): continue
+        g={'FLOAT':('value',1,'f4'),'INT':('value',1,np.int32),'BOOLEAN':('value',1,bool),'FLOAT2':('vector',2,'f4'),'FLOAT_VECTOR':('vector',3,'f4'),'FLOAT_COLOR':('color',4,'f4'),'BYTE_COLOR':('color',4,'f4')}.get(a.data_type)
+        if g: v=np.empty(len(P)*g[1],g[2]); a.data.foreach_get(g[0],v); a.data.foreach_set(g[0],v.reshape(len(P),-1)[P].ravel())
+    me.update()
 def au_jour(L,rayons=5,facettes=6,trace=False,murs=None):
     """une facette qui regarde vers le dedans sort noire à la cuisson (le rendu ordinaire, lui, s'en moque). Chaque morceau d'un seul tenant est mis du bon côté : fermé, son volume le dit ; ouvert, c'est le côté qui voit le plus de ciel. trace : chaque point retient (« envers ») qu'on l'a retourné. murs (V,T) : ce que les autres pièces cachent ; sans le corps du cheval, les deux faces d'une lamelle qui pend sur son flanc voient autant de ciel, et le côté se tirait au sort"""
-    import bmesh; from mathutils.bvhtree import BVHTree; from mathutils import Vector; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
-    Q=[mailles_de(o) for o in L]; d=np.cumsum([0]+[len(v) for v,_,_ in Q]); V=np.concatenate([v for v,_,_ in Q]); T=np.concatenate([t+d[i] for i,(_,t,_) in enumerate(Q)]); b=BVHTree.FromPolygons(V.tolist()+(murs[0].tolist() if murs else []),T.tolist()+((murs[1]+len(V)).tolist() if murs else [])); n=len(V); c=connected_components(coo_matrix((np.ones(2*len(T)),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(n,n)),directed=False)[1]; c=np.unique(c[T[:,0]],return_inverse=True)[1]; K=c.max()+1
+    from mathutils.bvhtree import BVHTree; from mathutils import Vector; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    # (les brins de poil, refaits en tubes par releve360.tresse_, naissent du bon côté : les tirer au sort en retournait un sur quatre, autant de mèches noires — et leurs millions de facettes remplissaient la mémoire)
+    Q=[mailles_de(o) for o in L]; Z=[brins_de(o,len(v)) for o,(v,_,_) in zip(L,Q)]; Q=[(v,t[~z[t[:,0]]],p[~z[t[:,0]]]) for z,(v,t,p) in zip(Z,Q)]; L,Q=zip(*([(o,x) for o,x in zip(L,Q) if len(x[1])] or [(None,None)]))
+    if L[0] is None: return 0,0
+    d=np.cumsum([0]+[len(v) for v,_,_ in Q]); V=np.concatenate([v for v,_,_ in Q]); T=np.concatenate([t+d[i] for i,(_,t,_) in enumerate(Q)]); b=BVHTree.FromPolygons(V.tolist()+(murs[0].tolist() if murs else []),T.tolist()+((murs[1]+len(V)).tolist() if murs else [])); n=len(V); c=connected_components(coo_matrix((np.ones(2*len(T)),(np.r_[T[:,0],T[:,1]],np.r_[T[:,1],T[:,2]])),shape=(n,n)),directed=False)[1]; c=np.unique(c[T[:,0]],return_inverse=True)[1]; K=c.max()+1
     A,B,C=(V[T[:,i]] for i in range(3)); N=np.cross(B-A,C-A); ar=np.linalg.norm(N,axis=1); N/=np.maximum(ar,1e-15)[:,None]; ce=(A+B+C)/3; o=np.stack([np.bincount(c,ce[:,i]) for i in range(3)],1)/np.bincount(c)[:,None]; vol=np.bincount(c,((ce-o[c])*N).sum(1)*ar)
     e=np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1); k=e[:,0].astype(np.int64)*n+e[:,1]; _,j,nb=np.unique(k,return_inverse=True,return_counts=True); ouvert=np.bincount(np.tile(c,3),nb[j]==1,K)>0; envers=~ouvert&(vol<0); rng=np.random.default_rng(0); ordre=np.argsort(c,kind='stable'); deb=np.searchsorted(c[ordre],np.arange(K+1)); D=rng.normal(size=(64,3)); D[:,2]=np.abs(D[:,2])*.8+D[:,2]*.2; D/=np.linalg.norm(D,axis=1,keepdims=True); h=0
     if trace and ouvert.sum()>20000: rayons,facettes=2,3      # (cent soixante-dix mille brins : au plus court)
@@ -194,7 +211,7 @@ def au_jour(L,rayons=5,facettes=6,trace=False,murs=None):
     for o,(v,t,p) in zip(L,Q):
         re=envers[c[z:z+len(t)]]; m=np.unique(p[re]); z+=len(t); me=o.data
         if me.attributes.get('custom_normal'): me.attributes.remove(me.attributes['custom_normal'])
-        if len(m): g=bmesh.new(); g.from_mesh(me); g.faces.ensure_lookup_table(); [g.faces[int(i)].normal_flip() for i in m]; g.to_mesh(me); g.free()
+        if len(m): retourne(me,m)
         if trace: x=np.zeros(len(v),'f4'); x[np.unique(t[re])]=1; me.attributes.new('envers','FLOAT','POINT').data.foreach_set('value',x)
     return int(envers.sum()),int(K)
 def places(uv,V,T,N):
