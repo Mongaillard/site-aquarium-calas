@@ -24,6 +24,9 @@ def familles(R,serre=.022,glisse=.035,part=.22,bavard=None):
     K=np.concatenate(K); Y=np.concatenate([p[ts] for p in P],1); X=np.concatenate([p[0] for p in P]); D,J=cKDTree(X).query(X,24,distance_upper_bound=serre,workers=2); a=np.repeat(np.arange(len(X)),24); J=J.ravel(); ok=(J<len(X)); a,J=a[ok],J[ok]; ok=K[a]!=K[J]; a,J=a[ok],J[ok]; d=np.zeros(len(a),'f4')
     for k in range(len(ts)): d=np.maximum(d,np.linalg.norm(Y[k][a]-Y[k][J],axis=1))
     nk=int(K.max())+1; u,inv=np.unique(np.minimum(K[a],K[J])*nk+np.maximum(K[a],K[J]),return_inverse=True); L={(int(c//nk),int(c%nk)):[int(t),int(m)] for c,t,m in zip(u,np.bincount(inv),np.bincount(inv,d>glisse))}; G={i:i for i,_ in M}; pd={i:q.Y.shape[1] for i,q in M}; seul={i for i,q in M if q.nom.startswith('carquois')}      # (un carquois frôle la selle et la monture sans y tenir : il ne rejoint que ce qui bouge exactement comme lui)
+    for r in [i for i,q in M if q.nom=='robe']:      # (la toison d'une bête et sa peau : au cou d'un ours elles glissent assez pour faire deux coques, qui se percent l'une l'autre)
+        for i,q in M:
+            if q.nom=='soies': L[min(r,i),max(r,i)]=[10**8,0]
     while True:      # on réunit d'abord ce qui se touche le plus ; le compte des glissements se refait pour la famille entière
         c=[(t,p) for p,(t,m) in L.items() if m<=(.02 if p[0] in seul or p[1] in seul else part)*t and t>=6]
         if not c: break
@@ -33,11 +36,15 @@ def familles(R,serre=.022,glisse=.035,part=.22,bavard=None):
             if p!=q: k=(min(p,q),max(p,q)); v=N.setdefault(k,[0,0]); v[0]+=t; v[1]+=m
         L=N
     if bavard: [bavard(sorted({R.pieces[i].nom for i,g in G.items() if g==p})[:4],sorted({R.pieces[i].nom for i,g in G.items() if g==q})[:4],t,'contacts, glissent',round(m/t,2)) for (p,q),(t,m) in L.items()]
-    # une famille minuscule (un clou, une boucle) suit sa voisine la plus proche
+    # une famille minuscule (un clou, une boucle, un étrier) suit sa voisine la plus proche
     for g in [g for g,n in pd.items() if n<700]:
         m=np.isin(K,[i for i in G if G[i]==g])
         if m.all(): break
-        _,j=cKDTree(X[~m]).query(X[m]); k=K[~m][j]; v=np.bincount([G[int(x)] for x in k]); n=int(v.argmax()); G={i:n if h==g else h for i,h in G.items()}
+        gk=np.array([G.get(int(x),-1) for x in range(nk)])[K]; c=[]      # (la plus proche dans tous les gestes : un étrier frôle la botte, mais reste à la selle quand l'homme tombe)
+        for h in pd:
+            o=np.nonzero(gk==h)[0] if h!=g else ()
+            if len(o): _,j=cKDTree(X[o]).query(X[m],workers=2); e=np.zeros(len(j),'f4'); j=o[j]; [np.maximum(e,np.linalg.norm(y[m]-y[j],axis=1),out=e) for y in Y]; c.append((float(np.median(e)),h))
+        n=min(c)[1]; G={i:n if h==g else h for i,h in G.items()}
     return G
 def masse(Q,h,flou=1.3,seuil=.30):
     """la masse d'une fourrure : (champ signé en mètres, négatif dedans ; coin). Q : brins (n,m,3)"""
