@@ -238,6 +238,7 @@ class Game {
     this.renderer.alertes = this.foyers.liste;
     this.idleNoticeCooldown = 0;
     this.running = true;
+    this.tenirLeReseau();
     this.donner({ type: 'ouvriersAuto', oui: loadAutoWorkers() });
 
     const home = this.world.buildings.find(
@@ -2199,6 +2200,12 @@ class Game {
     if (gagnee) demanderLaNote();
   }
 
+  /** Le temps de la partie, rien ne se télécharge d'avance (sw.js, enPartie) : le réseau est à elle. */
+  tenirLeReseau() {
+    if (!navigator.locks) return;
+    navigator.locks.request('aem-partie', { mode: 'shared' }, () => new Promise((ok) => { if (this.running) this.rendreLeReseau = ok; else ok(); })).catch(() => { /* sans gravité */ });
+  }
+
   destroy() {
     this.saveNow();
     this.fermerMarque('accueil');
@@ -2206,6 +2213,8 @@ class Game {
     window.removeEventListener('pagehide', this.onLeave);
     this.ecouteurs.abort();
     this.running = false;
+    this.rendreLeReseau?.();
+    setTimeout(suiteHorsLigne, 3000);
     this.camera.tour = null;
     this.jeterVue360();
     this.renderer.viderTroncons();   // le sol de cette partie ne servira plus : sa mémoire tout de suite
@@ -2224,6 +2233,8 @@ class Game {
 // ---------------------------------------------------------------------------
 
 let currentGame = null;
+let versionNeuve = false;        // une nouvelle version s'est installée pendant que l'ancienne était ouverte (en bas de ce fichier)
+let suiteHorsLigne = () => {};   // ce qui se garde pour jouer sans réseau, à reprendre une fois la partie finie (en bas de ce fichier)
 const stored = loadSetup();
 // Le format : celui que le joueur a choisi, sinon celui que l'accueil conseille — court pour ses premières
 // parties (js/progression.js, formatConseille). Un réglage enregistré avant cette question vaut choix, sauf
@@ -2655,6 +2666,7 @@ function showStartScreen() {
   musique.mettre('menu');
   suivreLeFormatConseille();
   if (aReparer) { aReparer = false; if (reparationPermise()) { recharger(); return; } }
+  if (versionNeuve && !achatEnCours()) { location.reload(); return; }
   habiller(settings.civ);
   document.getElementById('start-screen').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
@@ -3167,10 +3179,22 @@ if (window.MODELES_EN_PAQUETS && !partieCoupee) proposerLesModeles().catch((e) =
 // aperçu — on n'essaie même pas, pour ne pas laisser un 404 dans la console.
 const deploiementComplet = document.querySelector('link[rel="manifest"]') !== null;
 if (deploiementComplet && 'serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then((sw) => {
-      // Les troupes des Solariens, des Gorvaks et des Astréens arrivent après coup (sw.js, PLUS_TARD), sauf chez qui ménage ses données.
-      if (!navigator.connection?.saveData) setTimeout(() => sw.active?.postMessage('plus-tard'), 20000);
-    }).catch(() => { /* hors-ligne indisponible, sans gravité */ });
+  const garder = () => navigator.serviceWorker.register('./sw.js');
+  const prendre = (attente) => navigator.serviceWorker.ready.then((sw) => {
+    // Les troupes des Solariens, des Gorvaks et des Astréens arrivent après coup (sw.js, PLUS_TARD), sauf chez qui ménage ses données.
+    if (!navigator.connection?.saveData) setTimeout(() => sw.active?.postMessage('plus-tard'), attente);
   });
+  window.addEventListener('load', () => { garder().then(() => prendre(20000)).catch(() => { /* hors-ligne indisponible, sans gravité */ }); });
+  // Une nouvelle version vient de s'installer : la page ouverte est encore l'ancienne. Elle se rouvre d'elle-même si personne
+  // n'y a touché, sinon au prochain retour d'une partie (showStartScreen).
+  if (navigator.serviceWorker.controller) {
+    let touchee = false;
+    window.addEventListener('pointerdown', () => { touchee = true; }, { once: true, capture: true });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (touchee || currentGame) versionNeuve = true; else location.reload(); }, { once: true });
+  }
+  // Retour à l'accueil : ce que la partie a fait attendre reprend, mise à jour comprise.
+  suiteHorsLigne = () => {
+    if (currentGame?.running) return;
+    garder().then((sw) => { sw.update().catch(() => { /* idem */ }); return prendre(0); }).catch(() => { /* idem */ });
+  };
 }

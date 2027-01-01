@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v141';
+const CACHE = 'age-empires-mobile-v142';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
@@ -1970,8 +1970,33 @@ const PLUS_TARD = [
 ];
 const plusTard = new Set(PLUS_TARD.map((f) => new URL(f, self.location.href).pathname));
 
+/**
+ * Une partie se joue-t-elle ? La page le dit en tenant le verrou « aem-partie » (js/main.js, tenirLeReseau). Rien ne se
+ * télécharge d'avance pendant ce temps-là : ces dizaines de Mo passaient devant les ordres d'une partie à deux, et devant
+ * les images que la partie attendait. (Un navigateur sans verrous : on fait comme si personne ne jouait.)
+ */
+async function enPartie() {
+  try { return (await self.navigator.locks.query()).held.some((v) => v.name === 'aem-partie'); } catch { return false; }
+}
+const patienter = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+/** Met un fichier de la nouvelle version dans sa réserve. Le serveur dit s'il a changé depuis l'ancienne : sinon, on la recopie. */
+async function prendre(cache, f) {
+  const avant = (await cache.match(f)) || (await caches.match(f)), marque = avant && avant.headers.get('etag');
+  const reponse = await fetch(f, marque ? { headers: { 'If-None-Match': marque }, cache: 'no-store' } : { cache: 'no-cache' });
+  if (reponse.status !== 304 && !reponse.ok) throw new Error(`${f} : ${reponse.status}`);
+  await cache.put(f, reponse.status === 304 ? avant : reponse);
+}
+
+// Tout ou rien : un fichier manque, et la version d'avant reste en place ; ce qui est déjà pris ne le sera pas deux fois.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(async (cache) => {
+    const file = [...ASSETS];
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (file.length) { const f = file.shift(); while (await enPartie()) await patienter(2000); await prendre(cache, f); }
+    }));
+    await self.skipWaiting();
+  }));
 });
 
 self.addEventListener('activate', (event) => {
@@ -1983,11 +2008,11 @@ self.addEventListener('activate', (event) => {
 });
 
 // « Le jeu est ouvert, la voie est libre » : ce qui manque des troupes de PLUS_TARD, l'une après l'autre. Au premier refus
-// (plus de réseau, plus de place), on s'arrête là ; la prochaine ouverture reprendra.
+// (plus de réseau, plus de place), ou dès qu'une partie commence, on s'arrête là ; le prochain passage à l'accueil reprendra.
 self.addEventListener('message', (event) => {
   if (event.data !== 'plus-tard') return;
   event.waitUntil(caches.open(PEUPLES).then(async (cache) => {
-    for (const f of PLUS_TARD) if (!await cache.match(f)) await cache.add(f);
+    for (const f of PLUS_TARD) if (!await cache.match(f)) { if (await enPartie()) return; await cache.add(f); }
   }).catch(() => { /* la prochaine fois */ }));
 });
 
@@ -2001,18 +2026,14 @@ self.addEventListener('fetch', (event) => {
     }))));
     return;
   }
+  // (Ce qui est gardé est de cette version, CACHE le dit : le redemander chaque fois faisait des centaines de demandes pour rien.)
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    }),
+    caches.match(event.request).then((garde) => garde || fetch(event.request).then((reponse) => {
+      if (reponse && reponse.status === 200 && reponse.type === 'basic') {
+        const copie = reponse.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copie));
+      }
+      return reponse;
+    })),
   );
 });
