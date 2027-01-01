@@ -86,7 +86,7 @@ def oce_joint(e):
     Z=[0,.46,.90,1.32,1.72,2.10]; B=[]
     for i in range(5): k=[1.06-.12*z/2.1 for z in(Z[i],Z[i+1])]; q=couronne_blocs(.62,1.,Z[i],Z[i+1],12,40+i,.26*i); q=np.array(q); s=np.where(q[...,2:]<Z[i]+.01,k[0],k[1]); q[...,:2]*=s; B+=[p for p in q if not(e and p.mean(0)[2]>1.4 and p.mean(0)[0]>.1 and p.mean(0)[1]<.3)]
     O=[prisme('coeur',(0,0,0),.80,.80,2.0 if not e else 1.35,X.joint,12,0)]+blocs_o(B,41,.045,PIERRE*.94,mousse=lambda c:.85-.24*c[2])
-    if e: return O+blocage(.86,lambda x,y:(1.52+.55*max(0,-.1-x-.4*y)) if x*x+y*y<.46 else 0,43)+blocs_o(couronne_blocs(.55,.92,2.10,2.46,12,46)[4:9],46,.022,ROUGE_P,.13,mousse=.10,peint=.98)+eboulis(.35,.8,-1.35,10,47)+eboulis(1.2,.35,-.2,5,48)+lierre_o([((-.6,-.8,2.0),(-.6,-.8,0),.9,.5)],5)+quatre(lambda:[])
+    if e: return O+blocage(.86,lambda x,y:(1.52+.55*max(0,-.1-x-.4*y)) if x*x+y*y<.46 else 0,43)+blocs_o(couronne_blocs(.55,.92,2.10,2.46,12,46)[4:9],46,.022,ROUGE_P,.13,mousse=.10,peint=.55 if LEGER else .98)+eboulis(.35,.8,-1.35,10,47)+eboulis(1.2,.35,-.2,5,48)+lierre_o([((-.6,-.8,2.0),(-.6,-.8,0),.9,.5)],5)+quatre(lambda:[])
     O+=blocs_o(couronne_blocs(.55,1.03,2.08,2.20,14,45,.1)+couronne_blocs(.55,1.06,2.54,2.72,14,47,.2),45,.030,DALLE*1.06,mousse=.44)+blocs_o(couronne_blocs(.55,.93,2.20,2.54,12,46),46,.022,ROUGE_P,.13,mousse=.10,peint=.98,joint=.006)+[prisme('coeur',(0,0,0),.90,.90,2.66,X.joint,12,0)]
     O+=[q for k in range(8) for q in ici(grecque_o(.52,.21,1,.05,X.stuc),(.925*sin(tau*k/8),-.925*cos(tau*k/8),2.265),tau*k/8)]+blocs_o([q for r0,r1,n in((.38,.70,9),(.02,.38,5)) for q in couronne_blocs(r0,r1,2.60,2.70,n,50+n)],49,.03,DALLE*.92,mousse=.5)
     B=[]; 
