@@ -50,7 +50,7 @@ console.log('\n--- Les toits vus du ciel ---');
   const t = toitsDe(places, [0, 1, 2, 0, 2, 3, 4, 5, 6], min, max), a = (x, z) => t.hauts[Math.floor((z - t.z) / PAS_TOIT) * t.w + Math.floor((x - t.x) / PAS_TOIT)];
   check('sous l’auvent, on lit la hauteur de sa toile, et elle suit sa pente', Math.abs(a(0, -0.8) - 1.93) < 0.08 && Math.abs(a(1, 1.5) - 1.17) < 0.08, `${a(0, -0.8).toFixed(2)} m, ${a(1, 1.5).toFixed(2)} m`);
   check('… rien autour, ni sur un mur vu par la tranche', a(-3, 0) === 0 && a(3, 0) === 0 && a(0, 3) === 0);
-  check('la vue s’en sert pour toute troupe, et n’en calcule qu’un par image', /const toit = this\.toits\.length \? this\.plafond\(x, z\)/.test(lire('js/vue360.js')) && /this\.toitFait === this\.image/.test(lire('js/vue360.js')));
+  check('la vue s’en sert pour toute troupe (sauf celle qui vole au-dessus), et n’en calcule qu’un par image', lire('js/vue360.js').split('this.toitDe(u, x, z, haut)').length === 3 && /toitDe\(u, x, z, haut\) \{ return this\.toits\.length && !\(u\.def\.vole && haut > 0\) \? this\.plafond\(x, z\) : Infinity; \}/.test(lire('js/vue360.js')) && /this\.toitFait === this\.image/.test(lire('js/vue360.js')));
 }
 
 console.log('\n--- La décompression de secours ---');
