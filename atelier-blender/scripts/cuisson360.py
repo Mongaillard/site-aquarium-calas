@@ -60,8 +60,40 @@ def patron(V,T,finesse,TEX,marge=1.5,maxi=170):
         m=il==k; s=np.median((np.maximum(a2[m],0)+1e-15)/(a3[m]+1e-15)); r=a2[m]/(a3[m]+1e-15)/max(s,1e-12)
         if (a3[m][(r<.12)|(r>8)].sum()>.06*tot[k]):
             z=n[m].sum(0); z/=max(np.linalg.norm(z),1e-12); x=np.cross((.3,.9,.2) if abs(z[1])<.8 else (1,0,.1),z); x/=np.linalg.norm(x); y=np.cross(z,x); q=V[T[m]]; uv[m]=np.stack([q@x,q@y],-1); repris+=1
+    il,bouge=couches(T,uv,il); tot=np.bincount(il,a3)
     a2=np.abs(aire(uv)); k2=np.bincount(il,finesse*a3)/np.maximum(tot,1e-15)*np.sqrt(tot/np.maximum(np.bincount(il,a2),1e-15)); c=np.stack([np.bincount(il,uv.mean(1)[:,j])/np.bincount(il) for j in(0,1)],1); uv=(uv-c[il][:,None])*k2[il][:,None,None]*.2; g=int(np.ceil(np.sqrt(il.max()+1))); uv+=np.stack([il%g,il//g],1)[:,None]*1.
-    me.uv_layers['plan'].uv.foreach_set('vector',uv.astype('f4').ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,scale=True,margin_method='ADD',margin=marge/TEX,shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); uv=lire(); dit('patron',il.max()+1,'morceaux dont',repris,'posés à plat, rempli à',round(float(np.abs(aire(uv)).sum()),2)); return uv,o
+    me.uv_layers['plan'].uv.foreach_set('vector',uv.astype('f4').ravel()); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(rotate=True,scale=True,margin_method='ADD',margin=marge/TEX,shape_method='CONCAVE'); bpy.ops.object.mode_set(mode='OBJECT'); uv=lire(); dit('patron',il.max()+1,'morceaux dont',repris,'posés à plat,',bouge,'facettes sorties d\'un pli, rempli à',round(float(np.abs(aire(uv)).sum()),2)); return uv,o
+def couches(T,uv,il,serre=40):
+    """un morceau qui se replie en se dépliant pose deux couches au même endroit de l'image, et la seconde se peint sur la première : la robe noire d'un cheval sur les plaques rouges qui la couvrent. On étale le morceau sur un quadrillage, de proche en proche ; ce qui retombe sur du déjà pris part former un autre morceau. Rend les morceaux, et combien de facettes ont déménagé"""
+    import heapq
+    d={}; vo=[[] for _ in T]; il=il.copy(); K=il.max()+1; bouge=0; A=np.abs((uv[:,1,0]-uv[:,0,0])*(uv[:,2,1]-uv[:,0,1])-(uv[:,1,1]-uv[:,0,1])*(uv[:,2,0]-uv[:,0,0]))/2
+    for f,t in enumerate(T.tolist()):
+        for i in range(3): k=(t[i],t[(i+1)%3]); d.setdefault((min(k),max(k)),[]).append(f)
+    for l in d.values():
+        for f in l: vo[f]+=[g for g in l if g!=f and il[g]==il[f]]
+    for k in range(K):
+        reste=np.nonzero(il==k)[0]
+        if len(reste)<2: continue
+        u=uv[reste]; lo=u.min((0,1)); e=float((u.max((0,1))-lo).max()); m=A[reste][A[reste]>0]
+        if e<=0 or not len(m): continue
+        n=int(np.clip(np.sqrt(serre*e*e/np.median(m)),32,1600)); cases={}
+        for f in reste:      # (les cases dont le centre est franchement dans la facette ; d'une miette sans case, celle de son milieu)
+            a=(uv[f]-lo)/e*(n-1); D=(a[1,0]-a[0,0])*(a[2,1]-a[0,1])-(a[2,0]-a[0,0])*(a[1,1]-a[0,1]); c=None
+            if abs(D)>1e-9:
+                b0=np.floor(a.min(0)).astype(int); b1=np.ceil(a.max(0)).astype(int)+1; x,y=np.meshgrid(np.arange(b0[0],b1[0]),np.arange(b0[1],b1[1])); px,py=x+.5-a[0,0],y+.5-a[0,1]; q=(px*(a[2,1]-a[0,1])-(a[2,0]-a[0,0])*py)/D; r=((a[1,0]-a[0,0])*py-px*(a[1,1]-a[0,1]))/D; w=(q>.05)&(r>.05)&(q+r<.95); c=y[w]*(n+2)+x[w]
+            cases[int(f)]=c if c is not None and len(c) else np.zeros(0,int)
+        premier=True; reste=set(reste.tolist())
+        while reste:
+            pris=np.zeros((n+2)*(n+2),bool); g0=max(reste,key=lambda f:A[f]); tas=[(-A[g0],g0)]; vus={g0}; moi=[]
+            while tas:
+                _,f=heapq.heappop(tas); c=cases[f]
+                if len(c) and pris[c].mean()>.08: continue
+                pris[c]=True; moi.append(f); reste.discard(f)
+                for g in vo[f]:
+                    if g in reste and g not in vus: vus.add(g); heapq.heappush(tas,(-A[g],g))
+            if not premier: il[moi]=K; K+=1; bouge+=len(moi)
+            premier=False
+    return il,bouge
 def ilots_uv(T,uv):
     """les morceaux du patron : des facettes voisines dont le bord commun est au même endroit de l'image"""
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
