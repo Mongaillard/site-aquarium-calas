@@ -122,6 +122,20 @@ def acier(nom,D,ilot,de,a_,clair=1.,sortie=None,qualite=90,teinte=(.985,.990,1.0
     img=m['image'].astype(float); cote=img.shape[0]; o,s,_=axe(ilot); z=np.zeros(len(P)); F,W=trame(m['uv']*cote,z,T,cote,cote); G,U=trame(m['uv']*cote*[1,-1]+[0,cote],z,T,cote,cote); G=G.reshape(cote,cote)[::-1].ravel(); U=U.reshape(cote,cote,3)[::-1].reshape(-1,3); F,W=np.where(F>=0,F,G),np.where((F>=0)[:,None],W,U)
     u=((P[T[np.maximum(F,0)]]*W[...,None]).sum(1)-o)@s; mien=(F>=0)&(c[T[np.maximum(F,0),0]]==ilot)&(u>=min(de,a_))&(u<=max(de,a_)); mien=mien.reshape(cote,cote); vide=(F<0).reshape(cote,cote); large=mien|(nd.binary_dilation(mien,iterations=2)&vide); x=nd.distance_transform_edt(~mien,return_distances=False,return_indices=True); g=img[...,:3].mean(2)[tuple(x)]
     img[...,:3]=np.where(large[...,None],np.clip(g[...,None]*np.array(teinte)*clair,0,255),img[...,:3]); Image.fromarray(img.round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True,use_sharp_yuv=True); return int(mien.sum())
+def recopie(nom,D,mauvais,bon,sortie=None,qualite=92):
+    """une pièce répétée (un fanion, une roue) que la cuisson a mal peinte reprend la peinture de sa jumelle : mauvais et bon sont les os de ces deux pièces ; chaque point prend celui qui est à la même place, du même côté, dans la boîte de l'autre. Rend le nombre de points repris"""
+    from scipy.spatial import cKDTree
+    m=lit(nom,D); P,T,uv=m['P'],m['T'],m['uv']; img=m['image'].astype(float); H,L=img.shape[:2]; at=m['at'][T[:,0],0]; no=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]); no/=np.linalg.norm(no,axis=1,keepdims=True)+1e-12
+    def points(k):      # (les points de peinture de la pièce : où dans l'image, où dans la boîte, de quel côté)
+        I=[];X=[];N=[];B=[]
+        for f in np.nonzero(at==k)[0]:
+            q=uv[T[f]]*[L,H]-.5; lo=np.floor(q.min(0)).astype(int)-1; hi=np.ceil(q.max(0)).astype(int)+1; x,y=np.meshgrid(np.arange(lo[0],hi[0]+1),np.arange(lo[1],hi[1]+1)); x,y=x.ravel(),y.ravel(); M=np.c_[q,np.ones(3)].T
+            if abs(np.linalg.det(M))<1e-9: continue
+            w=np.linalg.solve(M,np.array([x,y,np.ones(len(x))])).T; b=(w.min(1)>-.35)&(x>=0)&(y>=0)&(x<L)&(y<H); w=w[b]; B.append(w.min(1)); w=np.clip(w,0,1); w/=w.sum(1,keepdims=True); I.append(y[b]*L+x[b]); X.append(w@P[T[f]]); N.append(np.repeat(no[f:f+1],b.sum(),0))
+        I,X,N,B=map(np.concatenate,(I,X,N,B)); o=np.argsort(B,kind='stable'); I,X,N,B=I[o],X[o],N[o],B[o]; q=P[np.unique(T[at==k])]; e=np.ptp(q,axis=0); return I,(X-q.min(0))/np.maximum(e,1e-3)*np.where(e<.25*e.max(),.04,1.),np.sign(N[:,[int(e.argmin())]]) if e.min()<.25*e.max() else N,B      # (une pièce mince : l'épaisseur ne compte presque pas, et seul le côté, devant ou derrière, est regardé ; les plis d'un fanion ne sont pas ceux de l'autre)
+    Im,Xm,Nm,_=points(mauvais); Ib,Xb,Nb,d=points(bon); Ib,Xb,Nb=(z[d>-.01] for z in(Ib,Xb,Nb));      # (le plus au cœur de sa facette écrit en dernier : le débord d'une voisine ne le recouvre pas)
+    _,j=cKDTree(np.c_[Xb,.5*Nb]).query(np.c_[Xm,.5*Nm]); plat=img.reshape(-1,img.shape[2]).copy(); plat[Im]=img.reshape(-1,img.shape[2])[Ib[j]]
+    Image.fromarray(plat.reshape(img.shape).round().astype(np.uint8),'RGBA').save(f'{sortie or D}/{nom}.webp',quality=qualite,method=6,exact=True,use_sharp_yuv=True); return len(np.unique(Im))
 def tient(nom,D,maxi=286000):
     """un engin, une grande créature : trois cents Ko en tout, sa version du lointain comprise (dix de plus, allege.mjs). Au-delà, l'image se serre un peu"""
     p=lambda:sum(os.path.getsize(f'{D}/{nom}{x}') for x in('.bin','-gestes.bin','.webp')); I=Image.open(f'{D}/{nom}.webp').convert('RGBA'); I.load(); q=88
@@ -138,6 +152,10 @@ if __name__=='__main__':
     if os.environ.get('ACIER'):       # ACIER=? : les pièces longues et minces ; ACIER=<pièce>:<de>:<à>[:<clarté>] : la lame d'un sabre, dorée par ses voisines
         for nom in sys.argv[1:]:
             q=os.environ['ACIER']; print(nom,flush=True); print(nom,'points de lame repris :',acier(nom,D,*((None,0,0) if q=='?' else (int(q.split(':')[0]),*map(float,q.split(':')[1:]))),sortie=os.environ.get('ESSAI')),flush=True)
+        sys.exit()
+    if os.environ.get('RECOPIE'):     # RECOPIE=<os>:<os de sa jumelle>[,…] : une pièce répétée, mal peinte, prend la peinture de sa voisine (le fanion noir de sam-belier : 95:94)
+        for nom in sys.argv[1:]:
+            for q in os.environ['RECOPIE'].split(','): print(nom,q,'points repris :',recopie(nom,D,*map(int,q.split(':')),os.environ.get('ESSAI')),flush=True)
         sys.exit()
     if os.environ.get('PEIGNE'):      # PEIGNE=1 : un pelage gris qui grouille (orc-chevaucheur, orc-sanglier, orc-pisteur)
         for nom in sys.argv[1:]: print(nom,'pelage adouci, part de la peinture :',peigne(nom,D,os.environ.get('ESSAI')),flush=True)
