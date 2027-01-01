@@ -120,6 +120,7 @@ PLANS|={'orques/'+k:v for k,v in orques_bat.PLANS_ORQUES.items()}|{'mages/'+k:v 
 PLANS|={q+'/'+k:v for q in('solariens','orques','mages','boreens') for k,v in list(PLANS.items()) if k.startswith(('chantier','port')) and q+'/'+k not in PLANS}   # les mêmes travaux, en grès
 import morts_bat, morts_bat2, morts_port; PLANS|={'morts/'+k:v for k,v in morts_bat.PLANS_MORTS.items()}   # (leurs matières se préparent avec eux)
 import samourais_bat, samourais_bat2, samourais_port; PLANS|={'samourais/'+k:v for k,v in samourais_bat.PLANS_SAM.items()}
+import ocelans_bat; PLANS|={'ocelans/'+k:v for k,v in ocelans_bat.PLANS_OCE.items()}   # (de même)
 def masque(noms,mats):   # tout en noir, l'équipe en blanc : une image à part, sans lumière
     for m in list(bpy.data.materials):
         if not m.node_tree: continue

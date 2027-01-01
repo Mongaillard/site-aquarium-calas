@@ -88,14 +88,15 @@ const registre = JSON.parse(lire('assets/vue360/modeles.json')), source = lire('
   // Un rempart sort d'un seul modèle : toutes les pièces que js/remparts360.js peut demander y sont, de près comme de loin.
   const pieces = [0, 1, 2, 3].flatMap((e) => [0, ...(e ? [] : [1, 2])].flatMap((v) => [0, 1, 2, 3, 4, 5, 6, 7].map((d) => `bras${e}${v}-${d}`))).concat([0, 1, 2, 3, 4, 5, 6, 7].map((d) => `bout-${d}`),
     ['eo', 'ns', 'd1', 'd2'].flatMap((o) => [`porte0-${o}`, `porte2-${o}`, `porte3-${o}`, `vantail-${o}-g`, `vantail-${o}-d`]), ['joint', 'tourelle', 'tourPorte'].flatMap((n) => [0, 1, 2, 3].map((e) => n + e)), ['tour', 'piquets']);
-  for (const kit of ['remparts', 'solariens-remparts', 'orques-remparts', 'mages-remparts', 'boreens-remparts', 'morts-remparts']) {
+  for (const kit of ['remparts', 'solariens-remparts', 'orques-remparts', 'mages-remparts', 'boreens-remparts', 'morts-remparts', 'samourais-remparts', 'ocelans-remparts']) {
     const r = registre[kit] || {}, dans = (t, n, max) => t && t[n] && t[n][1] > 0 && t[n][1] % 3 === 0 && t[n][0] + t[n][1] <= max;
     const manque = pieces.filter((n) => !dans(r.pieces, n, r.i) || !dans(r.loins, n, r.loin));
     check(`${kit} : les ${pieces.length} pièces y sont, de près et de loin`, manque.length === 0, manque.slice(0, 6).join(', '));
     const gonds = Object.values(r.gonds || {});
     check(`${kit} : les huit battants ont leurs gonds et s'ouvrent`, gonds.length === 8 && gonds.every(([x, z, , , a]) => Math.hypot(x, z) > 0.8 && Math.abs(a) > 1.5), JSON.stringify(r.gonds));
   }
-  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 4.3e6 && poids < 185e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
+  // (Huit peuples : une trentaine de mégaoctets chacun, bâtiments et troupes.)
+  check('leur poids reste raisonnable', lourd < 1.7e6 && kit < 4.3e6 && poids < 235e6, `${(poids / 1e6).toFixed(1)} Mo en tout, ${(lourd / 1e6).toFixed(2)} Mo le plus lourd, ${(kit / 1e6).toFixed(2)} Mo tout un rempart`);
 }
 
 console.log('\n--- La même forme, plus courte (la page partagée) ---');

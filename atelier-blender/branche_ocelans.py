@@ -110,7 +110,6 @@ change('test/devant.test.js','des sept peuples','des huit peuples'); change('tes
 change('test/boreens.test.js',"'atlante,solarien,orque,mage,boreen,mort,samourai'","'atlante,solarien,orque,mage,boreen,mort,samourai,ocelan'")
 change('test/da-desert.test.js','accord && lus === 91','accord && lus === 104'); change('test/simulation.test.js','faites.length === 128','faites.length === 147')
 change('test/reglages-integration.test.js','les huit planches d’attente','les neuf planches d’attente'); change('test/reglages-integration.test.js','planches.length === 8 &&','planches.length === 9 &&')
-change('test/tour.test.js',"'samourais-remparts']","'samourais-remparts', 'ocelans-remparts']")
 s=lire('test/ocelans.test.js'); m=re.search(r"  check\('[^\n]*enPreparation === true[^\n]*\n",s); E['test/ocelans.test.js']=s[:m.start()]+"  check('l’accueil le propose, et chacune de ses troupes a son portrait', !O_.enPreparation && peuplesOfferts().includes(O_) && Object.keys(O_.portraits).length === 19);\n"+s[m.end():]
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
