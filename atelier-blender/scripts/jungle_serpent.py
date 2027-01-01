@@ -135,8 +135,8 @@ def dos_de(T): T=unit(T); a=unit(np.cross(np.broadcast_to(X_,T.shape),T)+1e-7); 
 def etat_j(g,x):
     w=tau*x; F=FIL.copy(); D=DOS_L.copy(); i=IDX; cou=np.interp(i,[0,1,2,3,4,5,6,7,8,9],[1,1,.97,.88,.74,.56,.38,.20,.08,0],right=0); s=dict(v=V0+A_((.09*sin(w+.5),0,.03*sin(w+1.4))),g=.03,o=.03+.03*sin(w),bat=0.,leve=0.,ph=w,mort=0.,roule=0.,her=.03*sin(w),sol=0.)
     if g=='repos': F+=cou[:,None]*A_((.035*sin(w),.022*sin(w+1.2),.020*sin(w+2.1))); F[4:7,1]-=.012*sin(w+1)
-    if g=='marche':      # il vole : l'onde court le long du corps, les ailes battent une fois par cycle
-        F=fil_vol(w)+A_((0,-.12,.10*cos(w+.5))); T=np.gradient(F,axis=0); D=dos_de(T); h=F[0]; s.update(gros=1.24,v=un(A_((.10*sin(w+.6),-1,-.10+.05*sin(w+1)))),o=1.,bat=.10+.62*sin(w+.3),leve=.12+.10*cos(w),g=.10+.05*sin(w),her=.10*sin(w+2))
+    if g=='marche':      # il vole : l'onde court le long du corps, les ailes, en flèche vers la queue, battent une fois par cycle (un peu plus repliées quand elles remontent)
+        F=fil_vol(w)+A_((0,-.12,.10*cos(w+.5))); T=np.gradient(F,axis=0); D=dos_de(T); h=F[0]; s.update(gros=1.24,v=un(A_((.10*sin(w+.6),-1,-.10+.05*sin(w+1)))),o=1.,bat=-.06+.50*sin(w+.3),leve=-.05+.06*cos(w),vol=.90+.14*cos(w+.3+pi),g=.10+.05*sin(w),her=.10*sin(w+2))
     if g=='attaque':      # il se dresse, ailes ouvertes, puis il frappe, les crochets en avant
         ram=rampe(x,[(0,0),(.28,1),(.43,-1.),(.70,-.90),(1,0)]); r_,a_=max(ram,0),max(-ram,0); F+=cou[:,None]*(A_((0,.30,.20))*r_+A_((0,-1.42,-1.02))*a_); F[4:9]+=A_([.06,.16,.20,.12,.04])[:,None]*A_((0,-.4,.35))*r_+A_([.30,.34,.24,.12,.03])[:,None]*A_((0,-.75,.55))*a_
         s.update(v=un(V0+A_((0,0,.34*r_-.42*a_))),g=rampe(x,[(0,.03),(.22,.40),(.38,.95),(.52,.90),(.62,.12),(1,.03)]),o=rampe(x,[(0,.05),(.24,1.),(.74,.95),(1,.05)]),bat=-.35*r_+.55*a_,leve=.42*r_-.10*a_,her=.30*r_-.10*a_)
@@ -150,6 +150,7 @@ def ailes(Pl,s,fr,rs):
     o=s['o']; oe=lis(0,1,o); O_,S,D,T=fr; la=lambda a,b,q:a*(1-q)+b*q; arm=Tubes(10); pr=A_
     for c in(-1,1):
         A=la(pr((.80*rs,.060,.02)),pr((.78*rs,.085,.0)),oe); E=la(pr((.270,.000,.04)),pr((.560,.130,-.13)),oe); W=la(pr((.390,.120,-.440)),pr((1.060,.090,-.40)),oe); F_=la(pr((.690,.420,-.080)),pr((1.620,.030,-.340)),oe); sou=sin(pi*o); W=W+pr((.10,.0,-.10))*sou; F_=F_+pr((.05,0,-.35))*sou
+        vo=s.get('vol',0.); E=la(E,pr((.520,.110,.07)),vo); W=la(W,pr((1.000,.090,.13)),vo); F_=la(F_,pr((1.470,.030,.66)),vo)      # en vol : la main part vers l'arrière
         # le battement tourne autour de l'axe du corps, l'élan lève l'aile vers la tête ; la main traîne derrière le bras
         def tourne(v,k=1.):
             b=(-s['bat'])*oe*k; l=s['leve']*oe*k; v=A_(v,float); x,d,t=v[...,0],v[...,1],v[...,2]; x,t=x*cos(l)+t*sin(l),t*cos(l)-x*sin(l); x,d=x*cos(b)-d*sin(b),d*cos(b)+x*sin(b); return np.stack([x,d,t],-1)
@@ -158,7 +159,7 @@ def ailes(Pl,s,fr,rs):
         n=25; J=[]
         for j in range(n):
             q=j/(n-1); r=la(E,W,q/.52) if q<.52 else la(W,F_,(q-.52)/.48); km=1.06 if q<.52 else 1.22; R=(E_+tourne(r-E,1.12)) if q<.52 else W_+tourne(r-W,1.30)
-            d=la(A_((.10-.12*q,.16+.34*q,.98-.10*q)),A_((np.interp(q,[0,.25,.52,.75,1],[.10,.22,.46,.80,1.05]),0,np.interp(q,[0,.25,.52,.75,1],[1.,.98,.88,.56,.02]))),oe); d=un(d); nn=la(A_((.74,-.66,.12)),A_((.0,1.,.0)),oe); l=la(np.interp(q,[0,.3,.52,.8,1],[.52,.92,1.44,1.52,1.60]),np.interp(q,[0,.3,.52,.8,1],[.72,.86,.98,1.12,1.02]),oe); J.append((R,tourne(d,km),tourne(nn,km),l,q))
+            d=la(A_((.10-.12*q,.16+.34*q,.98-.10*q)),A_((np.interp(q,[0,.25,.52,.75,1],[.10,.22,.46,.80,1.05]),0,np.interp(q,[0,.25,.52,.75,1],[1.,.98,.88,.56,.02]))),oe); d=la(un(d),un(A_((np.interp(q,[0,.25,.52,.75,1],[.05,.10,.20,.36,.55]),0,1.))),vo); d=un(d); nn=la(A_((.74,-.66,.12)),A_((.0,1.,.0)),oe); l=la(np.interp(q,[0,.3,.52,.8,1],[.52,.92,1.44,1.52,1.60]),np.interp(q,[0,.3,.52,.8,1],[.72,.86,.98,1.12,1.02]),oe); J.append((R,tourne(d,km),tourne(nn,km),l,q))
         for a,b,j in((0,1,0),(1,2,6),(2,3,18)): REPERES.append((P[a],P[b]-P[a],mo(J[j][2]).reshape(3)))
         for j in(0,5,10,13,17,21,24): REPERES.append((w3(J[j][0]).reshape(3),mo(J[j][1]).reshape(3),mo(J[j][2]).reshape(3)))
         for j,(R,d,nn,l,q) in enumerate(J):
@@ -205,7 +206,9 @@ def monte_j(g,x):
     for i in np.linspace(9.0,N_-3.2,62):
         r=np.interp(i,I,rs)/.19; dd=1 if i>NC+8 else 0
         for a in((-30,0,30) if dd else (0,)): p,n,T,D,S=dessus(i+random.uniform(-.05,.05),rad(a+random.uniform(-6,6)),-.008); Pl.met('pl_b' if a==0 or dd else 'pl_t',p,T*.95+n*(.20 if a else .26)+S*sin(rad(a))*.15,-n,random.uniform(.20,.27)*(1.15 if dd else 1)*r**.5,.042*r**.5,.24,random.uniform(-.10,.10))
-    fr=rep(IW); arm=ailes(Pl,s,fr,float(np.interp(IW,I,rs))); O.append(arm.fin(X.bras,'bras')); O+=Pl.fin(s['sol']); return O
+    fr=rep(IW)
+    if s.get('vol'): T=un(A_((0,1.,-.10+.05*sin(s['ph'])))); D=un(Z_-T*T[2]); fr=(fr[0],np.cross(T,D),D,T)      # en vol, les ailes suivent la route et non le cou, qui plonge
+    arm=ailes(Pl,s,fr,float(np.interp(IW,I,rs))); O.append(arm.fin(X.bras,'bras')); O+=Pl.fin(s['sol']); return O
 REPOS={}
 class Serpent(Hydre):
     def __init__(s): s.cap=bpy.data.objects.new('cap',None); bpy.context.scene.collection.objects.link(s.cap); s.cap.scale=(TAILLE,)*3; s.mob=[]; sculpte_tete_j(.0056 if PRES else .0080)
