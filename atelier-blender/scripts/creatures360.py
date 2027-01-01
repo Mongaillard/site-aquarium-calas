@@ -2,6 +2,7 @@
 # deux fois les mêmes sommets), des vertèbres dont le nombre change avec la longueur du cou. Ici la peau de la première image est gardée et suit les chaînes ; les vertèbres gardent leur nombre ; les gueules, dans la pose de base, sont ouvertes.
 import numpy as np, sys
 NOMS=('hydre','mage-dragon','mor-dragon','sam-dragon','jun-serpent')
+BASE={'jun-serpent':('marche',3)}      # (la pose de base, quand ce n'est pas le repos : enroulé, le serpent à plumes avait ses anneaux soudés l'un à l'autre, et sa peau s'étirait d'un anneau à l'autre dès qu'il prenait son vol. En plein vol il est déroulé, ailes ouvertes)
 FEU=('halo','souffle','feu','jet','lgu','lgf')      # (le feu, c'est le jeu qui le peint ; une lueur n'a pas de peau. Mais les flammes qui couvent dans la cage du dragon d'os en sont : releve360.py)
 class Suivi:
     """les chaînes de l'image courante, et la peau de la première accrochée à elles"""

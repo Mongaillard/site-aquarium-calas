@@ -138,4 +138,4 @@ def mort_gd(C,t,f=mourir(())):
         if b>0 and k>0: C.deux_os(D,Q,'upperarm_'+c,'lowerarm_'+c,m+[0,0,b*k],np.array([0,0,.6])+R@np.array([0,0,-1.])); D['hand_'+c]=D['lowerarm_'+c]
         C.doigts(D,c,_POING)
     return p,D,h
-GESTES_GARDIEN={'marche':dict(n=16,duree=1.30,f=marche_gd,foulee=1.10),'repos':dict(n=12,duree=3.2,f=garde_gd),'attaque':dict(n=18,duree=1.55,f=smash,lacher=.53),'touche':dict(n=5,duree=.4,f=touche_gd,boucle=False),'mort':dict(n=13,duree=1.4,f=mort_gd,boucle=False)}
+GESTES_GARDIEN={'marche':dict(n=16,duree=1.30,f=marche_gd,foulee=1.10),'repos':dict(n=12,duree=2.6,f=garde_gd),'attaque':dict(n=18,duree=1.55,f=smash,lacher=.53),'touche':dict(n=5,duree=.4,f=touche_gd,boucle=False),'mort':dict(n=13,duree=1.4,f=mort_gd,boucle=False)}

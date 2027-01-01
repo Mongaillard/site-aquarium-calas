@@ -46,7 +46,7 @@ Start with a village and a handful of workers. Gather wood, gold and food, build
 EIGHT PEOPLES
 • The Atlanteans, people of the sea: white marble, blue roofs, fish-men and the Hydra.
 • The Solarians, people of the desert: ochre sandstone, camel riders and the Sphinx.
-• The Gorvaks, orcs of the marshes: bone and hide, wolves, war boars and the Troll.
+• The Gorvaks, orcs of the marshes: bone armor, wolves, war boars and the Troll.
 • The Astreans, mages of the stars: white towers, purple roofs, lightning and the Dragon.
 • The Boreans, warriors of the far North: longhouses, longships, war bears and the Frost Giant.
 • The Restless, army of the dead: skeletons by the dozen, specters and the Bone Dragon.

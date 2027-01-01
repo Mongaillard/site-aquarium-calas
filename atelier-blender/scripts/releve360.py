@@ -82,7 +82,7 @@ def releve_engin(nom):
         if g.endswith('-virage') or g not in G: continue
         n=G[g]['n']; assert n==J[g]['images'],(g,n,J[g]['images']); R.gestes[g]=(len(suite)+1,n,J[g]['duree'],bool(J[g].get('boucle',True))); suite+=[(g,i) for i in range(n)]
     R.images+=[(g,i,0.) for g,i in suite]; n=len(suite)+1; D={}; ordre=[]
-    for t,(g,i) in enumerate([suite[R.gestes['repos'][0]-1 if 'repos' in R.gestes else 0]]+suite):
+    for t,(g,i) in enumerate([CR.BASE[nom] if nom in CR.BASE else suite[R.gestes['repos'][0]-1 if 'repos' in R.gestes else 0]]+suite):
         CR.BAILLE[0]=.72 if bete and not t else None; N.pose(g,i); dg=bpy.context.evaluated_depsgraph_get(); C={}; L=[o for o in list(getattr(N,'fixe',()))+list(N.mob) if o.type in('MESH','CURVES','CURVE') and not o.hide_render and o.name in bpy.context.view_layer.objects and not(bete and o.name.startswith(CR.FEU) or sorte=='engin' and o.name.startswith('halo'))]      # (une lueur n'a pas de peau)
         if sv: cad.append(sv.cadres(N.cap.matrix_world))
         def rang(o): a,_,b=o.name.rpartition('.'); return (a,int(b)) if b.isdigit() and a else (o.name,0)
