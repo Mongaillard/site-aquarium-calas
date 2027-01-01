@@ -2233,6 +2233,7 @@ class Game {
 
 let currentGame = null;
 let versionNeuve = false;        // une nouvelle version s'est installée pendant que l'ancienne était ouverte (en bas de ce fichier)
+let accueilVu = false;
 let suiteHorsLigne = () => {};   // ce qui se garde pour jouer sans réseau, à reprendre une fois la partie finie (en bas de ce fichier)
 const stored = loadSetup();
 // Le format : celui que le joueur a choisi, sinon celui que l'accueil conseille — court pour ses premières
@@ -2661,13 +2662,13 @@ function suivreLeFormatConseille() {
 }
 
 function showStartScreen() {
-  const retour = !!currentGame;   // (d'une partie ; sinon, la page vient de s'ouvrir)
   currentGame = null;
   musique.mettre('menu');
   suivreLeFormatConseille();
   if (aReparer) { aReparer = false; if (reparationPermise()) { recharger(); return; } }
   if (versionNeuve && !achatEnCours()) { location.reload(); return; }
-  if (retour) setTimeout(() => suiteHorsLigne(), 3000);
+  if (accueilVu) setTimeout(() => suiteHorsLigne(), 3000);   // (pas à l'ouverture de la page)
+  accueilVu = true;
   habiller(settings.civ);
   document.getElementById('start-screen').classList.remove('hidden');
   document.getElementById('hud').classList.add('hidden');
