@@ -49,7 +49,7 @@ for l,x in dict(en=('with a trident','with a polearm'),es=('con tridente','con a
     f=f'js/langues/{l}/fiches.js'; s=E.get(f) or lire(f); i=s.index(f'"{R[0]}"'); k=s.index('\n',i); a=s[i:k]; assert x[0] in a,a; E[f]=s[:i]+a.replace(R[0],R[1]).replace(x[0],x[1])+s[k:]
 # les noms et les descriptions dans les deux langues
 for n,l in enumerate(('en','es')):
-    f=f'js/langues/{l}/reglages.js'; s=lire(f); L=''.join(f'  "{t[2]}": "{t[5+n][0]}",\n  "{t[4]}": "{t[5+n][2]}",\n' for t in T.values()); i=s.index('  "Mercenaire atlante": '); k=s.index('\n',s.index('  "Mercenaires atlantes": ',i))+1; s=s[:i]+L+s[k:]
+    f=f'js/langues/{l}/reglages.js'; s=lire(f); L=''.join(f'  "{t[2]}": "{t[5+n][0]}",\n  "{t[3]}": "{t[5+n][1]}",\n  "{t[4]}": "{t[5+n][2]}",\n' for t in T.values()); i=s.index('  "Mercenaire atlante": '); k=s.index('\n',s.index('  "Mercenaires atlantes": ',i))+1; s=s[:i]+L+s[k:]
     M=''.join(f'  "{t[2]}|{t[3]}": {{ "one": "{t[5+n][0]}", "other": "{t[5+n][1]}" }},\n' for t in T.values()); i=s.index('  "Mercenaire atlante|Mercenaires atlantes": '); k=s.index('\n',i)+1; E[f]=s[:i]+M+s[k:]
 # ce que l'application garde hors ligne
 s=lire('sw.js')
@@ -60,6 +60,9 @@ E['sw.js']=s
 # les essais
 change('test/da-accueil.test.js',"portraitDe('triton', 'solarien') === 'assets/portrait-triton.webp'","portraitDe('triton', 'solarien') === 'assets/portrait-sol-croco.webp' && portraitDe('triton', 'atlante') === 'assets/portrait-triton.webp'"); change('test/da-accueil.test.js','Depuis le portrait du Mercenaire atlante','Depuis le portrait de l’Atlante et des créatures')
 change('test/simulation.test.js',"nomDe('triton', 'solarien', 2) === 'Mercenaires atlantes'","nomDe('triton', 'solarien', 2) === 'Gardiens crocodiles'")
+change('test/boutique.test.js',"t.includes('Mercenaire atlante')","t.includes('Gardien crocodile')"); change('test/boutique.test.js','/Mercenaire atlante<','/Gardien crocodile<')
+for f in('kazeens','ocelans'): change(f'test/{f}.test.js','.portraits).length === 19','.portraits).length === 20')
+change('test/langues-es.test.js','Mercenarios atlantes','Guardianes cocodrilo'); change('test/langues-es.test.js','|Sphinx|Ninja|Dojo|','|Sphinx|Ninja|Dojo|Kappas?|'); change('test/langues.test.js','Atlantean Mercenaries','Crocodile Guardians'); change('test/langues-fiches.test.js','Atlantean Mercenaries (+6)','Crocodile Guardians (+6)')
 print({f:len(s)-len(lire(f)) for f,s in E.items()})
 if not essai:
     for f,s in E.items(): open(J+f,'w',encoding='utf8').write(s)

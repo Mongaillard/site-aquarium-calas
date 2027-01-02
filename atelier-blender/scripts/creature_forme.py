@@ -14,7 +14,7 @@ FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>88
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
-    a=np.asarray(Image.open(f'{IMAGES}/{nom}-{v}.webp').convert('RGB')).astype(float)/255; blanc=a.min(2)>.965; l,_=nd.label(blanc); bord=set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0}; q=nd.sum(blanc,l,range(1,_+1)); w=nd.mean(a.min(2),l,range(1,_+1)); bord|={i+1 for i in range(_) if q[i]>220 and w[i]>.985}; m=~np.isin(l,list(bord)); m=nd.binary_opening(m,iterations=1); l,n=nd.label(m); t=nd.sum(m,l,range(1,n+1)); m=np.isin(l,[i+1 for i in range(n) if t[i]>.01*t.max()]); y=np.flatnonzero(m.any(1)); x=np.flatnonzero(m.any(0)); return a,m,(x[0],x[-1]+1,y[0],y[-1]+1)
+    a=np.asarray(Image.open(f'{IMAGES}/{nom}-{v}.webp').convert('RGB')).astype(float)/255; blanc=a.min(2)>.965; l,_=nd.label(blanc); bord=set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0}; q=nd.sum(blanc,l,range(1,_+1)); w=nd.mean(a.min(2),l,range(1,_+1)); bord|={i+1 for i in range(_) if q[i]>220 and w[i]>.985}; m=~np.isin(l,list(bord)); m=nd.binary_opening(m,iterations=1); l,n=nd.label(m); t=nd.sum(m,l,range(1,n+1)); m=np.isin(l,[i+1 for i in range(n) if t[i]>.01*t.max()]); y=np.flatnonzero(m.any(1)); b=y[-1]+1-int(.03*(y[-1]-y[0])); m[b:]=nd.binary_opening(m[b-12:],np.ones((11,1)))[12:]; y=np.flatnonzero(m.any(1)); x=np.flatnonzero(m.any(0)); return a,m,(x[0],x[-1]+1,y[0],y[-1]+1)
 def normales(P,F):
     a=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); n=np.zeros_like(P); [np.add.at(n,F[:,k],a) for k in range(3)]; return nz(n)
 def voisins(P,F):
@@ -49,6 +49,8 @@ def bouche(P,F,n=4000):
     import pymeshlab; s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_repair_non_manifold_edges(); s.meshing_repair_non_manifold_vertices()
     try: s.meshing_close_holes(maxholesize=n)
     except Exception as e: print('trou laissé',repr(e)[:120])
+    try: s.meshing_surface_subdivision_midpoint(iterations=7,threshold=pymeshlab.PercentageValue(.6))
+    except Exception as e: print('pas de points ajoutés',repr(e)[:120])
     m=s.current_mesh(); return m.vertex_matrix(),m.face_matrix()
 def tsl(c):
     mx,mn=c.max(-1),c.min(-1); d=np.maximum(mx-mn,1e-9); r,g,b=c[...,0],c[...,1],c[...,2]; h=np.where(mx==r,((g-b)/d)%6,np.where(mx==g,(b-r)/d+2,(r-g)/d+4))*60; l=(mx+mn)/2; return h,np.where(mx-mn<1e-6,0,d/np.maximum(1-np.abs(2*l-1),1e-6)),l
@@ -76,7 +78,7 @@ def forme(nom,f,R,fi,cadres):
     pl=P[:,2]<P[:,2].min()+.012*np.ptp(P[:,2]); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); h=np.full(len(n),-9.); np.maximum.at(h,l,P[:,2]); P,F=garde(P,F,(n[l]>300)&(h[l]>P[:,2].min()+.03*np.ptp(P[:,2])))      # ni miettes ni plaque de sol
     (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:]); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:])
     if 'seuil' in fi and f.startswith('face'):      # une queue inventée tire le calage : la même échelle qu'en hauteur, le meilleur décalage, on coupe ce qui dépasse, puis on recale sur le reste
-        D=nd.distance_transform_edt(~R['profil'][1])*ep; cp=R['profil'][2]; z=P[:,2]; s_=(cp[3]-cp[2])/np.ptp(z); v_=cp[3]-s_*(z-z.min()); T=np.arange(cp[0]-300,cp[1]+300,4.); r=np.random.default_rng(2).permutation(len(P))[:20000]; t_=T[int(np.argmin([(prend(D,s_*sg*P[r,1]+t,v_[r])>.02).mean() for t in T]))]; h_=np.ptp(z); yy=P[:,1]-np.median(P[:,1]); k=~((prend(D,s_*sg*P[:,1]+t_,v_)>fi['seuil'])&(yy>0)&(np.abs(P[:,0])<.10*h_)&(z<z.min()+.60*h_)&(z>z.min()+.02*h_)); print('queue retirée',int((~k).sum())); P,F=bouche(*garde(P,F,k)); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:]); (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:])
+        D=nd.distance_transform_edt(~R['profil'][1])*ep; cp=R['profil'][2]; z=P[:,2]; s_=(cp[3]-cp[2])/np.ptp(z); v_=cp[3]-s_*(z-z.min()); T=np.arange(cp[0]-300,cp[1]+300,4.); r=np.random.default_rng(2).permutation(len(P))[:20000]; t_=T[int(np.argmin([(prend(D,s_*sg*P[r,1]+t,v_[r])>.02).mean() for t in T]))]; h_=np.ptp(z); yy=P[:,1]-np.median(P[:,1]); k=~((prend(D,s_*sg*P[:,1]+t_,v_)>fi['seuil'])&(yy>0)&(np.abs(P[:,0])<.10*h_)&(z<z.min()+.60*h_)&(z>z.min()+.02*h_)); print('queue retirée',int((~k).sum())); P,F=garde(P,F,k); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=bouche(*garde(P,F,n[l]>.03*len(P))); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:]); (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:])
     print(nom,f,'face',round(i1,3),'côté',round(i2,3),'largeur x',round(-su/sv,3),'profondeur x',round(-sy/sw,3),flush=True)
     z=(b-(sv*P[:,2]+tv))*e if f.startswith('face') else (bp-(sw*P[:,2]+tw))*ep; return np.stack([(su*P[:,0]+tu-xc)*e,sg*(sy*sg*P[:,1]+ty-yc)*ep,z],1),F
 def fait(nom):
@@ -89,7 +91,7 @@ def fait(nom):
         zs=np.linspace(L_[0][0],L_[-1][0],60)*H/100; yr=np.interp(zs,*(np.array(L_).T*H/100)); I,M=[],[]
         for z in zs: r=np.flatnonzero(m[int(np.clip(cp[3]-z/ep,0,m.shape[0]-1))]); I.append(max(sg*(r[0]-yc)*ep,sg*(r[-1]-yc)*ep) if len(r) else np.nan); g=np.abs(P[:,2]-z)<zs[1]-zs[0]; M.append(np.sort(P[g,1])[-8] if g.sum()>40 else np.nan)
         I,M=np.array(I),np.array(M); K=np.clip((I-yr)/np.maximum(M-yr,.004),.06,1.5); K=np.where(np.isfinite(K),K,1); K=nd.gaussian_filter1d(nd.median_filter(K,7),3); y0=np.interp(P[:,2],zs,yr); f_=np.interp(P[:,2],zs,K); w=np.clip(np.minimum(P[:,2]-zs[0],zs[-1]-P[:,2])/(.04*H),0,1); q=P[:,1]-y0; P[:,1]=np.where(q>0,y0+q*(1+(f_-1)*w),P[:,1]); print('dos de la planche',(I[::8]/H*100).round(1).tolist(),'de la forme',(M[::8]/H*100).round(1).tolist())
-    hors=np.maximum(prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)/.035,prend(nd.distance_transform_edt(~m)*ep,*vp(P))/fi.get('seuil',.09)); k=(hors<1)|(P[:,2]>.8*H)|((P[:,2]>.012*H)&('seuil' in fi)); print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
+    hors=np.maximum(prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)/.035,prend(nd.distance_transform_edt(~m)*ep,*vp(P))/fi.get('seuil',.09)); ras=prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)>.007; k=(hors<1)&~(ras&(P[:,2]<.008*H))|(P[:,2]>.8*H)|((P[:,2]>.012*H)&('seuil' in fi)); print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
     P[:,2]-=np.quantile(P[:,2],.0005); A=voisins(P,F); N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); print(nom,'sommets',len(P),'encombrement',P.min(0).round(3),P.max(0).round(3),flush=True)
     coord={'face':(P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e,np.array([0,-1.,0])),'dos':(-P[:,0]/ed+(cd[0]+cd[1])/2,cd[3]-P[:,2]/ed,np.array([0,1.,0])),'cote':(*vp(P),np.array([sg*1.,0,0])),'autre':(*vp(P),np.array([-sg*1.,0,0]))}
     S=np.zeros((len(P),3)); T=np.zeros(len(P))

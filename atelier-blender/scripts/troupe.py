@@ -64,8 +64,8 @@ def tient(O,C,p,D,ph):
 def eclairage(ech):
     sc=eclaire(ech,int(os.environ.get('COEURS','1'))); appoint(); reflets(sc); sol_rebond(sc); sc.render.use_persistent_data=True; sc.render.film_transparent=True; sc.cycles.adaptive_threshold=.03; sc.cycles.max_bounces=3
     ga=bpy.data.objects.new('regie',None); sc.collection.objects.link(ga); return sc,ga
-def camera_(sc,l,h,cx,cy):   # cadre l x h pixels ; le point au sol (0,0,0) au pixel (cx, cy)
-    return camera_jeu(sc,l,h,cx,cy,PX)
+def camera_(sc,l,h,cx,cy,z=1.):   # cadre l x h pixels ; le point au sol (0,0,0) au pixel (cx, cy)
+    return camera_jeu(sc,l,h,cx,cy,PX*z)
 def geste(C,T_,nom):
     g=T_['gestes'][nom]; n=g['n']; b=g.get('boucle',True); t=[i/n if b else i/(n-1) for i in range(n)]; e=getattr(C,'ecarts',{}).get(nom); F=[(setattr(C,'ecart',(e,b) if e else None),setattr(C,'instant',x),g['f'](C,x))[2] for x in t]; C.ecart=None; return g,F
 if __name__=='__main__':
@@ -76,7 +76,7 @@ if __name__=='__main__':
     def met(p,D,ph,k):
         piv.rotation_euler=(0,0,0); bpy.context.view_layer.update(); G.applique(arm,C,D,ph); tient(O,C,p,D,ph); piv.rotation_euler=(0,0,cran(k)*pi/4); bpy.context.view_layer.update()
     if mode=='essai':
-        from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); sc.cycles.use_denoising=bool(int(os.environ.get('NET','1'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),int(os.environ.get('HT','260')); global_px=PX; cam=camera_(sc,W,H,W//2,int(H*.82)); L_=[]
+        from PIL import Image,ImageDraw; sc,_=eclairage(int(os.environ.get('ECH','10'))); sc.cycles.use_denoising=bool(int(os.environ.get('NET','1'))); out=sys.argv[4]; W,H=int(os.environ.get('L','230')),int(os.environ.get('HT','260')); global_px=PX; cam=camera_(sc,W,H,W//2,int(H*float(os.environ.get('BAS','.82'))),float(os.environ.get('ZOOM','1'))); L_=[]
         for g_ in sys.argv[3].split(','):
             g_,*dd=g_.split(':'); g,F=geste(C,T_,g_); print(g_,'écart pieds/mains (mm)',[round(G.verifie(C,p,D,ph)) for p,D,ph in F] if 'pied_l' in F[0][0] else '-',flush=True); pas=int(os.environ.get('PAS','1'))
             for k in (dd[0] if dd else '1').split('.'):
