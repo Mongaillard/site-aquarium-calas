@@ -120,6 +120,9 @@ def etoffe_de_jupe(D,J,fi):
 def chair_(D,fi):
     c=np.maximum(D['C'],1e-3); p=np.array(fi['peau'][0])**(1/2.2); q=np.array(fi['peau'][1])**(1/2.2); n=lambda v:v/np.linalg.norm(v,axis=-1,keepdims=True); return ((n(c)@n(p)>.975)|(n(c)@n(q)>.985))&~D['camp']
 # ---- les matières
+def vive(c,q=1.34):
+    """des couleurs un peu plus vives : au soleil du jeu, la peinture de la planche pâlit"""
+    l=c@A_(.3,.59,.11); return np.clip(l[...,None]+(c-l[...,None])*q,0,1)
 def lin(c): c=np.asarray(c,float); return np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 def peinte(nom,camp=False):
     """la peinture de la planche, posée point par point (attribut « teinte ») ; l'or et l'acier y brillent (attribut « metal »), les creux du dessin marquent un vrai relief"""
@@ -133,7 +136,7 @@ def maille_peinte(nom,P,F,C,camp,mats,A_g=None,metal=None):
     me=bpy.data.meshes.new(nom); me.vertices.add(len(P)); me.vertices.foreach_set('co',P.astype('f4').ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index',F.astype(np.int32).ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(0,F.size,3,dtype=np.int32)); [me.materials.append(m) for m in mats]; me.polygons.foreach_set('material_index',(camp[F].sum(1)>=2).astype(np.int32)); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool)); me.update(calc_edges=True); me.validate()
     o=bpy.data.objects.new(nom,me); bpy.context.scene.collection.objects.link(o); G_=A_g if A_g is not None else graphe(P,F); de=np.maximum(np.asarray(G_.sum(1)).ravel(),1); l=C@A_(.3,.59,.11); f=l.copy()
     for _ in range(5): f=.4*f+.6*(G_@f)/de
-    c=lin(C); k=camp; cb=np.array(BLEU_C); lu=lin(l[:,None])[:,0]; ref=np.median(lu[k]) if k.any() else 1.; c=np.where(k[:,None],cb*np.clip(lu/max(ref,1e-4),.25,2.6)[:,None],c)
+    c=vive(lin(C)); k=camp; cb=np.array(BLEU_C); lu=lin(l[:,None])[:,0]; ref=np.median(lu[k]) if k.any() else 1.; c=np.where(k[:,None],cb*np.clip(lu/max(ref,1e-4),.25,2.6)[:,None],c)
     a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype('f4').ravel())
     for n,v in(('metal',metal_de(C)*~k if metal is None else metal),('creux',np.clip(.5+(l-f)*4,0,1))): me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',np.asarray(v,'f4'))
     return o
@@ -172,7 +175,7 @@ def cree(nom,X):
     for c,sg in(('l',1),('r',-1)):      # ses mains à elle s'arrêtent au poignet
         a,b=J['coude_'+c],J['poignet_'+c]; u=nzv(b-a); t,d=le_long(P,b,b+u*.16*H); loin=(P-b)@u; mains|=(loin>.004)&(((np.linalg.norm(P-b,axis=1)<.24*H)&(W[:,[N.index('hand_'+c),N.index('lowerarm_'+c)]].sum(1)>.35))|((d<fi.get('paume',.052)*H)&(loin<.2*H)))
     from scipy.sparse.csgraph import connected_components as cc; G_=graphe(P,F); l=cc(G_[~mains][:,~mains],directed=False)[1]; n=np.bincount(l); r=np.flatnonzero(~mains); pr=np.min([np.linalg.norm(P[r]-J['poignet_'+c],axis=1) for c in 'lr'],0); pm=np.full(len(n),9.); np.minimum.at(pm,l,pr); mains[r[(n[l]<.012*len(P))&(pm[l]<.24*H)]]=True      # les bouts de doigts restés seuls
-    h_=D['C'][mains]; bleu=(h_[:,2]>h_[:,:2].max(1)*1.02)|D['camp'][mains]; A['mains_peintes']=(P[mains][~bleu],lin(h_[~bleu])); c=A['mains_peintes'][1]; q=np.argsort(c@A_(.3,.6,.1)); fi['peau']=tuple(tuple(np.median(c[q[int(a*len(q)):int(b*len(q))]],0)) for a,b in((.45,.75),(.85,.97),(.06,.18))); print('peau des mains',np.round(fi['peau'],3).tolist(),flush=True)
+    h_=D['C'][mains]; bleu=(h_[:,2]>h_[:,:2].max(1)*1.02)|D['camp'][mains]; A['mains_peintes']=(P[mains][~bleu],vive(lin(h_[~bleu]))); c=A['mains_peintes'][1]; q=np.argsort(c@A_(.3,.6,.1)); fi['peau']=tuple(tuple(np.median(c[q[int(a*len(q)):int(b*len(q))]],0)) for a,b in((.45,.75),(.85,.97),(.06,.18))); print('peau des mains',np.round(fi['peau'],3).tolist(),flush=True)
     k=~mains[F].all(1); ix=np.zeros(len(P),int); ok=np.unique(F[k]); ix[ok]=np.arange(len(ok)); Fk=ix[F[k]]; m0,m1=peinte('peinte_'+nom),peinte('camp_'+nom,True); X.equipe=[m1]; o=maille_peinte('corps',P[ok],Fk,D['C'][ok],D['camp'][ok],[m0,m1]); Wk=W[ok]
     for j,n in enumerate(N):
         q=np.flatnonzero(Wk[:,j]>.004)
