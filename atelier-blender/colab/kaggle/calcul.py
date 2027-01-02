@@ -3,6 +3,7 @@
 #   tout ce qui reste dans /kaggle/working revient ici
 import subprocess,os,time,glob,shutil
 MODE,CLE,LISTE,NOMS,B='@MODE@','@CLE@','@LISTE@'.split(),'@NOMS@'.split(),'claude/adoring-mccarthy-5d17i2'
+os.environ.update(x.split('=') for x in '@REGLAGES@'.split())      # PAS, GRILLE, FIN_GRILLE : voir formes.py
 W='/kaggle/working'; T0=time.time(); [os.makedirs(d,exist_ok=True) for d in('/content/images','/content/formes','/content/modeles',W+'/formes',W+'/modeles')]
 def dit(*a): t=' '.join(str(x) for x in a); print(f'[{time.time()-T0:5.0f} s]',t,flush=True); open(W+'/journal.txt','a').write(f'[{time.time()-T0:5.0f} s] {t}\n')
 def fait(c,**e):
@@ -16,6 +17,7 @@ if MODE=='formes':
     fait('git clone -q --depth 1 https://github.com/VAST-AI-Research/TripoSG /content/triposg'); fait('pip install -q diffusers transformers einops trimesh omegaconf jaxtyping typeguard peft pymeshlab scikit-image huggingface_hub accelerate 2>&1 | tail -n 3')
     fait("""python3 -c "from huggingface_hub import snapshot_download; snapshot_download('VAST-AI/TripoSG',local_dir='/content/poids/TripoSG')" 2>&1 | tail -n 2""")
     import torch; n=max(1,torch.cuda.device_count()); J=[]
+    if not torch.cuda.is_available(): fait('''sed -i "s/device='cuda', dtype=torch.float16/device=edge_coords.device, dtype=torch.float32/; s/torch.float16/torch.float32/g; s/band_threshold = 1.0/band_threshold = .999/; s/if grid_size < 512:/if grid_size < 256:/" /content/triposg/triposg/inference_utils.py; grep -c float16 /content/triposg/triposg/inference_utils.py''')      # sans carte
     for g in range(n):      # une moitié de la liste par carte
         open(f'/content/liste{g}.txt','w').write(' '.join(LISTE[g::n])); J.append(subprocess.Popen(f'python3 -u {S}/../colab/creatures/formes.py 2>&1 | tee /content/formes{g}.log | grep --line-buffered "FORME\\|ECHEC\\|Error"',shell=True,env={**os.environ,'CUDA_VISIBLE_DEVICES':str(g),'LISTE':f'/content/liste{g}.txt','FIN':'1'}))
     [j.wait() for j in J]
