@@ -5,7 +5,8 @@ from tenues import *; from tenues import _joint
 from tenues2 import mth
 import numpy as np, math, os
 from math import pi,sin,cos
-FIN=bool(os.environ.get('PORTRAIT')); rad=math.radians; A_=lambda *v:np.array(v,float)
+FIN=bool(os.environ.get('PORTRAIT')); LEGER=bool(os.environ.get('LEGER')) and not FIN;      # LEGER=1 : les images du jeu se contentent du modèle léger
+rad=math.radians; A_=lambda *v:np.array(v,float)
 DOSSIER=os.environ.get('CREATURES') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'creatures')
 nzv=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 st=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
@@ -188,9 +189,9 @@ def reporte(J0,W0,P):
     a,u,v=T[i,0],T[i,1]-T[i,0],T[i,2]-T[i,0]; w=q-a; s=lambda x,y:(x*y).sum(1); uu,uv,vv,wu,wv=s(u,u),s(u,v),s(v,v),s(w,u),s(w,v); d=np.maximum(uu*vv-uv*uv,1e-18); B=(vv*wu-uv*wv)/d; C=(uu*wv-uv*wu)/d; k=np.clip(np.stack([1-B-C,B,C],1),0,1); k/=k.sum(1,keepdims=True); return (W0[J0['F'][i]]*k[...,None]).sum(1)
 # ---- le corps entier
 def cree(nom,X):
-    fi=dict(FICHES[nom]); A=anatomie(.75,.45,.6); D=charge(nom,True); fi['H']=H=float(D['P'][:,2].max()); D['P'][:,0]-=fi['cx']*H/100; J0=charge(nom,False); J0['P'][:,0]-=fi['cx']*H/100
+    fi=dict(FICHES[nom]); A=anatomie(.75,.45,.6); D=charge(nom,not LEGER); fi['H']=H=float(D['P'][:,2].max()); D['P'][:,0]-=fi['cx']*H/100; J0=charge(nom,False); J0['P'][:,0]-=fi['cx']*H/100
     J=articulations(fi,J0); ossature(A,J,fi); squelette(A); W0,gr,jup=poids(J0,J,fi,A['N'])
-    W=reporte(J0,W0,D['P'])      # les poids se calculent sur le modèle léger ; le fin les prend au plus proche de sa surface
+    W=W0 if LEGER else reporte(J0,W0,D['P'])      # les poids se calculent sur le modèle léger ; le fin les prend au plus proche de sa surface
     P,F=D['P'],D['F']; N=A['N']; mains=np.zeros(len(P),bool)
     for c,sg in(('l',1),('r',-1)):      # ses mains à elle s'arrêtent au poignet
         a,b=J['coude_'+c],J['poignet_'+c]; u=nzv(b-a); t,d=le_long(P,b,b+u*.16*H); loin=(P-b)@u; mains|=(loin>.004)&(((np.linalg.norm(P-b,axis=1)<.24*H)&(W[:,[N.index('hand_'+c),N.index('lowerarm_'+c)]].sum(1)>.35))|((d<fi.get('paume',.052)*H)&(loin<.2*H)))
