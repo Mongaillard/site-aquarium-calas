@@ -1,0 +1,24 @@
+# lance.py : envoie un calcul à Kaggle, le suit, et en rapporte les fichiers.  Ni clé ni mot de passe ici : la session ajoute la vraie clé à chaque demande (secret réseau sur api.kaggle.com).
+#   lance.py <pseudo> envoie <cle.txt> "<formes>" "<noms>" [titre]   |   lance.py <pseudo> etat [titre]   |   lance.py <pseudo> rapporte <dossier> [motif] [titre]   |   lance.py <pseudo> reste
+import sys,os,re,json; from kagglesdk import KaggleClient; from kagglesdk.kernels.types import kernels_api_service as K
+ICI=os.path.dirname(os.path.abspath(__file__)); qui,ordre,*a=sys.argv[1:]; C=KaggleClient(api_token='KGAT_'+'0'*32).kernels.kernels_api_client
+def titre(i): return a[i] if len(a)>i else 'formes-creatures'
+if ordre=='envoie':
+    q=K.ApiSaveKernelRequest(); t=titre(3); s=open(ICI+'/calcul.py').read().replace('@CLE@',open(a[0]).read().strip()).replace('@LISTE@',a[1]).replace('@NOMS@',a[2])
+    q.slug=f'{qui}/{t}'; q.new_title=t; q.text=s; q.language='python'; q.kernel_type='script'; q.is_private=True; q.enable_gpu=True; q.enable_internet=True; q.machine_shape='NvidiaTeslaT4'; q.session_timeout_seconds=7200; r=C.save_kernel(q); print(r.ref,r.version_number,r.error or 'parti')
+elif ordre=='etat':
+    q=K.ApiGetKernelSessionStatusRequest(); q.user_name,q.kernel_slug=qui,titre(0); r=C.get_kernel_session_status(q); print(r.status,r.failure_message or '')
+elif ordre=='rapporte':
+    import requests; D=a[0]; m=re.compile(a[1] if len(a)>1 else '.'); page=None; journal=''
+    while True:
+        q=K.ApiListKernelSessionOutputRequest(); q.user_name,q.kernel_slug=qui,titre(2); q.page_size=100
+        if page: q.page_token=page
+        r=C.list_kernel_session_output(q); journal=r.log or journal
+        for f in r.files or []:
+            d=os.path.realpath(os.path.join(D,f.file_name)); assert d.startswith(os.path.realpath(D)+os.sep),f.file_name
+            if m.search(f.file_name) and not os.path.exists(d):
+                os.makedirs(os.path.dirname(d),exist_ok=True); x=requests.get(f.url,timeout=300); x.raise_for_status(); open(d+'.part','wb').write(x.content); os.rename(d+'.part',d); print(f.file_name,len(x.content)//1024,'Ko')
+        page=r.next_page_token
+        if not page: break
+    if journal: os.makedirs(D,exist_ok=True); open(D+'/journal-complet.txt','w').write(journal)
+elif ordre=='reste': r=C.get_accelerator_quota_statistics(K.ApiGetAcceleratorQuotaStatisticsRequest()); print(r.to_dict() if hasattr(r,'to_dict') else r)
