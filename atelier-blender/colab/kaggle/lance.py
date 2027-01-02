@@ -1,11 +1,13 @@
 # lance.py : envoie un calcul à Kaggle, le suit, et en rapporte les fichiers.  Ni clé ni mot de passe ici : la session ajoute la vraie clé à chaque demande (secret réseau sur api.kaggle.com).
-#   lance.py <pseudo> envoie <cle.txt> "<formes>" "<noms>" [titre]   |   lance.py <pseudo> etat [titre]   |   lance.py <pseudo> rapporte <dossier> [motif] [titre]   |   lance.py <pseudo> reste
+#   lance.py <pseudo> formes <cle.txt> "<formes>" "<noms>" [titre]   |   lance.py <pseudo> atelier <cle.txt> "<travaux>" "<noms>" [titre] [titres des calculs dont il reprend les formes]   |   lance.py <pseudo> etat [titre]   |   lance.py <pseudo> rapporte <dossier> [motif] [titre]   |   lance.py <pseudo> reste
 import sys,os,re,json; from kagglesdk import KaggleClient; from kagglesdk.kernels.types import kernels_api_service as K
 ICI=os.path.dirname(os.path.abspath(__file__)); qui,ordre,*a=sys.argv[1:]; C=KaggleClient(api_token='KGAT_'+'0'*32).kernels.kernels_api_client
 def titre(i): return a[i] if len(a)>i else 'formes-creatures'
-if ordre=='envoie':
-    q=K.ApiSaveKernelRequest(); t=titre(3); s=open(ICI+'/calcul.py').read().replace('@CLE@',open(a[0]).read().strip()).replace('@LISTE@',a[1]).replace('@NOMS@',a[2])
-    q.slug=f'{qui}/{t}'; q.new_title=t; q.text=s; q.language='python'; q.kernel_type='script'; q.is_private=True; q.enable_gpu=True; q.enable_internet=True; q.machine_shape='NvidiaTeslaT4'; q.session_timeout_seconds=7200; r=C.save_kernel(q); print(r.ref,r.version_number,r.error or 'parti')
+if ordre in('formes','atelier'):
+    q=K.ApiSaveKernelRequest(); t=titre(3) if len(a)>3 or ordre=='formes' else 'atelier-creatures'; s=open(ICI+'/calcul.py').read().replace('@MODE@',ordre).replace('@CLE@',open(a[0]).read().strip()).replace('@LISTE@',a[1]).replace('@NOMS@',a[2])
+    q.slug=f'{qui}/{t}'; q.new_title=t; q.text=s; q.language='python'; q.kernel_type='script'; q.is_private=True; q.enable_gpu=True; q.enable_internet=True; q.machine_shape='NvidiaTeslaT4'; q.session_timeout_seconds=7200 if ordre=='formes' else 36000
+    if ordre=='atelier': q.kernel_data_sources=[f'{qui}/{x}' for x in(a[4].split() if len(a)>4 else ['formes-creatures'])]
+    r=C.save_kernel(q); print(r.ref,r.version_number,r.error or 'parti')
 elif ordre=='etat':
     q=K.ApiGetKernelSessionStatusRequest(); q.user_name,q.kernel_slug=qui,titre(0); r=C.get_kernel_session_status(q); print(r.status,r.failure_message or '')
 elif ordre=='rapporte':

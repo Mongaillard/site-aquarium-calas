@@ -12,10 +12,12 @@ Travaux : troupe:<nom>  portrait:<nom>  batiment:<peuple>/<nom>  remparts:<peupl
 import glob, os, shutil, subprocess as sp, sys, tarfile, time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
+from queue import Queue
 ICI = os.path.dirname(os.path.abspath(__file__)); ATELIER = os.path.dirname(ICI); DEPOT = os.path.dirname(ATELIER); SCRIPTS = f'{ATELIER}/scripts'
 OUTILS = os.environ.get('OUTILS', '/content/outils'); FILS = int(os.environ.get('FILS', '2'))
 SORTIE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '/content/sortie'); os.makedirs(SORTIE, exist_ok=True)
 verrou = Lock(); debut = time.time()
+cartes = Queue(); [cartes.put(i % int(os.environ.get('CARTES', '1'))) for i in range(FILS)]      # plusieurs cartes graphiques : chaque travail en prend une
 
 def dit(*a):
     l = f"{time.strftime('%H:%M:%S')} " + ' '.join(map(str, a))
@@ -75,16 +77,17 @@ def travail(q):
 def fait(q):
     nom = q.replace(':', '-').replace('/', '-'); f = f'{SORTIE}/{nom}.tgz'
     if os.path.exists(f): return
-    t = time.time(); j = f'{SORTIE}/{nom}.txt'; open(j, 'w').close()
+    t = time.time(); j = f'{SORTIE}/{nom}.txt'; open(j, 'w').close(); g = cartes.get(); e = {'CUDA_VISIBLE_DEVICES': g} if os.environ.get('CARTES') else {}
     try:
         C, G = travail(q)
         for c in C:
-            if sh(c, journal=j): raise RuntimeError(c)
+            if sh(c, journal=j, **e): raise RuntimeError(c)
         L = sorted({x for g in G for x in glob.glob(f'{DEPOT}/{g}')})
         if not L: raise RuntimeError('aucun fichier')
         with tarfile.open(f + '.tmp', 'w:gz') as a: [a.add(x, os.path.relpath(x, DEPOT)) for x in L]
         os.replace(f + '.tmp', f); os.remove(j); dit('FINI', q, round(time.time() - t), 's', round(os.path.getsize(f) / 1e6, 1), 'Mo')
-    except Exception as e: dit('ÉCHEC', q, e, '|', open(j).read()[-300:].replace('\n', ' '))
+    except Exception as x: dit('ÉCHEC', q, x, '|', open(j).read()[-300:].replace('\n', ' '))
+    finally: cartes.put(g)
 
 if __name__ == '__main__':
     PY = python(); os.environ.update(PY=PY, JOURNAL=f'{SORTIE}/troupes.txt', COEURS=os.environ.get('COEURS', '1'))
