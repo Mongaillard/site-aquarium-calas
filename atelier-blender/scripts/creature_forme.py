@@ -9,7 +9,7 @@ FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'
 # pieces : [(forme, ce qu'on en garde)] : x, y, z en centièmes de la taille (y vers l'arrière, 0 au milieu du buste) ; on prend à chaque forme ce qu'elle réussit le mieux, les bords se perdent l'un dans l'autre
 tout=lambda x,y,z:np.ones(len(x),bool)
 FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>88)&(np.abs(x)<10))),('profil-1',lambda x,y,z:(z>84)&(np.abs(x)<9.5-np.clip(88-z,0,4)*.6)),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
- 'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-2',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('face-2',tout)]),
+ 'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-2',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',tete='face-1',pieces=[('face-2',tout)]),
  'epouvantail':dict(taille=2.00,vers='d',efface=lambda x,y,z,h,s,l:(l>.66)&(z<62),pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',lambda x,y,z:~((z>86.5)&(np.abs(x)<14))),('profil-1',lambda x,y,z:(z>83.5)&(np.abs(x)<14)&((y<7)|(z>89))),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)],penche=lambda x,y,z:np.clip(z-91.5,0,9)*.85*np.clip((8.5-np.abs(x))/4,0,1)*(z>91.5),efface=lambda x,y,z,h,s,l:(z<72)&(z>12)&((y>5)|((np.abs(x)>12.5)&(z<42)))&(s>.10)&(h>34)&(h<205))}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
@@ -84,6 +84,28 @@ def forme(nom,f,R,fi,cadres):
         D=nd.distance_transform_edt(~R['profil'][1])*ep; cp=R['profil'][2]; z=P[:,2]; s_=(cp[3]-cp[2])/np.ptp(z); v_=cp[3]-s_*(z-z.min()); T=np.arange(cp[0]-300,cp[1]+300,4.); r=np.random.default_rng(2).permutation(len(P))[:20000]; t_=T[int(np.argmin([(prend(D,s_*sg*P[r,1]+t,v_[r])>.02).mean() for t in T]))]; h_=np.ptp(z); yy=P[:,1]-np.median(P[:,1]); k=~((prend(D,s_*sg*P[:,1]+t_,v_)>fi['seuil'])&(yy>0)&(np.abs(P[:,0])<.10*h_)&(z<z.min()+.60*h_)&(z>z.min()+.02*h_)); print('queue retirée',int((~k).sum())); P,F=garde(P,F,k); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=bouche(*garde(P,F,n[l]>.03*len(P))); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:]); (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:])
     print(nom,f,'face',round(i1,3),'côté',round(i2,3),'largeur x',round(-su/sv,3),'profondeur x',round(-sy/sw,3),flush=True)
     z=(b-(sv*P[:,2]+tv))*e if f.startswith('face') else (bp-(sw*P[:,2]+tw))*ep; return np.stack([(su*P[:,0]+tu-xc)*e,sg*(sy*sg*P[:,1]+ty-yc)*ep,z],1),F
+def tete(nom,f,R,fi,cadres):
+    """la tête calculée à part (creature_tete.py), posée au pixel près sur la face, puis avancée comme sur le profil ; rend aussi, pour un nuage de points, de combien il est dans la tête, en centièmes de la taille"""
+    from creature_tete import polygone
+    q=np.load(f'{FORMES}/{nom}T-{f}.npz'); P=q['V'].astype(float)[:,[0,2,1]]*[1,-1,1]; F=q['F'].astype(int); H=fi['taille']; (e,xc,b),(ep,yc,bp)=cadres; sg=1 if fi['vers']=='g' else -1; cote=f.startswith('profil')
+    if ((np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]))*P[F].mean(1)).sum()<0: F=F[:,::-1]
+    if cote: P=np.stack([-P[:,1],P[:,0],P[:,2]],1) if sg>0 else np.stack([P[:,1],-P[:,0],P[:,2]],1)
+    l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=garde(P,F,n[l]>40); M={v:polygone(nom,v,R[v][2],R[v][1].shape) for v in('face','profil')}
+    def pose(u,v,vue_):      # le cadrage, sur l'image agrandie de la seule tête
+        m=R[vue_][1]&M[vue_]; y,x=np.flatnonzero(m.any(1)),np.flatnonzero(m.any(0)); k=800/max(len(y),len(x)); c=np.asarray(Image.fromarray((m[y[0]:y[-1]+1,x[0]:x[-1]+1]*255).astype('uint8')).resize((int(len(x)*k),int(len(y)*k)),Image.BILINEAR))>127; g=np.zeros((1024,1024),bool); g[112:112+c.shape[0],112:112+c.shape[1]]=c; (su,tu,sv,tv),i=recale(u,v,g,(112,112+c.shape[1],112,112+c.shape[0])); return su/k,(tu-112)/k+x[0],sv/k,(tv-112)/k+y[0],i
+    if cote:
+        sy,ty,sw,tw,i=pose(sg*P[:,1],P[:,2],'profil'); z=(bp-(sw*P[:,2]+tw))*ep; y=sg*(sy*sg*P[:,1]+ty-yc)*ep; su,tu,sv,tv,i2=pose(P[:,0],P[:,2],'face'); s=-sw*ep; x=P[:,0]*s; x+=(su*P[:,0].mean()+tu-xc)*e-x.mean(); print('tête',nom,f,'profil',round(i,3),'face',round(i2,3),'largeur',round(su*e/s,3),flush=True)
+        x*=np.clip(su*e/s,.85,1.18)
+    else:
+        su,tu,sv,tv,i=pose(P[:,0],P[:,2],'face'); x=(su*P[:,0]+tu-xc)*e; z=(b-(sv*P[:,2]+tv))*e; y=P[:,1]*(-sv*e); m=R['profil'][1]&M['profil']; zs=np.arange(z.min(),z.max(),.004*H); A_,B_=np.full(len(zs),np.nan),np.full(len(zs),np.nan)
+        for j,h in enumerate(zs):      # le bord avant, hauteur par hauteur : celui de la planche, celui de la forme
+            r=np.flatnonzero(m[int(np.clip(bp-h/ep,0,m.shape[0]-1))]); g=np.abs(z-h)<.003*H; A_[j]=sg*((r[0] if sg>0 else r[-1]+1)-yc)*ep if len(r) else np.nan; B_[j]=np.quantile(y[g],.003) if g.sum()>60 else np.nan
+        k=np.isfinite(A_)&np.isfinite(B_); d=A_[k]-B_[k]; t=np.median(d); y+=t; r=np.clip(nd.gaussian_filter1d(nd.median_filter(d-t,7),2.5),-.05*H,.05*H); print('tête',nom,f,'face',round(i,3),'largeur',round(-su/sv,3),'avancée à reprendre (% de la taille)',(r[::8]/H*100).round(1).tolist(),flush=True)
+        av=np.interp(z,zs[k],nd.minimum_filter1d(B_[k]+t,9)); y+=np.interp(z,zs[k],r)*np.clip(1-(y-av-.05*H)/(.10*H),0,1)
+    S={}
+    for v,(c,ech) in(('face',((xc,b),e)),('profil',((yc,bp),ep))): m=M[v]; loin=nd.distance_transform_edt(~m)*ech/H*100; g=m|((loin<6)&~R[v][1]); S[v]=[(nd.distance_transform_edt(w)-nd.distance_transform_edt(~w))*ech/H*100 for w in(m,g)]
+    def dans(Q,large): j=int(large); return np.minimum(prend(S['face'][j],Q[:,0]/e+xc,b-Q[:,2]/e),prend(S['profil'][j],sg*Q[:,1]/ep+yc,bp-Q[:,2]/ep))
+    return np.stack([x,y,z],1),F,dans
 def fait(nom):
     fi=FICHES[nom]; H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}; sg=1 if fi['vers']=='g' else -1; cad,cp,cd=(R[v][2] for v in('face','profil','dos')); e,ep,ed=(H/(c[3]-c[2]) for c in(cad,cp,cd)); m=R['profil'][1]; rg=m[int(cp[3]-.76*(cp[3]-cp[2])):int(cp[3]-.62*(cp[3]-cp[2]))]; yc=float(np.median([np.flatnonzero(r).mean() for r in rg])); cadres=((e,(cad[0]+cad[1])/2,cad[3]),(ep,yc,cp[3])); V_={}; L_=[]; n0=0
     for k,(f,g,*ex) in enumerate(fi['pieces']):      # une pièce : la forme, ce qu'on en garde, et s'il le faut sa largeur
@@ -95,6 +117,8 @@ def fait(nom):
         for z in zs: r=np.flatnonzero(m[int(np.clip(cp[3]-z/ep,0,m.shape[0]-1))]); I.append(max(sg*(r[0]-yc)*ep,sg*(r[-1]-yc)*ep) if len(r) else np.nan); g=np.abs(P[:,2]-z)<zs[1]-zs[0]; M.append(np.sort(P[g,1])[-8] if g.sum()>40 else np.nan)
         I,M=np.array(I),np.array(M); K=np.clip((I-yr)/np.maximum(M-yr,.004),.06,1.5); K=np.where(np.isfinite(K),K,1); K=nd.gaussian_filter1d(nd.median_filter(K,7),3); y0=np.interp(P[:,2],zs,yr); f_=np.interp(P[:,2],zs,K); w=np.clip(np.minimum(P[:,2]-zs[0],zs[-1]-P[:,2])/(.04*H),0,1); q=P[:,1]-y0; P[:,1]=np.where(q>0,y0+q*(1+(f_-1)*w),P[:,1]); print('dos de la planche',(I[::8]/H*100).round(1).tolist(),'de la forme',(M[::8]/H*100).round(1).tolist())
     if 'penche' in fi: P[:,1]+=fi['penche'](*(P/H*100).T)*H/100
+    if 'tete' in fi:      # la tête du corps entier s'en va, l'autre la remplace ; leurs bords se recouvrent un peu
+        Q,G,dans=tete(nom,fi['tete'],R,fi,cadres); kq=dans(Q,True)>-.7; Q,G=garde(Q,G,kq); l=sp.csgraph.connected_components(voisins(Q,G),directed=False)[1]; n=np.bincount(l); Q,G=garde(Q,G,n[l]>40); k=dans(P,True)<.8; ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]; l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); k=n[l]>600; ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]; print('tête greffée',len(Q),'retirés au corps',int((~kq).sum())); F=np.r_[F,G+len(P)]; P=np.r_[P,Q]; piece=np.r_[piece,np.full(len(Q),len(fi['pieces']))]
     P,F,piece=affine(P,F,piece); c=.004*H; g=((P[:,:2]-P[:,:2].min(0))/c).astype(int)+1; M=np.zeros(g.max(0)+2); np.maximum.at(M,(g[:,0],g[:,1]),np.where(P[:,2]-P[:,2].min()<.10*H,P[:,2]-P[:,2].min(),0)); loin=nd.distance_transform_edt(M<.020*H)*c; k=~((P[:,2]-P[:,2].min()<.022*H)&(loin[g[:,0],g[:,1]]>.020*H)); print('sol retiré',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]      # le sol que la forme a inventé autour des pieds : ce qui est plat et loin d'un vrai pied
     hors=np.maximum(prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)/.035,prend(nd.distance_transform_edt(~m)*ep,*vp(P))/fi.get('seuil',.09)); ras=prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)>.007; ras|=prend(nd.distance_transform_edt(~m)*ep,*vp(P))>.009; k=(hors<1)&~(ras&(P[:,2]<.008*H))|(P[:,2]>.8*H)|((P[:,2]>.012*H)&('seuil' in fi)); print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
     P[:,2]-=np.quantile(P[:,2],.0005); A=voisins(P,F); N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); print(nom,'sommets',len(P),'encombrement',P.min(0).round(3),P.max(0).round(3),flush=True)

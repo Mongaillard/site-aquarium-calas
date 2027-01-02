@@ -17,6 +17,7 @@ CONTOURS={'morse':{
   'profil':[(3,-1),(21,-1),(28,13),(28,21),(21,21.5),(20.5,23.5),(16,21.5),(13,20.5),(11.5,21.2),(11,16),(3,17.5)]},
  'epouvantail':{'face':[(12,8),(22,-1),(34,-1),(34,8),(41,13),(39,19),(33,18.5),(30,19.5),(26,19.5),(22,18),(14,19),(12,15)],
   'profil':[(-1,19.5),(3,14),(4,-1),(20,-1),(31,9),(28,13),(22,13),(21.5,18),(20.5,20),(17,18.5),(12,17),(8,19)]}}
+for n_,d_ in(('hibou',3.05),('kappa',2.55)): CONTOURS[n_]['profil']=[(x-d_,y) for x,y in CONTOURS[n_]['profil']]      # relevés sur un cadre plus large à gauche
 def polygone(nom,v,cadre,forme):
     """le contour, en pixels de l'image, et l'intérieur"""
     h=(cadre[3]-cadre[2])/100; Q=[(cadre[0]+x*h,cadre[2]+y*h) for x,y in CONTOURS[nom][v]]; m=Image.new('L',(forme[1],forme[0])); ImageDraw.Draw(m).polygon(Q,fill=255); return np.asarray(m)>0
