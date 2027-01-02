@@ -113,12 +113,12 @@ def tete(nom,f,R,fi,cadres):
         for j,v in enumerate(hy):
             c=int(round(sg*v/ep+yc)); g=np.abs(y-v)<.005*H; ht[j]=np.quantile(z[g],.997) if g.sum()>60 else np.nan; hr[j]=(bp-np.flatnonzero(mp[:,c])[0])*ep if 0<=c<mp.shape[1] and mp[:,c].any() else np.nan
         k=np.isfinite(ht); ht=np.interp(hy,hy[k],ht[k]); k=np.isfinite(hr); hr=np.interp(hy,hy[k],hr[k]); dz=nd.gaussian_filter1d(nd.median_filter(hr-ht,5),2); w=np.clip((z-(np.interp(y,hy,ht)-.16*H))/(.12*H),0,1)*np.clip((y-(y.min()+.10*H))/(.05*H),0,1)*(0 if 'droit' in fi else 1); z=z+np.clip(np.interp(y,hy,dz),-.14*H,.05*H)*w; print('nuque',(dz[::8]/H*100).round(1).tolist(),flush=True)
-    if not cote:      # le bord arrière, quand c'est un vrai bord (des aigrettes, un chapeau, un plumet) : ramené sur celui de la planche
+    if 'droit' in fi and not cote:      # le bord arrière, quand c'est un vrai bord (des aigrettes, un chapeau, un plumet) : ramené sur celui de la planche
         m0=R['profil'][1]; zs=np.arange(z.min(),z.max(),.004*H); K=np.ones(len(zs)); Y0=np.full(len(zs),np.nan); m=m0&M['profil']
         for j,h in enumerate(zs):
             i=int(np.clip(bp-h/ep,0,m.shape[0]-1)); r=np.flatnonzero(m[i]); g=np.abs(z-h)<.003*H
             if len(r) and g.sum()>60:
-                b_=r[-1] if sg>0 else r[0]; fond=sg*(b_-yc)*ep; av=sg*((r[0] if sg>0 else r[-1])-yc)*ep; vrai=not m0[i,int(np.clip(b_+sg*3,0,m0.shape[1]-1))]; ar=np.quantile(y[g],.997); Y0[j]=av; K[j]=np.clip((fond-av)/max(ar-av,.01),.25,1) if vrai else 1
+                b_=r[-1] if sg>0 else r[0]; fond=sg*(b_-yc)*ep; av=sg*((r[0] if sg>0 else r[-1])-yc)*ep; vrai=not m0[i,int(np.clip(b_+sg*3,0,m0.shape[1]-1))]; ar=np.quantile(y[g],.997); Y0[j]=av; K[j]=np.clip((fond-av)/max(ar-av,.01),.25,1) if vrai and h>(fi['haut']+2)*H/100 else 1
         k=np.isfinite(Y0); Y0=np.interp(zs,zs[k],Y0[k]); K=nd.gaussian_filter1d(nd.median_filter(K,5),2.5); q=np.interp(z,zs,Y0); u=np.clip(y-q,0,None); y=np.where(y>q,q+u*np.interp(z,zs,K),y); print('arrière ramené',K[::8].round(2).tolist(),flush=True)
     S={}
     for v,(c,ech) in(('face',((xc,b),e)),('profil',((yc,bp),ep))): m=M[v]; loin=nd.distance_transform_edt(~m)*ech/H*100; g=m|((loin<6)&~R[v][1]); S[v]=[(nd.distance_transform_edt(w)-nd.distance_transform_edt(~w))*ech/H*100 for w in(m,g)]
