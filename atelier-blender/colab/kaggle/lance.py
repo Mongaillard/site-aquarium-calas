@@ -11,6 +11,13 @@ if ordre in('formes','atelier'):
     r=C.save_kernel(q); print(r.ref,r.version_number,r.error or 'parti')
 elif ordre=='etat':
     q=K.ApiGetKernelSessionStatusRequest(); q.user_name,q.kernel_slug=qui,titre(0); r=C.get_kernel_session_status(q); print(r.status,r.failure_message or '')
+elif ordre=='journal':      # ce que la machine a écrit jusqu'ici (elle peut être encore au travail) : on écoute 12 secondes
+    import requests,time; q=K.ApiGetKernelSessionLogsStreamRequest(); q.user_name,q.kernel_slug=qui,titre(0); r=C.get_kernel_session_logs_stream(q); fin=time.time()+12
+    try:
+        for l in r.iter_lines(decode_unicode=True):
+            if l: print(l[:600])
+            if time.time()>fin: break
+    except requests.exceptions.RequestException as x: print('(flux coupé)',type(x).__name__)
 elif ordre=='rapporte':
     import requests; D=a[0]; m=re.compile(a[1] if len(a)>1 else '.'); page=None; journal=''
     while True:
