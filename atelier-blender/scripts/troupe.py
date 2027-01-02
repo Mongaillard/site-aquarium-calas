@@ -28,6 +28,7 @@ def manche_(o,z0=0.,defaut=.016):
     return float(np.clip(np.median(r),.013,.030)) if len(r)>20 else defaut
 def monte(nom):
     if MV.TROUPES[nom].get('fauve'): import fauves; return fauves.monte(nom,MV.TROUPES[nom])
+    if MV.TROUPES[nom].get('creature'): import creatures; return creatures.monte(nom,MV.TROUPES[nom])
     import tenues,couture,coiffes; vide(); tenues.DROIT=neuf=(nom[:4] in('orc-','mage','sol-','nor-','mor-','sam-','jun-') or MV.TROUPES[nom]['corps'] in ATLANTES) and nom not in('mage-golem','jun-gardien') and os.environ.get('COUTURE','1')!='0'; X=matieres_tenues(); T_=MV.TROUPES[nom]; nom0=nom; nom=T_.get('base',nom); A=globals()[T_['corps']](X)
     if neuf: couture.tout(A,X,nom0)
     coiffes.aplatit(A,A['O']); C=G.Corps(A); C.monture=A.get('monture'); C.cape_plus=A.get('cape_plus',0); C.epaulee=__import__('epaule').EPAULE.get(nom0); C.ecarts=__import__('bouclier').ECART.get(nom0,{}); O=outils(X) if T_.get('outils',1) else {}

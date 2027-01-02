@@ -52,6 +52,12 @@ def apercu(P,F,C,N,f,ref=(),h=900,taille=None):
         L_.append(im)
     for a,m,c in ref: q=a[c[2]:c[3],c[0]:c[1]].copy(); q[~m[c[2]:c[3],c[0]:c[1]]]=.60; k=(h-20)/q.shape[0]; q=np.asarray(Image.fromarray((q*255).astype('uint8')).resize((int(q.shape[1]*k),h-20),Image.LANCZOS))/255; w=np.full((h,q.shape[1]+16,3),.60); w[10:h-10,8:-8]=q; L_.append(w)
     Image.fromarray((np.concatenate(L_,1)*255).astype('uint8')).save(f,quality=90)
+def range_(f,P,F,C,camp): np.savez_compressed(f,P=P.astype('f4'),F=F.astype('i4'),C=(np.clip(C,0,1)*255).round().astype('u1'),camp=camp)
+def leger(nom,P,F,C,camp,n=80000):
+    """le même, pour les images du jeu et les poids : moins de facettes, les couleurs des points voisins ; et l'arme, détourée"""
+    import pymeshlab; from scipy.spatial import cKDTree
+    s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_decimation_quadric_edge_collapse(targetfacenum=n,preservenormal=True,planarquadric=True); s.meshing_remove_duplicate_vertices(); s.meshing_remove_unreferenced_vertices(); m=s.current_mesh(); p,f=m.vertex_matrix(),m.face_matrix(); i=cKDTree(P).query(p,k=6)[1]; range_(f'{SORTIE}/{nom}-jeu.npz',p,f,C[i].mean(1),camp[i].mean(1)>.5)
+    a,m,_=vue(nom,'arme'); Image.fromarray((np.dstack([a,nd.gaussian_filter(m.astype(float),.6)])*255).astype('uint8')).save(f'{SORTIE}/{nom}-arme.png')
 def fait(nom,face=1,profil=1):
     fi=FICHES[nom]; q=np.load(f'{FORMES}/{nom}-face-{face}.npz'); P=q['V'].astype(float)[:,[0,2,1]]*[1,-1,1]; F=q['F'].astype(int); H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}
     a=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]])
@@ -67,6 +73,6 @@ def fait(nom,face=1,profil=1):
     for v,(u,w,d) in coord.items():
         a,m,_=R[{'cote':'profil','autre':'profil'}.get(v,v)]; dedans=nd.distance_transform_edt(m); k=np.clip(prend(dedans,u,w)/4-.5,0,1); k=k*devant(u,w,P@d,F,a.shape[0]); g=k*np.clip(N@d-.12,0,1)**3*(.45 if v=='autre' else 1); S+=prend(a,u,w)*g[:,None]; T+=g
     ok=T>.003; C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; C=np.clip(etend(C,ok,A),0,1); print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
-    np.savez_compressed(f'{SORTIE}/{nom}.npz',P=P.astype('f4'),F=F.astype('i4'),C=(C*255).astype('u1'),camp=camp); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
+    range_(f'{SORTIE}/{nom}.npz',P,F,C,camp); leger(nom,P,F,C,camp); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
 if __name__=='__main__':
     k=dict(a.split('=') for a in sys.argv[2:]); fait(sys.argv[1],**{a:int(b) for a,b in k.items()})
