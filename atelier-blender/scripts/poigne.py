@@ -16,7 +16,7 @@ class Main:
         for q in DOIGTS+('thumb',):
             for i in(1,2,3):
                 b=f'{q}_0{i}_{c}'; o,t=B[b][0],B[b][1]; u=nz(t-o); g=W[:,N.index(b)]>.6; R=P[g]-o; x=R@u; r=np.linalg.norm(R-x[:,None]*u,axis=1); j=(x>.2*np.linalg.norm(t-o))&(x<.9*np.linalg.norm(t-o)); s.ep[b]=float(np.quantile(r[j],.5)) if j.sum()>3 else .008
-        s.memo={}
+        s.memo={}; s.enroule=bool(A.get('pouce_enroule'))      # le pouce replié en travers du manche plutôt qu'allongé le long (les mains des créatures)
     def manche(s,r,biais): m=s.m; b=radians(biais); return s.w+m['f']*m['L']*s.k+m['n']*(s.paume+r-.0015),nz(m['a']*cos(b)+m['f']*sin(b))
     def serre(s,r=.016,biais=22):
         cle=(round(r,4),biais)
@@ -41,5 +41,5 @@ class Main:
             (Ra,Rb,Rc),(q0,q1,q2,q3)=suite(x); e=0.
             for t,(u,v,R,k) in enumerate(((q1,q2,Rb,1.),(q2,q3,Rc,2.))):
                 d,_,dd=seg_droite(u,v,p,h); w=r+s.ep[T[t+1]]*.92; e+=k*((d-w)/.004)**2+30*max(0,(w-d)/.004)**2
-            mil=(q2+q3)/2-p; sx=mil@h; but=si+cote*(s.ep[b]+s.ep[T[2]])*.95; e+=2*((sx-but)/.007)**2; rad_=nz(mil-sx*h); e+=3*max(0,1-rad_@nz(m['n']*.92+m['f']*.38))*6; e+=3*(1+(Rc@pad)@rad_); e+=2.*(1-nz(q3-q2)@nz(m['f']*.9-m['n']*.25))+7.*(nz(q3-q1)@h)**2; e+=.9*(x[:3]@x[:3])+3*max(0,np.linalg.norm(x[:3])-1.05)**2*10+40*(min(0,x[3])**2+min(0,x[4])**2+max(0,x[3]-1.05)**2+max(0,x[4]-1.25)**2); return e
+            mil=(q2+q3)/2-p; sx=mil@h; but=si+cote*(s.ep[b]+s.ep[T[2]])*.95; e+=2*((sx-but)/.007)**2; rad_=nz(mil-sx*h); e+=3*max(0,1-rad_@nz(m['n']*.92+m['f']*.38))*6; e+=3*(1+(Rc@pad)@rad_); e+=2.*(1-nz(q3-q2)@nz(m['f']*.9-m['n']*.25))+(26. if s.enroule else 7.)*(nz(q3-q1)@h)**2+(14*(max(0,.45-x[3])**2+max(0,.45-x[4])**2) if s.enroule else 0); e+=.9*(x[:3]@x[:3])+3*max(0,np.linalg.norm(x[:3])-1.05)**2*10+40*(min(0,x[3])**2+min(0,x[4])**2+max(0,x[3]-1.05)**2+max(0,x[4]-1.25)**2); return e
         mieux=min((minimize(cout,np.array(x0),method='Nelder-Mead',options=dict(maxiter=900,xatol=1e-3,fatol=1e-3)) for x0 in((*(m['f']*(-.6 if c=='l' else .6)),.4,.5),(*(m['f']*(.6 if c=='l' else -.6)),.4,.5),(*(m['a']*.4),.5,.6))),key=lambda q:q.fun); RR,_=suite(mieux.x); R_.update(zip(T,RR)); s.memo[cle]=R_; s.dit=dict(angles=ax,pouce=[round(float(v),2) for v in mieux.x],cout=round(float(mieux.fun),1),paume=round(s.paume,4),ep={k:round(v,4) for k,v in s.ep.items()}); return R_
