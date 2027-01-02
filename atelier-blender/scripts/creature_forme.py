@@ -10,7 +10,7 @@ FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'
 tout=lambda x,y,z:np.ones(len(x),bool)
 FICHES={'croco':dict(taille=1.90,vers='g',tete='profil-1',haut=89,oeil_face=((24.5,3.3,1.7),(31.1,3.3,1.7)),pieces=[('face-1',tout),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
  'crapaud':dict(taille=1.74,vers='d',tete='face-1',seuil=.045,pieces=[('face-2',tout)]),'hibou':dict(taille=1.96,vers='d',tete='face-1',droit=True,haut=86.5,oeil=(18.8,8.9,2.6),plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',tete='face-1',efface_corps=lambda x,y,z,h,s,l:(z>79)&(l<.60)&(s>.10),gorge=[(70,15.6),(75.9,13.5),(80,12.6),(83.4,12.2)],sur=.02,poil=40,touffe=('profil',5,18.5,16,29.5),efface=lambda x,y,z,h,s,l:((l<.42)&(z<84.5)&(np.abs(x)>2)&(np.abs(x)<8.5)&(-y>np.interp(z,[71,75.9,83.4],[16.6,14.9,13.6])))|((l<.36)&(z<90)&(z>82)&(np.abs(x)>1.4)&(-y>14)),pieces=[('face-2',tout)]),
- 'epouvantail':dict(taille=2.00,vers='d',tete='face-1',droit=True,haut=83.5,efface=lambda x,y,z,h,s,l:(l>.66)&(z<62),pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',tete='profil-1',haut=88,pieces=[('face-1',tout),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',tete='face-1',droit=True,haut=81,pieces=[('face-1',tout)],penche=lambda x,y,z:np.clip(z-91.5,0,9)*.85*np.clip((8.5-np.abs(x))/4,0,1)*(z>91.5),efface=lambda x,y,z,h,s,l:(z<72)&(z>12)&((y>5)|((np.abs(x)>12.5)&(z<42)))&(s>.10)&(h>34)&(h<205))}
+ 'epouvantail':dict(taille=2.00,vers='d',tete='face-1',droit=True,haut=83.5,efface=lambda x,y,z,h,s,l:(l>.66)&(z<62),pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',tete='profil-1',haut=88,pieces=[('face-1',tout),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(sans_cote=lambda x,y,z:(z>83.5)&(np.abs(x)>6.2),taille=1.98,vers='d',tete='face-1',droit=True,haut=81,pieces=[('face-1',tout)],penche=lambda x,y,z:np.clip(z-91.5,0,9)*.85*np.clip((8.5-np.abs(x))/4,0,1)*(z>91.5),efface=lambda x,y,z,h,s,l:(z<72)&(z>12)&((y>5)|((np.abs(x)>12.5)&(z<42)))&(s>.10)&(h>34)&(h<205))}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
@@ -173,6 +173,7 @@ def fait(nom):
         for v,(u,w,d) in coord.items():
             a,m,_=R[{'cote':'profil','autre':'profil'}.get(v,v)]; dedans=nd.distance_transform_edt(m); k=np.clip(prend(dedans,u,w)/4-.5,0,1); k=k*devant(u,w,P@d,F,a.shape[0]); c=np.clip(N@d-.12,0,1); g=k*np.where(greffe,c**4*(1.5 if v=='face' else 1),c**3)*(.45 if v=='autre' else 1)
             if 'oeil' in fi and v in('cote','autre'): o=fi['oeil']; h_=(cp[3]-cp[2])/100; g=g*~(greffe&(np.hypot(u-cp[0]-o[0]*h_,w-cp[2]-o[1]*h_)<o[2]*h_))      # l'œil ne vient que de la face
+            if 'sans_cote' in fi and v in('cote','autre'): g=g*~(greffe&fi['sans_cote'](*(P/H*100).T))      # de profil, les plumes sont derrière l'oreille : elles ne se peignent pas dessus
             if v=='face':
                 for o in fi.get('oeil_face',()): h_=(cad[3]-cad[2])/100; g=g*~(greffe&(np.hypot(u-cad[0]-o[0]*h_,w-cad[2]-o[1]*h_)<o[2]*h_))      # ou que du profil
             S+=prend(a,u,w)*g[:,None]; T+=g
