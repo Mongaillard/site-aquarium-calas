@@ -1,7 +1,7 @@
 # creature_forme.py <nom>… : d'une forme brute calculée d'après l'image de face, un modèle à sa taille, recalé sur les trois vues de la planche et peint avec elles.
 #   entrées : <FORMES>/<nom>-{face,profil}-<n>.npz (V, F), <IMAGES>/<nom>-{face,profil,dos}.webp, sur fond blanc ;  sortie : <SORTIE>/<nom>.npz (P, F, C, camp) et <SORTIE>/<nom>.jpg, ses quatre côtés à côté de la planche
 # Repère de l'atelier : face -Y, gauche +X, Z haut, mètres, pieds au sol.
-import sys,os; import numpy as np
+import sys,os,time; import numpy as np
 from PIL import Image
 from scipy import ndimage as nd, sparse as sp
 FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'),('IMAGES','/content/images'),('SORTIE','/content/modeles')))
@@ -24,11 +24,12 @@ def ombre(u,v,n):
     m=np.zeros((n,n),bool); i,j=v.astype(int),u.astype(int); k=(i>=0)&(j>=0)&(i<n)&(j<n); m[i[k],j[k]]=1; return nd.binary_closing(m,iterations=2)
 def recale(u,v,m,cadre,libre=True):
     """l'échelle et le décalage qui posent les points (u à droite, v en haut, en unités de la forme) sur la silhouette m ; rend (su, tu, sv, tv) : pixel = s*x+t"""
-    from scipy.optimize import minimize
+    from scipy.optimize import minimize; import hashlib; cle=hashlib.md5(b''.join(np.ascontiguousarray(q).tobytes() for q in(u[::7].round(6),v[::7].round(6),m))+repr(tuple(map(int,cadre))).encode()).hexdigest(); f_=f'{SORTIE}/cales/{cle}.npy'
+    if os.path.exists(f_): q=np.load(f_); return q[:4],q[4]
     x0,x1,y0,y1=cadre; s=(y1-y0)/(v.max()-v.min()); p0=np.array([s,(x0+x1)/2-s*(u.max()+u.min())/2,-s,y1+s*v.min()]); k=4; n=m.shape[0]//k; mk=m[:n*k,:n*k].reshape(n,k,n,k).mean((1,3))>.5; r=np.random.default_rng(1).permutation(len(u))[:160000]; uu,vv=u[r],v[r]; o=ombre((p0[0]*uu+p0[1])/k,(p0[2]*vv+p0[3])/k,n); dx=np.arange(-n//4,n//4+1); p0[1]+=k*dx[int(np.argmax([(np.roll(o,d,1)&mk).sum() for d in dx]))]      # d'abord le meilleur décalage (une queue fausse le milieu), puis tout ensemble
     def cout(q):
         p=p0*[1+q[0],1,1+q[2],1]+[0,q[1]*20-p0[0]*q[0]*(u.max()+u.min())/2,0,q[3]*20-p0[2]*q[2]*(v.max()+v.min())/2]; o=ombre((p[0]*uu+p[1])/k,(p[2]*vv+p[3])/k,n); return 1-(o&mk).sum()/max((o|mk).sum(),1)
-    b=minimize(cout,np.zeros(4),method='Nelder-Mead',options=dict(initial_simplex=np.vstack([np.zeros(4),np.eye(4)*[.04,.3,.02,.2]]),maxiter=160)); q=b.x; p=p0*[1+q[0],1,1+q[2],1]+[0,q[1]*20-p0[0]*q[0]*(u.max()+u.min())/2,0,q[3]*20-p0[2]*q[2]*(v.max()+v.min())/2]; return p,1-b.fun
+    b=minimize(cout,np.zeros(4),method='Nelder-Mead',options=dict(initial_simplex=np.vstack([np.zeros(4),np.eye(4)*[.04,.3,.02,.2]]),maxiter=160)); q=b.x; p=p0*[1+q[0],1,1+q[2],1]+[0,q[1]*20-p0[0]*q[0]*(u.max()+u.min())/2,0,q[3]*20-p0[2]*q[2]*(v.max()+v.min())/2]; os.makedirs(f'{SORTIE}/cales',exist_ok=True); np.save(f_,np.r_[p,1-b.fun]); return p,1-b.fun
 def prend(a,u,v): return np.stack([nd.map_coordinates(a[...,k],[v-.5,u-.5],order=1,mode='nearest') for k in range(a.shape[2])],1) if a.ndim==3 else nd.map_coordinates(a.astype(float),[v-.5,u-.5],order=1,mode='constant')
 def devant(u,v,d,F,n=1024,tol=.012):
     """ce que la caméra voit : les points qu'aucun autre ne cache (d : vers elle)"""
@@ -55,18 +56,18 @@ def bouche(P,F,n=4000):
 def affine(P,F,piece,l=.25):
     """des points partout où la peinture en a besoin : un pan plat n'en a que quelques-uns, et son dessin s'y perdrait"""
     import pymeshlab; from scipy.spatial import cKDTree; s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_repair_non_manifold_edges(); s.meshing_surface_subdivision_midpoint(iterations=8,threshold=pymeshlab.PercentageValue(l)); m=s.current_mesh(); q,f=m.vertex_matrix(),m.face_matrix(); return q,f,piece[cKDTree(P).query(q)[1]]
-def signee(X,P,F,T=None,k=8):
+def signee(X,P,F,T=None,k=6):
     """à quelle distance de la surface sont les points X : négatif dedans"""
     from scipy.spatial import cKDTree
     N=normales(P,F); d,i=(T or cKDTree(P)).query(X,k=k,workers=-1); w=1/(d+.0008)**2; q=((X[:,None]-P[i])*N[i]).sum(2); s=(q*w).sum(1)/w.sum(1); return np.where(d[:,0]<.0035,s,np.sign(s)*np.maximum(d[:,0],np.abs(s)*0))
 def fond(corps,tete_,prof,H,d0=.3,d1=1.9,pas=.0021):
     """la tête et le corps en une seule surface : en deçà de d0 le corps tel quel, au-delà de d1 la tête telle quelle, et entre les deux (le tour du cou) une surface qui glisse de l'une à l'autre, sans bord ni trou"""
     from skimage.measure import marching_cubes; from scipy.spatial import cKDTree
-    Q,G=tete_; L=[q for q in corps]; pt=np.concatenate([Q]+[p for p,_ in L]); u=prof(pt); k=(u>d0-.6)&(u<d1+.6); lo,hi=pt[k].min(0)-.02,pt[k].max(0)+.02; g=.012; n=np.ceil((hi-lo)/g).astype(int)+1; X=np.stack(np.meshgrid(*[np.arange(m) for m in n],indexing='ij'),-1).reshape(-1,3)*g+lo; u=prof(X); d=cKDTree(pt).query(X,distance_upper_bound=.07,workers=-1)[0]; gros=((u>d0-1.2)&(u<d1+1.2)&(d<.07)).reshape(n)      # d'abord à gros pas : où regarder
+    Q,G=tete_; L=corps; TQ=cKDTree(Q); TB=[cKDTree(p) for p,_ in L]; pt=np.concatenate([Q]+[p for p,_ in L]); u=prof(pt); k=(u>d0-.6)&(u<d1+.6); lo,hi=pt[k].min(0)-.02,pt[k].max(0)+.02; g=.012; n=np.ceil((hi-lo)/g).astype(int)+1
+    def champ(X,pente=False): u=prof(X); t=np.clip((u-d0)/(d1-d0),0,1); w=t*t*(3-2*t); a,b=signee(X,Q,G,TQ),np.min([signee(X,p,q,T) for (p,q),T in zip(L,TB)],0); f=w*a+(1-w)*b; return np.abs(f)/(1+np.abs(a-b)*150/((d1-d0)*H)) if pente else f
+    X=(np.stack(np.meshgrid(*[np.arange(m) for m in n],indexing='ij'),-1).reshape(-1,3)+.5)*g+lo; u=prof(X); k=(u>d0-1.2)&(u<d1+1.2); k[k]=cKDTree(pt).query(X[k],distance_upper_bound=.13,workers=-1)[0]<.13; k[k]=champ(X[k],True)<.018; gros=k.reshape(n)      # d'abord à gros pas : où passe la surface
     m=int(round(g/pas)); pas=g/m; ix=np.argwhere(gros); r=np.stack(np.meshgrid(*[np.arange(m)]*3,indexing='ij'),-1).reshape(-1,3); N_=n*m; vol=np.full(N_,9.,'f4'); fait_=np.zeros(N_,bool); I=(ix[:,None]*m+r[None]).reshape(-1,3); print('cou à fondre : boîte',(hi-lo).round(2).tolist(),'points',len(I),flush=True)
-    TQ=cKDTree(Q); TB=[cKDTree(p) for p,_ in L]
-    for a in range(0,len(I),1500000):
-        j=I[a:a+1500000]; X=j*pas+lo; u=prof(X); t=np.clip((u-d0)/(d1-d0),0,1); w=t*t*(3-2*t); f=w*signee(X,Q,G,TQ)+(1-w)*np.min([signee(X,p,q,T) for (p,q),T in zip(L,TB)],0); vol[tuple(j.T)]=f; fait_[tuple(j.T)]=True
+    for a in range(0,len(I),1500000): j=I[a:a+1500000]; vol[tuple(j.T)]=champ(j*pas+lo); fait_[tuple(j.T)]=True
     f=nd.gaussian_filter(np.where(fait_,vol,0),.7)/np.maximum(nd.gaussian_filter(fait_.astype('f4'),.7),1e-3); ok=nd.binary_erosion(fait_,iterations=2); vol=np.where(fait_,f,9.); V,T,_,_=marching_cubes(vol,0.,mask=ok); V=V*pas+lo; T=T.astype(int)
     if ((np.cross(V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]]))*(normales(Q,G)[TQ.query(V[T[:,0]])[1]])).sum()<0: T=T[:,::-1]
     u=prof(V); V,T=garde(V,T,(u>d0-.15)&(u<d1+.15)); l=sp.csgraph.connected_components(voisins(V,T),directed=False)[1]; c=np.bincount(l); V,T=garde(V,T,c[l]>400); u=prof(V); return V,T,u>(d0+d1)/2
@@ -142,7 +143,7 @@ def tete(nom,f,R,fi,cadres):
     def dans(Q,large): j=int(large); return prend(S['face'][j],Q[:,0]/e+xc,b-Q[:,2]/e),prend(S['profil'][j],sg*Q[:,1]/ep+yc,bp-Q[:,2]/ep)
     return np.stack([x,y,z],1),F,dans
 def fait(nom):
-    fi=FICHES[nom]; H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}; sg=1 if fi['vers']=='g' else -1; cad,cp,cd=(R[v][2] for v in('face','profil','dos')); e,ep,ed=(H/(c[3]-c[2]) for c in(cad,cp,cd)); m=R['profil'][1]; rg=m[int(cp[3]-.76*(cp[3]-cp[2])):int(cp[3]-.62*(cp[3]-cp[2]))]; yc=float(np.median([np.flatnonzero(r).mean() for r in rg])); cadres=((e,(cad[0]+cad[1])/2,cad[3]),(ep,yc,cp[3])); V_={}; L_=[]; n0=0
+    t0=time.time(); fi=FICHES[nom]; H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}; sg=1 if fi['vers']=='g' else -1; cad,cp,cd=(R[v][2] for v in('face','profil','dos')); e,ep,ed=(H/(c[3]-c[2]) for c in(cad,cp,cd)); m=R['profil'][1]; rg=m[int(cp[3]-.76*(cp[3]-cp[2])):int(cp[3]-.62*(cp[3]-cp[2]))]; yc=float(np.median([np.flatnonzero(r).mean() for r in rg])); cadres=((e,(cad[0]+cad[1])/2,cad[3]),(ep,yc,cp[3])); V_={}; L_=[]; n0=0
     for k,(f,g,*ex) in enumerate(fi['pieces']):      # une pièce : la forme, ce qu'on en garde, et s'il le faut sa largeur
         if f not in V_: V_[f]=forme(nom,f,R,fi,cadres)
         P,F=V_[f]; q=P/H*100; P,F=garde(P,F,g(*q.T)); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=garde(P,F,n[l]>300); P=P*[ex[0],1,1] if ex else P; L_.append((P,F+n0,np.full(len(P),k))); n0+=len(P)
@@ -159,7 +160,7 @@ def fait(nom):
             if 'haut' in fi: u=np.maximum(u,(q[:,2]-fi['haut'])*1.5)      # au-dessus, rien du corps ne reste
             if 'gorge' in fi: gz,ga=np.array(fi['gorge']).T; u=np.maximum(u,np.minimum((-q[:,1]-np.interp(q[:,2],gz,ga)-.8)*2,(q[:,2]-gz[0])*3))      # ce qui pend devant la gorge est à la tête
             return u
-        corps=[garde(P,F,piece==k) for k in range(nt)]; ids=[np.full(len(p),k) for k,(p,_) in enumerate(corps)]; V,T,dt=fond(corps,(Q,G),prof,H,*fi.get('fondu',(.3,1.9)))
+        ou=lambda X:dans(X,True)[0],lambda X:dans(X,True)[1]; corps=[garde(P,F,piece==k) for k in range(nt)]; ids=[np.full(len(p),k) for k,(p,_) in enumerate(corps)]; V,T,dt=fond(corps,(Q,G),prof,H,*fi.get('fondu',(.3,1.9)))
         L_=[]; d0,d1=fi.get('fondu',(.3,1.9)); seul=lambda p,f,n:(lambda l:garde(p,f,np.bincount(l)[l]>n))(sp.csgraph.connected_components(voisins(p,f),directed=False)[1])
         for k,(p,f) in enumerate(corps): p,f=seul(*garde(p,f,prof(p)<d0+.15),600); L_.append((p,f,np.full(len(p),k)))
         q,g=garde(Q,G,prof(Q)>d1-.15); q,g=seul(q,g,400); L_+=[(V,T,np.where(dt,nt,0)),(q,g,np.full(len(q),nt))]; print('tête fondue : corps',sum(len(a[0]) for a in L_[:nt]),'cou',len(V),'tête',len(q),flush=True); n0=np.cumsum([0]+[len(a[0]) for a in L_]); F=np.concatenate([a[1]+n for a,n in zip(L_,n0)]); P,piece=np.concatenate([a[0] for a in L_]),np.concatenate([a[2] for a in L_])
@@ -167,11 +168,13 @@ def fait(nom):
     hors=np.maximum(prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)/.035,prend(nd.distance_transform_edt(~m)*ep,*vp(P))/fi.get('seuil',.09)); ras=prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)>.007; ras|=prend(nd.distance_transform_edt(~m)*ep,*vp(P))>.009; k=(hors<1)&~(ras&(P[:,2]<.008*H))|(P[:,2]>.8*H)|((P[:,2]>.012*H)&('seuil' in fi)); print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
     P[:,2]-=np.quantile(P[:,2],.0005); A=voisins(P,F); N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); N=nz(N+(A@N)/np.maximum(np.asarray(A.sum(1)),1)); print(nom,'sommets',len(P),'encombrement',P.min(0).round(3),P.max(0).round(3),flush=True)
     dt=prof(P) if 'tete' in fi else np.full(len(P),-99.); greffe=dt>1.
+    vues={'face':ou[0](P),'cote':ou[1](P)} if 'tete' in fi else {}; vues['autre']=vues.get('cote')
     def projette(P,N):
         """ce que les vues de la planche disent de chaque point : la somme des couleurs, et leur poids"""
         coord={'face':(P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e,np.array([0,-1.,0])),'dos':(-P[:,0]/ed+(cd[0]+cd[1])/2,cd[3]-P[:,2]/ed,np.array([0,1.,0])),'cote':(*vp(P),np.array([sg*1.,0,0])),'autre':(*vp(P),np.array([-sg*1.,0,0]))}; S=np.zeros((len(P),3)); T=np.zeros(len(P))
         for v,(u,w,d) in coord.items():
             a,m,_=R[{'cote':'profil','autre':'profil'}.get(v,v)]; dedans=nd.distance_transform_edt(m); k=np.clip(prend(dedans,u,w)/4-.5,0,1); k=k*devant(u,w,P@d,F,a.shape[0]); c=np.clip(N@d-.12,0,1); g=k*np.where(greffe,c**4*(1.5 if v=='face' else 1),c**3)*(.45 if v=='autre' else 1)
+            if vues.get(v) is not None: g=g*np.where(dt<.3,np.clip(1-vues[v]/.6,0,1),1)      # le corps ne prend pas sa couleur là où l'image montre la tête
             if 'oeil' in fi and v in('cote','autre'): o=fi['oeil']; h_=(cp[3]-cp[2])/100; g=g*~(greffe&(np.hypot(u-cp[0]-o[0]*h_,w-cp[2]-o[1]*h_)<o[2]*h_))      # l'œil ne vient que de la face
             if 'sans_cote' in fi and v in('cote','autre'): g=g*~(greffe&fi['sans_cote'](*(P/H*100).T))      # de profil, les plumes sont derrière l'oreille : elles ne se peignent pas dessus
             if v=='face':
@@ -184,6 +187,6 @@ def fait(nom):
     ok=T>np.where(dt>0,.0006,fi.get('sur',.003)); C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; ok&=~fi['efface'](*(P/H*100).T,*tsl(C)) if 'efface' in fi else True; ok&=~((dt<.3)&fi['efface_corps'](*(P/H*100).T,*tsl(C))) if 'efface_corps' in fi else True; C=etend(C,ok,A); r=np.random.default_rng(3).normal(size=len(P)); d_=np.maximum(np.asarray(A.sum(1)).ravel(),1); f=lambda v,n:[v:=.4*v+.6*(A@v)/d_ for _ in range(n)][-1]; r=f(r,3); r-=f(r,14); r/=r.std(); k=T<=0; C[k]*=(1+.13*np.clip(r[k],-2,2))[:,None]; C=np.clip(C,0,1);      # un peu de grain là où aucune vue ne montre la peau
     if 'touffe' in fi:      # un col de fourrure vu de dessus : aucune vue ne le montre, les mèches viennent d'un carré de fourrure de la planche, couchées vers le dehors
         v,x0,x1,y0,y1=fi['touffe']; a,m_,c=R[v]; h_=(c[3]-c[2])/100; t=a[int(c[2]+y0*h_):int(c[2]+y1*h_),int(c[0]+x0*h_):int(c[0]+x1*h_)]@np.array([.3,.59,.11]); t=t/nd.gaussian_filter(t,4*h_/8); t=np.clip(t,.55,1.4); ech=H/100/h_; h,s,l=tsl(C); w=(~ok&(dt<.3)&(P[:,2]>.70*H)&(l>.45)).astype(float); w=np.clip(f(w,4)*1.5-.25,0,1); q=P-[0,.02*H,0]; r_=np.hypot(q[:,0],q[:,1]); u=np.arctan2(q[:,0],q[:,1])*.17*H/ech; v_=(r_-q[:,2]+H)/ech; mir=lambda x,n:(n-1)-np.abs(x%(2*(n-1))-(n-1)); d=nd.map_coordinates(t,[mir(v_,t.shape[0]),mir(u,t.shape[1])],order=1,mode='nearest'); C=np.clip(C*(1+(d-1)*w)[:,None],0,1); print('mèches posées',round(w.mean(),3))
-    print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
+    print('vus',round(ok.mean(),3),'en',round(time.time()-t0),'s',flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
     range_(f'{SORTIE}/{nom}.npz',P,F,C,camp,piece); leger(nom,P,F,C,camp,piece); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
 if __name__=='__main__': [fait(n) for n in sys.argv[1:]]
