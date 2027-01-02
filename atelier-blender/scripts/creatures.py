@@ -14,9 +14,9 @@ BLEU_C=(.0085,.041,.185) if FIN else (.011,.066,.330)
 #   main : la main vraie, grossie de tant ; jupe : (haut, bas, le sol compris ou non) ; arme : sa longueur en mètres
 FICHES={
  'croco':dict(peuple='sol',cx=0.,epaule=(14,80),coude=(19.5,67),poignet=(23.6,54.6),hanche=(7,51),genou=(9.5,29),cheville=(11.5,7),cou=86,tete=90,main=1.34,jupe=(57,27),arme=2.06,peau=((.060,.062,.022),(.150,.140,.060),(.016,.018,.007)),mode='ecailles',griffe=.030,os_de={1:'head',2:'pelvis'}),
- 'crapaud':dict(peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.62,jupe=(53,16),arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',griffe=0),
+ 'crapaud':dict(peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.85,jupe=(53,16),arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',griffe=0),
  'hibou':dict(peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,8),cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',griffe=.030),
- 'morse':dict(peuple='nor',cx=0.,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>17)&(z<72)&(y>np.interp(z,[18,50,66,72],[12.5,12,12,13])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',griffe=0),
+ 'morse':dict(peuple='nor',cx=0.,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',griffe=0),
  'epouvantail':dict(peuple='mor',cx=-.2,epaule=(9,74),coude=(14.5,63),poignet=(19.6,54.5),hanche=(4.5,50),genou=(6,29),cheville=(7.5,7.5),cou=78,tete=82,main=1.16,jupe=(60,17),arme=2.08,peau=((.150,.088,.042),(.270,.180,.095),(.045,.025,.012)),mode='bois',griffe=0),
  'kappa':dict(peuple='sam',cx=0.,epaule=(12.5,79),coude=(18.5,66),poignet=(23.6,54),hanche=(7,47),genou=(10.5,27),cheville=(11.5,8),cou=83,tete=86,main=1.30,jupe=(61,23),os_de={1:'head',2:'spine_03'},arme=2.08,peau=((.120,.215,.115),(.440,.400,.210),(.030,.085,.055)),mode='ecailles',griffe=.032),
  'chauve':dict(peuple='jun',cx=0.,epaule=(13,72),coude=(17,60),poignet=(20.6,50),hanche=(7,47),genou=(8.5,27),cheville=(11,9),cou=76.5,tete=80,main=1.28,jupe=(56,25),os_de={1:'head'},cape=lambda x,y,z:(z>14)&(z<77)&((y>5)|((np.abs(x)>12.5)&(z<42)&(y>-.5))),arme=2.06,peau=((.095,.040,.026),(.170,.080,.055),(.030,.012,.009)),mode='rides',griffe=.026)}
@@ -131,12 +131,13 @@ def peinte(nom,camp=False):
 def metal_de(C):
     """ce que la planche peint en or : jaune-brun saturé"""
     mx,mn=C.max(1),C.min(1); d=np.maximum(mx-mn,1e-6); s=d/np.maximum(mx,1e-6); r,g,b=C.T; h=np.where(mx==r,((g-b)/d)%6,9)*60; return np.clip((s-.46)/.12,0,1)*np.clip((mx-.34)/.12,0,1)*np.clip((h-29)/4,0,1)*np.clip((50-h)/4,0,1)
-def maille_peinte(nom,P,F,C,camp,mats,A_g=None,metal=None):
+VIF={'crapaud':1.08}      # (sa peau est déjà très colorée)
+def maille_peinte(nom,P,F,C,camp,mats,A_g=None,metal=None,nom_=None):
     """un maillage et ses deux matières : la peinture, et l'étoffe du camp qui change de couleur"""
     me=bpy.data.meshes.new(nom); me.vertices.add(len(P)); me.vertices.foreach_set('co',P.astype('f4').ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index',F.astype(np.int32).ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start',np.arange(0,F.size,3,dtype=np.int32)); [me.materials.append(m) for m in mats]; me.polygons.foreach_set('material_index',(camp[F].sum(1)>=2).astype(np.int32)); me.polygons.foreach_set('use_smooth',np.ones(len(F),bool)); me.update(calc_edges=True); me.validate()
     o=bpy.data.objects.new(nom,me); bpy.context.scene.collection.objects.link(o); G_=A_g if A_g is not None else graphe(P,F); de=np.maximum(np.asarray(G_.sum(1)).ravel(),1); l=C@A_(.3,.59,.11); f=l.copy()
     for _ in range(5): f=.4*f+.6*(G_@f)/de
-    c=vive(lin(C)); k=camp; cb=np.array(BLEU_C); lu=lin(l[:,None])[:,0]; ref=np.median(lu[k]) if k.any() else 1.; c=np.where(k[:,None],cb*np.clip(lu/max(ref,1e-4),.25,2.6)[:,None],c)
+    c=vive(lin(C),VIF.get(nom_,1.3)); k=camp; cb=np.array(BLEU_C); lu=lin(l[:,None])[:,0]; ref=np.median(lu[k]) if k.any() else 1.; c=np.where(k[:,None],cb*np.clip(lu/max(ref,1e-4),.25,2.6)[:,None],c)
     a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype('f4').ravel())
     for n,v in(('metal',metal_de(C)*~k if metal is None else metal),('creux',np.clip(.5+(l-f)*4,0,1))): me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',np.asarray(v,'f4'))
     return o
@@ -176,7 +177,7 @@ def cree(nom,X):
         a,b=J['coude_'+c],J['poignet_'+c]; u=nzv(b-a); t,d=le_long(P,b,b+u*.16*H); loin=(P-b)@u; mains|=(loin>.004)&(((np.linalg.norm(P-b,axis=1)<.24*H)&(W[:,[N.index('hand_'+c),N.index('lowerarm_'+c)]].sum(1)>.35))|((d<fi.get('paume',.052)*H)&(loin<.2*H)))
     from scipy.sparse.csgraph import connected_components as cc; G_=graphe(P,F); l=cc(G_[~mains][:,~mains],directed=False)[1]; n=np.bincount(l); r=np.flatnonzero(~mains); pr=np.min([np.linalg.norm(P[r]-J['poignet_'+c],axis=1) for c in 'lr'],0); pm=np.full(len(n),9.); np.minimum.at(pm,l,pr); mains[r[(n[l]<.012*len(P))&(pm[l]<.24*H)]]=True      # les bouts de doigts restés seuls
     h_=D['C'][mains]; bleu=(h_[:,2]>h_[:,:2].max(1)*1.02)|D['camp'][mains]; A['mains_peintes']=(P[mains][~bleu],vive(lin(h_[~bleu]))); c=A['mains_peintes'][1]; q=np.argsort(c@A_(.3,.6,.1)); fi['peau']=tuple(tuple(np.median(c[q[int(a*len(q)):int(b*len(q))]],0)) for a,b in((.45,.75),(.85,.97),(.06,.18))); print('peau des mains',np.round(fi['peau'],3).tolist(),flush=True)
-    k=~mains[F].all(1); ix=np.zeros(len(P),int); ok=np.unique(F[k]); ix[ok]=np.arange(len(ok)); Fk=ix[F[k]]; m0,m1=peinte('peinte_'+nom),peinte('camp_'+nom,True); X.equipe=[m1]; o=maille_peinte('corps',P[ok],Fk,D['C'][ok],D['camp'][ok],[m0,m1]); Wk=W[ok]
+    k=~mains[F].all(1); ix=np.zeros(len(P),int); ok=np.unique(F[k]); ix[ok]=np.arange(len(ok)); Fk=ix[F[k]]; m0,m1=peinte('peinte_'+nom),peinte('camp_'+nom,True); X.equipe=[m1]; o=maille_peinte('corps',P[ok],Fk,D['C'][ok],D['camp'][ok],[m0,m1],nom_=nom); Wk=W[ok]
     for j,n in enumerate(N):
         q=np.flatnonzero(Wk[:,j]>.004)
         if len(q):
