@@ -99,7 +99,8 @@ def poids(D,J,fi,N):
         from scipy.spatial import cKDTree; k=np.flatnonzero(l==q); g=np.flatnonzero(gr>=0); j=cKDTree(P[g]).query(P[k])[1]; gr[k]=np.bincount(gr[g][j]).argmax()
     lib=np.flatnonzero(gr<0); fx=np.flatnonzero(gr>=0); W=np.zeros((len(P),len(N))); W[fx,gr[fx]]=1; de=np.asarray(A.sum(1)).ravel(); lu=splu((sp.diags(de[lib]+1e-6)-A[lib][:,lib]).tocsc()); W[lib]=lu.solve(np.asarray(A[lib][:,fx]@W[fx])); W=np.clip(W,0,None); W/=np.maximum(W.sum(1,keepdims=True),1e-9)
     if jup.any():
-        h0,h1=fi['jupe'][:2]; gen=fi['genou'][1]; k=.92*st(h0-z,2,min(20,h0-gen)); g=.5+.5*np.sign(x)*st(np.abs(x),*fi['pan']) if 'pan' in fi else st(x,-4.5,4.5); q=.55*st(gen-z,2,16); Wj=np.zeros_like(W); Wj[:,ix['pelvis']]=1-k
+        h0,h1=fi['jupe'][:2]; gen=fi['genou'][1]; k=.92*st(h0-z,2,min(20,h0-gen)); k=k*(1-.5*(1-st(np.abs(x),*fi['pan']))*(x>-99)) if 'pan' in fi else k;      # un pan central pend du bassin plus qu'il ne suit les jambes
+        g=.5+.5*np.sign(x)*st(np.abs(x),*fi['pan']) if 'pan' in fi else st(x,-4.5,4.5); q=.55*st(gen-z,2,16); Wj=np.zeros_like(W); Wj[:,ix['pelvis']]=1-k
         for c,f in(('l',g),('r',1-g)): Wj[:,ix['thigh_'+c]]=k*(1-q)*f; Wj[:,ix['calf_'+c]]=k*q*f
         m=jup.astype(float); [m.__setitem__(slice(None),.5*m+.5*(A@m)/np.maximum(de,1)) for _ in range(6)]; m=np.clip(m*1.5-.25,0,1)*st(h0+1.5-z,0,2.5); W=W*(1-m[:,None])+Wj*m[:,None]
     if cape.any():      # la cape, les ailes repliées : le dos, puis le bassin en descendant
