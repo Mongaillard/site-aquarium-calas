@@ -93,7 +93,7 @@ DES PARTIES À VOTRE MESURE
 • Classique : la grande partie, trois âges, de 20 à 30 minutes.
 
 ET ENTRE LES PARTIES
-• Une campagne racontée, « La rive d’en face », et un défi nouveau chaque jour.
+• « La Nuit des huit feux » : une histoire par peuple. Un défi nouveau chaque jour.
 • Dix ligues à monter, des troupes à améliorer, des coffres gagnés en jouant.
 
 SANS PIÈGE

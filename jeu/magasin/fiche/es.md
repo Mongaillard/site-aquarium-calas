@@ -95,7 +95,8 @@ PARTIDAS A TU MEDIDA
 • Clásico: la partida completa, tres edades, de 20 a 30 minutos.
 
 Y ENTRE PARTIDAS
-• Una campaña con historia, «La orilla de enfrente», y un desafío nuevo cada día.
+• «La Noche de los Ocho Fuegos»: una historia por pueblo, en escenas.
+• Un desafío nuevo cada día.
 • Diez ligas que subir, tropas que mejorar, cofres que se ganan jugando.
 
 SIN TRAMPAS

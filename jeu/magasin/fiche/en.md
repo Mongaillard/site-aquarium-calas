@@ -90,14 +90,14 @@ TWO VIEWS IN THE SAME GAME
 • The 360° view: circle your city, drop to ground level, watch your fleet set sail. Switch whenever you like.
 
 GAMES THAT FIT YOUR DAY
-• Skirmish: 5 minutes flat.
+• Skirmish: 5 minutes.
 • Express: 10 minutes.
 • Capture Points: hold the three monuments.
 • 2 vs 2, with an ally who follows your orders.
 • Classic: the full game, three ages, 20 to 30 minutes.
 
 AND BETWEEN GAMES
-• A story campaign, “The Far Shore”, and a new challenge every day.
+• “The Night of Eight Fires”: one story per people. A new challenge every day.
 • Ten leagues to climb, troops to upgrade, chests earned by playing.
 
 NO STRINGS ATTACHED
