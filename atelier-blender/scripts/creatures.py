@@ -23,7 +23,7 @@ FICHES={
 def charge(nom,fin=None):
     f=f"{DOSSIER}/{nom}{'' if (FIN if fin is None else fin) else '-jeu'}.npz"; q=np.load(f); return dict(P=q['P'].astype(float),F=q['F'].astype(int),C=q['C'].astype(float)/255,camp=q['camp'].astype(bool))
 def graphe(P,F):
-    from scipy import sparse as sp; i=F.ravel(); j=F[:,[1,2,0]].ravel(); A=sp.csr_matrix((np.ones(2*len(i),'f4'),(np.r_[i,j],np.r_[j,i])),shape=(len(P),)*2); A.data[:]=1; return A
+    from scipy import sparse as sp; i=F.ravel(); j=F[:,[1,2,0]].ravel(); A=sp.csr_matrix((np.ones(2*len(i)),(np.r_[i,j],np.r_[j,i])),shape=(len(P),)*2); A.data[:]=1; return A
 def arbre(P,F):
     from mathutils.bvhtree import BVHTree; return BVHTree.FromPolygons([V(p) for p in P],[tuple(map(int,f)) for f in F])
 def tranches(b,o,d,l=3.):
