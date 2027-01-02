@@ -54,6 +54,9 @@ def articulations(fi,D):
         for c,sg in(('l',1),('r',-1)): x,z=fi[n][0]*H/100*sg,fi[n][1]*H/100; y,r=milieu(b,x,z); J[n+'_'+c]=A_(x,y,z); R[n+'_'+c]=r
     for n in('epaule','coude','poignet','hanche','genou','cheville'):
         y=(J[n+'_l'][1]+J[n+'_r'][1])/2; J[n+'_l'][1]=J[n+'_r'][1]=y
+    for c in 'lr':      # le genou plie droit devant, le coude vers l'arrière : mesurés un peu de travers, ils feraient tourner tout le membre sur lui-même, et la robe avec
+        for m_,a,b,s_ in(('genou','hanche','cheville',-1),('coude','epaule','poignet',1)):
+            a,b,q=J[f'{a}_{c}'],J[f'{b}_{c}'],J[f'{m_}_{c}']; l=a+(b-a)*(q[2]-a[2])/(b[2]-a[2]); q[1]=s_*max(s_*q[1],s_*l[1]+.016*H); q[0]=l[0] if m_=='genou' else q[0]
     for c,sg in(('l',1),('r',-1)):   # le pied : sa pointe, son pivot
         P=D['P']; k=(P[:,0]*sg>.02)&(P[:,2]<.045*H)&(P[:,2]>.004); Q=P[k]; a=J['cheville_'+c]; y0=np.quantile(Q[:,1],.01); w=Q[Q[:,1]<y0+.35*(a[1]-y0)]; t=A_(w[:,0].mean(),y0,.018*H); J['pointe_'+c]=t; J['pivot_'+c]=A_(*(a[:2]*.36+t[:2]*.64),.016*H)
     for n in('cou','tete'): z=fi[n]*H/100; y,r=milieu(b,0,z); J[n]=A_(0,y,z); R[n]=r
@@ -178,11 +181,16 @@ def griffes(A,X,fi):
             b=f'{d}_03_{c}'; o,e=np.array(B[b][0]),np.array(B[b][1]); u=nzv(e-o); pal=nzv(n-u*(n@u)) if d!='thumb' else nzv(np.cross(u,np.cross(n*.55-a*.85,u))); r=.0058*fi['main']*(.85 if d=='pinky' else 1.); k=1.15 if d in('thumb','middle') else 1.
             O.append(lie(tube('griffe',[tuple(e-u*.010*fi['main']-pal*.0015),tuple(e+u*l*.30*k-pal*.0012),tuple(e+u*l*.72*k+pal*l*.10),tuple(e+u*l*1.05*k+pal*l*.38)],lambda v,r=r:r*(1.02-.98*v**1.4),m,res=3 if FIN else 2),A['arm'],b))
     return O
+def reporte(J0,W0,P):
+    """chaque point de P prend les poids du point le plus proche de la surface légère (jamais ceux d'une étoffe voisine)"""
+    b=arbre(J0['P'],J0['F']); T=J0['P'][J0['F']]; i=np.empty(len(P),int); q=np.empty((len(P),3)); f=b.find_nearest
+    for j,p in enumerate(P.tolist()): h=f(p); i[j]=h[2]; q[j]=h[0]
+    a,u,v=T[i,0],T[i,1]-T[i,0],T[i,2]-T[i,0]; w=q-a; s=lambda x,y:(x*y).sum(1); uu,uv,vv,wu,wv=s(u,u),s(u,v),s(v,v),s(w,u),s(w,v); d=np.maximum(uu*vv-uv*uv,1e-18); B=(vv*wu-uv*wv)/d; C=(uu*wv-uv*wu)/d; k=np.clip(np.stack([1-B-C,B,C],1),0,1); k/=k.sum(1,keepdims=True); return (W0[J0['F'][i]]*k[...,None]).sum(1)
 # ---- le corps entier
 def cree(nom,X):
     fi=dict(FICHES[nom]); A=anatomie(.75,.45,.6); D=charge(nom,True); fi['H']=H=float(D['P'][:,2].max()); D['P'][:,0]-=fi['cx']*H/100; J0=charge(nom,False); J0['P'][:,0]-=fi['cx']*H/100
     J=articulations(fi,J0); ossature(A,J,fi); squelette(A); W0,gr,jup=poids(J0,J,fi,A['N'])
-    from scipy.spatial import cKDTree; d,i=cKDTree(J0['P']).query(D['P'],k=4); w=1/np.maximum(d,1e-5)**2; w/=w.sum(1,keepdims=True); W=(W0[i]*w[...,None]).sum(1)      # les poids se calculent sur le modèle léger ; le fin les prend au plus proche
+    W=reporte(J0,W0,D['P'])      # les poids se calculent sur le modèle léger ; le fin les prend au plus proche de sa surface
     P,F=D['P'],D['F']; N=A['N']; mains=np.zeros(len(P),bool)
     for c,sg in(('l',1),('r',-1)):      # ses mains à elle s'arrêtent au poignet
         a,b=J['coude_'+c],J['poignet_'+c]; u=nzv(b-a); t,d=le_long(P,b,b+u*.16*H); loin=(P-b)@u; mains|=(loin>.004)&(((np.linalg.norm(P-b,axis=1)<.24*H)&(W[:,[N.index('hand_'+c),N.index('lowerarm_'+c)]].sum(1)>.35))|((d<fi.get('paume',.052)*H)&(loin<.2*H)))
