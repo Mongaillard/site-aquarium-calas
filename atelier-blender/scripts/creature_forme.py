@@ -68,7 +68,12 @@ def forme(nom,f,R,fi,cadres):
     if ((np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]))*P[F].mean(1)).sum()<0: F=F[:,::-1]      # les facettes regardent dehors
     if f.startswith('profil'): P=np.stack([-P[:,1],P[:,0],P[:,2]],1)*[1,1,1] if sg>0 else np.stack([P[:,1],-P[:,0],P[:,2]],1)
     pl=P[:,2]<P[:,2].min()+.012*np.ptp(P[:,2]); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); h=np.full(len(n),-9.); np.maximum.at(h,l,P[:,2]); P,F=garde(P,F,(n[l]>300)&(h[l]>P[:,2].min()+.03*np.ptp(P[:,2])))      # ni miettes ni plaque de sol
-    (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:]); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:]); print(nom,f,'face',round(i1,3),'côté',round(i2,3),'largeur x',round(-su/sv,3),'profondeur x',round(-sy/sw,3),flush=True)
+    (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:]); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:])
+    if 'seuil' in fi:      # une queue inventée tire le calage : on la retire, puis on recale
+        D=nd.distance_transform_edt(~R['profil'][1])*ep
+        for _ in range(2): k=prend(D,abs(sw)*sg*P[:,1]+ty+(sy-abs(sw))*sg*np.median(P[:,1]),sw*P[:,2]+tw)<fi['seuil']; P,F=garde(P,F,k); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:])
+        (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:])
+    print(nom,f,'face',round(i1,3),'côté',round(i2,3),'largeur x',round(-su/sv,3),'profondeur x',round(-sy/sw,3),flush=True)
     z=(b-(sv*P[:,2]+tv))*e if f.startswith('face') else (bp-(sw*P[:,2]+tw))*ep; return np.stack([(su*P[:,0]+tu-xc)*e,sg*(sy*sg*P[:,1]+ty-yc)*ep,z],1),F
 def fait(nom):
     fi=FICHES[nom]; H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}; sg=1 if fi['vers']=='g' else -1; cad,cp,cd=(R[v][2] for v in('face','profil','dos')); e,ep,ed=(H/(c[3]-c[2]) for c in(cad,cp,cd)); m=R['profil'][1]; rg=m[int(cp[3]-.76*(cp[3]-cp[2])):int(cp[3]-.62*(cp[3]-cp[2]))]; yc=float(np.median([np.flatnonzero(r).mean() for r in rg])); cadres=((e,(cad[0]+cad[1])/2,cad[3]),(ep,yc,cp[3])); V_={}; L_=[]; n0=0
