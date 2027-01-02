@@ -10,7 +10,7 @@ FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'
 tout=lambda x,y,z:np.ones(len(x),bool)
 FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>88)&(np.abs(x)<10))),('profil-1',lambda x,y,z:(z>84)&(np.abs(x)<9.5-np.clip(88-z,0,4)*.6)),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
  'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-2',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('face-2',tout)]),
- 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',lambda x,y,z:~((z>86.5)&(np.abs(x)<14))),('profil-1',lambda x,y,z:(z>83.5)&(np.abs(x)<14)&((y<7)|(z>89))),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',lambda x,y,z:~((z>94.5)&(np.abs(x)<7.5))),('profil-1',lambda x,y,z:(z>87)&(np.abs(x)<8.5)&(y>1.5+np.abs(x)*.12))])}
+ 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',lambda x,y,z:~((z>86.5)&(np.abs(x)<14))),('profil-1',lambda x,y,z:(z>83.5)&(np.abs(x)<14)&((y<7)|(z>89))),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)],penche=lambda x,y,z:np.clip(z-91.5,0,9)*.85*np.clip((8.5-np.abs(x))/4,0,1)*(z>91.5),efface=lambda x,y,z,h,s,l:(z<72)&(z>12)&((y>5)|((np.abs(x)>12.5)&(z<42)))&(s>.10)&(h>34)&(h<205))}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
@@ -52,6 +52,9 @@ def bouche(P,F,n=4000):
     try: s.meshing_surface_subdivision_midpoint(iterations=7,threshold=pymeshlab.PercentageValue(.6))
     except Exception as e: print('pas de points ajoutés',repr(e)[:120])
     m=s.current_mesh(); return m.vertex_matrix(),m.face_matrix()
+def affine(P,F,piece,l=.25):
+    """des points partout où la peinture en a besoin : un pan plat n'en a que quelques-uns, et son dessin s'y perdrait"""
+    import pymeshlab; from scipy.spatial import cKDTree; s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_repair_non_manifold_edges(); s.meshing_surface_subdivision_midpoint(iterations=8,threshold=pymeshlab.PercentageValue(l)); m=s.current_mesh(); q,f=m.vertex_matrix(),m.face_matrix(); return q,f,piece[cKDTree(P).query(q)[1]]
 def tsl(c):
     mx,mn=c.max(-1),c.min(-1); d=np.maximum(mx-mn,1e-9); r,g,b=c[...,0],c[...,1],c[...,2]; h=np.where(mx==r,((g-b)/d)%6,np.where(mx==g,(b-r)/d+2,(r-g)/d+4))*60; l=(mx+mn)/2; return h,np.where(mx-mn<1e-6,0,d/np.maximum(1-np.abs(2*l-1),1e-6)),l
 def apercu(P,F,C,N,f,ref=(),h=900,taille=None):
@@ -65,10 +68,10 @@ def apercu(P,F,C,N,f,ref=(),h=900,taille=None):
     for a,m,c in ref: q=a[c[2]:c[3],c[0]:c[1]].copy(); q[~m[c[2]:c[3],c[0]:c[1]]]=.60; k=(h-20)/q.shape[0]; q=np.asarray(Image.fromarray((q*255).astype('uint8')).resize((int(q.shape[1]*k),h-20),Image.LANCZOS))/255; w=np.full((h,q.shape[1]+16,3),.60); w[10:h-10,8:-8]=q; L_.append(w)
     Image.fromarray((np.concatenate(L_,1)*255).astype('uint8')).save(f,quality=90)
 def range_(f,P,F,C,camp,piece): np.savez_compressed(f,piece=piece.astype('u1'),P=P.astype('f4'),F=F.astype('i4'),C=(np.clip(C,0,1)*255).round().astype('u1'),camp=camp)
-def leger(nom,P,F,C,camp,piece,n=80000):
+def leger(nom,P,F,C,camp,piece,n=130000):
     """le même, pour les images du jeu et les poids : moins de facettes, les couleurs des points voisins ; et l'arme, détourée"""
-    import pymeshlab; from scipy.spatial import cKDTree
-    s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_decimation_quadric_edge_collapse(targetfacenum=n,preservenormal=True,planarquadric=True); s.meshing_remove_duplicate_vertices(); s.meshing_remove_unreferenced_vertices(); m=s.current_mesh(); p,f=m.vertex_matrix(),m.face_matrix(); i=cKDTree(P).query(p,k=6)[1]; range_(f'{SORTIE}/{nom}-jeu.npz',p,f,C[i].mean(1),camp[i].mean(1)>.5,piece[i[:,0]])
+    import pymeshlab; from scipy.spatial import cKDTree; A=voisins(P,F); d=np.maximum(np.asarray(A.sum(1)),1); l=C@np.array([.3,.59,.11])[:,None]+(C[:,2:]-C[:,:1])*.5; q=np.abs(l-(A@l)/d); q=(A@q)/d; q=np.clip(q[:,0]/max(np.quantile(q,.9),1e-4),0,1)*.9+.1      # plus de points là où la peinture a du dessin
+    s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F,v_scalar_array=q)); s.meshing_decimation_quadric_edge_collapse(targetfacenum=n,preservenormal=True,planarquadric=True,planarweight=.03,qualityweight=True); s.meshing_remove_duplicate_vertices(); s.meshing_remove_unreferenced_vertices(); m=s.current_mesh(); p,f=m.vertex_matrix(),m.face_matrix(); i=cKDTree(P).query(p,k=6)[1]; range_(f'{SORTIE}/{nom}-jeu.npz',p,f,C[i].mean(1),camp[i].mean(1)>.5,piece[i[:,0]])
     a,m,_=vue(nom,'arme'); Image.fromarray((np.dstack([a,nd.gaussian_filter(m.astype(float),.6)])*255).astype('uint8')).save(f'{SORTIE}/{nom}-arme.png')
 def forme(nom,f,R,fi,cadres):
     """une forme brute, posée sur les vues de la planche : mètres, face -Y, pieds au sol, le milieu du buste en y=0"""
@@ -91,12 +94,14 @@ def fait(nom):
         zs=np.linspace(L_[0][0],L_[-1][0],60)*H/100; yr=np.interp(zs,*(np.array(L_).T*H/100)); I,M=[],[]
         for z in zs: r=np.flatnonzero(m[int(np.clip(cp[3]-z/ep,0,m.shape[0]-1))]); I.append(max(sg*(r[0]-yc)*ep,sg*(r[-1]-yc)*ep) if len(r) else np.nan); g=np.abs(P[:,2]-z)<zs[1]-zs[0]; M.append(np.sort(P[g,1])[-8] if g.sum()>40 else np.nan)
         I,M=np.array(I),np.array(M); K=np.clip((I-yr)/np.maximum(M-yr,.004),.06,1.5); K=np.where(np.isfinite(K),K,1); K=nd.gaussian_filter1d(nd.median_filter(K,7),3); y0=np.interp(P[:,2],zs,yr); f_=np.interp(P[:,2],zs,K); w=np.clip(np.minimum(P[:,2]-zs[0],zs[-1]-P[:,2])/(.04*H),0,1); q=P[:,1]-y0; P[:,1]=np.where(q>0,y0+q*(1+(f_-1)*w),P[:,1]); print('dos de la planche',(I[::8]/H*100).round(1).tolist(),'de la forme',(M[::8]/H*100).round(1).tolist())
+    if 'penche' in fi: P[:,1]+=fi['penche'](*(P/H*100).T)*H/100
+    P,F,piece=affine(P,F,piece)
     hors=np.maximum(prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)/.035,prend(nd.distance_transform_edt(~m)*ep,*vp(P))/fi.get('seuil',.09)); ras=prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)>.007; ras|=prend(nd.distance_transform_edt(~m)*ep,*vp(P))>.009; k=(hors<1)&~(ras&(P[:,2]<.008*H))|(P[:,2]>.8*H)|((P[:,2]>.012*H)&('seuil' in fi)); print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
     P[:,2]-=np.quantile(P[:,2],.0005); A=voisins(P,F); N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); print(nom,'sommets',len(P),'encombrement',P.min(0).round(3),P.max(0).round(3),flush=True)
     coord={'face':(P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e,np.array([0,-1.,0])),'dos':(-P[:,0]/ed+(cd[0]+cd[1])/2,cd[3]-P[:,2]/ed,np.array([0,1.,0])),'cote':(*vp(P),np.array([sg*1.,0,0])),'autre':(*vp(P),np.array([-sg*1.,0,0]))}
     S=np.zeros((len(P),3)); T=np.zeros(len(P))
     for v,(u,w,d) in coord.items():
         a,m,_=R[{'cote':'profil','autre':'profil'}.get(v,v)]; dedans=nd.distance_transform_edt(m); k=np.clip(prend(dedans,u,w)/4-.5,0,1); k=k*devant(u,w,P@d,F,a.shape[0]); g=k*np.clip(N@d-.12,0,1)**3*(.45 if v=='autre' else 1); S+=prend(a,u,w)*g[:,None]; T+=g
-    ok=T>.003; C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; C=np.clip(etend(C,ok,A),0,1); print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
+    ok=T>.003; C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; ok&=~fi['efface'](*(P/H*100).T,*tsl(C)) if 'efface' in fi else True; C=np.clip(etend(C,ok,A),0,1); print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
     range_(f'{SORTIE}/{nom}.npz',P,F,C,camp,piece); leger(nom,P,F,C,camp,piece); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
 if __name__=='__main__': [fait(n) for n in sys.argv[1:]]
