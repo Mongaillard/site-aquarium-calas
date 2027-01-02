@@ -307,7 +307,7 @@ console.log('\n--- Les écrans ---');
   page = noeud.innerHTML;
   check('le prologue fini : trois missions à rejouer, le titre coché, et la tuile annonce la première histoire',
     (page.match(/class="mission gagnee"/g) || []).length === 3 && /<li class="fait"><i class="pleine">[\s\S]*?Chapitre fini/.test(page) && /class="campagne-compte">[\s\S]*?<\/svg> 5\/9<\/span>/.test(page)
-    && /<b>Campagne et défis<\/b><small>Mission 1 : Le phare éteint<\/small>/.test(htmlBandeau(r.profil)));
+    && /<b>Campagne et défis<\/b><small>La mer sans phare · Le phare éteint<\/small>/.test(htmlBandeau(r.profil)));
   ouvrirProgression('collection', 'campagne');
   check('la collection « La Campagne » dit d’où viennent ses pièces, et renvoie à la campagne', /Les pièces de la campagne : un chapitre fini donne un mot de titre, toutes ses étoiles donnent sa suite\./.test(texte(noeud.innerHTML)) && /data-ecran="defis"/.test(noeud.innerHTML));
 }

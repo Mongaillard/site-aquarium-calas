@@ -239,19 +239,22 @@ export function agirSurLesDefis(act, arg, i, profil) {
 }
 
 /**
- * La tuile de l'accueil : « Campagne et défis », et en une ligne ce qui attend — la mission de campagne à jouer,
- * sinon le défi du jour —, avec les étoiles du défi du jour. Large, au-dessus des autres tuiles (voir css/defis.css).
+ * La tuile de l'accueil : « Campagne et défis », et en une ligne ce qui attend — la mission à jouer, d'abord
+ * celle du peuple choisi à l'accueil, sinon le défi du jour —, avec les étoiles du défi du jour. Large, au-dessus des autres tuiles (voir css/defis.css).
  */
-export function htmlTuileDesDefis(profil, jour) {
+export function htmlTuileDesDefis(profil, jour, civ = '') {
   const def = scenarioDe({ id: 'defi', jour });
   if (!def) return '';
   const etat = etatDeScenario(profil, 'defi', jour);
-  // (La première mission ouverte et pas encore gagnée : c'est elle que la tuile annonce.)
-  let aJouer = null;
-  for (const c of etatDeLaCampagne(profil)) {
-    aJouer = aJouer || c.missions.find((m) => m.ouverte && !m.gagnee && SCENARIOS[m.id]) || null;
+  // (La première mission ouverte et pas encore gagnée : c'est elle que la tuile annonce. Le prologue d'abord,
+  // pour qui n'a pas encore joué ou l'a commencé ; puis l'histoire du peuple choisi, puis celles des autres.)
+  const chapitres = etatDeLaCampagne(profil).filter((c) => CHAPITRES[c.id]), neuf = !profil.parties;
+  const rang = (c) => (!CHAPITRES[c.id].civ ? (neuf || c.etoiles ? 0 : 3) : c.id === civ ? 1 : 2);
+  let aJouer = null, histoire = null;
+  for (const c of [...chapitres].sort((a, b) => rang(a) - rang(b))) {
+    if (!aJouer) { aJouer = c.missions.find((m) => m.ouverte && !m.gagnee && SCENARIOS[m.id]) || null; histoire = CHAPITRES[c.id]; }
   }
-  const ligne = aJouer ? txt`Mission ${aJouer.rang} : ${txt(SCENARIOS[aJouer.id].nom)}` : txt`Aujourd’hui : ${txt(def.nom)}`;
+  const ligne = !aJouer ? txt`Aujourd’hui : ${txt(def.nom)}` : histoire.civ ? `${txt(histoire.nom)} · ${txt(SCENARIOS[aJouer.id].nom)}` : txt`Mission ${aJouer.rang} : ${txt(SCENARIOS[aJouer.id].nom)}`;
   return `<button class="btn tuile-defis" data-ecran="defis">
       ${iconeSVG('etoile', 16, 'inline')}
       <span class="tuile-defis-texte"><b>${txt('Campagne et défis')}</b><small>${ligne}</small></span>

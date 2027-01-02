@@ -254,7 +254,7 @@ console.log('--- Les étoiles au profil ---');
 console.log('--- Le branchement ---');
 {
   const main = lire('js/main.js'), ecrans = lire('js/progression-ecrans.js'), defis = lire('js/defis-ecrans.js'), ui = lire('js/ui.js');
-  check('l’accueil porte la tuile « Défis », qui ouvre l’écran', /htmlTuileDesDefis\(profil, jourLocal\(\)\)/.test(ecrans) && /data-ecran="defis"/.test(defis) && /\.\.\.ECRANS_DES_DEFIS/.test(ecrans));
+  check('l’accueil porte la tuile « Défis », qui ouvre l’écran', /htmlTuileDesDefis\(profil, jourLocal\(\), civ\)/.test(ecrans) && /data-ecran="defis"/.test(defis) && /\.\.\.ECRANS_DES_DEFIS/.test(ecrans));
   check('« Jouer » lance le scénario, et demande un second toucher quand une partie dort', /quandOnJoueUnScenario: lancerScenario/.test(main) && /if \(loadSave\(\) && !sur\) return 'confirmer';/.test(main) && /data-act="jouerScenario"/.test(defis));
   check('contre des vagues, les troupes du joueur jouent à leur niveau ; contre l’ordinateur, il a la force de la ligue', /reglagesDePartie\(lireProgression\(\), def\.adversaire === 'aucun' \? 'libre' : 'classe'\)/.test(main));
   check('une partie de scénario ne compte ni au classement ni au palmarès : elle a ses étoiles', /else if \(this\.scenario\) \{\s*(\/\/.*\s*)?const bloc = this\.compterScenario\(event\.result\), dernier = \(\) => this\.ui\.showGameOver\(event\.result, null, bloc\);/.test(main) && /classee: false, partieId: null/.test(main));

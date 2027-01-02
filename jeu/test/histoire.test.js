@@ -18,7 +18,7 @@ import { serializeWorld, restoreWorld, PROGRESSION_KEY } from '../js/save.js';
 import { PROGRESSION as R } from '../js/progression-config.js';
 import { profilNeuf, appliquerScenario, etatDeLaCampagne, histoiresFinies, scenarioOuvert } from '../js/progression.js';
 import { PIECES, composerTitre } from '../js/collections-config.js';
-import { ouvrirProgression, installerProgression, reglerPeuple } from '../js/progression-ecrans.js';
+import { ouvrirProgression, installerProgression, reglerPeuple, htmlBandeau } from '../js/progression-ecrans.js';
 import { htmlFinDeScenario } from '../js/defis-ecrans.js';
 import { jouer as automate } from '../outils/histoire.mjs';
 
@@ -224,6 +224,10 @@ console.log('\n--- Les écrans ---');
     && /Réussir la mission \+20/.test(texte(page)) && /data-act="jouerScenario" data-arg="gorCasserole"/.test(page) && /data-ecran="histoire" data-arg="orque"/.test(page) && propre(page), (page.match(/class="recit-portrait"[^>]*/) || [''])[0]);
   ouvrirProgression('mission', 'gorTroll');
   check('une mission fermée ne s’ouvre pas', /<h2>Campagne et défis<\/h2>/.test(noeud.innerHTML));
+  const tuile = (p, peuple) => { reglerPeuple(peuple); const t = (/<b>Campagne et défis<\/b><small>(.*?)<\/small>/.exec(htmlBandeau(p)) || [])[1]; reglerPeuple('atlante'); return t; };
+  const habitue = { ...neuf, parties: 4, victoires: 4 };
+  check('l’accueil annonce le prologue à qui débute, puis l’histoire du peuple choisi', egal([tuile(neuf, 'orque'), tuile(habitue, 'orque'), tuile(habitue, 'samourai'), tuile({ ...gagner(neuf, 'gorCasserole').profil, parties: 4, victoires: 4 }, 'orque')],
+    ['Mission 1 : Pied à terre', 'Pas nous ! · Une casserole sur la tête', `Le premier coup · ${MISSIONS.kazVoiles.nom}`, `Pas nous ! · ${MISSIONS.gorPillage.nom}`]), tuile(habitue, 'orque'));
   const bilan = { victoire: true };
   const un = gagner(neuf, 'gorCasserole');
   check('gagnée : la suivante attend sous le doigt', /data-ecran="mission" data-arg="gorPillage"/.test(htmlFinDeScenario(MISSIONS.gorCasserole, bilan, un.evenements, un.profil, 'orque')));

@@ -129,7 +129,7 @@ export function htmlBandeau(profil) {
     </div>
     ${htmlBourses(profil)}
     <div class="prog-bandeau-actions">
-      ${htmlTuileDesDefis(profil, jourLocal())}
+      ${htmlTuileDesDefis(profil, jourLocal(), civ)}
       ${tuile('coffres', 'coffre', txt('Coffres'), coffres)}
       ${tuile('troupes', 'militia', txt('Troupes'), prets)}
       ${tuile('album', 'album', txt('Album'), 0)}
