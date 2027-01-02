@@ -19,7 +19,7 @@ if MODE=='formes':
     import torch; n=max(1,torch.cuda.device_count()); J=[]
     if not torch.cuda.is_available(): fait('''sed -i "s/device='cuda', dtype=torch.float16/device=edge_coords.device, dtype=torch.float32/; s/torch.float16/torch.float32/g; s/band_threshold = 1.0/band_threshold = .999/; s/if grid_size < 512:/if grid_size < 256:/" /content/triposg/triposg/inference_utils.py; grep -c float16 /content/triposg/triposg/inference_utils.py''')      # sans carte
     for g in range(n):      # une moitié de la liste par carte
-        open(f'/content/liste{g}.txt','w').write(' '.join(LISTE[g::n])); J.append(subprocess.Popen(f'python3 -u {S}/../colab/creatures/formes.py 2>&1 | tee /content/formes{g}.log | grep --line-buffered "FORME\\|ECHEC\\|Error"',shell=True,env={**os.environ,'CUDA_VISIBLE_DEVICES':str(g),'LISTE':f'/content/liste{g}.txt','FIN':'1'}))
+        open(f'/content/liste{g}.txt','w').write(' '.join(LISTE[g::n])); J.append(subprocess.Popen(f'python3 -u {S}/../colab/creatures/formes.py 2>&1 | tee /content/formes{g}.log | stdbuf -oL tr "\\r" "\\n" | grep --line-buffered "FORME\\|ECHEC\\|Error\\|query num\\|[05]/[0-9]* \\["',shell=True,env={**os.environ,'CUDA_VISIBLE_DEVICES':str(g),'LISTE':f'/content/liste{g}.txt','FIN':'1'}))
     [j.wait() for j in J]
     for g in range(n): dit(f'carte {g} :',' | '.join(l.strip() for l in open(f'/content/formes{g}.log') if l.startswith(('FORME','ECHEC'))) or open(f'/content/formes{g}.log').read()[-1500:])
     for f in glob.glob('/content/formes/*.npz'): shutil.copy(f,W+'/formes/')
