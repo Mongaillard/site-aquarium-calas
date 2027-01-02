@@ -1,0 +1,64 @@
+# travaux.txt : ce que Colab calcule, dans cet ordre (un travail par ligne ; voir calcule.py)
+
+# Les Sans-Repos : leurs bâtiments et leurs remparts pour la vue à 360° (rien n'en est encore calculé ici)
+maquette:morts/centre-ville:1536:24
+maquette:morts/maison:1024:24
+maquette:morts/tour-guet:1024:24
+maquette:morts/caserne:1536:24
+maquette:morts/archerie:1536:24
+maquette:morts/ecurie:1536:24
+maquette:morts/forge:1536:24
+maquette:morts/temple:1536:24
+maquette:morts/atelier-siege:1536:24
+maquette:morts/moulin:1024:24
+maquette:morts/camp-bucherons:1024:24
+maquette:morts/camp-mineurs:1024:24
+maquette:morts/ferme:1024:24
+maquette:morts/champ-0:1024:24
+maquette:morts/champ-1:1024:24
+maquette:morts/champ-2:1024:24
+maquette:morts/chantier-petit-0:1024:24
+maquette:morts/chantier-petit-1:1024:24
+maquette:morts/chantier-petit-2:1024:24
+maquette:morts/chantier-grand-0:1024:24
+maquette:morts/chantier-grand-1:1024:24
+maquette:morts/chantier-grand-2:1024:24
+maquette:morts/port-nord-ouest:1536:24
+maquette:morts/remparts:2048:24
+
+# … leurs troupes, en commençant par la fin : ici, le calcul avance depuis le début de la liste
+troupe:mor-catapulte
+troupe:mor-belier
+troupe:mor-dragon
+troupe:mor-archer-monte
+troupe:mor-eclaireur
+troupe:mor-sorciere
+troupe:mor-cercueil
+troupe:mor-arbaletrier
+troupe:mor-spectre
+troupe:mor-cavalier
+troupe:mor-fossoyeur
+troupe:mor-revenant
+troupe:mor-necromancien
+troupe:mor-lancier
+
+# … leurs portraits et les trois héros de leur affiche
+portrait:mor-soldat
+portrait:mor-lancier
+portrait:mor-archer
+portrait:mor-necromancien
+portrait:mor-revenant
+portrait:mor-cavalier
+portrait:mor-fossoyeur
+portrait:mor-arbaletrier
+portrait:mor-cercueil
+portrait:mor-spectre
+portrait:mor-sorciere
+portrait:mor-eclaireur
+portrait:mor-archer-monte
+portrait:mor-dragon
+affiche:mor-necromancien
+affiche:mor-soldat
+affiche:mor-revenant
+
+# (Les navires restent ici : leur équipage figé, sortie/equipage, n'est pas dans le dépôt.)

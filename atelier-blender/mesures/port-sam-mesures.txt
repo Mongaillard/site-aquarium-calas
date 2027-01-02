@@ -1,0 +1,8 @@
+samourais/port: bati('assets/samourais/port.webp', 453, 390, 151.0, 216, 258)   // 62 Ko ; monte à 86.0 px, descend à 44.0 px, déborde de 72.1 / 78.9 px
+samourais/port-sud-est: bati('assets/samourais/port-sud-est.webp', 530, 431, 176.7, 263, 305)   // 61 Ko ; monte à 101.7 px, descend à 42.0 px, déborde de 87.8 / 88.9 px
+samourais/port-est: bati('assets/samourais/port-est.webp', 469, 388, 156.3, 233, 260)   // 64 Ko ; monte à 86.7 px, descend à 42.7 px, déborde de 77.8 / 78.6 px
+samourais/port-ouest: bati('assets/samourais/port-ouest.webp', 465, 345, 155.0, 181, 225)   // 58 Ko ; monte à 75.0 px, descend à 40.0 px, déborde de 60.4 / 94.6 px
+samourais/port-nord: bati('assets/samourais/port-nord.webp', 452, 357, 150.7, 216, 222)   // 56 Ko ; monte à 74.0 px, descend à 45.0 px, déborde de 72.1 / 78.6 px
+samourais/port-nord-ouest: bati('assets/samourais/port-nord-ouest.webp', 513, 393, 171.0, 207, 213)   // 62 Ko ; monte à 71.0 px, descend à 60.0 px, déborde de 69.1 / 101.9 px
+samourais/port-nord-est: bati('assets/samourais/port-nord-est.webp', 532, 396, 177.3, 265, 213)   // 68 Ko ; monte à 71.0 px, descend à 61.0 px, déborde de 88.4 / 88.9 px
+samourais/port-sud-ouest: bati('assets/samourais/port-sud-ouest.webp', 526, 398, 175.3, 207, 272)   // 62 Ko ; monte à 90.7 px, descend à 42.0 px, déborde de 69.1 / 106.2 px

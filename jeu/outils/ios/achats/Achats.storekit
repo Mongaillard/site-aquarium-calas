@@ -1,0 +1,165 @@
+{
+  "identifier": "A1C0E55A",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "0.99",
+      "familyShareable": false,
+      "internalID": "6E0A0001",
+      "localizations": [
+        {
+          "description": "100 Couronnes pour la boutique du jeu",
+          "displayName": "Poignée : 100 Couronnes",
+          "locale": "fr"
+        },
+        {
+          "description": "100 Crowns to spend in the in-game shop",
+          "displayName": "Handful: 100 Crowns",
+          "locale": "en_US"
+        },
+        {
+          "description": "100 Coronas para la tienda del juego",
+          "displayName": "Puñado: 100 Coronas",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "couronnes.poignee",
+      "referenceName": "Poignée : 100 Couronnes",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "6E0A0002",
+      "localizations": [
+        {
+          "description": "550 Couronnes pour la boutique du jeu",
+          "displayName": "Bourse : 550 Couronnes",
+          "locale": "fr"
+        },
+        {
+          "description": "550 Crowns to spend in the in-game shop",
+          "displayName": "Pouch: 550 Crowns",
+          "locale": "en_US"
+        },
+        {
+          "description": "550 Coronas para la tienda del juego",
+          "displayName": "Bolsa: 550 Coronas",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "couronnes.bourse",
+      "referenceName": "Bourse : 550 Couronnes",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "6E0A0003",
+      "localizations": [
+        {
+          "description": "1 200 Couronnes pour la boutique du jeu",
+          "displayName": "Coffret : 1 200 Couronnes",
+          "locale": "fr"
+        },
+        {
+          "description": "1,200 Crowns to spend in the in-game shop",
+          "displayName": "Strongbox: 1,200 Crowns",
+          "locale": "en_US"
+        },
+        {
+          "description": "1200 Coronas para la tienda del juego",
+          "displayName": "Arqueta: 1200 Coronas",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "couronnes.coffret",
+      "referenceName": "Coffret : 1 200 Couronnes",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "6E0A0004",
+      "localizations": [
+        {
+          "description": "2 600 Couronnes pour la boutique du jeu",
+          "displayName": "Trésor : 2 600 Couronnes",
+          "locale": "fr"
+        },
+        {
+          "description": "2,600 Crowns to spend in the in-game shop",
+          "displayName": "Treasure: 2,600 Crowns",
+          "locale": "en_US"
+        },
+        {
+          "description": "2600 Coronas para la tienda del juego",
+          "displayName": "Tesoro: 2600 Coronas",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "couronnes.tresor",
+      "referenceName": "Trésor : 2 600 Couronnes",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "49.99",
+      "familyShareable": false,
+      "internalID": "6E0A0005",
+      "localizations": [
+        {
+          "description": "7 000 Couronnes pour la boutique du jeu",
+          "displayName": "Butin royal : 7 000 Couronnes",
+          "locale": "fr"
+        },
+        {
+          "description": "7,000 Crowns to spend in the in-game shop",
+          "displayName": "Royal Hoard: 7,000 Crowns",
+          "locale": "en_US"
+        },
+        {
+          "description": "7000 Coronas para la tienda del juego",
+          "displayName": "Botín real: 7000 Coronas",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "couronnes.butin",
+      "referenceName": "Butin royal : 7 000 Couronnes",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "6E0A0006",
+      "localizations": [
+        {
+          "description": "2 troupes, 300 Couronnes, un cadre, un titre",
+          "displayName": "Offre de bienvenue",
+          "locale": "fr"
+        },
+        {
+          "description": "2 troops, 300 Crowns, a frame and a title",
+          "displayName": "Welcome Offer",
+          "locale": "en_US"
+        },
+        {
+          "description": "2 tropas, 300 Coronas, un marco y un título",
+          "displayName": "Oferta de bienvenida",
+          "locale": "es_ES"
+        }
+      ],
+      "productID": "offre.bienvenue",
+      "referenceName": "Offre de bienvenue",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_locale": "fr",
+    "_storefront": "FRA"
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

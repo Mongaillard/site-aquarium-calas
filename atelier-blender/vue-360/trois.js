@@ -1,0 +1,3 @@
+// Ce que la vue à 360° prend de three.js (0.188). La scène d'essai et le jeu ont le même :
+// esbuild trois.js --bundle --minify --format=esm --outfile=../../jeu/js/vendor/trois-vue.min.js
+export { BufferAttribute, BufferGeometry, CanvasTexture, Color, CustomBlending, DataTexture, DoubleSide, BackSide, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, LinearSRGBColorSpace, Matrix4, Mesh, MirroredRepeatWrapping, NoColorSpace, OneFactor, OneMinusSrcAlphaFactor, PerspectiveCamera, PlaneGeometry, Quaternion, RedFormat, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Texture, UnsignedByteType, Vector2, Vector3, Vector4, WebGLRenderer, Group, ClampToEdgeWrapping, Euler } from 'three';

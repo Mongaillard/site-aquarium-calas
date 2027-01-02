@@ -1,0 +1,352 @@
+/* ---------------------------------------------------------------------------
+   Classement, ligues, coffres, troupes : le bandeau de l'accueil, les écrans
+   et le bloc de l'écran de fin (js/progression-ecrans.js). Mêmes couleurs que
+   le reste de l'interface : tout vient des variables de css/jeu.css.
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Les trois catégories de troupes et les quatre rangs de coffres : des tons qui se lisent sur le papier. */
+  --commune: #4a545f;
+  --rare: #16558f;
+  --epique: #6a32b1;
+  --coffre-bois: #714a23;
+  --coffre-argent: #4a545f;
+  --coffre-or: #754900;
+  --coffre-legendaire: #6a32b1;
+}
+
+/* Au-dessus de l'écran de fin, d'où l'on ouvre ses coffres. */
+#progression { z-index: 45; align-items: center; justify-content: center; padding: 16px; }
+
+/* --- Morceaux communs ------------------------------------------------------- */
+
+.prog-barre {
+  display: block; height: 6px; border-radius: 3px; overflow: hidden;
+}
+.prog-barre > span { display: block; height: 100%; border-radius: 3px; }
+
+.prog-ecu { position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; color: var(--coffre-bois); }
+.prog-ecu svg { grid-area: 1 / 1; fill: currentColor; }
+/* (Positionné : l'ombre portée met l'écu au-dessus d'un texte qui ne le serait pas.) */
+.prog-ecu b { position: relative; grid-area: 1 / 1; margin-top: -4px; font-family: var(--titre); font-size: 14.5px; }
+.prog-ecu.petit { width: 22px; height: 22px; vertical-align: -5px; }
+.prog-ecu.petit svg { width: 22px; height: 22px; }
+.prog-ecu.petit b { font-size: 11px; margin-top: -2px; }
+.prog-ecu[data-ligue="2"] { color: #9aa3ad; }
+.prog-ecu[data-ligue="3"] { color: #c8823f; }
+.prog-ecu[data-ligue="4"] { color: #8f9aa8; }
+.prog-ecu[data-ligue="5"] { color: #d5dde6; }
+.prog-ecu[data-ligue="6"] { color: #e8b64c; }
+.prog-ecu[data-ligue="7"] { color: #8fe0f0; }
+.prog-ecu[data-ligue="8"] { color: #3fd0b4; }
+.prog-ecu[data-ligue="9"] { color: #ffcf5a; }
+.prog-ecu[data-ligue="10"] { color: #c58bf2; }
+
+.prog-categorie { font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; color: var(--commune); }
+.prog-categorie[data-categorie="rare"] { color: var(--rare); }
+.prog-categorie[data-categorie="epique"] { color: var(--epique); }
+
+.prog-vignette {
+  display: inline-grid; place-items: center; flex: none; width: 46px; height: 46px; overflow: hidden;
+  border-radius: 5px; border: 2px solid var(--commune);
+}
+.prog-vignette[data-categorie="rare"] { border-color: var(--rare); }
+.prog-vignette[data-categorie="epique"] { border-color: var(--epique); }
+.prog-vignette img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; }
+.prog-vignette svg { fill: var(--text); opacity: .85; }
+.prog-vignette.grande { width: 76px; height: 76px; border-radius: 6px; }
+.prog-vignette.petite { width: 26px; height: 26px; border-radius: 6px; border-width: 1px; vertical-align: -8px; }
+
+.prog-pastille {
+  display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 4px;
+ font-size: 12px; line-height: 18px; text-align: center;
+}
+.btn.prog-attend { border-color: var(--gold); }
+/* Un montant en Couronnes (écran de fin) : le pictogramme, puis le nombre. */
+.prog-couronnes { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.prog-couronnes svg { fill: var(--gold); }
+
+/* --- Bandeau de l'accueil ---------------------------------------------------- */
+
+.prog-bandeau { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+.prog-bandeau:empty { display: none; }
+.prog-bandeau-ligue {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; min-height: 52px; padding: 6px 10px;
+  text-align: left; color: var(--text); font: inherit; cursor: pointer;
+ border: 1px solid var(--border); border-radius: var(--radius);
+}
+.prog-bandeau-ligue:active { transform: scale(.99); }
+.prog-bandeau-texte { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.prog-bandeau-texte b { font-family: var(--titre); font-size: 14px; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog-bandeau-texte small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prog-bandeau-actions { display: grid; gap: 6px; flex: none; }
+.prog-bandeau-actions .btn { min-height: 0; height: 30px; padding: 0 10px; justify-content: flex-start; white-space: nowrap; }
+.prog-bandeau-actions svg { fill: currentColor; }
+
+.reglage-note { margin: -2px 0 8px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.options.inactives { opacity: .4; pointer-events: none; }
+
+/* --- Écrans ------------------------------------------------------------------- */
+
+.prog-carte h3 { margin: 16px 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.prog-tete { display: flex; align-items: center; gap: 8px; margin: -4px 0 8px; }
+.prog-tete h2 { flex: 1; margin: 0; min-width: 0; }
+.prog-tete .icon-btn svg { fill: currentColor; }
+.prog-vide, .prog-annonce { margin: 10px 0; font-size: 14px; line-height: 1.45; }
+.prog-annonce svg { fill: currentColor; }
+.prog-annonce .btn { display: inline-flex; min-height: 32px; margin: 2px 0; }
+
+.prog-ligues, .prog-coffres, .prog-prochains, .prog-tirages { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.prog-ligue {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; opacity: .62;
+  border: 1px solid var(--border); border-radius: var(--radius);
+}
+.prog-ligue.atteinte { opacity: .85; }
+.prog-ligue.actuelle { opacity: 1; border-color: var(--gold); }
+.prog-ligue-texte { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.prog-ligue-texte b { font-family: var(--titre); font-size: 14px; }
+.prog-ligue-texte small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+.prog-ligue-texte .prog-lot { color: var(--text); }
+.prog-ici { flex: none; font-size: 11px; font-weight: 650; color: var(--gold); text-transform: uppercase; letter-spacing: .05em; }
+
+.prog-coffre { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 6px; border: 1px solid var(--border); border-radius: var(--radius); }
+.prog-coffre-image { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 5px; color: var(--coffre-bois); }
+.prog-coffre-image svg { fill: currentColor; }
+/* La fiche écrite d'une troupe : quatre rubriques courtes, le titre en marge. */
+.prog-fiche-texte { display: grid; gap: 7px; margin: 2px 0 10px; }
+.prog-fiche-texte > div { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; }
+.prog-fiche-texte dt { font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.prog-fiche-texte dd { margin: 0; font-size: 14px; line-height: 1.35; min-width: 0; }
+.prog-fiche-texte [data-rubrique="bat"] dt { color: var(--good); }
+.prog-fiche-texte [data-rubrique="craint"] dt { color: var(--error); }
+.prog-fiche-texte [data-rubrique="conseil"] dt { color: var(--gold); }
+/* Les coffres illustrés (assets/coffres, 300 × 330) : fermé dans les listes, les trois états à l'ouverture. */
+.prog-coffre-img { display: block; height: auto; max-width: none; }
+.prog-coffre-image { overflow: visible; background: none; width: 56px; height: 56px; }
+.prog-coffre-tete { display: flex; justify-content: center; gap: 18px; margin: 0 0 4px; }
+/* L'ouverture : trois images qui se succèdent sans fondu — il se ferme sur un frémissement, s'entrouvre, s'ouvre. */
+.prog-ouverture { position: relative; width: 190px; height: 209px; margin: 0 auto 8px; }
+.prog-ouverture img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; animation-duration: 1s; animation-fill-mode: both; animation-timing-function: linear; }
+.prog-ouverture .e1 { animation-name: coffre-ferme; transform-origin: 50% 90%; }
+.prog-ouverture .e2 { animation-name: coffre-entrouvert; }
+.prog-ouverture .e3 { animation-name: coffre-ouvert; transform-origin: 50% 90%; }
+@keyframes coffre-ferme {
+  0% { opacity: 1; transform: rotate(0); } 12% { opacity: 1; transform: rotate(-3deg); } 24% { opacity: 1; transform: rotate(3deg); }
+  36% { opacity: 1; transform: rotate(-2deg); } 45% { opacity: 1; transform: rotate(0); } 45.01%, 100% { opacity: 0; }
+}
+@keyframes coffre-entrouvert { 0%, 45% { opacity: 0; } 45.01%, 72% { opacity: 1; } 72.01%, 100% { opacity: 0; } }
+@keyframes coffre-ouvert { 0%, 72% { opacity: 0; transform: scale(.93); } 72.01% { opacity: 1; transform: scale(.93); } 86% { opacity: 1; transform: scale(1.04); } 100% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .prog-ouverture img { animation-duration: 1ms; } }
+.prog-coffre[data-type="argent"] .prog-coffre-image, .prog-coffre-nom[data-type="argent"] { color: var(--coffre-argent); }
+.prog-coffre[data-type="or"] .prog-coffre-image, .prog-coffre-nom[data-type="or"] { color: var(--coffre-or); }
+.prog-coffre[data-type="legendaire"] .prog-coffre-image, .prog-coffre-nom[data-type="legendaire"] { color: var(--coffre-legendaire); }
+.prog-coffre-nom { font-weight: 650; color: var(--coffre-bois); }
+.prog-coffre-texte { display: grid; flex: 1; min-width: 0; }
+.prog-coffre-texte b { font-size: 15px; line-height: 1.15; }
+.prog-coffre .btn.small { flex: none; padding: 6px 14px; }
+.prog-coffre-texte small { font-size: 12px; color: var(--muted); }
+.prog-coffre .icon-btn { width: 36px; height: 36px; min-width: 36px; }
+.prog-coffre .icon-btn svg { fill: currentColor; }
+
+.prog-choix-coffres { margin-top: 0; gap: 6px; }
+.prog-choix-coffres .btn { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 0; padding: 4px 2px 6px; font-size: 11px; text-transform: capitalize; }
+.prog-rangs { table-layout: fixed; }
+.prog-rangs th:first-child { width: 24%; }
+.prog-rangs th { padding-bottom: 2px; }
+.prog-rangs th img { margin-left: auto; }
+.prog-rangs td { font-variant-numeric: tabular-nums; }
+.prog-prochains li { display: grid; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.prog-prochains li:last-child { border-bottom: 0; }
+.prog-prochains small { font-size: 12px; color: var(--muted); line-height: 1.35; }
+
+.prog-probas td:first-child { color: var(--text); }
+.prog-regles { margin: 0; padding-left: 20px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+/* L'ouverture d'un coffre (ecranOuverture, js/progression-ecrans.js). La scène et le butin partagent la même place : l'une cède à l'autre. */
+.prog-scene { position: relative; display: grid; min-height: min(420px, 57vh); --h: min(285px, 39vh); overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  border-radius: 12px; background: radial-gradient(circle at 50% 42%, #6b4a2c, #2c1c10 62%, #180e07); box-shadow: inset 0 0 0 2px #8d6a35, inset 0 0 34px #000; }
+.prog-scene > .prog-ouverture, .prog-scene > .prog-sortie, .prog-scene > .prog-tirages { grid-area: 1 / 1; }
+.prog-scene > .prog-ouverture { align-self: end; justify-self: center; margin: 0 0 6px; width: min(170px, 23vh); height: auto; aspect-ratio: 10 / 11; animation: scene-cede .3s ease-in var(--fin) both; }
+@keyframes scene-cede { to { opacity: 0; transform: translateY(20px) scale(.8); visibility: hidden; } }
+.prog-sortie { position: relative; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.prog-vedette {
+  position: absolute; left: 50%; top: 14px; height: var(--h); aspect-ratio: 5 / 7.4; margin-left: calc(var(--h) * -.338); -webkit-perspective: 900px; perspective: 900px; opacity: 0;
+  animation: carte-sort calc(var(--carte) + 180ms + var(--tenue, 0ms)) cubic-bezier(.3, .1, .3, 1) calc(var(--ouverture) + var(--i) * var(--carte)) both;
+}
+@keyframes carte-sort {
+  0% { opacity: 0; transform: translateY(74%) scale(.10) rotate(-14deg); } 5% { opacity: 1; }
+  22% { opacity: 1; transform: translateY(-2%) scale(1.05) rotate(2deg); } 30% { transform: none; }
+  86% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-14%) scale(.82); }
+}
+.prog-tourne { position: absolute; inset: 0; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; animation: carte-tourne calc(var(--carte) * .30) ease-out calc(var(--ouverture) + var(--i) * var(--carte) + var(--carte) * .16) both; }
+@keyframes carte-tourne { from { transform: rotateY(180deg); } to { transform: rotateY(0); } }
+.prog-dos, .prog-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border-radius: 12px; overflow: hidden; border: 3px solid var(--carte-bord); box-shadow: inset 0 0 0 2px #1a120a, 0 10px 26px rgba(0, 0, 0, .45); }
+.prog-dos { display: grid; place-items: center; transform: rotateY(180deg); background: radial-gradient(circle, rgba(255, 220, 150, .28), rgba(0, 0, 0, .45) 72%), url("../assets/interface/cuir.webp") 0 0 / 128px, #2a1d12; color: #e9c476; }
+.prog-dos svg { width: 62%; height: auto; filter: drop-shadow(0 4px 8px #000); }
+.prog-face { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 8px 9px; text-align: center; background: linear-gradient(#fbf3df, #e9d9b6); color: #2b1c0e; }
+.prog-face-image { flex: 1; min-height: 0; align-self: stretch; display: grid; place-items: center; margin: 0 -8px 4px; background: var(--carte-fond); border-bottom: 2px solid var(--carte-bord); overflow: hidden; color: #f4dda6; }
+#progression .prog-face-image .col-monnaie.eclat, #progression .prog-tirage-image .col-monnaie.eclat { display: grid; place-items: center; width: 100%; height: 100%; background: none; border: 0; box-shadow: none; }
+.prog-face-image .col-monnaie svg { width: 104px; height: 104px; }
+.prog-tirage-image .col-monnaie svg { width: 42px; height: 42px; }
+.prog-face-image .piece-embleme { width: min(150px, 80%); }
+.prog-face-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.prog-face b { font-size: 16px; line-height: 1.1; }
+.prog-face small { font-size: 11.5px; line-height: 1.2; color: #5d4932; }
+.prog-face .prog-gain { font-size: 17px; }
+.prog-face .prog-barre { width: 78%; }
+.prog-face-neuve { position: absolute; top: 9px; left: 0; right: 0; margin: auto; width: max-content; max-width: 92%; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #f0cd84; color: #33200c; box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+.prog-vedette, .prog-tirage { --carte-bord: #a98d63; --carte-fond: radial-gradient(circle at 50% 30%, #b9ab90, #594a37); --carte-lueur: rgba(255, 233, 180, .75); }
+.prog-vedette[data-categorie="rare"], .prog-tirage[data-categorie="rare"] { --carte-bord: #2f7fc4; --carte-fond: radial-gradient(circle at 50% 30%, #86bdea, #1d4a78); --carte-lueur: rgba(110, 190, 255, .95); }
+.prog-vedette[data-categorie="epique"], .prog-tirage[data-categorie="epique"] { --carte-bord: #8a4fd0; --carte-fond: radial-gradient(circle at 50% 30%, #c39bf0, #43217a); --carte-lueur: rgba(190, 130, 255, .95); }
+.prog-vedette.neuve { --carte-lueur: rgba(255, 205, 90, 1); }
+/* Les rayons derrière la carte : ils s'ouvrent quand elle se retourne, à la couleur de sa rareté. */
+.prog-halo { position: absolute; left: 50%; top: 50%; width: calc(var(--h) * 1.7); height: calc(var(--h) * 1.7); margin: calc(var(--h) * -.85); border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--carte-lueur) 18%, transparent 68%), repeating-conic-gradient(var(--carte-lueur) 0 5deg, transparent 9deg 19deg, var(--carte-lueur) 24deg);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 70%); mask-image: radial-gradient(circle, #000 25%, transparent 70%);
+  animation: carte-halo calc(var(--carte) * .8 + var(--tenue, 0ms)) ease-out calc(var(--ouverture) + var(--i) * var(--carte) + var(--carte) * .26) both; }
+@keyframes carte-halo { 0% { opacity: 0; transform: scale(.4) rotate(0); } 25% { opacity: .85; } 80% { opacity: .7; } 100% { opacity: 0; transform: scale(1.05) rotate(28deg); } }
+.prog-passer { position: absolute; right: 8px; bottom: 8px; z-index: 2; animation: scene-cede .15s linear var(--fin) both; }
+
+/* Le butin, toutes cartes ensemble, puis ce qu'on peut faire ensuite. */
+.prog-tirages { align-content: center; }
+.prog-scene > .prog-tirages { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 6px; margin: 0; padding: 9px; list-style: none; }
+.prog-tirage {
+  position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 0 3px 5px; text-align: center; overflow: hidden;
+  border: 2px solid var(--carte-bord); border-radius: 9px; background: linear-gradient(#fbf3df, #e9d9b6); color: #2b1c0e; box-shadow: 0 2px 7px rgba(0, 0, 0, .35);
+  opacity: 0; animation: prog-apparait .32s cubic-bezier(.3, 1.4, .5, 1) forwards;
+}
+@keyframes prog-apparait { from { opacity: 0; transform: translateY(14px) scale(.6); } to { opacity: 1; transform: none; } }
+.prog-tirage-image { align-self: stretch; display: grid; place-items: center; height: 64px; margin: 0 -3px 3px; background: var(--carte-fond); overflow: hidden; color: #f4dda6; }
+.prog-tirage-image img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.prog-tirage-texte { display: grid; place-items: center; width: 100%; min-height: 24px; }
+.prog-tirage-texte b { font-size: 10.5px; line-height: 1.12; overflow-wrap: anywhere; }
+.prog-tirage .prog-gain { font-size: 12.5px; }
+.prog-tirage > .col-nouveau { position: absolute; top: 48px; left: 0; right: 0; border-radius: 0; font-size: 9.5px; line-height: 1.25; padding: 1px 0 2px; white-space: nowrap; }
+.prog-gain { flex: none; font-weight: 650; color: var(--gold); font-variant-numeric: tabular-nums; }
+.prog-apres .modal-actions { margin-top: 10px; }
+.prog-apres { visibility: hidden; animation: prog-suite .3s ease-out both; }
+@keyframes prog-suite { from { opacity: 0; visibility: visible; transform: translateY(8px); } to { opacity: 1; visibility: visible; transform: none; } }
+.prog-encore { flex-basis: 100%; }
+.prog-apres .prog-bourse { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .prog-sortie, .prog-passer, .prog-scene > .prog-ouverture { display: none; }
+  .prog-tirage, .prog-apres { animation-duration: 1ms; animation-delay: 0ms !important; }
+}
+
+.prog-grille { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.prog-troupe {
+  display: grid; justify-items: center; gap: 4px; padding: 10px 6px 8px; min-width: 0;
+  color: var(--text); font: inherit; text-align: center; cursor: pointer;
+ border: 1px solid var(--border); border-radius: var(--radius);
+}
+.prog-troupe:active { transform: scale(.98); }
+.prog-troupe b { font-size: 13px; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
+.prog-troupe small { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prog-troupe .prog-barre { width: 100%; }
+.prog-niveau { font-size: 12px; font-weight: 650; color: var(--gold); }
+.prog-troupe.prete { border-color: var(--gold); }
+.prog-troupe.verrouillee .prog-vignette { filter: grayscale(1) brightness(.6); }
+.prog-verrou svg { fill: currentColor; vertical-align: -1px; }
+
+/* La troupe en pied, qu'on fait tourner du doigt (js/tournette.js) : de côté elle tourne, de haut en bas la fiche défile ; en grand, on la voit de partout. */
+.tournette {
+  position: relative; display: grid; place-items: center; height: min(56vh, 460px); margin: 2px 0 8px; overflow: hidden;
+  touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: radial-gradient(75% 62% at 50% 42%, #57504a 0%, #2c2826 58%, #171514 100%);
+}
+.tournette:active { cursor: grabbing; }
+.tournette canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .3s; pointer-events: none; }
+.tournette-attente { position: absolute; height: 46%; opacity: .55; pointer-events: none; }
+.tournette.prete canvas { opacity: 1; }
+.tournette.prete .tournette-attente { display: none; }
+.tournette small { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: #e8dcc4; text-shadow: 0 1px 3px #000; opacity: .85; pointer-events: none; }
+.tournette.touchee small { visibility: hidden; }
+.tournette-grande { position: fixed; inset: 0; z-index: 90; height: auto; margin: 0; border: 0; border-radius: 0; touch-action: none; outline: none; }
+.tournette-grande h2 { position: absolute; color: #f0e4cb; top: calc(env(safe-area-inset-top) + 16px); left: 64px; right: 64px; margin: 0; text-align: center; text-shadow: 0 1px 6px #000; pointer-events: none; }
+.tournette-grande .icon-btn { position: absolute; color: #f0e4cb; background: #1d1916cc; border: 1px solid #8c6d3c; top: calc(env(safe-area-inset-top) + 10px); right: calc(env(safe-area-inset-right) + 12px); }
+.tournette-grande small { bottom: calc(env(safe-area-inset-bottom) + 18px); font-size: 14px; }
+
+.prog-fiche-tete { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; }
+.prog-fiche-tete p { display: grid; gap: 2px; margin: 0; font-size: 15px; }
+.prog-stats td:first-child { color: var(--muted); }
+.prog-monte { color: var(--gold); font-weight: 650; }
+.prog-cout { display: grid; gap: 4px; margin-top: 12px; }
+.prog-cout small { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.btn[disabled] { opacity: .45; pointer-events: none; }
+
+/* --- Écran de fin --------------------------------------------------------------- */
+
+.prog-fin {
+  display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 12px;
+  border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: var(--radius);
+ font-size: 14px; line-height: 1.4;
+}
+.prog-fin p { margin: 0; }
+.prog-fin-elo { display: flex; align-items: baseline; gap: 10px; }
+.prog-fin-elo b { font-family: var(--titre); font-size: 22.5px; font-variant-numeric: tabular-nums; }
+.prog-fin-elo.monte b { color: var(--good); }
+.prog-fin-elo.descend b { color: var(--error); }
+.prog-fin-elo span { color: var(--muted); }
+/* « Encore 2 victoires pour la ligue de Pierre », et ce qu'elle donne : la raison de rejouer. */
+.prog-fin-suite { display: grid; gap: 2px; padding: 8px 12px; border: 2px solid currentColor; border-radius: 5px; }
+.prog-fin-suite b { font-size: 16px; }
+.prog-fin-suite small { font-size: 13px; color: var(--muted); }
+/* Les objectifs que la partie vient d'atteindre, et le bon retour. */
+.prog-fin-objectif b, .prog-fin-retour { font-weight: 700; }
+
+/* --- La carte « Aujourd'hui » de l'accueil : les objectifs du jour et de la semaine (htmlAujourdhui) --- */
+.prog-aujourdhui { display: grid; gap: 6px; margin: 12px 0 0; padding: 12px 14px; color: var(--b-encre); background: var(--b-blanc); border: 1px solid var(--b-trait); border-radius: 6px; box-shadow: var(--b-ombre); }
+.prog-aujourdhui p, .prog-aujourdhui ul { margin: 0; padding: 0; }
+.prog-aujourdhui ul { display: grid; gap: 6px; list-style: none; }
+.prog-auj-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.prog-auj-tete b { font-family: var(--b-titres); font-size: 16.5px; letter-spacing: .01em; }
+.prog-auj-tete small { font-size: 13px; font-weight: 700; color: var(--b-gris); }
+.prog-aujourdhui li { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; line-height: 1.25; }
+.prog-aujourdhui li > b { font-variant-numeric: tabular-nums; }
+.prog-auj-avance { font-size: 13px; font-weight: 700; color: var(--b-gris); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* La case : vide tant que l'objectif est à faire, cochée (un trait d'encre) une fois atteint. */
+.prog-auj-case { position: relative; width: 22px; height: 22px; border: 1px solid var(--b-trait); border-radius: 4px; background: var(--b-papier); }
+.prog-aujourdhui li.fait .prog-auj-case { background: var(--b-choisi); }
+.prog-aujourdhui li.fait .prog-auj-case::after { content: ''; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--b-encre); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.prog-aujourdhui li.fait .prog-auj-nom { color: var(--b-gris); }
+.prog-auj-note { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--b-gris); }
+.prog-auj-note svg { fill: currentColor; flex: none; }
+.prog-fin-coffres { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.prog-fin-coffre { display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 8px; }
+.prog-fin-coffre img { grid-row: span 2; }
+.prog-fin-coffre .prog-coffre-nom { align-self: end; }
+.prog-fin-coffre small { align-self: start; color: var(--muted); font-size: 12px; }
+.prog-fin .btn { justify-self: start; margin-top: 2px; }
+.prog-fin .btn svg { fill: currentColor; }
+
+/* --- En partie : une troupe à débloquer ------------------------------------------ */
+
+.cmd.verrou { position: relative; }
+.cmd.verrou .cmd-icon, .cmd.verrou .cmd-label, .cmd.verrou .cmd-cost { opacity: .5; }
+.cmd-verrou { position: absolute; top: 3px; right: 3px; }
+.cmd-verrou svg { fill: var(--gold); }
+
+/* Téléphone étroit : la ligue garde toute la largeur, coffres et troupes passent dessous, côte à côte. */
+@media (max-width: 400px) {
+  .prog-bandeau { flex-wrap: wrap; gap: 6px; }
+  .prog-bandeau-ligue { flex-basis: 100%; }
+  .prog-bandeau-actions { display: flex; flex: 1; }
+  .prog-bandeau-actions .btn { flex: 1; justify-content: center; }
+  .prog-grille { gap: 6px; }
+}
+
+/* Deux monnaies, deux prix : le bouton de l'article dans sa monnaie, et dessous le même achat dans l'autre. */
+.prog-deux-prix { display: inline-flex; flex: 0 0 auto; flex-direction: column; align-items: stretch; gap: 5px; }
+.prog-deux-prix .btn { width: 100%; }
+.modal-actions .prog-autre { align-self: center; }
+/* La question des rappels (dans l'application, une fois) : elle prend la place de la carte « Aujourd'hui ». */
+.rappels-question > p:not(.prog-auj-tete) { font-size: 15px; font-weight: 500; line-height: 1.35; }
+.rappels-boutons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.rappels-boutons .btn { flex: 1 1 auto; }
+/* Les trois interrupteurs des rappels, sous leur bouton de l'accueil. */
+.rappels-reglages p { margin: 0 0 8px; }
+.rappels-choix { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-weight: 700; }
+.rappels-choix input { width: 22px; height: 22px; accent-color: var(--b-encre); }
+/* La fin d'une partie classée nomme le rival : « Tu as battu Barbe-Salée, le Pillard. » */
+.fin-rival { margin: 0 0 8px; font-weight: 700; }

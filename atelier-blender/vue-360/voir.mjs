@@ -1,0 +1,8 @@
+import { createRequire } from 'node:module'; import { spawn } from 'node:child_process';
+const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'); const [,,out,port,L,H,...vues]=process.argv;
+const srv=spawn('python3',['-m','http.server',port,'-d',new URL('../sortie/vue-360',import.meta.url).pathname],{stdio:'ignore'}); await new Promise(r=>setTimeout(r,600)); const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist']});
+try { const p=await b.newPage({viewport:{width:+L,height:+H},deviceScaleFactor:+(process.env.D||1)}); p.on('pageerror',e=>console.log('ERREUR',e.message)); p.on('console',m=>{ if(m.type()==='error'||m.type()==='warning')console.log(m.text().slice(0,600)); });
+ await p.goto(`http://127.0.0.1:${port}/index.html`); await p.waitForFunction(()=>window.__vue,null,{timeout:50000}).catch(async()=>console.log('attente:',await p.evaluate(()=>document.getElementById('attente').innerText)));
+ await p.waitForTimeout(800); console.log(JSON.stringify(await p.evaluate(()=>window.__vue&&{...window.__vue.rendu.info.render,mem:window.__vue.rendu.info.memory})));
+ for(const [i,v] of vues.entries()){ const [x,z,az,el,d]=v.split(',').map(Number); await p.evaluate(([x,z,az,el,d])=>{const q=window.__vue; q.tour(false); Object.assign(q.vue,{x,z,az,el,d}); Object.assign(q.but,{x,z,az,el,d});},[x,z,az,el,d]); await p.waitForTimeout(+(process.env.W||1500)); await p.screenshot({path:`${out}${i}.png`,timeout:60000}); console.log('triangles',await p.evaluate(()=>window.__vue.rendu.info.render.triangles)); }
+} finally { await b.close(); srv.kill(); }

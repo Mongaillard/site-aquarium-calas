@@ -1,0 +1,3 @@
+remparts: { ...bati('assets/morts/remparts.webp', 1024, 2548, 341.3, 0, 0), surDemande: true, planche: 'mort' }   // 622 Ko
+mur: bati('assets/morts/mur.webp', 440, 244, 146.7, 220, 210),   // 40 Ko
+portail: bati('assets/morts/portail.webp', 308, 230, 102.7, 154, 197),   // 34 Ko

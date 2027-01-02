@@ -1,0 +1,5 @@
+# portraits_peuples.py <dossier des bustes de portrait.py> : les range dans jeu/assets/portrait-<nom>.webp, à la taille et aux couleurs des autres portraits
+import os,sys,glob; import numpy as np; from PIL import Image,ImageFilter; from couleurs import vif; W,H=240,288; J=sys.argv[2] if len(sys.argv)>2 else os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../jeu/assets')
+for q in sorted(glob.glob(f'{sys.argv[1]}/portrait-*.png')):
+    a=np.asarray(Image.open(q).convert('RGBA'),float)/255; p=np.dstack([a[...,:3]*a[...,3:],a[...,3]]); p=np.stack([np.asarray(Image.fromarray(p[...,i].astype(np.float32)).resize((W,H),Image.LANCZOS)) for i in range(4)],-1).clip(0,1)
+    al=p[...,3:]; r=vif(np.where(al>.01,p[...,:3]/np.maximum(al,.01),0).clip(0,1),'troupe'); o=Image.fromarray((np.dstack([r,al])*255).round().astype(np.uint8),'RGBA'); g=o.convert('RGB').filter(ImageFilter.UnsharpMask(.7,60,0)); g.putalpha(o.getchannel('A')); s=f"{J}/{os.path.basename(q)[:-4]}.webp"; g.save(s,quality=82,method=6); print(os.path.basename(s),os.path.getsize(s))

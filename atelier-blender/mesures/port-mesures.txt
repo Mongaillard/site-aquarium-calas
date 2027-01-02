@@ -1,0 +1,8 @@
+boreens/port: bati('assets/boreens/port.webp', 464, 363, 154.7, 204, 232)   // 64 Ko ; monte à 77.3 px, descend à 43.7 px, déborde de 68.1 / 86.6 px
+boreens/port-sud-est: bati('assets/boreens/port-sud-est.webp', 561, 393, 187.0, 260, 279)   // 64 Ko ; monte à 93.0 px, descend à 38.0 px, déborde de 86.8 / 100.2 px
+boreens/port-est: bati('assets/boreens/port-est.webp', 539, 362, 179.7, 256, 236)   // 63 Ko ; monte à 78.7 px, descend à 42.0 px, déborde de 85.4 / 94.2 px
+boreens/port-nord-est: bati('assets/boreens/port-nord-est.webp', 558, 379, 186.0, 256, 208)   // 65 Ko ; monte à 69.3 px, descend à 57.0 px, déborde de 85.4 / 100.6 px
+boreens/port-nord: bati('assets/boreens/port-nord.webp', 467, 364, 155.7, 207, 224)   // 55 Ko ; monte à 74.7 px, descend à 46.7 px, déborde de 69.1 / 86.6 px
+boreens/port-nord-ouest: bati('assets/boreens/port-nord-ouest.webp', 465, 379, 155.0, 195, 208)   // 58 Ko ; monte à 69.3 px, descend à 57.0 px, déborde de 65.1 / 89.9 px
+boreens/port-ouest: bati('assets/boreens/port-ouest.webp', 441, 315, 147.0, 179, 191)   // 57 Ko ; monte à 63.7 px, descend à 41.3 px, déborde de 59.8 / 87.2 px
+boreens/port-sud-ouest: bati('assets/boreens/port-sud-ouest.webp', 492, 346, 164.0, 195, 232)   // 60 Ko ; monte à 77.3 px, descend à 38.0 px, déborde de 65.1 / 98.9 px

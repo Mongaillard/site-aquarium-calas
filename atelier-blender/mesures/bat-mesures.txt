@@ -1,0 +1,16 @@
+boreens/archerie: bati('assets/boreens/archerie.webp', 562, 425, 187.3, 248, 260)   // 79 Ko ; monte à 86.7 px, descend à 54.9 px, déborde de 82.6 / 104.7 px
+boreens/atelier-siege: bati('assets/boreens/atelier-siege.webp', 570, 439, 190.0, 256, 280)   // 74 Ko ; monte à 93.2 px, descend à 53.1 px, déborde de 85.3 / 104.7 px
+boreens/camp-bucherons: bati('assets/boreens/camp-bucherons.webp', 438, 320, 146.0, 177, 207)   // 41 Ko ; monte à 69.1 px, descend à 37.6 px, déborde de 58.9 / 87.1 px
+boreens/camp-mineurs: bati('assets/boreens/camp-mineurs.webp', 394, 337, 131.3, 177, 223)   // 41 Ko ; monte à 74.4 px, descend à 37.9 px, déborde de 58.9 / 72.5 px
+boreens/caserne: bati('assets/boreens/caserne.webp', 622, 489, 207.3, 239, 320)   // 82 Ko ; monte à 106.5 px, descend à 56.5 px, déborde de 79.6 / 127.7 px
+boreens/centre-ville: bati('assets/boreens/centre-ville.webp', 637, 565, 212.3, 278, 379)   // 111 Ko ; monte à 126.4 px, descend à 62.0 px, déborde de 92.6 / 119.7 px
+boreens/ecurie: bati('assets/boreens/ecurie.webp', 595, 509, 198.3, 251, 349)   // 87 Ko ; monte à 116.4 px, descend à 53.3 px, déborde de 83.6 / 114.7 px
+boreens/ferme: bati('assets/boreens/ferme.webp', 366, 344, 122.0, 163, 225)   // 41 Ko ; monte à 75.1 px, descend à 39.6 px, déborde de 54.2 / 67.8 px
+boreens/forge: bati('assets/boreens/forge.webp', 630, 458, 210.0, 248, 298)   // 80 Ko ; monte à 99.4 px, descend à 53.3 px, déborde de 82.6 / 127.4 px
+boreens/maison: bati('assets/boreens/maison.webp', 440, 349, 146.7, 175, 234)   // 50 Ko ; monte à 78.1 px, descend à 38.2 px, déborde de 58.2 / 88.5 px
+boreens/moulin: bati('assets/boreens/moulin.webp', 374, 335, 124.7, 174, 231)   // 43 Ko ; monte à 77.1 px, descend à 34.6 px, déborde de 57.9 / 66.8 px
+boreens/temple: bati('assets/boreens/temple.webp', 625, 503, 208.3, 242, 342)   // 83 Ko ; monte à 114.0 px, descend à 53.7 px, déborde de 80.5 / 127.8 px
+boreens/tour-guet: bati('assets/boreens/tour-guet.webp', 446, 464, 148.7, 177, 354)   // 54 Ko ; monte à 118.1 px, descend à 36.5 px, déborde de 58.9 / 89.8 px
+boreens/champ: bati('assets/boreens/champ.webp', 374, 256, 124.7, 169, 147)   // 3 cases, 108 Ko
+boreens/chantier-grand: bati('assets/boreens/chantier-grand.webp', 527, 372, 175.7, 240, 224)   // 3 cases, 169 Ko
+boreens/chantier-petit: bati('assets/boreens/chantier-petit.webp', 337, 268, 112.3, 160, 166)   // 3 cases, 93 Ko

@@ -1,0 +1,16 @@
+# La page du jeu chez Cloudflare (serveur/LISEZMOI.md, « La page du jeu »). Depuis jeu/serveur/page :
+#   npx wrangler dev       l'essaie sur cet ordinateur, sans compte
+#   npx wrangler deploy    la met en ligne, sur le compte Cloudflare connecté
+#
+# Les fichiers partent du dossier jeu/ tel quel : jeu/.assetsignore dit ce qui se livre, jeu/_headers ce qui les accompagne.
+# Les fichiers livrés ne coûtent rien ; la porte (porte.js) ne s'ouvre que pour « / » et pour ce qui n'existe pas.
+
+name = "au-doigt"
+main = "porte.js"
+compatibility_date = "2026-12-24"
+
+[assets]
+directory = "../.."
+binding = "FICHIERS"
+# (Sans cela, « index.html » renverrait vers « / », et une page renvoyée ne se rouvre pas hors ligne.)
+html_handling = "none"

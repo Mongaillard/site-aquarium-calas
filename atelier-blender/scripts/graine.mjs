@@ -1,0 +1,4 @@
+const { GameMap } = await import('../../jeu/js/map.js'); const c = await import('../../jeu/js/config.js');
+const t = Object.values(c.MAP_SIZES || {}).map((x) => x.tiles); console.log(t); let L = [];
+for (const taille of (t.length ? t : [48])) for (let g = 1; g < 60; g++) { const m = new GameMap(taille, g, 2); let b = 0; for (let ty = 7; ty < m.h - 8; ty++) for (let tx = 8; tx < m.w - 9; tx++) { let ok = 1; for (let y = -4; y <= 4 && ok; y++) for (let x = -7; x <= 7 && ok; x++) if (!m.isWalkable(tx + x, ty + y)) ok = 0; if (!ok) continue; let v = 0; for (let y = -7; y <= 7; y++) for (let x = -7; x <= 7; x++) { const q = m.terrain[m.idx(tx + x, ty + y)]; if (q < 2) v++; } if (v > b) b = v; } L.push([b, taille, g]); }
+L.sort((a, b) => b[0] - a[0]); console.log(JSON.stringify(L.slice(0, 12)));

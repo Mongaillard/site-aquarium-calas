@@ -1,0 +1,16 @@
+samourais/centre-ville: bati('assets/samourais/centre-ville.webp', 536, 529, 178.7, 239, 377)   // 78 Ko ; monte à 125.7 px, descend à 50.6 px, déborde de 79.6 / 99.1 px
+samourais/tour-guet: bati('assets/samourais/tour-guet.webp', 366, 355, 122.0, 145, 270)   // 38 Ko ; monte à 90.0 px, descend à 28.3 px, déborde de 48.2 / 73.8 px
+samourais/forge: bati('assets/samourais/forge.webp', 422, 340, 140.7, 202, 213)   // 52 Ko ; monte à 71.1 px, descend à 42.3 px, déborde de 67.3 / 73.4 px
+samourais/caserne: bati('assets/samourais/caserne.webp', 552, 420, 184.0, 227, 269)   // 72 Ko ; monte à 89.5 px, descend à 50.5 px, déborde de 75.6 / 108.4 px
+samourais/archerie: bati('assets/samourais/archerie.webp', 570, 394, 190.0, 221, 252)   // 77 Ko ; monte à 84.1 px, descend à 47.3 px, déborde de 73.6 / 116.4 px
+samourais/ecurie: bati('assets/samourais/ecurie.webp', 557, 404, 185.7, 233, 265)   // 69 Ko ; monte à 88.4 px, descend à 46.3 px, déborde de 77.6 / 108.1 px
+samourais/atelier-siege: bati('assets/samourais/atelier-siege.webp', 530, 398, 176.7, 235, 257)   // 63 Ko ; monte à 85.5 px, descend à 47.1 px, déborde de 78.3 / 98.4 px
+samourais/temple: bati('assets/samourais/temple.webp', 520, 415, 173.3, 224, 270)   // 71 Ko ; monte à 90.1 px, descend à 48.2 px, déborde de 74.5 / 98.8 px
+samourais/moulin: bati('assets/samourais/moulin.webp', 376, 310, 125.3, 169, 210)   // 37 Ko ; monte à 70.1 px, descend à 33.2 px, déborde de 56.2 / 69.1 px
+samourais/maison: bati('assets/samourais/maison.webp', 348, 301, 116.0, 172, 202)   // 39 Ko ; monte à 67.4 px, descend à 32.9 px, déborde de 57.2 / 58.8 px
+samourais/camp-bucherons: bati('assets/samourais/camp-bucherons.webp', 379, 302, 126.3, 168, 196)   // 36 Ko ; monte à 65.4 px, descend à 35.2 px, déborde de 55.9 / 70.5 px
+samourais/camp-mineurs: bati('assets/samourais/camp-mineurs.webp', 377, 294, 125.7, 159, 192)   // 37 Ko ; monte à 64.1 px, descend à 33.9 px, déborde de 52.9 / 72.8 px
+samourais/ferme: bati('assets/samourais/ferme.webp', 353, 281, 117.7, 162, 177)   // 39 Ko ; monte à 59.1 px, descend à 34.6 px, déborde de 53.9 / 63.8 px
+samourais/champ: bati('assets/samourais/champ.webp', 367, 250, 122.3, 174, 145)   // 3 cases, 99 Ko
+samourais/chantier-grand: bati('assets/samourais/chantier-grand.webp', 486, 366, 162.0, 242, 213)   // 3 cases, 150 Ko
+samourais/chantier-petit: bati('assets/samourais/chantier-petit.webp', 336, 254, 112.0, 163, 150)   // 3 cases, 81 Ko

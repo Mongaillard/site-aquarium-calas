@@ -1,0 +1,61 @@
+# Remplit App Store Connect à partir du dépôt : textes, captures, catégorie,
+# âge, version, prix, pays, et les six achats intégrés
+# (jeu/outils/ios/fiche-appstore.mjs). Ne soumet jamais rien à Apple.
+#
+# Jamais tout seul : à la demande, par une étiquette posée sur la branche du jeu
+#   fiche-essai-…   dit ce qui serait rempli, sans rien toucher ;
+#   fiche-v…        le remplit (se relance sans risque) ;
+# ou, une fois ce fichier sur la branche principale, Actions › Fiche App Store ›
+# Run workflow.
+#
+# Il faut les secrets d'App Store Connect (voir jeu/magasin/fiche/etapes.md).
+
+name: Fiche App Store
+
+on:
+  push:
+    tags: ['fiche-v*', 'fiche-essai-*']
+  workflow_dispatch:
+    inputs:
+      ecrire:
+        description: 'Remplir pour de bon (sinon : dire seulement ce qui manque)'
+        type: boolean
+        default: false
+
+# Un seul à la fois, et jamais interrompu au milieu.
+concurrency:
+  group: fiche-app-store
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  remplir:
+    name: Remplir App Store Connect
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: jeu
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: La fiche tient dans les limites d'Apple
+        run: node test/fiche-appstore.test.js
+
+      - name: Remplir (ou dire ce qui manque)
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_TELEPHONE: ${{ secrets.ASC_TELEPHONE }}
+          ECRIRE: ${{ (startsWith(github.ref, 'refs/tags/fiche-v') || inputs.ecrire) && '--ecrire' || '' }}
+        run: |
+          node outils/ios/fiche-appstore.mjs $ECRIRE 2>&1 | tee "$RUNNER_TEMP/fiche.txt"
+          { echo '```'; cat "$RUNNER_TEMP/fiche.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
