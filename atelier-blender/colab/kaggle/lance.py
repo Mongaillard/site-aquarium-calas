@@ -1,7 +1,8 @@
-# lance.py : envoie un calcul à Kaggle, le suit, et en rapporte les fichiers.  Ni clé ni mot de passe ici : la session ajoute la vraie clé à chaque demande (secret réseau sur api.kaggle.com).
+# lance.py : envoie un calcul à Kaggle, le suit, et en rapporte les fichiers.  Ni clé ni mot de passe ici.
 #   lance.py <pseudo> formes <cle.txt> "<formes>" "<noms>" [titre]   |   lance.py <pseudo> atelier <cle.txt> "<travaux>" "<noms>" [titre] [titres des calculs dont il reprend les formes]   |   lance.py <pseudo> etat [titre]   |   lance.py <pseudo> rapporte <dossier> [motif] [titre]   |   lance.py <pseudo> reste
 import sys,os,re,json; from kagglesdk import KaggleClient; from kagglesdk.kernels.types import kernels_api_service as K
-ICI=os.path.dirname(os.path.abspath(__file__)); qui,ordre,*a=sys.argv[1:]; C=KaggleClient(api_token='KGAT_'+'0'*32).kernels.kernels_api_client
+ICI=os.path.dirname(os.path.abspath(__file__)); qui,ordre,*a=sys.argv[1:]; JETON=os.environ.get('JETON','')      # un fichier privé, hors du dépôt ; sinon une fausse clé, remplacée en route par le secret réseau
+C=KaggleClient(api_token=open(JETON).read().strip() if JETON else 'KGAT_'+'0'*32); C_=C; C=C.kernels.kernels_api_client
 def titre(i): return a[i] if len(a)>i else 'formes-creatures'
 if ordre in('formes','atelier'):
     q=K.ApiSaveKernelRequest(); t=titre(3) if len(a)>3 or ordre=='formes' else 'atelier-creatures'; s=open(ICI+'/calcul.py').read().replace('@MODE@',ordre).replace('@CLE@',open(a[0]).read().strip()).replace('@LISTE@',a[1]).replace('@NOMS@',a[2])
