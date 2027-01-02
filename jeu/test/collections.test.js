@@ -84,9 +84,9 @@ console.log('--- Le catalogue ---');
   check('chaque cadre a son anneau sur la planche, chaque bannière un motif et ses couleurs',
     ids.every((id) => { const p = PIECES[id]; return p.genre === 'cadre' ? ANNEAUX.includes(p.anneau) : p.genre === 'banniere' ? MOTIFS.includes(p.motif) && /^#/.test(p.fond) && /^#/.test(p.trait) : true; }));
   check('aucun nom de pièce ne porte d’emoji ni de chiffre', ids.every((id) => !/\p{Extended_Pictographic}|\d/u.test(PIECES[id].nom)));
-  check('les grades et les épithètes font des titres : 22 premiers mots (dont « Pionnier », celui de l’offre de bienvenue, et « Découvreur », celui de la campagne), 12 suites',
-    ids.filter((id) => PIECES[id].genre === 'grade').length === 22 && ids.filter((id) => PIECES[id].genre === 'epithete').length === 12
-    && ids.filter((id) => PIECES[id].genre === 'epithete').every((id) => /^(de la|des|du|de l’) /.test(PIECES[id].nom)));
+  check('les grades et les épithètes font des titres : 30 premiers mots (dont « Pionnier », celui de l’offre de bienvenue, et les neuf des histoires), 20 suites',
+    ids.filter((id) => PIECES[id].genre === 'grade').length === 30 && ids.filter((id) => PIECES[id].genre === 'epithete').length === 20
+    && ids.filter((id) => PIECES[id].genre === 'epithete').every((id) => /^(de la|des|du|de l’|en) /.test(PIECES[id].nom)));
   // Les ligues donnent des pièces qui existent.
   const cadeaux = R.ligues.flatMap((l) => (l.promotion ? l.promotion.cadeaux.map((c) => c.piece) : []));
   check('chaque cadeau de promotion est une pièce de la collection des ligues, et chaque pièce des ligues est donnée par une ligue, une seule',

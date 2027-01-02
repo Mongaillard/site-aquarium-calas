@@ -439,7 +439,7 @@ export default {
   "du Phare": "Lighthouse",
   "Guetteur": "Lookout",
   "des Tombeaux": "Tomb",
-  "Innocent": "Innocent",
+  "Innocent": "Scapegoat",
   "de la Casserole": "Saucepan",
   "Trappeur": "Trapper",
   "du Long Hiver": "Long Winter",

@@ -455,7 +455,7 @@ essai('écran de fin', () => {
     gagne.includes(`<img class="fin-illustration debout" src="${palais}"`) && gagne.includes('Victoire !')
     && faux.fenetre.includes(`<img class="fin-illustration tombe" src="${palais}"`) && faux.fenetre.includes('Défaite'));
   check('le chevalier a quitté les écrans de fin, pour les deux peuples',
-    !/heros\.webp|defaite\.webp|'heros'|'defaite'/.test(ui) && !/heros|defaite\.webp/.test(gagne + faux.fenetre));
+    !/heros\.webp|defaite\.webp|'heros'|'defaite'/.test(ui.replace("raison === 'heros'", '')) && !/heros|defaite\.webp/.test(gagne + faux.fenetre));
   check('l’écran de fin se déclare tel à sa fenêtre', !!faux.options && faux.options.fin === true && faux.options.wide === true);
   const vraie = Object.create(UI.prototype);
   vraie.nodes = { modal: { innerHTML: '', classList: { add() {}, remove() {} } } };

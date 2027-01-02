@@ -385,7 +385,8 @@ export class World {
   /**
    * Les bâtiments que le format offre au départ (une caserne en Escarmouche),
    * achevés, posés du côté du centre de la carte : du plus près au plus loin,
-   * dans l'axe d'abord, puis de part et d'autre.
+   * dans l'axe d'abord, puis de part et d'autre. Jamais là où l'un d'eux
+   * fermerait la seule sortie de la base entre deux forêts.
    */
   poserBatimentsDeDepart(index, start) {
     const cx = this.map.w / 2, cy = this.map.h / 2;
@@ -393,15 +394,31 @@ export class World {
     const ux = (cx - start.tx) / d, uy = (cy - start.ty) / d;
     for (const type of this.mode.batimentsDeDepart || []) {
       const demi = (BUILDING_TYPES[type].size - 1) / 2;
-      let pose = null;
-      for (let r = 5; r <= 10 && !pose; r++) {
+      let pose = null, faute = null;
+      for (let k = 0; k < 12 && !pose; k++) {
+        const r = k < 6 ? 5 + k : k - 1, sens = k < 6 ? 1 : -1;   // (devant la base ; et derrière, si rien ne va devant)
         for (const ecart of [0, 2, -2, 4, -4, 6, -6]) {
-          const tx = Math.round(start.tx + ux * r - uy * ecart - demi), ty = Math.round(start.ty + uy * r + ux * ecart - demi);
-          if (this.canPlace(index, type, tx, ty, true)) { pose = { tx, ty }; break; }
+          const tx = Math.round(start.tx + sens * ux * r - uy * ecart - demi), ty = Math.round(start.ty + sens * uy * r + ux * ecart - demi);
+          if (!this.canPlace(index, type, tx, ty, true)) continue;
+          if (!this.fermeLaBase(start, type, tx, ty)) { pose = { tx, ty }; break; }
+          faute = faute || { tx, ty };
         }
       }
+      pose = pose || faute;
       if (pose) this.spawnBuilding(index, type, pose.tx, pose.ty, true);
     }
+  }
+
+  /** Ce bâtiment couperait-il la base du reste du terrain ? (Un recoin perdu de quarante cases n'est pas une coupure.) */
+  fermeLaBase(start, type, tx, ty) {
+    const map = this.map, { size } = BUILDING_TYPES[type], depart = map.findFreeTile(start.tx, start.ty), tout = map.w * map.h;
+    if (!depart) return false;
+    const pose = (faire) => { for (let y = ty; y < ty + size; y++) for (let x = tx; x < tx + size; x++) map[faire](x, y, BLOCK.BUILDING); };
+    const avant = map.floodSize(depart.tx, depart.ty, tout);
+    pose('block');
+    const apres = map.isBlocked(depart.tx, depart.ty) ? 0 : map.floodSize(depart.tx, depart.ty, tout);
+    pose('unblock');
+    return avant - apres > size * size + 40;
   }
 
   /**

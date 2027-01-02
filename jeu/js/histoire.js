@@ -180,7 +180,7 @@ export const MISSIONS = {
         vagues: [vague(35, { militia: 3 }), vague(85, { spearman: 2, archer: 2 }), vague(140, { militia: 4, archer: 1 }), vague(200, { champion: 2, spearman: 2, archer: 3 })],
       },
     ],
-    etoiles: etoiles(PERTES(9), DEBOUT),
+    etoiles: etoiles(PERTES(12), DEBOUT),
   },
   gorPillage: {
     ...COMMUN, id: 'gorPillage', nom: 'Le grand pillage', icone: 'gold', chapitre: 'orque', civ: 'orque', civAdverse: 'atlante', graine: 20270302,
@@ -256,7 +256,7 @@ export const MISSIONS = {
         vagues: [vague(40, { militia: 3 }), vague(150, { spearman: 2, archer: 2 })],
       },
     ],
-    etoiles: etoiles(CENTRE, PERTES(12)),
+    etoiles: etoiles(CENTRE, PERTES(30)),
   },
   borTraversee: {
     ...COMMUN, id: 'borTraversee', nom: 'La traversée', icone: 'trireme', chapitre: 'boreen', civ: 'boreen', civAdverse: 'samourai', graine: 20270403, sansBase: true,

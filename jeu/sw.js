@@ -945,7 +945,7 @@ const ASSETS = [
   './assets/baies.webp',
   './assets/or.webp',
   './assets/portrait-milicien.webp',
-  './assets/position.webp',
+  './assets/position.webp', './assets/foyer.webp',
 ];
 const PLUS_TARD = [
   './assets/troupes/sol-fellah.json',

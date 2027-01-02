@@ -32,7 +32,7 @@ globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext:
 function partie(civ, autre = 'atlante', seed = 11) {
   const w = new World({ seed, mode: 'express', difficulty: 'normal', civs: [civ, autre], places: ['distant', 'distant'] });
   w.ais.length = 0; w.isVisible = () => true; w.checkVictory = () => {};
-  const rendu = { world: w, sousPas: 0, frame: 0, eauVive: true, camera: {}, cibleDe: (u) => u.target }, s = new Sorts(rendu);
+  const rendu = { world: w, sousPas: 0, frame: 0, eauVive: true, camera: {}, cibleDe: (u) => u.target, feuxSacres: () => [] }, s = new Sorts(rendu);
   rendu.sorts = s;
   return { w, rendu, s };
 }

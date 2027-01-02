@@ -57,6 +57,16 @@ console.log('--- Les campagnes ---');
     ].filter(([civ, t]) => !CIVILISATIONS[civ] || !troupeDe(t, civ)).map((x) => `${id} ${x}`)
       .concat([...((m.camp && m.camp.batiments) || []), ...(m.postes || []).flatMap((p) => p.batiments || []), ...(m.format.batimentsDeDepart || [])].filter((b) => !BUILDING_TYPES[b]).map((b) => `${id} ${b}`));
   }));
+  // (Une caserne de départ posée entre deux forêts murait la base du Duel sous les cerisiers : le pont y était hors d'atteinte.)
+  const relie = (w, d, l) => { const m = w.map, a = m.findFreeTile(d.tx, d.ty), b = m.findFreeTile(l.tx, l.ty); return m.floodReaches(a, b); };
+  sansDefaut('de la base, ou de la troupe, on va à pied à chaque lieu nommé, et l’ennemi en vient', ids.flatMap((id) => {
+    const w = partie(id), u = w.scenario.leHeros() || w.scenario.miennes()[0], d = { tx: Math.floor(u.x / TILE), ty: Math.floor(u.y / TILE) };
+    return Object.entries(w.scenario.lieux).filter(([, l]) => !relie(w, d, l)).map(([nom]) => `${id} ${nom}`);
+  }));
+  {
+    const w = new World({ seed: 228 * 7919 + 13, mode: 'escarmouche', mapSize: 'small' }), [x, y] = w.buildings.filter((b) => b.type === 'towncenter');
+    check('… ni une partie ordinaire ne commence murée par sa propre caserne', w.buildings.filter((b) => b.type === 'barracks').length === 2 && relie(w, x, y));
+  }
   check('deux mots de titre par campagne, gagnés et jamais vendus', R.campagne.chapitres.filter((c) => c.libre).every((c) => PIECES[c.pieces.fini].genre === 'grade' && PIECES[c.pieces.etoiles].genre === 'epithete')
     && composerTitre(PIECES['campagne.orque-grade'].nom, PIECES['campagne.orque-epithete'].nom) === 'Innocent de la Casserole');
 }
