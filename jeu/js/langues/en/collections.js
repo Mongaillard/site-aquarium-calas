@@ -433,4 +433,22 @@ export default {
   // --- La Campagne (ce que ses chapitres donnent) --------------------------------
   "Découvreur": "Pathfinder",
   "de la Rive": "Far Shore",
+
+  // --- Les titres des huit histoires (en anglais, l'épithète passe devant) ---
+  "Navigateur": "Navigator",
+  "du Phare": "Lighthouse",
+  "Guetteur": "Lookout",
+  "des Tombeaux": "Tomb",
+  "Innocent": "Innocent",
+  "de la Casserole": "Saucepan",
+  "Trappeur": "Trapper",
+  "du Long Hiver": "Long Winter",
+  "Duelliste": "Duellist",
+  "du Premier Coup": "First Blow",
+  "Apprenti": "Apprentice",
+  "Porteur": "Bearer",
+  "du Dernier Feu": "Last Fire",
+  "Réveillé": "Sleeper",
+  "en Sursaut": "Startled",
+  "de la Neuvième Étoile": "Ninth Star",
 };

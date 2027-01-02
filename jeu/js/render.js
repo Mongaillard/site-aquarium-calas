@@ -33,9 +33,13 @@ import { dessinerBancs, dessinerSillages, dessinerNaufrage, poseNavire, tracerCa
 import { Lumiere } from './lumiere.js';
 import { dessinerMur, dessinerPortail, rangerPortail, rangDuRempart, dessinerSolDesRemparts, dessinerApercu, tourEnLigne, dessinerTourEnLigne } from './remparts-dessin.js';
 
+/** Mission d'histoire : la couleur du lieu à atteindre, au sol et sur la mini-carte. */
+export const DORE_DU_REPERE = '#ffcf5e';
 /** Prise de positions : la couleur d'une position que personne ne tient. */
 /** Un monstre-chef est dessiné une fois et demie plus grand que sa troupe (voir Renderer.enGrand). */
 export const TAILLE_DU_CHEF = 1.5;
+/** De combien une troupe est dessinée plus grande que les siens : le monstre-chef d'un scénario, un héros, ou 1. */
+export const grandeurDe = (u) => u.taille || (u.chef ? TAILLE_DU_CHEF : 1);
 /** De combien s'enfonce un squelette qui va sortir de terre, l'épée levée, en points du monde (voir Renderer.sousTerre). */
 export const SOUS_TERRE = 60;
 const POSITION_NEUTRE = { main: '#b9b3a6', light: '#e8e3d8', dark: '#6f6a60' };
@@ -67,6 +71,22 @@ function banniereNeutre(image, l, h) {
   }
   ctx.putImageData(data, 0, 0);
   return toile;
+}
+/** Le foyer sacré d'un peuple (missions d'histoire) : le feu éteint, et le même allumé. Nul tant qu'elles n'arrivent pas. */
+export const FOYER = { l: 3, px: 0.5, py: 0.62, h: 17 };   // largeur en cases, pied dans l'image, hauteur de la vasque en pixels du monde
+let foyerImages = null, foyerDemande = false;
+export function imagesDuFoyer() {
+  if (foyerDemande || typeof Image === 'undefined') return foyerImages;
+  foyerDemande = true;
+  chargerImage('assets/foyer.webp', { prete: (image) => {
+    const l = image.naturalWidth / 2, h = image.naturalHeight, part = (i) => {
+      const c = document.createElement('canvas'); c.width = l; c.height = h;
+      c.getContext('2d').drawImage(image, i * l, 0, l, h, 0, 0, l, h);
+      return c;
+    };
+    foyerImages = { eteint: part(0), allume: part(1) };
+  } });
+  return null;
 }
 export function imagesDePosition() {
   if (positionImages || positionDemandee || typeof Image === 'undefined') return positionImages;
@@ -811,6 +831,7 @@ export class Renderer {
     this.traces.dessiner(ctx, view, this.horloge);
     this.dessinerCadavres();
     this.dessinerCerclesDesPositions();
+    this.dessinerRepereDeMission();
     this.pouvoirs.sous(ctx);
     this.ossements.sous(ctx);
     this.sorts.dessinerSous(ctx, versVueClassique);
@@ -1659,6 +1680,14 @@ export class Renderer {
     }
   }
 
+  /** Pendant une petite scène (js/recit.js) : les rochers et les buissons qui cacheraient les acteurs s'effacent. */
+  surLesPlanches(d) {
+    const p = this.placeDeScene;
+    if (!p) return false;
+    const dx = (d.x - p.x) / (TILE * 4), dy = (d.y - p.y - TILE) / (TILE * 2.9);
+    return dx * dx + dy * dy < 1;
+  }
+
   /**
    * Le décor de la carte — rivages et campagne — se déduit de la carte et du
    * sol de base de la partie (decor.js) : dans le désert d'un départ solarien,
@@ -1879,6 +1908,36 @@ export class Renderer {
    * bannière à la couleur du camp qui la tient, grise si personne) ; tant
    * qu'elle n'est pas chargée, un mât et sa bannière dessinés au code.
    */
+  /** Les feux sacrés d'une mission d'histoire (js/scenarios.js, feux) ; pendant une scène, le sien est tel que la scène le veut. */
+  feuxSacres() {
+    const s = this.world.scenario, feux = s && s.def.feux ? s.feux() : [], f = this.foyerDeScene;
+    return f ? [...feux.filter((o) => o.x !== f.x || o.y !== f.y), f] : feux;
+  }
+
+  dessinerFoyer(f) {
+    const images = imagesDuFoyer(), image = images && (f.allume ? images.allume : images.eteint);
+    if (!image) return;
+    const l = TILE * FOYER.l, h = l * image.height / image.width;
+    this.ctx.drawImage(image, f.x - l * FOYER.px, f.y - h * FOYER.py, l, h);
+  }
+
+  /** Mission d'histoire : au sol, le cercle doré du lieu qu'elle indique. Il respire lentement. */
+  dessinerRepereDeMission() {
+    const s = this.world.scenario;
+    if (!s || !s.def.etapes || this.enScene) return;   // (une petite scène se joue : rien de la partie ne s'y montre)
+    const { ctx } = this;
+    for (const l of s.reperes()) {
+      const r = l.rayon * TILE, k = 0.5 + 0.5 * Math.sin(this.horloge * 2.6);
+      ctx.save();
+      ctx.globalAlpha = 0.1 + 0.05 * k; ctx.fillStyle = DORE_DU_REPERE;
+      ctx.beginPath(); ctx.ellipse(l.x, l.y, r, r, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = 'rgba(40, 22, 6, .55)'; ctx.lineWidth = 5; ctx.setLineDash([13, 9]); ctx.lineDashOffset = -this.horloge * 9;
+      ctx.beginPath(); ctx.arc(l.x, l.y, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = DORE_DU_REPERE; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   dessinerMonument(pos) {
     const ctx = this.ctx;
     const pied = pos.y + TILE / 2 - 4;
@@ -1950,7 +2009,7 @@ export class Renderer {
       // tenu par suivreSol (filtrerDecor), pas recalculé ici.
       for (let ty = Math.max(0, view.y0 - 1); ty <= Math.min(map.h - 1, view.y1 + 3); ty++) {
         for (const d of decor.debout[ty]) {
-          if (d.cache || d.tx < view.x0 - 3 || d.tx > view.x1 + 3) continue;
+          if (d.cache || d.tx < view.x0 - 3 || d.tx > view.x1 + 3 || this.surLesPlanches(d)) continue;
           if (!connu[d.ty * map.w + d.tx]) continue;
           list.push({ kind: 'decor', d, sprite: atlas });
         }
@@ -1967,10 +2026,15 @@ export class Renderer {
       if (pos.x < view.left - TILE * 3 || pos.x > view.right + TILE * 3 || pos.y < view.top - TILE * 2 || pos.y > view.bottom + TILE * 5) continue;
       list.push({ kind: 'position', pos, y: pos.y + 12 });
     }
+    // Les feux sacrés d'une mission d'histoire, classés de même.
+    for (const f of this.feuxSacres()) {
+      if (f.x < view.left - TILE * 3 || f.x > view.right + TILE * 3 || f.y < view.top - TILE * 3 || f.y > view.bottom + TILE * 3) continue;
+      if (this.world.fog.explored[Math.floor(f.y / TILE) * this.world.map.w + Math.floor(f.x / TILE)]) list.push({ kind: 'foyer', f, y: f.y });
+    }
     // Les puits d'étoiles (js/pouvoirs.js), classés de même.
     for (const p of this.world.pouvoirs.puits) {
       if (!this.fogMasque.connu[p.ty * this.world.map.w + p.tx] || p.x < view.left - TILE * 2 || p.x > view.right + TILE * 2 || p.y < view.top - TILE * 2 || p.y > view.bottom + TILE * 2) continue;
-      list.push({ kind: 'puits', p, y: p.y - 2 });
+      if (!this.surLesPlanches(p)) list.push({ kind: 'puits', p, y: p.y - 2 });
     }
     // L'étendard du joueur : planté au sol à l'angle de chacun de ses bâtiments principaux, classé à son pied.
     if (this.etendard) {
@@ -2000,6 +2064,7 @@ export class Renderer {
       else if (e.kind === 'souche') dessinerSouche(this, e.res);
       else if (e.kind === 'decor') this.dessinerPiece(e.d, e.sprite);
       else if (e.kind === 'position') this.dessinerMonument(e.pos);
+      else if (e.kind === 'foyer') this.dessinerFoyer(e.f);
       else if (e.kind === 'etendard') this.dessinerEtendard(e.x, e.y);
       else if (e.kind === 'puits') this.pouvoirs.dessinerPuits(e.p);
       else if (e.kind === 'plante') this.pouvoirs.jungle.dessiner(this.ctx, e);
@@ -2130,12 +2195,13 @@ export class Renderer {
       try { this[dessin](u); } finally { ctx.restore(); this.enHauteur = false; }
       return true;
     }
-    if (!u.chef || this.dessineEnGrand) return false;
+    const grand = this.dessineEnGrand ? 1 : grandeurDe(u);
+    if (grand === 1) return false;
     const ctx = this.ctx, pied = u.y + u.radius * 0.45;
     this.dessineEnGrand = true;
     ctx.save();
     ctx.translate(u.x, pied);
-    ctx.scale(TAILLE_DU_CHEF, TAILLE_DU_CHEF);
+    ctx.scale(grand, grand);
     ctx.translate(-u.x, -pied);
     try { this[dessin](u); } finally { ctx.restore(); this.dessineEnGrand = false; }
     return true;
@@ -2206,7 +2272,7 @@ export class Renderer {
     const { devant } = this;
     if (!devant.batis.length) return;
     if (e.kind === 'unit') {
-      const k = e.chef ? TAILLE_DU_CHEF : 1, r = e.radius, gros = e.def.class === 'monster' || e.def.class === 'siege';
+      const k = grandeurDe(e), r = e.radius, gros = e.def.class === 'monster' || e.def.class === 'siege';
       const l = e.def.naval ? e.def.longueur * 0.75 : (r * (gros ? 4.6 : 3.4) + 12) * k, h = e.def.naval ? e.def.longueur : (r * (gros ? 6.5 : 5.5) + 16) * k, pied = e.y + r * 0.45;
       devant.repasser(this.ctx, e.x - l, pied - h, e.x + l, pied + r * k + 6, pied);
     } else if (e.kind === 'vegetation' || e.kind === 'souche') {
@@ -2219,6 +2285,7 @@ export class Renderer {
     } else if (e.kind === 'position') devant.repasser(this.ctx, e.pos.x - TILE * 1.2, e.pos.y - TILE * 4, e.pos.x + TILE * 1.6, e.pos.y + TILE, e.pos.y + 8);
     else if (e.kind === 'etendard') devant.repasser(this.ctx, e.x - TILE * 1.6, e.y - TILE * 4, e.x + TILE * 1.6, e.y + 8, e.y);
     else if (e.kind === 'puits') devant.repasser(this.ctx, e.p.x - TILE * 1.5, e.p.y - TILE * 1.6, e.p.x + TILE * 1.3, e.p.y + TILE * 1.2, e.p.y - 2);
+    else if (e.kind === 'foyer') devant.repasser(this.ctx, e.f.x - TILE * 2, e.f.y - TILE * 2, e.f.x + TILE * 2, e.f.y + TILE * 1.2, e.f.y);
     else if (e.kind === 'plante') devant.repasser(this.ctx, e.x - 44, e.y - 76, e.x + 44, e.y + 14, e.y);
     else if (e.kind === 'passerelle') {
       const { hx, hy, px, py } = e.navire.passerelle;
@@ -2578,7 +2645,7 @@ export class Renderer {
    */
   dessinerSocle(u) {
     if (this.enGrand(u, 'dessinerSocle')) return;
-    if (u.def.naval) return;   // un navire porte sa couleur sur ses voiles et son bordé
+    if (u.def.naval || u.acteur) return;   // un navire porte sa couleur sur ses voiles et son bordé ; dans une petite scène, pas d'anneau
     if (u.isAnimal && u.playerIndex < 0) return;
     if (this.sousTerre(u) > 0) return;     // (pas avant que le squelette soit sorti du sol)
     const ctx = this.ctx;
@@ -2826,7 +2893,7 @@ export class Renderer {
   dessinerCadavres() {
     const ctx = this.ctx;
     for (const fx of this.corpsATerre()) {
-      const sprite = spriteDe(fx.type, this.world.players[fx.joueur]?.civ);
+      const sprite = spriteDe(fx.type, fx.civ || this.world.players[fx.joueur]?.civ);
       if (!sprite || sprite.attente) continue;   // (son image d'attente est debout : pas pour un corps)
       if (UNIT_TYPES[fx.type]?.naval) {
         const { repos } = sprite.def.clips, vue = fx.vue >= 0 ? Math.round(fx.vue) % 8 : caseDirection(fx.facing, 8);
@@ -3266,6 +3333,16 @@ export class Renderer {
       ctx.fillStyle = this.couleurDePosition(pos.camp).main;
       ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+
+    // Mission d'histoire : le lieu à atteindre, un losange doré qui respire — brouillard ou non, c'est l'objectif.
+    const mission = this.world.scenario;
+    if (mission && mission.def.etapes) {
+      for (const l of mission.reperes()) {
+        const x = l.x / TILE * scale, y = l.y / TILE * scale, d = Math.max(5, scale * 2.4) * (1 + 0.14 * Math.sin(this.horloge * 3.4));
+        ctx.beginPath(); ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
+        ctx.fillStyle = DORE_DU_REPERE; ctx.fill(); ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
     }
 
     // Cadre de la vue courante

@@ -2050,7 +2050,7 @@ export function etatDeScenario(profil, id, jour) {
 // déduit de ce qui est gagné.
 
 /**
- * Où en est la campagne pour ce joueur, chapitre par chapitre : `ouvert` (le précédent est fini), `fini` (ses
+ * Où en est la campagne pour ce joueur, chapitre par chapitre : `ouvert` (le précédent est fini, ou il est `libre`), `fini` (ses
  * missions toutes gagnées), ses `etoiles` sur `total`, ses `missions` — chacune `ouverte` (jouable), `gagnee`,
  * avec ses étoiles et son record — et ce qu'il donne : `pieces.fini`, `pieces.etoiles` (`{ id, acquise }`).
  * Une mission est gagnée quand sa première étoile l'est : c'est toujours « gagner la partie ».
@@ -2059,7 +2059,8 @@ export function etatDeLaCampagne(profil) {
   const p = migrerProfil(profil);
   let precedentFini = true;
   return R.campagne.chapitres.map((c) => {
-    let ouverte = precedentFini;
+    const ouvert = precedentFini || !!c.libre;
+    let ouverte = ouvert;
     const missions = c.missions.map((id, rang) => {
       const e = etatDeScenario(p, id);
       const m = { id, rang: rang + 1, ouverte, gagnee: e.acquis[0], acquis: e.acquis, etoiles: e.etoiles, record: e.record, parties: e.parties };
@@ -2068,7 +2069,7 @@ export function etatDeLaCampagne(profil) {
     });
     const etoiles = missions.reduce((somme, m) => somme + m.etoiles, 0), total = 3 * missions.length;
     const etat = {
-      id: c.id, ouvert: precedentFini, fini: missions.every((m) => m.gagnee), etoiles, total, missions,
+      id: c.id, ouvert, fini: missions.every((m) => m.gagnee), etoiles, total, missions,
       pieces: {
         fini: c.pieces && c.pieces.fini ? { id: c.pieces.fini, acquise: p.pieces.includes(c.pieces.fini) } : null,
         etoiles: c.pieces && c.pieces.etoiles ? { id: c.pieces.etoiles, acquise: p.pieces.includes(c.pieces.etoiles) } : null,
@@ -2077,6 +2078,12 @@ export function etatDeLaCampagne(profil) {
     precedentFini = etat.fini;
     return etat;
   });
+}
+
+/** Les huit histoires sont-elles allées jusqu'au bout ? C'est l'heure de l'épilogue (js/main.js). */
+export function histoiresFinies(profil) {
+  const etats = etatDeLaCampagne(profil);
+  return R.campagne.chapitres.every((c, i) => !c.libre || etats[i].fini);
 }
 
 /** Vrai si ce scénario peut se jouer : toujours, sauf une mission de la campagne dont la précédente n'est pas gagnée. */

@@ -435,4 +435,22 @@ export default {
   // --- La Campagne (ce que ses chapitres donnent) --------------------------------
   "Découvreur": "Descubridor",
   "de la Rive": "de la Orilla",
+
+  // --- Les titres des huit histoires ---
+  "Navigateur": "Navegante",
+  "du Phare": "del Faro",
+  "Guetteur": "Centinela",
+  "des Tombeaux": "de las Tumbas",
+  "Innocent": "Inocente",
+  "de la Casserole": "de la Cacerola",
+  "Trappeur": "Trampero",
+  "du Long Hiver": "del Largo Invierno",
+  "Duelliste": "Duelista",
+  "du Premier Coup": "del Primer Golpe",
+  "Apprenti": "Aprendiz",
+  "Porteur": "Portador",
+  "du Dernier Feu": "del Último Fuego",
+  "Réveillé": "Durmiente",
+  "en Sursaut": "Sobresaltado",
+  "de la Neuvième Étoile": "de la Novena Estrella",
 };

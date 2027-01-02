@@ -147,7 +147,7 @@ const noeud = () => document.getElementById('progression');
  * défilement — un bouton qui demande un second toucher reste sous le doigt.
  * `tenu` : ni croix, ni fermeture d'un toucher à côté — l'écran a son propre bouton pour en sortir (le salon d'une partie entre amis).
  */
-function montrer(titre, corps, { retour = null, surPlace = false, tenu = false } = {}) {
+function montrer(titre, corps, { retour = null, argRetour = '', surPlace = false, tenu = false } = {}) {
   const n = noeud();
   if (!n) return;
   const carte = () => (n.querySelector ? n.querySelector('.prog-carte') : null);
@@ -156,7 +156,7 @@ function montrer(titre, corps, { retour = null, surPlace = false, tenu = false }
   n.innerHTML = `
     <div class="modal-card wide prog-carte">
       <div class="prog-tete">
-        ${retour ? `<button class="icon-btn prog-retour" data-ecran="${retour}" aria-label="${txt('Retour')}">${iconeSVG('retour', 20)}</button>` : ''}
+        ${retour ? `<button class="icon-btn prog-retour" data-ecran="${retour}" data-arg="${argRetour}" aria-label="${txt('Retour')}">${iconeSVG('retour', 20)}</button>` : ''}
         <h2>${titre}</h2>
         ${tenu ? '' : `<button class="icon-btn" data-act="fermer" aria-label="${txt('Fermer')}">${iconeSVG('fermer', 20)}</button>`}
       </div>

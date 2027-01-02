@@ -1,0 +1,89 @@
+/* ---------------------------------------------------------------------------
+   Les petites scènes des missions d'histoire (js/scenes-ecran.js) : bandes noires,
+   bulle de dialogue, titre ; et, pendant la partie, la consigne de la mission.
+   Direction « Royaume » : cuir sombre cerné de bronze, lettres gravées.
+   --------------------------------------------------------------------------- */
+
+#scene { position: fixed; inset: 0; z-index: 60; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: pointer; }
+#scene .hidden { display: none; }
+#scene.finie { pointer-events: none; opacity: 0; transition: opacity .4s ease-out; }
+
+/* Pendant une scène, rien de la partie ne reste à l'écran que la carte. */
+body.en-scene #hud { visibility: hidden; }
+body.en-scene #hud * { visibility: hidden !important; }
+
+/* La lumière de l'heure : une teinte qui se multiplie à la carte ; le feu sacré, quand il brûle, y ouvre un rond clair. */
+#scene-lumiere { --nuit: #8299d8; --bord: #5163a2; position: fixed; inset: 0; z-index: 59; pointer-events: none; mix-blend-mode: multiply; }
+#scene-lumiere.nuit { background: radial-gradient(ellipse 85% 62% at 50% 40%, #abbcf0 0%, var(--nuit) 52%, var(--bord) 100%); }
+#scene-lumiere.nuit.feu { background: radial-gradient(circle var(--r) at var(--x) var(--y), #fff3dc 0%, #ffd9a0 22%, #c9a08f 48%, #7a7fb4 76%, var(--nuit) 100%); }
+#scene-lumiere.soir { background: linear-gradient(180deg, #ffdfb8 0%, #f4c3a2 45%, #bf9db4 100%); }
+#scene-lumiere.soir.feu { background: radial-gradient(circle var(--r) at var(--x) var(--y), #fff6e4 0%, #ffe0b0 35%, #eeb08c 75%, #c793a0 100%); }
+#scene-lumiere.aube { background: linear-gradient(180deg, #ffe3bd 0%, #f6cfc0 42%, #b9b2d8 100%); }
+#scene-lumiere.aube.feu { background: radial-gradient(circle var(--r) at var(--x) var(--y), #fff8ea 0%, #ffe7c4 40%, #f0cbbd 78%, #c9bcd6 100%); }
+
+.scene-bande { position: absolute; left: 0; right: 0; background: #0b0705; pointer-events: none; }
+.scene-bande.haut { top: 0; height: calc(var(--safe-top) + 7vh); box-shadow: 0 1px 0 rgba(201, 143, 47, .45); animation: scene-haut .5s ease-out; }
+.scene-bande.bas { bottom: 0; height: calc(var(--safe-bottom) + 5vh); box-shadow: 0 -1px 0 rgba(201, 143, 47, .45); animation: scene-bas .5s ease-out; }
+@keyframes scene-haut { from { transform: translateY(-100%); } }
+@keyframes scene-bas { from { transform: translateY(100%); } }
+
+.scene-passer {
+  position: absolute; z-index: 4; top: calc(var(--safe-top) + 6px); right: calc(var(--safe-right) + 10px);
+  min-width: 76px; min-height: 40px; padding: 6px 14px;
+  font-family: var(--b-texte); font-size: 15px; font-weight: 700; color: var(--b-ivoire);
+  background: rgba(58, 36, 16, .72); border: 1px solid rgba(201, 143, 47, .6); border-radius: 5px;
+}
+.scene-passer:active { background: rgba(94, 60, 26, .9); }
+
+.scene-bulle {
+  position: absolute; z-index: 2;
+  left: max(10px, calc(var(--safe-left) + 10px)); right: max(10px, calc(var(--safe-right) + 10px));
+  bottom: calc(var(--safe-bottom) + 5vh + 10px);
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px;
+  max-width: 640px; min-height: 112px; margin: 0 auto; padding: 10px 26px 12px 10px;
+  color: var(--b-ivoire);
+  background: linear-gradient(180deg, rgba(52, 32, 15, .95), rgba(28, 17, 8, .96));
+  border: 1px solid #a9783a; border-radius: 7px;
+  box-shadow: inset 0 0 0 1px rgba(255, 226, 160, .14), 0 8px 26px rgba(0, 0, 0, .55);
+}
+.scene-portrait { display: block; width: 84px; height: 92px; overflow: hidden; background: var(--fond-portrait); border: 1px solid #c08a3c; border-radius: 5px; box-shadow: inset 0 0 12px rgba(0, 0, 0, .5); }
+.scene-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
+.scene-nom { display: block; margin-bottom: 3px; font-family: var(--b-titres); font-size: 16px; font-weight: 700; line-height: 1.15; color: #f0c069; }
+.scene-nom:empty { display: none; }
+.scene-texte { margin: 0; font-family: var(--b-texte); font-size: 17.5px; font-weight: 500; line-height: 1.32; text-wrap: pretty; }
+.scene-texte .a-venir { opacity: 0; }
+.scene-suite { position: absolute; right: 10px; bottom: 10px; width: 0; height: 0; border: 6px solid transparent; border-top: 8px solid #f0c069; border-bottom: 0; opacity: 0; }
+.scene-suite.prete { opacity: 1; animation: scene-suite 1s ease-in-out infinite; }
+@keyframes scene-suite { 50% { transform: translateY(4px); } }
+
+.scene-titre { position: absolute; z-index: 3; left: 20px; right: 20px; top: 34%; display: grid; gap: 8px; text-align: center; color: var(--b-ivoire); text-shadow: 0 2px 10px rgba(0, 0, 0, .9); pointer-events: none; animation: scene-titre .8s ease-out; }
+.scene-titre small { font-family: var(--b-texte); font-size: 17px; font-weight: 500; color: #f0c069; }
+.scene-titre b { font-family: var(--b-titres); font-size: clamp(25px, 7.4vw, 42px); font-weight: 700; line-height: 1.12; text-wrap: balance; }
+@keyframes scene-titre { from { opacity: 0; transform: translateY(8px); } }
+
+.scene-noir { position: absolute; inset: 0; z-index: 1; background: #0b0705; opacity: 1; pointer-events: none; }
+
+@media (max-height: 480px) {
+  .scene-bande.haut, .scene-bande.bas { height: 6vh; }
+  .scene-bulle { bottom: calc(var(--safe-bottom) + 8px); min-height: 84px; }
+  .scene-portrait { width: 66px; height: 70px; }
+  .scene-texte { font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-bande, .scene-titre, .scene-suite.prete { animation: none; }
+}
+
+/* --- Pendant la partie : ce que la mission attend, sous la barre du haut. --- */
+#objectif {
+  position: absolute; z-index: 4; top: calc(74px + var(--safe-top)); left: calc(10px + var(--safe-left)); box-sizing: border-box;
+  display: flex; align-items: center; gap: 8px;
+  max-width: min(64vw, 380px, calc(100vw - 142px - var(--safe-left) - var(--safe-right))); min-height: 40px; padding: 5px 12px 5px 9px;
+  font-family: var(--b-texte); font-size: 14.5px; font-weight: 700; line-height: 1.22; text-align: left;
+  color: var(--b-ivoire); background: linear-gradient(180deg, rgba(64, 40, 18, .93), rgba(36, 22, 10, .93));
+  border: 1px solid #a9783a; border-radius: 6px; box-shadow: 0 2px 6px rgba(20, 10, 2, .45);
+}
+#objectif.hidden { display: none; }
+#objectif svg { flex: none; width: 20px; height: 20px; fill: #f0c069; }
+#objectif b { flex: none; font-variant-numeric: tabular-nums; color: #f0c069; }
+#objectif.neuf { animation: objectif-neuf 1.1s ease-out 2; }
+@keyframes objectif-neuf { 40% { box-shadow: 0 0 0 4px rgba(240, 192, 105, .55), 0 2px 6px rgba(20, 10, 2, .45); } }

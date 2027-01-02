@@ -249,6 +249,7 @@ export class UI {
       scoreBox: el('score-box'), scoreMoi: el('score-moi'), scoreAdverse: el('score-adverse'),
       positionsBox: el('positions-box'),
       scenarioBox: el('scenario-box'),
+      objectif: el('objectif'),
       chefBox: el('chef-box'), chefNom: el('chef-nom'), chefVie: el('chef-vie'), chefPoints: el('chef-points'),
       selection: el('selection-panel'), commands: el('command-panel'),
       alerts: el('alerts'), buildMenu: el('build-menu'), modal: el('modal'),
@@ -301,6 +302,15 @@ export class UI {
       this.nodes.timer.classList.toggle('hidden', vagues && !this.world.mode.timeLimit);
     }
     if (this.nodes.chefBox) this.nodes.chefBox.classList.toggle('hidden', !(scenario && scenario.def.chef));
+    // Mission d'histoire : ce qu'elle attend, sous la barre du haut ; le toucher montre où c'est.
+    if (this.nodes.objectif) {
+      const histoire = !!(scenario && scenario.def.etapes);
+      this.nodes.objectif.classList.toggle('hidden', !histoire);
+      this.nodes.objectif.innerHTML = histoire ? `${iconeSVG('etoile', 20)}<span></span><b></b>` : '';
+      this.hauteurObjectif = -1;
+      if (histoire) this.nodes.objectif.addEventListener('click', () => { const ou = scenario.reperes()[0]; if (ou) this.game.camera.centerOn(ou.x, ou.y); }, { signal: this.game.ecouteurs?.signal });
+      else document.getElementById('hud').style.removeProperty('--objectif');
+    }
     if (this.nodes.scoreBox) {
       // (Un scénario qui a son but à lui ne se joue pas au score, même chronométré.)
       this.nodes.scoreBox.classList.toggle('hidden', !this.world.mode.timeLimit || !!(scenario && scenario.juge));
@@ -461,6 +471,7 @@ export class UI {
    * vie, ses points — ou le temps avant son entrée). `a` : Scenario.affichage (js/scenarios.js).
    */
   majScenario(a) {
+    if (a.objectif && this.nodes.objectif) this.majObjectif(a);
     // (Le but qui se compte : la nourriture récoltée sur ce qu'il en faut, les bâtiments du camp encore debout.)
     if (a.recolte && this.nodes.scenarioBox) this.setText('scenario', this.nodes.scenarioBox, txt`Nourriture ${formatNumber(a.recolte.fait)}/${formatNumber(a.recolte.but)}`);
     if (a.camp && this.nodes.scenarioBox) this.setText('scenario', this.nodes.scenarioBox, txt`Camp : ${a.camp.reste} sur ${a.camp.total}`);
@@ -1379,6 +1390,42 @@ export class UI {
     }, this.ecoute());
   }
 
+  /**
+   * Mission d'histoire : la consigne de l'étape, et où l'on en est quand cela se compte. Le but change d'une étape à
+   * l'autre : le compteur du cartouche et la vie du monstre suivent. Ce qui est dessous descend de sa hauteur.
+   */
+  majObjectif(a) {
+    const n = this.nodes.objectif, c = a.objectif.compte;
+    this.setText('objectif', n.children[1], a.objectif.texte);
+    const compte = !c ? '' : c.sur ? `${c.fait}/${c.sur}` : c.dans !== undefined ? formatTime(c.dans) : `${c.reste}`;
+    this.setText('objectifCompte', n.children[2], compte);
+    if (this.nodes.scenarioBox) this.nodes.scenarioBox.classList.toggle('hidden', !(a.vagues || a.recolte || a.camp));
+    if (this.nodes.chefBox) this.nodes.chefBox.classList.toggle('hidden', !a.chef);
+    const h = n.offsetHeight;
+    if (h !== this.hauteurObjectif && h) { this.hauteurObjectif = h; document.getElementById('hud').style.setProperty('--objectif', `${h + 6}px`); }
+  }
+
+  /** L'étape suivante commence : la consigne neuve attire l'œil. */
+  neufObjectif() {
+    const n = this.nodes.objectif;
+    if (!n) return;
+    n.classList.remove('neuf');
+    void n.offsetWidth;   // (sans cela, l'animation ne repart pas)
+    n.classList.add('neuf');
+  }
+
+  /** Une mission d'histoire : réussie, ou ce qui l'a fait échouer. */
+  finDeMission(scenario, raison, duree, result) {
+    if (result.victory) return txt`Mission accomplie, en ${duree}`;
+    if (result.resigned) return txt`Vous avez abandonné après ${duree}`;
+    const heros = scenario.def.heros ? txt(scenario.def.heros.nom) : '';
+    return raison === 'heros' ? txt`${heros} est à terre, après ${duree}`
+      : raison === 'garde' ? txt`Ce qu’il fallait protéger est tombé, après ${duree}`
+        : raison === 'convoi' ? txt`Le convoi est perdu, après ${duree}`
+          : raison === 'temps' ? txt`Temps écoulé, après ${duree}`
+            : txt`Ton bâtiment principal est tombé après ${duree}`;
+  }
+
   /** Pourquoi la partie s'arrête, en une phrase : la conquête n'attend plus la dernière ferme, autant dire ce qui a tranché. */
   raisonDeFin(result) {
     const duree = formatTime(result.time);
@@ -1386,6 +1433,7 @@ export class UI {
     const scenario = this.world.scenario;
     if (scenario && scenario.juge) {
       const a = scenario.affichage(), raison = result.scenario ? result.scenario.raison : '';
+      if (scenario.def.etapes) return this.finDeMission(scenario, raison, duree, result);
       if (raison === 'tenu') return txt`Les ${a.vagues} vagues sont repoussées, en ${duree}`;
       if (raison === 'abattu') return txt`Monstre abattu en ${duree} : ${a.chef.nom}`;
       if (raison === 'recolte') return txt`Greniers pleins en ${duree} : ${formatNumber(a.recolte.but)} de nourriture`;

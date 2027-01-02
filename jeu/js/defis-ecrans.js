@@ -13,7 +13,7 @@
 import { PROGRESSION as R } from './progression-config.js';
 import { etatDeScenario, etatDeLaCampagne } from './progression.js';
 import { SCENARIOS, SCENARIOS_LIBRES, CHAPITRES, REGLES, scenarioDe, butsDe, nomDuChef, recitDe } from './scenarios.js';
-import { DEFAULT_CIV, GAME_MODES, UNIT_TYPES, nomDe, portraitDe } from './config.js';
+import { CIVILISATIONS, DEFAULT_CIV, GAME_MODES, UNIT_TYPES, nomDe, portraitDe } from './config.js';
 import { iconeSVG } from './icones.js';
 import { htmlMedaillon, titreDuBlason } from './blason.js';
 import { pieceEnPhrase } from './collections-ecrans.js';
@@ -112,19 +112,49 @@ function htmlPrixDuChapitre(c) {
   return lignes ? `<ul class="campagne-prix">${lignes}</ul>` : '';
 }
 
-/** La campagne, en tête de l'écran : chaque chapitre, ses missions dans l'ordre, ce qu'il donne. */
-function htmlCampagne(profil) {
-  return etatDeLaCampagne(profil).map((c, i) => {
-    const chapitre = CHAPITRES[c.id];
-    if (!chapitre) return '';
-    return `
+const htmlCompte = (c) => `<span class="campagne-compte">${iconeSVG('etoile', 16, 'inline')} ${c.etoiles}/${c.total}</span>`;
+const affiche = (civ) => `assets/affiches/${civ}.webp`;
+
+/** Un chapitre déplié : ses missions dans l'ordre, ce qu'il donne. */
+function htmlChapitre(c) {
+  const chapitre = CHAPITRES[c.id];
+  return `
     <section class="defi-carte campagne">
-      <p class="defi-tete">${iconeSVG('ralliement', 26, 'inline')}<b>${txt`Chapitre ${i + 1} · ${txt(chapitre.nom)}`}</b><span class="campagne-compte">${iconeSVG('etoile', 16, 'inline')} ${c.etoiles}/${c.total}</span></p>
-      <p class="defi-resume">${txt(chapitre.resume)}</p>
+      <p class="defi-tete">${iconeSVG('ralliement', 26, 'inline')}<b>${chapitre.civ ? txt('Les missions') : txt`Prologue · ${txt(chapitre.nom)}`}</b>${htmlCompte(c)}</p>
+      ${chapitre.civ ? '' : `<p class="defi-resume">${txt(chapitre.resume)}</p>`}
       <ol class="campagne-missions">${c.missions.map(ligneDeMission).join('')}</ol>
       ${htmlPrixDuChapitre(c)}
     </section>`;
-  }).join('');
+}
+
+/** L'affiche d'une histoire : les héros de son peuple, son titre, ses étoiles. On la touche pour voir ses missions. */
+function htmlAffiche(c) {
+  const h = CHAPITRES[c.id], faites = c.missions.filter((m) => m.gagnee).length;
+  return `<li><button class="btn histoire ${c.fini ? 'finie' : ''}" data-ecran="histoire" data-arg="${c.id}">
+      <img src="${affiche(h.civ)}" alt="" loading="lazy" decoding="async">
+      <span class="histoire-texte"><small>${CIVILISATIONS[h.civ].name}</small><b>${txt(h.nom)}</b><span class="histoire-pied">${faites ? txt`Mission ${faites} sur ${c.missions.length}` : txt('À découvrir')}${htmlCompte(c)}</span></span>
+    </button></li>`;
+}
+
+/** La campagne, en tête de l'écran : les huit histoires, une par peuple, toutes ouvertes ; puis le prologue. */
+function htmlCampagne(profil) {
+  const etats = etatDeLaCampagne(profil).filter((c) => CHAPITRES[c.id]), histoires = etats.filter((c) => CHAPITRES[c.id].civ);
+  return `
+    <section class="histoires">
+      <h3>${txt('La Nuit des huit feux')}</h3>
+      <p class="histoires-mot">${txt('Une nuit d’hiver, les huit feux sacrés se sont éteints d’un coup. Chaque peuple accuse son voisin. Vis l’histoire de chacun : commence par qui tu veux.')}</p>
+      <ul class="histoires-affiches">${histoires.map(htmlAffiche).join('')}</ul>
+    </section>
+    ${etats.filter((c) => !CHAPITRES[c.id].civ).map(htmlChapitre).join('')}`;
+}
+
+/** L'écran d'une histoire : son affiche en grand, ce qui s'y passe, ses missions. */
+function ecranHistoire(profil, id) {
+  const c = etatDeLaCampagne(profil).find((x) => x.id === id), h = CHAPITRES[id];
+  if (!c || !h || !h.civ) { ecranDefis(profil); return; }
+  o.montrer(txt(h.nom), `
+    <figure class="histoire-entete"><img src="${affiche(h.civ)}" alt="" decoding="async"><figcaption><small>${CIVILISATIONS[h.civ].name}</small>${txt(h.resume)}</figcaption></figure>
+    ${htmlChapitre(c)}`, { retour: 'defis' });
 }
 
 /** Où est une mission dans la campagne : son chapitre, son état, et la suivante — ou null si ce n'en est pas une. */
@@ -134,6 +164,16 @@ function placeDeMission(profil, id) {
     if (i >= 0) return { chapitre: c, mission: c.missions[i], suivante: c.missions[i + 1] || null };
   }
   return null;
+}
+
+/** Une mission d'histoire, avant de la jouer : le héros que l'on y mène, et ce qui s'y passe. */
+function htmlHeros(def) {
+  const { civ } = CHAPITRES[def.chapitre], h = def.heros, portrait = portraitDe(h ? h.type : 'priest', civ);
+  return `
+    <div class="recit">
+      ${portrait ? `<img class="recit-portrait" src="${portrait}" alt="" width="64" height="64">` : ''}
+      <div class="recit-bulle"><b>${h ? txt(h.nom) : CIVILISATIONS[civ].name}</b><p>${txt(def.resume)}</p></div>
+    </div>`;
 }
 
 /** Ce que dit la narratrice — le prêtre ou la prêtresse du peuple du joueur : son portrait, son nom, ses phrases. */
@@ -157,13 +197,13 @@ function ecranMission(profil, id, confirmer = '') {
   if (!place || !place.mission.ouverte) { ecranDefis(profil); return; }
   const m = place.mission;
   const record = phraseDuRecord(def, m.record);
-  o.montrer(txt`Mission ${m.rang} · ${txt(def.nom)}`, `
-    ${htmlRecit(def, 'avant')}
+  o.montrer(CHAPITRES[def.chapitre].civ ? txt(def.nom) : txt`Mission ${m.rang} · ${txt(def.nom)}`, `
+    ${CHAPITRES[def.chapitre].civ ? htmlHeros(def) : htmlRecit(def, 'avant')}
     <section class="defi-carte">
       ${htmlButs(def, m.acquis)}
       ${record ? `<p class="defi-record">${record}</p>` : ''}
       ${boutonJouer(id, m, confirmer)}
-    </section>`, { retour: 'defis', surPlace: !!confirmer });
+    </section>`, { retour: CHAPITRES[def.chapitre].civ ? 'histoire' : 'defis', argRetour: def.chapitre, surPlace: !!confirmer });
 }
 
 /** L'écran « Campagne et défis » : la campagne, le défi du jour, puis les scénarios qui portent un nom. */
@@ -181,6 +221,7 @@ function ecranDefis(profil, confirmer = '') {
 
 export const ECRANS_DES_DEFIS = {
   defis: (p) => ecranDefis(p),
+  histoire: (p, arg) => ecranHistoire(p, arg),
   mission: (p, arg) => ecranMission(p, arg),
 };
 
@@ -254,7 +295,9 @@ export function htmlFinDeScenario(def, bilan, evenements, profil = null, civ = u
     const pieces = (evenements || []).filter((x) => x.type === 'piece' && x.origine === 'campagne' && !x.doublon);
     gagne = pieces.map((x) => `<p class="prog-fin-saison campagne-gain">${iconeSVG('etoile', 16, 'inline')} ${txt`Tu gagnes ${pieceEnPhrase(x.piece)}. À porter depuis ton blason.`}</p>`).join('');
     const place = profil ? placeDeMission(profil, def.id) : null;
-    if (place && place.suivante && place.suivante.ouverte && SCENARIOS[place.suivante.id]) {
+    if (place && !place.suivante && CHAPITRES[def.chapitre].civ) {
+      suite = `<button class="btn primary campagne-suite" data-ecran="defis">${txt('L’histoire d’un autre peuple')}</button>`;
+    } else if (place && place.suivante && place.suivante.ouverte && SCENARIOS[place.suivante.id]) {
       suite = `<button class="btn primary campagne-suite" data-ecran="mission" data-arg="${place.suivante.id}">${txt`Mission ${place.suivante.rang} : ${txt(SCENARIOS[place.suivante.id].nom)}`}</button>`;
     }
   }

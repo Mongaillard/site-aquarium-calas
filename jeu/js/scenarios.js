@@ -24,7 +24,8 @@
 import { TILE, UNIT_TYPES, BUILDING_TYPES, GAME_MODES, CIVILISATIONS, peuplesOfferts, nomDe, civDe, troupeDe } from './config.js';
 import { STATE } from './entities.js';
 import { txt, nombreLocal } from './langue.js';
-import { atan2, cos, sin } from './calcul.js';
+import { atan2, cos, hypot, sin } from './calcul.js';
+import { MISSIONS, CAMPAGNES } from './histoire.js';
 
 const TOUTES = Object.keys(UNIT_TYPES).filter((t) => UNIT_TYPES[t].class !== 'villager' && UNIT_TYPES[t].class !== 'animal');
 const CAVALERIE = TOUTES.filter((t) => UNIT_TYPES[t].class === 'cavalry');
@@ -98,6 +99,8 @@ export function interditesDe(def) {
 //   chapitre  : le chapitre de la campagne dont il est une mission, et `recit` : ce qui se dit
 //               `avant` la partie et `apres` la victoire (voir CHAPITRES) ;
 //   etoiles   : les trois buts à étoile (voir etoilesDe) ;
+// Les missions d'histoire (js/histoire.js) y ajoutent leur peuple (`civ`), leur climat, un héros, des lieux, des postes
+// gardés, des étapes et des scènes : tout est décrit en tête de ce fichier-là.
 //   record    : ce que le palmarès garde — 'vague' (la plus haute) ou 'temps' (le plus court).
 
 /** Une vague : `a` secondes, ce qui entre, la porte (0 : en face). */
@@ -217,6 +220,9 @@ export const SCENARIOS = {
       apres: ['Le monstre est à terre, et la rive est à nous.', 'Les {0} parlent déjà de revanche : c’est une autre histoire.'],
     },
   },
+
+  // --- Les campagnes des huit peuples : js/histoire.js ---------------------------------------
+  ...MISSIONS,
 };
 
 // --- La campagne ----------------------------------------------------------------------------
@@ -229,6 +235,7 @@ export const CHAPITRES = {
     id: 'rive', nom: 'La rive d’en face',
     resume: 'Ton peuple traverse. En face, la terre est bonne — et déjà prise.',
   },
+  ...CAMPAGNES,
 };
 
 /** Les missions d'un chapitre, dans l'ordre où la table des scénarios les écrit. */
@@ -359,8 +366,10 @@ export function optionsDeScenario(ref, civs = []) {
   const r = refDeScenario(ref), def = scenarioDe(r);
   if (!def) return null;
   return {
-    scenario: r, mode: def.base, mapSize: GAME_MODES[def.base].mapSize, seed: def.graine,
-    civs: [civs[0], def.civAdverse ? peupleAdverseDe(def, civs[0]) : civs[1]],
+    scenario: r, mode: def.base, mapSize: def.carte || GAME_MODES[def.base].mapSize, seed: def.graine,
+    // (Une mission d'histoire se joue avec son peuple à elle, et sous son climat.)
+    civs: [def.civ || civs[0], def.civAdverse ? peupleAdverseDe(def, def.civ || civs[0]) : civs[1]],
+    ...(def.climat ? { climat: def.climat } : {}),
     ...(def.adversaire === 'aucun' ? { places: ['local', 'distant'] } : {}),
   };
 }
@@ -371,7 +380,9 @@ export function optionsDeScenario(ref, civs = []) {
 //   temps    : gagner en moins de `sous` secondes ;
 //   pertes   : gagner en perdant moins de `sous` unités ;
 //   centre   : gagner avec le bâtiment principal à `part` pour cent de sa vie, ou plus ;
-//   vague    : voir arriver la vague `seuil` — gagnée même si la partie est perdue ensuite.
+//   vague    : voir arriver la vague `seuil` — gagnée même si la partie est perdue ensuite ;
+//   heros    : gagner avec le héros à `part` pour cent de sa vie, ou plus ;
+//   debout   : gagner sans que le héros soit tombé une seule fois.
 
 /**
  * Les buts atteints, dans l'ordre : un tableau de trois vrais ou faux. `bilan` :
@@ -387,6 +398,8 @@ export function etoilesDe(def, bilan) {
       case 'pertes': return !!b.victoire && b.pertes < but.sous;
       case 'centre': return !!b.victoire && b.centre >= but.part;
       case 'vague': return b.vague >= but.seuil;
+      case 'heros': return !!b.victoire && b.heros >= but.part;
+      case 'debout': return !!b.victoire && b.chutes === 0;
       default: return false;
     }
   });
@@ -397,8 +410,10 @@ export function etoilesDe(def, bilan) {
  * du joueur — il ne compte que si le monstre est celui de « l'autre peuple ».
  */
 export function nomDuChef(def, civ) {
-  return def && def.chef ? nomDe(def.chef.type, peupleAdverseDe(def, civ)) : '';
+  return def && def.chef ? nomDuMonstre(def.chef, peupleAdverseDe(def, civ)) : '';
 }
+/** Le nom d'un chef : le sien, s'il en porte un, sinon celui de la troupe dont il a le corps. */
+const nomDuMonstre = (chef, civ) => (chef.nom ? txt(chef.nom) : nomDe(chef.type, civ));
 
 /** Combien de bâtiments le camp d'un scénario a à raser. */
 const batimentsDuCampDe = (def) => (def.camp && Array.isArray(def.camp.batiments) ? def.camp.batiments.length : 0);
@@ -407,6 +422,7 @@ const batimentsDuCampDe = (def) => (def.camp && Array.isArray(def.camp.batiments
 export function texteDuBut(def, but, civ) {
   switch (but.genre) {
     case 'victoire':
+      if (def.etapes) return txt('Réussir la mission');
       if (def.but && def.but.genre === 'tenir') return txt`Tenir les ${def.vagues.length} vagues`;
       if (def.but && def.but.genre === 'abattre') return txt`Abattre le monstre : ${nomDuChef(def, civ)}`;
       if (def.but && def.but.genre === 'recolter') return txt`Récolter ${nombreLocal(def.but.combien)} de nourriture en moins de ${Math.round(def.but.avant / 60)} minutes`;
@@ -417,6 +433,8 @@ export function texteDuBut(def, but, civ) {
     case 'pertes': return txt`Gagner en perdant moins de ${but.sous} unités`;
     case 'centre': return but.part === 50 ? txt('Finir avec ton bâtiment principal au moins à moitié de sa vie') : txt`Finir avec ton bâtiment principal au moins à ${but.part} % de sa vie`;
     case 'vague': return txt`Voir arriver la vague ${but.seuil}`;
+    case 'heros': return txt`Finir avec ${txt(def.heros.nom)} au moins à moitié de sa vie`;
+    case 'debout': return txt`Gagner sans que ${txt(def.heros.nom)} tombe une seule fois`;
     default: return '';
   }
 }
@@ -428,6 +446,7 @@ export function butsDe(def, civ) {
 
 /** La consigne de départ d'un scénario, en une phrase : ce qu'il faut faire pour gagner. `civ` : le peuple du joueur. */
 export function consigneDe(def, civ) {
+  if (def.etapes) return txt(def.etapes[0].consigne);
   if (def.but && def.but.genre === 'tenir') return txt`${def.vagues.length} vagues arrivent, une par minute. Défends ton bâtiment principal.`;
   if (def.but && def.but.genre === 'abattre') return txt`Un monstre approche : ${nomDuChef(def, civ)}, ${nombreLocal(def.chef.vie)} points de vie. Abats-le en moins de ${Math.round(def.but.avant / 60)} minutes.`;
   if (def.but && def.but.genre === 'recolter') return txt`Récolte ${nombreLocal(def.but.combien)} de nourriture en moins de ${Math.round(def.but.avant / 60)} minutes. Des maraudeurs rôdent.`;
@@ -437,6 +456,10 @@ export function consigneDe(def, civ) {
 
 // --- Le scénario dans la partie -------------------------------------------------------
 
+/** Le héros tombé revient à sa base après tant de secondes (une mission sans base, elle, est perdue). */
+const RETOUR_DU_HEROS = 30;
+/** Un héros est dessiné un peu plus grand que les siens : on le retrouve dans la mêlée. */
+export const TAILLE_D_UN_HEROS = 1.18;
 /** Tous les combien de pas de simulation les troupes du scénario au repos reprennent leur marche (2 s). */
 const RELANCE = 40;
 /**
@@ -466,12 +489,32 @@ export class Scenario {
     this.phase = 0;          // phases du monstre déjà jouées
     this.compteur = 0;       // pas de simulation depuis la dernière relance
     this.raison = '';        // ce qui a tranché, quand le scénario juge
-    // Les portes ne dépendent que de la carte neuve : une partie rechargée retrouve les mêmes.
+    // Un scénario ordinaire tient en une étape ; une mission d'histoire en enchaîne deux ou trois, chacune avec son but,
+    // ses vagues, son chef — et ses heures, comptées depuis qu'elle a commencé (`debut`).
+    this.etapes = Array.isArray(def.etapes) ? def.etapes : [{ but: def.but, vagues: def.vagues, chef: def.chef, maraudeurs: def.maraudeurs }];
+    this.etape = 0;
+    this.debut = 0;
+    this.compte = 0;         // ce que le joueur avait déjà au début de l'étape (ses tours, sa récolte)
+    this.heros = null;       // le numéro du héros
+    this.chutes = 0;         // combien de fois il est tombé
+    this.retour = null;      // l'heure où il revient, quand il est à terre
+    this.garde = null;       // le numéro du bâtiment à garder debout
+    // Les portes et les lieux ne dépendent que de la carte neuve : une partie rechargée retrouve les mêmes.
     this.portes = this.trouverLesPortes();
+    this.lieux = this.trouverLesLieux();
   }
 
+  /** L'étape en cours, et ce qu'elle demande, envoie et oppose. */
+  get enCours() { return this.etapes[this.etape]; }
+  get but() { return this.enCours.but; }
+  get vagues() { return this.enCours.vagues || []; }
+  get monstreChef() { return this.enCours.chef || null; }
+  get maraudeurs() { return !!this.enCours.maraudeurs; }
+  /** Les secondes écoulées depuis le début de l'étape. */
+  get temps() { return this.monde.time - this.debut; }
+
   /** Le scénario a son but à lui : c'est lui qui dit la fin, pas les règles du format. */
-  get juge() { return !!this.def.but; }
+  get juge() { return !!this.but; }
 
   /** Le camp d'en face (à deux camps : l'autre). */
   get ennemi() { return this.monde.humanIndex === 0 ? 1 : 0; }
@@ -490,6 +533,60 @@ export class Scenario {
     return cases.map((c) => ({ x: c.tx * TILE + TILE / 2, y: c.ty * TILE + TILE / 2 }));
   }
 
+  /**
+   * Les lieux d'une mission (`def.lieux`) : `vers`, de 0 (ma place) à 1 (celle d'en face) ; `cote`, l'écart de part et
+   * d'autre de cette route, de -1 à 1. Chacun se pose sur la plus belle clairière des environs que l'on peut atteindre à pied.
+   */
+  trouverLesLieux() {
+    const map = this.monde.map, moi = map.startPositions[this.monde.humanIndex], face = map.startPositions[this.ennemi];
+    const lieux = { moi: { tx: moi.tx, ty: moi.ty }, face: { tx: face.tx, ty: face.ty } };
+    const dx = face.tx - moi.tx, dy = face.ty - moi.ty;
+    for (const [nom, l] of Object.entries(this.def.lieux || {})) {
+      if (l.pres) {   // (à quelques cases d'un autre lieu : devant le temple qu'on y garde)
+        const a = lieux[l.pres], c = map.findFreeTile(a.tx + (l.dx || 0), a.ty + (l.dy || 0), 6);
+        lieux[nom] = c || { ...a };
+        continue;
+      }
+      const tx = Math.round(moi.tx + dx * l.vers - dy * 0.5 * (l.cote || 0)), ty = Math.round(moi.ty + dy * l.vers + dx * 0.5 * (l.cote || 0));
+      lieux[nom] = this.clairiere(tx, ty, 8) || { tx: face.tx, ty: face.ty };
+    }
+    for (const l of Object.values(lieux)) { l.x = l.tx * TILE + TILE / 2; l.y = l.ty * TILE + TILE / 2; }
+    return lieux;
+  }
+
+  /** La case la plus dégagée à `autour` cases d'ici que l'on peut atteindre à pied depuis ma place, ou null. */
+  clairiere(tx, ty, autour) {
+    const map = this.monde.map, moi = map.startPositions[this.monde.humanIndex], bord = 5;
+    const borne = (v, max) => Math.max(bord, Math.min(max - 1 - bord, v));
+    // (Jamais sur ma base, ni sur le camp d'en face : un lieu s'en tient à l'écart.)
+    const pris = [this.def.sansBase ? null : moi, this.def.camp ? map.startPositions[this.ennemi] : null].filter(Boolean);
+    const x = borne(tx, map.w), y = borne(ty, map.h), essais = [];
+    for (let cy = Math.max(bord, y - autour); cy <= Math.min(map.h - 1 - bord, y + autour); cy++) {
+      for (let cx = Math.max(bord, x - autour); cx <= Math.min(map.w - 1 - bord, x + autour); cx++) {
+        if (map.isBlocked(cx, cy) || pris.some((p) => hypot(cx - p.tx, cy - p.ty) < 8)) continue;
+        let libres = 0;
+        for (let oy = -4; oy <= 4; oy++) for (let ox = -4; ox <= 4; ox++) if (map.inBounds(cx + ox, cy + oy) && !map.isBlocked(cx + ox, cy + oy)) libres++;
+        essais.push({ tx: cx, ty: cy, note: libres * 3 - Math.abs(cx - x) - Math.abs(cy - y) });
+      }
+    }
+    essais.sort((a, b) => b.note - a.note || a.ty - b.ty || a.tx - b.tx);
+    const choisi = essais.slice(0, 12).find((e) => map.floodReaches(moi, e));
+    return choisi ? { tx: choisi.tx, ty: choisi.ty } : null;
+  }
+
+  /** Les lieux que l'étape en cours demande d'atteindre : l'écran les marque au sol et sur la mini-carte. */
+  reperes() {
+    const but = this.but;
+    if (!but) return [];
+    if (but.genre === 'raser' || but.genre === 'vaincre') return [{ ...this.lieux.face, rayon: 3 }];
+    return but.lieu && this.lieux[but.lieu] ? [{ ...this.lieux[but.lieu], rayon: but.rayon || 2.5 }] : [];
+  }
+
+  /** Les feux sacrés de la mission (`def.feux` : `{ lieu, allume }`), tels qu'ils sont à cette étape. */
+  feux() {
+    return (this.def.feux || []).map((f) => ({ x: this.lieux[f.lieu].x, y: this.lieux[f.lieu].y, allume: this.etape >= (f.depuis ?? Infinity) || (!!f.allume && this.etape < (f.jusque ?? Infinity)) }));
+  }
+
   /** Les troupes du scénario encore debout. */
   troupes() {
     const ennemi = this.ennemi;
@@ -504,8 +601,131 @@ export class Scenario {
 
   /** Ce que le joueur a récolté depuis le début de la partie, de la ressource que le but demande. */
   recolte() {
-    const but = this.def.but, moi = this.monde.players[this.monde.humanIndex];
-    return but && but.quoi ? Math.floor(moi.stats.gathered[but.quoi] || 0) : 0;
+    const but = this.but, moi = this.monde.players[this.monde.humanIndex];
+    return but && but.genre === 'recolter' ? Math.floor(moi.stats.gathered[but.quoi] || 0) - this.compte : 0;
+  }
+
+  /** Combien de bâtiments achevés de ce type le joueur a debout. */
+  batis(type) { return this.monde.buildings.filter((b) => !b.dead && b.complete && b.type === type && b.playerIndex === this.monde.humanIndex).length; }
+
+  /** Ce que le joueur a déjà, au moment où l'étape commence : une tour d'avant ne compte pas. */
+  compterLeDepart() {
+    const but = this.but, moi = this.monde.players[this.monde.humanIndex];
+    this.compte = !but ? 0 : but.genre === 'batir' ? this.batis(but.quoi) : but.genre === 'recolter' ? Math.floor(moi.stats.gathered[but.quoi] || 0) : 0;
+  }
+
+  /** Le héros, s'il vit encore. */
+  leHeros() {
+    const u = this.heros === null ? null : this.monde.byId.get(this.heros);
+    return u && !u.dead ? u : null;
+  }
+
+  /** Les troupes du joueur encore debout : `type`, ou toutes. */
+  miennes(type = null) {
+    const moi = this.monde.humanIndex;
+    return this.monde.units.filter((u) => !u.dead && !u.isAnimal && u.playerIndex === moi && (!type || u.type === type));
+  }
+
+  /**
+   * Ce qu'une mission d'histoire pose au départ d'une partie neuve, en plus de la base (ou à sa place, `sansBase`) : le
+   * héros, ses troupes, le bâtiment à garder, et les postes que l'ennemi tient sur la route.
+   */
+  poserLHistoire() {
+    const { def, monde } = this, moi = monde.humanIndex;
+    if (def.heros) this.faireVenirLeHeros();
+    if (def.troupes) this.faireVenir(def.troupes, { x: this.lieux.moi.x, y: this.lieux.moi.y + (def.sansBase ? TILE : TILE * 3) });
+    if (def.garder) {
+      const l = this.lieux[def.garder.lieu], demi = (BUILDING_TYPES[def.garder.type].size - 1) / 2;
+      const b = this.poserPres(moi, def.garder.type, l.tx - demi, l.ty - demi);
+      if (b) this.garde = b.id;
+    }
+    for (const poste of def.postes || []) {
+      const l = this.lieux[poste.lieu];
+      (poste.batiments || []).forEach((type, k) => this.poserPres(this.ennemi, type, l.tx + (k % 2 ? 3 : -4), l.ty - 3 + k, def.camp ? def.camp.vie : 50));
+      for (const u of this.faireEntrer(poste.troupes || {}, l)) u.setStance('defensive');
+    }
+    this.compterLeDepart();
+  }
+
+  /** Un bâtiment achevé, au plus près de cette case. `vie` : ce qu'il tient, en pour cent. */
+  poserPres(camp, type, tx, ty, vie = 100) {
+    const monde = this.monde;
+    for (let r = 0; r <= 6; r++) {
+      for (let oy = -r; oy <= r; oy++) {
+        for (let ox = -r; ox <= r; ox++) {
+          if (Math.max(Math.abs(ox), Math.abs(oy)) !== r || !monde.canPlace(camp, type, Math.round(tx) + ox, Math.round(ty) + oy, true)) continue;
+          const b = monde.spawnBuilding(camp, type, Math.round(tx) + ox, Math.round(ty) + oy, true);
+          if (vie !== 100) { b.maxHp = Math.round((b.maxHp * vie) / 100); b.hp = b.maxHp; }
+          return b;
+        }
+      }
+    }
+    return null;
+  }
+
+  /** Des troupes pour le joueur, en cercle autour d'un point : elles sont là, sans rien coûter. */
+  faireVenir(troupes, ou) {
+    const venues = [], total = Object.values(troupes).reduce((s, n) => s + n, 0);
+    let i = 0;
+    for (const [type, nombre] of Object.entries(troupes)) {
+      if (!UNIT_TYPES[type]) continue;
+      for (let k = 0; k < nombre; k++, i++) {
+        const angle = (Math.PI * 2 * i) / Math.max(1, total), rayon = total > 1 ? TILE * (1.4 + (i % 2) * 0.8) : 0;
+        venues.push(this.monde.spawnUnit(this.monde.humanIndex, type, ou.x + cos(angle) * rayon, ou.y + sin(angle) * rayon));
+      }
+    }
+    return venues;
+  }
+
+  /** Le héros paraît : devant sa base, ou au départ de la mission quand il n'y en a pas. */
+  faireVenirLeHeros() {
+    const h = this.def.heros, l = this.lieux[h.lieu || 'moi'];
+    const [u] = this.faireVenir({ [h.type]: 1 }, { x: l.x, y: l.y + (this.def.sansBase || h.lieu ? 0 : TILE * 3) });
+    if (!u) return null;
+    this.heros = u.id;
+    this.habillerLeHeros(u);
+    u.hp = u.maxHp;
+    return u;
+  }
+
+  /** Le héros tombé près de sa base n'est que blessé : les siens le ramènent, et il revient un peu plus tard. */
+  suivreLeHeros() {
+    const monde = this.monde;
+    if (this.heros !== null && !this.leHeros()) {
+      this.heros = null; this.chutes++;
+      if (this.def.sansBase) return;   // (voir issue : la mission est perdue)
+      this.retour = monde.time + RETOUR_DU_HEROS;
+      monde.pushEvent({ type: 'heros', etape: 'tombe', nom: this.def.heros.nom, dans: RETOUR_DU_HEROS });
+    }
+    if (this.retour !== null && monde.time + MARGE >= this.retour) {
+      this.retour = null;
+      const u = this.faireVenirLeHeros();
+      monde.recomputePopulation();
+      if (u) monde.pushEvent({ type: 'heros', etape: 'revient', nom: this.def.heros.nom, x: u.x, y: u.y });
+    }
+  }
+
+  /** Ce qui fait d'une troupe le héros : son nom, sa vie, son bras, et des forces qui reviennent hors du combat. Rappelé à la reprise. */
+  habillerLeHeros(u) {
+    const h = this.def.heros, base = this.monde.defTroupe(h.type, this.monde.humanIndex);
+    u.heros = true;
+    u.nom = h.nom;
+    u.taille = TAILLE_D_UN_HEROS;
+    u.maxHp = h.vie;
+    u.def = { ...base, hp: h.vie, attack: h.attaque || base.attack, los: Math.max(7, base.los), regen: 2, ...(h.vitesse ? { speed: h.vitesse } : {}) };
+  }
+
+  /** L'étape suivante commence : ses renforts arrivent, ses heures repartent de zéro. L'écran joue sa scène (js/scenes.js). */
+  passerALEtape(n) {
+    const monde = this.monde;
+    this.etape = n;
+    this.debut = monde.time;
+    this.vague = 0; this.chef = null; this.chefEntre = false; this.phase = 0;
+    this.compterLeDepart();
+    const { renforts } = this.enCours, heros = this.leHeros();
+    if (renforts) this.faireVenir(renforts.troupes, renforts.lieu ? this.lieux[renforts.lieu] : heros || this.lieux.moi);
+    monde.recomputePopulation();
+    monde.pushEvent({ type: 'etape', numero: n });
   }
 
   /**
@@ -580,9 +800,10 @@ export class Scenario {
 
   /** Envoie des troupes sur la base du joueur : elles marchent en se battant, au pas du plus lent. */
   envoyer(troupes) {
-    const cible = this.centre() || this.monde.buildings.find((b) => !b.dead && b.playerIndex === this.monde.humanIndex);
+    // (Une mission sans base : c'est le héros qu'ils cherchent.)
+    const cible = this.centre() || this.monde.buildings.find((b) => !b.dead && b.playerIndex === this.monde.humanIndex) || this.leHeros();
     if (!cible || !troupes.length) return;
-    this.monde.formationMove(troupes, cible.x, cible.y + TILE * 2, true);
+    this.monde.formationMove(troupes, cible.x, cible.y + (cible.kind === 'building' ? TILE * 2 : 0), true);
   }
 
   /** Les troupes restées sans rien faire repartent à l'assaut : le bâtiment principal, sinon ce qui reste au joueur. */
@@ -590,6 +811,7 @@ export class Scenario {
     const moi = this.monde.humanIndex;
     const cible = this.centre()
       || this.monde.buildings.find((b) => !b.dead && b.playerIndex === moi)
+      || (this.leHeros() && !this.leHeros().garrisonedIn ? this.leHeros() : null)
       || this.monde.units.find((u) => !u.dead && !u.isAnimal && u.playerIndex === moi && !u.garrisonedIn);
     if (!cible) return;
     for (const u of this.troupes()) {
@@ -600,15 +822,15 @@ export class Scenario {
 
   /** Le monstre-chef entre : sa vie est celle du scénario, pas celle de la troupe. */
   faireEntrerLeChef() {
-    const c = this.def.chef;
-    const [monstre] = this.faireEntrer({ [c.type]: 1 }, this.portes[0]);
+    const c = this.monstreChef;
+    const [monstre] = this.faireEntrer({ [c.type]: 1 }, c.lieu ? this.lieux[c.lieu] : this.portes[0]);
     this.chefEntre = true;
     if (!monstre) return;
     this.chef = monstre.id;
     this.habillerLeChef(monstre);
     monstre.hp = monstre.maxHp;
     this.envoyer([monstre]);
-    this.monde.pushEvent({ type: 'chef', etape: 'entre', x: monstre.x, y: monstre.y, nom: nomDe(c.type, this.monde.players[this.ennemi].civ) });
+    this.monde.pushEvent({ type: 'chef', etape: 'entre', x: monstre.x, y: monstre.y, nom: nomDuMonstre(c, this.monde.players[this.ennemi].civ), nomme: !!c.nom });
   }
 
   /**
@@ -617,24 +839,26 @@ export class Scenario {
    * Rappelé à la reprise d'une partie : la sauvegarde ne garde que sa vie.
    */
   habillerLeChef(monstre) {
-    const c = this.def.chef;
+    const c = this.monstreChef;
     monstre.chef = true;
+    if (c.nom) { monstre.nom = c.nom; monstre.taille = c.taille || 1.25; }   // (quelqu'un, pas une bête : à peine plus grand que les siens)
     monstre.maxHp = c.vie;
     // (`duPeuple` : il garde ce que son peuple donne à cette troupe — le Sphinx balaie, l'Hydre se soigne.)
     let def = c.duPeuple ? troupeDe(c.type, this.monde.players[this.ennemi].civ) : UNIT_TYPES[c.type];
+    if (c.def) def = { ...def, ...c.def };
     for (const phase of c.phases.slice(0, this.phase)) if (phase.def) def = { ...def, ...phase.def };
     monstre.def = def;
   }
 
   /** Les phases du monstre : chacune se joue une fois, quand sa vie passe sous son seuil. */
   suivreLeChef() {
-    const monstre = this.monstre(), c = this.def.chef;
+    const monstre = this.monstre(), c = this.monstreChef;
     if (!monstre) return;
     while (this.phase < c.phases.length && monstre.hp * 100 <= c.vie * c.phases[this.phase].sous) {
       const phase = c.phases[this.phase++];
       if (phase.def) this.habillerLeChef(monstre);
       if (phase.appelle) this.envoyer(this.faireEntrer(phase.appelle, monstre));
-      this.monde.pushEvent({ type: 'chef', etape: phase.annonce || 'phase', x: monstre.x, y: monstre.y, nom: nomDe(c.type, this.monde.players[this.ennemi].civ) });
+      this.monde.pushEvent({ type: 'chef', etape: phase.annonce || 'phase', x: monstre.x, y: monstre.y, nom: nomDuMonstre(c, this.monde.players[this.ennemi].civ), nomme: !!c.nom });
     }
   }
 
@@ -642,37 +866,61 @@ export class Scenario {
   avancer() {
     const monde = this.monde, def = this.def;
     if (monde.gameOver) return;
-    const vagues = def.vagues || [];
-    while (this.vague < vagues.length && monde.time + MARGE >= vagues[this.vague].a) {
+    const vagues = this.vagues, maraudeurs = this.maraudeurs, chef = this.monstreChef;
+    while (this.vague < vagues.length && this.temps + MARGE >= vagues[this.vague].a) {
       const v = vagues[this.vague++];
-      const porte = this.portes[(v.porte || 0) % this.portes.length];
+      const porte = v.lieu ? this.lieux[v.lieu] : this.portes[(v.porte || 0) % this.portes.length];
       this.envoyer(this.faireEntrer(v.troupes, porte));
-      monde.pushEvent({ type: 'vague', numero: this.vague, total: vagues.length, maraudeurs: !!def.maraudeurs, x: porte.x, y: porte.y });
+      monde.pushEvent({ type: 'vague', numero: this.vague, total: vagues.length, maraudeurs, x: porte.x, y: porte.y });
     }
-    if (def.chef && !this.chefEntre && monde.time + MARGE >= def.chef.a) this.faireEntrerLeChef();
-    if (def.chef) this.suivreLeChef();
+    if (chef && !this.chefEntre && this.temps + MARGE >= chef.a) this.faireEntrerLeChef();
+    if (chef) this.suivreLeChef();
+    if (def.heros) this.suivreLeHeros();
     if (++this.compteur >= RELANCE) { this.compteur = 0; if (def.adversaire === 'aucun') this.relancer(); }
     if (this.juge) this.juger();
   }
 
-  /** La partie est-elle gagnée, ou perdue ? */
-  juger() {
-    const monde = this.monde, but = this.def.but;
-    let issue = null;
-    if (!this.centre()) issue = { victoire: false, raison: 'centre' };
-    else if (but.genre === 'tenir') {
-      if (this.vague >= (this.def.vagues || []).length && this.troupes().length === 0) issue = { victoire: true, raison: 'tenu' };
-    } else if (but.genre === 'abattre') {
-      if (this.chefEntre && !this.monstre()) issue = { victoire: true, raison: 'abattu' };
-      else if (but.avant && monde.time + MARGE >= but.avant) issue = { victoire: false, raison: 'temps' };
-    } else if (but.genre === 'recolter') {
-      if (this.recolte() >= but.combien) issue = { victoire: true, raison: 'recolte' };
-      else if (but.avant && monde.time + MARGE >= but.avant) issue = { victoire: false, raison: 'temps' };
-    } else if (but.genre === 'raser') {
-      if (this.batimentsDuCamp().length === 0) issue = { victoire: true, raison: 'rase' };
-      else if (but.avant && monde.time + MARGE >= but.avant) issue = { victoire: false, raison: 'temps' };
+  /** Où en est le but de l'étape : atteint (`victoire`), manqué (`victoire: false`), ou rien encore (null) — et ce qui a tranché. */
+  issue() {
+    const monde = this.monde, { but, def } = this, temps = this.temps + MARGE;
+    const gagne = (raison) => ({ victoire: true, raison }), perdu = (raison) => ({ victoire: false, raison });
+    if (!def.sansBase && !this.centre()) return perdu('centre');
+    if (def.sansBase && def.heros && !this.leHeros()) return perdu('heros');
+    if (def.garder) { const b = this.garde === null ? null : monde.byId.get(this.garde); if (!b || b.dead) return perdu('garde'); }
+    const pres = (u, l, cases) => hypot(u.x - l.x, u.y - l.y) <= cases * TILE;
+    const lieu = but.lieu ? this.lieux[but.lieu] : null;
+    switch (but.genre) {
+      case 'tenir': return this.vague >= this.vagues.length && this.troupesEnvoyees().length === 0 ? gagne('tenu') : null;
+      case 'survivre': return temps >= but.pendant ? gagne('tenu') : null;
+      case 'abattre': if (this.chefEntre && !this.monstre()) return gagne('abattu'); break;
+      case 'recolter': if (this.recolte() >= but.combien) return gagne('recolte'); break;
+      case 'raser': if (this.batimentsDuCamp().length === 0) return gagne('rase'); break;
+      case 'vaincre': if (!this.batimentsDuCamp().some((b) => b.type === 'towncenter')) return gagne('vaincu'); break;
+      case 'batir': if (this.batis(but.quoi) - this.compte >= but.combien) return gagne('bati'); break;
+      // (Le héros au lieu dit ; ou ses troupes, et plus un ennemi autour ; ou ce qu'il reste du convoi.)
+      case 'rejoindre': if (this.leHeros() && pres(this.leHeros(), lieu, but.rayon || 2.5)) return gagne('arrive'); break;
+      case 'prendre':
+        if (this.miennes().some((u) => !u.garrisonedIn && pres(u, lieu, 4)) && !this.troupes().some((u) => pres(u, lieu, 7))) return gagne('pris');
+        break;
+      case 'escorter': {
+        const convoi = this.miennes(but.qui);
+        if (convoi.length < but.combien) return perdu('convoi');
+        if (convoi.filter((u) => pres(u, lieu, but.rayon || 4)).length >= Math.min(convoi.length, but.combien)) return gagne('arrive');
+        break;
+      }
+      default: break;
     }
+    return but.avant && temps >= but.avant ? perdu('temps') : null;
+  }
+
+  /** Les assaillants encore debout : ni la garde d'un camp, ni un poste qui tient sa place. */
+  troupesEnvoyees() { return this.def.postes || this.def.camp ? this.troupes().filter((u) => u.stance === 'aggressive' && !u.def.heal) : this.troupes(); }
+
+  /** La partie est-elle gagnée, ou perdue ? Une étape atteinte ouvre la suivante ; la dernière gagne la partie. */
+  juger() {
+    const monde = this.monde, issue = this.issue();
     if (!issue) return;
+    if (issue.victoire && this.etape + 1 < this.etapes.length) { this.passerALEtape(this.etape + 1); return; }
     this.raison = issue.raison;
     monde.gameOver = {
       winner: issue.victoire ? monde.humanIndex : this.ennemi, victory: issue.victoire, time: monde.time,
@@ -695,6 +943,7 @@ export class Scenario {
       pertes: moi.stats.lost,
       vague: this.vague,
       centre: centre ? Math.floor((100 * centre.hp) / centre.maxHp) : 0,
+      ...(this.def.heros ? { heros: this.leHeros() ? Math.floor((100 * this.leHeros().hp) / this.leHeros().maxHp) : 0, chutes: this.chutes } : {}),
     };
   }
 
@@ -704,26 +953,37 @@ export class Scenario {
    * reste du camp. Rien pour un scénario sans rien de tout cela.
    */
   affichage() {
-    const monde = this.monde, vagues = this.def.vagues || [], but = this.def.but;
+    const monde = this.monde, { vagues, but } = this;
     const etat = {};
+    // (Une mission d'histoire dit ce qu'elle attend, et où l'on en est quand cela se compte.)
+    if (this.def.etapes) etat.objectif = { texte: txt(this.enCours.consigne), ou: this.reperes()[0] || null, compte: this.compteDuBut() };
     if (but && but.genre === 'recolter') etat.recolte = { quoi: but.quoi, fait: Math.min(but.combien, this.recolte()), but: but.combien };
     if (but && but.genre === 'raser') etat.camp = { reste: this.batimentsDuCamp().length, total: batimentsDuCampDe(this.def) };
     // (Des maraudeurs ne se comptent pas : l'écran montre le but de la partie, pas leurs vagues.)
-    if (vagues.length && !this.def.maraudeurs) {
+    if (vagues.length && !this.maraudeurs && but && but.genre === 'tenir' || vagues.length && !this.maraudeurs && !this.def.etapes) {
       const suivante = vagues[this.vague];
       etat.vague = this.vague;
       etat.vagues = vagues.length;
-      etat.dans = suivante ? resteJusqua(suivante.a, monde.time) : null;
+      etat.dans = suivante ? resteJusqua(suivante.a, this.temps) : null;
     }
-    if (this.def.chef) {
-      const monstre = this.monstre(), c = this.def.chef;
+    if (this.monstreChef) {
+      const monstre = this.monstre(), c = this.monstreChef;
       etat.chef = {
-        nom: nomDe(c.type, monde.players[this.ennemi].civ), max: c.vie,
+        nom: nomDuMonstre(c, monde.players[this.ennemi].civ), max: c.vie,
         vie: monstre ? Math.ceil(monstre.hp) : this.chefEntre ? 0 : c.vie,
-        dans: this.chefEntre ? null : resteJusqua(c.a, monde.time),
+        dans: this.chefEntre ? null : resteJusqua(c.a, this.temps),
       };
     }
     return etat;
+  }
+
+  /** Ce qu'il reste à faire, quand l'étape se compte : « 1/2 », « 3:20 »… ou rien. (Vagues, camp et récolte ont déjà leur case.) */
+  compteDuBut() {
+    const { but } = this;
+    if (but.genre === 'batir') return { fait: Math.min(but.combien, this.batis(but.quoi) - this.compte), sur: but.combien };
+    if (but.genre === 'escorter') return { reste: this.miennes(but.qui).length };
+    if (but.genre === 'survivre') return { dans: resteJusqua(but.pendant, this.temps) };
+    return but.avant ? { dans: resteJusqua(but.avant, this.temps) } : null;
   }
 
   /**
@@ -734,13 +994,16 @@ export class Scenario {
    * sans cela, une troupe qui entre toute faite paraît d'abord sous sa silhouette d'attente.
    */
   aVenir(horizon = 30) {
-    const monde = this.monde, def = this.def, types = new Set();
-    for (const v of (def.vagues || []).slice(this.vague)) {
-      if (v.a - monde.time > horizon) break;
+    const types = new Set(), suivante = this.etapes[this.etape + 1];
+    for (const v of this.vagues.slice(this.vague)) {
+      if (v.a - this.temps > horizon) break;
       for (const type of Object.keys(v.troupes)) types.add(type);
     }
-    const chef = def.chef;
-    if (chef && (this.chefEntre || chef.a - monde.time <= horizon)) {
+    // (Les premières de l'étape suivante : rien ne dit quand elle commencera.)
+    for (const v of (suivante && suivante.vagues) || []) if (v.a <= horizon) for (const type of Object.keys(v.troupes)) types.add(type);
+    if (suivante && suivante.chef) types.add(suivante.chef.type);
+    const chef = this.monstreChef;
+    if (chef && (this.chefEntre || chef.a - this.temps <= horizon)) {
       if (!this.chefEntre) types.add(chef.type);
       for (const phase of chef.phases.slice(this.phase)) for (const type of Object.keys(phase.appelle || {})) types.add(type);
     }
@@ -750,20 +1013,31 @@ export class Scenario {
 
   /** Ce que la sauvegarde garde du scénario. */
   etat() {
-    return { ...this.ref, vague: this.vague, chef: this.chef, chefEntre: this.chefEntre, phase: this.phase, compteur: this.compteur };
+    return {
+      ...this.ref, vague: this.vague, chef: this.chef, chefEntre: this.chefEntre, phase: this.phase, compteur: this.compteur,
+      ...(this.def.etapes ? { etape: this.etape, debut: this.debut, compte: this.compte, heros: this.heros, garde: this.garde, chutes: this.chutes, retour: this.retour } : {}),
+    };
   }
 
   /** Reprend un scénario sauvegardé, une fois les troupes de la partie remises en place. */
   reprendre(etat) {
     if (!etat || typeof etat !== 'object') return;
     const entier = (v, max) => Math.max(0, Math.min(max, Math.floor(v) || 0));
-    this.vague = entier(etat.vague, (this.def.vagues || []).length);
-    this.phase = entier(etat.phase, this.def.chef ? this.def.chef.phases.length : 0);
+    const numero = (v) => (Number.isFinite(v) ? v : null);
+    this.etape = entier(etat.etape, this.etapes.length - 1);
+    this.debut = Number.isFinite(etat.debut) ? etat.debut : 0;
+    this.compte = entier(etat.compte, 1e9);
+    this.heros = numero(etat.heros); this.garde = numero(etat.garde);
+    this.chutes = entier(etat.chutes, 999); this.retour = numero(etat.retour);
+    this.vague = entier(etat.vague, this.vagues.length);
+    this.phase = entier(etat.phase, this.monstreChef ? this.monstreChef.phases.length : 0);
     this.compteur = entier(etat.compteur, RELANCE);
     this.chefEntre = !!etat.chefEntre;
     this.chef = Number.isFinite(etat.chef) ? etat.chef : null;
     const monstre = this.monstre();
     if (monstre) { const vie = monstre.hp; this.habillerLeChef(monstre); monstre.hp = Math.min(vie, monstre.maxHp); }
+    const heros = this.def.heros ? this.leHeros() : null;
+    if (heros) { const vie = heros.hp; this.habillerLeHeros(heros); heros.hp = Math.min(vie, heros.maxHp); }
   }
 }
 
@@ -772,7 +1046,8 @@ export class Scenario {
 /** Les textes des scénarios et des règles, pour les dictionnaires (outils/langues.mjs). */
 export function textesATraduire(visite) {
   for (const table of [REGLES, SCENARIOS, CHAPITRES]) {
-    for (const fiche of Object.values(table)) {
+    for (const [id, fiche] of Object.entries(table)) {
+      if (MISSIONS[id] || CAMPAGNES[id]) continue;   // (les missions d'histoire ont leur cahier : js/histoire.js)
       visite(fiche, 'nom');
       visite(fiche, 'resume');
       // (Le récit d'une mission : ses phrases d'avant et d'après, une à une.)

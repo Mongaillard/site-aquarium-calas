@@ -324,12 +324,20 @@ const DEFINITIONS = [
     ],
   },
   // Ce que la campagne donne (PROGRESSION.campagne.chapitres) : un mot de titre pour un chapitre fini, et sa
-  // suite pour toutes ses étoiles — « Découvreur de la Rive ».
+  // suite pour toutes ses étoiles — « Découvreur de la Rive », « Porteur du Dernier Feu ».
   {
     id: 'campagne', nom: 'La Campagne', source: 'campagne',
     pieces: [
       { id: 'grade', genre: 'grade', nom: 'Découvreur' },
       { id: 'epithete', genre: 'epithete', nom: 'de la Rive' },
+      { id: 'atlante-grade', genre: 'grade', nom: 'Navigateur' }, { id: 'atlante-epithete', genre: 'epithete', nom: 'du Phare' },
+      { id: 'solarien-grade', genre: 'grade', nom: 'Guetteur' }, { id: 'solarien-epithete', genre: 'epithete', nom: 'des Tombeaux' },
+      { id: 'orque-grade', genre: 'grade', nom: 'Innocent' }, { id: 'orque-epithete', genre: 'epithete', nom: 'de la Casserole' },
+      { id: 'boreen-grade', genre: 'grade', nom: 'Trappeur' }, { id: 'boreen-epithete', genre: 'epithete', nom: 'du Long Hiver' },
+      { id: 'samourai-grade', genre: 'grade', nom: 'Duelliste' }, { id: 'samourai-epithete', genre: 'epithete', nom: 'du Premier Coup' },
+      { id: 'ocelan-grade', genre: 'grade', nom: 'Porteur' }, { id: 'ocelan-epithete', genre: 'epithete', nom: 'du Dernier Feu' },
+      { id: 'mort-grade', genre: 'grade', nom: 'Réveillé' }, { id: 'mort-epithete', genre: 'epithete', nom: 'en Sursaut' },
+      { id: 'mage-grade', genre: 'grade', nom: 'Apprenti' }, { id: 'mage-epithete', genre: 'epithete', nom: 'de la Neuvième Étoile' },
     ],
   },
 ];

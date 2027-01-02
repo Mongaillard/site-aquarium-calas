@@ -60,13 +60,13 @@ const COULEURS = {
 /** Les autres teintes d'un feu de dragon : sa flamme, son souffle, son cœur de braise, ses étincelles, sa fumée. */
 const FEUX = { feu: ['#ff7ad9', '#ff6fd2', '#c06bff', '#ffe39a', '#3a3048'], feuVert: ['#b6f56a', '#9df07a', '#23b58c', '#eaffb0', '#24302a'], feuPerle: ['#9fe4ff', '#7fd0ff', '#2f7dff', '#fff2c0', '#262c3a'] };
 /** Le souffle du dragon d'os et celui du dragon à la perle ne sont pas des sorts lancés mais de vrais jets de feu : la teinte de chaque flammèche, de la gueule à la fumée. */
-const SOUFFLES = { feuVert: ['#efffc0', '#a6ff62', '#3fe05f', '#149a55', '#22372e'], feuPerle: ['#f4feff', '#a4ecff', '#45aeff', '#1f55d8', '#232a3c'] };
+const SOUFFLES = { feuVert: ['#efffc0', '#a6ff62', '#3fe05f', '#149a55', '#22372e'], feuPerle: ['#f4feff', '#a4ecff', '#45aeff', '#1f55d8', '#232a3c'], feuSacre: ['#fff3c0', '#ffc650', '#ff8c22', '#d8400c', '#2e231d'] };
 const JET = { duree: 0.52, debit: 130, vite: 250 };   // secondes, flammèches par seconde, pixels monde par seconde
 /** Ce que les Boréens jettent à la main : la hache tourne en vol, le javelot file droit. */
 const LANCES = { boreen: { crossbowman: 'hache', frondeur: 'javelot' }, samourai: { crossbowman: 'balle', frondeur: 'shuriken' }, ocelan: { crossbowman: 'javelot' } };
 /** De quoi est fait ce tir ? Le peuple et la troupe le disent ; un navire tire du bois, chez tous. */
 export function natureDuTir(p) {
-  const s = p.source || {}, civ = p.world?.players?.[s.playerIndex]?.civ || s.player?.civ, naval = !!s.def?.naval;
+  const s = p.source || {}, civ = s.player?.civ || p.world?.players?.[s.playerIndex]?.civ, naval = !!s.def?.naval;
   if (civ === 'mage' && !naval) return LANCEURS[`mage:${s.type}`]?.sort || (p.sol ? 'globe' : s.type === 'tower' ? 'rayon' : 'etoile');
   if ((civ === 'mort' || civ === 'ocelan') && !naval && LANCEURS[`${civ}:${s.type}`]) return LANCEURS[`${civ}:${s.type}`].sort;
   if (p.ligne) return LANCEURS[`${civ}:${s.type}`]?.sort || 'feuPerle';
@@ -74,6 +74,8 @@ export function natureDuTir(p) {
   if (!naval && LANCES[civ]?.[s.type]) return LANCES[civ][s.type];
   return s.type === 'frondeur' ? 'pierre' : 'trait';   // une flèche, un carreau : un trait clair
 }
+/** Les feux sacrés des peuples (missions d'histoire) : la vasque est à cette hauteur. */
+const HAUT_DU_FOYER = 15;
 const enLumiere = (n) => n in COULEURS;
 
 // --- Les images toutes faites -------------------------------------------------
@@ -184,6 +186,22 @@ export class Sorts {
     for (const [p, v] of this.vols) if (v.image !== this.rendu.frame) { this.vols.delete(p); if (p.dead) this.arrivee(p, v); }
     this.souffler(d);
     this.allumer(d);
+    this.bruler(d);
+  }
+
+  /** Les feux sacrés allumés (missions d'histoire) : des flammes qui montent de la vasque, leur lueur, quelques étincelles. */
+  bruler(d) {
+    if (!d) return;
+    for (const f of this.rendu.feuxSacres()) {
+      if (!f.allume) continue;
+      const j = () => Math.random() - 0.5, n = d * 26;
+      for (let i = Math.floor(n + Math.random()); i > 0; i--) {
+        const a = Math.random() * TOUR, r = Math.sqrt(Math.random()) * 7;
+        this.grain('flamme', f.x + Math.cos(a) * r, f.y + Math.sin(a) * r * 0.7, HAUT_DU_FOYER + 1, { r: 5.5 + Math.random() * 3.5, vie: 0.5 + Math.random() * 0.4, couleur: 'feuSacre', vx: j() * 7, vy: j() * 4, vh: 26 + Math.random() * 20, enfle: -5, force: 0.9 });
+      }
+      if (Math.random() < d * 7) this.grain('lueur', f.x + j() * 8, f.y + j() * 5, HAUT_DU_FOYER + 6, { r: 17, vie: 0.5, couleur: '#ff9a3c', vh: 7, force: 0.35 });
+      if (Math.random() < d * 4) this.grain('etoile', f.x + j() * 12, f.y + j() * 8, HAUT_DU_FOYER + 12, { r: 1.5, vie: 1.1, couleur: '#ffd27a', vx: j() * 16, vy: j() * 10, vh: 34, vire: 5 });
+    }
   }
 
   vieillir(d) {

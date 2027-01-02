@@ -362,7 +362,6 @@ export default {
   "Ton record : {0}": "Tu récord: {0}",
   "Rejouer": "Jugar otra vez",
   "Campagne et défis": "Campaña y desafíos",
-  "Chapitre {0} · {1}": "Capítulo {0} · {1}",
   "Mission {0} · {1}": "Misión {0} · {1}",
   "Mission {0} : {1}": "Misión {0}: {1}",
   "Gagne d’abord la mission {0}": "Gana primero la misión {0}",
@@ -570,4 +569,20 @@ export default {
   "Des pétales protègent l’ennemi : un de vos tirs sur quatre s’y perd. Attirez-le dehors": "Unos pétalos protegen al enemigo: uno de cada cuatro tiros tuyos se pierde en ellos. Atráelo fuera",
   "La Jungle est prête : touchez son bouton, puis les soldats à cacher": "La Selva está lista: toca su botón y luego a los soldados que quieres ocultar",
   "La jungle pousse : vos soldats n’y voient plus l’ennemi. Reculez, il se montre dès qu’il frappe": "La selva crece: tus soldados ya no ven al enemigo dentro. Retrocede, se deja ver en cuanto golpea",
+
+  // --- Les histoires des huit peuples (leurs textes : le cahier « histoire ») ---
+  "Les missions": "Las misiones",
+  "Prologue · {0}": "Prólogo · {0}",
+  "Mission {0} sur {1}": "Misión {0} de {1}",
+  "À découvrir": "Por descubrir",
+  "La Nuit des huit feux": "La Noche de los Ocho Fuegos",
+  "Une nuit d’hiver, les huit feux sacrés se sont éteints d’un coup. Chaque peuple accuse son voisin. Vis l’histoire de chacun : commence par qui tu veux.": "Una noche de invierno, los ocho fuegos sagrados se apagaron de golpe. Cada pueblo acusa a su vecino. Vive la historia de cada uno: empieza por quien quieras.",
+  "L’histoire d’un autre peuple": "La historia de otro pueblo",
+  "{0} entre dans la bataille": "{0} entra en la batalla",
+  "{0} est à terre : retour à la base dans {1} secondes": "{0} ha caído: volverá a la base en {1} segundos",
+  "{0} reprend la tête des troupes": "{0} vuelve a ponerse al frente de las tropas",
+  "Réussir la mission": "Cumplir la misión",
+  "Finir avec {0} au moins à moitié de sa vie": "Terminar con {0} al menos a la mitad de su vida",
+  "Gagner sans que {0} tombe une seule fois": "Ganar sin que {0} caiga ni una sola vez",
+  "Passer": "Saltar",
 };

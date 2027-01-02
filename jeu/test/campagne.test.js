@@ -45,7 +45,7 @@ const [GRENIERS, CAMP, GARDIEN] = chapitre.missions;
 console.log('--- La table ---');
 {
   const missions = chapitre.missions.map((id) => SCENARIOS[id]);
-  check('un chapitre, « La rive d’en face », et ses trois missions dans l’ordre', R.campagne.chapitres.length === 1 && chapitre.id === 'rive' && CHAPITRES.rive.nom === 'La rive d’en face'
+  check('le premier chapitre, « La rive d’en face », et ses trois missions dans l’ordre (les huit autres : test/histoire.test.js)', R.campagne.chapitres.length === 9 && chapitre.id === 'rive' && CHAPITRES.rive.nom === 'La rive d’en face'
     && egal(chapitre.missions, ['riveGreniers', 'riveCamp', 'riveGardien']) && egal(missions.map((m) => m.nom), ['Pied à terre', 'Le camp d’en face', 'Ce que le camp gardait']));
   check('les réglages du profil et la table des scénarios disent la même chose : chaque mission est un scénario de ce chapitre, et rien d’autre ne l’est',
     R.campagne.chapitres.every((c) => CHAPITRES[c.id] && egal(c.missions, missionsDe(c.id))) && Object.values(SCENARIOS).filter((s) => s.chapitre).every((s) => CHAPITRES[s.chapitre]));
@@ -262,7 +262,7 @@ console.log('\n--- Les écrans ---');
   let page = noeud.innerHTML, t = texte(page);
   check('l’écran « Campagne et défis » : la campagne d’abord, puis le défi du jour et les deux scénarios',
     /<h2>Campagne et défis<\/h2>/.test(page) && page.indexOf('class="defi-carte campagne"') < page.indexOf('Défi du jour') && page.indexOf('Défi du jour') < page.indexOf('Tenir le Fort') && (page.match(/class="defi-carte/g) || []).length === 4 && propre(page));
-  check('… le chapitre : son nom, ce qu’il raconte, ses étoiles sur neuf', /Chapitre 1 · La rive d’en face/.test(t) && /Ton peuple traverse\. En face, la terre est bonne — et déjà prise\./.test(t) && /class="campagne-compte">[\s\S]*?<\/svg> 0\/9<\/span>/.test(page));
+  check('… le chapitre : son nom, ce qu’il raconte, ses étoiles sur neuf', /Prologue · La rive d’en face/.test(t) && /Ton peuple traverse\. En face, la terre est bonne — et déjà prise\./.test(t) && /class="campagne-compte">[\s\S]*?<\/svg> 0\/9<\/span>/.test(page));
   check('… la première mission se touche ; les deux autres portent un cadenas et disent ce qu’il faut gagner',
     (page.match(/data-ecran="mission"/g) || []).length === 1 && /data-ecran="mission" data-arg="riveGreniers"/.test(page) && (page.match(/class="mission fermee"/g) || []).length === 2
     && /Le camp d’en face Gagne d’abord la mission 1/.test(t) && /Ce que le camp gardait Gagne d’abord la mission 2/.test(t));
@@ -305,9 +305,9 @@ console.log('\n--- Les écrans ---');
   poser(r.profil);
   ouvrirProgression('defis');
   page = noeud.innerHTML;
-  check('la campagne finie : trois missions à rejouer, le titre coché, et la tuile revient au défi du jour',
+  check('le prologue fini : trois missions à rejouer, le titre coché, et la tuile annonce la première histoire',
     (page.match(/class="mission gagnee"/g) || []).length === 3 && /<li class="fait"><i class="pleine">[\s\S]*?Chapitre fini/.test(page) && /class="campagne-compte">[\s\S]*?<\/svg> 5\/9<\/span>/.test(page)
-    && /<b>Campagne et défis<\/b><small>Aujourd’hui : /.test(htmlBandeau(r.profil)));
+    && /<b>Campagne et défis<\/b><small>Mission 1 : Le phare éteint<\/small>/.test(htmlBandeau(r.profil)));
   ouvrirProgression('collection', 'campagne');
   check('la collection « La Campagne » dit d’où viennent ses pièces, et renvoie à la campagne', /Les pièces de la campagne : un chapitre fini donne un mot de titre, toutes ses étoiles donnent sa suite\./.test(texte(noeud.innerHTML)) && /data-ecran="defis"/.test(noeud.innerHTML));
 }
@@ -354,7 +354,7 @@ console.log('\n--- Dans les autres langues ---');
   const francais = /Chapitre|Mission \d+ : |Gagne d’abord|Récolte|Raser|greniers|maraudeurs|Prêtresse|Solariens|Découvreur|de la Rive|Tu gagnes/;
 
   const en = ailleurs('en');
-  check('en anglais : l’écran, le chapitre, ses missions et ce qu’il donne', en.langue === 'en' && /^Campaign and challenges /.test(en.defis) && en.defis.includes('Chapter 1 · The Far Shore') && en.defis.includes('Landfall The granaries are empty. Fill them despite the raiders.')
+  check('en anglais : l’écran, le chapitre, ses missions et ce qu’il donne', en.langue === 'en' && /^Campaign and challenges /.test(en.defis) && en.defis.includes('Prologue · The Far Shore') && en.defis.includes('Landfall The granaries are empty. Fill them despite the raiders.')
     && en.defis.includes('The Camp Across the Way Win mission 1 first') && en.defis.includes('What the Camp Was Guarding Win mission 2 first')
     && en.defis.includes('Chapter complete: the title “Pathfinder”') && en.defis.includes('All 9 stars: the title “Far Shore …”'), en.defis.slice(0, 500));
   check('… la tuile de l’accueil et l’écran d’une mission : la prêtresse raconte, en anglais', en.tuile.includes('Campaign and challenges Mission 1: Landfall')
@@ -368,7 +368,7 @@ console.log('\n--- Dans les autres langues ---');
   check('… rien n’est resté en français, rien sans traduction', ![en.defis, en.mission, en.tuile, ...en.buts, ...en.consignes, ...en.recits, ...en.fins].some((t) => francais.test(t)) && en.sans.length === 0, en.sans.slice(0, 3).join(' | '));
 
   const es = ailleurs('es');
-  check('en espagnol : l’écran, le chapitre, ses missions et ce qu’il donne', es.langue === 'es' && /^Campaña y desafíos /.test(es.defis) && es.defis.includes('Capítulo 1 · La orilla de enfrente') && es.defis.includes('Pie a tierra Los graneros están vacíos. Llénalos a pesar de los saqueadores.')
+  check('en espagnol : l’écran, le chapitre, ses missions et ce qu’il donne', es.langue === 'es' && /^Campaña y desafíos /.test(es.defis) && es.defis.includes('Prólogo · La orilla de enfrente') && es.defis.includes('Pie a tierra Los graneros están vacíos. Llénalos a pesar de los saqueadores.')
     && es.defis.includes('El campamento de enfrente Gana primero la misión 1') && es.defis.includes('Capítulo terminado: el título «Descubridor»') && es.defis.includes('Sus 9 estrellas: el título «… de la Orilla»'), es.defis.slice(0, 500));
   check('… la tuile de l’accueil et l’écran d’une mission', es.tuile.includes('Campaña y desafíos Misión 1: Pie a tierra')
     && /^Misión 1 · Pie a tierra Sacerdotisa Cruzamos de noche, y la tierra de enfrente es buena\. Pero nuestros graneros están vacíos, y los Solarianos ya rondan\. Llénalos antes de que vuelvan en gran número\./.test(es.mission), es.mission.slice(0, 300));

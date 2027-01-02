@@ -14,8 +14,9 @@ import {
   lireProgression, ecrireProgression, quandLaProgressionSEcrit,
 } from './save.js';
 import { brancher as brancherRangementDurable, hoteDeLApplication } from './rangement-durable.js';
-import { appliquerResultat, reglagesDePartie, issueDePartie, formatConseille, debutant, prochainPalier, prendreCoffreDeRecrue, prochainPalierDeSaison, joursRestants, appliquerScenario, scenarioOuvert, compterPourLAdversaire } from './progression.js';
-import { scenarioDe, optionsDeScenario, etoilesDe, consigneDe } from './scenarios.js';
+import { appliquerResultat, reglagesDePartie, issueDePartie, formatConseille, debutant, prochainPalier, prendreCoffreDeRecrue, prochainPalierDeSaison, joursRestants, appliquerScenario, histoiresFinies, scenarioOuvert, compterPourLAdversaire } from './progression.js';
+import { scenarioDe, optionsDeScenario, etoilesDe, consigneDe, CHAPITRES } from './scenarios.js';
+import { Recit } from './recit.js';
 import { htmlFinDeScenario, titreDeScenario } from './defis-ecrans.js';
 import { hoteDesRappels, lireReglages as lireRappels, ecrireReglages as ecrireRappels, fautIlDemander, quitterLeJeu, revenirAuJeu, SORTES as SORTES_DE_RAPPELS } from './rappels.js';
 import { hoteDesAvis, demanderUnAvis } from './avis.js';
@@ -278,13 +279,16 @@ class Game {
     if (!repris && !this.tutoriel && !this.scenario) this.ui.toast(txt`Affectez vos ${this.ouvrier(2)} : touchez-les, puis touchez un arbre, un buisson ou un filon.`);
     if (!repris && this.world.bacASable) this.ui.toast(txt('Bac à sable : personne en face, tous les âges ouverts, des réserves pleines. Bâtissez !'), 'good');
     // (Un scénario dit d'abord ce qu'il attend du joueur.)
-    if (!repris && this.scenario) this.ui.toast(consigneDe(this.scenario.def, this.world.players[this.world.humanIndex].civ), 'warn');
+    if (!repris && this.scenario && !this.scenario.def.etapes) this.ui.toast(consigneDe(this.scenario.def, this.world.players[this.world.humanIndex].civ), 'warn');
     if (!repris && this.world.rival) {
       const r = ficheDuRival(this.world.rival);
       this.ui.toast(txt`En face : ${nomDuRival(this.world.rival)} (ordinateur). « ${r.phrase} »`, 'warn');
     }
     if (!repris && this.world.essai) this.ui.toast(txt`Partie d’essai : ${ESSAI_NOMBRE} ${nomDe(this.world.essai, this.civ, ESSAI_NOMBRE)} t’attendent près de ton centre.`, 'good');
     if (this.tutoriel) this.installerLeGuide();
+    // Mission d'histoire (js/recit.js) : ses petites scènes, la première dès l'ouverture.
+    this.recit = this.scenario && this.scenario.def.etapes ? new Recit(this) : null;
+    if (this.recit && !repris) this.recit.jouer('debut');
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
   }
@@ -461,7 +465,7 @@ class Game {
     }
     for (const fx of this.world.effects) {
       if (fx.kind !== 'cadavre') continue;
-      const civ = this.world.players[fx.joueur]?.civ;
+      const civ = fx.civ || this.world.players[fx.joueur]?.civ;
       couples.set(`${fx.type}|${civ}`, [fx.type, civ]);
     }
     for (const { type, camp } of this.world.ossements.tas) couples.set(`${type}|${this.world.players[camp]?.civ}`, [type, this.world.players[camp]?.civ]);
@@ -470,6 +474,8 @@ class Game {
       const civ = this.world.players[this.scenario.ennemi].civ;
       for (const type of this.scenario.aVenir()) couples.set(`${type}|${civ}`, [type, civ]);
     }
+    // (Une petite scène se joue : ses acteurs, de quelque peuple qu'ils soient.)
+    if (this.recit && this.recit.enCours) for (const [type, civ] of this.recit.scene.troupes()) couples.set(`${type}|${civ}`, [type, civ]);
     return [...couples.values()];
   }
 
@@ -550,6 +556,7 @@ class Game {
     if (!this.running) return;
     const realDt = Math.min(0.25, (now - this.lastFrame) / 1000), ecoule = now - this.lastFrame;
     this.lastFrame = now;
+    if (this.recit && this.recit.enCours) { this.imageDuRecit(now, realDt); requestAnimationFrame(this.loop); return; }
 
     if (this.enLigne) {
       const debut = performance.now();
@@ -601,6 +608,25 @@ class Game {
     this.musique.suivre();
     gardienDeLImage.image(now);
     requestAnimationFrame(this.loop);
+  }
+
+  /** Une petite scène se joue (js/recit.js) : la partie attend, arrêtée, et rien ne s'y commande. */
+  imageDuRecit(now, realDt) {
+    if (now >= this.prochaineVeille) { this.prochaineVeille = now + 1000; this.veiller(now); }
+    if (!this.masquee) {
+      this.sansImage = 0; this.vueDessinee = '';
+      this.recit.image(realDt, () => {
+        try { this.renderer.render(realDt); } catch (erreur) { if (!this.erreurDessin) { this.erreurDessin = true; console.error('Dessin interrompu :', erreur); } }
+      });
+    }
+    this.musique.suivre();
+    gardienDeLImage.image(now);
+  }
+
+  /** Le carton d'ouverture : la campagne, puis la mission. */
+  titreDuRecit() {
+    const { def } = this.scenario, chapitre = CHAPITRES[def.chapitre];
+    return { dessus: chapitre ? txt(chapitre.nom) : '', nom: txt(def.nom) };
   }
 
   processEvents() {
@@ -701,10 +727,22 @@ class Game {
           this.audio.play('alert');
           this.foyers.signaler(event.x, event.y);
           this.lastAttackPoint = { x: event.x, y: event.y };
-          this.ui.toast(event.etape === 'entre' ? txt`Monstre en vue : ${event.nom}`
+          this.ui.toast(event.etape === 'entre' ? (event.nomme ? txt`${event.nom} entre dans la bataille` : txt`Monstre en vue : ${event.nom}`)
             : event.etape === 'renforts' ? txt`${event.nom} : des renforts lui arrivent`
               : txt`${event.nom} : la rage ! Ses coups pleuvent plus vite`, 'error', () => this.voirAttaque());
           this.vibrate([18, 60, 18]);
+          break;
+        // Mission d'histoire : une étape de plus — la scène qui l'ouvre, puis la nouvelle consigne.
+        case 'etape':
+          this.ui.neufObjectif();
+          if (this.recit) this.recit.jouer(event.numero);
+          break;
+        // … et le sort de son héros.
+        case 'heros':
+          if (event.etape === 'tombe') {
+            this.audio.play('alert');
+            this.ui.toast(txt`${txt(event.nom)} est à terre : retour à la base dans ${event.dans} secondes`, 'error');
+          } else this.ui.toast(txt`${txt(event.nom)} reprend la tête des troupes`, 'good', () => this.camera.centerOn(event.x, event.y));
           break;
         case 'gameOver':
           this.musique.mettre('silence');   // la place au jingle de fin
@@ -718,7 +756,13 @@ class Game {
           // difficulté est celle de la ligue, elle fausserait les records.
           // Une partie de scénario a ses étoiles et son record à elle (js/progression.js, appliquerScenario).
           if (this.enLigne) this.ui.showGameOver(event.result, null, this.salle ? this.salle.htmlDeFin(this) : '');   // (entre joueurs : ni palmarès, ni classement, ni adversaire qui s'adapte)
-          else if (this.scenario) this.ui.showGameOver(event.result, null, this.compterScenario(event.result));
+          else if (this.scenario) {
+            // (La mission est comptée d'abord : la petite scène de la fin peut se couper sans rien perdre.)
+            const bloc = this.compterScenario(event.result), dernier = () => this.ui.showGameOver(event.result, null, bloc);
+            // (Les huit histoires finies, les huit peuples se retrouvent autour du feu.)
+            const finir = () => { if (!(this.epilogue && this.recit.jouer('epilogue', dernier, 'astEtoile'))) dernier(); };
+            if (!(event.result.victory && this.recit && this.recit.jouer('fin', finir))) finir();
+          }
           else if (this.classee) this.ui.showGameOver(event.result, null, this.compterPartieClassee(event.result));
           // Une partie d'essai (trois soldats offerts au départ) ne compte pas non plus au palmarès.
           else if (this.tutoriel) this.ui.showGameOver(event.result, null, `<p class="fin-note">${txt('Partie guidée : elle ne compte ni au classement ni au palmarès.')}</p>`);
@@ -793,11 +837,12 @@ class Game {
     const s = this.scenario, def = s.def;
     const bilan = s.bilan(result);
     const record = def.record === 'vague' ? bilan.vague : def.record === 'temps' && bilan.victoire ? bilan.temps : 0;
-    const r = appliquerScenario(lireProgression(), {
+    const avant = lireProgression(), r = appliquerScenario(avant, {
       scenario: s.ref.id, jour: s.ref.jour || jourLocal(), jourDIci: jourLocal(),
       etoiles: etoilesDe(def, bilan), record, sens: def.record === 'temps' ? 'bas' : 'haut',
     });
     ecrireProgression(r.profil);
+    this.epilogue = bilan.victoire && histoiresFinies(r.profil) && (s.ref.id === 'astEtoile' || !histoiresFinies(avant));
     // (Un défi contre l'ordinateur : il s'y adapte, comme ailleurs. Des vagues écrites d'avance, non.)
     const adaptation = def.adversaire === 'aucun' ? '' : this.compterPourLAdversaire(result);
     return htmlFinDeScenario(def, bilan, r.evenements, r.profil, this.world.players[this.world.humanIndex].civ) + adaptation;
@@ -2085,7 +2130,7 @@ class Game {
   }
 
   togglePause() {
-    if (this.world.gameOver) return;
+    if (this.world.gameOver || (this.recit && this.recit.enCours)) return;
     this.paused = !this.paused;
     if (this.paused) this.ui.showPause(this.motDePause); else { this.motDePause = null; this.ui.hideModal(); }
   }
@@ -2214,6 +2259,7 @@ class Game {
     this.ecouteurs.abort();
     this.running = false;
     this.rendreLeReseau?.();
+    if (this.recit) this.recit.fermer();
     this.camera.tour = null;
     this.jeterVue360();
     this.renderer.viderTroncons();   // le sol de cette partie ne servira plus : sa mémoire tout de suite
@@ -2403,6 +2449,17 @@ function dessinerUneCarte(carte) {
     } catch (erreur) { console.error('Atelier :', erreur); fermerLAtelier(); document.getElementById('atelier')?.remove(); showStartScreen(); }
   });
 }
+
+/** Pour les essais (test/histoire.test.mjs) : une mission d'histoire, ouverte sur la petite scène de ce moment-là. */
+window.__essaiScenario = (ref, moment = 'debut') => {
+  if (currentGame) currentGame.destroy();
+  startGame(partieDeScenario(ref));
+  const suite = () => {
+    if (!currentGame) { setTimeout(suite, 50); return; }
+    if (moment !== 'debut') { currentGame.recit.fermer(); currentGame.recit.jouer(moment); }
+  };
+  suite();
+};
 
 /** Le jeu vient de compléter la carte ouverte (« Ajouter de quoi commencer ») : l'atelier la rouvre telle qu'elle est devenue. */
 function carteCompletee(carte) { if (atelier) atelier.rouvrir(carte); }

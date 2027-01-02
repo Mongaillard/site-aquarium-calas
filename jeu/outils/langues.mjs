@@ -148,6 +148,7 @@ export async function recenser() {
   (await import('../js/sprites.js')).textesATraduire((objet, champ) => noter(objet[champ], 'js/sprites.js (tables)'));
   (await import('../js/rivaux.js')).textesATraduire((objet, champ) => noter(objet[champ], 'js/rivaux.js (tables)'));
   (await import('../js/scenarios.js')).textesATraduire((objet, champ) => noter(objet[champ], 'js/scenarios.js (tables)'));
+  for (const nom of ['histoire', 'histoire-scenes']) (await import(`../js/${nom}.js`)).textesATraduire((objet, champ) => noter(objet[champ], `js/${nom}.js (tables)`));
   (await import('../js/collections-config.js')).textesATraduire((objet, champ) => noter(objet[champ], 'js/collections-config.js (tables)'));
   (await import('../js/progression-config.js')).textesATraduire((objet, champ) => noter(objet[champ], 'js/progression-config.js (tables)'));
   (await import('../js/fiches-troupes.js')).textesATraduire((objet, champ) => noter(objet[champ], 'js/fiches-troupes.js (tables)'));

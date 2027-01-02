@@ -145,13 +145,22 @@ export const PROGRESSION = figer(traduire({
   // --- La campagne (js/scenarios.js, CHAPITRES) ------------------------------------
   //  Ses chapitres, dans l'ordre, et les missions de chacun, dans l'ordre : une mission
   //  s'ouvre quand la précédente est gagnée (sa première étoile) ; la première d'un
-  //  chapitre, quand le chapitre d'avant est fini. Ses étoiles se paient comme celles
+  //  chapitre, quand le chapitre d'avant est fini — ou tout de suite s'il est `libre` :
+  //  les huit campagnes d'histoire (js/histoire.js), une par peuple. Ses étoiles se paient comme celles
   //  des autres scénarios (defis.points). `pieces` : ce que le chapitre donne en plus,
   //  une fois, de l'apparence — `fini` : ses missions toutes gagnées ; `etoiles` : toutes
   //  leurs étoiles. Rien de la campagne ne se vend.
   campagne: {
     chapitres: [
       { id: 'rive', missions: ['riveGreniers', 'riveCamp', 'riveGardien'], pieces: { fini: 'campagne.grade', etoiles: 'campagne.epithete' } },
+      { id: 'atlante', libre: true, missions: ['atlPhare', 'atlMarais', 'atlHydre'], pieces: { fini: 'campagne.atlante-grade', etoiles: 'campagne.atlante-epithete' } },
+      { id: 'solarien', libre: true, missions: ['solTombeaux', 'solCaravane', 'solSphinx'], pieces: { fini: 'campagne.solarien-grade', etoiles: 'campagne.solarien-epithete' } },
+      { id: 'orque', libre: true, missions: ['gorCasserole', 'gorPillage', 'gorTroll'], pieces: { fini: 'campagne.orque-grade', etoiles: 'campagne.orque-epithete' } },
+      { id: 'boreen', libre: true, missions: ['borBois', 'borGeant', 'borTraversee'], pieces: { fini: 'campagne.boreen-grade', etoiles: 'campagne.boreen-epithete' } },
+      { id: 'samourai', libre: true, missions: ['kazVoiles', 'kazNinja', 'kazDuel'], pieces: { fini: 'campagne.samourai-grade', etoiles: 'campagne.samourai-epithete' } },
+      { id: 'ocelan', libre: true, missions: ['oceEtoiles', 'oceJungle', 'oceSerpent'], pieces: { fini: 'campagne.ocelan-grade', etoiles: 'campagne.ocelan-epithete' } },
+      { id: 'mort', libre: true, missions: ['morReveil', 'morPont', 'morTour'], pieces: { fini: 'campagne.mort-grade', etoiles: 'campagne.mort-epithete' } },
+      { id: 'mage', libre: true, missions: ['astEleve', 'astTour', 'astEtoile'], pieces: { fini: 'campagne.mage-grade', etoiles: 'campagne.mage-epithete' } },
     ],
   },
 

@@ -356,6 +356,7 @@ export class World {
         return;
       }
       if (this.bacASable && index !== this.humanIndex) return;   // (au bac à sable, la place d'en face reste vide)
+      if (scenario && scenario.sansBase && index === this.humanIndex) return;   // (une mission sans base : voir Scenario.poserLHistoire)
       const tc = this.spawnBuilding(index, 'towncenter', start.tx - 1, start.ty - 1, true);
       const spawn = tc.spawnPoint();
       for (let i = 0; i < villagers; i++) {
@@ -376,6 +377,7 @@ export class World {
     });
     // Un ordinateur par place qui lui est confiée (à deux camps : la place 1, comme toujours).
     this.places.forEach((place, i) => { if (place.controle === 'ordinateur') this.addAI(i); });
+    if (scenario && scenario.etapes) this.scenario.poserLHistoire();
     this.spawnHerds();
     this.recomputePopulation();
   }

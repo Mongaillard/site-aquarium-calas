@@ -317,4 +317,11 @@ export default {
   "Fougères et lianes poussent 25 secondes où vous touchez, près des vôtres : l’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf juste après chacun de leurs coups": "Helechos y lianas crecen 25 segundos donde tocas, cerca de los tuyos: el enemigo ya no ve a tus tropas ni puede apuntarles, salvo justo después de cada uno de sus golpes",
   "Touchez les soldats à cacher": "Toca a los soldados que quieres ocultar",
   "Les lianes poussent : {0} %. La Jungle se prépare toute seule": "Las lianas crecen: {0}%. La Selva se prepara sola",
+
+  // --- La fin d'une mission ---
+  "Mission accomplie, en {0}": "Misión cumplida, en {0}",
+  "{0} est à terre, après {1}": "{0} ha caído, tras {1}",
+  "Ce qu’il fallait protéger est tombé, après {0}": "Ha caído lo que había que proteger, tras {0}",
+  "Le convoi est perdu, après {0}": "El convoy se ha perdido, tras {0}",
+  "Temps écoulé, après {0}": "Se acabó el tiempo, tras {0}",
 };

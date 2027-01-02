@@ -10,8 +10,9 @@ import progression from './es/progression.js';
 import collections from './es/collections.js';
 import partie from './es/partie.js';
 import enligne from './es/enligne.js';
+import histoire from './es/histoire.js';
 
 /** Les cahiers, par nom (pour les essais). */
-export const CAHIERS = { reglages, accueil, fiches, ecran, progression, collections, partie, enligne };
+export const CAHIERS = { reglages, accueil, fiches, ecran, progression, collections, partie, enligne, histoire };
 
 export default Object.assign({}, ...Object.values(CAHIERS));

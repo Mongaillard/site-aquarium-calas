@@ -360,7 +360,6 @@ export default {
   "Ton record : {0}": "Your best: {0}",
   "Rejouer": "Play again",
   "Campagne et défis": "Campaign and challenges",
-  "Chapitre {0} · {1}": "Chapter {0} · {1}",
   "Mission {0} · {1}": "Mission {0} · {1}",
   "Mission {0} : {1}": "Mission {0}: {1}",
   "Gagne d’abord la mission {0}": "Win mission {0} first",
@@ -568,4 +567,20 @@ export default {
   "Des pétales protègent l’ennemi : un de vos tirs sur quatre s’y perd. Attirez-le dehors": "Petals shield the enemy: every fourth shot of yours is lost in them. Lure them out",
   "La Jungle est prête : touchez son bouton, puis les soldats à cacher": "The Jungle is ready: tap its button, then the soldiers to hide",
   "La jungle pousse : vos soldats n’y voient plus l’ennemi. Reculez, il se montre dès qu’il frappe": "The jungle is growing: your soldiers can’t see the enemy inside. Fall back; they show themselves when they strike",
+
+  // --- Les histoires des huit peuples (leurs textes : le cahier « histoire ») ---
+  "Les missions": "Missions",
+  "Prologue · {0}": "Prologue · {0}",
+  "Mission {0} sur {1}": "Mission {0} of {1}",
+  "À découvrir": "New",
+  "La Nuit des huit feux": "The Night of Eight Fires",
+  "Une nuit d’hiver, les huit feux sacrés se sont éteints d’un coup. Chaque peuple accuse son voisin. Vis l’histoire de chacun : commence par qui tu veux.": "One winter night, the eight sacred fires went out all at once. Every people blames its neighbour. Live each one’s story: start with whoever you like.",
+  "L’histoire d’un autre peuple": "Another people’s story",
+  "{0} entre dans la bataille": "{0} joins the battle",
+  "{0} est à terre : retour à la base dans {1} secondes": "{0} is down: back at the base in {1} seconds",
+  "{0} reprend la tête des troupes": "{0} leads the troops again",
+  "Réussir la mission": "Complete the mission",
+  "Finir avec {0} au moins à moitié de sa vie": "Finish with {0} on at least half health",
+  "Gagner sans que {0} tombe une seule fois": "Win without {0} falling once",
+  "Passer": "Skip",
 };

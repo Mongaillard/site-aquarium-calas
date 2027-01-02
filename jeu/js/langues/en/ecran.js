@@ -317,4 +317,11 @@ export default {
   "Fougères et lianes poussent 25 secondes où vous touchez, près des vôtres : l’ennemi n’y voit plus vos troupes et ne peut plus les viser, sauf juste après chacun de leurs coups": "Ferns and vines grow for 25 seconds where you tap, near your own: the enemy can no longer see or target your troops inside, except right after each of their attacks",
   "Touchez les soldats à cacher": "Tap the soldiers to hide",
   "Les lianes poussent : {0} %. La Jungle se prépare toute seule": "The vines are growing: {0}%. The Jungle builds up on its own",
+
+  // --- La fin d'une mission ---
+  "Mission accomplie, en {0}": "Mission accomplished, in {0}",
+  "{0} est à terre, après {1}": "{0} has fallen, after {1}",
+  "Ce qu’il fallait protéger est tombé, après {0}": "What you had to protect has fallen, after {0}",
+  "Le convoi est perdu, après {0}": "The convoy is lost, after {0}",
+  "Temps écoulé, après {0}": "Time’s up, after {0}",
 };

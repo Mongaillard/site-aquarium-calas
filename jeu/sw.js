@@ -1,5 +1,5 @@
 // Service worker : le jeu reste jouable hors ligne une fois chargé.
-const CACHE = 'age-empires-mobile-v142';
+const CACHE = 'age-empires-mobile-v143';
 // La musique (js/musique.js) : trois morceaux lourds. Ils ne sont pas pris à
 // l'installation mais à la première écoute, et gardés à part : une mise à jour du jeu ne les fait pas retélécharger.
 const MUSIQUE = 'aem-musique';
@@ -94,6 +94,12 @@ const ASSETS = [
   './js/rivaux.js',
   './js/adversaire.js',
   './js/scenarios.js',
+  // Les histoires des huit peuples : leurs missions, leurs scènes, et ce qui les joue.
+  './js/histoire.js',
+  './js/histoire-scenes.js',
+  './js/scenes.js',
+  './js/scenes-ecran.js',
+  './js/recit.js',
   './js/defis-ecrans.js',
   './js/carte-dessinee.js',
   './js/pinceau.js',
@@ -132,6 +138,7 @@ const ASSETS = [
   './js/langues/en/collections.js',
   './js/langues/en/partie.js',
   './js/langues/en/enligne.js',
+  './js/langues/en/histoire.js',
   './js/langues/es/reglages.js',
   './js/langues/es/accueil.js',
   './js/langues/es/fiches.js',
@@ -140,6 +147,7 @@ const ASSETS = [
   './js/langues/es/collections.js',
   './js/langues/es/partie.js',
   './js/langues/es/enligne.js',
+  './js/langues/es/histoire.js',
   './js/langues/es.js',
   './js/langues/de/reglages.js',
   './js/langues/de/accueil.js',
@@ -173,6 +181,7 @@ const ASSETS = [
   './css/collections.css',
   './css/guide.css',
   './css/defis.css',
+  './css/scenes.css',
   './css/atelier.css',
   './css/en-ligne.css',
   './assets/atelier/outils.webp',

@@ -38,7 +38,7 @@ import { DEMI_PASSERELLE, hauteurDuPont, hauteurSurLaPlanche, plancheDeBois } fr
 import { Remparts360 } from './remparts360.js';
 import { morceau, partArrivee } from './reserve.js';
 import {
-  EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, imagesDePosition, pivotDe, positionImage, rangImage, RECOUVREMENT, TAILLE_DU_CHEF, TRONCON,
+  EMPREINTES, EMPREINTE_A_PIED, FOG_MARGE, DORE_DU_REPERE, FOYER, imagesDePosition, imagesDuFoyer, pivotDe, positionImage, rangImage, RECOUVREMENT, grandeurDe, TRONCON,
   SOUS_TERRE,
 } from './render.js';
 import { alea, capMontre, SILLAGE_DUREE, suivreSillage } from './rendu-mer.js';
@@ -647,15 +647,15 @@ export class Vue360 {
 
   majDecor() {
     const { rendu } = this, atlas = rendu.decorActif ? spriteDe(rendu.paysage.decor) : null;
-    if (!atlas || !atlas.pret || (this.solVu === rendu.sol && this.lotDecor)) return;
-    this.solVu = rendu.sol;
+    if (!atlas || !atlas.pret || (this.solVu === rendu.sol && this.scenePlantee === rendu.placeDeScene && this.lotDecor)) return;
+    this.solVu = rendu.sol; this.scenePlantee = rendu.placeDeScene;
     const source = atlas.variantes.bleu, W = source.width, H = source.height, decor = rendu.decorCarte();
     if (!this.lotDecor) { this.lotDecor = this.dresses(source, 0.45); this.lotDecor.fixe = true; }
     const l = this.lotDecor;
     l.vider();
     for (const lignes of [decor.debout, decor.cuits]) for (const ligne of lignes) for (const d of ligne) {
       const p = d.piece, e = ECHELLE_DECOR * d.echelle / TILE;
-      if (d.cache || A_PLAT.has(p.classe)) continue;
+      if (d.cache || A_PLAT.has(p.classe) || rendu.surLesPlanches(d)) continue;
       l.poser(d.x / TILE, 0, d.y / TILE, 1, p.x / W, p.y / H, p.w / W, p.h / H, -p.ax * e, p.ay * e, p.w * e, p.h * e);
     }
     l.envoyer();
@@ -1062,7 +1062,7 @@ export class Vue360 {
   /** L'emprise au sol d'une troupe, en long et en large. */
   empreinte(u) {
     if (u.def.naval) return [u.def.longueur * 0.53, u.radius * TAILLE_NAVIRES * 1.12];
-    const [large, long] = EMPREINTES[u.def.class] || EMPREINTE_A_PIED, k = u.radius * TAILLE_TROUPES * (u.chef ? TAILLE_DU_CHEF : 1);
+    const [large, long] = EMPREINTES[u.def.class] || EMPREINTE_A_PIED, k = u.radius * TAILLE_TROUPES * grandeurDe(u);
     return [k * (large + long), k * large];
   }
 
@@ -1089,7 +1089,7 @@ export class Vue360 {
 
   majTroupe(u, anim) {
     const { rendu, monde } = this, sprite = spriteDe(u.aspect || u.type, u.player.civ), [a, b] = this.empreinte(u), x = u.x / TILE, z = u.y / TILE;
-    const grand = u.chef ? TAILLE_DU_CHEF : 1, e = u._os || (u._os = {});
+    const grand = grandeurDe(u), e = u._os || (u._os = {});
     let cap = u.facing, ombre = false;
     const harde = u.isAnimal ? this.troupeau(u.aspect) : null, corps = u.isAnimal ? null : this.troupe(nomDeTroupe(u.type, u.player.civ));
     if (harde) {
@@ -1113,7 +1113,7 @@ export class Vue360 {
       this.corpsDe(u, this.sourceDe(clip, u.playerIndex), clip, image, cap, x, z, grand);
     }
     if (!ombre) this.marquer(0, u.x + 3, u.y + 1, a * 1.25, b * 1.25, cap, [0.03, 0.05, 0.03], 0.46);
-    if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u) && !rendu.sousTerre(u)) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
+    if (!(u.isAnimal && u.playerIndex < 0) && !hauteurSurLaPlanche(u) && !rendu.sousTerre(u) && !u.acteur) this.marquer(1, u.x, u.y, a, b, cap, rvb(u.player.color.main), 1, 2.7 / b);
   }
 
   /** Le modèle d'une troupe vient d'arriver : l'image qu'on en montrait s'efface sur son corps, au lieu de sauter de l'une à l'autre. */
@@ -1205,7 +1205,7 @@ export class Vue360 {
     for (const fx of rendu.corpsATerre()) {
       const def = UNIT_TYPES[fx.type], x = fx.x / TILE, z = fx.y / TILE, { ecoule, force } = fx;
       if (def?.naval) { this.naufrage(fx.effet, def, ecoule); continue; }
-      const civ = monde.players[fx.joueur]?.civ, sprite = spriteDe(fx.type, civ), corps = this.troupe(nomDeTroupe(fx.type, civ));
+      const civ = fx.civ || monde.players[fx.joueur]?.civ, sprite = spriteDe(fx.type, civ), corps = this.troupe(nomDeTroupe(fx.type, civ));
       if (corps) { this.corpsTombe(fx, corps, sprite, x, z); continue; }
       if (!sprite || sprite.attente) continue;
       const clip = sprite.def.clips.mort, image = positionImage(clip, ecoule);
@@ -1224,6 +1224,17 @@ export class Vue360 {
     }
     rendu.pouvoirs.marques(this);
     rendu.ossements.marques(this);
+    // Mission d'histoire : le lieu qu'elle indique, et les feux sacrés, dressés face à nous.
+    const mission = monde.scenario && monde.scenario.def.etapes && !rendu.enScene ? monde.scenario.reperes() : [];
+    for (const l of mission) {
+      const r = l.rayon * TILE, k = 0.5 + 0.5 * Math.sin(rendu.horloge * 2.6);
+      this.marquer(4, l.x, l.y, r, r, 0, rvb(DORE_DU_REPERE), 0.1 + 0.07 * k);
+      this.marquer(2, l.x, l.y, r, r, 0, rvb(DORE_DU_REPERE), 0.95, 2.8 / r);
+    }
+    for (const f of rendu.feuxSacres()) {
+      const im = imagesDuFoyer(), i = im && (f.allume ? im.allume : im.eteint), l = i ? this.dresses(i) : null;
+      if (l && monde.fog.explored[Math.floor(f.y / TILE) * monde.map.w + Math.floor(f.x / TILE)]) { const w = FOYER.l, h = w * i.height / i.width; l.poser(f.x / TILE, 0, f.y / TILE, 1, 0, 0, 1, 1, -w * FOYER.px, h * FOYER.py, w, h); }
+    }
     const duree = monde.positions.length ? monde.mode.positions.prise * 20 : 0;
     for (const pos of monde.positions) {
       const c = rendu.couleurDePosition(pos.camp), r = monde.mode.positions.rayon * TILE, images = imagesDePosition(), im = images && (pos.camp === 0 ? images.bleu : pos.camp === 1 ? images.rouge : images.neutre);
@@ -1255,7 +1266,7 @@ export class Vue360 {
     let c = this.tombes.get(fx.effet);
     if (!c) {
       const u = this.vivants.find((v) => v.dead && v.x === fx.x && v.y === fx.y && v.type === fx.type && v.playerIndex === fx.joueur);
-      this.tombes.set(fx.effet, c = { e: u?._os || {}, cap: u?._vue3d ? u._vue3d.cap : fx.vue >= 0 ? Math.PI / 2 - fx.vue * DEMI_TOUR : fx.facing, taille: u?.chef ? TAILLE_DU_CHEF : 1 });
+      this.tombes.set(fx.effet, c = { e: u?._os || {}, cap: u?._vue3d ? u._vue3d.cap : fx.vue >= 0 ? Math.PI / 2 - fx.vue * DEMI_TOUR : fx.facing, taille: u ? grandeurDe(u) : 1 });
     }
     return c;
   }

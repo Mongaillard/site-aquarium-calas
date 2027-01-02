@@ -51,9 +51,10 @@ for (const s of Object.values(SCENARIOS)) {
   const c = SCENARIOS.hydre.chef;
   check('le monstre-chef : une Hydre de 2 000 points de vie, deux phases, huit minutes', c.type === 'hydra' && c.vie === 2000 && c.phases.length === 2 && c.phases[0].sous > c.phases[1].sous && SCENARIOS.hydre.but.avant === 480 && nomDuChef(SCENARIOS.hydre) === 'Hydre');
   const vus = []; textesATraduire((objet, champ) => vus.push(objet[champ]));
-  // (Un nom et un résumé par règle, par scénario et par chapitre de la campagne, le résumé du samedi, et le récit des missions — test/campagne.test.js.)
-  const recits = Object.values(SCENARIOS).reduce((n, s) => n + (s.recit ? s.recit.avant.length + s.recit.apres.length : 0), 0);
-  check('tous leurs textes se traduisent : noms, résumés et récits', vus.length === (Object.keys(REGLES).length + Object.keys(SCENARIOS).length + Object.keys(CHAPITRES).length) * 2 + 1 + recits && vus.every((t) => typeof t === 'string' && t.length > 3));
+  // (Un nom et un résumé par règle, par scénario et par chapitre de la campagne, le résumé du samedi, et le récit des missions — test/campagne.test.js. Les missions d'histoire ont leur cahier à elles : test/histoire.test.js.)
+  const miens = Object.values(SCENARIOS).filter((s) => !s.chapitre || s.chapitre === 'rive');
+  const recits = miens.reduce((n, s) => n + (s.recit ? s.recit.avant.length + s.recit.apres.length : 0), 0);
+  check('tous leurs textes se traduisent : noms, résumés et récits', vus.length === (Object.keys(REGLES).length + miens.length + 1) * 2 + 1 + recits && vus.every((t) => typeof t === 'string' && t.length > 3));
 }
 
 // --- Le défi du jour ---------------------------------------------------------------------------
@@ -256,7 +257,7 @@ console.log('--- Le branchement ---');
   check('l’accueil porte la tuile « Défis », qui ouvre l’écran', /htmlTuileDesDefis\(profil, jourLocal\(\)\)/.test(ecrans) && /data-ecran="defis"/.test(defis) && /\.\.\.ECRANS_DES_DEFIS/.test(ecrans));
   check('« Jouer » lance le scénario, et demande un second toucher quand une partie dort', /quandOnJoueUnScenario: lancerScenario/.test(main) && /if \(loadSave\(\) && !sur\) return 'confirmer';/.test(main) && /data-act="jouerScenario"/.test(defis));
   check('contre des vagues, les troupes du joueur jouent à leur niveau ; contre l’ordinateur, il a la force de la ligue', /reglagesDePartie\(lireProgression\(\), def\.adversaire === 'aucun' \? 'libre' : 'classe'\)/.test(main));
-  check('une partie de scénario ne compte ni au classement ni au palmarès : elle a ses étoiles', /if \(this\.scenario\) this\.ui\.showGameOver\(event\.result, null, this\.compterScenario\(event\.result\)\);/.test(main) && /classee: false, partieId: null/.test(main));
+  check('une partie de scénario ne compte ni au classement ni au palmarès : elle a ses étoiles', /else if \(this\.scenario\) \{\s*(\/\/.*\s*)?const bloc = this\.compterScenario\(event\.result\), dernier = \(\) => this\.ui\.showGameOver\(event\.result, null, bloc\);/.test(main) && /classee: false, partieId: null/.test(main));
   check('la partie annonce chaque vague et chaque humeur du monstre', /case 'vague':/.test(main) && /txt`Vague \$\{event\.numero\} sur \$\{event\.total\} en approche`/.test(main) && /case 'chef':/.test(main));
   check('« Rejouer » relance le même scénario', /if \(this\.scenario\) \{ startGame\(partieDeScenario\(this\.scenario\.ref\)\); return; \}/.test(main));
   check('l’écran de partie montre les vagues et la vie du monstre', /majScenario\(a\)/.test(ui) && lire('index.html').includes('id="scenario-box"') && lire('index.html').includes('id="chef-box"'));

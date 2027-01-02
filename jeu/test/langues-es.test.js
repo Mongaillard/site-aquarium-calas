@@ -1,4 +1,4 @@
-// Le jeu en espagnol (js/langues/es.js et ses huit cahiers js/langues/es/*.js) :
+// Le jeu en espagnol (js/langues/es.js et ses neuf cahiers js/langues/es/*.js) :
 // les cahiers couvrent tout ce que le jeu écrit, sans trou inventé ni balise
 // changée ; les accents, les ¿ ¡ et les guillemets sont ceux de l'espagnol ;
 // et une demi-douzaine d'écrans et de messages se lisent en espagnol, dans un
@@ -165,7 +165,8 @@ const CAHIERS = {
   progression: [['js/progression-ecrans.js', 'js/tournette.js', 'js/progression-config.js', 'js/progression.js', 'js/achats.js', 'js/edition.js', 'js/rangement-durable.js'], ['js/progression-config.js:textesATraduire']],
   collections: [['js/collections-ecrans.js', 'js/blason.js', 'js/teintures.js', 'js/collections-config.js'], ['js/collections-config.js:textesATraduire']],
   enligne: [['js/en-ligne-ecrans.js', 'js/partie-en-ligne.js'], []],
-  partie: [['js/main.js', 'js/game.js', 'js/remparts.js', 'js/transport.js', 'js/parts.js', 'js/save.js', 'js/ai.js', 'js/sprites.js', 'js/modele3d.js', 'js/reserve.js', 'js/ordres.js', 'js/render.js', 'js/guide.js', 'js/guide-ecran.js', 'js/rappels.js', 'js/rivaux.js', 'js/scenarios.js', 'js/defis-ecrans.js', 'js/cartes-ecrans.js', 'js/atelier.js'], ['js/sprites.js:textesATraduire', 'js/rivaux.js:textesATraduire', 'js/scenarios.js:textesATraduire']],
+  partie: [['js/main.js', 'js/game.js', 'js/remparts.js', 'js/transport.js', 'js/parts.js', 'js/save.js', 'js/ai.js', 'js/sprites.js', 'js/modele3d.js', 'js/reserve.js', 'js/ordres.js', 'js/render.js', 'js/guide.js', 'js/guide-ecran.js', 'js/rappels.js', 'js/rivaux.js', 'js/scenarios.js', 'js/defis-ecrans.js', 'js/cartes-ecrans.js', 'js/atelier.js', 'js/recit.js', 'js/scenes-ecran.js'], ['js/sprites.js:textesATraduire', 'js/rivaux.js:textesATraduire', 'js/scenarios.js:textesATraduire']],
+  histoire: [['js/histoire.js', 'js/histoire-scenes.js'], ['js/histoire.js:textesATraduire', 'js/histoire-scenes.js:textesATraduire']],
 };
 for (const [nom, [fichiers, tables]] of Object.entries(CAHIERS)) {
   const r = await verifierCahier('es', nom, fichiers, tables);
@@ -177,7 +178,7 @@ const etat = await etatDe('es', source);
 check(`tout le jeu est traduit : ${etat.traduites} textes sur ${etat.total}, et aucune traduction ne reste sans emploi`, etat.manquantes.length === 0 && etat.orphelines.length === 0 && etat.total >= 1190,
   [...etat.manquantes, ...etat.orphelines].slice(0, 3).join(' | '));
 const { CAHIERS: cahiers, default: dictionnaire } = await import('../js/langues/es.js');
-check('les huit cahiers sont assemblés', egal(Object.keys(cahiers), ['reglages', 'accueil', 'fiches', 'ecran', 'progression', 'collections', 'partie', 'enligne']));
+check('les neuf cahiers sont assemblés', egal(Object.keys(cahiers), ['reglages', 'accueil', 'fiches', 'ecran', 'progression', 'collections', 'partie', 'enligne', 'histoire']));
 
 const traductions = Object.entries(dictionnaire).flatMap(([cle, v]) => (typeof v === 'string' ? [[cle, v]] : Object.values(v).map((forme) => [cle, forme])));
 const sansHtml = (t) => t.replace(/<[^>]+>/g, '');
@@ -190,9 +191,13 @@ const restesFrancais = mal((cle, v) => /[ÀÂÇÈÊËÎÏÔÙÛÜŒœ]|[èêçù
 check('aucune lettre française dans une traduction (è ê ç ù û î ô œ)', restesFrancais.length === 0, restesFrancais.slice(0, 3).join(' | '));
 const anglais = mal((cle, v) => /(?<!\p{L})(the|and|your|you|of|with|for|is|are)(?!\p{L})/iu.test(sansHtml(v).replace(/\{[^}]*\}/g, '')) && !/Cinzel|Alegreya|Project|KayKit|Minstrel|Harvest|Determined|Pursuit/.test(v));
 check('aucun mot anglais resté au milieu d’une traduction', anglais.length === 0, anglais.slice(0, 3).join(' | '));
-const vous = mal((cle, v) => /\b(vosotros|vuestr[oa]s?|usted(es)?|vos)\b/i.test(sansHtml(v)));
+// (Les personnages des scènes, eux, se parlent entre eux : ils disent « vosotros », et « vos » à un vieux maître.)
+const repliques = new Set(); (await import('../js/histoire-scenes.js')).textesATraduire((objet, champ) => repliques.add(objet[champ]));
+const vous = mal((cle, v) => !repliques.has(cle) && /\b(vosotros|vuestr[oa]s?|usted(es)?|vos)\b/i.test(sansHtml(v)));
 check('on tutoie le joueur (tú) : ni « vosotros », ni « vuestro », ni « usted »', vous.length === 0, vous.slice(0, 3).join(' | '));
-const identiques = traductions.filter(([cle, v]) => cle === v && !/^(Atlantes|Gorvaks|\{0\} gorvak|Fellah|Sphinx|Ninja|Dojo|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
+const personnages = new Set(Object.values((await import('../js/histoire-scenes.js')).PERSONNAGES).map((p) => p.nom));
+for (const m of Object.values((await import('../js/histoire.js')).MISSIONS)) if (m.heros) personnages.add(m.heros.nom);
+const identiques = traductions.filter(([cle, v]) => cle === v && !personnages.has(cle) && !/^(…|Un fellah|Un ninja|Atlantes|Gorvaks|\{0\} gorvak|Fellah|Sphinx|Ninja|Dojo|Normal|Blitz|Grande|Atlante|Libre|Libre · \{0\}|Adv\.|\{0\} €|\{0\} h|\{0\} min|Cristal|En \{0\}|Total|Niv\. \{0\}|\{grade\} \{épithète\}|… \{0\}|« »)$/.test(cle)).map(([cle]) => cle);
 check('pas de phrase restée en français par oubli : une traduction n’est jamais égale à sa clé (sauf les noms qui ne changent pas)', identiques.length === 0, identiques.slice(0, 3).join(' | '));
 const emblèmes = Object.values(PIECES).filter((p) => p.genre === 'embleme').map((p) => dictionnaire[p.nom]);
 check(`deux emblèmes ne portent jamais le même nom espagnol (${emblèmes.length} emblèmes)`, new Set(emblèmes).size === emblèmes.length);

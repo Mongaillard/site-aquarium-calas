@@ -282,7 +282,7 @@ export class RenduPouvoirs {
     for (const [u, c] of this.ardents()) vue.marquer(0, u.x, u.y, u.radius * 1.9, u.radius * 1.9, 0, cl(c), 0.55 + 0.15 * Math.sin(t * 7 + u.id));
     const im = w.pouvoirs.puits.length ? imageDuPuits() : null, l = im ? vue.dresses(im) : null, c = PUITS.cote;
     for (const p of w.pouvoirs.puits) {
-      if (!vue.connu(p.tx, p.ty) || !vue.dansLeCadre(p.x / TILE, 0.3, p.y / TILE, 2)) continue;
+      if (!vue.connu(p.tx, p.ty) || this.rendu.surLesPlanches(p) || !vue.dansLeCadre(p.x / TILE, 0.3, p.y / TILE, 2)) continue;
       vue.marquer(0, p.x + 4, p.y + 3, c * TILE * 0.5, c * TILE * 0.5, 0, [0.04, 0.05, 0.02], 0.55);
       if (l) l.poser(p.x / TILE, 0, p.y / TILE, 1, 0, 0, 1, 1, -c * PUITS.ax, c * PUITS.ay, c, c);
     }
@@ -294,7 +294,7 @@ export class RenduPouvoirs {
     const w = this.monde, t = this.temps;
     if (!w.pouvoirs.actifs) return;
     ctx.save();
-    for (const p of w.pouvoirs.puits) if (this.rendu.fogMasque.connu[p.ty * w.map.w + p.tx]) this.lumiereDuPuits(ctx, P, p, t);
+    for (const p of w.pouvoirs.puits) if (this.rendu.fogMasque.connu[p.ty * w.map.w + p.tx] && !this.rendu.surLesPlanches(p)) this.lumiereDuPuits(ctx, P, p, t);
     this.petales.dessus(ctx, P);
     this.jungle.dessus(ctx, P);
     ctx.globalCompositeOperation = 'lighter';

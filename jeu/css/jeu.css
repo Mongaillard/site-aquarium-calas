@@ -485,7 +485,7 @@ ul.help a { color: var(--gold); }
 
 #alerts {
   position: absolute;
-  top: calc(74px + var(--safe-top));
+  top: calc(74px + var(--objectif, 0px) + var(--safe-top));
   left: calc(10px + var(--safe-left));
   display: flex;
   flex-direction: column;
