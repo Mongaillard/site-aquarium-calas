@@ -56,8 +56,8 @@ def articulations(fi,D):
     for n in('epaule','coude','poignet','hanche','genou','cheville'):
         y=(J[n+'_l'][1]+J[n+'_r'][1])/2; J[n+'_l'][1]=J[n+'_r'][1]=y
     for c in 'lr':      # le genou plie droit devant, le coude vers l'arrière : mesurés un peu de travers, ils feraient tourner tout le membre sur lui-même, et la robe avec
-        for m_,a,b,s_ in(('genou','hanche','cheville',-1),('coude','epaule','poignet',1)):
-            a,b,q=J[f'{a}_{c}'],J[f'{b}_{c}'],J[f'{m_}_{c}']; l=a+(b-a)*(q[2]-a[2])/(b[2]-a[2]); q[1]=s_*max(s_*q[1],s_*l[1]+.016*H); q[0]=l[0] if m_=='genou' else q[0]
+        for m_,h_,p_,s_ in(('genou','hanche','cheville',-1),('coude','epaule','poignet',1)):
+            h_,p_,q=J[f'{h_}_{c}'],J[f'{p_}_{c}'],J[f'{m_}_{c}']; l=h_+(p_-h_)*(q[2]-h_[2])/(p_[2]-h_[2]); q[1]=s_*max(s_*q[1],s_*l[1]+.016*H); q[0]=l[0] if m_=='genou' else q[0]
     for c,sg in(('l',1),('r',-1)):   # le pied : sa pointe, son pivot
         P=D['P']; k=(P[:,0]*sg>.02)&(P[:,2]<.045*H)&(P[:,2]>.004); Q=P[k]; a=J['cheville_'+c]; y0=np.quantile(Q[:,1],.01); w=Q[Q[:,1]<y0+.35*(a[1]-y0)]; t=A_(w[:,0].mean(),y0,.018*H); J['pointe_'+c]=t; J['pivot_'+c]=A_(*(a[:2]*.36+t[:2]*.64),.016*H)
     for n in('cou','tete'): z=fi[n]*H/100; y,r=milieu(b,0,z); J[n]=A_(0,y,z); R[n]=r
