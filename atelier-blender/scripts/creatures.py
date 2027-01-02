@@ -17,7 +17,7 @@ FICHES={
  'croco':dict(peuple='sol',cx=0.,epaule=(14,80),coude=(19.5,67),poignet=(23.6,54.6),hanche=(7,51),genou=(9.5,29),cheville=(11.5,7),cou=86,tete=90,main=1.34,jupe=(57,27),arme=2.06,peau=((.060,.062,.022),(.150,.140,.060),(.016,.018,.007)),mode='ecailles',griffe=.030,os_de={1:'pelvis'},greffe=2),
  'crapaud':dict(greffe=1,peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.85,jupe=(53,16),pan=(5,13),paume=.085,arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',griffe=0),
  'hibou':dict(greffe=1,peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,4.5),pan=(4.2,11),guetre=17,robe=32,cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',griffe=.030),
- 'morse':dict(peuple='nor',cx=0.,greffe=1,avant=-13.5,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',griffe=0),
+ 'morse':dict(peuple='nor',cx=0.,greffe=1,avant=-13.5,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',ton=.72,gros=1.42,givre=.55,griffe=0),
  'epouvantail':dict(greffe=1,peuple='mor',cx=-.2,epaule=(9,74),coude=(14.5,63),poignet=(19.6,54.5),hanche=(4.5,50),genou=(6,29),cheville=(7.5,7.5),cou=78,tete=82,main=1.16,jupe=(60,17),arme=2.08,peau=((.150,.088,.042),(.270,.180,.095),(.045,.025,.012)),mode='bois',griffe=0),
  'kappa':dict(peuple='sam',cx=0.,epaule=(12.5,79),coude=(18.5,66),poignet=(23.6,54),hanche=(7,47),genou=(10.5,27),cheville=(11.5,8),cou=83,tete=86,main=1.30,jupe=(61,23),os_de={1:'spine_03'},greffe=2,arme=2.08,peau=((.120,.215,.115),(.440,.400,.210),(.030,.085,.055)),mode='ecailles',griffe=.032),
  'chauve':dict(greffe=1,peuple='jun',cx=0.,epaule=(13,72),coude=(17,60),poignet=(20.6,50),hanche=(7,47),genou=(8.5,27),cheville=(11,9),cou=76.5,tete=80,main=1.28,jupe=(56,25),pan=(6.2,10.5),largeur_tete=17,cape=lambda x,y,z:(z>14)&(z<77)&((y>5)|((np.abs(x)>12.5)&(z<42)&(y>-.5))),arme=2.06,peau=((.095,.040,.026),(.170,.080,.055),(.030,.012,.009)),mode='rides',griffe=.026)}
@@ -62,6 +62,13 @@ def articulations(fi,D):
         P=D['P']; k=(P[:,0]*sg>.02)&(P[:,2]<.045*H)&(P[:,2]>.004); Q=P[k]; a=J['cheville_'+c]; y0=np.quantile(Q[:,1],.01); w=Q[Q[:,1]<y0+.35*(a[1]-y0)]; t=A_(w[:,0].mean(),y0,.018*H); J['pointe_'+c]=t; J['pivot_'+c]=A_(*(a[:2]*.36+t[:2]*.64),.016*H)
     for n in('cou','tete'): z=fi[n]*H/100; y,r=milieu(b,0,z); J[n]=A_(0,y,z); R[n]=r
     z=(fi['hanche'][1]+4)*H/100; J['bassin']=A_(0,milieu(b,0.,z)[0],z); J['haut']=A_(0,J['tete'][1],H*.995); J['R']=R; return J
+def gros_doigts(P,W,N,B,c,g):
+    """des doigts épais : chaque point s'écarte de l'axe de son doigt, de plus en plus en s'éloignant de la paume"""
+    for d in('thumb','index','middle','ring','pinky'):
+        L_=[f'{d}_0{j}_{c}' for j in(1,2,3)]; w=W[:,[N.index(n) for n in L_]].sum(1); k=np.flatnonzero(w>.02); Q=P[k]; best=np.full(len(k),9.); o=np.zeros((len(k),3))
+        for n in L_:
+            a,b=(np.asarray(x,float) for x in B[n][:2]); t=np.clip((Q-a)@(b-a)/((b-a)@(b-a)),0,1); q=a+np.outer(t,b-a); r=np.linalg.norm(Q-q,axis=1); m=r<best; best[m]=r[m]; o[m]=q[m]
+        P[k]=Q+(Q-o)*((g-1)*np.clip(w[k],0,1))[:,None]
 def ossature(A,J,fi):
     """pose les os du corps humain sur les articulations de la créature ; ses mains à lui, à leur taille, au bout de ses bras à elle"""
     import gestes as G; B,P,W,N=A['B'],A['P'],A['W'],A['N']; B0={n:(np.array(b[0],float),np.array(b[1],float)) for n,b in B.items()}; h0=B0['thigh_l'][0][2]; zs=[B0['pelvis'][0][2],B0['neck_01'][0][2],B0['head'][0][2],B0['head'][1][2]]; zd=[J['bassin'][2],J['cou'][2],J['tete'][2],J['haut'][2]]
@@ -74,6 +81,7 @@ def ossature(A,J,fi):
         fam=[n for n in N if n=='hand_'+c or (n.endswith('_'+c) and n.startswith(('thumb','index','middle','ring','pinky')))]; w0=B0['hand_'+c][0]; R_=G.minrot(B0['lowerarm_'+c][1]-B0['lowerarm_'+c][0],p-k); g=fi['main']; T=lambda q:p+(np.asarray(q,float)-w0)@R_.T*g
         for n in fam: B[n][0],B[n][1]=T(B0[n][0]),T(B0[n][1])
         cote=(P[:,0]*sg>0)&(W[:,[N.index(n) for n in fam+['lowerarm_'+c]]].sum(1)>.02); P[cote]=T(P[cote])
+        if 'gros' in fi: gros_doigts(P,W,N,B,c,fi['gros'])
     if 'Root' in B: B['Root'][:2]=[A_(0,0,0),A_(0,0,.1)]
     return A
 # ---- les poids : quels os chaque point suit
@@ -160,12 +168,18 @@ def maille_peinte(nom,P,F,C,camp,mats,A_g=None,metal=None,nom_=None):
     a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype('f4').ravel())
     for n,v in(('metal',metal_de(C)*~k if metal is None else metal),('creux',np.clip(.5+(l-f)*4,0,1))): me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',np.asarray(v,'f4'))
     return o
+def plis(t,ech):
+    """la distance au pli le plus proche, sur une peau craquelée ; les lignes ondulent au lieu d'être droites"""
+    n=t.nodes.new('ShaderNodeTexNoise'); L(t,repos_(t),n.inputs['Vector']); n.inputs['Scale'].default_value=ech*.8; n.inputs['Detail'].default_value=3; d=t.nodes.new('ShaderNodeVectorMath'); d.operation='MULTIPLY_ADD'; L(t,n.outputs['Color'],d.inputs[0]); d.inputs[1].default_value=(.6/ech,)*3; L(t,repos_(t),d.inputs[2]); v=t.nodes.new('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value=ech; L(t,d.outputs[0],v.inputs['Vector']); return v.outputs['Distance']
 def peau_main(nom,fi):
     """la peau des mains : les couleurs de celles de la planche (attribut « teinte »), et son grain — écailles, verrues, rides, bois, serres"""
     b,c,s=fi['peau']; m,t,p=nt(nom); a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='teinte'; k=a.outputs['Color']; mode=fi['mode']; H_=[]; fonce=lambda k,f,q=.55: mixc(t,f,k,mixc(t,1.,k,(q,q,q),'MULTIPLY'))
     if mode in('ecailles','serres'): v=t.nodes.new('ShaderNodeTexVoronoi'); L(t,repos_(t),v.inputs['Vector']); v.inputs['Scale'].default_value=78 if mode=='ecailles' else 120; d=v.outputs['Distance']; k=fonce(k,plage(t,d,.40,.64,0,.8)); H_.append((plage(t,d,0,.6,1,0),.7,.004))
     if mode=='verrues': v=t.nodes.new('ShaderNodeTexVoronoi'); L(t,repos_(t),v.inputs['Vector']); v.inputs['Scale'].default_value=42; d=v.outputs['Distance']; k=mixc(t,plage(t,d,.10,.20,.6,0),k,(.170,.060,.030)); H_.append((plage(t,d,.02,.26,1,0),.8,.006))
-    if mode in('rides','verrues'): n=bruitr(t,60,4,(1,1,.45)); k=fonce(k,plage(t,n,.34,.48,.55,0)); H_.append((n,.45,.003))
+    if mode=='rides':      # un cuir épais : de grands plis, des petits entre eux, et le givre de la planche
+        for e_,l_,f_,h_ in((52.,.16,.50,.0026),(130.,.20,.34,.0012)): v=plis(t,e_*1.5/fi['main']); k=fonce(k,plage(t,v,0,l_,f_,0),.52); H_.append((plage(t,v,0,l_*2.2,0,1),.55,h_))
+        if 'givre' in fi: k=mixc(t,mth(t,'MULTIPLY',plage(t,bruitr(t,150,4),.54,.66,0,1),plage(t,bruitr(t,16,3),.48,.62,0,fi['givre'])),k,(.52,.47,.44))
+    if mode=='verrues': n=bruitr(t,60,4,(1,1,.45)); k=fonce(k,plage(t,n,.34,.48,.55,0)); H_.append((n,.45,.003))
     if mode=='bois': n=bruitr(t,40,4,(1,1,.10)); k=fonce(k,plage(t,n,.36,.52,.85,0),.4); H_.append((n,.9,.005))
     L(t,creuse(t,k,.012,.45,s),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.70 if mode!='verrues' else .42; p.inputs['Specular IOR Level'].default_value=.35; relief(t,p,*H_); return m
 def teint_mains(A,o):
@@ -173,7 +187,7 @@ def teint_mains(A,o):
     from scipy.spatial import cKDTree; Q,C=A['mains_peintes']; me=o.data; P=np.zeros(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',P); P=P.reshape(-1,3); d,i=cKDTree(Q).query(P,k=40); w=np.exp(-(d/(d[:,:1]+.010))**2); w/=w.sum(1,keepdims=True); c=(C[i]*w[...,None]).sum(1); me.update(calc_edges=True); E=np.zeros(len(me.edges)*2,np.int32); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2); n=np.bincount(E.ravel(),minlength=len(P))[:,None]
     l=c@A_(.3,.6,.1); cl=np.median(C@A_(.3,.6,.1)); c*=np.clip(np.maximum(l,cl*.75)/np.maximum(l,1e-4),1,3)[:,None]      # les griffes et les ombres de la planche n'y font pas de taches noires
     for _ in range(3): a=np.zeros_like(c); np.add.at(a,E[:,0],c[E[:,1]]); np.add.at(a,E[:,1],c[E[:,0]]); c=.5*c+.5*a/np.maximum(n,1)
-    a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c*1.15,np.ones(len(c))].astype('f4').ravel())
+    a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c*A['fi_ton'],np.ones(len(c))].astype('f4').ravel())
 def griffes(A,X,fi):
     """une griffe au bout de chaque doigt, courbée vers la paume"""
     O=[]; l=fi['griffe']*fi['main']/1.3
@@ -208,7 +222,7 @@ def cree(nom,X):
             g=o.vertex_groups.new(name=n); v=np.round(Wk[q,j],3)
             for u in np.unique(v): g.add(q[v==u].tolist(),float(u),'REPLACE')
     a=o.data.attributes.new('repos','FLOAT_VECTOR','POINT'); a.data.foreach_set('vector',P[ok].astype('f4').ravel()); md=o.modifiers.new('os','ARMATURE'); md.object=A['arm']; md.use_deform_preserve_volume=True; O=[o]
-    X.main_c=peau_main('main_'+nom,fi); la=[(J['poignet_'+c],nzv(J['poignet_'+c]-J['coude_'+c])) for c in 'lr']
+    X.main_c=peau_main('main_'+nom,fi); A['fi_ton']=fi.get('ton',1.15); la=[(J['poignet_'+c],nzv(J['poignet_'+c]-J['coude_'+c])) for c in 'lr']
     def garde(C,Dn): h=sum(Dn[n] for n in N if n.startswith(('hand','thumb','index','middle','ring','pinky'))); return (h+Dn['lowerarm_l']+Dn['lowerarm_r']>.6)&np.any([(np.abs((C-p)@u+.0)<.5)&((C-p)@u>-.030*fi['main'])&(np.linalg.norm(C-p,axis=1)<.35) for p,u in la],0)
     m_=peau(A,'main',garde,X.main_c,0,1 if not FIN else 2); O.append(m_); teint_mains(A,m_); O+=griffes(A,X,fi); A['O']=O; A['J']=J; A['fi']=fi; A['outils']={'trident':arme(nom,X,fi)}; A['gr']=gr; A['jup']=jup; return A
 # ---- l'arme : la silhouette de l'image, gonflée (ronde pour la hampe, en lame pour le fer), peinte des deux côtés
