@@ -4,7 +4,7 @@ from studio import *; from humain import *; import humain
 from tenues import *; from tenues import _joint
 from tenues2 import mth
 import numpy as np, math, os
-from math import pi,sin,cos
+from math import pi,sin,cos,atan2
 FIN=bool(os.environ.get('PORTRAIT')); LEGER=bool(os.environ.get('LEGER')) and not FIN;      # LEGER=1 : les images du jeu se contentent du modèle léger
 rad=math.radians; A_=lambda *v:np.array(v,float)
 DOSSIER=os.environ.get('CREATURES') or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'creatures')
@@ -14,13 +14,13 @@ BLEU_C=(.0085,.041,.185) if FIN else (.011,.066,.330)
 # ---- les mesures, lues sur la planche, en centièmes de la taille : (écart au milieu, hauteur) de chaque articulation ; cx : le milieu du corps dans l'image
 #   main : la main vraie, grossie de tant ; jupe : (haut, bas, le sol compris ou non) ; arme : sa longueur en mètres
 FICHES={
- 'croco':dict(peuple='sol',cx=0.,epaule=(14,80),coude=(19.5,67),poignet=(23.6,54.6),hanche=(7,51),genou=(9.5,29),cheville=(11.5,7),cou=86,tete=90,main=1.34,jupe=(57,27),arme=2.06,peau=((.060,.062,.022),(.150,.140,.060),(.016,.018,.007)),mode='ecailles',griffe=.030,os_de={1:'pelvis'},greffe=2),
- 'crapaud':dict(greffe=1,peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.85,jupe=(53,16),pan=(5,13),paume=.085,arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',griffe=0),
- 'hibou':dict(greffe=1,peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,4.5),pan=(4.2,11),guetre=17,robe=32,cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',griffe=.030),
- 'morse':dict(peuple='nor',cx=0.,greffe=1,avant=-13.5,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',ton=.72,gros=1.42,givre=.55,griffe=0),
- 'epouvantail':dict(greffe=1,peuple='mor',cx=-.2,epaule=(9,74),coude=(14.5,63),poignet=(19.6,54.5),hanche=(4.5,50),genou=(6,29),cheville=(7.5,7.5),cou=78,tete=82,main=1.16,jupe=(60,17),arme=2.08,peau=((.150,.088,.042),(.270,.180,.095),(.045,.025,.012)),mode='bois',griffe=0),
- 'kappa':dict(peuple='sam',cx=0.,epaule=(12.5,79),coude=(18.5,66),poignet=(23.6,54),hanche=(7,47),genou=(10.5,27),cheville=(11.5,8),cou=83,tete=86,main=1.30,jupe=(61,23),os_de={1:'spine_03'},greffe=2,arme=2.08,peau=((.120,.215,.115),(.440,.400,.210),(.030,.085,.055)),mode='ecailles',griffe=.032),
- 'chauve':dict(greffe=1,peuple='jun',cx=0.,epaule=(13,72),coude=(17,60),poignet=(20.6,50),hanche=(7,47),genou=(8.5,27),cheville=(11,9),cou=76.5,tete=80,main=1.28,jupe=(56,25),pan=(6.2,10.5),largeur_tete=17,cape=lambda x,y,z:(z>14)&(z<77)&((y>5)|((np.abs(x)>12.5)&(z<42)&(y>-.5))),arme=2.06,peau=((.095,.040,.026),(.170,.080,.055),(.030,.012,.009)),mode='rides',griffe=.026)}
+ 'croco':dict(peuple='sol',cx=0.,epaule=(14,80),coude=(19.5,67),poignet=(23.6,54.6),hanche=(7,51),genou=(9.5,29),cheville=(11.5,7),cou=86,tete=90,main=1.34,jupe=(57,27),arme=2.06,peau=((.060,.062,.022),(.150,.140,.060),(.016,.018,.007)),mode='ecailles',gros=(1.02,.14),griffe=.026,os_de={1:'pelvis'},greffe=2),
+ 'crapaud':dict(greffe=1,peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.85,jupe=(53,16),pan=(5,13),paume=.085,arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',ton=.80,gros=(1.34,.12),griffe=0),
+ 'hibou':dict(greffe=1,peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,4.5),pan=(4.2,11),guetre=17,robe=32,cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',gros=(.82,.24),griffe=.027),
+ 'morse':dict(peuple='nor',cx=0.,greffe=1,avant=-13.5,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',ton=.72,gros=(1.42,),givre=.55,griffe=0),
+ 'epouvantail':dict(greffe=1,peuple='mor',cx=-.2,epaule=(9,74),coude=(14.5,63),poignet=(19.6,54.5),hanche=(4.5,50),genou=(6,29),cheville=(7.5,7.5),cou=78,tete=82,main=1.16,jupe=(60,17),arme=2.08,peau=((.150,.088,.042),(.270,.180,.095),(.045,.025,.012)),mode='bois',ton=.85,gros=(.62,.42),griffe=0),
+ 'kappa':dict(peuple='sam',cx=0.,epaule=(12.5,79),coude=(18.5,66),poignet=(23.6,54),hanche=(7,47),genou=(10.5,27),cheville=(11.5,8),cou=83,tete=86,main=1.30,jupe=(61,23),os_de={1:'spine_03'},greffe=2,arme=2.08,peau=((.120,.215,.115),(.440,.400,.210),(.030,.085,.055)),mode='ecailles',gros=(1.08,.12),griffe=.028),
+ 'chauve':dict(greffe=1,peuple='jun',cx=0.,epaule=(13,72),coude=(17,60),poignet=(20.6,50),hanche=(7,47),genou=(8.5,27),cheville=(11,9),cou=76.5,tete=80,main=1.28,jupe=(56,25),pan=(6.2,10.5),largeur_tete=17,cape=lambda x,y,z:(z>14)&(z<77)&((y>5)|((np.abs(x)>12.5)&(z<42)&(y>-.5))),arme=2.06,peau=((.095,.040,.026),(.170,.080,.055),(.030,.012,.009)),mode='rides',gros=(.86,.20),griffe=.024)}
 def charge(nom,fin=None):
     f=f"{DOSSIER}/{nom}{'' if (FIN if fin is None else fin) else '-jeu'}.npz"; q=np.load(f); return dict(P=q['P'].astype(float),F=q['F'].astype(int),C=q['C'].astype(float)/255,camp=q['camp'].astype(bool),piece=q['piece'].astype(int) if 'piece' in q else np.zeros(len(q['P']),int))
 def graphe(P,F):
@@ -62,13 +62,13 @@ def articulations(fi,D):
         P=D['P']; k=(P[:,0]*sg>.02)&(P[:,2]<.045*H)&(P[:,2]>.004); Q=P[k]; a=J['cheville_'+c]; y0=np.quantile(Q[:,1],.01); w=Q[Q[:,1]<y0+.35*(a[1]-y0)]; t=A_(w[:,0].mean(),y0,.018*H); J['pointe_'+c]=t; J['pivot_'+c]=A_(*(a[:2]*.36+t[:2]*.64),.016*H)
     for n in('cou','tete'): z=fi[n]*H/100; y,r=milieu(b,0,z); J[n]=A_(0,y,z); R[n]=r
     z=(fi['hanche'][1]+4)*H/100; J['bassin']=A_(0,milieu(b,0.,z)[0],z); J['haut']=A_(0,J['tete'][1],H*.995); J['R']=R; return J
-def gros_doigts(P,W,N,B,c,g):
-    """des doigts épais : chaque point s'écarte de l'axe de son doigt, de plus en plus en s'éloignant de la paume"""
+def gros_doigts(P,W,N,B,c,g,nd=0.):
+    """des doigts épais : chaque point s'écarte de l'axe de son doigt, de plus en plus en s'éloignant de la paume (g < 1 : des doigts décharnés) ; nd : des jointures noueuses"""
     for d in('thumb','index','middle','ring','pinky'):
         L_=[f'{d}_0{j}_{c}' for j in(1,2,3)]; w=W[:,[N.index(n) for n in L_]].sum(1); k=np.flatnonzero(w>.02); Q=P[k]; best=np.full(len(k),9.); o=np.zeros((len(k),3))
         for n in L_:
             a,b=(np.asarray(x,float) for x in B[n][:2]); t=np.clip((Q-a)@(b-a)/((b-a)@(b-a)),0,1); q=a+np.outer(t,b-a); r=np.linalg.norm(Q-q,axis=1); m=r<best; best[m]=r[m]; o[m]=q[m]
-        P[k]=Q+(Q-o)*((g-1)*np.clip(w[k],0,1))[:,None]
+        J_=[np.asarray(B[L_[0]][0],float)]+[np.asarray(B[n][1],float) for n in L_[:2]]; l=np.linalg.norm(J_[1]-J_[0]); u=sum(np.exp(-(np.linalg.norm(o-q,axis=1)/(.22*l))**2) for q in J_); P[k]=Q+(Q-o)*((g-1+nd*u)*np.clip(w[k],0,1))[:,None]
 def ossature(A,J,fi):
     """pose les os du corps humain sur les articulations de la créature ; ses mains à lui, à leur taille, au bout de ses bras à elle"""
     import gestes as G; B,P,W,N=A['B'],A['P'],A['W'],A['N']; B0={n:(np.array(b[0],float),np.array(b[1],float)) for n,b in B.items()}; h0=B0['thigh_l'][0][2]; zs=[B0['pelvis'][0][2],B0['neck_01'][0][2],B0['head'][0][2],B0['head'][1][2]]; zd=[J['bassin'][2],J['cou'][2],J['tete'][2],J['haut'][2]]
@@ -81,7 +81,7 @@ def ossature(A,J,fi):
         fam=[n for n in N if n=='hand_'+c or (n.endswith('_'+c) and n.startswith(('thumb','index','middle','ring','pinky')))]; w0=B0['hand_'+c][0]; R_=G.minrot(B0['lowerarm_'+c][1]-B0['lowerarm_'+c][0],p-k); g=fi['main']; T=lambda q:p+(np.asarray(q,float)-w0)@R_.T*g
         for n in fam: B[n][0],B[n][1]=T(B0[n][0]),T(B0[n][1])
         cote=(P[:,0]*sg>0)&(W[:,[N.index(n) for n in fam+['lowerarm_'+c]]].sum(1)>.02); P[cote]=T(P[cote])
-        if 'gros' in fi: gros_doigts(P,W,N,B,c,fi['gros'])
+        if 'gros' in fi: gros_doigts(P,W,N,B,c,*fi['gros'])
     if 'Root' in B: B['Root'][:2]=[A_(0,0,0),A_(0,0,.1)]
     return A
 # ---- les poids : quels os chaque point suit
@@ -168,19 +168,29 @@ def maille_peinte(nom,P,F,C,camp,mats,A_g=None,metal=None,nom_=None):
     a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype('f4').ravel())
     for n,v in(('metal',metal_de(C)*~k if metal is None else metal),('creux',np.clip(.5+(l-f)*4,0,1))): me.attributes.new(n,'FLOAT','POINT').data.foreach_set('value',np.asarray(v,'f4'))
     return o
-def plis(t,ech):
+def fibres(t,angle):
+    """un bruit étiré dans le sens de l'avant-bras au repos (le même des deux côtés du corps)"""
+    q=t.nodes.new('ShaderNodeSeparateXYZ'); L(t,repos_(t),q.inputs[0]); x=mth(t,'ABSOLUTE',q.outputs[0]); z=q.outputs[2]; c,s=cos(angle),sin(angle); k=t.nodes.new('ShaderNodeCombineXYZ')
+    L(t,mth(t,'ADD',mth(t,'MULTIPLY',x,c),mth(t,'MULTIPLY',z,s)),k.inputs[0]); L(t,q.outputs[1],k.inputs[1]); L(t,mth(t,'SUBTRACT',mth(t,'MULTIPLY',z,c),mth(t,'MULTIPLY',x,s)),k.inputs[2])
+    def g(e,etire): m=t.nodes.new('ShaderNodeMapping'); m.inputs['Scale'].default_value=(1,1,etire); L(t,k.outputs[0],m.inputs[0]); n=t.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value=e; n.inputs['Detail'].default_value=4; L(t,m.outputs[0],n.inputs['Vector']); return n.outputs[0]
+    return g
+def plis(t,ech,onde=.6,etire=(1,1,1)):
     """la distance au pli le plus proche, sur une peau craquelée ; les lignes ondulent au lieu d'être droites"""
-    n=t.nodes.new('ShaderNodeTexNoise'); L(t,repos_(t),n.inputs['Vector']); n.inputs['Scale'].default_value=ech*.8; n.inputs['Detail'].default_value=3; d=t.nodes.new('ShaderNodeVectorMath'); d.operation='MULTIPLY_ADD'; L(t,n.outputs['Color'],d.inputs[0]); d.inputs[1].default_value=(.6/ech,)*3; L(t,repos_(t),d.inputs[2]); v=t.nodes.new('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value=ech; L(t,d.outputs[0],v.inputs['Vector']); return v.outputs['Distance']
+    n=t.nodes.new('ShaderNodeTexNoise'); L(t,repos_(t),n.inputs['Vector']); n.inputs['Scale'].default_value=ech*.8; n.inputs['Detail'].default_value=3; d=t.nodes.new('ShaderNodeVectorMath'); d.operation='MULTIPLY_ADD'; L(t,n.outputs['Color'],d.inputs[0]); d.inputs[1].default_value=(onde/ech,)*3; L(t,repos_(t),d.inputs[2]); v=t.nodes.new('ShaderNodeTexVoronoi'); v.feature='DISTANCE_TO_EDGE'; v.inputs['Scale'].default_value=ech; q=t.nodes.new('ShaderNodeMapping'); q.inputs['Scale'].default_value=etire; L(t,d.outputs[0],q.inputs[0]); L(t,q.outputs[0],v.inputs['Vector']); return v.outputs['Distance']
 def peau_main(nom,fi):
     """la peau des mains : les couleurs de celles de la planche (attribut « teinte »), et son grain — écailles, verrues, rides, bois, serres"""
     b,c,s=fi['peau']; m,t,p=nt(nom); a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='teinte'; k=a.outputs['Color']; mode=fi['mode']; H_=[]; fonce=lambda k,f,q=.55: mixc(t,f,k,mixc(t,1.,k,(q,q,q),'MULTIPLY'))
-    if mode in('ecailles','serres'): v=t.nodes.new('ShaderNodeTexVoronoi'); L(t,repos_(t),v.inputs['Vector']); v.inputs['Scale'].default_value=78 if mode=='ecailles' else 120; d=v.outputs['Distance']; k=fonce(k,plage(t,d,.40,.64,0,.8)); H_.append((plage(t,d,0,.6,1,0),.7,.004))
-    if mode=='verrues': v=t.nodes.new('ShaderNodeTexVoronoi'); L(t,repos_(t),v.inputs['Vector']); v.inputs['Scale'].default_value=42; d=v.outputs['Distance']; k=mixc(t,plage(t,d,.10,.20,.6,0),k,(.170,.060,.030)); H_.append((plage(t,d,.02,.26,1,0),.8,.006))
+    if mode in('ecailles','serres'):      # des plaques bord à bord : le joint sombre, chaque plaque un peu bombée ; sur les serres elles barrent le doigt
+        for e_,f_,h_ in((62.,.85,.0030),(150.,.35,.0008)): v=plis(t,e_*1.3/fi['main'],.25,(1,1,1.7) if mode=='serres' else (1,1,1)); k=fonce(k,plage(t,v,.02,.13,f_,0),.34); H_.append((plage(t,v,0,.30,0,1),.7,h_))
+        k=fonce(k,plage(t,bruitr(t,34,3),.38,.62,.45,0),.58)
+    if mode=='verrues':      # une peau mouillée, marbrée de brun, couverte de bosses de deux tailles
+        k=mixc(t,plage(t,bruitr(t,22,4),.38,.58,.15,.85),k,(.135,.072,.022)); v=cellules(t,46); w=cellules(t,120); k=mixc(t,plage(t,w,.10,.50,.18,0),k,(.26,.20,.07)); k=mixc(t,plage(t,v,.10,.24,.7,0),k,(.190,.070,.030)); H_+=[(plage(t,v,.02,.32,1,0),.8,.0060),(plage(t,w,.0,.5,1,0),.7,.0022)]
     if mode=='rides':      # un cuir épais : de grands plis, des petits entre eux, et le givre de la planche
         for e_,l_,f_,h_ in((52.,.16,.50,.0026),(130.,.20,.34,.0012)): v=plis(t,e_*1.5/fi['main']); k=fonce(k,plage(t,v,0,l_,f_,0),.52); H_.append((plage(t,v,0,l_*2.2,0,1),.55,h_))
         if 'givre' in fi: k=mixc(t,mth(t,'MULTIPLY',plage(t,bruitr(t,150,4),.54,.66,0,1),plage(t,bruitr(t,16,3),.48,.62,0,fi['givre'])),k,(.52,.47,.44))
-    if mode=='verrues': n=bruitr(t,60,4,(1,1,.45)); k=fonce(k,plage(t,n,.34,.48,.55,0)); H_.append((n,.45,.003))
-    if mode=='bois': n=bruitr(t,40,4,(1,1,.10)); k=fonce(k,plage(t,n,.36,.52,.85,0),.4); H_.append((n,.9,.005))
+    if mode=='bois':      # du bois sec : des fibres creusées dans le sens du doigt
+        g=fibres(t,atan2(fi['poignet'][0]-fi['coude'][0],fi['coude'][1]-fi['poignet'][1]))
+        for e_,z_,f_,h_ in((62.,.06,.95,.0060),(150.,.04,.55,.0022)): n=g(e_,z_); k=fonce(k,plage(t,n,.38,.55,f_,0),.22); H_.append((plage(t,n,.34,.60,0,1),.9,h_))
     L(t,creuse(t,k,.012,.45,s),p.inputs['Base Color']); p.inputs['Roughness'].default_value=.70 if mode!='verrues' else .42; p.inputs['Specular IOR Level'].default_value=.35; relief(t,p,*H_); return m
 def teint_mains(A,o):
     """chaque point de la main prend la couleur de la main peinte sur la planche, là où il se trouve au repos ; la paume reste claire, le dos écaillé"""
@@ -197,7 +207,7 @@ def griffes(A,X,fi):
     for c in 'lr':
         B=A['B']; w=np.array(B['hand_'+c][0]); q=(np.array(B['index_01_'+c][0])+np.array(B['pinky_01_'+c][0]))/2; f=nzv(q-w); a=nzv(np.array(B['index_01_'+c][0])-np.array(B['pinky_01_'+c][0])); n=np.cross(f,a)*(1 if c=='l' else -1)
         for d in('thumb','index','middle','ring','pinky'):
-            b=f'{d}_03_{c}'; o,e=np.array(B[b][0]),np.array(B[b][1]); u=nzv(e-o); pal=nzv(n-u*(n@u)) if d!='thumb' else nzv(np.cross(u,np.cross(n*.55-a*.85,u))); r=.0058*fi['main']*(.85 if d=='pinky' else 1.); k=1.15 if d in('thumb','middle') else 1.
+            b=f'{d}_03_{c}'; o,e=np.array(B[b][0]),np.array(B[b][1]); u=nzv(e-o); pal=nzv(n-u*(n@u)) if d!='thumb' else nzv(np.cross(u,np.cross(n*.55-a*.85,u))); r=.0058*fi['main']*fi.get('gros',(1,))[0]*(.85 if d=='pinky' else 1.); k=1.15 if d in('thumb','middle') else 1.
             O.append(lie(tube('griffe',[tuple(e-u*.010*fi['main']-pal*.0015),tuple(e+u*l*.30*k-pal*.0012),tuple(e+u*l*.72*k+pal*l*.10),tuple(e+u*l*1.05*k+pal*l*.38)],lambda v,r=r:r*(1.02-.98*v**1.4),m,res=3 if FIN else 2),A['arm'],b))
     return O
 def reporte(J0,W0,P):
