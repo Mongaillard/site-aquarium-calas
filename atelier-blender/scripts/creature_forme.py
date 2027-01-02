@@ -10,7 +10,7 @@ FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'
 tout=lambda x,y,z:np.ones(len(x),bool)
 FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>88)&(np.abs(x)<10))),('profil-1',lambda x,y,z:(z>84)&(np.abs(x)<9.5-np.clip(88-z,0,4)*.6)),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
  'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-2',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('face-2',tout)]),
- 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',lambda x,y,z:~((z>86.5)&(np.abs(x)<14))),('profil-1',lambda x,y,z:(z>83.5)&(np.abs(x)<14)&((y<7)|(z>89))),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)],penche=lambda x,y,z:np.clip(z-91.5,0,9)*.85*np.clip((8.5-np.abs(x))/4,0,1)*(z>91.5),efface=lambda x,y,z,h,s,l:(z<72)&(z>12)&((y>5)|((np.abs(x)>12.5)&(z<42)))&(s>.10)&(h>34)&(h<205))}
+ 'epouvantail':dict(taille=2.00,vers='d',efface=lambda x,y,z,h,s,l:(l>.66)&(z<62),pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',lambda x,y,z:~((z>86.5)&(np.abs(x)<14))),('profil-1',lambda x,y,z:(z>83.5)&(np.abs(x)<14)&((y<7)|(z>89))),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)],penche=lambda x,y,z:np.clip(z-91.5,0,9)*.85*np.clip((8.5-np.abs(x))/4,0,1)*(z>91.5),efface=lambda x,y,z,h,s,l:(z<72)&(z>12)&((y>5)|((np.abs(x)>12.5)&(z<42)))&(s>.10)&(h>34)&(h<205))}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
@@ -102,6 +102,7 @@ def fait(nom):
     S=np.zeros((len(P),3)); T=np.zeros(len(P))
     for v,(u,w,d) in coord.items():
         a,m,_=R[{'cote':'profil','autre':'profil'}.get(v,v)]; dedans=nd.distance_transform_edt(m); k=np.clip(prend(dedans,u,w)/4-.5,0,1); k=k*devant(u,w,P@d,F,a.shape[0]); g=k*np.clip(N@d-.12,0,1)**3*(.45 if v=='autre' else 1); S+=prend(a,u,w)*g[:,None]; T+=g
-    ok=T>.003; C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; ok&=~fi['efface'](*(P/H*100).T,*tsl(C)) if 'efface' in fi else True; C=np.clip(etend(C,ok,A),0,1); print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
+    ok=T>.003; C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; ok&=~fi['efface'](*(P/H*100).T,*tsl(C)) if 'efface' in fi else True; C=etend(C,ok,A); r=np.random.default_rng(3).normal(size=len(P)); d_=np.maximum(np.asarray(A.sum(1)).ravel(),1); f=lambda v,n:[v:=.4*v+.6*(A@v)/d_ for _ in range(n)][-1]; r=f(r,3); r-=f(r,14); r/=r.std(); C[~ok]*=(1+.13*np.clip(r[~ok],-2,2))[:,None]; C=np.clip(C,0,1);      # un peu de grain là où aucune vue ne montre la peau
+    print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
     range_(f'{SORTIE}/{nom}.npz',P,F,C,camp,piece); leger(nom,P,F,C,camp,piece); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
 if __name__=='__main__': [fait(n) for n in sys.argv[1:]]
