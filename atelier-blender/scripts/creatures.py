@@ -15,7 +15,7 @@ BLEU_C=(.0085,.041,.185) if FIN else (.011,.066,.330)
 FICHES={
  'croco':dict(peuple='sol',cx=0.,epaule=(14,80),coude=(19.5,67),poignet=(23.6,54.6),hanche=(7,51),genou=(9.5,29),cheville=(11.5,7),cou=86,tete=90,main=1.34,jupe=(57,27),arme=2.06,peau=((.060,.062,.022),(.150,.140,.060),(.016,.018,.007)),mode='ecailles',griffe=.030,os_de={1:'head',2:'pelvis'}),
  'crapaud':dict(peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.85,jupe=(53,16),arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',griffe=0),
- 'hibou':dict(peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,4.5),pan=(4.2,11),guetre=17,cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',griffe=.030),
+ 'hibou':dict(peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,4.5),pan=(4.2,11),guetre=17,robe=32,cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',griffe=.030),
  'morse':dict(peuple='nor',cx=0.,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',griffe=0),
  'epouvantail':dict(peuple='mor',cx=-.2,epaule=(9,74),coude=(14.5,63),poignet=(19.6,54.5),hanche=(4.5,50),genou=(6,29),cheville=(7.5,7.5),cou=78,tete=82,main=1.16,jupe=(60,17),arme=2.08,peau=((.150,.088,.042),(.270,.180,.095),(.045,.025,.012)),mode='bois',griffe=0),
  'kappa':dict(peuple='sam',cx=0.,epaule=(12.5,79),coude=(18.5,66),poignet=(23.6,54),hanche=(7,47),genou=(10.5,27),cheville=(11.5,8),cou=83,tete=86,main=1.30,jupe=(61,23),os_de={1:'head',2:'spine_03'},arme=2.08,peau=((.120,.215,.115),(.440,.400,.210),(.030,.085,.055)),mode='ecailles',griffe=.032),
@@ -102,12 +102,16 @@ def poids(D,J,fi,N):
         h0,h1=fi['jupe'][:2]; gen=fi['genou'][1]; k=.92*st(h0-z,2,min(20,h0-gen)); k=k*(1-.5*(1-st(np.abs(x),*fi['pan']))*(x>-99)) if 'pan' in fi else k;      # un pan central pend du bassin plus qu'il ne suit les jambes
         g=.5+.5*np.sign(x)*st(np.abs(x),*fi['pan']) if 'pan' in fi else st(x,-4.5,4.5); q=.55*st(gen-z,2,16); Wj=np.zeros_like(W); Wj[:,ix['pelvis']]=1-k
         for c,f in(('l',g),('r',1-g)): Wj[:,ix['thigh_'+c]]=k*(1-q)*f; Wj[:,ix['calf_'+c]]=k*q*f
-        m=jup.astype(float); [m.__setitem__(slice(None),.5*m+.5*(A@m)/np.maximum(de,1)) for _ in range(6)]; m=np.clip(m*1.5-.25,0,1)*st(h0+1.5-z,0,2.5); W=W*(1-m[:,None])+Wj*m[:,None]
+        m=lisse(A,np.maximum(de,1),jup.astype(float),tours(P,D['F'])); m=np.clip(m*1.5-.25,0,1)*st(h0+1.5-z,0,2.5); W=W*(1-m[:,None])+Wj*m[:,None]
     if cape.any():      # la cape, les ailes repliées : le dos, puis le bassin en descendant
-        m=cape.astype(float); [m.__setitem__(slice(None),.5*m+.5*(A@m)/np.maximum(de,1)) for _ in range(10)]; u=st(zb+10-z,0,34); Wc=np.zeros_like(W); Wc[:,ix['spine_03']]=1-u; Wc[:,ix['spine_01']]=u*.45; Wc[:,ix['pelvis']]=u*.55; W=W*(1-m[:,None])+Wc*m[:,None]
-    for _ in range(3): W=.5*W+.5*np.asarray(A@W)/np.maximum(de,1)[:,None]
+        m=lisse(A,np.maximum(de,1),cape.astype(float),tours(P,D['F'],10)); u=st(zb+10-z,0,34); Wc=np.zeros_like(W); Wc[:,ix['spine_03']]=1-u; Wc[:,ix['spine_01']]=u*.45; Wc[:,ix['pelvis']]=u*.55; W=W*(1-m[:,None])+Wc*m[:,None]
+    W=lisse(A,np.maximum(de,1)[:,None],W,tours(P,D['F'],3))
     W[W<.01]=0; return W/np.maximum(W.sum(1,keepdims=True),1e-9),gr,jup
 def pres_des_jambes(P,J,q): return np.any([le_long(P,J[f'{a}_{c}'],J[f'{b}_{c}'])[1]<max(J['R'][f'{a}_{c}'],J['R'][f'{b}_{c}'])*q if a=='genou' else le_long(P,J[f'{a}_{c}'],J[f'{b}_{c}'])[1]<J['R'][f'genou_{c}']*q for c in 'lr' for a,b in(('hanche','genou'),('genou','cheville'))],0)
+def lisse(A,de,v,n):
+    for _ in range(n): v=.5*v+.5*(A@v)/de
+    return v
+def tours(P,F,n=6,e=.013): l=np.median(np.linalg.norm(P[F[:,0]]-P[F[:,1]],axis=1)); return int(np.clip(round(n*(e/l)**2),n,60))      # le même lissage, quelle que soit la finesse du maillage
 def etoffe_de_jupe(D,J,fi,cape=None):
     """les points de la jupe, de la robe, des pans : tout ce qui se voit d'un côté ou de l'autre entre la ceinture et l'ourlet, sauf la jambe qu'on aperçoit par la fente"""
     P,F=D['P'],D['F']; H=fi['H']; z=P[:,2]/H*100; h0,h1=fi['jupe'][:2]; zone=(z<h0)&(z>h1); n=400; vu=np.zeros(len(P),bool); cape=np.zeros(len(P),bool) if cape is None else cape; bras=np.zeros(len(P),bool)
@@ -122,7 +126,8 @@ def etoffe_de_jupe(D,J,fi,cape=None):
         for c_ in 'lr': k&=~((le_long(P,J['cheville_'+c_],J['pointe_'+c_])[1]<.055*H)&(z<9))
     k&=~bras&~cape; r=np.flatnonzero(zone&~k&~bras&~cape&~pres_des_jambes(P,J,1.10))      # l'envers de l'étoffe suit son endroit
     if len(r) and k.any(): from scipy.spatial import cKDTree; d=cKDTree(P[k]).query(P[r])[0]; k[r[d<.016*H]]=True
-    return k
+    if 'robe' in fi: k|=zone&(z>fi['robe'])&~bras&~cape      # au-dessus de cette hauteur, on ne voit plus que l'étoffe
+    A=graphe(P,F); return (lisse(A,np.maximum(np.asarray(A.sum(1)).ravel(),1),k.astype(float),2*tours(P,F))>.5)&~bras&~cape
 def chair_(D,fi):
     c=np.maximum(D['C'],1e-3); p=np.array(fi['peau'][0])**(1/2.2); q=np.array(fi['peau'][1])**(1/2.2); n=lambda v:v/np.linalg.norm(v,axis=-1,keepdims=True); return ((n(c)@n(p)>.975)|(n(c)@n(q)>.985))&~D['camp']
 # ---- les matières
