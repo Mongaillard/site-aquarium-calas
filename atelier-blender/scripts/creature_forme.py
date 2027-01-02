@@ -10,11 +10,11 @@ FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'
 tout=lambda x,y,z:np.ones(len(x),bool)
 FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>88)&(np.abs(x)<10))),('profil-1',lambda x,y,z:(z>84)&(np.abs(x)<9.5-np.clip(88-z,0,4)*.6)),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
  'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-1',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('profil-1',tout)]),
- 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('profil-1',tout)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)])}
+ 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',lambda x,y,z:~((z>86.5)&(np.abs(x)<14))),('profil-1',lambda x,y,z:(z>83.5)&(np.abs(x)<14)&((y<7)|(z>89))),('profil-1',lambda x,y,z:(y>4.2)&(z>45)&(z<86.5)&(np.abs(x)<17.5)&(y>4.2+np.clip(52-z,0,9)*.3),.80)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)])}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
-    a=np.asarray(Image.open(f'{IMAGES}/{nom}-{v}.webp').convert('RGB')).astype(float)/255; blanc=a.min(2)>.965; l,_=nd.label(blanc); bord=set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0}; m=~np.isin(l,list(bord)); m=nd.binary_opening(m,iterations=1); l,n=nd.label(m); t=nd.sum(m,l,range(1,n+1)); m=np.isin(l,[i+1 for i in range(n) if t[i]>.01*t.max()]); y=np.flatnonzero(m.any(1)); x=np.flatnonzero(m.any(0)); return a,m,(x[0],x[-1]+1,y[0],y[-1]+1)
+    a=np.asarray(Image.open(f'{IMAGES}/{nom}-{v}.webp').convert('RGB')).astype(float)/255; blanc=a.min(2)>.965; l,_=nd.label(blanc); bord=set(np.unique(np.r_[l[0],l[-1],l[:,0],l[:,-1]]))-{0}; q=nd.sum(blanc,l,range(1,_+1)); w=nd.mean(a.min(2),l,range(1,_+1)); bord|={i+1 for i in range(_) if q[i]>220 and w[i]>.985}; m=~np.isin(l,list(bord)); m=nd.binary_opening(m,iterations=1); l,n=nd.label(m); t=nd.sum(m,l,range(1,n+1)); m=np.isin(l,[i+1 for i in range(n) if t[i]>.01*t.max()]); y=np.flatnonzero(m.any(1)); x=np.flatnonzero(m.any(0)); return a,m,(x[0],x[-1]+1,y[0],y[-1]+1)
 def normales(P,F):
     a=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]); n=np.zeros_like(P); [np.add.at(n,F[:,k],a) for k in range(3)]; return nz(n)
 def voisins(P,F):
@@ -81,9 +81,9 @@ def forme(nom,f,R,fi,cadres):
     z=(b-(sv*P[:,2]+tv))*e if f.startswith('face') else (bp-(sw*P[:,2]+tw))*ep; return np.stack([(su*P[:,0]+tu-xc)*e,sg*(sy*sg*P[:,1]+ty-yc)*ep,z],1),F
 def fait(nom):
     fi=FICHES[nom]; H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}; sg=1 if fi['vers']=='g' else -1; cad,cp,cd=(R[v][2] for v in('face','profil','dos')); e,ep,ed=(H/(c[3]-c[2]) for c in(cad,cp,cd)); m=R['profil'][1]; rg=m[int(cp[3]-.76*(cp[3]-cp[2])):int(cp[3]-.62*(cp[3]-cp[2]))]; yc=float(np.median([np.flatnonzero(r).mean() for r in rg])); cadres=((e,(cad[0]+cad[1])/2,cad[3]),(ep,yc,cp[3])); V_={}; L_=[]; n0=0
-    for k,(f,g) in enumerate(fi['pieces']):
+    for k,(f,g,*ex) in enumerate(fi['pieces']):      # une pièce : la forme, ce qu'on en garde, et s'il le faut sa largeur
         if f not in V_: V_[f]=forme(nom,f,R,fi,cadres)
-        P,F=V_[f]; q=P/H*100; P,F=garde(P,F,g(*q.T)); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=garde(P,F,n[l]>300); L_.append((P,F+n0,np.full(len(P),k))); n0+=len(P)
+        P,F=V_[f]; q=P/H*100; P,F=garde(P,F,g(*q.T)); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=garde(P,F,n[l]>300); P=P*[ex[0],1,1] if ex else P; L_.append((P,F+n0,np.full(len(P),k))); n0+=len(P)
     P,F,piece=(np.concatenate([q[j] for q in L_]) for j in range(3)); vp=lambda P:(sg*P[:,1]/ep+yc,cp[3]-P[:,2]/ep)
     for L_ in fi.get('plie',()):      # [(hauteur, recul)…] : derrière cette ligne (les ailes, une cape), la forme est ramenée, hauteur par hauteur, sur le dos de la planche
         zs=np.linspace(L_[0][0],L_[-1][0],60)*H/100; yr=np.interp(zs,*(np.array(L_).T*H/100)); I,M=[],[]
