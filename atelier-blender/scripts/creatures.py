@@ -82,6 +82,7 @@ def ossature(A,J,fi):
         for n in fam: B[n][0],B[n][1]=T(B0[n][0]),T(B0[n][1])
         cote=(P[:,0]*sg>0)&(W[:,[N.index(n) for n in fam+['lowerarm_'+c]]].sum(1)>.02); P[cote]=T(P[cote])
         if 'gros' in fi: gros_doigts(P,W,N,B,c,*fi['gros'])
+        if fi.get('griffe'): A.setdefault('racines',{})[c]=racines(A,c,fi)
     if 'Root' in B: B['Root'][:2]=[A_(0,0,0),A_(0,0,.1)]
     return A
 # ---- les poids : quels os chaque point suit
@@ -198,17 +199,35 @@ def teint_mains(A,o):
     l=c@A_(.3,.6,.1); cl=np.median(C@A_(.3,.6,.1)); c*=np.clip(np.maximum(l,cl*.75)/np.maximum(l,1e-4),1,3)[:,None]      # les griffes et les ombres de la planche n'y font pas de taches noires
     for _ in range(3): a=np.zeros_like(c); np.add.at(a,E[:,0],c[E[:,1]]); np.add.at(a,E[:,1],c[E[:,0]]); c=.5*c+.5*a/np.maximum(n,1)
     a=me.color_attributes.new('teinte','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c*A['fi_ton'],np.ones(len(c))].astype('f4').ravel())
+def racines(A,c,fi):
+    """le vrai bout de chaque doigt, mesuré sur la peau (l'os, lui, passe à côté) : il s'affine et se referme en bourrelet autour de la griffe, qui en sort dans son axe ; rend, par doigt, (base, axe, côté du dos, rayon)"""
+    P,W,N,B=A['P'],A['W'],A['N'],A['B']; us=np.zeros(len(P),bool); us[sorted({i for g,f in A['F'] if g=='body' for i in f})]=True; R={}
+    w=np.array(B['hand_'+c][0]); i1,p1=np.array(B['index_01_'+c][0]),np.array(B['pinky_01_'+c][0]); a=nzv(i1-p1); n=nzv(np.cross(nzv((i1+p1)/2-w),a))*(1 if c=='l' else -1)      # vers la paume
+    for d in('thumb','index','middle','ring','pinky'):
+        b=f'{d}_03_{c}'; o,e=np.array(B[b][0]),np.array(B[b][1]); u=nzv(e-o); k=np.flatnonzero(us&(W[:,N.index(b)]>.45)); Q=P[k]
+        for _ in range(3):      # l'axe du doigt : par le milieu de deux tranches
+            s=(Q-o)@u; L_=s.max(); T=[]
+            for x0,x1 in((.30,.58),(.62,.90)): m=(s>L_*x0)&(s<L_*x1); q=Q[m]-np.outer((Q[m]-o)@u,u); q2=.5*(q.min(0)+q.max(0)); T.append(.5*q.mean(0)+.5*q2+u*(o@u*0+L_*(x0+x1)/2))
+            u=nzv(.55*u+.45*nzv(T[1]-T[0])); o=T[1]-u*((T[1]-o)@u)
+        s=(Q-o)@u; L_=s.max(); v=Q-o-np.outer(s,u); r=np.linalg.norm(v,axis=1); R0=float(np.quantile(r[(s>.40*L_)&(s<.66*L_)],.6)); rg=R0*fi.get('griffe_r',.70); sb=L_-.55*R0
+        g=np.interp(s,[.45*L_,sb-.15*R0,sb+.05*R0],[9.,1.30*rg,1.16*rg]); r2=np.minimum(r,np.where(s>sb,rg*np.interp(s,[sb,L_],[1.16,.45]),np.where(s<.45*L_,9.,np.minimum(g,np.interp(s,[.45*L_,sb],[1.25*R0,1.16*rg]))))); s2=np.where(s>sb,sb+(s-sb)*.16,s)
+        P[k]=o+np.outer(s2,u)+v*(r2/np.maximum(r,1e-6))[:,None]; pal=n if d!='thumb' else nzv(n*.55-a*.85); pal=nzv(pal-u*(pal@u)); R[d]=(o+u*sb,u,-pal,rg)
+    return R
 def griffes(A,X,fi):
-    """une griffe au bout de chaque doigt, courbée vers la paume"""
+    """une griffe au bout de chaque doigt : sa racine est prise dans la chair, elle sort dans l'axe du doigt puis se courbe vers la paume, en s'effilant"""
     O=[]; l=fi['griffe']*fi['main']/1.3
     if not l: return O
-    m,t,p=nt('griffe'); p.inputs['Base Color'].default_value=(.016,.013,.011,1); p.inputs['Roughness'].default_value=.28
-    import gestes as G
+    m,t,p=nt('griffe'); a=t.nodes.new('ShaderNodeAttribute'); a.attribute_name='long'; k=ramp(t,a.outputs['Fac'],[(0,(.062,.048,.035)),(.20,(.030,.024,.019)),(.55,(.014,.011,.010)),(1,(.008,.007,.007))]); L(t,k,p.inputs['Base Color']); p.inputs['Roughness'].default_value=.30
+    nv,na=(22,18) if FIN else (12,10)
     for c in 'lr':
-        B=A['B']; w=np.array(B['hand_'+c][0]); q=(np.array(B['index_01_'+c][0])+np.array(B['pinky_01_'+c][0]))/2; f=nzv(q-w); a=nzv(np.array(B['index_01_'+c][0])-np.array(B['pinky_01_'+c][0])); n=np.cross(f,a)*(1 if c=='l' else -1)
-        for d in('thumb','index','middle','ring','pinky'):
-            b=f'{d}_03_{c}'; o,e=np.array(B[b][0]),np.array(B[b][1]); u=nzv(e-o); pal=nzv(n-u*(n@u)) if d!='thumb' else nzv(np.cross(u,np.cross(n*.55-a*.85,u))); r=.0058*fi['main']*fi.get('gros',(1,))[0]*(.85 if d=='pinky' else 1.); k=1.15 if d in('thumb','middle') else 1.
-            O.append(lie(tube('griffe',[tuple(e-u*.010*fi['main']-pal*.0015),tuple(e+u*l*.30*k-pal*.0012),tuple(e+u*l*.72*k+pal*l*.10),tuple(e+u*l*1.05*k+pal*l*.38)],lambda v,r=r:r*(1.02-.98*v**1.4),m,res=3 if FIN else 2),A['arm'],b))
+        for d,(q,u,dos,r) in A['racines'][c].items():
+            lg=l*(1.12 if d in('thumb','middle') else .86 if d=='pinky' else 1.); cote=np.cross(u,dos); V=[]; T=[]; x=q-u*1.1*r; th=0.; pas=(lg+1.1*r)/(nv-1)
+            for i in range(nv):
+                z=(i*pas-1.1*r)/lg; h=max(z,0); ry=r*(1-h**1.55)**.9*(1 if z>0 else 1+.34*z*lg/(1.1*r)) if h<1 else 0; ax=u*cos(th)-dos*sin(th); up=dos*cos(th)+u*sin(th)
+                for j in range(na): f_=2*pi*j/na; V.append(x+cote*cos(f_)*max(ry,r*.03)*.86+up*(sin(f_)*max(ry,r*.03)*(1.06 if sin(f_)>0 else .88))); T.append(h)
+                x=x+ax*pas; th+=(fi.get('courbe',.95)*pas/lg if z>-.05 else 0)
+            F=[(i*na+j,i*na+(j+1)%na,(i+1)*na+(j+1)%na,(i+1)*na+j) for i in range(nv-1) for j in range(na)]+[tuple(range(na))[::-1],tuple((nv-1)*na+j for j in range(na))]
+            me=bpy.data.meshes.new('griffe'); me.from_pydata([tuple(map(float,v)) for v in V],[],F); me.update(); me.attributes.new('long','FLOAT','POINT').data.foreach_set('value',np.array(T,'f4')); [setattr(f_,'use_smooth',True) for f_ in me.polygons]; me.materials.append(m); o=bpy.data.objects.new('griffe',me); bpy.context.scene.collection.objects.link(o); O.append(lie(o,A['arm'],f'{d}_03_{c}'))
     return O
 def reporte(J0,W0,P):
     """chaque point de P prend les poids du point le plus proche de la surface légère (jamais ceux d'une étoffe voisine)"""
