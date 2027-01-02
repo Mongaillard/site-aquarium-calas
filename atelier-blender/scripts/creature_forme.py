@@ -9,8 +9,8 @@ FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'
 # pieces : [(forme, ce qu'on en garde)] : x, y, z en centièmes de la taille (y vers l'arrière, 0 au milieu du buste) ; on prend à chaque forme ce qu'elle réussit le mieux, les bords se perdent l'un dans l'autre
 tout=lambda x,y,z:np.ones(len(x),bool)
 FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>88)&(np.abs(x)<10))),('profil-1',lambda x,y,z:(z>84)&(np.abs(x)<9.5-np.clip(88-z,0,4)*.6)),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
- 'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-1',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('face-1',tout)]),
- 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',tout)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)])}
+ 'crapaud':dict(taille=1.74,vers='d',seuil=.045,pieces=[('face-1',tout)]),'hibou':dict(taille=1.96,vers='d',plie=[[(8,12.5),(30,10),(62,4),(80,4)]],pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('profil-1',tout)]),
+ 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('profil-1',tout)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)])}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
@@ -87,7 +87,7 @@ def fait(nom):
     P,F,piece=(np.concatenate([q[j] for q in L_]) for j in range(3)); vp=lambda P:(sg*P[:,1]/ep+yc,cp[3]-P[:,2]/ep)
     for L_ in fi.get('plie',()):      # [(hauteur, recul)…] : derrière cette ligne (les ailes, une cape), la forme est ramenée, hauteur par hauteur, sur le dos de la planche
         zs=np.linspace(L_[0][0],L_[-1][0],60)*H/100; yr=np.interp(zs,*(np.array(L_).T*H/100)); I,M=[],[]
-        for z in zs: r=np.flatnonzero(m[int(np.clip(cp[3]-z/ep,0,m.shape[0]-1))]); I.append(max(sg*(r[0]-yc)*ep,sg*(r[-1]-yc)*ep) if len(r) else np.nan); g=np.abs(P[:,2]-z)<zs[1]-zs[0]; M.append(np.quantile(P[g,1],.997) if g.any() else np.nan)
+        for z in zs: r=np.flatnonzero(m[int(np.clip(cp[3]-z/ep,0,m.shape[0]-1))]); I.append(max(sg*(r[0]-yc)*ep,sg*(r[-1]-yc)*ep) if len(r) else np.nan); g=np.abs(P[:,2]-z)<zs[1]-zs[0]; M.append(np.sort(P[g,1])[-8] if g.sum()>40 else np.nan)
         I,M=np.array(I),np.array(M); K=np.clip((I-yr)/np.maximum(M-yr,.004),.06,1.5); K=np.where(np.isfinite(K),K,1); K=nd.gaussian_filter1d(nd.median_filter(K,7),3); y0=np.interp(P[:,2],zs,yr); f_=np.interp(P[:,2],zs,K); w=np.clip(np.minimum(P[:,2]-zs[0],zs[-1]-P[:,2])/(.04*H),0,1); q=P[:,1]-y0; P[:,1]=np.where(q>0,y0+q*(1+(f_-1)*w),P[:,1]); print('dos de la planche',(I[::8]/H*100).round(1).tolist(),'de la forme',(M[::8]/H*100).round(1).tolist())
     hors=np.maximum(prend(nd.distance_transform_edt(~R['face'][1])*e,P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e)/.035,prend(nd.distance_transform_edt(~m)*ep,*vp(P))/fi.get('seuil',.09)); k=(hors<1)|(P[:,2]>.8*H)|((P[:,2]>.012*H)&('seuil' in fi)); print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
     P[:,2]-=np.quantile(P[:,2],.0005); A=voisins(P,F); N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); print(nom,'sommets',len(P),'encombrement',P.min(0).round(3),P.max(0).round(3),flush=True)
