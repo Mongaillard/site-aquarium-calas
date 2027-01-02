@@ -17,7 +17,7 @@ FICHES={
  'croco':dict(peuple='sol',cx=0.,epaule=(14,80),coude=(19.5,67),poignet=(23.6,54.6),hanche=(7,51),genou=(9.5,29),cheville=(11.5,7),cou=86,tete=90,main=1.34,jupe=(57,27),arme=2.06,peau=((.060,.062,.022),(.150,.140,.060),(.016,.018,.007)),mode='ecailles',griffe=.030,os_de={1:'head',2:'pelvis'}),
  'crapaud':dict(peuple='orc',cx=1.5,epaule=(19,80),coude=(25,63),poignet=(31,50),hanche=(11,41),genou=(14.5,27),cheville=(17.5,9),cou=83,tete=87,main=1.85,jupe=(53,16),pan=(5,13),paume=.085,arme=2.05,peau=((.115,.100,.030),(.235,.150,.085),(.035,.032,.010)),mode='verrues',griffe=0),
  'hibou':dict(peuple='mage',cx=.8,epaule=(10.5,80),coude=(17.5,66),poignet=(21.8,55.5),hanche=(5,50),genou=(6.5,30),cheville=(8.5,8),cou=85.5,tete=88,main=1.10,jupe=(62,4.5),pan=(4.2,11),guetre=17,robe=32,cape=lambda x,y,z:(z>29)&(z<83)&(y>np.interp(z,[30,45,62,72,83],[10,7,5.5,5,5.5])),arme=2.14,peau=((.150,.140,.150),(.300,.285,.290),(.045,.042,.050)),mode='serres',griffe=.030),
- 'morse':dict(peuple='nor',cx=0.,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',griffe=0),
+ 'morse':dict(peuple='nor',cx=0.,greffe=1,avant=-13.5,epaule=(17,79),coude=(26,63),poignet=(31.5,50.5),hanche=(9,42),genou=(11.5,22),cheville=(13,9),cou=78,tete=83,main=1.72,jupe=(54,21),cape=lambda x,y,z:(z>13)&(z<74)&(y>np.interp(z,[14,40,60,74],[7.5,8,8,10])),arme=2.02,peau=((.205,.105,.070),(.330,.190,.140),(.070,.034,.024)),mode='rides',griffe=0),
  'epouvantail':dict(peuple='mor',cx=-.2,epaule=(9,74),coude=(14.5,63),poignet=(19.6,54.5),hanche=(4.5,50),genou=(6,29),cheville=(7.5,7.5),cou=78,tete=82,main=1.16,jupe=(60,17),arme=2.08,peau=((.150,.088,.042),(.270,.180,.095),(.045,.025,.012)),mode='bois',griffe=0),
  'kappa':dict(peuple='sam',cx=0.,epaule=(12.5,79),coude=(18.5,66),poignet=(23.6,54),hanche=(7,47),genou=(10.5,27),cheville=(11.5,8),cou=83,tete=86,main=1.30,jupe=(61,23),os_de={1:'head',2:'spine_03'},arme=2.08,peau=((.120,.215,.115),(.440,.400,.210),(.030,.085,.055)),mode='ecailles',griffe=.032),
  'chauve':dict(peuple='jun',cx=0.,epaule=(13,72),coude=(17,60),poignet=(20.6,50),hanche=(7,47),genou=(8.5,27),cheville=(11,9),cou=76.5,tete=80,main=1.28,jupe=(56,25),pan=(6.2,10.5),largeur_tete=17,cape=lambda x,y,z:(z>14)&(z<77)&((y>5)|((np.abs(x)>12.5)&(z<42)&(y>-.5))),arme=2.06,peau=((.095,.040,.026),(.170,.080,.055),(.030,.012,.009)),mode='rides',griffe=.026)}
@@ -87,17 +87,21 @@ def poids(D,J,fi,N):
     """des points sûrs au milieu de chaque os, puis entre eux un partage qui glisse de l'un à l'autre le long de la peau (comme la chaleur) ; l'étoffe de la jupe, elle, suit les deux jambes à la fois"""
     from scipy import sparse as sp; from scipy.sparse.linalg import splu
     P=D['P']; H=fi['H']; z=P[:,2]/H*100; x=P[:,0]/H*100; A=graphe(P,D['F']); S=segments(J,fi); gr=np.full(len(P),-1); ix={n:i for i,n in enumerate(N)}; R=J['R']; cape=fi['cape'](*(P/H*100).T)&~pres_des_jambes(P,J,1.12) if 'cape' in fi else np.zeros(len(P),bool); jup=etoffe_de_jupe(D,J,fi,cape) if fi.get('jupe') else np.zeros(len(P),bool)
-    def seme(n,k): gr[k&(gr<0)&~jup&~cape]=ix[n]
+    def seme(n,k): gr[k&(gr==-1)&~jup&~cape]=ix[n]
+    y_=P[:,1]/H*100
     for n,(a,b) in S.items():
         c=n[-1]; sg=1 if c=='l' else -1; t,d=le_long(P,a,b); r=1.30*max(R[{'upperarm':'epaule','lowerarm':'coude','thigh':'hanche','calf':'genou'}[n[:-2]]+'_'+c],R[{'upperarm':'coude','lowerarm':'poignet','thigh':'genou','calf':'cheville'}[n[:-2]]+'_'+c]); r=min(r,.085*H); u,v={'upperarm':(.42,.72),'lowerarm':(.22,.95),'thigh':(.42,.72),'calf':(.25,.85)}[n[:-2]]; seme(n,(t>u)&(t<v)&(d<r)&(P[:,0]*sg>0))
         if n[:-2]=='lowerarm': seme('hand_'+c,(t>1.02)&(P[:,0]*sg>0)&(d<.16*H))
         if n[:-2]=='calf':
             a_,p_=J['cheville_'+c],J['pivot_'+c]; k=(P[:,0]*sg>0)&(P[:,2]<a_[2]*.72); u_=(P-p_)@nzv((a_-p_)*[1,1,0]); seme('foot_'+c,k&(u_>.02*H)); seme('ball_'+c,k&(u_<-.006*H))
     ex=fi['epaule'][0]; zc,zt=fi['cou'],fi['tete']; ze,zh=fi['epaule'][1],fi['hanche'][1]; zb=(fi['hanche'][1]+4); pas=(zc-zb)/3.
+    if 'greffe' in fi:      # la tête calculée à part : son bord tient aux points du corps les plus proches, le reste va avec la tête
+        from scipy.spatial import cKDTree; F=D['F']; gq=D['piece']==fi['greffe']; u=np.sort(np.r_[F[:,:2],F[:,1:],F[:,[2,0]]],1); u,n_=np.unique(u,axis=0,return_counts=True); bd=np.zeros(len(P),bool); bd[u[n_==1].ravel()]=True; i=np.flatnonzero(gq&bd); j=np.flatnonzero(~gq); d,k=cKDTree(P[j]).query(P[i]); g=d<.035*H; i,k=i[g],j[k[g]]; print('soudure',len(i),'points'); A=A+sp.csr_matrix((np.ones(2*len(i)),(np.r_[i,k],np.r_[k,i])),shape=A.shape); A.data[:]=np.minimum(A.data,1); seme('head',gq&((z>zt+2)|(y_<fi.get('avant',-99)))); gr[gq&(gr!=ix['head'])]=-2
     for k_,n in fi.get('os_de',{}).items(): gr[D['piece']==k_]=ix[n]      # une pièce rapportée : la tête, la queue
     for n,f in fi.get('a_part',()): gr[f(P/H*100)]=ix[n]      # ce qui suit un os précis, quoi qu'il touche (des défenses, une lanterne…)
     seme('head',(z>zt+2)&(np.abs(x)<fi.get('largeur_tete',ex)))
     tr=np.abs(x)<ex*.55; seme('spine_03',tr&(z>zb+2.25*pas)&(z<min(zc-2.5,ze))); seme('spine_02',tr&(np.abs(z-(zb+1.6*pas))<.28*pas)); seme('spine_01',tr&(np.abs(z-(zb+.8*pas))<.24*pas)); seme('pelvis',tr&(z<zb+.25*pas)&(z>zh-2))
+    gr[gr==-2]=-1
     from scipy.sparse.csgraph import connected_components; l=connected_components(A,directed=False)[1]; sur=np.zeros(l.max()+1,bool); sur[l[gr>=0]]=True
     for q in np.flatnonzero(~sur):      # un morceau à part : il suit le point sûr le plus proche
         from scipy.spatial import cKDTree; k=np.flatnonzero(l==q); g=np.flatnonzero(gr>=0); j=cKDTree(P[g]).query(P[k])[1]; gr[k]=np.bincount(gr[g][j]).argmax()
