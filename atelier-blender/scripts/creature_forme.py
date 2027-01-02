@@ -1,12 +1,16 @@
-# creature_forme.py <nom> [face=1] [profil=1] : d'une forme brute calculée d'après l'image de face, un modèle à sa taille, recalé sur les trois vues de la planche et peint avec elles.
-#   entrées : <FORMES>/<nom>-face-<n>.npz (V, F), <IMAGES>/<nom>-{face,profil,dos}.webp, sur fond blanc ;  sortie : <SORTIE>/<nom>.npz (P, F, C, camp) et <SORTIE>/<nom>.jpg, ses quatre côtés à côté de la planche
+# creature_forme.py <nom>… : d'une forme brute calculée d'après l'image de face, un modèle à sa taille, recalé sur les trois vues de la planche et peint avec elles.
+#   entrées : <FORMES>/<nom>-{face,profil}-<n>.npz (V, F), <IMAGES>/<nom>-{face,profil,dos}.webp, sur fond blanc ;  sortie : <SORTIE>/<nom>.npz (P, F, C, camp) et <SORTIE>/<nom>.jpg, ses quatre côtés à côté de la planche
 # Repère de l'atelier : face -Y, gauche +X, Z haut, mètres, pieds au sol.
 import sys,os; import numpy as np
 from PIL import Image
 from scipy import ndimage as nd, sparse as sp
 FORMES,IMAGES,SORTIE=(os.environ.get(k,v) for k,v in(('FORMES','/content/formes'),('IMAGES','/content/images'),('SORTIE','/content/modeles')))
 # taille : du sol au sommet, coiffe comprise ; vers : où regarde la vue de côté (g : la gauche de l'image, on y voit son flanc gauche) ; seuil : ce qui dépasse de la vue de côté de plus de tant est retiré (une queue inventée)
-FICHES={'croco':dict(taille=1.90,vers='g'),'crapaud':dict(taille=1.74,vers='d',seuil=.05),'hibou':dict(taille=1.96,vers='d'),'morse':dict(taille=1.92,vers='d'),'epouvantail':dict(taille=2.00,vers='d'),'kappa':dict(taille=1.84,vers='g'),'chauve':dict(taille=1.98,vers='d')}
+# pieces : [(forme, ce qu'on en garde)] : x, y, z en centièmes de la taille (y vers l'arrière, 0 au milieu du buste) ; on prend à chaque forme ce qu'elle réussit le mieux, les bords se perdent l'un dans l'autre
+tout=lambda x,y,z:np.ones(len(x),bool)
+FICHES={'croco':dict(taille=1.90,vers='g',pieces=[('face-1',lambda x,y,z:~((z>85)&(np.abs(x)<9.5))),('profil-1',lambda x,y,z:(z>82.5)&(np.abs(x)<9.5)),('profil-1',lambda x,y,z:(z<62)&(z>33)&(np.abs(x)<7.5)&(y>7.5))]),
+ 'crapaud':dict(taille=1.74,vers='d',seuil=.05,pieces=[('face-1',tout)]),'hibou':dict(taille=1.96,vers='d',pieces=[('face-1',tout)]),'morse':dict(taille=1.92,vers='d',pieces=[('face-1',tout)]),
+ 'epouvantail':dict(taille=2.00,vers='d',pieces=[('face-1',tout)]),'kappa':dict(taille=1.84,vers='g',pieces=[('face-1',tout)]),'chauve':dict(taille=1.98,vers='d',pieces=[('face-1',tout)])}
 nz=lambda v:v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def vue(nom,v):
     """l'image (0..1), son détourage, et le cadre de la silhouette"""
@@ -21,7 +25,7 @@ def ombre(u,v,n):
 def recale(u,v,m,cadre,libre=True):
     """l'échelle et le décalage qui posent les points (u à droite, v en haut, en unités de la forme) sur la silhouette m ; rend (su, tu, sv, tv) : pixel = s*x+t"""
     from scipy.optimize import minimize
-    x0,x1,y0,y1=cadre; s=(y1-y0)/(v.max()-v.min()); p0=np.array([s,(x0+x1)/2-s*(u.max()+u.min())/2,-s,y1+s*v.min()]); k=4; n=m.shape[0]//k; mk=m[:n*k,:n*k].reshape(n,k,n,k).mean((1,3))>.5; r=np.random.default_rng(1).permutation(len(u))[:160000]; uu,vv=u[r],v[r]; D=nd.distance_transform_edt(~mk)
+    x0,x1,y0,y1=cadre; s=(y1-y0)/(v.max()-v.min()); p0=np.array([s,(x0+x1)/2-s*(u.max()+u.min())/2,-s,y1+s*v.min()]); k=4; n=m.shape[0]//k; mk=m[:n*k,:n*k].reshape(n,k,n,k).mean((1,3))>.5; r=np.random.default_rng(1).permutation(len(u))[:160000]; uu,vv=u[r],v[r]; o=ombre((p0[0]*uu+p0[1])/k,(p0[2]*vv+p0[3])/k,n); dx=np.arange(-n//4,n//4+1); p0[1]+=k*dx[int(np.argmax([(np.roll(o,d,1)&mk).sum() for d in dx]))]      # d'abord le meilleur décalage (une queue fausse le milieu), puis tout ensemble
     def cout(q):
         p=p0*[1+q[0],1,1+q[2],1]+[0,q[1]*20-p0[0]*q[0]*(u.max()+u.min())/2,0,q[3]*20-p0[2]*q[2]*(v.max()+v.min())/2]; o=ombre((p[0]*uu+p[1])/k,(p[2]*vv+p[3])/k,n); return 1-(o&mk).sum()/max((o|mk).sum(),1)
     b=minimize(cout,np.zeros(4),method='Nelder-Mead',options=dict(initial_simplex=np.vstack([np.zeros(4),np.eye(4)*[.04,.3,.02,.2]]),maxiter=160)); q=b.x; p=p0*[1+q[0],1,1+q[2],1]+[0,q[1]*20-p0[0]*q[0]*(u.max()+u.min())/2,0,q[3]*20-p0[2]*q[2]*(v.max()+v.min())/2]; return p,1-b.fun
@@ -52,27 +56,32 @@ def apercu(P,F,C,N,f,ref=(),h=900,taille=None):
         L_.append(im)
     for a,m,c in ref: q=a[c[2]:c[3],c[0]:c[1]].copy(); q[~m[c[2]:c[3],c[0]:c[1]]]=.60; k=(h-20)/q.shape[0]; q=np.asarray(Image.fromarray((q*255).astype('uint8')).resize((int(q.shape[1]*k),h-20),Image.LANCZOS))/255; w=np.full((h,q.shape[1]+16,3),.60); w[10:h-10,8:-8]=q; L_.append(w)
     Image.fromarray((np.concatenate(L_,1)*255).astype('uint8')).save(f,quality=90)
-def range_(f,P,F,C,camp): np.savez_compressed(f,P=P.astype('f4'),F=F.astype('i4'),C=(np.clip(C,0,1)*255).round().astype('u1'),camp=camp)
-def leger(nom,P,F,C,camp,n=80000):
+def range_(f,P,F,C,camp,piece): np.savez_compressed(f,piece=piece.astype('u1'),P=P.astype('f4'),F=F.astype('i4'),C=(np.clip(C,0,1)*255).round().astype('u1'),camp=camp)
+def leger(nom,P,F,C,camp,piece,n=80000):
     """le même, pour les images du jeu et les poids : moins de facettes, les couleurs des points voisins ; et l'arme, détourée"""
     import pymeshlab; from scipy.spatial import cKDTree
-    s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_decimation_quadric_edge_collapse(targetfacenum=n,preservenormal=True,planarquadric=True); s.meshing_remove_duplicate_vertices(); s.meshing_remove_unreferenced_vertices(); m=s.current_mesh(); p,f=m.vertex_matrix(),m.face_matrix(); i=cKDTree(P).query(p,k=6)[1]; range_(f'{SORTIE}/{nom}-jeu.npz',p,f,C[i].mean(1),camp[i].mean(1)>.5)
+    s=pymeshlab.MeshSet(); s.add_mesh(pymeshlab.Mesh(P,F)); s.meshing_decimation_quadric_edge_collapse(targetfacenum=n,preservenormal=True,planarquadric=True); s.meshing_remove_duplicate_vertices(); s.meshing_remove_unreferenced_vertices(); m=s.current_mesh(); p,f=m.vertex_matrix(),m.face_matrix(); i=cKDTree(P).query(p,k=6)[1]; range_(f'{SORTIE}/{nom}-jeu.npz',p,f,C[i].mean(1),camp[i].mean(1)>.5,piece[i[:,0]])
     a,m,_=vue(nom,'arme'); Image.fromarray((np.dstack([a,nd.gaussian_filter(m.astype(float),.6)])*255).astype('uint8')).save(f'{SORTIE}/{nom}-arme.png')
-def fait(nom,face=1,profil=1):
-    fi=FICHES[nom]; q=np.load(f'{FORMES}/{nom}-face-{face}.npz'); P=q['V'].astype(float)[:,[0,2,1]]*[1,-1,1]; F=q['F'].astype(int); H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}
-    a=np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]])
-    if (a*P[F].mean(1)).sum()<0: F=F[:,::-1]      # les facettes regardent dehors
-    (su,tu,sv,tv),iou=recale(P[:,0],P[:,2],*R['face'][1:]); cad=R['face'][2]; e=H/(cad[3]-cad[2]); P=np.stack([(su*P[:,0]+tu-(cad[0]+cad[1])/2)*e,P[:,1]*su*e,(cad[3]-(sv*P[:,2]+tv))*e],1); print(nom,'face',round(iou,3),'étirement',round(-su/sv,3),flush=True)
-    mid=(P[:,1].max()+P[:,1].min())/2; P[:,1]-=mid; sg=1 if fi['vers']=='g' else -1      # u de la vue de côté : sg*y
-    (su,tu,sv,tv),iou=recale(sg*P[:,1],P[:,2],*R['profil'][1:]); cp=R['profil'][2]; ep=H/(cp[3]-cp[2]); print(nom,'côté',round(iou,3),'profondeur x',round(su*ep,3),'hauteur x',round(-sv*ep,3),flush=True); A=voisins(P,F)
-    if 'seuil' in fi:
-        D=nd.distance_transform_edt(~R['profil'][1])*ep; k=prend(D,su*sg*P[:,1]+tu,sv*P[:,2]+tv)<fi['seuil']; print('retirés',int((~k).sum())); P,F=garde(P,F,k); A=voisins(P,F)
-    l=sp.csgraph.connected_components(A,directed=False)[1]; n=np.bincount(l); k=n[l]>300; P,F=garde(P,F,k); print('morceaux',len(n),'gardés',int((n>300).sum()),'sommets',len(P),flush=True); A=voisins(P,F)
-    N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); coord={'face':(P[:,0]/e+(cad[0]+cad[1])/2,cad[3]-P[:,2]/e,np.array([0,-1.,0]))}; cd=R['dos'][2]; ed=H/(cd[3]-cd[2]); coord['dos']=(-P[:,0]/ed+(cd[0]+cd[1])/2,cd[3]-P[:,2]/ed,np.array([0,1.,0])); up=(su*sg*P[:,1]+tu,sv*P[:,2]+tv); coord['cote']=(*up,np.array([sg*1.,0,0])); coord['autre']=(*up,np.array([-sg*1.,0,0]))
+def forme(nom,f,R,fi,cadres):
+    """une forme brute, posée sur les vues de la planche : mètres, face -Y, pieds au sol, le milieu du buste en y=0"""
+    q=np.load(f'{FORMES}/{nom}-{f}.npz'); P=q['V'].astype(float)[:,[0,2,1]]*[1,-1,1]; F=q['F'].astype(int); H=fi['taille']; (e,xc,b),(ep,yc,bp)=cadres; sg=1 if fi['vers']=='g' else -1
+    if ((np.cross(P[F[:,1]]-P[F[:,0]],P[F[:,2]]-P[F[:,0]]))*P[F].mean(1)).sum()<0: F=F[:,::-1]      # les facettes regardent dehors
+    if f.startswith('profil'): P=np.stack([-P[:,1],P[:,0],P[:,2]],1)*[1,1,1] if sg>0 else np.stack([P[:,1],-P[:,0],P[:,2]],1)
+    pl=P[:,2]<P[:,2].min()+.012*np.ptp(P[:,2]); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); h=np.full(len(n),-9.); np.maximum.at(h,l,P[:,2]); P,F=garde(P,F,(n[l]>300)&(h[l]>P[:,2].min()+.03*np.ptp(P[:,2])))      # ni miettes ni plaque de sol
+    (su,tu,sv,tv),i1=recale(P[:,0],P[:,2],*R['face'][1:]); (sy,ty,sw,tw),i2=recale(sg*P[:,1],P[:,2],*R['profil'][1:]); print(nom,f,'face',round(i1,3),'côté',round(i2,3),'largeur x',round(-su/sv,3),'profondeur x',round(-sy/sw,3),flush=True)
+    z=(b-(sv*P[:,2]+tv))*e if f.startswith('face') else (bp-(sw*P[:,2]+tw))*ep; return np.stack([(su*P[:,0]+tu-xc)*e,sg*(sy*sg*P[:,1]+ty-yc)*ep,z],1),F
+def fait(nom):
+    fi=FICHES[nom]; H=fi['taille']; R={v:vue(nom,v) for v in('face','profil','dos')}; sg=1 if fi['vers']=='g' else -1; cad,cp,cd=(R[v][2] for v in('face','profil','dos')); e,ep,ed=(H/(c[3]-c[2]) for c in(cad,cp,cd)); m=R['profil'][1]; rg=m[int(cp[3]-.76*(cp[3]-cp[2])):int(cp[3]-.62*(cp[3]-cp[2]))]; yc=float(np.median([np.flatnonzero(r).mean() for r in rg])); cadres=((e,(cad[0]+cad[1])/2,cad[3]),(ep,yc,cp[3])); V_={}; L_=[]; n0=0
+    for k,(f,g) in enumerate(fi['pieces']):
+        if f not in V_: V_[f]=forme(nom,f,R,fi,cadres)
+        P,F=V_[f]; q=P/H*100; P,F=garde(P,F,g(*q.T)); l=sp.csgraph.connected_components(voisins(P,F),directed=False)[1]; n=np.bincount(l); P,F=garde(P,F,n[l]>300); L_.append((P,F+n0,np.full(len(P),k))); n0+=len(P)
+    P,F,piece=(np.concatenate([q[j] for q in L_]) for j in range(3)); vp=lambda P:(sg*P[:,1]/ep+yc,cp[3]-P[:,2]/ep)
+    if 'seuil' in fi: k=prend(nd.distance_transform_edt(~m)*ep,*vp(P))<fi['seuil']; print('retirés',int((~k).sum())); ix=np.flatnonzero(k); P,F=garde(P,F,k); piece=piece[ix]
+    P[:,2]-=np.quantile(P[:,2],.0005); A=voisins(P,F); N=normales(P,F); N=nz(N+.5*(A@N)/np.maximum(np.asarray(A.sum(1)),1)); print(nom,'sommets',len(P),'encombrement',P.min(0).round(3),P.max(0).round(3),flush=True)
+    coord={'face':(P[:,0]/e+cadres[0][1],cad[3]-P[:,2]/e,np.array([0,-1.,0])),'dos':(-P[:,0]/ed+(cd[0]+cd[1])/2,cd[3]-P[:,2]/ed,np.array([0,1.,0])),'cote':(*vp(P),np.array([sg*1.,0,0])),'autre':(*vp(P),np.array([-sg*1.,0,0]))}
     S=np.zeros((len(P),3)); T=np.zeros(len(P))
     for v,(u,w,d) in coord.items():
         a,m,_=R[{'cote':'profil','autre':'profil'}.get(v,v)]; dedans=nd.distance_transform_edt(m); k=np.clip(prend(dedans,u,w)/4-.5,0,1); k=k*devant(u,w,P@d,F,a.shape[0]); g=k*np.clip(N@d-.12,0,1)**3*(.45 if v=='autre' else 1); S+=prend(a,u,w)*g[:,None]; T+=g
     ok=T>.003; C=np.zeros((len(P),3)); C[ok]=S[ok]/T[ok,None]; C=np.clip(etend(C,ok,A),0,1); print('vus',round(ok.mean(),3),flush=True); h,s,l=tsl(C); camp=(h>205)&(h<262)&(s>.30)&(l>.06)&(l<.62); os.makedirs(SORTIE,exist_ok=True)
-    range_(f'{SORTIE}/{nom}.npz',P,F,C,camp); leger(nom,P,F,C,camp); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
-if __name__=='__main__':
-    k=dict(a.split('=') for a in sys.argv[2:]); fait(sys.argv[1],**{a:int(b) for a,b in k.items()})
+    range_(f'{SORTIE}/{nom}.npz',P,F,C,camp,piece); leger(nom,P,F,C,camp,piece); apercu(P,F,C,N,f'{SORTIE}/{nom}.jpg',[R[v] for v in('face','profil','dos')],taille=H)
+if __name__=='__main__': [fait(n) for n in sys.argv[1:]]
